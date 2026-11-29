@@ -2629,7 +2629,7 @@ body.touch #victoryHud button { padding: 8px 12px; font-size: 0.8rem; }</style>
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v24.52</div>
+    <div class="bs-ver">v24.53</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -30043,6 +30043,11 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v24.53', d: '2026-11-30', t: '같이 하기 · 온라인 매칭 — 잠깐 나갔다 오면 경기가 둘로 갈라지던 것 고침', items: [
+    '경기 중 방장이 다른 앱을 쓰거나 화면이 꺼져 20초 넘게 멈췄다 돌아오면, 그사이 경기를 이어받은 사람이 있어도 혼자 예전 경기를 계속해 서로 맵(자기장·아이템)이 다르고 상대는 봇으로 보이던 문제를 고침 — 이제 돌아온 기기가 지금 경기로 바로 다시 들어갑니다 (내 캐릭터·소지품은 그대로)',
+    '연결이 잠깐 끊긴 사이 혼자 방장이 되어 버린 파티원·플레이어도, 연결이 돌아오면 원래 경기로 다시 들어갑니다',
+    '잠깐 멈춘 사이 놓친 아이템 줍기·버리기·탈락·차량 상태를 돌아오는 순간 방장 기기에서 통째로 다시 받아 맞춥니다',
+  ] },
   { v: 'v24.52', d: '2026-11-29', t: '건의 게시판 공감 · 메뉴 겹침 고침', items: [
     '건의 게시판 글마다 「공감」 버튼 — 로그인한 계정은 남의 글에 한 번씩 공감할 수 있고, 다시 누르면 취소됩니다 (내 글에는 못 누름)',
     '「공감순」으로 보기 — 공감을 많이 받은 글부터',
@@ -35683,7 +35688,7 @@ const Net = (() => {
     SETTINGS.game = cfg.game;
     const myIdx = cfg.humans.findIndex((h) => h.uid === Cloud.uid);
     N = { cfg, host: cfg.host === Cloud.uid, me: Cloud.uid, myIdx, peers: new Map(), quiet: 0, applying: 0, seq: 0, uidBase: (myIdx + 1) * 1e7, uidN: 0, own,
-      items: new Map(), vehs: [], outB: [], tickT: 0, zoneT: 0, t0: now(), welcomed: false, ended: false, ready: false, hiT: 0, gone: new Set(), epoch: 0, mig: false, claimN: 0, claimT: 0, lost: 0, lostDt: 0, lostQ: 0, lostTold: false, stats: { tx: 0, rx: 0, bad: 0, xb: 0 }, myKeys: [],
+      items: new Map(), vehs: [], outB: [], tickT: 0, zoneT: 0, t0: now(), welcomed: false, ended: false, ready: false, hiT: 0, gone: new Set(), byeU: new Set(), epoch: 0, mig: false, claimN: 0, claimT: 0, lost: 0, lostDt: 0, lostQ: 0, lostTold: false, stats: { tx: 0, rx: 0, bad: 0, xb: 0 }, myKeys: [],
       x: rj && rj.x && rj.x.mid === cfg.mid && rj.x.me === Cloud.uid ? rj.x : xNew(Cloud.uid, cfg.mid) };   // gone: 나간 사람 · epoch·mig: 방장 넘겨받은 횟수 · claim: 새 방장 알림 · lost: 파티원 — 방장이 아직 경기 중인 내 캐릭터를 봇에게 넘긴 시각('own' · 0 = 아님) · stats.bad: 서명이 안 맞아 버린 채널 메시지 (xb: 그중 봉투) · myKeys: 방장에게 쓴 내 키들 (다시 들어오기 증명 — rjKeys) · x: v24.3 봉투 문맥 (다시 들어오기는 방장을 찾을 때 만든 것 — probe)
     lastX = N.x;
     // v24.3 기기 키: cfg.ek 의 내 칸이 이 기기 키면 상대마다 두 사람 키를 만든다(비동기 · 몇 ms) — 그동안 온 채널 메시지는 모아 두었다가(kq) 만든 뒤 차례로 (확인 없이 먼저 받지 않게)
@@ -35712,7 +35717,7 @@ const Net = (() => {
       if (to) { const p = N.peers.get(to); if (N.lob || (p && p.lob)) return lobSend(to, k, d); }
       else {   // 모두에게(방장 알림 등): 로비로 붙은 사람에게도 따로
         for (const p of N.peers.values()) if (p.lob && !N.lob) lobSend(p.uid, k, d);
-        if (N.lob) { for (const h of N.cfg.humans) if (h.uid !== N.me && !N.gone.has(h.uid)) lobSend(h.uid, k, d); return true; }
+        if (N.lob) { for (const h of N.cfg.humans) if (h.uid !== N.me && (k === 'host' || !N.gone.has(h.uid))) lobSend(h.uid, k, d); return true; }   // '내가 방장'은 나간 것으로 본 사람에게도 (v24.53 — 따로 방장이 된 그 기기가 듣게)
       }
     }
     return viaMM() ? MM.chSend(k, d) : Party.send(k, d);
@@ -35856,7 +35861,7 @@ const Net = (() => {
     else if (m.k === 'host') {   // v24.3 '방장은 uid' — 그 uid 가 기기 키가 있는 사람이면 그 사람 자신이 보낸 봉투여야 (from 을 키 없는 이름으로 바꿔 확인을 건너뛰지 못하게)
       if (!N) return; const v = xin('host', m.from, m, hostBody(m), true);
       if (v < 0 || ((v > 0 || pinned(m.uid)) && !(v > 0 && m.uid === m.from))) return;
-      onHostClaim(m);
+      if (N.host) rivalHost(m); else onHostClaim(m);   // v24.53 나도 방장: 둘로 갈라진 경기
     }
   }
   function sendTo(p, obj, reliable) {
@@ -35908,7 +35913,8 @@ const Net = (() => {
       // 나간 사람(left): 조용한 사람(quiet)에게는 'bye' 사건만 (한 번씩이라 중계여도 바로 — 'bye' 없이 나간 것으로 본 사람이 돌아오면 그사이 나간 사람·나가는 방장이 고른 다음 방장을 안다) · 'bye' 를 보낸 사람에게는 아무것도
       //  데이터 채널이 열린 사람에게는 다 보내되 그 사람 캐릭터의 'own'(botize · 넘겨받은 방장의 adopt)만 뺀다 → 그 기기는 자기 캐릭터를 계속 움직여 상태를 보내고 방장이 그 상태로 unbotize
       //  v24 rs: 봇이 맡은 사이 죽은 캐릭터의 주인에게 다시 보내는 'own'·사망(lostAgain — 그 사람에게만)은 막지 않는다 (그 사람이 지금 살아 있다는 상태를 보내오는 중 = 연결은 살아 있음)
-      for (const [uid, p] of N.peers) { const q = quiet(p), mine2 = list.filter((e) => (!e.to || e.to === uid) && e.from !== uid && (e.rs || (q ? e.k === 'bye' && !p.bye : !(p.left && e.k === 'own' && humanOf(e.c) === uid)))); if (mine2.length) { if (p.relay && !force && !p.left) { (p.held || (p.held = [])).push(...mine2); continue; } sendTo(p, { e: mine2 }, true); } }
+      //  v24.53 miss: 조용한 사람에게 못 보낸 사건이 있음 (줍기·사망·주인 바뀜 …) → 그 사람이 돌아오면 지금 상태를 통째로 (resync — 안 그러면 그 기기만 아이템·탈락자가 달라진다)
+      for (const [uid, p] of N.peers) { const q = quiet(p); if (q && !p.bye && !p.miss && list.some((e) => (!e.to || e.to === uid) && e.from !== uid && e.k !== 'bye')) p.miss = true; const mine2 = list.filter((e) => (!e.to || e.to === uid) && e.from !== uid && (e.rs || (q ? e.k === 'bye' && !p.bye : !(p.left && e.k === 'own' && humanOf(e.c) === uid)))); if (mine2.length) { if (p.relay && !force && !p.left) { (p.held || (p.held = [])).push(...mine2); continue; } sendTo(p, { e: mine2 }, true); } }
     } else { const p = N.peers.get(N.cfg.host); if (p && !p.left) { if (p.relay && !force) { (p.held || (p.held = [])).push(...list); return; } sendTo(p, { e: list }, true); } }
   }
 
@@ -35967,9 +35973,10 @@ const Net = (() => {
       case 'loot': recvLoot(e); break;
       case 'lootReq': if (N.host) sendLoot(N.peers.get(from)); break;
       case 'vehs': recvVehs(e); break;
-      case 'bye': { const u = N.host ? from : e.from || from; if (N.host) { const bp = N.peers.get(from); if (bp) bp.bye = true; } else if (u === N.cfg.host) keepGone(e.g); peerLeft(u, e.next, N.host); break; }   // 나간 사람 = 실제로 보낸 사람: 방장은 보낸 파티원(from) · 파티원은 방장이 적어 넘긴 보낸 사람(e.from — 방장 자신의 'bye' 면 방장). e.uid 는 믿지 않는다 (꾸민 화면이 다른 사람이 나간 것처럼 만들어 그 캐릭터를 봇에게 넘기지 못하게 — 예전 화면이 읽도록 보내기만) · 방장: 'bye' 를 보낸 연결(bye)의 늦게 온 상태로는 봇을 되돌리지 않음 (applyChar) · 파티원: 나가는 방장의 나간 사람 목록(g — keepGone)
+      case 'bye': { const u = N.host ? from : e.from || from; if (u && u !== N.me) N.byeU.add(u); if (N.host) { const bp = N.peers.get(from); if (bp) bp.bye = true; } else if (u === N.cfg.host) keepGone(e.g); peerLeft(u, e.next, N.host); break; }   // 나간 사람 = 실제로 보낸 사람: 방장은 보낸 파티원(from) · 파티원은 방장이 적어 넘긴 보낸 사람(e.from — 방장 자신의 'bye' 면 방장). e.uid 는 믿지 않는다 (꾸민 화면이 다른 사람이 나간 것처럼 만들어 그 캐릭터를 봇에게 넘기지 못하게 — 예전 화면이 읽도록 보내기만) · 방장: 'bye' 를 보낸 연결(bye)의 늦게 온 상태로는 봇을 되돌리지 않음 (applyChar) · 파티원: 나가는 방장의 나간 사람 목록(g — keepGone)
       case 'isl': if (!N.host && G.island) Island.end(); break;   // 방장의 스타트 섬이 끝남 → 모두 수송기로
       case 'rjs': applyRj(e); break;   // v23 다시 들어옴: 방장이 보낸 지금 상태
+      case 'rsy': if (!N.host && from === N.cfg.host && !(N.rj && !N.rj.done)) applySync(e, false); break;   // v24.53 조용했던 사이 놓친 것 (방장이 돌려준 뒤 — resync)
       case 'vic': Victory.onNet(e); break;   // v23 우승 축하: 파티원의 동상 세우기·춤
       case 'pg': try { TeamPing.onNet(e); } catch (er) { console.warn('핑 받기', er); } break;   // v23 팀 핑·지도 마커 (09_player_ping.js — 같은 팀 사람 + 팀원 봇을 움직이는 방장에게만 온다 · 이상한 값으로 이 묶음의 다른 사건을 놓치지 않게)
     }
@@ -36008,7 +36015,7 @@ const Net = (() => {
     if (!N || m.mid !== N.cfg.mid || N.cfg.mm) return;   // v24: 온라인 매칭 경기는 로비 채널로 신호·중계를 하지 않는다(bus — 경기 채널) → 받지 않음 (로비 채널은 접속한 모두가 보낼 수 있다)
     // 이 사람과는 로비 채널로 — 키를 주고받은 상대는 서명이 맞는 중계가 로비로 왔을 때만 (onParty) · 꾸민 메시지로 그 사람 길을 로비 채널로 돌리지 못하게
     const p = N.peers.get(from); if (p && !p.kr) p.lob = true;
-    onParty({ k, from, to: Cloud.uid, d: m.d, o: m.o, uid: m.uid, ep: m.ep, mid: m.mid, next: m.next, sq: m.sq, tg: m.tg, x: m.x, lob: 1 });   // sq·tg: 중계 번호·서명 (v24) · x: 봉투 (v24.3)
+    onParty({ k, from, to: Cloud.uid, d: m.d, o: m.o, uid: m.uid, ep: m.ep, mid: m.mid, next: m.next, sq: m.sq, tg: m.tg, x: m.x, n: m.n, r: m.r, lob: 1 });   // sq·tg: 중계 번호·서명 (v24) · x: 봉투 (v24.3)
   }
   function onRejoinReq(from, m) {
     if (!N || N.ended || m.mid !== N.cfg.mid || from === N.me || !N.cfg.humans.some((h) => h.uid === from)) return;
@@ -36073,37 +36080,47 @@ const Net = (() => {
     p.rj = false;
     if (!G.dm) sendLoot(p);   // 지금 바닥 아이템 전부 · 차량 목록(자리)
     const c0 = CHARS.find((c) => c.human && c.uid === p.uid);
-    const e = { k: 'rjs', gone: [...N.gone], own: [], dead: [], tp: G.teams && !G.dm ? G.teams.map((T) => T.place || 0) : null, vst: G.dm ? [] : N.vehs.map(encVeh),
-      pt: G.plane ? [r2(G.plane.t), G.plane.active ? 1 : 0] : null, me: c0 ? Resume.encChar(c0, (v) => v.nid) : null,
-      duel: G.dm && G.dm.duel ? { r: G.dm.round.n, ph: G.dm.round.ph, t: r2(G.dm.round.t0), sc: G.dm.score.slice(), w: G.dm.lastWin, lo: G.dm.loadout } : null };
+    const e = Object.assign(syncPack(), { k: 'rjs', pt: G.plane ? [r2(G.plane.t), G.plane.active ? 1 : 0] : null, me: c0 ? Resume.encChar(c0, (v) => v.nid) : null,
+      duel: G.dm && G.dm.duel ? { r: G.dm.round.n, ph: G.dm.round.ph, t: r2(G.dm.round.t0), sc: G.dm.score.slice(), w: G.dm.lastWin, lo: G.dm.loadout } : null });
+    sendTo(p, { e: [e] }, true);
+  }
+  // 지금 상태 묶음 (다시 들어오기 rjs · v24.53 돌아온 사람 rsy): 나간 사람 · 사람 캐릭터 주인 · 탈락한 캐릭터 · 팀 순위 · 차량
+  function syncPack() {
+    const e = { gone: [...N.gone], own: [], dead: [], tp: G.teams && !G.dm ? G.teams.map((T) => T.place || 0) : null, vst: G.dm ? [] : N.vehs.map(encVeh) };
     for (const c of CHARS) {
       if (c.human && c.net) e.own.push([c.id, c.net.owner]);
       if (!c.alive && !G.dm) e.dead.push([c.id, c.place || 0, r2(c.deathTime || 0), c.kills || 0]);
     }
-    sendTo(p, { e: [e] }, true);
+    return e;
   }
   // 돌아온 사람: 받은 상태 적용 → 내 캐릭터 상태를 보내기 시작
   function applyRj(e) {
     const R = N.rj; if (!R || R.done) return; R.done = true;
-    N.gone = new Set((e.gone || []).filter((u) => u !== N.me));
-    for (const [id, o] of e.own || []) { const c = charById(id); if (!c || !c.net) continue; if (c.isPlayer) { if (o !== N.me && !N.lost) N.lost = now(); continue; } c.net.owner = o; c.net.mine = o === N.me; }   // 내 캐릭터는 그대로 내 것 (방장 기기에서는 아직 봇 — 곧 내 상태를 받고 돌려준다 · 그동안 lost: 'own' 과 같게)
-    for (const [id, pl, dt, k] of e.dead || []) {   // 그사이 탈락한 캐릭터 (알림·소리 없이)
+    applySync(e, true);
+    if (e.pt && G.plane) { G.plane.t = e.pt[0]; if (!e.pt[1]) { G.plane.active = false; G.plane.mesh.visible = false; Audio.plane(false); } }
+    if (e.duel && G.dm) DM.applyDuel(Object.assign({ k: 'duel' }, e.duel));
+    Resume.applyMine(G.player, e.me, R.mine);
+    N.hold = false;
+    Resume.rejoined();
+  }
+  // 지금 상태 묶음 적용 (syncPack) — rj: 다시 들어옴 (내 캐릭터가 아직 방장 기기에서 봇이면 lost) · 아니면(rsy) 방장이 방금 돌려준 뒤라 내 캐릭터는 건드리지 않음
+  function applySync(e, rj) {
+    if (!e || typeof e !== 'object') return;
+    N.gone = new Set((Array.isArray(e.gone) ? e.gone : []).filter((u) => typeof u === 'string' && u !== N.me));
+    for (const [id, o] of Array.isArray(e.own) ? e.own : []) { const c = charById(id); if (!c || !c.net || typeof o !== 'string') continue; if (c.isPlayer) { if (rj && o !== N.me && !N.lost) N.lost = now(); continue; } c.net.owner = o; c.net.mine = o === N.me; }   // 내 캐릭터는 그대로 내 것 (방장 기기에서는 아직 봇 — 곧 내 상태를 받고 돌려준다 · 그동안 lost: 'own' 과 같게)
+    for (const [id, pl, dt, k] of Array.isArray(e.dead) ? e.dead : []) {   // 그사이 탈락한 캐릭터 (알림·소리 없이)
       const c = charById(id); if (!c || c.isPlayer || !c.alive) continue;
       if (c.veh) Veh.exit(c, true, true);
       c.alive = false; c.hp = 0; c.knocked = false; c.place = pl; c.deathTime = dt; c.kills = Math.max(c.kills, k); c.heal = null; c.vel.set(0, 0, 0); c.anim.dead = 1; c.mode = 'ground'; c.root.visible = false;
       if (c.net) { c.net.deathLife = c.net.life; c.net.pendDead = 0; }
       c.inv.weapons = [null, null, null]; c.inv.cur = -1; c.inv.melee = null; c.setVisibleGear();
     }
-    if (e.tp && G.teams) e.tp.forEach((v, i) => { if (G.teams[i] && v) G.teams[i].place = v; });
-    for (const a of e.vst || []) {
+    if (Array.isArray(e.tp) && G.teams) e.tp.forEach((v, i) => { if (G.teams[i] && v) G.teams[i].place = v; });
+    for (const a of Array.isArray(e.vst) ? e.vst : []) {
+      if (!Array.isArray(a)) continue;
       applyVeh(a); const v = N.vehs[a[0]];
-      if (v && (a[14] & 1) && !v.T.animal && !v.wreck0) { v.dead = true; v.wreck0 = true; VehModels.wreck(v.P); v.P.root.position.y -= 0.12; }   // 부서진 차량 모양
+      if (v && (rj || vehRemote(v)) && (a[14] & 1) && !v.T.animal && !v.wreck0) { v.dead = true; v.wreck0 = true; VehModels.wreck(v.P); v.P.root.position.y -= 0.12; }   // 부서진 차량 모양
     }
-    if (e.pt && G.plane) { G.plane.t = e.pt[0]; if (!e.pt[1]) { G.plane.active = false; G.plane.mesh.visible = false; Audio.plane(false); } }
-    if (e.duel && G.dm) DM.applyDuel(Object.assign({ k: 'duel' }, e.duel));
-    Resume.applyMine(G.player, e.me, R.mine);
-    N.hold = false;
-    Resume.rejoined();
   }
   function applyWelcome(e) {
     N.welcomed = true;
@@ -36155,7 +36172,7 @@ const Net = (() => {
   function applyChar(a, p) {
     let c = charById(a[0]); if (!c) return;
     // 나간 것으로 봤지만 봇에게 넘긴 캐릭터가 없던 사람(경기를 만드는 동안 온 파티 채널 알림 등)이 자기 캐릭터 상태를 보냄 → 다시 같이 하는 사람으로 (unbotize 처럼 — 안 그러면 경기 내내 left 로 남아 보내지 않음)
-    if (N.host && p && p.left && !p.bye && !c.botized && c.uid === p.uid && N.peers.get(p.uid) === p) { p.left = false; p.gone = false; N.gone.delete(p.uid); HUD.toast(`${p.name}님이 다시 연결되었습니다`, 'ok'); }
+    if (N.host && p && p.left && !p.bye && !c.botized && c.uid === p.uid && N.peers.get(p.uid) === p) { p.left = false; p.gone = false; N.gone.delete(p.uid); N.byeU.delete(p.uid); resync(p); HUD.toast(`${p.name}님이 다시 연결되었습니다`, 'ok'); }
     if (N.host && p && c.botized && !p.bye && (c.uid || c.origOwner) === p.uid) { if (c.alive || !(a[6] & FL.alive)) unbotize(c, p); else if (!G.dm || G.dm.duel) lostAgain(c, p); }  // 잠깐 끊겼던 파티원 · 나갔다가 다시 들어온 사람이 돌아옴 (v23: 방장이 바뀌었어도 캐릭터의 사람 uid 로) · 'bye' 를 보낸 연결(p.bye)이 그 뒤에 늦게 도착한 상태로는 되돌리지 않음 (순서 없는 채널 — 다시 들어오면 새 연결) · v24 봇이 맡은 사이 죽은 캐릭터는 살아 있다는 상태로는 돌려주지 않음 (그 사람 기기가 이 사망을 받기 전에 보낸 상태 — 받으면 죽은 상태를 보내 그때 돌려준다 · 그 사망을 놓친 기기에는 다시 보냄 lostAgain · 팀·웨폰 데스매치는 3초 뒤 봇이 부활하면 돌려줌)
     if (!N.host && c.isPlayer) { N.meT = now(); N.meA = a; if (!N.lost) N.lost = N.meT; }   // v24 방장이 내 캐릭터 상태를 보냄 = 방장 기기에서 봇이 움직이는 중 (방장은 주인이 움직이는 캐릭터를 그 주인에게 보내지 않는다 — tick EO) → lost 시작('own' 은 데이터 채널이 열린 나간 사람에게 방장이 보내지 않으므로 — flush) · tick 의 lost 끝내기 · 마지막 상태는 lost 사망 때 몸 자리
     if (mine(c)) return;
@@ -36424,8 +36441,10 @@ const Net = (() => {
     const t = now();
     // 이 기기의 틱이 5초 넘게 멈췄다 돌아옴(다른 앱·탭 · 화면 꺼짐): 그동안 못 받은 것을 상대 탓으로 보지 않고 5초 더 기다린다 — 내가 멈춘 사이 방장은 나를 나간 사람으로 보고
     //  중계로는 보내지 않는다(아래 quiet). 돌아와 보낸 상태로 방장이 unbotize 하면 다시 받음 · 정말 끊긴 상대면 5초 뒤 판정 (예전: 돌아오자마자 방장이 나간 줄 알고 넘겨받아 경기가 둘로)
+    //  v24.53 방장이 15초 넘게 멈췄다 돌아옴: 그사이 다른 기기가 방장을 넘겨받았을 수 있다 → 12초 기다리며 새 방장의 알림('host')을 듣는다 (rivalHost — 받으면 그 경기로 다시 들어감)
+    //   (예전: 5초 뒤 모두를 나간 사람으로 보고 봇에게 넘겨 혼자 다른 경기를 이어 갔다 — 서로 맵·자기장이 다르고 상대는 봇)
     const gap = t - (N.tickAt || t); N.tickAt = t;
-    if (gap > 5) for (const p of N.peers.values()) p.lastRx = Math.max(p.lastRx, t - 15);
+    if (gap > 5) { N.wokeT = t; const w = N.host && gap > 15 ? 8 : 15; for (const p of N.peers.values()) p.lastRx = Math.max(p.lastRx, t - w); }
     // 온라인 매칭 파티원: 방장의 offer 가 올 때까지 'hi'를 2.5초마다 다시 (방장이 채널에 늦게 들어온 경우)
     //  v24: offer 를 한 번도 못 받은 채 중계가 됐어도(방장이 12초 안에 offer 하지 못함 → 방장 중계를 받아 이쪽도 중계) 6초마다 5번까지 — 방장이 처음 offer 를 보낸다 (onHi)
     //   · 키를 받은 연결은 묻지 않음 · 5번: 이미 offer 했던 방장 · 이번 업데이트 전 방장은 중계 자리에 offer 하지 않으므로 경기 내내 채널 메시지를 쓰지 않게
@@ -36442,7 +36461,9 @@ const Net = (() => {
       else { N.lostDt = (N.lostDt || 0) + dt; if (!N.lostTold && N.lostDt > 2.5 && G.player && G.player.alive) { N.lostTold = true; HUD.toast('연결이 불안정해 다른 사람 화면에서는 봇이 내 캐릭터를 대신 움직입니다 — 연결되면 바로 돌려받습니다', 'warn'); } }
     }
     // 방장을 넘겨받은 기기: 3초마다 5번 '내가 방장' 알림 (다른 사람을 고른 파티원도 이쪽으로)
-    if (N.host && N.claimN > 0 && t - N.claimT > 3) { N.claimN--; N.claimT = t; const c = { uid: N.me, ep: N.epoch, mid: N.cfg.mid }; c.x = sealAll('host', hostBody(c)); bus('host', c); }   // mid: 이 경기 알림 (v24 — 파티 채널을 두 경기가 함께 쓸 때) · x: v24.3 봉투 (기기 키가 있는 사람마다)
+    //  v24.53: 그 뒤에도(처음 방장 포함) 'bye' 없이 끊겨 봇이 맡은 사람이 있는 동안 6초마다 — 그 사람 기기가 멈췄다 돌아와 혼자 방장이 되어 있으면(예전 방장 · 혼자 넘겨받은 파티원) 이 알림을 듣고 이 경기로 돌아온다 (rivalHost)
+    //   n: 지금 주고받는 사람 수 (서명에는 넣지 않음 — 이번 업데이트 전 화면이 봉투를 그대로 확인하게)
+    if (N.host && !N.ended && t - N.claimT > (N.claimN > 0 ? 3 : 6) && (N.claimN > 0 || strays())) { const c = { uid: N.me, ep: N.epoch, mid: N.cfg.mid, n: talkers(t), r: N.claimN > 0 ? undefined : 1 }; if (N.claimN > 0) N.claimN--; N.claimT = t; c.x = sealAll('host', hostBody(c)); bus('host', c); }   // mid: 이 경기 알림 (v24 — 파티 채널을 두 경기가 함께 쓸 때) · x: v24.3 봉투 (기기 키가 있는 사람마다)
     // 연결 시간 초과 → 중계
     for (const p of N.peers.values()) {
       if (!p.open && !p.relay && t - p.t0 > 12) toRelay(p, 'timeout');
@@ -36486,12 +36507,16 @@ const Net = (() => {
     // 경기가 끝났는데 다른 사람이 아직 하는 중: 별다른 처리 없음
   }
   const charById2 = (uid) => CHARS.find((c) => c.net && c.net.owner === uid && N.cfg.humans.some((h) => h.uid === uid) && !c.botized) || null;
+  // v24.53 지금 주고받는 사람 수 (3초 안에 받음) · 'bye' 없이 끊겨 봇이 맡은 살아 있는 사람 캐릭터가 있는지 (그 기기가 따로 방장이 되어 있을 수 있다)
+  function talkers(t) { let n = 0; for (const p of N.peers.values()) if ((p.open || p.relay) && !p.left && t - p.lastRx < 3) n++; return n; }
+  const strays = () => CHARS.some((c) => { const u = c.human && c.botized && c.alive ? c.uid || c.origOwner : null; return !!u && u !== N.me && !N.byeU.has(u); });
 
   // ---------- 나가기 ----------
   // next: 나가는 방장이 고른 다음 방장 (없으면 남은 사람 중 정해진 순서)
   // sure: 그 사람이 정말 나갔음 (그 사람의 'bye' — 연결 · 서명이 맞는 매칭 채널 · 버전 다름). 연결 끊김(20초)·파티 채널 알림은 아님 — 잠깐 끊겼다 돌아올 수 있다
   function peerLeft(uid, next, sure) {
     if (!N || N.ended || !uid || uid === N.me) return;
+    if (sure) N.byeU.add(uid);   // v24.53 정말 나간 사람 — 그 사람을 위해 '내가 방장' 알림을 되풀이하지 않는다 (strays)
     const p = N.peers.get(uid); if (p && p.left) return; if (p) p.left = true;
     if (N.gone.has(uid)) return;
     N.gone.add(uid);
@@ -36598,15 +36623,40 @@ const Net = (() => {
   function onHostClaim(m) {
     if (!N || N.host || typeof m.uid !== 'string' || m.uid === N.cfg.host || m.uid === N.me || !(m.ep >= 1) || m.ep < N.epoch || N.gone.has(m.uid)) return;
     if ((m.mid && m.mid !== N.cfg.mid) || !N.cfg.humans.some((h) => h.uid === m.uid)) return;
+    if (m.r && !(m.n > 0)) return;   // v24.53 되풀이 알림(r)은 따르는 사람이 있는 방장 것만 따른다 — 혼자 갈라진 방장(그 기기가 듣고 물러날 알림)을 연결이 잠깐 흔들린 파티원이 따라가지 않게
     const hp = N.peers.get(N.cfg.host); if (hp && (hp.open || hp.relay)) return;
     if (N.epoch < 1 || (N.rj && !N.rj.done)) { N.claim = { uid: m.uid, t: now() }; return; }
     const old = N.cfg.host; N.gone.add(old); follow(m.uid, old);
   }
+  // v24.53 방장인데 다른 기기도 '내가 방장'이라고 알림 = 경기가 둘로 갈라짐: 이 기기 화면이 멈춘(앱 전환·화면 꺼짐) 사이 남은 사람들이 방장을 넘겨받았거나,
+  //  이 기기 연결만 끊긴 사이 혼자 방장을 넘겨받음 → 따르는 사람이 없는 쪽이 물러나 상대 경기로 다시 들어간다 (Resume.auto — 새로고침 뒤 다시 들어가기와 같은 길: 지금 상태를 통째로 받음)
+  //  · 지금 주고받는 사람이 있으면 물러나지 않는다 (꾸민 알림 하나로 멀쩡한 방장을 내쫓지 못하게 · 둘 다 따르는 사람이 있으면 각자 그대로)
+  //  · 경기 시작·넘겨받은 직후 30초는 아직 연결 중일 수 있어 기다린다 (화면이 멈췄다 돌아온 지 60초 안이면 바로)
+  //  · 상대: 따르는 사람이 있음(n) > 넘겨받은 횟수(ep)가 큼 > uid 가 작음 — 따르는 사람이 없는 두 방장이 같은 셈으로 한쪽만 물러난다
+  function rivalHost(m) {
+    if (!N || N.ended || N.down || typeof m.uid !== 'string' || m.uid === N.me || !Number.isSafeInteger(m.ep) || m.ep < 0) return;
+    if ((m.mid && m.mid !== N.cfg.mid) || !N.cfg.humans.some((h) => h.uid === m.uid) || N.byeU.has(m.uid)) return;
+    const t = now();
+    if (talkers(t) > 0 || (t - N.t0 < 30 && !(t - (N.wokeT || -99) < 60))) return;
+    if (!((Number.isSafeInteger(m.n) && m.n > 0) || m.ep > N.epoch || (m.ep === N.epoch && m.uid < N.me))) return;
+    N.down = true;
+    const name = (N.cfg.humans.find((h) => h.uid === m.uid) || {}).name || '다른 사람';
+    console.warn('방장이 둘 — 물러남', m.uid, m.ep, N.epoch);
+    Resume.auto(() => leave(m.uid), `${name}님 기기가 경기를 이어받아 있어 그 경기로 다시 연결합니다`);
+  }
   function unbotize(c, p) {
-    N.gone.delete(p.uid);
+    N.gone.delete(p.uid); N.byeU.delete(p.uid);
     c.botized = false; c.brain = null; c.net = charNet(p.uid); p.gone = false; p.left = false; c.botDeath = null; c.lostRs = 0;
     ev({ k: 'own', c: c.id, o: p.uid });
+    resync(p);
     HUD.toast(`${p.name}님이 다시 연결되었습니다`, 'ok');
+  }
+  // v24.53 조용했던 사이(나간 것으로 봄 · 연결이 닫힘 · 중계) 사건을 못 받은 사람이 돌아옴 → 바닥 아이템·차량 목록 + 주인·탈락자·순위·나간 사람 (다시 들어오기 rjs 와 같은 값)
+  //  다시 들어오는 중인 자리(rj)는 rjPack 이 따로 보낸다 · 이번 업데이트 전 화면은 'rsy' 를 모르고 버림 (아이템 목록 'loot'·'vehs' 는 받는다)
+  function resync(p) {
+    if (!p || !p.miss || p.rj) return; p.miss = false;
+    if (!G.dm) sendLoot(p);
+    sendTo(p, { e: [Object.assign(syncPack(), { k: 'rsy' })] }, true);
   }
   function botize(c) {
     c.origOwner = c.net ? c.net.owner : null;
@@ -36628,11 +36678,11 @@ const Net = (() => {
     if (G.dm) { const S = G.dm; if (!S.over) DM.finish(S.score[0] === S.score[1] ? -1 : S.score[0] > S.score[1] ? 0 : 1); }
     else if (!G.over) { const p = G.player, T = G.teams[p.team]; if (!T.place) T.place = aliveTeamCount(); G.win = false; G.over = true; G.endT = 1.2; G.hostGone = true; }
   }
-  function leave() {
+  function leave(nh) {
     if (!N) return;
-    // 방장이 나가면 다음 방장을 골라 알린다 (연결된 사람 중 살아 있는 사람 우선) → 남은 사람의 경기는 계속
-    let next;
-    if (N.host) { const ok = (u) => { const p = N.peers.get(u); return !!p && (p.open || p.relay) && !p.left; }; next = successors(N.me).find(ok) || successors(N.me)[0]; }
+    // 방장이 나가면 다음 방장을 골라 알린다 (연결된 사람 중 살아 있는 사람 우선) → 남은 사람의 경기는 계속 · nh: 물러나는 방장이 넘길 사람 (v24.53 rivalHost — 이미 방장인 그 사람)
+    let next = typeof nh === 'string' ? nh : undefined;
+    if (N.host && !next) { const ok = (u) => { const p = N.peers.get(u); return !!p && (p.open || p.relay) && !p.left; }; next = successors(N.me).find(ok) || successors(N.me)[0]; }
     const g = N.host ? [...N.gone] : undefined;   // 방장: 나간 사람 목록도 — 파티원은 여기에 없는 옛 기록을 지우고 같은 다음 방장을 고른다 (keepGone)
     try { ev({ k: 'bye', uid: N.me, next, g }); flush(true); if (viaMM()) bus('bye', { next, g, tg: byeTags(next, g), x: sealAll('bye', byeBody(next, g)) }); } catch (e) { /* */ }   // tg: 받는 사람마다 서명 (v24) · x: 기기 키가 있는 사람마다 봉투 (v24.3 — 연결 상대가 아닌 다른 파티원도 확인)
     const n0 = N, mm = n0.cfg.mm; setTimeout(() => { closePeers(n0); if (mm) MM.chClose(mm); }, 400);
@@ -40534,6 +40584,21 @@ const Resume = (() => {
       }, 300);
     } catch (e) { console.error(e); busy = false; show(s, '연결 실패: ' + e.message); }
   }
+  // v24.53 방장이었는데 이 기기 화면이 멈춘 사이 다른 기기가 방장을 넘겨받아 경기가 둘로 갈라짐 (10_net.js rivalHost) → 묻지 않고 그 경기로 다시 들어간다
+  //  저장 → 나가기(leave — 따르던 사람이 있으면 그 방장에게 넘김) → 로비 → '다시 들어가기'와 같은 길 (goNet: 지금 방장을 찾아 지금 상태를 통째로 받음)
+  //  저장할 수 없는 때(스타트 섬 · 결과 화면 · 다시 들어가는 중)는 나가기만 — 경기 화면이면 로비로
+  function auto(leave, msg) {
+    let s = null;
+    if (!busy && G.netCfg && want()) { save(); s = store.get(KEY, null); if (s && (!isNet(s) || !s.cfg || s.cfg.mid !== G.netCfg.mid)) s = null; }
+    try { leave(); } catch (e) { console.warn('물러나기', e); }
+    if (!s) { if (G.state === 'play') { HUD.toast(msg, 'warn'); toLobby(); } return false; }
+    busy = true; pend = s;
+    toLobby();   // busy → 이어하기 저장을 지우지 않음
+    show(s, '경기에 연결하는 중…'); $('rjGo').disabled = true; $('rjNo').disabled = true;
+    HUD.toast(msg, 'warn');
+    setTimeout(() => goNet(s), 500);   // 나가기가 0.4초 뒤 경기 채널을 닫는다 (10_net.js leave) — 다시 연 채널을 닫지 않게 그 뒤에
+    return true;
+  }
   function failNet(s, msg) {
     G.rjHold = false; busy = false; Loading.hideNow();
     if (G.net) Net.close(true);
@@ -40563,7 +40628,7 @@ const Resume = (() => {
     $('rjGo').addEventListener('click', go);
     $('rjNo').addEventListener('click', () => { if (!busy) forfeit(pend); });
   }
-  return { setup, check, tick, save, clear, fresh, mark, apply, applyMine, encChar, rejoined, keys, can: want, get pending() { return pend; }, get busy() { return busy; } };   // keys: 다시 들어오기 증명 키 더하기 (v24)
+  return { setup, check, tick, save, clear, fresh, mark, apply, applyMine, encChar, rejoined, keys, auto, can: want, get pending() { return pend; }, get busy() { return busy; } };   // keys: 다시 들어오기 증명 키 더하기 (v24)
 })();
 
 // ---------- 10_shop.js ----------

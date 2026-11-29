@@ -326,6 +326,21 @@ const Resume = (() => {
       }, 300);
     } catch (e) { console.error(e); busy = false; show(s, '연결 실패: ' + e.message); }
   }
+  // v24.53 방장이었는데 이 기기 화면이 멈춘 사이 다른 기기가 방장을 넘겨받아 경기가 둘로 갈라짐 (10_net.js rivalHost) → 묻지 않고 그 경기로 다시 들어간다
+  //  저장 → 나가기(leave — 따르던 사람이 있으면 그 방장에게 넘김) → 로비 → '다시 들어가기'와 같은 길 (goNet: 지금 방장을 찾아 지금 상태를 통째로 받음)
+  //  저장할 수 없는 때(스타트 섬 · 결과 화면 · 다시 들어가는 중)는 나가기만 — 경기 화면이면 로비로
+  function auto(leave, msg) {
+    let s = null;
+    if (!busy && G.netCfg && want()) { save(); s = store.get(KEY, null); if (s && (!isNet(s) || !s.cfg || s.cfg.mid !== G.netCfg.mid)) s = null; }
+    try { leave(); } catch (e) { console.warn('물러나기', e); }
+    if (!s) { if (G.state === 'play') { HUD.toast(msg, 'warn'); toLobby(); } return false; }
+    busy = true; pend = s;
+    toLobby();   // busy → 이어하기 저장을 지우지 않음
+    show(s, '경기에 연결하는 중…'); $('rjGo').disabled = true; $('rjNo').disabled = true;
+    HUD.toast(msg, 'warn');
+    setTimeout(() => goNet(s), 500);   // 나가기가 0.4초 뒤 경기 채널을 닫는다 (10_net.js leave) — 다시 연 채널을 닫지 않게 그 뒤에
+    return true;
+  }
   function failNet(s, msg) {
     G.rjHold = false; busy = false; Loading.hideNow();
     if (G.net) Net.close(true);
@@ -355,5 +370,5 @@ const Resume = (() => {
     $('rjGo').addEventListener('click', go);
     $('rjNo').addEventListener('click', () => { if (!busy) forfeit(pend); });
   }
-  return { setup, check, tick, save, clear, fresh, mark, apply, applyMine, encChar, rejoined, keys, can: want, get pending() { return pend; }, get busy() { return busy; } };   // keys: 다시 들어오기 증명 키 더하기 (v24)
+  return { setup, check, tick, save, clear, fresh, mark, apply, applyMine, encChar, rejoined, keys, auto, can: want, get pending() { return pend; }, get busy() { return busy; } };   // keys: 다시 들어오기 증명 키 더하기 (v24)
 })();
