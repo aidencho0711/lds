@@ -1284,7 +1284,9 @@ const FX = (() => {
     }
     starTex = starTex || makeStar(); flameTex = flameTex || makeFlame();
     for (let i = 0; i < 10; i++) { const f = flashObj(); scene.add(f); flashes.push({ o: f, life: 0 }); }
-    cases = []; vmFlash = null;
+    // v24.35 1인칭 총구 화염도 경기가 바뀌어도 다시 씀 (숨기기만) — 예전엔 null 로 버려, 경기마다 뷰모델 장면에 하나씩 남고
+    //  쏘는 순간(0.04초)에 멈추고 나가면 다음 경기 1인칭 화면에 멈춘 화염이 계속 떠 있을 수 있었다
+    cases = []; if (vmFlash) { vmFlash.o.visible = false; vmFlash.life = 0; } if (VM.flashLight) VM.flashLight.intensity = 0;
   }
   // 총구 화염: 정면 별 모양 + 총열 방향 불꽃 2장(십자) — 가산 혼합, 매 발 회전·크기 변화
   function makeStar() {
@@ -1315,7 +1317,8 @@ const FX = (() => {
     if (!scene) return;
     const k = ({ PISTOL: 0.6, SMG: 0.7, AR: 0.9, LMG: 1.0, DMR: 1.0, SR: 1.15, SG: 1.2 }[d.cls] || 1) * (d.ammo === 'a50' ? 1.4 : d.ammo === 'a300' ? 1.25 : 1) * (c.weapon && c.weapon.att.muzzle ? 0.6 : 1);
     if (gun && gun === VM.gun && VM.scene) {
-      if (!vmFlash) { vmFlash = { o: flashObj(), life: 0 }; VM.scene.add(vmFlash.o); }
+      if (!vmFlash) vmFlash = { o: flashObj(), life: 0 };
+      if (vmFlash.o.parent !== VM.scene) VM.scene.add(vmFlash.o);
       const o = vmFlash.o; _fv.set(0, meta.boreY, meta.muzzleZ + 0.012); gun.localToWorld(_fv); o.position.copy(_fv);
       _fv.set(0, meta.boreY, meta.muzzleZ + 1); gun.localToWorld(_fv); o.lookAt(_fv);
       o.scale.setScalar(0.11 * k * (0.8 + Math.random() * 0.45)); o.userData.inner.rotation.z = Math.random() * TAU; o.visible = true; vmFlash.life = 0.04;
