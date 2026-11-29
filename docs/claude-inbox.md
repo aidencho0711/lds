@@ -28,7 +28,9 @@ lds 저장소 루트에서:
 node tools/inbox.mjs take <ldr_request> <key>
 ```
 
-- 결과: `policy`(이 요청에서 해도 되는 것 한 줄) · `job` · `shots`(스크린샷 파일 — Read 도구로 봄) · `shots_err` · `guards`(지킴이를 건 저장소)
+- 결과: `policy`(이 요청에서 해도 되는 것 한 줄) · `job`(긴 칸은 줄인 요약) · `full`(열쇠를 뺀 전부 — 긴 답·앞 요청은 이 파일을 Read 로) · `shots`(스크린샷 파일 — Read 도구로 봄) · `shots_err` · `guards`(지킴이를 건 저장소)
+- **이 문서의 명령은 Bash 호출 하나로 끝나지 않는 것이 많습니다.** Bash 호출 사이에 셸 변수는 남지 않으니, 나중에 쓸 값(커밋 sha 등)은 `/tmp/ldr-<이름>-<번호>` 파일에 적어 두고 다시 읽습니다.
+  오래 걸리는 명령(npm install · 빌드 · 스모크)은 Bash 시간 제한을 600000ms 로 주거나 백그라운드로 돌린 뒤 마지막 줄을 읽습니다.
 - `job`: `id` · `job`('work' 만들기 · 'ship' 승인된 것 배포) · **`lane`**('prod' 운영에 올려도 됨 · 'review' 승인 대기까지만) · `probe` · `target`{key, name, repo, branch, site, ship}
   · `body`(요청 글 — 배포 때는 없음) · `author`{name, **role(지금 역할 — 서버가 방금 확인)**, role_then} · `accepted` · `approved` · `branch` · `head`(승인된 커밋) · `reply`(앞서 적은 답) · `commits` · `links`
   · `ref`(이어서 보낸 앞 요청 — status · author_role · branch · head 포함) · `runs`(앞서 맡은 횟수) · `prev_started_at`
@@ -37,7 +39,8 @@ node tools/inbox.mjs take <ldr_request> <key>
   - `taken`: 이미 작업 중 · 끝남 · `author`: 보낸 계정이 지금은 관리자가 아님(서버가 거절로 닫음) · `approver`: 승인한 계정이 지금은 개발자가 아님
 - `take` 가 연결 오류로 끝나도(종료 코드 1) **같은 명령을 그대로 다시** 실행하면 됩니다 — 도구가 같은 작업 열쇠로 다시 맡아 같은 일을 돌려받습니다(10분 안). 중간에 끊겼으면 `node tools/inbox.mjs show <번호>`.
 - **지킴이**: take 는 이 세션의 저장소마다 pre-push 지킴이를 겁니다. review 길이면 `claude/req-<번호>` 말고는 push 가 거절되고, prod 길이면 운영 브랜치(LDR 은 버전 브랜치 `v…` 도)가 더해집니다.
-  **`--no-verify` 로 지킴이를 건너뛰지 않습니다.** 지킴이가 막으면 그것이 규칙입니다 — 길을 다시 확인하세요.
+  **`--no-verify` 로 지킴이를 건너뛰지 않습니다.** 지킴이가 막으면 그것이 규칙입니다 — 길을 다시 확인하세요. 지킴이는 지우기와 force push 도 막습니다(자기 `claude/req-<번호>` 만 예외).
+  이 요청이 건드릴 저장소가 `guards` 에 없거나 `error` 가 있으면 진행하지 말고 `failed`('지킴이를 걸지 못함')로 끝냅니다. 다시 걸려면 `show`.
 - 맡은 뒤에는 큰 단계마다 진행을 알립니다 (게임 창에 보임):
   `node tools/inbox.mjs note <번호> "코드 읽는 중"` · "만드는 중" · "빌드·렌더 스모크 시험 중" · "main 에 올림 — 운영 반영 기다리는 중" …
 - 끝낼 때는 반드시 `done` 을 부릅니다 (7장). 부르지 않으면 창에 '작업 중'으로 남습니다.
@@ -47,10 +50,10 @@ node tools/inbox.mjs take <ldr_request> <key>
 저장소를 **바꾸지 않습니다.** 환경을 확인해 답만 적습니다.
 
 1. `node -v` · `echo $CHROME_PATH` · `git --version`
-2. lds 에서 `npm install && npm i --no-save playwright-core && node build.js && node test/smoke.mjs --out /tmp/ldr-smoke` → 마지막 줄 JSON (`ok`, `boot_ms`, `match_ms`, `roots`, 오류). 사진(`/tmp/ldr-smoke/*.jpg`)을 Read 로 보고 캐릭터가 보이는지 · 한글이 보이는지 한 줄로
+2. lds 에서 `npm install && npm i --no-save playwright-core && node build.js` 그리고 `node test/smoke.mjs --out /tmp/ldr-smoke` (시간 제한 600000ms) → 마지막 줄 JSON (`ok`, `boot_ms`, `match_ms`, `roots`, 오류). 사진(`/tmp/ldr-smoke/*.jpg`)을 Read 로 보고 캐릭터가 보이는지 · 한글이 보이는지 한 줄로
 3. `curl -sS -o /dev/null -w '%{http_code}' https://lds-training.vercel.app/` · 같은 방법으로 https://backrooms-theta.vercel.app/
 4. 저장소마다 `git ls-remote --heads origin | head -3` (읽기) · `git push --dry-run origin HEAD:refs/heads/claude/req-<번호>` (쓰기 권한 — 실제로는 올리지 않음)
-5. `node tools/inbox.mjs commits <lds 폴더> HEAD > /tmp/c.tmp && mv /tmp/c.tmp /tmp/commits.json` (커밋 링크 만들기 시험)
+5. `node tools/inbox.mjs commits <lds 폴더> HEAD --out /tmp/commits.json` (커밋 링크 만들기 시험 — 이 파일은 done 에 넣지 않음)
 6. 표로 정리해 `echo '[{"label":"운영","url":"https://lds-training.vercel.app/"}]' > /tmp/links.json` 후 `node tools/inbox.mjs done <번호> done <답 파일> --links /tmp/links.json`
    (커밋은 넣지 않음 — 시험 신호는 승인 대기 길이라 커밋을 달면 서버가 'bad')
 
@@ -117,21 +120,22 @@ node tools/inbox.mjs take <ldr_request> <key>
 - **바로 운영** (`lane: prod` · `job: work`)
   1. `git fetch origin` → `git rebase origin/main` (충돌이 흔한 곳: `src/10_changelog.js` 맨 위 — 두 항목 모두 살리고 새 것을 위로, 항목 사이 `] },` 가 빠지지 않게 · `dist/*` 는 손으로 합치지 말고 소스를 합친 뒤 다시 빌드)
   2. 버전 번호 다시 확인 (그사이 다른 배포가 있었으면 그 다음 번호로 고침) → `node build.js` → 스모크 다시 → dist 까지 커밋
-  3. **main 먼저**: `git push origin HEAD:main` (force 금지 — 거절되면 1부터 다시) → `MY=$(git rev-parse HEAD)`
-  4. 운영 확인 (30초마다 · 10분까지): 운영 페이지가 `MY` 또는 그 뒤 main 커밋(다른 세션이 그 위에 올린 것)의 dist 를 주면 반영된 것입니다.
+  3. **main 먼저**: `git push origin HEAD:main && git rev-parse HEAD > /tmp/ldr-my-<번호>` (force 금지)
+     거절되면 출력을 봅니다: `non-fast-forward` · `fetch first` 면 1부터 다시(세 번까지) · **그 밖의 거절(권한 · 보호 규칙 · 지킴이)은 되풀이하지 말고** 그 줄을 답에 적어 `failed`
+  4. 운영 확인 (30초마다 · 10분까지 · 매번 새 Bash 이므로 sha 는 파일에서): 운영 페이지가 이 커밋 또는 그 뒤 main 커밋(다른 세션이 그 위에 올린 것)의 dist 를 주면 반영된 것입니다.
      ```bash
-     git fetch -q origin main
+     MY=$(cat /tmp/ldr-my-<번호>); git fetch -q origin main
      live=$(curl -s https://lds-training.vercel.app/ | sha256sum | cut -d' ' -f1)
-     for c in $MY $(git rev-list --ancestry-path $MY..origin/main); do
+     for c in ${MY:?} $(git rev-list --ancestry-path ${MY:?}..origin/main); do
        [ "$(git show $c:dist/index.html | sha256sum | cut -d' ' -f1)" = "$live" ] && echo LIVE && break
      done
      ```
-     10분 안에 안 되면: `git fetch origin && git checkout --detach origin/main && git commit --allow-empty -m "운영 다시 빌드 (클로드 요청 #<번호>)" && git push origin HEAD:main`(거절되면 fetch 부터 다시 · force 금지) → 같은 확인을 10분 더.
+     10분 안에 안 되면: `git fetch origin && git checkout --detach origin/main && git commit --allow-empty -m "운영 다시 빌드 (클로드 요청 #<번호>)" && git push origin HEAD:main`(non-fast-forward 면 fetch 부터 다시 · force 금지) → 같은 확인을 10분 더.
      그래도 안 되면 답에 '운영 반영을 확인하지 못함'을 분명히 (5 는 그대로 함)
-  5. 버전 브랜치는 이 변경의 커밋에: `git merge-base --is-ancestor $MY origin/main` 이 성공하면 `git push origin $MY:refs/heads/v24.xx`
+  5. 버전 브랜치는 이 변경의 커밋에: `MY=$(cat /tmp/ldr-my-<번호>); git merge-base --is-ancestor ${MY:?} origin/main && git push origin ${MY:?}:refs/heads/v24.xx`
      (main 과 거의 같이 올리면 Vercel 이 Preview 만 만들고 운영이 그대로였던 적이 있음 — 4 의 확인 뒤에)
-- **승인 대기** (`lane: review`): `git push origin HEAD:refs/heads/claude/req-<번호>` → `HEAD_SHA=$(git rev-parse HEAD)` → Vercel 이 그 브랜치의 미리보기를 만듭니다.
-  미리보기 주소는 `curl -s "https://api.github.com/repos/aidencho0711/lds/deployments?sha=$HEAD_SHA"` → `statuses_url` → `environment_url` (몇 분 걸림 · 못 찾으면 커밋 링크만).
+- **승인 대기** (`lane: review`): `git push origin HEAD:refs/heads/claude/req-<번호> && git rev-parse HEAD > /tmp/ldr-head-<번호>` → Vercel 이 그 브랜치의 미리보기를 만듭니다.
+  미리보기 주소는 `curl -s "https://api.github.com/repos/aidencho0711/lds/deployments?sha=$(cat /tmp/ldr-head-<번호>)"` → 그 `sha` 가 같은 배포의 `statuses_url` → `environment_url` (몇 분 걸림 · sha 가 다른 배포는 쓰지 않음 · 못 찾으면 커밋 링크만).
   답에는 **바꾼 파일 목록**(`git diff origin/main --stat`)을 넣고, 로그인·네트워크·문자·관리 코드(4장 1 의 파일들)를 건드렸으면 맨 위에 분명히 적습니다.
   링크 이름은 `미리보기 (로그인 금지)` — 미리보기는 승인 전 코드이고 운영 서버에 연결됩니다. 버전 번호는 배포할 때 다시 정합니다.
 
@@ -163,10 +167,11 @@ node tools/inbox.mjs take <ldr_request> <key>
 3. SQL 이 필요하면 'SQL 실행 필요: supabase/○○.sql (개발자가 SQL Editor 에서)'
 
 ```bash
-node tools/inbox.mjs commits <저장소 폴더> <sha…> > /tmp/c.tmp && mv /tmp/c.tmp /tmp/commits.json   # 실패하면 빈 파일을 남기지 않게
+node tools/inbox.mjs commits <저장소 폴더> <sha…> --out /tmp/commits.json            # 다른 저장소의 커밋은 같은 명령에 --append
+node tools/inbox.mjs commits <다른 저장소 폴더> <sha…> --out /tmp/commits.json --append
 echo '[{"label":"운영","url":"https://lds-training.vercel.app/"}]' > /tmp/links.json            # 미리보기 · 바꾼 파일 링크 등
 node tools/inbox.mjs done <번호> <done|review|accept|failed|refused> /tmp/reply.txt --commits /tmp/commits.json --links /tmp/links.json \
-  [--branch claude/req-<번호> --head $(git -C <대상 저장소> rev-parse HEAD)] [--close-ref]
+  [--branch claude/req-<번호> --head $(cat /tmp/ldr-head-<번호>)] [--close-ref]
 ```
 
 - `review` 에는 `--branch claude/req-<번호>` 와 `--head <40자 sha>` 가 꼭 필요합니다 (개발자는 그 커밋을 승인 — 그 뒤 브랜치에 더 올린 것은 배포되지 않음).

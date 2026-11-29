@@ -10,7 +10,8 @@
 //         → 맡기: 요약 JSON (열쇠 빼고) · 스크린샷을 <임시>/ldr-inbox/<번호>-<i>.jpg 로 · 지킴이를 건 저장소 목록
 //    node tools/inbox.mjs show <번호>                       → 맡은 요청 요약 다시 (take 가 중간에 끊겼을 때도)
 //    node tools/inbox.mjs note <번호> "<한 줄>"             → 진행 한 줄 (게임 창에 보임 · 300자)
-//    node tools/inbox.mjs commits <저장소 폴더> <커밋…> [--repo owner/name]  → [{ repo, sha, url, title }] JSON (done 의 --commits 파일로)
+//    node tools/inbox.mjs commits <저장소 폴더> <커밋…> [--repo owner/name] [--out 파일 [--append]]  → [{ repo, sha, url, title }] JSON (done 의 --commits 파일로)
+//         --out: 성공했을 때만 그 파일에 씀 · --append: 앞 저장소의 커밋에 더함 (여러 저장소 요청)
 //    node tools/inbox.mjs done <번호> <상태> <답 파일> [--commits <json 파일>] [--links <json 파일>] [--branch claude/req-<번호> --head <40자 sha>] [--close-ref]
 //         상태: done 끝남 · review 배포 승인 대기(--branch · --head 필요) · accept 개발자 수락 대기 · failed 실패 · refused 규칙상 거절
 //  종료 코드: 0 성공 · 2 서버가 거절(err · 'key' · 'state' · 'bad') · 1 그 밖의 오류
@@ -31,15 +32,27 @@ const die = (msg, code = 1) => { console.error(msg); process.exit(code); };
 if (!SB || !KEY) die('src/00_config.js 에서 Supabase 주소·공개 키를 찾지 못했습니다');
 
 // 서버 호출 — 연결 실패 · 429 · 5xx 는 세 번까지 다시 (take · done 은 다시 불러도 안전하게 서버가 만들어져 있음)
+//  Node fetch 가 연결 자체에 실패하면(대리 서버를 못 쓰는 환경) curl 로 한 번 더 — 본문은 stdin 으로 (열쇠가 명령 줄에 남지 않게)
+function viaCurl(fn, args) {
+  const out = execFileSync('curl', ['-sS', '--max-time', '30', '-w', '\n%{http_code}', '-H', `apikey: ${KEY}`, '-H', 'Content-Type: application/json', '--data-binary', '@-', `${SB}/rest/v1/rpc/${fn}`],
+    { input: JSON.stringify(args), encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] });
+  const i = out.lastIndexOf('\n'), code = Number(out.slice(i + 1)), t = out.slice(0, i);
+  let j; try { j = JSON.parse(t); } catch { j = t; }
+  return { ok: code >= 200 && code < 300, status: code, j };
+}
 async function rpc(fn, args) {
   let last;
   for (let i = 0; i < 3; i++) {
     try {
-      const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args), signal: AbortSignal.timeout(30000) });
-      const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = t; }
-      if (r.ok) return j;
-      last = new Error(`${fn}: HTTP ${r.status} ${typeof j === 'string' ? j : JSON.stringify(j)}`);
-      if (r.status < 500 && r.status !== 429) break;   // 4xx 는 다시 해도 같다
+      let r;
+      try {
+        const f = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args), signal: AbortSignal.timeout(30000) });
+        const t = await f.text(); let j; try { j = JSON.parse(t); } catch { j = t; }
+        r = { ok: f.ok, status: f.status, j };
+      } catch (e) { r = viaCurl(fn, args); }
+      if (r.ok) return r.j;
+      last = new Error(`${fn}: HTTP ${r.status} ${typeof r.j === 'string' ? r.j : JSON.stringify(r.j)}`);
+      if (r.status >= 400 && r.status < 500 && r.status !== 429) break;   // 4xx 는 다시 해도 같다
     } catch (e) { last = e; }
     await new Promise((res) => setTimeout(res, 1500 * (i + 1)));
   }
@@ -52,6 +65,17 @@ function saveJob(id, job) { fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
 function readJob(id) { try { return JSON.parse(fs.readFileSync(jobFile(id), 'utf8')); } catch { return null; } }
 function loadJob(id) { const j = readJob(id); if (!j || !j.run_key) die(`맡은 요청 #${id} 이 없습니다 — 먼저 take`); return j; }
 const pub = (job) => { const o = { ...job }; delete o.run_key; delete o.fire_hash; return o; };
+// 전부(열쇠 빼고)는 <번호>.view.json 에 — Read 로 본다 · 화면에는 긴 칸을 줄인 요약 (도구 출력 한도에 요청 글이 잘리지 않게)
+const viewFile = (id) => path.join(DIR, `${id}.view.json`);
+function view(id, job) { fs.mkdirSync(DIR, { recursive: true, mode: 0o700 }); fs.writeFileSync(viewFile(id), JSON.stringify(pub(job), null, 2), { mode: 0o600 }); }
+const tail = (s, n) => (s && s.length > n ? '…' + s.slice(-n) : s);
+function brief(job) {
+  const o = pub(job);
+  if (o.reply) o.reply = tail(o.reply, 1500);
+  if (Array.isArray(o.commits) && o.commits.length > 10) o.commits = o.commits.slice(-10);
+  if (o.ref) { o.ref = { ...o.ref }; if (o.ref.reply) o.ref.reply = tail(o.ref.reply, 1500); if (o.ref.body) o.ref.body = tail(o.ref.body, 1500); if (Array.isArray(o.ref.commits) && o.ref.commits.length > 10) o.ref.commits = o.ref.commits.slice(-10); }
+  return o;
+}
 function opt(name) { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; }
 const flag = (name) => process.argv.includes(name);
 function readJson(f, what) {
@@ -81,17 +105,25 @@ function guard(job) {
   for (const dir of repoDirs()) {
     let repo = null, def = null;
     try { repo = repoOf(dir); } catch { /* */ }
-    try { def = git(dir, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']).replace(/^origin\//, ''); } catch { /* */ }
+    try { def = git(dir, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']).replace(/^origin\//, ''); }
+    catch { try { def = (git(dir, ['ls-remote', '--symref', 'origin', 'HEAD']).match(/^ref: refs\/heads\/(\S+)\s+HEAD/m) || [])[1] || null; } catch { /* */ } }
     const isTarget = repo && job.target && job.target.repo && repo.toLowerCase() === String(job.target.repo).toLowerCase();
     const prod = lane !== 'prod' ? [] : job.job === 'ship' ? [isTarget ? job.target.branch : def].filter(Boolean) : isTarget ? [job.target.branch] : [];
     const ver = lane === 'prod' && repo && /\/lds$/i.test(repo) && (job.job === 'ship' || isTarget);
     const allowed = [own, ...prod.map((b) => `refs/heads/${b}`)];
-    const sh = ['#!/bin/sh', `# ldr-inbox 지킴이 (tools/inbox.mjs) — 요청 #${job.id} · 길 ${lane} · ${repo || dir}`, `allowed=" ${allowed.join(' ')} "`,
+    //  지우기(로컬 sha 0…)는 자기 브랜치만 · 자기 브랜치가 아닌 곳은 앞으로 감기만 (force 금지 — 원격 커밋을 모르면 막음)
+    const sh = ['#!/bin/sh', `# ldr-inbox 지킴이 (tools/inbox.mjs) — 요청 #${job.id} · 길 ${lane} · ${repo || dir}`, `allowed=" ${allowed.join(' ')} "`, `own="${own}"`,
+      'Z=0000000000000000000000000000000000000000',
       'while read lref lsha rref rsha; do',
-      '  case "$allowed" in *" $rref "*) continue ;; esac',
-      ver ? '  case "$rref" in refs/heads/v[0-9]*) continue ;; esac' : '',
-      `  echo "ldr-inbox: 요청 #${job.id} (길 ${lane}) 은 $rref 에 올릴 수 없습니다 — 허락: ${allowed.join(', ')}${ver ? ', refs/heads/v<버전>' : ''} (docs/claude-inbox.md)" >&2`,
-      '  exit 1', 'done', 'exit 0', ''].filter((l) => l !== '').join('\n') + '\n';
+      '  ok=0',
+      '  case "$allowed" in *" $rref "*) ok=1 ;; esac',
+      ver ? '  case "$rref" in refs/heads/v[0-9]*) ok=1 ;; esac' : '',
+      `  if [ "$ok" != 1 ]; then echo "ldr-inbox: 요청 #${job.id} (길 ${lane}) 은 $rref 에 올릴 수 없습니다 — 허락: ${allowed.join(', ')}${ver ? ', refs/heads/v<버전>' : ''} (docs/claude-inbox.md)" >&2; exit 1; fi`,
+      '  if [ "$rref" != "$own" ]; then',
+      '    if [ "$lsha" = "$Z" ]; then echo "ldr-inbox: $rref 지우기는 금지" >&2; exit 1; fi',
+      '    if [ "$rsha" != "$Z" ] && ! git merge-base --is-ancestor "$rsha" "$lsha" 2>/dev/null; then echo "ldr-inbox: $rref 에 force push 금지 — fetch 해서 그 위에 올리세요" >&2; exit 1; fi',
+      '  fi',
+      'done', 'exit 0', ''].filter((l) => l !== '').join('\n') + '\n';
     try {
       const hp = path.resolve(dir, git(dir, ['rev-parse', '--git-path', 'hooks/pre-push']));
       fs.mkdirSync(path.dirname(hp), { recursive: true });
@@ -113,11 +145,15 @@ try {
     const id = idOf(a1); if (!a2) die('깨우기 열쇠가 없습니다');
     const ses = opt('--session'), fh = sha256(a2);
     // 작업 열쇠: 같은 깨우기 열쇠로 이미 만들어 둔 것이 있으면 그대로 (다시 맡기 — 응답을 못 받은 경우)
-    let prev = readJob(id); if (!prev || prev.fire_hash !== fh || !prev.run_key) prev = { run_key: crypto.randomBytes(32).toString('hex'), fire_hash: fh };
-    saveJob(id, prev);
+    //  이미 맡은 다른 일(다른 깨우기 열쇠)의 파일은 서버가 받아 줄 때까지 덮어쓰지 않는다 (잘못 친 열쇠로 맡은 일을 잃지 않게)
+    const old = readJob(id), same = old && old.fire_hash === fh && old.run_key;
+    const prev = same ? old : { run_key: crypto.randomBytes(32).toString('hex'), fire_hash: fh };
+    if (!old || !old.lane) saveJob(id, prev);
     const job = await rpc('claude_job_take', { p_id: id, p_key: a2, p_run_hash: sha256(prev.run_key), p_session: ses && /^https:\/\/claude\.ai\//.test(ses) ? ses : null });
     if (!job || job.err) { console.log(JSON.stringify({ ok: false, err: job ? job.err : 'empty', status: job && job.status })); process.exit(2); }
     saveJob(id, { ...job, run_key: prev.run_key, fire_hash: fh });
+    view(id, job);
+    const guards = guard(job);   // 스크린샷을 받기 전에 지킴이부터
     const shots = [], shots_err = [];
     for (let i = 0; i < (job.shots_n || 0); i++) {
       try {
@@ -127,17 +163,20 @@ try {
         const f = path.join(DIR, `${id}-${i}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`); fs.writeFileSync(f, Buffer.from(m[2], 'base64')); shots.push(f);
       } catch { shots_err.push(i); }
     }
-    const guards = guard(job);
-    console.log(JSON.stringify({ ok: true, policy: policy(job), note: NOTE, job: pub(job), shots, shots_err, guards }, null, 2));
+    console.log(JSON.stringify({ ok: true, policy: policy(job), note: NOTE, job: brief(job), full: viewFile(id), shots, shots_err, guards }, null, 2));
   } else if (cmd === 'show') {
-    const j = loadJob(idOf(a1));
-    console.log(JSON.stringify({ policy: j.lane ? policy(j) : '(take 응답을 아직 받지 못함 — take 를 같은 깨우기 열쇠로 다시)', note: NOTE, job: pub(j) }, null, 2));
+    const id = idOf(a1), j = loadJob(id);
+    if (!j.lane) { console.log(JSON.stringify({ policy: '(take 응답을 아직 받지 못함 — take 를 같은 깨우기 열쇠로 다시)' })); process.exit(0); }
+    view(id, j);
+    console.log(JSON.stringify({ policy: policy(j), note: NOTE, job: brief(j), full: viewFile(id), guards: guard(j) }, null, 2));
   } else if (cmd === 'note') {
     const id = idOf(a1), job = loadJob(id);
     const r = await rpc('claude_job_note', { p_id: id, p_key: job.run_key, p_text: String(a2 || '').slice(0, 300) });
     console.log(r); if (r !== 'ok') process.exit(2);
   } else if (cmd === 'commits') {
-    const dir = path.resolve(a1 || '.'), skip = new Set(); const ri = process.argv.indexOf('--repo'); if (ri > 0) { skip.add(ri); skip.add(ri + 1); }
+    const dir = path.resolve(a1 || '.'), skip = new Set();
+    for (const o of ['--repo', '--out']) { const ri = process.argv.indexOf(o); if (ri > 0) { skip.add(ri); skip.add(ri + 1); } }
+    const ai = process.argv.indexOf('--append'); if (ai > 0) skip.add(ai);
     const revs = process.argv.slice(4).filter((_, i) => !skip.has(i + 4));
     if (!revs.length) die('커밋을 하나 이상 주세요');
     let repo = opt('--repo') || null;
@@ -147,7 +186,14 @@ try {
       const [sha, title] = git(dir, ['log', '-1', '--format=%H%x00%s', rv]).split('\0');
       return { repo, sha, url: `https://github.com/${repo}/commit/${sha}`, title: String(title || '').slice(0, 200) };
     });
-    console.log(JSON.stringify(out, null, 2));
+    // --out 파일: 성공했을 때만 쓴다 · --append 면 앞 저장소의 것에 더함 (여러 저장소 요청)
+    const of = opt('--out');
+    if (of) {
+      let prevList = []; if (flag('--append') && fs.existsSync(of)) { try { prevList = JSON.parse(fs.readFileSync(of, 'utf8') || '[]'); } catch { prevList = []; } }
+      const all = prevList.concat(out.filter((c) => !prevList.some((p) => p.sha === c.sha))).slice(-20);
+      fs.writeFileSync(of + '.tmp', JSON.stringify(all, null, 2)); fs.renameSync(of + '.tmp', of);
+      console.log(`${of}: 커밋 ${all.length}개`);
+    } else console.log(JSON.stringify(out, null, 2));
   } else if (cmd === 'done') {
     const id = idOf(a1), job = loadJob(id), st = a2;
     if (!['done', 'review', 'accept', 'failed', 'refused'].includes(st)) die('상태는 done · review · accept · failed · refused 중 하나');

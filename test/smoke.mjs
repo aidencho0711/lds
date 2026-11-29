@@ -52,22 +52,25 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const BASE = `http://localhost:${server.address().port}/`;
 
-const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio'] });
-const context = await browser.newContext(MOBILE ? { viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 720 } });
-const page = await context.newPage();
-page.on('pageerror', (e) => result.errors.push('pageerror: ' + String(e && e.message || e).slice(0, 400)));
-page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR_|supabase|fonts\.g/i.test(m.text())) result.errors.push('console: ' + m.text().slice(0, 400)); });
-await page.route('**/*', (route) => {
-  const u = route.request().url();
-  if (u.startsWith(BASE)) return route.continue();
-  if (/three(\.js\/r128|@0\.128\.0\/build)\/three\.min\.js/.test(u)) return route.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(THREE), headers: { 'Access-Control-Allow-Origin': '*' } });
-  if (/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u)) return route.continue();   // 글꼴 — 막힌 환경이면 그냥 실패
-  return route.abort();   // Supabase SDK · 그 밖의 바깥 주소 — 손님으로 돌게
-});
+if (!fs.existsSync(CHROME)) { result.errors.push('Chrome 이 없습니다: ' + CHROME + ' (--chrome 또는 CHROME_PATH)'); server.close(); finish(1); }
+let browser = null, page = null;
 const shot = async (name) => { const f = path.join(OUT, name); await page.screenshot({ path: f, type: 'jpeg', quality: 80 }); result.shots.push(f); };
 const wait = async (fn, ms) => page.waitForFunction(fn, undefined, { timeout: ms, polling: 250 });
 const runEval = async () => { if (!EVAL) return; try { result.eval = await page.evaluate(fs.readFileSync(EVAL, 'utf8')); } catch (e) { result.errors.push('eval: ' + String(e && e.message || e).slice(0, 600)); } await page.waitForTimeout(600); await shot('eval.jpg'); };
 try {
+  browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio'] });
+  const context = await browser.newContext(MOBILE ? { viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 720 } });
+  page = await context.newPage();
+  page.on('pageerror', (e) => result.errors.push('pageerror: ' + String(e && e.message || e).slice(0, 400)));
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR_|supabase|fonts\.g/i.test(m.text())) result.errors.push('console: ' + m.text().slice(0, 400)); });
+  await page.route('**/*', (route) => {
+    const u = route.request().url();
+    if (u.startsWith(BASE)) return route.continue();
+    if (/three(\.js\/r128|@0\.128\.0\/build)\/three\.min\.js/.test(u)) return route.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(THREE), headers: { 'Access-Control-Allow-Origin': '*' } });
+    // 글꼴 — 8초 안에 못 받으면 빈 답 (막힌 환경에서 글꼴 스타일시트가 게임 시작을 붙잡지 않게)
+    if (/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u)) return route.fetch({ timeout: 8000 }).then((r) => route.fulfill({ response: r }), () => route.fulfill({ status: 404, body: '' }));
+    return route.abort();   // Supabase SDK · 그 밖의 바깥 주소 — 손님으로 돌게
+  });
   const t0 = Date.now();
   await page.goto(BASE, { waitUntil: 'load', timeout: 120000 });
   await wait(() => window.__LD && window.__LD.G && window.__LD.G.state === 'lobby', 180000);
@@ -105,7 +108,8 @@ try {
   }
 } catch (e) {
   result.errors.push('smoke: ' + String(e && e.message || e).slice(0, 600));
-  try { await shot('fail.jpg'); } catch { /* */ }
+  try { if (page) await shot('fail.jpg'); } catch { /* */ }
 }
-await browser.close(); server.close();
+try { if (browser) await browser.close(); } catch { /* */ }
+server.close();
 finish(result.ok ? 0 : 1);
