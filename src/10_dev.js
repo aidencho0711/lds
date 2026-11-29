@@ -16,7 +16,6 @@
 //  · v23 개발자·부개발자 계정은 모든 프로필 사진·테두리·칭호·파티 입장 연출을 가진다 (10_ui_profile.js staff) + 전용 입장 연출 (10_partyfx.js 'dev')
 //    다른 기기는 그 계정이 관리자인지 서버에 확인하고 보여 준다 (10_cloud.js staffRole · supabase/admin.sql staff_roles)
 //  · v23 콘솔 디버그 핸들(window.__LD · __gh · __spawn)은 로컬 파일·개발 주소이거나 관리자 계정으로 로그인했을 때만 붙는다 (hooks)
-//  · v24.4 클로드에게 요청: 맨 위 칸 → 창 (10_dev_ask.js · 서버 supabase/claude.sql · 처리 규칙 docs/claude-inbox.md)
 // ============================================================
 const Dev = (() => {
   const F = Object.assign({ god: false, ammo: false, tp: false, zone: false, stats: false }, store.get('dev', null) || {});
@@ -43,7 +42,6 @@ const Dev = (() => {
     const chip = $('acctChip'); if (chip) chip.classList.toggle('dev', on);
     const st = $('devStats'); if (st) st.hidden = !(on && F.stats);
     if (!on && !$('devPanel').hidden) close();
-    Ask.refresh(on);   // v24.4 클로드에게 요청 (10_dev_ask.js): 버튼 · 목록 · 다른 계정이면 비움
     hooks();   // 콘솔 디버그 핸들 붙이기·떼기 (아래)
   }
 
@@ -391,7 +389,6 @@ const Dev = (() => {
     let render2 = () => {};
     const L = levelFromXp(STATS.xp || 0), own = (o, all) => `${o}/${all}`;
     box.appendChild(h('div', 'dev-who', `${roleName()} 계정: ${Cloud.name} · 옷 ${own(Eco.ownedSkins().size, Object.keys(Body.SKINS).length)} · 차량 ${own((STATS.vskins || []).length, Object.keys(VSKINS).length)} · 총기 ${own(Eco.gskinsOwned().length, Object.keys(GSKINS).length)}`));
-    Ask.devSec(box);   // v24.4 클로드에게 요청 — 창 열기 (10_dev_ask.js)
     // 재화·레벨·미션 (로비·경기 어디서나)
     let r = sec('재화', `골드 탄피 ${Eco.gold.toLocaleString()} · 차량 코인 ${Eco.coin} · 총기 코인 ${Eco.gcoin}`);
     btn(r, `${GOLD_NAME} +10,000`, () => { Eco.devAdd('gold', 10000); return `${GOLD_NAME} +10,000`; });
@@ -449,8 +446,7 @@ const Dev = (() => {
   function setup() {
     $('devBtn').addEventListener('click', () => { Audio.init(); open(); });
     $('devClose').addEventListener('click', () => { Audio.ui(); close(); });
-    Ask.setup();
     refresh();
   }
-  return { is, sub, roleName, cheat, onLogin, refresh, hooks, hookOk, open, close, setup, frame, mapTap, flags: F, _giveGun: giveGun, _kit: kit, _spawnVeh: spawnVeh, _killAll: killAll, get ask() { return Ask; } };
+  return { is, sub, roleName, cheat, onLogin, refresh, hooks, hookOk, open, close, setup, frame, mapTap, flags: F, _giveGun: giveGun, _kit: kit, _spawnVeh: spawnVeh, _killAll: killAll };
 })();

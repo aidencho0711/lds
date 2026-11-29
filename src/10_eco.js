@@ -99,7 +99,7 @@ const Eco = (() => {
   const pad2 = (n) => String(n).padStart(2, '0');
   // 기기 시간 기준 날짜 / 주(월요일 시작)
   function today(d = new Date()) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
-  //  v24 기기 시간 되돌리기 막기 (클로드 요청 #6): 날짜·주 키는 'YYYY-MM-DD' 라 글자 순서 = 날짜 순서. 출석·미션·골드 이벤트는 마지막으로 받은 날보다 뒤일 때만 새로 열림
+  //  v24 기기 시간 되돌리기 막기: 날짜·주 키는 'YYYY-MM-DD' 라 글자 순서 = 날짜 순서. 출석·미션·골드 이벤트는 마지막으로 받은 날보다 뒤일 때만 새로 열림
   //   (기기 날짜를 어제로 돌려 다시 받거나 미션·러시를 되살리는 것을 막음 · 앞으로 돌려 미리 받은 만큼은 실제 날짜가 따라잡을 때까지 받을 수 없음)
   const back = (d, last) => !!last && d < last;
   function weekKey(d = new Date()) { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate()); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return 'W' + today(m); }

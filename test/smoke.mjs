@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ============================================================
-// test/smoke.mjs — 렌더 스모크 · 직접 시험 틀 (클라우드 처리기 docs/claude-inbox.md · Node 18+ · playwright-core + 시스템 Chrome)
+// test/smoke.mjs — 렌더 스모크 · 직접 시험 틀 (Node 18+ · playwright-core + 시스템 Chrome)
 //  · dist/index.html 을 이 컴퓨터의 로컬 주소로 띄운다 (localhost → 디버그 핸들 window.__LD 가 붙음 — 10_dev.js hooks)
 //  · 부팅 → 로비 → 배틀로얄 경기 시작(스타트 섬 건너뜀 · 스쿼드) → 모든 캐릭터(CHARS)의 뿌리가 G.scene 에 있는지
 //    → 내 캐릭터 옆에 봇 넷을 세워 3인칭 화면을 찍는다 · 페이지 오류(pageerror · console.error)를 모은다
