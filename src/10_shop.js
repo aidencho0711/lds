@@ -403,7 +403,7 @@ const Shop = (() => {
     const A = Eco.attendInfo(), row = $('attRow'); if (!row) return;
     row.innerHTML = '';
     let done = A.n % 7; if (!A.can && done === 0 && A.n > 0) done = 7;
-    $('attSub').textContent = `누적 ${A.n}일`;
+    $('attSub').textContent = `누적 ${A.n}일` + (A.back ? ' · 기기 날짜가 마지막 출석보다 이릅니다' : '');
     ATTEND.forEach((R, i) => {
       const st = i < done ? 'got' : i === done && A.can ? 'now' : 'later', c = h('button', 'att-cell ' + st + (i === 6 ? ' big' : '')); c.type = 'button';
       c.innerHTML = `<span>${i + 1}일</span>${R.coin ? curHtml('coin', R.coin) : curHtml('gold', R.gold)}<em>${st === 'got' ? '받음' : st === 'now' ? '받기' : ''}</em>`;

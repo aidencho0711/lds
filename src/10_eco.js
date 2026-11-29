@@ -99,6 +99,9 @@ const Eco = (() => {
   const pad2 = (n) => String(n).padStart(2, '0');
   // 기기 시간 기준 날짜 / 주(월요일 시작)
   function today(d = new Date()) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+  //  v24 기기 시간 되돌리기 막기 (클로드 요청 #6): 날짜·주 키는 'YYYY-MM-DD' 라 글자 순서 = 날짜 순서. 출석·미션·골드 이벤트는 마지막으로 받은 날보다 뒤일 때만 새로 열림
+  //   (기기 날짜를 어제로 돌려 다시 받거나 미션·러시를 되살리는 것을 막음 · 앞으로 돌려 미리 받은 만큼은 실제 날짜가 따라잡을 때까지 받을 수 없음)
+  const back = (d, last) => !!last && d < last;
   function weekKey(d = new Date()) { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate()); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return 'W' + today(m); }
   function E() {
     if (!STATS.eco || typeof STATS.eco !== 'object') { STATS.eco = { v: 1, gold: WELCOME_GOLD, coin: 0, gcoin: 0, rev: 1, dev: DEV, pulls: {}, att: { last: '', n: 0 }, q: null, welcome: 1 }; }
@@ -213,24 +216,24 @@ const Eco = (() => {
     return { res: [o], best: S.rar };
   }
   // ---------- 출석 ----------
-  function attendInfo() { const e = E(), a = e.att; return { can: a.last !== today(), n: a.n, day: a.n % 7, rewards: ATTEND, last: a.last }; }
+  function attendInfo() { const e = E(), a = e.att; const d = today(); return { can: !a.last || d > a.last, back: back(d, a.last), n: a.n, day: a.n % 7, rewards: ATTEND, last: a.last }; }
   function attend() {
-    const e = E(), a = e.att; if (a.last === today()) return { err: '오늘은 이미 받았습니다' };
-    const R = ATTEND[a.n % 7]; a.n++; a.last = today();
+    const e = E(), a = e.att, d = today(); if (back(d, a.last)) return { err: '기기 날짜가 마지막으로 출석한 날보다 이릅니다 — 기기 날짜·시간을 확인해 주세요' }; if (a.last === d) return { err: '오늘은 이미 받았습니다' };
+    const R = ATTEND[a.n % 7]; a.n++; a.last = d;
     if (R.gold) e.gold += R.gold; if (R.coin) e.coin += R.coin;
     changed('attend'); return { reward: R, day: (a.n - 1) % 7 + 1 };
   }
   // ---------- 미션 ----------
   function rollQuests(e) {
     const d = today(), w = weekKey();
-    if (!e.q || e.q.d !== d) {
+    if (!e.q || !(e.q.d >= d)) {   // 날짜가 앞으로 갔을 때만 새 미션 (되돌리면 그대로)
       // 날짜 시드로 4개 (같은 key는 한 번만)
       const rng = mulberry32([...d].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)), ids = Object.keys(QUESTS), pickd = [], keys = new Set();
       while (pickd.length < 4 && ids.length) { const i = Math.floor(rng() * ids.length), id = ids.splice(i, 1)[0]; if (keys.has(QUESTS[id].key)) continue; keys.add(QUESTS[id].key); pickd.push(id); }
       const old = e.q || {};
       e.q = { d, ids: pickd, p: {}, c: [], bonus: 0, w: old.w, wp: old.wp || {}, wc: old.wc || [] };
     }
-    if (e.q.w !== w) { e.q.w = w; e.q.wp = {}; e.q.wc = []; }
+    if (!(e.q.w >= w)) { e.q.w = w; e.q.wp = {}; e.q.wc = []; }
   }
   function questList() {
     const e = E(), q = e.q;
@@ -314,8 +317,8 @@ const Eco = (() => {
     const e = E(), d = today(), w = weekKey();
     if (!e.ev || typeof e.ev !== 'object') e.ev = {};
     const v = e.ev;
-    if (v.d !== d) { v.d = d; v.rush = 0; v.mg = 0; v.mgGold = 0; }
-    if (v.w !== w) { v.w = w; v.wm = 0; v.wk = 0; v.wc = []; v.bc = 0; }
+    if (!(v.d >= d)) { v.d = d; v.rush = 0; v.mg = 0; v.mgGold = 0; }
+    if (!(v.w >= w)) { v.w = w; v.wm = 0; v.wk = 0; v.wc = []; v.bc = 0; }
     if (!Array.isArray(v.wc)) v.wc = [];
     return v;
   }
@@ -329,7 +332,7 @@ const Eco = (() => {
     const e = E(), v = evS();
     let gold = 0;
     if (kind === 'rush') { if (v.rush) return { err: '오늘은 이미 받았습니다' }; v.rush = 1; gold = GOLD_EV.rush; }
-    else if (kind === 'lucky') { if (Date.now() < (v.spinT || 0) + GOLD_EV.lucky.gap) return { err: '아직 열 수 없습니다' }; v.spinT = Date.now(); gold = weightedPick(GOLD_EV.lucky.table); }
+    else if (kind === 'lucky') { if (Date.now() < (v.spinT || 0) + GOLD_EV.lucky.gap || (v.spinT || 0) > Date.now() + 60e3) return { err: '아직 열 수 없습니다' }; v.spinT = Date.now(); gold = weightedPick(GOLD_EV.lucky.table); }
     else if (kind === 'week') { const T = GOLD_EV.week[arg]; if (!T || v.wc.includes(arg)) return { err: '이미 받았습니다' }; if ((v.wm || 0) < T[0]) return { err: `이번 주 ${T[0]}판을 채워야 합니다` }; v.wc.push(arg); gold = T[1]; }
     else if (kind === 'bounty') { if (evInfo().bountyReady <= 0) return { err: `이번 주 처치 ${GOLD_EV.bounty.per}명마다 받을 수 있습니다` }; v.bc = (v.bc || 0) + 1; gold = GOLD_EV.bounty.gold; }
     else return { err: '없는 이벤트' };
