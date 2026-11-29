@@ -97,7 +97,7 @@ node tools/inbox.mjs take <ldr_request> <key>
   - `claude/req-<번호>` 가 이미 있으면 그 위에서 이어 갑니다 (force 금지). `runs` 가 0 보다 크면 앞 답(`reply`)의 마지막 진행 줄도 봅니다
 - 저장소마다 그 저장소의 CLAUDE.md · README 를 먼저 읽고 따릅니다.
 - `ref` 가 있으면 앞 요청의 답·커밋을 먼저 읽습니다. `ref.status` 가 `canceled` · `refused` 면 그 브랜치 위에 짓지 말고 `origin/<target.branch>` 에서 새로 시작합니다.
-  승인 안 된 앞 작업 위에서 이어 만들면 서버가 길을 `review` 로 정합니다 — 답에 '#<ref> 의 커밋도 함께 들어 있음 · 이것을 승인하면 함께 배포됨'을 적습니다.
+  승인 안 된 앞 작업(지금 개발자가 아닌 사람의 요청 — `failed` · `working` 이어도 브랜치에 커밋이 있을 수 있음 · 승인 대기 브랜치) 위에서 이어 만들면 서버가 길을 `review` 로 정합니다 — 답에 '#<ref> 의 커밋도 함께 들어 있음 · 이것을 승인하면 함께 배포됨'을 적습니다.
 - **저장소 여러 개를 바꾸는 요청**(예: 백룸 탈출 방법 + LDR 의 `BR_ESCAPES`)은 저장소마다 같은 이름 `claude/req-<번호>` 에 올리고 `review` 로 끝냅니다 (`--branch` 는 한 번 · `--head` 는 대상 저장소의 커밋 · 다른 저장소의 커밋은 `--commits` 와 링크에).
 
 ### 6.1 LDR (`aidencho0711/lds`)
@@ -147,6 +147,7 @@ node tools/inbox.mjs take <ldr_request> <key>
 ### 6.4 배포 (`job: ship` — 개발자가 승인함)
 - **승인된 커밋만 올립니다.** 대상 저장소에서 `git fetch origin claude/req-<번호>` 후 `git rev-parse FETCH_HEAD` 가 `job.head` 와 다르면 **`failed`** ('검토 뒤 브랜치가 바뀜 — 다시 승인 필요')로 끝냅니다.
   같으면 `git checkout --detach <job.head>` 로 그 커밋에서 시작합니다 (브랜치 끝이 아니라).
+  대상이 아닌 저장소(여러 저장소 요청)는 `job.commits` 에 그 저장소로 적힌 **마지막 커밋**과 그 저장소의 `claude/req-<번호>` 끝이 같은지 확인하고, 다르면 같은 이유로 `failed`.
 - 먼저 6장의 '먼저 확인' — 이미 운영에 있으면 다시 올리지 않고 `done`('이미 운영에 있음').
 - 바꾼 저장소 찾기: `job.commits` 의 `repo` 들(과 앞 답)에서 `claude/req-<번호>` 가 있는 저장소를 모두 올립니다. **LDR 이 있으면 먼저**: `origin/main` 위로 rebase → 버전 번호 다시 · 업데이트 로그 · 빌드 · 스모크 → 6.1 '바로 운영' 3~5.
   그다음 백룸: `git push origin HEAD:main` → https://backrooms-theta.vercel.app/ 에서 바꾼 파일을 받아 커밋의 파일과 같은지 확인 · 답에 '로컬 백룸 세션은 pull 필요'. 그다음 다른 게임 (Sword Destiny 는 6.3).

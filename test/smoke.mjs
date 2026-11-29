@@ -72,7 +72,9 @@ try {
   await page.goto(BASE, { waitUntil: 'load', timeout: 120000 });
   await wait(() => window.__LD && window.__LD.G && window.__LD.G.state === 'lobby', 180000);
   result.boot_ms = Date.now() - t0;
-  await page.waitForTimeout(1500); await shot('lobby.jpg');
+  // 부팅 화면(#bootSplash '낙하 고도계')이 착지 연출을 마치고 사라진 뒤에 찍는다 (10초까지)
+  try { await page.waitForFunction(() => !document.getElementById('bootSplash'), undefined, { timeout: 10000, polling: 250 }); } catch { /* 남아 있어도 계속 */ }
+  await page.waitForTimeout(800); await shot('lobby.jpg');
   if (LOBBY) { await runEval(); result.ok = result.errors.length === 0; }
   else {
     const t1 = Date.now();

@@ -204,6 +204,7 @@ begin
             for update of q skip locked loop
     select h.status_code, h.content, h.error_msg, coalesce(h.timed_out, false) into s, c, e, tmo from net._http_response h where h.id = r.fire_req;
     if not found then continue; end if;
+    tmo := tmo or coalesce(e, '') ~* 'time(d)? ?out';   -- pg_net 판에 따라 timed_out 이 비고 오류 글에만 남는다
     if s between 200 and 299 then
       update public.claude_requests
          set fire_ok = true, fire_retry = null, fire_err = null,
@@ -385,7 +386,7 @@ begin
   if q.status <> 'accept' then return 'state'; end if;
   select p.username into nm from public.profiles p where p.id = me;
   update public.claude_requests
-     set status = 'queued', job = 'work', accepted_uid = me, accepted_by = coalesce(nm, ''), accepted_at = now(), progress = null, updated_at = now()
+     set status = 'queued', job = 'work', accepted_uid = me, accepted_by = coalesce(nm, ''), accepted_at = now(), progress = null, fire_n = 0, updated_at = now()
    where id = p_id;
   perform public.claude_fire(p_id);
   return 'ok';
@@ -406,7 +407,7 @@ begin
   if q.status <> 'review' or coalesce(q.branch, '') = '' or coalesce(q.head, '') = '' then return 'state'; end if;
   select p.username into nm from public.profiles p where p.id = me;
   update public.claude_requests
-     set status = 'approved', job = 'ship', approved_uid = me, approved_by = coalesce(nm, ''), approved_at = now(), progress = null, updated_at = now()
+     set status = 'approved', job = 'ship', approved_uid = me, approved_by = coalesce(nm, ''), approved_at = now(), progress = null, fire_n = 0, updated_at = now()
    where id = p_id;
   perform public.claude_fire(p_id);
   return 'ok';
@@ -511,7 +512,9 @@ begin
   ln := case when again then q.lane
              when q.job = 'ship' then 'prod'
              when not q.probe and rn = 'dev' and t.ship = 'auto'
-                  and not (f.id is not null and f.branch is not null and (f.author_role is distinct from 'dev' or f.status in ('accept', 'review', 'approved'))) then 'prod'
+                  and not (f.id is not null and (   -- 앞 요청이 승인 안 된 작업일 수 있으면 review: 지금 개발자가 아닌 사람의 요청(승인을 거쳐 운영에 오른 것 빼고) · 승인 대기 중인 브랜치
+                       (coalesce((select a.role from public.admins a where a.id = f.author), '') <> 'dev' and not (f.status = 'done' and (f.approved_at is not null or jsonb_array_length(f.commits) = 0)))
+                       or (f.branch is not null and f.status in ('accept', 'review', 'approved')))) then 'prod'
              else 'review' end;
   if not again then
     update public.claude_requests
