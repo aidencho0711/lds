@@ -141,10 +141,11 @@ const Dev = (() => {
   }
 
   // ---------- 계정 관리 (서버 함수 — supabase/admin.sql) ----------
-  //  목록(최근 저장 순·이름 검색) · 골드 탄피 지급 · 기록 초기화 · 계정 삭제. 초기화·삭제는 두 번 눌러야 실행
+  //  목록(최근 저장 순·이름 검색) · 골드 탄피 지급·회수(개수 직접 입력) · 기록 초기화 · 계정 삭제. 초기화·삭제는 두 번 눌러야 실행
+  const GOLD_MAX = 1e9;   // v24.51 한 번에 지급·회수할 수 있는 골드 탄피 (서버 admin_gold 와 같게)
   const ACC = { q: '', list: null, err: '', busy: false, amt: 10000, sure: '', sureT: null, msg: '', sel: '', det: {}, rn: {}, ban: {} };
   const rpcErr = (e) => { const m = String((e && e.message) || e || ''); return e && e.code === 'PGRST202' || /could not find|does not exist/i.test(m) ? '서버 설정 필요: Supabase SQL Editor에서 supabase/admin.sql 을 실행해 주세요' : /not admin/i.test(m) ? '관리자로 등록되지 않은 계정입니다 (이 계정이 있는 상태에서 admin.sql 을 실행해야 등록됨)' : Cloud.msgOf(e); };
-  const RES = { denied: '관리자만 할 수 있습니다', self: '자기 계정은 지울 수 없습니다', admin: '다른 관리자 계정은 지울 수 없습니다', notfound: '없는 계정입니다', amount: '지급 양이 올바르지 않습니다 (1 ~ 1,000,000)',
+  const RES = { denied: '관리자만 할 수 있습니다', self: '자기 계정은 지울 수 없습니다', admin: '다른 관리자 계정은 지울 수 없습니다', notfound: '없는 계정입니다', amount: '골드 탄피 개수가 올바르지 않습니다 (1 ~ 1,000,000,000 사이의 정수)',
     invalid: '아이디는 2~10자, 한글·영문·숫자·밑줄(_)만 쓸 수 있습니다', taken: '이미 사용 중인 아이디입니다', same: '지금 아이디와 같습니다', reserved: "'개발자'·'부개발자'는 그 관리자 계정만 쓸 수 있습니다",
     devonly: '골드 탄피 지급은 개발자만 할 수 있습니다' };
   const SUB_RES = { admin: '부개발자는 개발자·다른 부개발자 계정을 바꿀 수 없습니다' };   // v23 초기화·베타 테스터·아이디 변경
@@ -329,16 +330,27 @@ const Dev = (() => {
     if (D.old) box.appendChild(h('div', 'dev-note', '재화·스킨·최근 경기·랭크 상세는 Supabase SQL Editor에서 supabase/admin.sql 을 다시 실행하면 보입니다'));
     return box;
   }
+  // v24.51 골드 지급·회수 버튼 글자 — 개수 입력칸을 바꾸는 동안에는 목록을 다시 그리지 않고(입력칸 포커스 유지) 글자만 바꾼다
+  const goldLbl = (sg) => `골드 ${sg > 0 ? '+' : '−'}${ACC.amt ? ACC.amt.toLocaleString() : '?'}`;
+  function goldLabels(host) { for (const b of host.querySelectorAll('button[data-gold]')) b.textContent = goldLbl(+b.dataset.gold); }
   function renderAcc() {
-    const host = $('devAcc'); if (!host) return; host.innerHTML = '';
+    const host = $('devAcc'); if (!host) return;
+    //  v24.51 다시 그려도 보던 자리 그대로: 계정 목록(.acc-list)은 자체 스크롤이라 통째로 새로 만들면 맨 위로 올라갔다(상세 보기를 누를 때마다) → 목록·바깥 패널의 스크롤 위치를 기억했다가 되돌림
+    const ol = host.querySelector('.acc-list'), keep = ol ? ol.scrollTop : 0, outer = [];
+    for (let p = host.parentElement; p; p = p.parentElement) if (p.scrollTop) outer.push([p, p.scrollTop]);
+    host.innerHTML = '';
     const top = h('div', 'dev-row acc-top');
     const q = h('input', 'dev-sel acc-q'); q.placeholder = '아이디 검색'; q.value = ACC.q; q.maxLength = 10;
     q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { ACC.q = q.value.trim(); accLoad(); } });
     const sbtn = h('button', 'btn', '검색'); sbtn.type = 'button'; sbtn.onclick = () => { ACC.q = q.value.trim(); accLoad(); };
     top.append(q, sbtn);
     if (!sub()) {   // v23 골드 탄피 지급은 개발자만
-      const amt = h('select', 'dev-sel'); for (const v of [1000, 5000, 10000, 50000, 100000]) { const o = document.createElement('option'); o.value = v; o.textContent = `골드 ${v.toLocaleString()}`; amt.appendChild(o); }
-      amt.value = ACC.amt; amt.onchange = () => { ACC.amt = +amt.value; }; top.appendChild(amt);
+      //  v24.51 개수는 직접 입력 (1 ~ 10억) → 계정마다 '골드 +N'(지급) · '골드 −N'(회수, 두 번 눌러야)
+      const amt = h('input', 'dev-sel acc-amt'); amt.type = 'number'; amt.min = '1'; amt.max = String(GOLD_MAX); amt.step = '1'; amt.inputMode = 'numeric'; amt.value = ACC.amt || ''; amt.placeholder = '개수';
+      amt.title = `지급·회수할 ${GOLD_NAME} 개수 (1 ~ ${GOLD_MAX.toLocaleString()})`;
+      amt.addEventListener('keydown', (e) => e.stopPropagation());   // 입력 중 게임 단축키가 먹지 않게
+      amt.oninput = () => { const n = Number(amt.value); ACC.amt = n >= 1 && n <= GOLD_MAX && Math.floor(n) === n ? n : 0; if (ACC.sure.startsWith('gtake')) ACC.sure = ''; goldLabels(host); };
+      const ag = h('label', 'acc-amtg'); ag.append(h('span', 'acc-meta', `${GOLD_NAME} 개수`), amt); top.appendChild(ag);   // 글자와 입력칸이 줄바꿈으로 떨어지지 않게 한 묶음
     }
     host.appendChild(top);
     if (ACC.msg) host.appendChild(h('div', 'dev-note acc-msg', ACC.msg));
@@ -361,14 +373,23 @@ const Dev = (() => {
       r.appendChild(info);
       const bs = h('div', 'acc-btns');
       const mk = (label, cls, fn) => { const b = h('button', 'btn sm ' + cls, label); b.type = 'button'; b.disabled = ACC.busy; b.onclick = fn; bs.appendChild(b); return b; };
-      if (!sub()) mk(`골드 +${ACC.amt.toLocaleString()}`, 'amber', () => accDo('admin_gold', { p_id: u.id, p_amount: ACC.amt }, `${u.username}님에게 ${GOLD_NAME} ${ACC.amt.toLocaleString()} 지급 — 접속 중이면 다음 저장 때 합쳐짐`));   // v23 개발자만
       const sure = (k, label, fn) => mk(ACC.sure === k + u.id ? `정말 ${label}?` : label, 'danger', () => { if (ACC.sure === k + u.id) { ACC.sure = ''; fn(); } else { ACC.sure = k + u.id; clearTimeout(ACC.sureT); ACC.sureT = setTimeout(() => { ACC.sure = ''; renderAcc(); }, 3000); renderAcc(); } });
+      if (!sub()) {   // v23 개발자만 · v24.51 회수(빼기)도 — 서버 admin_gold 에 음수 (0개 아래로는 내려가지 않음)
+        const bad = () => { if (ACC.amt) return false; ACC.sure = ''; ACC.msg = RES.amount; renderAcc(); return true; };
+        mk(goldLbl(1), 'amber', () => { if (bad()) return; const n = ACC.amt; accDo('admin_gold', { p_id: u.id, p_amount: n }, `${u.username}님에게 ${GOLD_NAME} ${n.toLocaleString()} 지급 — 접속 중이면 다음 저장 때 합쳐짐`); }).dataset.gold = '1';
+        sure('gtake', goldLbl(-1), () => { if (bad()) return; const n = ACC.amt, had = u.gold || 0;
+          accDo('admin_gold', { p_id: u.id, p_amount: -n }, `${u.username}님의 ${GOLD_NAME} ${Math.min(n, had).toLocaleString()}개 회수${n > had ? ` (가진 ${had.toLocaleString()}개보다 많아 0개로)` : ''} — 접속 중이면 다음 저장 때 합쳐짐`,
+            { amount: '회수하려면 서버 설정이 필요합니다: Supabase SQL Editor에서 supabase/admin.sql 의 admin_gold 함수를 다시 실행해 주세요' }); });
+        bs.lastChild.dataset.gold = '-1';   // 개수를 바꾸면 '정말 …?' 확인도 풀리고 글자는 새 개수로
+      }
       if (canEdit(u)) sure('reset', '초기화', () => accDo('admin_reset', { p_id: u.id }, `${u.username}님의 기록을 초기화했습니다 (전적·레벨·재화·스킨·랭크)`, SUB_RES));
       if (!u.admin && u.id !== Cloud.uid) sure('del', '삭제', () => accDo('admin_delete', { p_id: u.id }, `${u.username} 계정을 삭제했습니다 (되돌릴 수 없음)`));
       r.appendChild(bs); L.appendChild(r);
       if (ACC.sel === u.id) L.appendChild(detailCard(u));
     }
     host.appendChild(L);
+    if (keep) L.scrollTop = keep;
+    for (const [p, t] of outer) p.scrollTop = t;
   }
 
   // ---------- 패널 ----------
@@ -437,7 +458,7 @@ const Dev = (() => {
     // 계정 관리 (서버)
     const as = h('div', 'dev-sec'); as.appendChild(h('div', 'dev-h', '계정 관리'));
     as.appendChild(h('div', 'dev-note', sub() ? '모든 계정 목록 · 기록 초기화(전적·레벨·재화·스킨·랭크) · 아이디 변경 · 계정 밴(분·시간·일) · 계정 삭제(되돌릴 수 없음). 부개발자는 골드 탄피를 줄 수 없고, 개발자·다른 부개발자 계정은 바꿀 수 없습니다'
-      : '모든 계정 목록 · 골드 탄피 지급 · 기록 초기화(전적·레벨·재화·스킨·랭크) · 아이디 변경 · 계정 밴(분·시간·일) · 계정 삭제(되돌릴 수 없음). 서버 함수 supabase/admin.sql 필요'));
+      : '모든 계정 목록 · 골드 탄피 지급·회수(개수 직접 입력) · 기록 초기화(전적·레벨·재화·스킨·랭크) · 아이디 변경 · 계정 밴(분·시간·일) · 계정 삭제(되돌릴 수 없음). 서버 함수 supabase/admin.sql 필요'));
     const acc = h('div', 'acc-box'); acc.id = 'devAcc'; as.appendChild(acc); box.appendChild(as);
     renderAcc(); if (ACC.list === null && !ACC.busy && !ACC.err) accLoad();
     box.appendChild(msg);

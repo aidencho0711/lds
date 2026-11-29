@@ -1571,6 +1571,9 @@ body.touch .pg span { font-size: 0.7rem; }
 /* v20 개발자 도구 → 계정 관리 */
 .acc-top { flex-wrap: wrap; }
 .acc-top .acc-q { flex: 1; min-width: 120px; }
+.acc-amtg { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }   /* v24.51 골드 탄피 개수 직접 입력 */
+.acc-amtg .acc-amt { width: 120px; text-align: right; }
+@media (max-width: 600px) { .acc-list .acc-row { flex-wrap: wrap; } .acc-row .acc-btns { flex: 1 1 100%; justify-content: flex-start; } }   /* v24.51 폰: 버튼 4개가 계정 정보를 좁히지 않게 아래 줄로 */
 .acc-msg { color: #8fe0a0; }
 .dev-note.bad { color: #ff8a7d; }
 .acc-list { display: flex; flex-direction: column; gap: 6px; max-height: 42vh; overflow: auto; margin-top: 6px; padding-right: 4px; }

@@ -100,6 +100,7 @@ end; $$;
 
 -- 골드 탄피 지급: 서버 기록의 재화에 더하고 동기화 표식(sync)을 바꾼다 → 접속 중인 기기도 다음 저장 때 합쳐서 받음
 --  v23: 개발자만 — 부개발자는 'devonly'
+--  v24.51: 음수면 회수(빼기) · 0개 아래로는 내려가지 않음 · 한 번에 ±10억까지 (개수는 개발자 도구에서 직접 입력)
 create or replace function public.admin_gold(p_id uuid, p_amount integer) returns text
 language plpgsql security definer set search_path = '' as $$
 declare s jsonb; e jsonb; my text;
@@ -107,12 +108,12 @@ begin
   select a.role into my from public.admins a where a.id = auth.uid();
   if my is null then return 'denied'; end if;
   if my <> 'dev' then return 'devonly'; end if;
-  if p_amount is null or p_amount < 1 or p_amount > 1000000 then return 'amount'; end if;
+  if p_amount is null or p_amount = 0 or p_amount < -1000000000 or p_amount > 1000000000 then return 'amount'; end if;
   if not exists (select 1 from public.profiles where id = p_id) then return 'notfound'; end if;
   select stats into s from public.player_data where user_id = p_id for update;
   s := coalesce(s, '{}'::jsonb);
   e := coalesce(s -> 'eco', jsonb_build_object('v', 1, 'gold', 1000, 'coin', 0, 'gcoin', 0, 'rev', 1, 'pulls', '{}'::jsonb, 'att', jsonb_build_object('last', '', 'n', 0), 'welcome', 1));
-  e := jsonb_set(e, '{gold}', to_jsonb(least(coalesce(floor((e ->> 'gold')::numeric), 0), 9e15)::bigint + p_amount));   -- v21: bigint (21억 넘는 골드도 지급 가능)
+  e := jsonb_set(e, '{gold}', to_jsonb(greatest(least(coalesce(floor((e ->> 'gold')::numeric), 0), 9e15)::bigint + p_amount, 0)));   -- v21: bigint (21억 넘는 골드도 지급 가능) · v24.51 회수해도 0 아래로 안 감
   e := jsonb_set(e, '{rev}', to_jsonb(greatest(least(coalesce(floor((e ->> 'rev')::numeric), 0), 9e15)::bigint + 1, 3)));
   s := jsonb_set(s, '{eco}', e);
   s := jsonb_set(s, '{sync}', to_jsonb('admin:' || floor(extract(epoch from clock_timestamp()) * 1000)::bigint));
