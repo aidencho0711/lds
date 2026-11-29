@@ -2139,6 +2139,20 @@ body.touch.teammode .kf.mku:nth-child(n+3) { display: none; }
 .cl-d { flex: none; font-size: 0.72rem; color: var(--dim); font-variant-numeric: tabular-nums; }
 .cl-ent ul { margin: 0; padding: 0 14px 11px 30px; display: flex; flex-direction: column; gap: 4px; }
 .cl-ent li { font-size: 0.82rem; line-height: 1.5; color: var(--sand); }
+/* v24.54 업데이트 로그 탭 3개 (Last Drop Royale · The Backrooms · LOW WATER) — 게임마다 강조색 (--cl) */
+.cl-menu { --cl: var(--amber); }
+.cl-menu[data-g="br"] { --cl: #d9c25a; }
+.cl-menu[data-g="lw"] { --cl: #5fb7c9; }
+.cl-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; flex: none; }
+.cl-tab { position: relative; flex: none; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 9px 12px 8px; font: 800 0.8rem/1 var(--f-display); letter-spacing: 0.05em; color: var(--dim); cursor: pointer; white-space: nowrap; }
+.cl-tab:hover { color: var(--sand); }
+.cl-tab.cl-ldr { --tc: var(--amber); } .cl-tab.cl-br { --tc: #d9c25a; } .cl-tab.cl-lw { --tc: #5fb7c9; }
+.cl-tab.on { color: var(--tc); border-bottom-color: var(--tc); }
+.cl-tab .tab-dot { top: 4px; right: 3px; }
+.cl-menu .cl-ent li::marker { color: var(--cl); }
+.cl-menu .cl-ent[open] { border-color: color-mix(in srgb, var(--cl) 40%, transparent); }
+.cl-link { align-self: flex-start; font-size: 0.78rem; font-weight: 700; color: var(--cl); text-decoration: none; padding: 2px 0 4px; }
+.cl-link:hover { text-decoration: underline; }
 .cl-ent li::marker { color: var(--amber); }/* ---------- v20 크리스마스: EXCLUSIVE 등급 (금 · 빨강 · 초록 흐르는 테두리) ---------- */
 @keyframes xmEdge { to { background-position: 0 0, 300% 0; } }
 @keyframes xmGlow { 0%, 100% { box-shadow: 0 0 10px rgba(255, 207, 63, 0.35); } 50% { box-shadow: 0 0 20px rgba(255, 90, 90, 0.45); } }
@@ -2629,7 +2643,7 @@ body.touch #victoryHud button { padding: 8px 12px; font-size: 0.8rem; }</style>
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v24.53</div>
+    <div class="bs-ver">v24.54</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -30043,6 +30057,11 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v24.54', d: '2026-11-30', t: '업데이트 로그 — 함께 하는 게임들', items: [
+    '업데이트 로그가 탭 3개로 나뉩니다 — Last Drop Royale · The Backrooms · LOW WATER',
+    'The Backrooms 의 지금까지 업데이트(레벨 · 탈출 12가지 · 권총 · LDR 계정 연동 등)와 개발 중인 LOW WATER 소식을 볼 수 있습니다',
+    '새 소식이 있는 탭에는 빨간 점이 붙습니다',
+  ] },
   { v: 'v24.53', d: '2026-11-30', t: '같이 하기 · 온라인 매칭 — 잠깐 나갔다 오면 경기가 둘로 갈라지던 것 고침', items: [
     '경기 중 방장이 다른 앱을 쓰거나 화면이 꺼져 20초 넘게 멈췄다 돌아오면, 그사이 경기를 이어받은 사람이 있어도 혼자 예전 경기를 계속해 서로 맵(자기장·아이템)이 다르고 상대는 봇으로 보이던 문제를 고침 — 이제 돌아온 기기가 지금 경기로 바로 다시 들어갑니다 (내 캐릭터·소지품은 그대로)',
     '연결이 잠깐 끊긴 사이 혼자 방장이 되어 버린 파티원·플레이어도, 연결이 돌아오면 원래 경기로 다시 들어갑니다',
@@ -30644,21 +30663,111 @@ const CHANGELOG = [
   { v: 'v2', d: '', t: '장전 · 조준경', items: ['무기별 장전 동작 · 총성 · 조준경 6종 · 아이템 사진 · 모바일 버튼 편집'] },
   { v: 'v1', d: '', t: '첫 버전', items: ['브라우저 배틀로얄: 강하 · 파밍 · 자기장 · 봇'] },
 ];
+// ---------- v24.54 함께 하는 게임들의 업데이트 로그 (업데이트 로그 창의 탭 3개: LDR · The Backrooms · LOW WATER) ----------
+//  · 두 게임은 저장소가 따로라 여기 손으로 옮겨 적는다 (새 것이 위 · 버전 번호가 없어 날짜로) — 그 게임을 업데이트하면 여기에도 한 항목
+//  · The Backrooms: github aidencho0711/The-Backrooms (backrooms-theta.vercel.app) · LOW WATER: aidencho0711/low-water (개발 중)
+//  · 히든 칭호로 가는 길처럼 숨긴 내용은 적지 않는다
+const CHANGELOG_BR = [
+  { d: '2026-11-29', t: '더 사실적인 모습', items: [
+    '모든 레벨의 벽·바닥·천장 구석과 기둥 밑동에 그늘이 지고, 표면에 요철이 생겨 블록 같던 느낌이 줄었습니다 (화질 낮음에서는 요철을 끕니다)',
+    'Level 0 벽지를 새로 그렸습니다 — 겨자색 세로줄 무늬 · 이음매 · 얼룩 · 카펫 털 결',
+  ] },
+  { d: '2026-11-27', t: '노클립 문 다듬기', items: [
+    '바닥 구멍 · 이상 현상 · 글리치 벽이 줄고, 문은 벽이 있는 자리에만 생깁니다',
+    '문 둘레에 도착할 레벨의 벽지 · 바닥 · 대표 물건이 보이고, 드문 문에는 그 레벨 색의 불빛이 새어 나옵니다',
+    '문을 열면 문짝이 열리고 노이즈 속으로 걸어 들어갑니다 — 넘어오면 노이즈가 걷히고 지나온 문은 사라집니다',
+  ] },
+  { d: '2026-11-26', t: '히든 칭호 「광인」', items: [
+    'Last Drop Royale 의 히든 칭호 「광인」으로 이어지는 숨겨진 길이 생겼습니다 — 어디서 시작하는지는 비밀입니다',
+    '찾아내면 연결된 LDR 계정에 기록되고, 탈출 도감에 히든 카드가 생깁니다',
+  ] },
+  { d: '2026-11-20', t: '탈출 구체화', items: [
+    '12가지 탈출마다 3~5단계를 거쳐야 합니다 — 화면 위 목표 줄에 지금 단계가 보이고 [E] 안내도 단계마다 바뀝니다',
+    '새 장치: 승차권 발매기 · 두꺼비집 · 곰 인형 · 깃펜 · 등대 선착장과 배 · 조명탄과 줄사다리',
+    '탈출할 때 게임 속 3D 탈출 장면이 나옵니다 (13개 · 건너뛸 수 있음)',
+  ] },
+  { d: '2026-11-19', t: 'Last Drop Royale 계정 연동', items: [
+    'LDR 이벤트 창에서 들어오면 계정이 연결되고, 탈출할 때마다 그 계정에 기록됩니다 — 보상은 기기가 아니라 계정마다 한 번',
+    '처음 연결할 때 이 기기에서 먼저 깬 탈출 기록도 계정에 옮겨집니다 · 탈출 도감의 개수는 이 기기와 계정 기록을 합친 것',
+    '메인 메뉴에 연결된 계정과 기록 수 · 탈출 도감에 계정 기록(LDR ✓)',
+  ] },
+  { d: '2026-11-19', t: '권총', items: [
+    '처음부터 총탄 3발이 든 권총을 들고 시작합니다 (PC 왼쪽 클릭 · 모바일 🔫 버튼 · 최대 12발) — 총탄은 모든 레벨 바닥에 한 발씩',
+    '형체가 있는 엔티티는 쓰러뜨릴 수 있고(1~4발), 형체가 없는 것은 총알이 그대로 통과합니다',
+    '총소리는 가까운 하운드 · 추적자를 불러들이고, 쓰러뜨린 종류는 한동안 새로 나타나지 않습니다',
+  ] },
+  { d: '2026-11-19', t: '탈출 방법 12가지 · 탈출 도감', items: [
+    'Level 3 엘리베이터 말고도 11개 레벨에서 각자 다른 방법으로 탈출할 수 있습니다 · 엔딩 화면도 방법마다 다릅니다',
+    '탈출 도감(메인 메뉴 · 일시정지 · J 키 · 📖 버튼): 찾은 방법은 사진과 기록, 못 찾은 방법은 ??? 와 힌트',
+    '너무 빠른 탈출을 막도록 열쇠 · 엘리베이터 · 배수구가 나오는 조건이 바뀌었습니다',
+  ] },
+  { d: '2026-11-16', t: 'Last Drop Royale 소개', items: [
+    '메인 메뉴에 Last Drop Royale 소개 카드 · 사망 · 탈출 화면 아래 한 줄 링크',
+  ] },
+  { d: '2026-11-15', t: 'Last Drop Royale 콜라보 이벤트', items: [
+    'LDR 이벤트 창에서 들어와 탈출하면 LDR 보상(골드 탄피 30,000 + 스마일러 사진 · 테두리 · 칭호)을 받을 수 있습니다',
+  ] },
+  { d: '2026-11-15', t: '음수 레벨 19개', items: [
+    'Level -0 ~ -15, -25, -33, -33.1 — 다시 짜이는 공간, 흑백 복도, 거울 미로, 중력 변화, 먼지 폭풍 등 레벨마다 고유한 현상',
+    '새 엔티티: 빈 정장 · 거울 속의 나 · 디스코볼 · 키 큰 그림자 · 개구리 · 강의 그것',
+    '노클립이 처음 보는 레벨로 더 자주 떨어집니다 (가 본 레벨은 판이 바뀌어도 기억)',
+  ] },
+  { d: '2026-11-14', t: '레벨 12개 추가', items: [
+    'Level 19 · 20 · 21 · 23 · 24 · 27 · 31 · 32 · 33 · 36 · 38 · 보레아스 — 다락방, 번호 문 복도, 벙커 온천, 롤러장, 쇼핑몰, 공항 탑승구 등',
+    '새 엔티티: 벨 · 해골 여왕 · 죽음의 쥐',
+  ] },
+  { d: '2026-11-14', t: '첫 버전', items: [
+    '브라우저 3D 백룸 탐험: Level 0 ~ 18, 37, !, 허브, The End, Level Fun 등 25개 레벨 · 레벨별 엔티티와 낯선 물건',
+  ] },
+];
+const CHANGELOG_LW = [
+  { d: '2026-11-30', t: '개발 중 — CHAPTER 01 · ENTRY', items: [
+    '1인칭 생존 호러 · 비 오는 밤, 몇 년 전 문을 닫은 청류댐 제2수력발전소에서 구조 신호가 들어옵니다',
+    '정문 마당 · 로비 · 경비실 · 통로 · 제어실 · 산속의 거대한 터빈 홀 — 손전등과 차단기로 길을 엽니다',
+    'Last Drop Royale 계정과 연결해 진행 기록을 남길 준비가 되어 있습니다 (LDR 쪽 이벤트 창은 아직)',
+  ] },
+];
 const ChangeLog = (() => {
   const el = (id) => document.getElementById(id);
-  const key = (e) => e.v + '|' + e.d + '|' + e.t;
-  const unseen = () => store.get('clSeen', '') !== key(CHANGELOG[0]);
+  const key = (e) => (e.v || '') + '|' + e.d + '|' + e.t;
+  //  v24.54 탭마다 '마지막으로 본 항목'을 따로 기억 (LDR 은 예전 그대로 'clSeen') → 빨간 점은 셋 중 하나라도 새 항목이 있으면
+  const GAMES = [
+    { id: 'ldr', name: 'Last Drop Royale', list: CHANGELOG, seen: 'clSeen' },
+    { id: 'br', name: 'The Backrooms', list: CHANGELOG_BR, seen: 'clSeenBR', url: 'https://backrooms-theta.vercel.app/' },
+    { id: 'lw', name: 'LOW WATER', list: CHANGELOG_LW, seen: 'clSeenLW' },
+  ];
+  let cur = 'ldr';
+  const gameOf = (id) => GAMES.find((g) => g.id === id) || GAMES[0];
+  const unseenG = (g) => !!g.list.length && store.get(g.seen, '') !== key(g.list[0]);
+  const unseen = () => GAMES.some(unseenG);
+  const markSeen = (g) => { if (g.list.length) store.set(g.seen, key(g.list[0])); };
   function dot() { const d = el('clDot'); if (d) d.hidden = !unseen(); const m = el('moreDot'); if (m) m.hidden = !unseen(); }
+  // 탭 줄: 처음 열 때 한 번 만들어 clBody 앞에 끼운다 (index.html 은 그대로)
+  function tabs() {
+    let bar = el('clTabs'); const box = el('clBody'); if (!box) return;
+    if (!bar) { bar = document.createElement('div'); bar.id = 'clTabs'; bar.className = 'cl-tabs'; bar.setAttribute('role', 'tablist'); box.parentNode.insertBefore(bar, box); }
+    bar.innerHTML = '';
+    for (const g of GAMES) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'cl-tab cl-' + g.id + (g.id === cur ? ' on' : ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', g.id === cur ? 'true' : 'false');
+      b.textContent = g.name; if (g.id !== cur && unseenG(g)) b.appendChild(Object.assign(document.createElement('i'), { className: 'tab-dot' }));
+      b.addEventListener('click', () => { if (cur === g.id) return; try { Audio.ui(); } catch (e) { /* 소리 없이도 */ } cur = g.id; show(); });
+      bar.appendChild(b);
+    }
+  }
   function render() {
     const box = el('clBody'); if (!box) return; box.innerHTML = '';
-    CHANGELOG.forEach((e, i) => {
+    const g = gameOf(cur), menu = box.closest('.cl-menu'); if (menu) menu.dataset.g = g.id;
+    if (g.url) { const a = document.createElement('a'); a.className = 'cl-link'; a.href = g.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = `${g.name} 열기 ↗`; box.appendChild(a); }
+    g.list.forEach((e, i) => {
       const det = document.createElement('details'); det.className = 'cl-ent'; if (i < 2) det.open = true;
-      const sum = document.createElement('summary'); sum.innerHTML = `<span class="cl-v">${e.v}</span><b>${e.t}</b><span class="cl-d">${e.d || '초기'}</span>`;
+      const sum = document.createElement('summary'); sum.innerHTML = (e.v ? `<span class="cl-v">${e.v}</span>` : '') + `<b>${e.t}</b><span class="cl-d">${e.d || '초기'}</span>`;
       const ul = document.createElement('ul'); for (const it of e.items) { const li = document.createElement('li'); li.textContent = it; ul.appendChild(li); }
       det.appendChild(sum); det.appendChild(ul); box.appendChild(det);
     });
+    box.scrollTop = 0; if (menu) menu.scrollTop = 0;
   }
-  function open() { render(); el('clPanel').hidden = false; store.set('clSeen', key(CHANGELOG[0])); dot(); }
+  function show() { markSeen(gameOf(cur)); tabs(); render(); dot(); }
+  function open() { cur = 'ldr'; el('clPanel').hidden = false; show(); }
   function close() { el('clPanel').hidden = true; }
   function init() {
     el('clBtn').addEventListener('click', () => { try { Audio.init(); Audio.ui(); } catch (e) { /* 소리 없이도 */ } open(); });
