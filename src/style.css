@@ -1252,6 +1252,63 @@ body.dm #counters, body.dm #zoneInfo, body.dm #zoneVignette, body.dm #teamPanel 
 .lb-menu.open .icon-btn:nth-child(4) { transition-delay: 0.18s; }
 .lb-menu.open .icon-btn:nth-child(5) { transition-delay: 0.24s; }
 .lb-menu:not(.open) .icon-btn { transition-delay: 0s; }
+.lb-menu.open .icon-btn:nth-child(6) { transition-delay: 0.3s; }
+.lb-menu.open .icon-btn:nth-child(7) { transition-delay: 0.36s; }
+/* ---------- v24.5 건의 게시판 (10_board.js) — 보급 상자 + 낙하산 머리 · 상태 색 띠 카드 ---------- */
+#bdBtn .tab-dot { top: -3px; right: -3px; }
+.bd-menu { gap: 10px; width: min(780px, 100%); border-color: rgba(240, 164, 58, 0.36); background: linear-gradient(165deg, rgba(27, 30, 28, 0.97), rgba(11, 14, 16, 0.97)); }
+.bd-eye { display: flex; align-items: center; gap: 10px; }
+.bd-eye small { display: block; font-size: 0.72rem; color: var(--dim); margin-top: 1px; }
+.bd-sig { width: 42px; height: 30px; flex: none; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.bd-sig .bd-crate { stroke: var(--amber); fill: rgba(240, 164, 58, 0.1); }
+.bd-sig .bd-chute { stroke: #e9e2cf; fill: rgba(233, 226, 207, 0.12); animation: bdSway 3.2s ease-in-out infinite; transform-origin: 31px 10px; }
+.bd-sig .bd-line { stroke: rgba(233, 226, 207, 0.6); }
+.bd-sig .bd-plus { stroke: var(--amber); stroke-width: 1.7; }
+@keyframes bdSway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+.bd-compose { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: rgba(13, 17, 19, 0.55); }
+.bd-guest { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.84rem; color: var(--sand); }
+.bd-guest[hidden], .bd-form[hidden] { display: none; }
+.bd-form { display: flex; flex-direction: column; gap: 7px; }
+.bd-ti, .bd-ta { box-sizing: border-box; width: 100%; padding: 8px 10px; background: rgba(6, 8, 10, 0.7); color: var(--sand); border: 1px solid var(--line-2); border-radius: 5px; font: inherit; font-size: 0.9rem; user-select: text; -webkit-user-select: text; }
+.bd-ta { height: 64px; min-height: 40px; resize: vertical; line-height: 1.45; }
+.bd-ti:focus, .bd-ta:focus { outline: none; border-color: var(--amber); box-shadow: 0 0 0 2px rgba(240, 164, 58, 0.18); }
+.bd-row { display: flex; align-items: center; gap: 10px; }
+.bd-quota { font-size: 0.74rem; color: var(--amber); font-variant-numeric: tabular-nums; } .bd-quota.bad { color: #ff8a7d; }
+.bd-cnt { margin-left: auto; font-size: 0.72rem; color: var(--dim); font-variant-numeric: tabular-nums; }
+.bd-send { min-width: 96px; } .bd-send:disabled { opacity: 0.45; cursor: default; }
+.bd-msg { min-height: 1.1em; margin: 0; font-size: 0.8rem; color: var(--dim); } .bd-msg.bad { color: #ff8a7d; } .bd-msg.ok { color: #9fd98a; }
+.bd-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.bd-tab { appearance: none; padding: 5px 11px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel-2); color: var(--sand); font: inherit; font-size: 0.78rem; cursor: pointer; }
+.bd-tab.on { border-color: var(--amber); background: rgba(240, 164, 58, 0.16); color: var(--amber); }
+.bd-tab.bd-re { margin-left: auto; color: var(--dim); }
+.bd-list { display: flex; flex-direction: column; gap: 8px; }
+.bd-empty { margin: 6px 2px; font-size: 0.82rem; color: var(--dim); } .bd-empty.bad { color: #ff8a7d; }
+.bd-more { align-self: center; }
+.bd-card { --st: #f0a43a; position: relative; display: flex; flex-direction: column; gap: 5px; padding: 9px 11px 9px 14px; border: 1px solid var(--line); border-radius: 6px; background: rgba(13, 17, 19, 0.62); }
+.bd-card::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: var(--st); }
+.bd-card.st-accepted { --st: #86c56c; border-color: rgba(134, 197, 108, 0.35); } .bd-card.st-rejected { --st: #8a8f88; }
+.bd-ch { display: flex; align-items: baseline; gap: 8px; }
+.bd-st { flex: none; padding: 1px 7px; border-radius: 3px; font-size: 0.7rem; font-weight: 700; color: #0d1113; background: var(--st); }
+.bd-title { font-size: 0.92rem; color: var(--sand); word-break: break-word; }
+.bd-card.st-rejected .bd-title { color: #b9bcb5; }
+.bd-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 0.72rem; color: var(--dim); }
+.bd-au { color: #d8d1bd; }
+.bd-role { padding: 0 5px; border: 1px solid rgba(240, 164, 58, 0.5); border-radius: 3px; font-size: 0.66rem; color: var(--amber); } .bd-role.me { border-color: rgba(159, 200, 255, 0.5); color: #9fc8ff; }
+.bd-body { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.82rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; color: var(--sand); cursor: pointer; }
+.bd-card.open .bd-body { display: block; }
+.bd-note { padding: 6px 9px; border-radius: 5px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.06); }
+.bd-card.st-accepted .bd-note { background: rgba(134, 197, 108, 0.08); border-color: rgba(134, 197, 108, 0.22); }
+.bd-note small { display: block; font-size: 0.68rem; color: var(--dim); }
+.bd-ntxt { margin-top: 2px; font-size: 0.8rem; line-height: 1.45; color: var(--sand); white-space: pre-wrap; word-break: break-word; }
+.bd-acts, .bd-judge { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bd-acts .btn, .bd-judge .btn { padding: 0.36rem 0.8rem; font-size: 0.78rem; }
+.bd-ok { border-color: rgba(134, 197, 108, 0.6); } .bd-ok:hover { background: rgba(134, 197, 108, 0.16); border-color: #86c56c; }
+.bd-no { border-color: rgba(229, 72, 77, 0.55); } .bd-no:hover { background: rgba(229, 72, 77, 0.14); border-color: #e5484d; }
+.bd-del.armed { border-color: #e5484d; color: #ff8a7d; }
+.bd-amsg { font-size: 0.74rem; color: var(--dim); }
+.bd-judge .bd-ti { flex: 1 1 220px; width: auto; padding: 6px 9px; font-size: 0.84rem; }
+.bd-body, .bd-title, .bd-ntxt, .bd-meta { user-select: text; -webkit-user-select: text; }
+@media (max-height: 520px), (max-width: 760px) { .bd-menu { padding: 12px; gap: 8px; } .bd-compose { padding: 8px; gap: 6px; } .bd-ta { height: 40px; } .bd-ti { padding: 6px 9px; } .bd-eye small { display: none; } }
 /* v23 앱 설치 (10_app.js): 메뉴 ▾ → 앱 설치(빨간 점) · 설치 창 = 왼쪽 가로 휴대폰 그림 + 오른쪽 장점·안내 + 단추 · 설치한 앱으로 실행 중(body.app)이면 숨김 */
 #appBtn .tab-dot { top: -3px; right: -3px; }
 body.app #appBtn, body.app #appDot, body.app #appMoreDot { display: none !important; }

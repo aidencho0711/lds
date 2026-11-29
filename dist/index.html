@@ -1289,6 +1289,63 @@ body.dm #counters, body.dm #zoneInfo, body.dm #zoneVignette, body.dm #teamPanel 
 .lb-menu.open .icon-btn:nth-child(4) { transition-delay: 0.18s; }
 .lb-menu.open .icon-btn:nth-child(5) { transition-delay: 0.24s; }
 .lb-menu:not(.open) .icon-btn { transition-delay: 0s; }
+.lb-menu.open .icon-btn:nth-child(6) { transition-delay: 0.3s; }
+.lb-menu.open .icon-btn:nth-child(7) { transition-delay: 0.36s; }
+/* ---------- v24.5 건의 게시판 (10_board.js) — 보급 상자 + 낙하산 머리 · 상태 색 띠 카드 ---------- */
+#bdBtn .tab-dot { top: -3px; right: -3px; }
+.bd-menu { gap: 10px; width: min(780px, 100%); border-color: rgba(240, 164, 58, 0.36); background: linear-gradient(165deg, rgba(27, 30, 28, 0.97), rgba(11, 14, 16, 0.97)); }
+.bd-eye { display: flex; align-items: center; gap: 10px; }
+.bd-eye small { display: block; font-size: 0.72rem; color: var(--dim); margin-top: 1px; }
+.bd-sig { width: 42px; height: 30px; flex: none; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.bd-sig .bd-crate { stroke: var(--amber); fill: rgba(240, 164, 58, 0.1); }
+.bd-sig .bd-chute { stroke: #e9e2cf; fill: rgba(233, 226, 207, 0.12); animation: bdSway 3.2s ease-in-out infinite; transform-origin: 31px 10px; }
+.bd-sig .bd-line { stroke: rgba(233, 226, 207, 0.6); }
+.bd-sig .bd-plus { stroke: var(--amber); stroke-width: 1.7; }
+@keyframes bdSway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+.bd-compose { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: rgba(13, 17, 19, 0.55); }
+.bd-guest { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.84rem; color: var(--sand); }
+.bd-guest[hidden], .bd-form[hidden] { display: none; }
+.bd-form { display: flex; flex-direction: column; gap: 7px; }
+.bd-ti, .bd-ta { box-sizing: border-box; width: 100%; padding: 8px 10px; background: rgba(6, 8, 10, 0.7); color: var(--sand); border: 1px solid var(--line-2); border-radius: 5px; font: inherit; font-size: 0.9rem; user-select: text; -webkit-user-select: text; }
+.bd-ta { height: 64px; min-height: 40px; resize: vertical; line-height: 1.45; }
+.bd-ti:focus, .bd-ta:focus { outline: none; border-color: var(--amber); box-shadow: 0 0 0 2px rgba(240, 164, 58, 0.18); }
+.bd-row { display: flex; align-items: center; gap: 10px; }
+.bd-quota { font-size: 0.74rem; color: var(--amber); font-variant-numeric: tabular-nums; } .bd-quota.bad { color: #ff8a7d; }
+.bd-cnt { margin-left: auto; font-size: 0.72rem; color: var(--dim); font-variant-numeric: tabular-nums; }
+.bd-send { min-width: 96px; } .bd-send:disabled { opacity: 0.45; cursor: default; }
+.bd-msg { min-height: 1.1em; margin: 0; font-size: 0.8rem; color: var(--dim); } .bd-msg.bad { color: #ff8a7d; } .bd-msg.ok { color: #9fd98a; }
+.bd-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.bd-tab { appearance: none; padding: 5px 11px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel-2); color: var(--sand); font: inherit; font-size: 0.78rem; cursor: pointer; }
+.bd-tab.on { border-color: var(--amber); background: rgba(240, 164, 58, 0.16); color: var(--amber); }
+.bd-tab.bd-re { margin-left: auto; color: var(--dim); }
+.bd-list { display: flex; flex-direction: column; gap: 8px; }
+.bd-empty { margin: 6px 2px; font-size: 0.82rem; color: var(--dim); } .bd-empty.bad { color: #ff8a7d; }
+.bd-more { align-self: center; }
+.bd-card { --st: #f0a43a; position: relative; display: flex; flex-direction: column; gap: 5px; padding: 9px 11px 9px 14px; border: 1px solid var(--line); border-radius: 6px; background: rgba(13, 17, 19, 0.62); }
+.bd-card::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: var(--st); }
+.bd-card.st-accepted { --st: #86c56c; border-color: rgba(134, 197, 108, 0.35); } .bd-card.st-rejected { --st: #8a8f88; }
+.bd-ch { display: flex; align-items: baseline; gap: 8px; }
+.bd-st { flex: none; padding: 1px 7px; border-radius: 3px; font-size: 0.7rem; font-weight: 700; color: #0d1113; background: var(--st); }
+.bd-title { font-size: 0.92rem; color: var(--sand); word-break: break-word; }
+.bd-card.st-rejected .bd-title { color: #b9bcb5; }
+.bd-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 0.72rem; color: var(--dim); }
+.bd-au { color: #d8d1bd; }
+.bd-role { padding: 0 5px; border: 1px solid rgba(240, 164, 58, 0.5); border-radius: 3px; font-size: 0.66rem; color: var(--amber); } .bd-role.me { border-color: rgba(159, 200, 255, 0.5); color: #9fc8ff; }
+.bd-body { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.82rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; color: var(--sand); cursor: pointer; }
+.bd-card.open .bd-body { display: block; }
+.bd-note { padding: 6px 9px; border-radius: 5px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.06); }
+.bd-card.st-accepted .bd-note { background: rgba(134, 197, 108, 0.08); border-color: rgba(134, 197, 108, 0.22); }
+.bd-note small { display: block; font-size: 0.68rem; color: var(--dim); }
+.bd-ntxt { margin-top: 2px; font-size: 0.8rem; line-height: 1.45; color: var(--sand); white-space: pre-wrap; word-break: break-word; }
+.bd-acts, .bd-judge { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bd-acts .btn, .bd-judge .btn { padding: 0.36rem 0.8rem; font-size: 0.78rem; }
+.bd-ok { border-color: rgba(134, 197, 108, 0.6); } .bd-ok:hover { background: rgba(134, 197, 108, 0.16); border-color: #86c56c; }
+.bd-no { border-color: rgba(229, 72, 77, 0.55); } .bd-no:hover { background: rgba(229, 72, 77, 0.14); border-color: #e5484d; }
+.bd-del.armed { border-color: #e5484d; color: #ff8a7d; }
+.bd-amsg { font-size: 0.74rem; color: var(--dim); }
+.bd-judge .bd-ti { flex: 1 1 220px; width: auto; padding: 6px 9px; font-size: 0.84rem; }
+.bd-body, .bd-title, .bd-ntxt, .bd-meta { user-select: text; -webkit-user-select: text; }
+@media (max-height: 520px), (max-width: 760px) { .bd-menu { padding: 12px; gap: 8px; } .bd-compose { padding: 8px; gap: 6px; } .bd-ta { height: 40px; } .bd-ti { padding: 6px 9px; } .bd-eye small { display: none; } }
 /* v23 앱 설치 (10_app.js): 메뉴 ▾ → 앱 설치(빨간 점) · 설치 창 = 왼쪽 가로 휴대폰 그림 + 오른쪽 장점·안내 + 단추 · 설치한 앱으로 실행 중(body.app)이면 숨김 */
 #appBtn .tab-dot { top: -3px; right: -3px; }
 body.app #appBtn, body.app #appDot, body.app #appMoreDot { display: none !important; }
@@ -2591,7 +2648,7 @@ body.touch #victoryHud button { padding: 8px 12px; font-size: 0.8rem; }</style>
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v24.42</div>
+    <div class="bs-ver">v24.5</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -2915,9 +2972,11 @@ body.touch #victoryHud button { padding: 8px 12px; font-size: 0.8rem; }</style>
         <button class="icon-btn dev-btn" id="devBtn" type="button" hidden title="개발자 도구"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5a4 4 0 0 0-5.2 5.2L4 16l4 4 5.3-5.3a4 4 0 0 0 5.2-5.2l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><span>DEV</span></button>
         <!-- 오른쪽 위 화살표: 누르면 경기 설정 · 조작법 · 설정이 차례로 펼쳐짐 -->
         <div class="lb-more" id="lbMore">
-          <button class="icon-btn more-btn" id="moreBtn" type="button" aria-expanded="false" aria-controls="lbMenu" title="메뉴"><svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg><i class="tab-dot" id="moreDot" hidden></i><i class="tab-dot" id="appMoreDot" hidden></i></button>
+          <button class="icon-btn more-btn" id="moreBtn" type="button" aria-expanded="false" aria-controls="lbMenu" title="메뉴"><svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg><i class="tab-dot" id="moreDot" hidden></i><i class="tab-dot" id="appMoreDot" hidden></i><i class="tab-dot" id="bdMoreDot" hidden></i></button>
           <div class="lb-menu" id="lbMenu" hidden>
             <button class="icon-btn" type="button" id="clBtn" title="업데이트 로그"><svg viewBox="0 0 24 24"><path d="M6 3.5h9l4 4v13H6z"/><path d="M15 3.5v4h4M9 11h7M9 14.5h7M9 18h4"/></svg><span>업데이트 로그</span><i class="tab-dot" id="clDot" hidden></i></button>
+            <!-- v24.5 건의 게시판 (10_board.js): 누구나 읽고 · 로그인하면 글쓰기 · 개발자·부개발자 수락·거절·삭제 -->
+            <button class="icon-btn" type="button" id="bdBtn" title="건의 게시판"><svg viewBox="0 0 24 24"><path d="M4 4.5h16v11H11l-4.5 4v-4H4z"/><path d="M12 7.3v4.4M9.8 9.5h4.4"/></svg><span>건의 게시판</span><i class="tab-dot" id="bdDot" hidden></i></button>
             <button class="icon-btn hl" type="button" data-ui="matchCfg" title="경기 설정"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>경기 설정</span></button>
             <button class="icon-btn" type="button" data-ui="help" title="조작법"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M7 14h10"/></svg><span>조작법</span></button>
             <button class="icon-btn" type="button" data-ui="settings" title="설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/></svg><span>설정</span></button>
@@ -3319,6 +3378,15 @@ body.touch #victoryHud button { padding: 8px 12px; font-size: 0.8rem; }</style>
     </div>
   </section>
 
+  <!-- v24.5 건의 게시판 (10_board.js · 서버 supabase/board.sql) -->
+  <section id="bdPanel" class="overlay" hidden>
+    <div class="menu wide bd-menu">
+      <div class="acct-head"><div class="bd-eye"><svg class="bd-sig" viewBox="0 0 40 28" aria-hidden="true"><path class="bd-crate" d="M3 12h20v13H3z"/><path class="bd-crate" d="M3 16.5h20M13 12v13M3 12l3-4h14l3 4"/><path class="bd-chute" d="M23 9c1-5 5-7.5 9-7.5S38 4 38.5 9z"/><path class="bd-line" d="M25.5 9l-2.5 3M31 9v3.5M36 9l-3 3.5"/><path class="bd-plus" d="M30.5 4.2v3M29 5.7h3"/></svg><div><div class="eyebrow">건의 게시판</div><small>넣었으면 하는 기능을 올려 주세요 — 개발자·부개발자가 읽고 수락·거절합니다</small></div></div><button class="map-x acct-x" type="button" id="bdClose" aria-label="닫기">✕</button></div>
+      <div id="bdCompose" class="bd-compose"></div>
+      <div id="bdTabs" class="bd-tabs"></div>
+      <div id="bdList" class="bd-list"></div>
+    </div>
+  </section>
   <!-- 업데이트 로그 (10_changelog.js) -->
   <section id="clPanel" class="overlay" hidden>
     <div class="menu wide cl-menu">
@@ -29748,6 +29816,220 @@ const App = (() => {
   return { setup, open, close, install, render, state, icons, exportIcons, ldrHash, ldrDefsText, fnv1a32, svgOf, og, bannerArt, ICONS };
 })();
 
+// ---------- 10_board.js ----------
+// ============================================================
+// 10_board.js — 건의 게시판 (v24.5 · 로비 오른쪽 위 메뉴 → 건의 게시판 · 서버 supabase/board.sql)
+//  · 누구나 읽고(로그인 없이도) · 로그인한 계정은 "이런 기능을 넣어 주세요" 글을 올림 (제목 60자 · 내용 1000자 · 24시간에 3개 · 1분에 한 번)
+//  · 개발자·부개발자: 글마다 수락 · 거절(답변 한 줄 선택) · 되돌리기 · 삭제 — 서버가 관리자인지 다시 확인 (admins)
+//  · 글쓴이는 자기 글을 지울 수 있음
+//  · 빨간 점: 개발자·부개발자는 아직 안 본 '검토 중' 글 · 일반 계정은 내 글이 수락·거절됐을 때 (기기에 본 것 기록 — 계정마다)
+// ============================================================
+const Board = (() => {
+  const el = (id) => document.getElementById(id);
+  const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  const ST = { open: '검토 중', accepted: '수락', rejected: '거절' };
+  const ROLE = { dev: '개발자', sub: '부개발자' };
+  const TABS = [['all', '전체'], ['open', '검토 중'], ['accepted', '수락'], ['rejected', '거절'], ['mine', '내 글']];
+  const ERR = { auth: '로그인한 뒤에 올릴 수 있습니다', title: '제목은 2~60자로 써 주세요', body: '내용은 1000자까지입니다', daily: '오늘 올릴 수 있는 글을 다 썼습니다 (24시간에 3개)', wait: '잠깐 뒤에 다시 올려 주세요 (1분에 한 번)' };
+  const S = { filter: 'all', posts: [], more: false, me: null, counts: null, busy: false, err: '', built: false, judge: null, arm: null, again: false, peekT: 0 };
+
+  // 서버 함수 부르기 (15초 넘으면 실패)
+  async function rpc(fn, args) {
+    if (!Cloud.enabled) throw new Error('온라인 기능이 꺼져 있습니다');
+    const sb = Cloud.client() || await Cloud.sdk();
+    const call = sb.rpc(fn, args);
+    const tmo = new Promise((_, rej) => setTimeout(() => rej(new Error('서버가 답하지 않습니다 — 잠시 뒤 다시')), 15000));
+    const { data, error } = await Promise.race([call, tmo]);
+    if (error) throw new Error(Cloud.msgOf ? Cloud.msgOf(error) : error.message);
+    return data;
+  }
+  const uidKey = () => Cloud.uid || 'guest';
+  const ago = (iso) => {
+    const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
+    if (s < 60) return '방금'; if (s < 3600) return `${Math.floor(s / 60)}분 전`; if (s < 86400) return `${Math.floor(s / 3600)}시간 전`;
+    if (s < 86400 * 30) return `${Math.floor(s / 86400)}일 전`; const d = new Date(iso); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
+  };
+  const isAdmin = () => !!(S.me && S.me.role);
+
+  // ---------- 목록 ----------
+  async function load(more) {
+    if (S.busy) { S.again = !more; return; }
+    S.busy = true; S.err = '';
+    if (!more) renderList();
+    try {
+      const before = more && S.posts.length ? S.posts[S.posts.length - 1].id : null;
+      const d = await rpc('board_list', { p_filter: S.filter, p_before: before, p_limit: 30 });
+      S.posts = more ? S.posts.concat(d.posts || []) : (d.posts || []); S.more = !!d.more; S.me = d.me || null; S.counts = d.counts || null;
+      markSeen();
+    } catch (e) { S.err = String(e && e.message || e); }
+    S.busy = false;
+    if (S.again) { S.again = false; return load(false); }
+    renderCompose(); renderTabs(); renderList();
+  }
+
+  // ---------- 빨간 점 ----------
+  function seen() { return store.get('bdSeen:' + uidKey(), { id: 0, t: 0 }); }
+  function markSeen() {
+    if (el('bdPanel').hidden || !S.posts.length) return;
+    const s = seen(), maxId = Math.max(s.id, ...S.posts.map((p) => p.id)), maxT = Math.max(s.t, ...S.posts.filter((p) => p.mine && p.decided_at).map((p) => Date.parse(p.decided_at)));
+    store.set('bdSeen:' + uidKey(), { id: maxId, t: maxT }); dot(false);
+  }
+  function dot(on) { const d = el('bdDot'); if (d) d.hidden = !on; const m = el('bdMoreDot'); if (m) m.hidden = !on; }
+  // 로비에서 3분마다 가볍게 확인 (창이 닫혀 있을 때만)
+  async function peek() {
+    if (!Cloud.enabled || !Cloud.user || !Cloud.client() || !el('bdPanel').hidden || document.hidden) return;
+    try {
+      const adm = !!Cloud.admin, d = await rpc('board_list', { p_filter: adm ? 'open' : 'mine', p_before: null, p_limit: 10 }), s = seen();
+      const ps = d.posts || [];
+      dot(adm ? ps.some((p) => p.id > s.id && !p.mine) : ps.some((p) => p.decided_at && Date.parse(p.decided_at) > s.t));
+    } catch (e) { /* 다음에 */ }
+  }
+
+  // ---------- 글쓰기 칸 (한 번 만들어 두고 다시 그리지 않음 — 쓰던 글·자판 유지) ----------
+  function build() {
+    if (S.built) return; S.built = true;
+    const box = el('bdCompose');
+    const guest = h('div', 'bd-guest'); guest.appendChild(h('span', '', '로그인하면 넣었으면 하는 기능을 올릴 수 있습니다'));
+    const lb = h('button', 'btn', '로그인'); lb.type = 'button'; lb.addEventListener('click', () => { close(); Cloud.open(); }); guest.appendChild(lb);
+    const form = h('div', 'bd-form');
+    const ti = h('input', 'bd-ti'); ti.type = 'text'; ti.maxLength = 60; ti.placeholder = '제목 — 예) 오토바이 스킨을 더 넣어 주세요'; ti.autocomplete = 'off';
+    const ta = h('textarea', 'bd-ta'); ta.maxLength = 1000; ta.rows = 3; ta.placeholder = '자세한 내용 (선택) — 어떤 기능인지, 왜 있으면 좋은지';
+    const row = h('div', 'bd-row'), cnt = h('span', 'bd-cnt'), quota = h('span', 'bd-quota'), send = h('button', 'btn bd-send', '올리기'); send.type = 'button';
+    row.appendChild(quota); row.appendChild(cnt); row.appendChild(send);
+    const msg = h('p', 'bd-msg');
+    const upd = () => { cnt.textContent = `${ta.value.length} / 1000`; try { store.set('bdDraft:' + uidKey(), { t: ti.value, b: ta.value }); } catch (e) { /* */ } };
+    ti.addEventListener('input', upd); ta.addEventListener('input', upd);
+    ti.addEventListener('keydown', (e) => e.stopPropagation()); ta.addEventListener('keydown', (e) => e.stopPropagation());   // 게임 단축키로 새지 않게
+    send.addEventListener('click', submit);
+    form.appendChild(ti); form.appendChild(ta); form.appendChild(row); form.appendChild(msg);
+    box.appendChild(guest); box.appendChild(form);
+    S.box = { guest, form, ti, ta, cnt, quota, send, msg, upd };
+  }
+  function renderCompose() {
+    build();
+    const B = S.box, login = !!Cloud.user;
+    B.guest.hidden = login || !Cloud.enabled; B.form.hidden = !login;
+    if (!Cloud.enabled) { B.guest.hidden = false; B.guest.firstChild.textContent = '온라인 기능이 꺼져 있어 게시판을 쓸 수 없습니다'; B.guest.lastChild.hidden = true; }
+    if (S.me && S.me.login) { const left = Math.max(0, S.me.daily - S.me.used); B.quota.textContent = `오늘 ${S.me.used} / ${S.me.daily}개`; B.quota.classList.toggle('bad', left === 0); B.send.disabled = S.sending || left === 0; }
+    else B.send.disabled = !!S.sending;
+    B.cnt.textContent = `${B.ta.value.length} / 1000`;
+  }
+  async function submit() {
+    const B = S.box, t = B.ti.value.trim(), b = B.ta.value.trim();
+    if (t.length < 2) { B.msg.textContent = ERR.title; B.msg.className = 'bd-msg bad'; B.ti.focus(); return; }
+    S.sending = true; renderCompose(); B.msg.textContent = '올리는 중…'; B.msg.className = 'bd-msg';
+    try {
+      const r = await rpc('board_post', { p_title: t, p_body: b });
+      if (r && r.ok) {
+        B.ti.value = ''; B.ta.value = ''; B.upd(); B.msg.textContent = '올렸습니다 — 개발자가 읽고 수락·거절을 알려 드립니다'; B.msg.className = 'bd-msg ok';
+        try { Audio.ui(); } catch (e) { /* */ }
+        S.filter = S.filter === 'mine' ? 'mine' : 'all';
+        S.sending = false; await load(false); return;
+      }
+      B.msg.textContent = ERR[r && r.err] || '올리지 못했습니다'; B.msg.className = 'bd-msg bad';
+    } catch (e) { B.msg.textContent = String(e && e.message || e); B.msg.className = 'bd-msg bad'; }
+    S.sending = false; renderCompose();
+  }
+
+  // ---------- 거르기 칸 ----------
+  function renderTabs() {
+    const box = el('bdTabs'); box.innerHTML = '';
+    for (const [k, nm] of TABS) {
+      if (k === 'mine' && !Cloud.user) continue;
+      const n = S.counts && S.counts[k] != null ? ` ${S.counts[k]}` : '';
+      const b = h('button', 'bd-tab' + (S.filter === k ? ' on' : ''), nm + n); b.type = 'button';
+      b.addEventListener('click', () => { if (S.filter === k) return; S.filter = k; S.posts = []; S.judge = null; renderTabs(); load(false); try { Audio.ui(); } catch (e) { /* */ } });
+      box.appendChild(b);
+    }
+    const r = h('button', 'bd-tab bd-re', '새로 고침'); r.type = 'button'; r.addEventListener('click', () => load(false)); box.appendChild(r);
+  }
+
+  // ---------- 글 목록 ----------
+  function renderList() {
+    const box = el('bdList'); box.innerHTML = '';
+    if (S.err) { box.appendChild(h('p', 'bd-empty bad', S.err)); }
+    if (!S.posts.length) { if (!S.err) box.appendChild(h('p', 'bd-empty', S.busy ? '불러오는 중…' : S.filter === 'mine' ? '아직 올린 글이 없습니다' : '아직 글이 없습니다 — 처음으로 올려 보세요')); return; }
+    for (const p of S.posts) box.appendChild(card(p));
+    if (S.more) { const m = h('button', 'btn ghost bd-more', S.busy ? '불러오는 중…' : '더 보기'); m.type = 'button'; m.disabled = S.busy; m.addEventListener('click', () => load(true)); box.appendChild(m); }
+  }
+  function card(p) {
+    const c = h('article', `bd-card st-${p.status}`);
+    const top = h('div', 'bd-ch'); top.appendChild(h('span', 'bd-st', ST[p.status] || p.status)); top.appendChild(h('b', 'bd-title', p.title)); c.appendChild(top);
+    const meta = h('div', 'bd-meta'); meta.appendChild(h('span', 'bd-au', p.author_name));
+    if (p.author_role) meta.appendChild(h('span', 'bd-role', ROLE[p.author_role] || '운영'));
+    if (p.mine) meta.appendChild(h('span', 'bd-role me', '내 글'));
+    meta.appendChild(h('span', '', `· ${ago(p.created_at)} · #${p.id}`)); c.appendChild(meta);
+    if (p.body) { const b = h('div', 'bd-body', p.body); b.addEventListener('click', () => c.classList.toggle('open')); c.appendChild(b); }
+    if (p.status !== 'open') {
+      const n = h('div', 'bd-note'); n.appendChild(h('small', '', `${p.status === 'accepted' ? '수락' : '거절'} · ${p.decided_by || '개발자'}${p.decided_at ? ' · ' + ago(p.decided_at) : ''}`));
+      if (p.note) n.appendChild(h('div', 'bd-ntxt', p.note));
+      c.appendChild(n);
+    }
+    const adm = isAdmin(), acts = h('div', 'bd-acts'), msg = h('span', 'bd-amsg');
+    const act = (label, cls, fn) => { const b = h('button', 'btn ' + cls, label); b.type = 'button'; b.addEventListener('click', fn); acts.appendChild(b); return b; };
+    if (adm) {
+      if (p.status !== 'accepted') act('수락', 'bd-ok', () => { S.judge = { id: p.id, st: 'accepted' }; renderList(); });
+      if (p.status !== 'rejected') act('거절', 'bd-no', () => { S.judge = { id: p.id, st: 'rejected' }; renderList(); });
+      if (p.status !== 'open') act('되돌리기', 'ghost', () => decide(p, 'open', '', msg));
+    }
+    if (adm || p.mine) {
+      const armed = S.arm === p.id, d = act(armed ? '정말 지울까요?' : '삭제', 'ghost bd-del' + (armed ? ' armed' : ''), () => {
+        if (S.arm !== p.id) { S.arm = p.id; renderList(); setTimeout(() => { if (S.arm === p.id) { S.arm = null; renderList(); } }, 3500); return; }
+        S.arm = null; remove(p, msg);
+      });
+      d.title = '글을 지웁니다 (되돌릴 수 없음)';
+    }
+    if (acts.childNodes.length) { acts.appendChild(msg); c.appendChild(acts); }
+    // 수락·거절 답변 칸 (선택)
+    if (adm && S.judge && S.judge.id === p.id) {
+      const j = h('div', 'bd-judge'), inp = h('input', 'bd-ti'); inp.type = 'text'; inp.maxLength = 300; inp.placeholder = S.judge.st === 'accepted' ? '답변 (선택) — 예) 다음 업데이트에 넣겠습니다' : '답변 (선택) — 예) 게임 균형 때문에 어렵습니다';
+      inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') go.click(); });
+      const go = h('button', 'btn ' + (S.judge.st === 'accepted' ? 'bd-ok' : 'bd-no'), S.judge.st === 'accepted' ? '수락하기' : '거절하기'); go.type = 'button';
+      const no = h('button', 'btn ghost', '취소'); no.type = 'button'; no.addEventListener('click', () => { S.judge = null; renderList(); });
+      go.addEventListener('click', () => { const st = S.judge.st; S.judge = null; decide(p, st, inp.value, msg); });
+      j.appendChild(inp); j.appendChild(go); j.appendChild(no); c.appendChild(j);
+      setTimeout(() => inp.focus(), 30);
+    }
+    return c;
+  }
+  async function decide(p, st, note, msg) {
+    msg.textContent = '처리 중…';
+    try {
+      const r = await rpc('board_decide', { p_id: p.id, p_status: st, p_note: note || '' });
+      if (r !== 'ok') { msg.textContent = { denied: '개발자·부개발자만 할 수 있습니다', notfound: '이미 지워진 글입니다', note: '답변은 300자까지입니다' }[r] || '처리하지 못했습니다'; return; }
+      try { Audio.ui(); } catch (e) { /* */ }
+      load(false);
+    } catch (e) { msg.textContent = String(e && e.message || e); }
+  }
+  async function remove(p, msg) {
+    msg.textContent = '지우는 중…';
+    try {
+      const r = await rpc('board_delete', { p_id: p.id });
+      if (r !== 'ok' && r !== 'notfound') { msg.textContent = r === 'denied' ? '지울 수 없는 글입니다' : '지우지 못했습니다'; return; }
+      S.posts = S.posts.filter((q) => q.id !== p.id); renderList(); load(false);
+    } catch (e) { msg.textContent = String(e && e.message || e); }
+  }
+
+  // ---------- 열기 · 닫기 ----------
+  function open() {
+    build();
+    // 쓰던 글은 계정마다 따로 — 다른 계정으로 바뀌었으면 그 계정의 초안으로 (없으면 비움)
+    if (S.boxUid !== uidKey()) { S.boxUid = uidKey(); const dr = store.get('bdDraft:' + uidKey(), null) || {}; S.box.ti.value = dr.t || ''; S.box.ta.value = dr.b || ''; }
+    S.box.msg.textContent = ''; S.box.msg.className = 'bd-msg'; S.judge = null; S.arm = null;
+    if (S.filter === 'mine' && !Cloud.user) S.filter = 'all';
+    el('bdPanel').hidden = false; renderCompose(); renderTabs(); load(false);
+  }
+  function close() { el('bdPanel').hidden = true; }
+  function init() {
+    el('bdBtn').addEventListener('click', () => { try { Audio.init(); Audio.ui(); } catch (e) { /* 소리 없이도 */ } open(); });
+    el('bdClose').addEventListener('click', close);
+    el('bdPanel').addEventListener('click', (e) => { if (e.target === el('bdPanel')) close(); });
+    setTimeout(peek, 8000);
+    setInterval(() => { if (typeof G === 'undefined' || G.state === 'lobby') peek(); }, 180000);
+  }
+  return { init, open, close, load, peek, state: S };
+})();
+
 // ---------- 10_changelog.js ----------
 // ============================================================
 // 10_changelog.js — 업데이트 로그 (로비 오른쪽 위 메뉴 → 업데이트 로그)
@@ -29755,6 +30037,13 @@ const App = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v24.5', d: '2026-11-29', t: '건의 게시판', items: [
+    '로비 오른쪽 위 메뉴 ▾ → 「건의 게시판」 — 게임에 넣었으면 하는 기능을 누구나 올릴 수 있습니다 (로그인한 계정 · 제목 60자 · 내용 1000자)',
+    '하루에 올릴 수 있는 글은 3개까지 (24시간 기준 · 같은 계정은 1분에 한 번) — 지워도 그날 올린 개수는 그대로입니다',
+    '개발자·부개발자가 글마다 수락 · 거절하고 답변을 한 줄 남깁니다 — 내 글이 수락·거절되면 메뉴에 빨간 점',
+    '전체 · 검토 중 · 수락 · 거절 · 내 글로 골라 보기 · 내가 올린 글은 직접 지울 수 있음 (개발자·부개발자는 모든 글을 지울 수 있음)',
+    '로그인하지 않아도 글은 읽을 수 있습니다',
+  ] },
   { v: 'v24.42', d: '2026-11-29', t: '개발자 도구 정리', items: [
     'v24.4 에서 넣은 개발자·부개발자 전용 요청 창을 뺐습니다 — 서버 쪽 기능도 모두 지웠습니다',
     '일반 계정의 게임 화면과 플레이는 바뀐 것이 없습니다',
@@ -31073,7 +31362,7 @@ const Cloud = (() => {
     $('banOk').addEventListener('click', () => { Audio.ui(); $('banPanel').hidden = true; });
     render();
   }
-  return { init, setup, signUp, signIn, signOut, pushNow, pull, open, close, rename, refreshName, checkBan, changePassword, checkId, idEmail, client: () => sb, msgOf, staffRole, staffKnown, staffAsk, get uid() { return user && user.id; },
+  return { init, setup, signUp, signIn, signOut, pushNow, pull, open, close, rename, refreshName, checkBan, changePassword, checkId, idEmail, client: () => sb, sdk: loadSdk, msgOf, staffRole, staffKnown, staffAsk, get uid() { return user && user.id; },
     get enabled() { return enabled; }, get user() { return user; }, get name() { return name; }, get admin() { return admin; }, get role() { return role; }, get status() { return status; }, get lastError() { return lastErr; } };
 })();
 // 게임 속 내 이름: 로그인했으면 아이디, 아니면 '나'
@@ -32754,7 +33043,7 @@ const EvBR = (() => {
 const $ = (id) => document.getElementById(id);
 const HUD = (() => {
   let loot = [], focusIdx = 0, lastHp = 100, lastLootKey = '', toastQ = [];
-  const modals = ['devPanel', 'mapPanel', 'invPanel', 'pausePanel', 'settingsPanel', 'helpPanel', 'resultPanel', 'layoutEditor', 'rankPanel', 'matchCfgPanel', 'mapPickPanel', 'acctPanel', 'friendPanel', 'oddsPanel', 'gachaRes', 'rnPanel', 'rjPanel', 'banPanel'];
+  const modals = ['devPanel', 'bdPanel', 'mapPanel', 'invPanel', 'pausePanel', 'settingsPanel', 'helpPanel', 'resultPanel', 'layoutEditor', 'rankPanel', 'matchCfgPanel', 'mapPickPanel', 'acctPanel', 'friendPanel', 'oddsPanel', 'gachaRes', 'rnPanel', 'rjPanel', 'banPanel'];
   // 아이콘 칸 — 경기 중 처음 보는 부착물 조합은 기본 아이콘을 먼저 보여 주고 다 그려지면 바꾼다 (v22, 05_models.js idle)
   const ico = (id, att, cls = 'ico') => { const w = h('span', cls), im = h('img'); im.alt = ''; im.draggable = false; const src = Models.icon(id, att, (u) => { if (!u) return; im.src = u; if (!im.parentNode) w.appendChild(im); }); if (src) { im.src = src; w.appendChild(im); } return w; };
   const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -34019,6 +34308,7 @@ ${S.desc || ''}`; }   // 엡실론: 컬렉션 번호 + 계정마다 다른 소�
     MM.setup();   // 출격 옆 '온라인 매칭' 켬/끔 · 매칭 카드 (10_mm.js)
     EvBR.init();   // 상단 '이벤트' (10_event.js)
     ChangeLog.init();   // 메뉴 → 업데이트 로그 (10_changelog.js)
+    Board.init();   // v24.5 메뉴 → 건의 게시판 (10_board.js)
     if (!store.set('probe', 1)) $('storeNote').textContent = '이 브라우저에서는 기록을 저장할 수 없어 이번 세션에만 유지됩니다.';
     showNews(); clearInterval(newsT); newsT = setInterval(() => { if (G.state === 'lobby' && !$('lobby').hidden) { newsI++; showNews(); } }, 6000);
     try { makeRankBanner(); } catch (e) { /* 엠블럼 없이도 동작 */ }
@@ -44995,7 +45285,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { KAnim, MeleeSkin, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, MeleeFx, Dev, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { KAnim, MeleeSkin, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, MeleeFx, Dev, Board, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));
