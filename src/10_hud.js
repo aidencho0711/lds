@@ -1225,6 +1225,7 @@ ${S.desc || ''}`; }   // 엡실론: 컬렉션 번호 + 계정마다 다른 소�
   let newsI = 0, newsT = null, rankBanner = null;
   const NEWS = [
     { tag: 'v23 랭크 개편', title: '이터널 위 상위 티어 4종 — 노바 · 셀레스티얼 · 이클립스 · 제니스 · 승급전 · 티어 승급 컷신 · 전용 칭호와 테두리 (티어표 보기)', img: () => rankBanner, act: () => G.ui('ranks') },
+    { tag: '콜라보 이벤트', title: `LOW WATER 생존 이벤트 — 수력발전소 공포 게임 LOW WATER 에서 CHAPTER 01 을 끝내면 골드 탄피 ${LW_EVENT.gold.toLocaleString()} + 칭호 ‘${LW_EVENT.title}’ (계정마다 1번)`, img: () => EvLW.banner(), act: () => EvBR.open() },
     { tag: '새 이벤트', title: `백룸 완전 탈출 — THE BACKROOMS 를 12가지 방법으로 모두 탈출하면 골드 탄피 ${BR_EVENT.gold12.toLocaleString()} + 칭호·테두리 ‘${BR_EVENT.title12}’ + 사진 ‘Level 0’ (계정마다 1번)`, img: () => EvBR.banner('all'), act: () => EvBR.open() },
     { tag: 'v23 경기 이어하기', title: '새로고침·뒤로가기로 나가도 아직 끝나지 않은 경기라면 다시 들어갈지 물어봄 — 같이 하던 경기도 이어서 (업데이트 로그 보기)', img: () => LOBBY_ART.kalden, act: () => ChangeLog.open() },
     { tag: 'v22 투척·근접 무기', title: '화염병 · 섬광탄 · 충격 수류탄 · 자기장 수류탄 · 근접 무기 4종(4번) · 진통제 · 자동 줍기 (업데이트 로그 보기)', img: () => { try { return Models.icon('molotov') || LOBBY_ART.vehicles; } catch (e) { return LOBBY_ART.vehicles; } }, act: () => ChangeLog.open() },

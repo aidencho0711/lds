@@ -228,6 +228,8 @@ const Prof = (() => {
     { id: 'bp_plus', name: BP_TITLES.bp_plus, desc: '배틀패스 플러스 구매 (테두리 함께)', prog: () => '배틀패스 플러스 필요', ok: () => Eco.bpTitle('bp_plus'), fr: 'bp_plus' },
     { id: 'bp_s1', name: BP_TITLES.bp_s1, desc: '배틀패스 플러스로 시즌 1 — 50단계 달성 (테두리 함께)', prog: () => `${Eco.bpInfo().lv} / ${BP.max}단계`, ok: () => Eco.bpTitle('bp_s1'), fr: 'bp_s1' },
     // 콜라보 이벤트 (10_event.js): THE BACKROOMS 탈출 1회 · 12가지 모두 → 이벤트 창에서 받기 (계정마다 한 번)
+    // v25 콜라보 이벤트 (10_event_lw.js): LOW WATER CHAPTER 01 완료 → 이벤트 창에서 받기 (계정마다 한 번)
+    { id: 'lw_entry', name: LW_EVENT.title, desc: 'LOW WATER 생존 이벤트 — LOW WATER 에서 CHAPTER 01 — ENTRY 완료 (로비 상단 이벤트)', prog: () => EvLW.prog(), ok: () => !!(STATS.eco && STATS.eco.lwx) },
     { id: 'br_escape', name: BR_EVENT.title, desc: 'THE BACKROOMS 탈출 이벤트 — 백룸에서 어떤 방법으로든 탈출 1회 (로비 상단 이벤트)', prog: () => EvBR.prog('one'), ok: () => !!(STATS.eco && STATS.eco.brx) },
     // v24.2 고난도 칭호: 광인 = 백룸 숨겨진 칭호(군 병원에서 정신력이 다 닳음 — 서버 br_hidden · 10_event.js) · 파쇄기 = 한 경기 근접 처치 SHRED_N 명 (06_combat.js · 기록 STATS.meleeBest)
     //  hidden: 얻기 전에는 이름·조건을 숨기고 「???」와 힌트만 (칭호 · 입장 연출 목록)
