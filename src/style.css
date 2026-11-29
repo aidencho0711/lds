@@ -1289,7 +1289,15 @@ body.dm #counters, body.dm #zoneInfo, body.dm #zoneVignette, body.dm #teamPanel 
 .bd-card.st-accepted { --st: #86c56c; border-color: rgba(134, 197, 108, 0.35); } .bd-card.st-rejected { --st: #8a8f88; }
 .bd-ch { display: flex; align-items: baseline; gap: 8px; }
 .bd-st { flex: none; padding: 1px 7px; border-radius: 3px; font-size: 0.7rem; font-weight: 700; color: #0d1113; background: var(--st); }
-.bd-title { font-size: 0.92rem; color: var(--sand); word-break: break-word; }
+.bd-title { flex: 1; font-size: 0.92rem; color: var(--sand); word-break: break-word; }
+.bd-like { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 7px; border: 1px solid var(--line-2); border-radius: 999px; background: rgba(255, 255, 255, 0.03); color: var(--dim); font: 700 0.76rem/1 var(--f-body); font-variant-numeric: tabular-nums; cursor: pointer; transition: border-color 0.15s, color 0.15s, background 0.15s; }
+.bd-like svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.bd-like:hover { border-color: var(--amber); color: var(--sand); }
+.bd-like.on { border-color: var(--amber); background: rgba(240, 164, 58, 0.18); color: var(--amber); }
+.bd-like.on svg { fill: rgba(240, 164, 58, 0.35); animation: bdPop 0.28s ease-out; }
+.bd-like.self { cursor: default; opacity: 0.7; } .bd-like.self:hover { border-color: var(--line-2); color: var(--dim); }
+@keyframes bdPop { 0% { transform: scale(0.7); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.bd-lmsg { font-size: 0.74rem; color: var(--dim); }
 .bd-card.st-rejected .bd-title { color: #b9bcb5; }
 .bd-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 0.72rem; color: var(--dim); }
 .bd-au { color: #d8d1bd; }
@@ -1454,6 +1462,8 @@ body.app #appBtn, body.app #appDot, body.app #appMoreDot { display: none !import
 .lbtag .ttl { font-size: 0.86rem; padding: 3px 20px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
 .lbtag-name { font-size: 0.8rem; font-weight: 700; color: var(--sand); text-shadow: 0 1px 3px #000, 0 0 6px rgba(0, 0, 0, 0.6); }
 .lb-top { position: relative; z-index: 3; }
+/* v24.52 메뉴 ▾ 가 펼쳐진 동안은 머리줄을 파티 칸(.party-bar z 4) 위로 — 파티에 들어가 있으면 펼친 메뉴가 파티 칸 밑에 깔려 글자가 겹쳤다 */
+.lb-top:has(#lbMenu:not([hidden])) { z-index: 6; }
 .lb-body { position: relative; z-index: 1; }
 
 /* ---------- 계정 정보 창 ---------- */

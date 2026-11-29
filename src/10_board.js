@@ -2,7 +2,7 @@
 // 10_board.js — 건의 게시판 (v24.5 · 로비 오른쪽 위 메뉴 → 건의 게시판 · 서버 supabase/board.sql)
 //  · 누구나 읽고(로그인 없이도) · 로그인한 계정은 "이런 기능을 넣어 주세요" 글을 올림 (제목 60자 · 내용 1000자 · 24시간에 3개 · 1분에 한 번)
 //  · 개발자·부개발자: 글마다 수락 · 거절(답변 한 줄 선택) · 되돌리기 · 삭제 — 서버가 관리자인지 다시 확인 (admins)
-//  · 글쓴이는 자기 글을 지울 수 있음
+//  · 글쓴이는 자기 글을 지울 수 있음 · 로그인한 계정은 남의 글에 공감(추천 · 한 번 · 다시 누르면 취소) · 공감순으로 보기
 //  · 빨간 점: 개발자·부개발자는 아직 안 본 '검토 중' 글 · 일반 계정은 내 글이 수락·거절됐을 때 (기기에 본 것 기록 — 계정마다)
 // ============================================================
 const Board = (() => {
@@ -10,7 +10,7 @@ const Board = (() => {
   const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
   const ST = { open: '검토 중', accepted: '수락', rejected: '거절' };
   const ROLE = { dev: '개발자', sub: '부개발자' };
-  const TABS = [['all', '전체'], ['open', '검토 중'], ['accepted', '수락'], ['rejected', '거절'], ['mine', '내 글']];
+  const TABS = [['all', '전체'], ['top', '공감순'], ['open', '검토 중'], ['accepted', '수락'], ['rejected', '거절'], ['mine', '내 글']];
   const ERR = { auth: '로그인한 뒤에 올릴 수 있습니다', title: '제목은 2~60자로 써 주세요', body: '내용은 1000자까지입니다', daily: '오늘 올릴 수 있는 글을 다 썼습니다 (24시간에 3개)', wait: '잠깐 뒤에 다시 올려 주세요 (1분에 한 번)' };
   const S = { filter: 'all', posts: [], more: false, me: null, counts: null, busy: false, err: '', built: false, judge: null, arm: null, again: false, peekT: 0 };
 
@@ -129,13 +129,38 @@ const Board = (() => {
   function renderList() {
     const box = el('bdList'); box.innerHTML = '';
     if (S.err) { box.appendChild(h('p', 'bd-empty bad', S.err)); }
-    if (!S.posts.length) { if (!S.err) box.appendChild(h('p', 'bd-empty', S.busy ? '불러오는 중…' : S.filter === 'mine' ? '아직 올린 글이 없습니다' : '아직 글이 없습니다 — 처음으로 올려 보세요')); return; }
+    if (!S.posts.length) { if (!S.err) box.appendChild(h('p', 'bd-empty', S.busy ? '불러오는 중…' : S.filter === 'mine' ? '아직 올린 글이 없습니다' : S.filter === 'top' ? '아직 공감을 받은 글이 없습니다' : '아직 글이 없습니다 — 처음으로 올려 보세요')); return; }
     for (const p of S.posts) box.appendChild(card(p));
     if (S.more) { const m = h('button', 'btn ghost bd-more', S.busy ? '불러오는 중…' : '더 보기'); m.type = 'button'; m.disabled = S.busy; m.addEventListener('click', () => load(true)); box.appendChild(m); }
   }
+  // v24.5 공감(추천) 버튼 — 누르면 바로 바뀌고(서버 답으로 맞춤) · 다시 누르면 취소 · 손님·자기 글은 안내만
+  const THUMB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10.5v9H4.5v-9z"/><path d="M7 10.5l3.6-6.3c1.4-.4 2.6.6 2.3 2.1l-.7 3.2h5.6c1.3 0 2.2 1.2 1.9 2.4l-1.6 6.3c-.2.8-1 1.3-1.8 1.3H7"/></svg>';
+  function likeBtn(p) {
+    const b = h('button', 'bd-like' + (p.liked ? ' on' : '') + (p.mine ? ' self' : '')); b.type = 'button';
+    b.innerHTML = THUMB; b.appendChild(h('span', '', String(p.likes || 0)));
+    b.title = p.mine ? '내 글에는 공감할 수 없습니다' : p.liked ? '공감 취소' : '공감';
+    b.addEventListener('click', (e) => { e.stopPropagation(); like(p, b); });
+    return b;
+  }
+  async function like(p, b) {
+    const say = (t) => { const m = b.closest('.bd-card'); const s = m && m.querySelector('.bd-amsg, .bd-lmsg'); if (s) s.textContent = t; else if (m) { const x = h('div', 'bd-lmsg', t); m.appendChild(x); setTimeout(() => x.remove(), 3000); } };
+    if (!Cloud.user) { say('로그인하면 공감할 수 있습니다'); return; }
+    if (p.mine) { say('내 글에는 공감할 수 없습니다'); return; }
+    if (p._busy) return; p._busy = true;
+    const was = { liked: p.liked, likes: p.likes || 0 };
+    p.liked = !was.liked; p.likes = Math.max(0, was.likes + (p.liked ? 1 : -1)); paint();
+    try { Audio.ui(); } catch (e) { /* */ }
+    try {
+      const r = await rpc('board_like', { p_id: p.id });
+      if (r && r.ok) { p.liked = !!r.liked; p.likes = r.likes | 0; }
+      else { Object.assign(p, was); say(r && r.err === 'notfound' ? '이미 지워진 글입니다' : r && r.err === 'self' ? '내 글에는 공감할 수 없습니다' : '공감하지 못했습니다'); }
+    } catch (e) { Object.assign(p, was); say(String(e && e.message || e)); }
+    p._busy = false; paint();
+    function paint() { b.classList.toggle('on', !!p.liked); b.lastChild.textContent = String(p.likes || 0); b.title = p.liked ? '공감 취소' : '공감'; }
+  }
   function card(p) {
     const c = h('article', `bd-card st-${p.status}`);
-    const top = h('div', 'bd-ch'); top.appendChild(h('span', 'bd-st', ST[p.status] || p.status)); top.appendChild(h('b', 'bd-title', p.title)); c.appendChild(top);
+    const top = h('div', 'bd-ch'); top.appendChild(h('span', 'bd-st', ST[p.status] || p.status)); top.appendChild(h('b', 'bd-title', p.title)); top.appendChild(likeBtn(p)); c.appendChild(top);
     const meta = h('div', 'bd-meta'); meta.appendChild(h('span', 'bd-au', p.author_name));
     if (p.author_role) meta.appendChild(h('span', 'bd-role', ROLE[p.author_role] || '운영'));
     if (p.mine) meta.appendChild(h('span', 'bd-role me', '내 글'));

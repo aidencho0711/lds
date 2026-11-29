@@ -2,7 +2,7 @@
 -- Last Drop Royale — 건의 게시판 (v24.5, Supabase SQL Editor 에서 실행 · 여러 번 실행해도 안전)
 --  · 누구나 글을 읽고(로그인 없이도), 로그인한 계정은 "이런 기능을 넣어 주세요" 글을 쓴다
 --  · 개발자·부개발자(public.admins — admin.sql)는 글마다 수락 · 거절(답변 한 줄 선택) · 되돌리기 · 삭제
---  · 글쓴이는 자기 글을 지울 수 있다
+--  · 글쓴이는 자기 글을 지울 수 있다 · 로그인한 계정은 남의 글에 공감(추천) — 계정마다 글 하나에 한 번
 --  · 표는 RLS 를 켜고 정책을 두지 않는다 — API 로는 표를 직접 못 읽고 못 쓴다. 아래 함수만 (security definer · 서버가 계정 확인)
 --  · admin.sql 다음에 실행 (public.admins · public.profiles 를 씀)
 -- ============================================================
@@ -31,6 +31,17 @@ create table if not exists public.board_sends (
 alter table public.board_sends enable row level security;   -- 정책 없음: 아래 함수로만
 revoke all on table public.board_sends from public, anon, authenticated;
 create index if not exists board_sends_author on public.board_sends (author, created_at desc);
+-- v24.5 공감(추천): 계정마다 글 하나에 한 번 (다시 누르면 취소) · 글의 likes 칸은 빨리 보여 주고 정렬하려고 같이 세어 둔 수
+alter table public.board_posts add column if not exists likes int not null default 0;
+create table if not exists public.board_likes (
+  post_id    bigint not null references public.board_posts (id) on delete cascade,   -- 글을 지우면 공감도 같이
+  uid        uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (post_id, uid)
+);
+alter table public.board_likes enable row level security;   -- 정책 없음: 아래 함수로만
+revoke all on table public.board_likes from public, anon, authenticated;
+create index if not exists board_posts_top on public.board_posts (likes desc, id desc);
 
 -- 글 한 줄 → 게임에 보낼 모양 (안에서만 씀)
 create or replace function public.board_row(p public.board_posts) returns jsonb
@@ -40,10 +51,12 @@ language sql security definer set search_path = '' stable as $$
     'decided_by', p.decided_by, 'decided_at', p.decided_at, 'created_at', p.created_at,
     'author_name', coalesce((select pr.username from public.profiles pr where pr.id = p.author), nullif(p.author_name, ''), '(탈퇴한 계정)'),
     'author_role', (select a.role from public.admins a where a.id = p.author),   -- 'dev' · 'sub' · null — 글쓴이가 개발자·부개발자면 표시
+    'likes', p.likes,
+    'liked', exists (select 1 from public.board_likes l where l.post_id = p.id and l.uid = auth.uid()),
     'mine', p.author is not null and p.author = auth.uid());
 $$;
 
--- 목록 (로그인 없이도) — p_filter: 'all' · 'open' · 'accepted' · 'rejected' · 'mine' · p_before: 이 번호보다 앞 글 (더 보기)
+-- 목록 (로그인 없이도) — p_filter: 'all' · 'open' · 'accepted' · 'rejected' · 'mine' · 'top'(공감 많은 순 50개 · 더 보기 없음) · p_before: 이 번호보다 앞 글 (더 보기)
 --  돌려주는 값: { posts: [...], more: 더 있나, me: { login, role, used, daily } , counts: { open, accepted, rejected } }
 create or replace function public.board_list(p_filter text default 'all', p_before bigint default null, p_limit int default 30) returns jsonb
 language plpgsql security definer set search_path = '' stable as $$
@@ -55,12 +68,18 @@ declare
   ps  jsonb;
   n   int;
 begin
-  if f not in ('all', 'open', 'accepted', 'rejected', 'mine') then f := 'all'; end if;
-  select coalesce(jsonb_agg(public.board_row(q) order by q.id desc), '[]'::jsonb), count(*) into ps, n from (
-    select * from public.board_posts b
-     where (p_before is null or b.id < p_before)
-       and (f = 'all' or (f = 'mine' and me is not null and b.author = me) or b.status = f)
-     order by b.id desc limit lim + 1) q;
+  if f not in ('all', 'open', 'accepted', 'rejected', 'mine', 'top') then f := 'all'; end if;
+  if f = 'top' then   -- 공감 많은 순 (같으면 새 글 먼저) · 공감 1개 이상만
+    select coalesce(jsonb_agg(public.board_row(q) order by q.likes desc, q.id desc), '[]'::jsonb) into ps from (
+      select * from public.board_posts b where b.likes > 0 order by b.likes desc, b.id desc limit 50) q;
+    n := 0; lim := 50;
+  else
+    select coalesce(jsonb_agg(public.board_row(q) order by q.id desc), '[]'::jsonb), count(*) into ps, n from (
+      select * from public.board_posts b
+       where (p_before is null or b.id < p_before)
+         and (f = 'all' or (f = 'mine' and me is not null and b.author = me) or b.status = f)
+       order by b.id desc limit lim + 1) q;
+  end if;
   if n > lim then ps := ps - lim; end if;   -- 하나 더 읽어 '더 보기'가 있는지만 확인
   return jsonb_build_object('posts', ps, 'more', n > lim,
     'me', jsonb_build_object('login', me is not null, 'role', rl,
@@ -131,13 +150,36 @@ begin
   return 'ok';
 end; $$;
 
+-- v24.5 공감 누르기 · 다시 누르면 취소 (로그인한 계정 · 자기 글에는 못 누름)
+--  돌려주는 값: { ok: true, liked, likes } · { err: 'auth' | 'notfound' | 'self' }
+create or replace function public.board_like(p_id bigint) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  au uuid;
+  on_ boolean;
+  n  int;
+begin
+  if me is null then return jsonb_build_object('err', 'auth'); end if;
+  select author into au from public.board_posts where id = p_id for update;   -- 같은 글을 동시에 눌러도 수가 맞게
+  if not found then return jsonb_build_object('err', 'notfound'); end if;
+  if au = me then return jsonb_build_object('err', 'self'); end if;
+  delete from public.board_likes where post_id = p_id and uid = me;
+  if found then on_ := false; else insert into public.board_likes (post_id, uid) values (p_id, me); on_ := true; end if;
+  select count(*) into n from public.board_likes where post_id = p_id;
+  update public.board_posts set likes = n where id = p_id;
+  return jsonb_build_object('ok', true, 'liked', on_, 'likes', n);
+end; $$;
+
 -- 권한: 목록은 손님도 · 쓰기·결정·지우기는 로그인한 계정 (함수 안에서 다시 확인) · board_row 는 안에서만
 revoke all on function public.board_row(public.board_posts) from public, anon, authenticated;
 revoke all on function public.board_list(text, bigint, int) from public;
 revoke all on function public.board_post(text, text) from public, anon;
 revoke all on function public.board_decide(bigint, text, text) from public, anon;
 revoke all on function public.board_delete(bigint) from public, anon;
+revoke all on function public.board_like(bigint) from public, anon;
 grant execute on function public.board_list(text, bigint, int) to anon, authenticated;
 grant execute on function public.board_post(text, text) to authenticated;
 grant execute on function public.board_decide(bigint, text, text) to authenticated;
 grant execute on function public.board_delete(bigint) to authenticated;
+grant execute on function public.board_like(bigint) to authenticated;
