@@ -1099,6 +1099,12 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 - 검증(가짜 Supabase · 2인 파티, 두 기기 모두): 들어오기(다른 기기 = 파티원 자리 입장 · 들어온 기기 = 가운데 입장) · 나가기 · 내보내기 · 방장 나가기(나간 기기·남은 기기 모두 퇴장) · 다시 들어오기 · 1280×720 · 844×390 · 콘솔 오류 0
   - v23 테마 연출: 11가지 입장·퇴장을 시간별 장면으로 찍어 확인 · 2인 파티에서 전쟁의 신(승률 칭호)으로 들어오기·나가기 두 기기 모두 · 미리 보기 두 버튼 · 오류 0
 
+### LOW WATER 괴물 업데이트 반영 (v25.01 · 2026-12-02 · `10_event_lw.js` · `10_changelog.js` · `index.html`)
+- 사용자 요청(배포 상시 지시): LOW WATER 마일스톤마다 main 배포 + 업데이트 로그 반영 — 이번 마일스톤은 괴물 4종
+- LOW WATER 쪽에서 챕터의 끝(LdrBridge `chapter_complete` 보고 지점)이 터빈 홀 바닥 → 터빈 홀 북쪽 비상 출구로 바뀜 → 이벤트 창 LOW WATER 카드의 설명 · 단계 문구만 맞춤 (서버 · 보상 · 연결 코드 흐름은 그대로)
+- 업데이트 로그: LDR 탭 v25.01 · LOW WATER 탭 2026-12-02 '괴물 4종 — 이제 혼자가 아닙니다' · `.bs-ver` v25.01
+- LOW WATER 쪽 변경(그 저장소): 드라운드 · 크롤러 · 에코 · 벌크헤드 (CC0 Quaternius 몸체 + 코드로 만든 모습 · 길찾기 · 시각/청각 · 소리) · 사물함 숨기 · 잡힘/사망 화면 · 북쪽 비상 출구 · 동쪽 셔터
+
 ### LOW WATER 콜라보 이벤트 · LOW WATER CHAPTER 01 공개 (v25 · 2026-12-01 · `10_event_lw.js` · `10_event.js` · `10_eco.js` · `10_ui_profile.js` · `10_hud.js` · `10_changelog.js` · `style.css` · `supabase/lowwater.sql`)
 - 사용자 요청: LOW WATER Phase 1 이 끝나면 main 에 배포하고 업데이트 로그에도 반영 — 이벤트(브랜치 `lowwater`)까지 main 에 병합
 - 브랜치 `lowwater` 병합: 이벤트 창 맨 위 LOW WATER 카드(`EvLW`) — 'LOW WATER 들어가기'(#ldr=연결 코드 · ?from=ldr&r=) → CHAPTER 01 — ENTRY 를 끝내면 서버(lw_progress)에 기록 → 보상 받기(lw_claim, 계정마다 1번): 골드 탄피 30,000 + 칭호 '수몰 구역 생존자'

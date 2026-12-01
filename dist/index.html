@@ -2680,7 +2680,7 @@ body.touch #victoryHud button { padding: 8px 12px; font-size: 0.8rem; }</style>
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v24.54</div>
+    <div class="bs-ver">v25.01</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -30094,6 +30094,9 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v25.01', d: '2026-12-02', t: 'LOW WATER 이벤트 — 괴물 업데이트 반영', items: [
+    'LOW WATER CHAPTER 01 에 괴물 4종이 들어오면서 챕터의 끝이 터빈 홀 북쪽 비상 출구로 바뀌어, 이벤트 창의 완료 조건 문구를 맞췄습니다 (보상 · 계정 연결은 그대로)',
+  ] },
   { v: 'v25', d: '2026-12-01', t: 'LOW WATER 콜라보 이벤트', items: [
     '로비 위 「이벤트」에 LOW WATER 카드 — 「LOW WATER 들어가기」로 들어가면 지금 로그인한 계정이 연결됩니다',
     'LOW WATER 에서 CHAPTER 01 — ENTRY 를 끝내면(터빈 홀 바닥에 도착) 골드 탄피 30,000 + 칭호 「수몰 구역 생존자」 (계정마다 1번)',
@@ -30763,6 +30766,16 @@ const CHANGELOG_BR = [
   ] },
 ];
 const CHANGELOG_LW = [
+  { d: '2026-12-02', t: '괴물 4종 — 이제 혼자가 아닙니다', items: [
+    '드라운드 — 터빈 홀을 배회하는 2.4 m 의 젖은 형체. 소리를 듣고 다가오고, 한번 쫓기 시작하면 쉽게 놓아주지 않습니다',
+    '크롤러 — 통로 천장을 기어다니다 뛰는 소리에 떨어져 덮칩니다. 손전등을 비추면 환기구로 달아납니다',
+    '에코 — 동료의 무전 목소리와 당신의 발소리를 흉내 내는 그림자. 빛을 비추면 흩어져 사라집니다',
+    '벌크헤드 — 셔터를 찢고 나오는 3.1 m 의 철갑. 느리지만 멈추지 않습니다',
+    '사물함에 숨을 수 있습니다 — 들어가는 걸 들키지만 않으면',
+    '잡히면 마지막 저장 지점에서 다시 시작합니다 (괴물이 쫓아오는 중에는 저장하지 않습니다)',
+    '챕터의 끝은 이제 터빈 홀 북쪽 비상 출구 — 살아서 빠져나가세요',
+    '모바일 지원은 다음 업데이트에서',
+  ] },
   { d: '2026-12-01', t: 'CHAPTER 01 · ENTRY 공개 — 끝까지 플레이할 수 있습니다', items: [
     '정문 마당부터 터빈 홀 바닥까지 CHAPTER 01 을 처음부터 끝까지 진행할 수 있습니다 (자동 저장 · 이어하기)',
     '더 가볍게: 낮음 화질에서 실내 프레임이 크게 올랐고(로비 · 통로 · 제어실), 처음 받는 파일 크기가 절반 아래로 줄었습니다',
@@ -33246,7 +33259,7 @@ const EvBR = (() => {
 // ---------- 10_event_lw.js ----------
 // ============================================================
 // 10_event_lw.js — 로비 상단 '이벤트': LOW WATER 콜라보 이벤트 (v25 — 계정마다 1번)
-//  ① 생존 이벤트: LOW WATER 에서 CHAPTER 01 — ENTRY 를 끝내면(터빈 홀 바닥에 도착) → 골드 탄피 30,000 + 칭호 '수몰 구역 생존자'
+//  ① 생존 이벤트: LOW WATER 에서 CHAPTER 01 — ENTRY 를 끝내면(v25.01~ 터빈 홀 북쪽 비상 출구로 탈출) → 골드 탄피 30,000 + 칭호 '수몰 구역 생존자'
 //  · 계정 연동 (supabase/lowwater.sql): 로그인한 계정마다 연결 코드가 하나 있고(lw_links — 백룸 코드와 따로),
 //    'LOW WATER 들어가기'가 그 코드를 주소 뒤(#ldr=코드)로 넘긴다
 //    → LOW WATER(src/platform/LdrBridge.ts)는 그 기기에서 챕터를 끝낼 때마다 서버에 기록한다 (lw_progress — 로그인 없이 코드로)
@@ -33410,9 +33423,9 @@ const EvLW = (() => {
     c.appendChild(top);
     const txt = h('div', 'evb-txt');
     txt.appendChild(h('b', 'evb-title', 'LOW WATER 생존 이벤트'));
-    txt.appendChild(h('p', 'evb-desc', '수위가 내려간 밤의 수력발전소, <b>LOW WATER</b> 에서 <b>CHAPTER 01 — ENTRY</b> 를 끝까지 (터빈 홀 바닥까지) 내려가면 이 게임에서 보상을 드립니다. 손전등 배터리를 아끼세요.'));
+    txt.appendChild(h('p', 'evb-desc', '수위가 내려간 밤의 수력발전소, <b>LOW WATER</b> 에서 <b>CHAPTER 01 — ENTRY</b> 를 끝까지 (터빈 홀 북쪽 비상 출구까지) 살아서 빠져나가면 이 게임에서 보상을 드립니다. 어둠 속에 무언가가 있습니다 — 손전등 배터리를 아끼세요.'));
     const p = st === 'done' ? 4 : st === 'ready' ? 3 : s.goT ? 1 : 0, steps = h('ol', 'evb-steps');
-    [['LOW WATER 들어가기', '아래 버튼으로 새 탭에서 — 이 계정과 연결됨'], ['CHAPTER 01 완료', '터빈 홀 바닥에 도착'], ['계정에 기록', '완료하면 자동 · 이 창이 열려 있으면 바로'], ['보상 받기', '여기서 받기 — 계정마다 한 번']]
+    [['LOW WATER 들어가기', '아래 버튼으로 새 탭에서 — 이 계정과 연결됨'], ['CHAPTER 01 완료', '북쪽 비상 출구로 탈출'], ['계정에 기록', '완료하면 자동 · 이 창이 열려 있으면 바로'], ['보상 받기', '여기서 받기 — 계정마다 한 번']]
       .forEach(([a, b], i) => steps.appendChild(h('li', i < p ? 'on' : '', `<b>${a}</b><span>${b}</span>`)));
     txt.appendChild(steps);
     const rw = h('div', 'evb-rw'); rw.appendChild(h('span', 'evb-rw-k', '보상'));
