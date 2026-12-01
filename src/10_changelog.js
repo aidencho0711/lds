@@ -4,6 +4,11 @@
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v25', d: '2026-12-01', t: 'LOW WATER 콜라보 이벤트', items: [
+    '로비 위 「이벤트」에 LOW WATER 카드 — 「LOW WATER 들어가기」로 들어가면 지금 로그인한 계정이 연결됩니다',
+    'LOW WATER 에서 CHAPTER 01 — ENTRY 를 끝내면(터빈 홀 바닥에 도착) 골드 탄피 30,000 + 칭호 「수몰 구역 생존자」 (계정마다 1번)',
+    '기록은 서버에 남아 다른 기기에서 받아도 됩니다 · LOW WATER 메뉴의 「Last Drop Royale 로 돌아가기」로 바로 돌아옵니다',
+  ] },
   { v: 'v24.54', d: '2026-11-30', t: '업데이트 로그 — 함께 하는 게임들', items: [
     '업데이트 로그가 탭 3개로 나뉩니다 — Last Drop Royale · The Backrooms · LOW WATER',
     'The Backrooms 의 지금까지 업데이트(레벨 · 탈출 12가지 · 권총 · LDR 계정 연동 등)와 개발 중인 LOW WATER 소식을 볼 수 있습니다',
@@ -612,7 +617,7 @@ const CHANGELOG = [
 ];
 // ---------- v24.54 함께 하는 게임들의 업데이트 로그 (업데이트 로그 창의 탭 3개: LDR · The Backrooms · LOW WATER) ----------
 //  · 두 게임은 저장소가 따로라 여기 손으로 옮겨 적는다 (새 것이 위 · 버전 번호가 없어 날짜로) — 그 게임을 업데이트하면 여기에도 한 항목
-//  · The Backrooms: github aidencho0711/The-Backrooms (backrooms-theta.vercel.app) · LOW WATER: aidencho0711/low-water (개발 중)
+//  · The Backrooms: github aidencho0711/The-Backrooms (backrooms-theta.vercel.app) · LOW WATER: aidencho0711/LOW-WATER (low-water-game.vercel.app)
 //  · 히든 칭호로 가는 길처럼 숨긴 내용은 적지 않는다
 const CHANGELOG_BR = [
   { d: '2026-11-29', t: '더 사실적인 모습', items: [
@@ -668,6 +673,14 @@ const CHANGELOG_BR = [
   ] },
 ];
 const CHANGELOG_LW = [
+  { d: '2026-12-01', t: 'CHAPTER 01 · ENTRY 공개 — 끝까지 플레이할 수 있습니다', items: [
+    '정문 마당부터 터빈 홀 바닥까지 CHAPTER 01 을 처음부터 끝까지 진행할 수 있습니다 (자동 저장 · 이어하기)',
+    '더 가볍게: 낮음 화질에서 실내 프레임이 크게 올랐고(로비 · 통로 · 제어실), 처음 받는 파일 크기가 절반 아래로 줄었습니다',
+    '손전등 없이도 방이 어렴풋이 보이도록 조명을 다듬고, 차단기를 올리기 전 터빈 홀에는 붉은 비상등이 켜집니다',
+    '난간을 뛰어넘거나 문을 우회하던 길을 막고, 이어하기 때 문 · 전원 상태가 제대로 돌아옵니다',
+    'Last Drop Royale 이벤트 창에서 들어오면 계정이 연결되어 CHAPTER 01 을 끝낸 기록이 LDR 에 남습니다',
+    '괴물 4종과 모바일 지원은 다음 업데이트에서',
+  ] },
   { d: '2026-11-30', t: '개발 중 — CHAPTER 01 · ENTRY', items: [
     '1인칭 생존 호러 · 비 오는 밤, 몇 년 전 문을 닫은 청류댐 제2수력발전소에서 구조 신호가 들어옵니다',
     '정문 마당 · 로비 · 경비실 · 통로 · 제어실 · 산속의 거대한 터빈 홀 — 손전등과 차단기로 길을 엽니다',
@@ -681,7 +694,7 @@ const ChangeLog = (() => {
   const GAMES = [
     { id: 'ldr', name: 'Last Drop Royale', list: CHANGELOG, seen: 'clSeen' },
     { id: 'br', name: 'The Backrooms', list: CHANGELOG_BR, seen: 'clSeenBR', url: 'https://backrooms-theta.vercel.app/' },
-    { id: 'lw', name: 'LOW WATER', list: CHANGELOG_LW, seen: 'clSeenLW' },
+    { id: 'lw', name: 'LOW WATER', list: CHANGELOG_LW, seen: 'clSeenLW', url: 'https://low-water-game.vercel.app/' },
   ];
   let cur = 'ldr';
   const gameOf = (id) => GAMES.find((g) => g.id === id) || GAMES[0];

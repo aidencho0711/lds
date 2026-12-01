@@ -2097,6 +2097,11 @@ body.touch.teammode .kf.mku:nth-child(n+3) { display: none; }
 .fr-br_all::after { animation: brFlicker 3.6s steps(1) infinite; }
 .pf-rays.br { background: repeating-conic-gradient(rgba(170, 255, 150, 0.5) 0 4deg, transparent 4deg 14deg); }
 .ttl-br_all { background: linear-gradient(90deg, rgba(10, 50, 18, 0), #0d3a16 12%, #1f6c2c 40%, #3a9a46 50%, #1f6c2c 60%, #0d3a16 88%, rgba(10, 50, 18, 0)); border-color: rgba(190, 255, 170, 0.85); color: #eaffde; text-shadow: 0 0 6px rgba(120, 255, 130, 0.85); }
+.ttl-lw_entry { background: linear-gradient(90deg, rgba(8, 30, 34, 0), #0b2226 12%, #1d4a50 40%, #7fa3a8 50%, #1d4a50 60%, #0b2226 88%, rgba(8, 30, 34, 0)); border-color: rgba(190, 230, 235, 0.8); color: #eef8f9; text-shadow: 0 0 6px rgba(127, 200, 210, 0.7); }
+.ttl-lw_entry::before { content: '≈'; color: #bfe6ea; text-shadow: 0 0 6px #7fd0dc; }
+.evb-lw { border-color: rgba(127, 163, 168, 0.45); background: linear-gradient(180deg, rgba(12, 32, 36, 0.55), rgba(13, 17, 19, 0.75)); }
+.evb-lw .evb-art { background-color: #0b1a1f; }
+.evb-lw .evb-tag { color: #cfe6e9; }
 .ttl-br_all::before { content: '▶'; color: #c4ffbe; text-shadow: 0 0 6px #7dff8a; }
 /* v22 백룸 이벤트 2가지: 카드 사이 · 12가지 진행 */
 .evb + .evb { margin-top: 12px; }

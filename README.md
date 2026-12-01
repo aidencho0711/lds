@@ -1099,6 +1099,14 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 - 검증(가짜 Supabase · 2인 파티, 두 기기 모두): 들어오기(다른 기기 = 파티원 자리 입장 · 들어온 기기 = 가운데 입장) · 나가기 · 내보내기 · 방장 나가기(나간 기기·남은 기기 모두 퇴장) · 다시 들어오기 · 1280×720 · 844×390 · 콘솔 오류 0
   - v23 테마 연출: 11가지 입장·퇴장을 시간별 장면으로 찍어 확인 · 2인 파티에서 전쟁의 신(승률 칭호)으로 들어오기·나가기 두 기기 모두 · 미리 보기 두 버튼 · 오류 0
 
+### LOW WATER 콜라보 이벤트 · LOW WATER CHAPTER 01 공개 (v25 · 2026-12-01 · `10_event_lw.js` · `10_event.js` · `10_eco.js` · `10_ui_profile.js` · `10_hud.js` · `10_changelog.js` · `style.css` · `supabase/lowwater.sql`)
+- 사용자 요청: LOW WATER Phase 1 이 끝나면 main 에 배포하고 업데이트 로그에도 반영 — 이벤트(브랜치 `lowwater`)까지 main 에 병합
+- 브랜치 `lowwater` 병합: 이벤트 창 맨 위 LOW WATER 카드(`EvLW`) — 'LOW WATER 들어가기'(#ldr=연결 코드 · ?from=ldr&r=) → CHAPTER 01 — ENTRY 를 끝내면 서버(lw_progress)에 기록 → 보상 받기(lw_claim, 계정마다 1번): 골드 탄피 30,000 + 칭호 '수몰 구역 생존자'
+  - 서버: `supabase/lowwater.sql`(lw_links · lw_progress · lw_claims, RLS 정책 없음 → security definer 함수만) — Supabase 에 실행 완료
+  - LOW WATER 주소: https://low-water-game.vercel.app (github aidencho0711/LOW-WATER) · postMessage origin 도 그 주소
+- 업데이트 로그: LDR 탭 v25 항목 · LOW WATER 탭 2026-12-01 'CHAPTER 01 · ENTRY 공개' 항목 · LOW WATER 탭 위에 'LOW WATER 열기 ↗' 링크(연결 코드 없이)
+- LOW WATER 쪽 변경(그 저장소): 독립 리뷰 54건 수정 — 낮음 화질 실내 CPU·GPU 거의 절반 · 번들 7.9 MB → 2.8 MB · 조명 · 난간/트리거 우회 · 이어하기 상태 복원
+
 ### 업데이트 로그 탭 3개 — Last Drop Royale · The Backrooms · LOW WATER (v24.54 · 2026-11-30 · `10_changelog.js` · `style.css`)
 - 사용자 요청: 업데이트 로그에 The Backrooms 와 LOW WATER 의 업데이트 로그를 함께, 3개로 나눠서
 - 데이터: `CHANGELOG`(LDR, 그대로) 아래에 `CHANGELOG_BR` · `CHANGELOG_LW` — 두 게임은 저장소가 따로라(aidencho0711/The-Backrooms · aidencho0711/low-water) 커밋 기록을 플레이어용 문장으로 옮겨 적음. 버전 번호가 없어 `v` 없이 날짜만(배지 생략) · 개발자 메뉴처럼 관리자 전용이거나 히든 칭호로 가는 길처럼 숨긴 내용은 적지 않음

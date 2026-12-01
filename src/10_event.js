@@ -1,5 +1,6 @@
 // ============================================================
 // 10_event.js — 로비 상단 '이벤트': THE BACKROOMS 콜라보 이벤트 2가지 (v22 — 계정마다 1번)
+//  v25: LOW WATER 콜라보 이벤트 카드(10_event_lw.js · EvLW)도 이 창 맨 위에 함께 그린다
 //  ① 탈출 이벤트: 백룸에서 어떤 방법으로든 탈출 1회 → 골드 탄피 30,000 + 칭호·테두리 '백룸 탈출자' + 사진 '스마일러'
 //  ② 완전 탈출 이벤트: 12가지 방법을 모두 탈출 → 골드 탄피 150,000 + 칭호·테두리 '백룸 정복자' + 사진 'Level 0'
 //  · 계정 연동 (supabase/backrooms.sql): 로그인한 계정마다 연결 코드가 하나 있고, '백룸 들어가기'가 그 코드를 주소 뒤(#ldr=코드)로 넘긴다
@@ -191,7 +192,7 @@ const EvBR = (() => {
   // v21 복구: 예전 판에서는 계정을 불러오는 중에 받으면 보상이 사라졌다 → 이 기기는 받았는데 로그인한 계정에 '백룸 탈출자'가 없으면 한 번 다시 넣는다
   //  기기마다 한 번만 (s.fix). 로그인한 계정을 다 불러온 뒤 10_cloud.js 가 부름 — v22: 그때 서버의 이벤트 기록도 새로 불러옴
   function recover() {
-    setTimeout(() => sync(true).then(() => { dots(); if (!el('evPanel').hidden) render(); }), 0);
+    setTimeout(() => Promise.all([sync(true), EvLW.sync(true)]).then(() => { dots(); if (!el('evPanel').hidden) render(); }), 0);
     const s = get(); if (s.st !== 'done' || s.fix || typeof Cloud === 'undefined' || !Cloud.user) return;
     s.fix = 1; put(s);
     if (STATS.eco && STATS.eco.brx) return;   // 이 계정에 이미 들어와 있음
@@ -211,9 +212,10 @@ const EvBR = (() => {
   function render(justClaimed) {
     const box = el('evBody'); if (!box) return;
     box.innerHTML = '';
+    box.appendChild(EvLW.card(justClaimed === 'lw'));   // v25 LOW WATER (10_event_lw.js)
     box.appendChild(card('all', justClaimed === 'all'));
     box.appendChild(card('one', justClaimed === 'one'));
-    box.appendChild(h('p', 'micro evb-foot', '보상은 <b>계정마다</b> 이벤트 하나에 한 번 받을 수 있습니다 — 다른 기기에서 받았어도 같은 계정이면 끝. 이 창의 ‘백룸 들어가기’로 연 백룸은 로그인한 계정과 연결되어, 그 기기에서 탈출할 때마다 계정에 기록됩니다 (보상을 받은 뒤에도 ‘백룸 다시 들어가기’로 계속) (연결하기 전에 그 기기에서 한 탈출도 처음 연결한 계정 한 곳에 한 번 옮겨짐). 사진·테두리·칭호는 프로필에서 바꿀 수 있습니다.'));
+    box.appendChild(h('p', 'micro evb-foot', '보상은 <b>계정마다</b> 이벤트 하나에 한 번 받을 수 있습니다 — 다른 기기에서 받았어도 같은 계정이면 끝. 이 창의 ‘LOW WATER 들어가기’ · ‘백룸 들어가기’로 연 게임은 로그인한 계정과 연결되어 진행이 계정에 기록됩니다. 백룸은 로그인한 계정과 연결되어, 그 기기에서 탈출할 때마다 계정에 기록됩니다 (보상을 받은 뒤에도 ‘백룸 다시 들어가기’로 계속) (연결하기 전에 그 기기에서 한 탈출도 처음 연결한 계정 한 곳에 한 번 옮겨짐). 사진·테두리·칭호는 프로필에서 바꿀 수 있습니다.'));
   }
   function card(ev, just) {
     const one = ev === 'one', st = evSt(ev), gold = one ? BR_EVENT.gold : BR_EVENT.gold12, n = n12(), s = get();
@@ -267,16 +269,18 @@ const EvBR = (() => {
   function btn(label, cls, fn) { const b = h('button', 'btn ' + cls, label); b.type = 'button'; if (fn) b.addEventListener('click', () => { try { Audio.init(); Audio.ui(); } catch (e) { /* 소리 없이도 */ } fn(); }); return b; }
   // 상단 버튼의 빨간 점: 받을 보상이 있거나, 12가지 이벤트가 생긴 뒤 아직 열어 보지 않았을 때
   function dots() {
-    const s = get(), ready = evSt('one') === 'ready' || evSt('all') === 'ready', d = el('evTopDot');
-    if (d) d.hidden = !(ready || (!s.seen2 && evSt('all') !== 'done'));
+    const s = get(), ready = evSt('one') === 'ready' || evSt('all') === 'ready' || EvLW.ready(), d = el('evTopDot');
+    if (d) d.hidden = !(ready || (!s.seen2 && evSt('all') !== 'done') || EvLW.fresh());
     const b = el('evTopBtn'); if (b) b.classList.toggle('ready', ready);
   }
   function open() {
     const s = get(); if (!s.seen || !s.seen2) { s.seen = 1; s.seen2 = 1; put(s); }
     render(); el('evPanel').hidden = false; dots();
-    return sync(true).then(() => { if (!el('evPanel').hidden && !busy) render(); dots(); });
+    return Promise.all([sync(true), EvLW.sync(true)]).then(() => { if (!el('evPanel').hidden && !busy) render(); dots(); });
   }
   function close() { el('evPanel').hidden = true; }
+  // v25 EvLW 가 상태가 바뀌면 부름: 창이 열려 있으면 다시 그리고 빨간 점 갱신 (just: 'lw' = 방금 LOW WATER 보상을 받음)
+  function refresh(just) { if (!el('evPanel').hidden && !busy) render(just); dots(); }
 
   // ---------- 시작 (로비 준비 때 한 번) ----------
   let pending = null;   // 경기 중에 온 알림 · 돌아오기 링크 → 로비에 들어오면 처리 ('1' = 새 방식, 그 밖 = 예전 탈출 코드)
@@ -293,8 +297,9 @@ const EvBR = (() => {
     });
     // 탈출 화면의 버튼으로 돌아옴: ?brx=1 (새 방식) · ?brx=코드 (예전) → 로비에서 처리하고 주소에서 지움
     try { const q = new URLSearchParams(location.search), code = q.get('brx'); if (code) { pending = code; q.delete('brx'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } } catch (e) { /* 주소 못 읽으면 건너뜀 */ }
-    // 백룸 탭에서 돌아오면 기록을 다시 불러옴
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || G.state !== 'lobby' || typeof Cloud === 'undefined' || !Cloud.uid) return; A.t = 0; sync(true).then(() => { dots(); if (!el('evPanel').hidden && !busy) render(); }); });
+    EvLW.init();   // v25 LOW WATER: postMessage 알림 · ?lwx=1 돌아오기 (10_event_lw.js)
+    // 백룸 · LOW WATER 탭에서 돌아오면 기록을 다시 불러옴
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || G.state !== 'lobby' || typeof Cloud === 'undefined' || !Cloud.uid) return; A.t = 0; Promise.all([sync(true), EvLW.sync(true)]).then(() => { dots(); if (!el('evPanel').hidden && !busy) render(); }); });
     dots();
   }
   // 로비에 들어올 때마다: 경기 중에 온 알림 · 돌아오기 링크를 처리하고, 서버 기록을 (20초에 한 번까지) 새로
@@ -303,6 +308,7 @@ const EvBR = (() => {
     if (pending) { const c = pending; pending = null; if (c === '1') escaped(''); else accept(c); }
     else topUp();
     sync().then(() => { hidden(); dots(); if (!el('evPanel').hidden && !busy) render(); });   // hidden: 경기 중에 온 광인 기록
+    EvLW.lobby();   // v25 LOW WATER: 경기 중에 온 알림 · 돌아오기 링크 · 서버 기록
   }
-  return { init, lobby, open, banner, recover, prog, sync, state: () => get().st, get acct() { return A; }, _sign: sign, _accept: accept };
+  return { init, lobby, open, refresh, banner, recover, prog, sync, state: () => get().st, get acct() { return A; }, _sign: sign, _accept: accept };
 })();
