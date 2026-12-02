@@ -2680,7 +2680,7 @@ body.touch #victoryHud button { padding: 8px 12px; font-size: 0.8rem; }</style>
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v25.01</div>
+    <div class="bs-ver">v25.02</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -30094,6 +30094,9 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v25.02', d: '2026-12-02', t: 'LOW WATER 이벤트 — 모바일 지원 반영', items: [
+    'LOW WATER 를 휴대폰 · 태블릿에서도 터치로 플레이할 수 있게 되어, 이벤트 창 LOW WATER 카드의 안내에 휴대폰도 된다고 적었습니다 (보상 · 계정 연결은 그대로)',
+  ] },
   { v: 'v25.01', d: '2026-12-02', t: 'LOW WATER 이벤트 — 괴물 업데이트 반영', items: [
     'LOW WATER CHAPTER 01 에 괴물 4종이 들어오면서 챕터의 끝이 터빈 홀 북쪽 비상 출구로 바뀌어, 이벤트 창의 완료 조건 문구를 맞췄습니다 (보상 · 계정 연결은 그대로)',
   ] },
@@ -30766,6 +30769,14 @@ const CHANGELOG_BR = [
   ] },
 ];
 const CHANGELOG_LW = [
+  { d: '2026-12-02', t: '모바일 지원 — 휴대폰 · 태블릿에서도', items: [
+    '휴대폰 · 태블릿 브라우저에서 터치만으로 CHAPTER 01 을 처음부터 끝까지 플레이할 수 있습니다 (가로 화면)',
+    '왼쪽 아래 엄지로 이동, 오른쪽 화면을 밀어 둘러보기 — 상호작용 · 손전등 · 웅크리기 · 달리기 · 점프 버튼',
+    '상호작용 버튼 위에 지금 할 수 있는 행동(문 열기 · 줍기 · 읽기)이 뜹니다',
+    '설정 › 조작에서 시점 감도 · 버튼 크기 · 불투명도 · 왼손 모드를 바꿀 수 있습니다',
+    '휴대폰에 맞춘 화질 — 해상도 · 그림자 · 반사를 줄이고, 버벅이면 해상도를 자동으로 낮춥니다',
+    '세로로 돌리면 자동으로 일시정지 · 다른 앱으로 넘어가도 일시정지 · 잡히면 진동',
+  ] },
   { d: '2026-12-02', t: '괴물 4종 — 이제 혼자가 아닙니다', items: [
     '드라운드 — 터빈 홀을 배회하는 2.4 m 의 젖은 형체. 소리를 듣고 다가오고, 한번 쫓기 시작하면 쉽게 놓아주지 않습니다',
     '크롤러 — 통로 천장을 기어다니다 뛰는 소리에 떨어져 덮칩니다. 손전등을 비추면 환기구로 달아납니다',
@@ -33425,7 +33436,7 @@ const EvLW = (() => {
     txt.appendChild(h('b', 'evb-title', 'LOW WATER 생존 이벤트'));
     txt.appendChild(h('p', 'evb-desc', '수위가 내려간 밤의 수력발전소, <b>LOW WATER</b> 에서 <b>CHAPTER 01 — ENTRY</b> 를 끝까지 (터빈 홀 북쪽 비상 출구까지) 살아서 빠져나가면 이 게임에서 보상을 드립니다. 어둠 속에 무언가가 있습니다 — 손전등 배터리를 아끼세요.'));
     const p = st === 'done' ? 4 : st === 'ready' ? 3 : s.goT ? 1 : 0, steps = h('ol', 'evb-steps');
-    [['LOW WATER 들어가기', '아래 버튼으로 새 탭에서 — 이 계정과 연결됨'], ['CHAPTER 01 완료', '북쪽 비상 출구로 탈출'], ['계정에 기록', '완료하면 자동 · 이 창이 열려 있으면 바로'], ['보상 받기', '여기서 받기 — 계정마다 한 번']]
+    [['LOW WATER 들어가기', '아래 버튼으로 새 탭에서 — 이 계정과 연결됨 · 휴대폰도 가능'], ['CHAPTER 01 완료', '북쪽 비상 출구로 탈출'], ['계정에 기록', '완료하면 자동 · 이 창이 열려 있으면 바로'], ['보상 받기', '여기서 받기 — 계정마다 한 번']]
       .forEach(([a, b], i) => steps.appendChild(h('li', i < p ? 'on' : '', `<b>${a}</b><span>${b}</span>`)));
     txt.appendChild(steps);
     const rw = h('div', 'evb-rw'); rw.appendChild(h('span', 'evb-rw-k', '보상'));

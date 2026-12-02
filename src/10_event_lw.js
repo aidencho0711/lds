@@ -166,7 +166,7 @@ const EvLW = (() => {
     txt.appendChild(h('b', 'evb-title', 'LOW WATER 생존 이벤트'));
     txt.appendChild(h('p', 'evb-desc', '수위가 내려간 밤의 수력발전소, <b>LOW WATER</b> 에서 <b>CHAPTER 01 — ENTRY</b> 를 끝까지 (터빈 홀 북쪽 비상 출구까지) 살아서 빠져나가면 이 게임에서 보상을 드립니다. 어둠 속에 무언가가 있습니다 — 손전등 배터리를 아끼세요.'));
     const p = st === 'done' ? 4 : st === 'ready' ? 3 : s.goT ? 1 : 0, steps = h('ol', 'evb-steps');
-    [['LOW WATER 들어가기', '아래 버튼으로 새 탭에서 — 이 계정과 연결됨'], ['CHAPTER 01 완료', '북쪽 비상 출구로 탈출'], ['계정에 기록', '완료하면 자동 · 이 창이 열려 있으면 바로'], ['보상 받기', '여기서 받기 — 계정마다 한 번']]
+    [['LOW WATER 들어가기', '아래 버튼으로 새 탭에서 — 이 계정과 연결됨 · 휴대폰도 가능'], ['CHAPTER 01 완료', '북쪽 비상 출구로 탈출'], ['계정에 기록', '완료하면 자동 · 이 창이 열려 있으면 바로'], ['보상 받기', '여기서 받기 — 계정마다 한 번']]
       .forEach(([a, b], i) => steps.appendChild(h('li', i < p ? 'on' : '', `<b>${a}</b><span>${b}</span>`)));
     txt.appendChild(steps);
     const rw = h('div', 'evb-rw'); rw.appendChild(h('span', 'evb-rw-k', '보상'));
