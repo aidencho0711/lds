@@ -2680,7 +2680,7 @@ body.touch #victoryHud button { padding: 8px 12px; font-size: 0.8rem; }</style>
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v25.06</div>
+    <div class="bs-ver">v25.07</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -30094,6 +30094,9 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v25.07', d: '2026-12-07', t: 'LOW WATER CHAPTER 03 공개 반영', items: [
+    'LOW WATER CHAPTER 03 · DRAINAGE 공개를 LOW WATER 탭 업데이트 로그에 적었습니다 (이벤트 창 · 보상 · 계정 연결은 그대로)',
+  ] },
   { v: 'v25.06', d: '2026-12-07', t: 'LOW WATER CHAPTER 02 업데이트 반영', items: [
     'LOW WATER CHAPTER 02 의 마지막 귀환 통로 장면이 바뀌어 LOW WATER 탭 업데이트 로그에 적었습니다 (이벤트 창 · 보상 · 계정 연결은 그대로)',
   ] },
@@ -30781,6 +30784,15 @@ const CHANGELOG_BR = [
   ] },
 ];
 const CHANGELOG_LW = [
+  { d: '2026-12-07', t: 'CHAPTER 03 · DRAINAGE 공개 — 배수 시설 아래로', items: [
+    'CHAPTER 02 를 끝내면 NEXT CHAPTER 로 이어집니다 — 무너진 터빈실, 그리고 그 남쪽 배수 갤러리 문 너머 10개 구역 (배수 갤러리 · 분기 집수조 · 하부 배수망 · 정비실 · 압력 조절소 · 남측 배수로 · 주 배수 펌프장 · 수문 갤러리 · 집수실 · 저수조 출입구)',
+    '새 존재 THE SUMP — 물길을 따라서만 움직이고, 발소리가 아니라 물의 흐름을 듣습니다. 물을 건너거나 밸브를 돌리면 다가옵니다 — 가까이 오면 물속에서 익사한 얼굴이 드러납니다',
+    '퍼즐 3가지 — 분기 밸브로 물길 돌리기 · 주 배수 펌프 기동 절차 · 차압을 맞춰 비상 배수로 열기',
+    '처음으로 맞서는 보스전 — 집수실에서 물길을 바꿔 그것을 최종 집수정으로 유인하고, 비상 정화로 완전히 끝냅니다 (4단계)',
+    '퍼즐 조작부가 은은하게 빛나고, 한곳에서 오래 막히면 힌트가 나옵니다 (CHAPTER 03 부터)',
+    'CHAPTER 02 의 귀환 통로에서 따라오던 그것이 CHAPTER 03 의 끝에서 다시 나타납니다',
+    '휴대폰 · 태블릿 터치로도 끝까지 · CHAPTER 04 · RESERVOIR 는 준비 중',
+  ] },
   { d: '2026-12-07', t: 'CHAPTER 02 — 귀환 통로', items: [
     '리프트를 타고 올라와 터빈실로 돌아가는 비상 통로에서, 무언가가 뒤를 따라옵니다',
     '통로가 조금 길게 느껴질 수 있습니다 — 터빈실에 닿은 뒤 엔딩까지 잠시 기다립니다',
