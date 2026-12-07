@@ -2869,7 +2869,7 @@ body.touch #victoryHud button { padding: 8px 12px; font-size: 0.8rem; }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v26</div>
+    <div class="bs-ver">v26.01</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -23797,7 +23797,6 @@ function stepProjectiles(dt) {
       else { if (p.vy < -3) Audio.nadeBounce(p); if (p.vy < 0) p.vy *= -0.3; p.vx *= 0.6; p.vz *= 0.6; if (Math.abs(p.vy) < 0.6) p.vy = 0; }
     }
     p.mesh.position.set(p.x, p.y, p.z); p.mesh.rotation.x += dt * (p.type === 'molotov' ? 11 : 8); if (p.type === 'molotov') p.mesh.rotation.z += dt * 3;
-
     if (p.skin) ItemFx.proj(p, dt);   // v26 스킨 꼬리
     if (p.type === 'molotov' && G.camera && Math.random() < 0.5 && p.mesh.position.distanceTo(G.camera.position) < 60) FX.puff(p.x, p.y + 0.12, p.z, Math.random() < 0.5 ? 0xffa040 : 0xff6a1a, 0.09, 0.18, 1.6, 0.4);   // 타는 심지
     if (hit || p.t >= p.fuse) {
@@ -32372,6 +32371,9 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v26.01', d: '2026-12-08', t: 'LOW WATER CHAPTER 03 보기 개선 반영', items: [
+    'LOW WATER CHAPTER 03 의 힌트 표시 · 밝기 개선을 LOW WATER 탭 업데이트 로그에 적었습니다 (이벤트 창 · 보상 · 계정 연결은 그대로)',
+  ] },
   { v: 'v26', d: '2026-12-08', t: '투척 무기 · 회복 아이템 · 총기 · 근접 무기 스킨 — 폭풍과 불씨 상자', items: [
     '투척 무기 스킨 13종 · 회복 아이템 스킨 12종이 생겼습니다 — 색이 아니라 모양이 바뀝니다 (창고에 투척 무기 · 회복 아이템 칸)',
     '울트라레어는 모든 동작이 전용입니다 — 뇌운 코어(고리를 비틀어 뽑으면 구슬 속 번개) · 도가니 화염병(부싯돌 바퀴로 불을 붙임) · 피뢰 응급함(충전 패드) · 단조 의료 키트(펼쳐지는 공구함 · 달군 붕대)',
@@ -33085,6 +33087,11 @@ const CHANGELOG_BR = [
   ] },
 ];
 const CHANGELOG_LW = [
+  { d: '2026-12-08', t: 'CHAPTER 03 — 힌트 표시가 벽 너머로 · 손전등 없이도 보이는 방', items: [
+    '힌트가 나온 뒤에는 돌려야 할 밸브 · 눌러야 할 버튼 자리에 하얀 표시가 벽을 뚫고 보입니다 (멀리 있어도 작아지지 않음 · 처음 은은한 강조 단계에서는 나오지 않음)',
+    'CHAPTER 03 의 모든 방이 손전등 없이도 벽 · 난간 · 계단 · 바닥의 윤곽이 보일 만큼 밝아졌습니다 — 여전히 어둡고, 손전등을 켜면 확실히 더 잘 보입니다',
+    'CHAPTER 01 · 02 의 밝기는 그대로입니다',
+  ] },
   { d: '2026-12-07', t: '저사양 기기 메모리 개선 — 화질은 그대로', items: [
     '저사양 태블릿(예: Galaxy Tab S7 FE)에서 CHAPTER 02 를 불러오다 브라우저가 꺼지던 문제를 고쳤습니다',
     '화면에 그려지는 것은 하나도 줄이지 않았습니다 — 표지판 · 문서 · 문 자국 등 이미 그래픽 칩으로 올라간 그림의 사본을 버리고, 지형 데이터를 더 작은 형식으로 보관합니다',
@@ -44107,7 +44114,6 @@ const Shop = (() => {
   const itemImg = (item, id) => `<img data-th="${itKey(item, id)}" src="${itemSrc(item, id)}" alt="">`;
   function itemImgEl(item, id) { const im = document.createElement('img'); im.dataset.th = itKey(item, id); im.src = itemSrc(item, id); im.alt = ''; return im; }
   const itemOfSlot = (slot) => (/^[th]_/.test(slot || '') ? slot.slice(2) : null);
-
   // v26 투척·회복 스킨 혜택 글: 울트라레어 = 전용 동작 · 슈퍼레어 = 살펴보기 · 그 밖에 꼬리·연기·회복 효과가 있으면 효과
   const itemPerk = (id) => { const S = Body.SKINS[id], D = S && ISHAPE[S.shape]; if (!D) return ''; const A = IAnim.SPEC[S.shape]; return A && A.full ? '전용 동작 · 효과' : A ? '살펴보기 · 효과' : D.trail || D.burst || D.heal || D.smoke ? '효과' : ''; };
   function pump() { if (!TQ.length) return; const [k, make] = TQ.shift(), src = make() || BLANK; if (THUMB[k] === undefined) { TQ.unshift([k, make]); return; } document.querySelectorAll(`img[data-th="${k}"]`).forEach((im) => { im.src = src; }); }   // 못 그렸으면(화면이 끊김) 다음에 다시
@@ -44121,7 +44127,6 @@ const Shop = (() => {
     const S = Body.SKINS[id]; if (!S) return '';
     if (S.slot === 'helmet' || S.slot === 'pack') return gearImg(S.slot, id);
     if (meleeOfSlot(S.slot)) return meleeImg(meleeOfSlot(S.slot), id);   // v23 근접 무기: 모양 그림
-
     if (itemOfSlot(S.slot)) return itemImg(itemOfSlot(S.slot), id);   // v26 투척·회복 아이템: 모양 그림
     const second = S.sole !== undefined ? hexs(S.sole) : S.colors ? hexs(S.colors[1]) : S.color2 !== undefined ? hexs(S.color2) : null;
     return `<svg viewBox="0 0 24 24">${HUD.skinIcon(S.slot, skinFill(S), second)}</svg>`;
@@ -44134,7 +44139,6 @@ const Shop = (() => {
     if (o.k === 'vskin') { const src = vehThumb(o.id); return src ? `<img src="${src}" alt="">` : coinIco(); }
     const S = Body.SKINS[o.id]; if (S && (S.slot === 'helmet' || S.slot === 'pack')) return gearImg(S.slot, o.id);   // v23 헬멧·가방: 3D 썸네일
     if (S && meleeOfSlot(S.slot)) return meleeImg(meleeOfSlot(S.slot), o.id);   // v23 근접 무기: 모양 그림
-
     if (S && itemOfSlot(S.slot)) return itemImg(itemOfSlot(S.slot), o.id);   // v26 투척·회복 아이템
     return skinSvg(o.id);
   }
