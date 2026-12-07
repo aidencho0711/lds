@@ -2493,7 +2493,174 @@ body.victory #toasts { top: 42%; }
 @keyframes vhGlow { 50% { filter: drop-shadow(0 0 12px rgba(255, 210, 100, 1)); } }
 body.touch #victoryHud { top: calc(34px + var(--sat)); gap: 6px; }
 body.touch #victoryHud #vhTitle { font-size: 1.25rem; }
-body.touch #victoryHud button { padding: 8px 12px; font-size: 0.8rem; }</style>
+body.touch #victoryHud button { padding: 8px 12px; font-size: 0.8rem; }
+
+/* ---------- v25.1 공지사항 (10_notice.js) — 일반 공지는 호박색 · 업데이트 공지는 하늘색·보라 ---------- */
+.lb-notice, .nt-art, .nt-card, .nt-pop, .nt-segb { --nk: #f0a43a; --nk2: #ffcf7a; --nkbg: rgba(240, 164, 58, 0.14); }
+.k-update { --nk: #6fcfff; --nk2: #b9a2ff; --nkbg: rgba(111, 207, 255, 0.14); }
+.nt-sig { width: 44px; height: 32px; flex: none; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.nt-sig .s-body { stroke: var(--nk, #f0a43a); fill: rgba(240, 164, 58, 0.16); }
+.nt-sig .s-grip { stroke: rgba(233, 226, 207, 0.7); }
+.nt-sig .s-w1, .nt-sig .s-w2, .nt-sig .s-w3 { stroke: #e9e2cf; animation: ntWave 2.4s ease-out infinite; }
+.nt-sig .s-w2 { animation-delay: 0.3s; } .nt-sig .s-w3 { animation-delay: 0.6s; }
+.nt-sig .s-dot { fill: #ff5a4f; stroke: none; animation: ntBlink 1.6s ease-in-out infinite; }
+@keyframes ntWave { 0% { opacity: 0.15; } 30% { opacity: 1; } 100% { opacity: 0.15; } }
+@keyframes ntBlink { 50% { opacity: 0.35; } }
+
+/* 로비 메인 화면 공지판 — 오른쪽 위 */
+.lb-notice { position: absolute; top: 4px; right: 0; z-index: 2; width: min(318px, 30vw); display: flex; flex-direction: column; border: 1px solid rgba(240, 164, 58, 0.34); border-radius: 6px; overflow: hidden;
+  background: linear-gradient(165deg, rgba(24, 28, 27, 0.9), rgba(10, 13, 15, 0.9)); backdrop-filter: blur(6px); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4); animation: ntIn 0.5s ease-out; }
+.lb-notice::before { content: ''; position: absolute; left: 18px; right: 18px; top: -1px; height: 2px; background: linear-gradient(90deg, transparent, var(--amber), transparent); }
+.lb-left:not(.tab-play) ~ .lb-notice { display: none; }
+@keyframes ntIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.ntb-head { position: relative; display: flex; align-items: center; gap: 8px; padding: 7px 8px 6px 9px; border-bottom: 1px solid var(--line);
+  background: repeating-linear-gradient(135deg, rgba(240, 164, 58, 0.07) 0 6px, transparent 6px 12px), linear-gradient(90deg, rgba(240, 164, 58, 0.12), transparent 70%); }
+.ntb-head .nt-sig { width: 34px; height: 25px; }
+.ntb-tt { display: flex; flex-direction: column; line-height: 1.05; margin-right: auto; }
+.ntb-tt b { font-size: 0.92rem; letter-spacing: 0.04em; }
+.ntb-tt small { font: 700 0.58rem/1 var(--f-display); letter-spacing: 0.24em; color: var(--amber); margin-top: 2px; }
+.ntb-cnt { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #ff4f4f; color: #fff; font: 700 0.7rem/18px var(--f-body); text-align: center; box-shadow: 0 0 8px rgba(255, 79, 79, 0.6); }
+.ntb-btn { flex: none; white-space: nowrap; appearance: none; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.04); color: var(--sand); border-radius: 4px; padding: 3px 8px; font: 600 0.72rem/1.3 var(--f-body); cursor: pointer; }
+.ntb-btn:hover { border-color: var(--amber); color: var(--amber); }
+.ntb-write { border-color: rgba(240, 164, 58, 0.6); color: var(--amber); }
+.ntb-list { display: flex; flex-direction: column; }
+.ntb-empty { margin: 0; padding: 9px 11px; font-size: 0.74rem; color: var(--dim); line-height: 1.45; }
+.ntb-row { position: relative; appearance: none; display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 9px; border: 0; border-top: 1px solid rgba(226, 214, 184, 0.07); background: transparent; color: var(--sand); text-align: left; cursor: pointer; transition: background 0.15s; }
+.ntb-row:first-child { border-top: 0; }
+.ntb-row:hover { background: var(--nkbg); }
+.ntb-row::before { content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 0 2px 2px 0; background: var(--nk); }
+.ntb-ic { flex: none; width: 42px; height: 32px; display: grid; place-items: center; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.1); background: var(--nkbg) center / cover no-repeat; }
+.ntb-ic svg { width: 19px; height: 19px; fill: none; stroke: var(--nk); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ntb-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ntb-top { display: flex; align-items: center; gap: 5px; font-size: 0.64rem; color: var(--dim); }
+.ntb-top em { font-style: normal; margin-left: auto; white-space: nowrap; }
+.ntb-top svg { width: 11px; height: 11px; fill: none; stroke: var(--nk); stroke-width: 2; }
+.ntb-kind { font-style: normal; font-weight: 700; color: #0d1113; background: linear-gradient(90deg, var(--nk), var(--nk2)); padding: 0 5px; border-radius: 3px; line-height: 1.45; }
+.ntb-ver { font: 700 0.68rem/1 var(--f-display); letter-spacing: 0.06em; color: var(--nk); font-style: normal; }
+.ntb-tx b { font-size: 0.8rem; font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ntb-new { flex: none; font: 800 0.58rem/1 var(--f-display); letter-spacing: 0.1em; color: #fff; background: #e5484d; padding: 3px 4px; border-radius: 3px; box-shadow: 0 0 8px rgba(229, 72, 77, 0.55); }
+.ntb-row.new b { color: #fff; }
+
+/* 공지사항 창 */
+.nt-menu { gap: 10px; width: min(800px, 100%); border-color: rgba(240, 164, 58, 0.36); background: linear-gradient(165deg, rgba(27, 30, 28, 0.97), rgba(11, 14, 16, 0.97)); position: relative; }
+.nt-eye { display: flex; align-items: center; gap: 10px; }
+.nt-eye small { display: block; font-size: 0.72rem; color: var(--dim); margin-top: 1px; }
+.nt-body { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.nt-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.nt-tab { appearance: none; padding: 5px 12px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel-2); color: var(--sand); font: inherit; font-size: 0.8rem; cursor: pointer; }
+.nt-tab.on { border-color: var(--nk, var(--amber)); background: var(--nkbg, rgba(240, 164, 58, 0.16)); color: var(--nk, var(--amber)); }
+.nt-write { margin-left: auto; }
+.nt-list { display: flex; flex-direction: column; gap: 8px; }
+.nt-empty { margin: 6px 2px; font-size: 0.84rem; color: var(--dim); } .nt-empty.bad { color: #ff8a7d; }
+.nt-more { align-self: center; }
+.nt-card { position: relative; appearance: none; display: flex; align-items: stretch; gap: 12px; width: 100%; padding: 10px 12px 10px 15px; border: 1px solid var(--line); border-radius: 6px; background: rgba(13, 17, 19, 0.62); color: var(--sand); text-align: left; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.nt-card::before { content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 2px; background: linear-gradient(180deg, var(--nk), var(--nk2)); }
+.nt-card:hover { border-color: var(--nk); background: var(--nkbg); }
+.nt-ctx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.nt-ctop { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.7rem; color: var(--dim); }
+.nt-ctop i { font-style: normal; } .nt-ctop em { font-style: normal; margin-left: auto; }
+.nt-cbadge { padding: 1px 7px; border-radius: 3px; font-weight: 700; color: #0d1113; background: linear-gradient(90deg, var(--nk), var(--nk2)); }
+.nt-cver { font: 700 0.78rem/1 var(--f-display); letter-spacing: 0.06em; color: var(--nk); }
+.nt-cpin { display: inline-flex; align-items: center; gap: 2px; color: var(--nk); }
+.nt-cpin svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; }
+.nt-cnew { font: 800 0.62rem/1 var(--f-display); letter-spacing: 0.1em; color: #fff; background: #e5484d; padding: 3px 5px; border-radius: 3px; }
+.nt-ctitle { font-size: 0.96rem; line-height: 1.3; word-break: break-word; }
+.nt-cbody { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.8rem; line-height: 1.45; color: #c9c4b4; white-space: pre-wrap; word-break: break-word; }
+.nt-cth { position: relative; flex: none; width: 112px; min-height: 66px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.1); background: #101416 center / cover no-repeat; }
+.nt-cth i { position: absolute; right: 4px; bottom: 4px; font: 700 0.68rem/1 var(--f-body); font-style: normal; padding: 2px 5px; border-radius: 3px; background: rgba(0, 0, 0, 0.7); }
+.nt-vbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.nt-vbar .btn.danger.armed { border-color: var(--red); color: #ff8a7d; }
+.nt-amsg { font-size: 0.76rem; color: var(--dim); }
+.nt-etitle { font-size: 0.9rem; margin-left: 4px; }
+
+/* 공지 본문 (창 · 팝업 같이) */
+.nt-art { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.nt-hero { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 6px; overflow: hidden; border: 1px solid var(--nk);
+  background: radial-gradient(120% 140% at 100% 0%, var(--nkbg), transparent 60%), repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 8px, transparent 8px 16px), linear-gradient(100deg, rgba(10, 13, 15, 0.92), rgba(24, 28, 30, 0.86)); }
+.nt-hero::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--nk), var(--nk2), transparent); }
+.nt-hero .nt-sig .s-body { stroke: var(--nk); fill: var(--nkbg); }
+.nt-lab { display: flex; flex-direction: column; line-height: 1; gap: 3px; }
+.nt-kind { font: 800 1.5rem/1 var(--f-display); letter-spacing: 0.22em; background: linear-gradient(90deg, var(--nk), var(--nk2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.nt-kko { font-size: 0.74rem; color: var(--dim); letter-spacing: 0.06em; }
+.nt-pin { display: inline-flex; align-items: center; gap: 3px; font-size: 0.7rem; color: var(--nk); }
+.nt-pin svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; }
+.nt-ver { margin-left: auto; padding: 5px 11px; border-radius: 4px; font: 800 1.25rem/1 var(--f-display); letter-spacing: 0.08em; color: #0d1113; background: linear-gradient(135deg, var(--nk), var(--nk2)); box-shadow: 0 0 18px var(--nkbg); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.nt-title { margin: 2px 2px 0; font-size: 1.18rem; line-height: 1.35; word-break: break-word; user-select: text; -webkit-user-select: text; }
+.nt-meta { margin: -4px 2px 0; font-size: 0.72rem; color: var(--dim); }
+.nt-gal { position: relative; border-radius: 6px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.1); background: #080b0c; }
+.nt-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.nt-track::-webkit-scrollbar { display: none; }
+.nt-fig { flex: 0 0 100%; margin: 0; scroll-snap-align: center; display: grid; place-items: center; min-height: 120px; max-height: 52vh; }
+.nt-fig img { display: block; max-width: 100%; max-height: 52vh; object-fit: contain; cursor: zoom-in; }
+.nt-fig.wait { aspect-ratio: 16 / 9; background: center / cover no-repeat; filter: blur(0); }
+.nt-fig.wait span { padding: 5px 10px; border-radius: 4px; background: rgba(0, 0, 0, 0.65); font-size: 0.78rem; color: var(--sand); }
+.nt-dots { position: absolute; left: 0; right: 0; bottom: 7px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.nt-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.4); pointer-events: auto; cursor: pointer; }
+.nt-dots i.on { background: var(--nk); box-shadow: 0 0 6px var(--nk); }
+.nt-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 44px; border: 0; border-radius: 4px; background: rgba(0, 0, 0, 0.5); color: #fff; font-size: 1.5rem; cursor: pointer; }
+.nt-nav.prev { left: 6px; } .nt-nav.next { right: 6px; }
+.nt-nav:hover { background: rgba(0, 0, 0, 0.75); color: var(--nk); }
+.nt-txt { padding: 2px 3px; font-size: 0.9rem; line-height: 1.65; white-space: pre-wrap; word-break: break-word; color: #e4dfd0; user-select: text; -webkit-user-select: text; }
+
+/* 새 공지 팝업 */
+.nt-pop-ov { z-index: 30; background: rgba(5, 7, 8, 0.78); }
+.nt-pop { position: relative; display: flex; flex-direction: column; width: min(620px, 100%); max-height: 100%; border: 1px solid var(--nk); border-radius: 8px; overflow: hidden;
+  background: linear-gradient(170deg, rgba(25, 30, 31, 0.98), rgba(9, 12, 14, 0.98)); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 24px 70px rgba(0, 0, 0, 0.65), 0 0 40px var(--nkbg); animation: ntPop 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.nt-pop::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--nk), var(--nk2), var(--nk)); background-size: 200% 100%; animation: ntSlide 3s linear infinite; z-index: 1; }
+@keyframes ntPop { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes ntSlide { to { background-position: 200% 0; } }
+.nt-pop-top { display: flex; align-items: center; justify-content: space-between; padding: 9px 10px 0 16px; font: 700 0.72rem/1 var(--f-display); letter-spacing: 0.18em; color: var(--nk); }
+.nt-pop-x { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line-2); background: transparent; color: var(--sand); cursor: pointer; }
+.nt-pop-x:hover { border-color: var(--nk); color: var(--nk); }
+.nt-pop-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 16px 4px; }
+.nt-pop-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px 14px; border-top: 1px solid var(--line); }
+.nt-pop.k-update .btn.amber { background: linear-gradient(135deg, var(--nk), var(--nk2)); border-color: var(--nk); color: #0d1113; }
+
+/* 사진 크게 */
+.nt-zoom { z-index: 40; background: rgba(0, 0, 0, 0.92); cursor: zoom-out; }
+.nt-zoom img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.nt-zbtn { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 64px; border: 0; border-radius: 6px; background: rgba(255, 255, 255, 0.1); color: #fff; font-size: 2rem; cursor: pointer; }
+.nt-zprev { left: calc(10px + var(--sal)); } .nt-znext { right: calc(10px + var(--sar)); }
+.nt-zn { position: absolute; bottom: calc(12px + var(--sab)); left: 50%; transform: translateX(-50%); font-size: 0.8rem; color: #ddd; }
+
+/* 공지 쓰기 (개발자) */
+.nt-form { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px dashed transparent; border-radius: 6px; background: rgba(13, 17, 19, 0.55); }
+.nt-form.drop { border-color: var(--amber); background: rgba(240, 164, 58, 0.08); }
+.nt-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.nt-segb { appearance: none; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--line-2); border-radius: 6px; background: rgba(6, 8, 10, 0.6); color: var(--sand); text-align: left; cursor: pointer; opacity: 0.7; transition: opacity 0.15s, border-color 0.15s, background 0.15s; }
+.nt-segb svg { width: 26px; height: 26px; flex: none; fill: none; stroke: var(--nk); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.nt-segb span { display: flex; flex-direction: column; gap: 1px; } .nt-segb b { font-size: 0.9rem; } .nt-segb small { font-size: 0.7rem; color: var(--dim); }
+.nt-segb.on { opacity: 1; border-color: var(--nk); background: var(--nkbg); box-shadow: inset 0 0 0 1px var(--nk); }
+.nt-frow { display: grid; grid-template-columns: 150px 1fr; gap: 8px; } .nt-frow.one { grid-template-columns: 1fr; }
+.nt-ta { height: 130px; min-height: 60px; }
+.nt-pics { display: flex; flex-wrap: wrap; gap: 8px; }
+.nt-pic { position: relative; width: 128px; height: 80px; border-radius: 5px; border: 1px solid var(--line-2); background: #101416 center / cover no-repeat; }
+.nt-pic-main { position: absolute; left: 4px; top: 4px; font: 700 0.64rem/1 var(--f-body); font-style: normal; padding: 2px 5px; border-radius: 3px; background: var(--amber); color: var(--amber-ink); }
+.nt-pic-x, .nt-pic-l { position: absolute; top: 4px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.72); color: #fff; font-size: 0.8rem; cursor: pointer; }
+.nt-pic-x { right: 4px; } .nt-pic-l { right: 32px; }
+.nt-pic-x:hover { background: var(--red); }
+.nt-pic.add { appearance: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 172px; border-style: dashed; background: rgba(255, 255, 255, 0.03); color: var(--sand); cursor: pointer; }
+.nt-pic.add:hover { border-color: var(--amber); }
+.nt-pic.add svg { width: 22px; height: 22px; fill: none; stroke: var(--amber); stroke-width: 1.6; }
+.nt-pic.add span { font-size: 0.78rem; font-weight: 600; } .nt-pic.add small { font-size: 0.62rem; color: var(--dim); }
+.nt-opts { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.nt-chk { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; cursor: pointer; }
+.nt-chk input { accent-color: var(--amber); width: 16px; height: 16px; }
+.nt-foot { display: flex; align-items: center; gap: 8px; }
+.nt-emsg { flex: 1; }
+.nt-go.armed { background: #ffcf7a; box-shadow: 0 0 0 2px rgba(240, 164, 58, 0.4); }
+
+@media (max-height: 520px), (max-width: 860px) {
+  .lb-notice { width: min(250px, 32vw); top: 0; }
+  .ntb-head { padding: 4px 6px; gap: 6px; } .ntb-head .nt-sig { width: 26px; height: 19px; } .ntb-tt b { font-size: 0.8rem; } .ntb-tt small { display: none; }
+  .ntb-row { padding: 5px 7px; gap: 7px; } .ntb-row:nth-child(n+2) { display: none; } .ntb-ic { width: 32px; height: 26px; }
+  .nt-menu { padding: 12px; gap: 8px; } .nt-eye small { display: none; }
+  .nt-cth { width: 84px; min-height: 52px; } .nt-cbody { -webkit-line-clamp: 1; }
+  .nt-hero { padding: 8px 10px; } .nt-kind { font-size: 1.15rem; } .nt-ver { font-size: 1rem; } .nt-title { font-size: 1rem; }
+  .nt-fig, .nt-fig img { max-height: 40vh; } .nt-fig { min-height: 80px; }
+  .nt-pop-body { padding: 6px 12px 2px; } .nt-pop-foot { padding: 7px 12px 9px; }
+  .nt-frow { grid-template-columns: 110px 1fr; } .nt-ta { height: 70px; } .nt-pic { width: 100px; height: 62px; } .nt-pic.add { width: 140px; }
+}</style>
 <div id="app">
   <!-- v23 게임 로고 — 기호(symbol)만 여기 한 곳에 정의하고 첫 화면·로딩·로비·앱 아이콘이 <svg><use href="#ldr-…"/></svg> 로 쓴다 (글자도 패스라 웹 글꼴 없이 똑같이 그려짐)
        ldr-emblem 512×512 (엠블럼만, 배경 투명) · ldr-logo-h 1200×300 (가로: 엠블럼 + 글자) · ldr-logo-v 800×640 (세로: 엠블럼 위 · 글자 아래)
@@ -2648,7 +2815,7 @@ body.touch #victoryHud button { padding: 8px 12px; font-size: 0.8rem; }</style>
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v25.07</div>
+    <div class="bs-ver">v25.1</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -3078,6 +3245,8 @@ body.touch #victoryHud button { padding: 8px 12px; font-size: 0.8rem; }</style>
           </div>
         </div>
       </div>
+      <!-- v25.1 공지사항 판 (10_notice.js · 서버 supabase/notice.sql): 로비 메인 화면 오른쪽 위 — 최근 공지 · 누르면 크게 · 개발자는 + 쓰기 -->
+      <aside class="lb-notice" id="ntBoard" hidden></aside>
       <div class="lb-brief"><div class="lb-logo"><svg viewBox="0 0 1200 300" role="img" aria-label="Last Drop Royale"><use href="#ldr-logo-h"/></svg></div><div class="match-brief" id="matchBrief"></div><div class="micro" id="storeNote"></div></div>
     </div>
     <div id="partyBar" class="party-bar" hidden></div>
@@ -3386,6 +3555,25 @@ body.touch #victoryHud button { padding: 8px 12px; font-size: 0.8rem; }</style>
       <div id="bdTabs" class="bd-tabs"></div>
       <div id="bdList" class="bd-list"></div>
     </div>
+  </section>
+  <!-- v25.1 공지사항 창 · 새 공지 팝업 · 사진 크게 보기 (10_notice.js) -->
+  <section id="ntPanel" class="overlay" hidden>
+    <div class="menu wide nt-menu">
+      <div class="acct-head"><div class="nt-eye"><svg class="nt-sig" viewBox="0 0 44 32" aria-hidden="true"><path class="s-body" d="M5 13.5h6l11-7v19l-11-7H5z"/><path class="s-grip" d="M8 18.5l2 7.5h4l-1.6-7.5"/><path class="s-w1" d="M26 12.5c1.6 1.6 1.6 5.4 0 7"/><path class="s-w2" d="M30 9c3.4 3.4 3.4 10.6 0 14"/><path class="s-w3" d="M34 5.5c5.2 5.2 5.2 15.8 0 21"/><circle class="s-dot" cx="39.5" cy="4.5" r="2.2"/></svg><div><div class="eyebrow">공지사항</div><small>개발자가 전하는 일반 공지 · 업데이트 소식</small></div></div><button class="map-x acct-x" type="button" id="ntClose" aria-label="닫기">✕</button></div>
+      <div id="ntBody" class="nt-body"></div>
+    </div>
+  </section>
+  <section id="ntPop" class="overlay nt-pop-ov" hidden>
+    <div id="ntPopCard" class="nt-pop">
+      <div class="nt-pop-top"><span id="ntPopTag">새 공지</span><button class="nt-pop-x" type="button" id="ntPopX" aria-label="닫기">✕</button></div>
+      <div id="ntPopBody" class="nt-pop-body"></div>
+      <div class="nt-pop-foot"><button class="btn ghost" type="button" id="ntPopAll">공지사항 전체</button><button class="btn amber" type="button" id="ntPopNext">확인</button></div>
+    </div>
+  </section>
+  <section id="ntZoom" class="overlay nt-zoom" hidden>
+    <img id="ntZoomImg" alt="공지 사진">
+    <button class="nt-zbtn nt-zprev" type="button" id="ntZoomPrev" aria-label="앞 사진">‹</button><button class="nt-zbtn nt-znext" type="button" id="ntZoomNext" aria-label="다음 사진">›</button>
+    <span class="nt-zn" id="ntZoomN"></span>
   </section>
   <!-- 업데이트 로그 (10_changelog.js) -->
   <section id="clPanel" class="overlay" hidden>
@@ -30062,6 +30250,12 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v25.1', d: '2026-12-07', t: '공지사항', items: [
+    '로비 메인 화면 오른쪽 위에 「공지사항」 판이 생겼습니다 — 고정 공지와 최근 공지를 바로 보고, 누르면 사진과 함께 크게 볼 수 있습니다 (「전체」로 지난 공지까지)',
+    '공지는 두 가지 — 일반 공지(점검 · 이벤트 · 안내)와 업데이트 공지(새 버전 · 바뀐 점, 버전 표시)',
+    '새 공지가 올라오면 로비에 들어올 때 한 번 크게 뜹니다 · 아직 안 읽은 공지에는 NEW 표시 (로그인하지 않아도 모두 볼 수 있습니다)',
+    '개발자는 글과 사진(4장까지)으로 공지를 올리고 · 고치고 · 지울 수 있습니다 — 사진은 자동으로 줄여서 올라가고, 올리기 전에 실제 모양 그대로 미리 볼 수 있습니다',
+  ] },
   { v: 'v25.07', d: '2026-12-07', t: 'LOW WATER CHAPTER 03 공개 반영', items: [
     'LOW WATER CHAPTER 03 · DRAINAGE 공개를 LOW WATER 탭 업데이트 로그에 적었습니다 (이벤트 창 · 보상 · 계정 연결은 그대로)',
   ] },
@@ -33507,7 +33701,7 @@ const EvLW = (() => {
 const $ = (id) => document.getElementById(id);
 const HUD = (() => {
   let loot = [], focusIdx = 0, lastHp = 100, lastLootKey = '', toastQ = [];
-  const modals = ['devPanel', 'bdPanel', 'mapPanel', 'invPanel', 'pausePanel', 'settingsPanel', 'helpPanel', 'resultPanel', 'layoutEditor', 'rankPanel', 'matchCfgPanel', 'mapPickPanel', 'acctPanel', 'friendPanel', 'oddsPanel', 'gachaRes', 'rnPanel', 'rjPanel', 'banPanel'];
+  const modals = ['devPanel', 'bdPanel', 'ntPanel', 'ntPop', 'ntZoom','mapPanel', 'invPanel', 'pausePanel', 'settingsPanel', 'helpPanel', 'resultPanel', 'layoutEditor', 'rankPanel', 'matchCfgPanel', 'mapPickPanel', 'acctPanel', 'friendPanel', 'oddsPanel', 'gachaRes', 'rnPanel', 'rjPanel', 'banPanel'];
   // 아이콘 칸 — 경기 중 처음 보는 부착물 조합은 기본 아이콘을 먼저 보여 주고 다 그려지면 바꾼다 (v22, 05_models.js idle)
   const ico = (id, att, cls = 'ico') => { const w = h('span', cls), im = h('img'); im.alt = ''; im.draggable = false; const src = Models.icon(id, att, (u) => { if (!u) return; im.src = u; if (!im.parentNode) w.appendChild(im); }); if (src) { im.src = src; w.appendChild(im); } return w; };
   const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -37125,6 +37319,434 @@ const Net = (() => {
   return { makeConfig, join, ready, onParty, onLobby, probe, tick, active, isHost, isGuest, mine, held, ownerOf, charNet, updateProxy, indexVehicles, vehRemote, vehInterp, vehHit, encVeh,
     remoteHit, killReq, sendKnock, sendDeath, sendRevive, sendShot, sendThrow, sendPunch, itemAdded, itemRemoved, itemCount, seeded, baseline, peerLeft: partyLeft, leave, close, othersPlaying, waiting, status, ev, flush, zoneSnap, applyZone,
     playing, hmac, rjKeys, devKey, ekOk, dkSave, get state() { return N; } };   // playing: 파티 채널 'bye' 확인 (10_social.js) · hmac: 채널 서명 (시험용) · rjKeys: 이어하기 저장에 남길 다시 들어오기 증명 키 (10_resume.js) · devKey·ekOk: v24.3 기기 키 (10_mm.js 줄 표) · dkSave: 이어하기 저장에 남길 그 경기 기기 키
+})();
+
+// ---------- 10_notice.js ----------
+// ============================================================
+// 10_notice.js — 공지사항 (v25.1 · 서버 supabase/notice.sql)
+//  · 두 가지: 일반 공지(kind 'general') · 업데이트 공지('update' · 버전 표시 선택)
+//  · 로비 메인 화면 오른쪽 위 「공지사항」 판 (#ntBoard): 고정 공지 → 최근 공지 차례로 3개(작은 화면은 1개) · 안 읽은 공지 NEW · 누르면 크게
+//    「전체」 → 공지사항 창(#ntPanel): 전체 · 일반 · 업데이트 거르기 · 더 보기
+//  · 새 공지(popup 켠 것)는 로비에 들어와 다른 창이 없을 때 한 번 크게 뜬다(#ntPop) — 여러 개면 「다음 공지」 · 본 것은 기기에 기록(ntPop · ntRead)
+//  · 개발자(admins role 'dev')만 글 · 사진(4장)으로 올리기 · 고치기 · 지우기 — 서버가 다시 확인
+//    사진은 이 기기에서 줄여(긴 쪽 1600px · JPEG) 올림 · 붙여넣기(Ctrl+V) · 끌어 놓기도 · 미리 보기는 실제 팝업 모양 그대로
+//  · 로비에 있을 때 2분마다(경기를 마치고 로비로 오면 바로) 바뀐 것이 있나 가볍게 묻고(notice_peek) 바뀌었으면 목록을 다시 받음
+// ============================================================
+const Notice = (() => {
+  const el = (id) => document.getElementById(id);
+  const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  const KIND = { general: '공지', update: '업데이트' }, KIND_EN = { general: 'NOTICE', update: 'UPDATE' };
+  const ERR = { denied: '개발자만 공지를 올릴 수 있습니다', kind: '공지 종류를 골라 주세요', title: '제목은 1~80자로 써 주세요', body: '내용은 4000자까지입니다', ver: '버전 표시는 16자까지입니다',
+    empty: '글이나 사진을 하나 이상 넣어 주세요', imgs: '사진이 너무 크거나 많습니다 (4장까지)', thumb: '사진을 줄이지 못했습니다', notfound: '이미 지워진 공지입니다' };
+  const MAXIMG = 4, IMG_SIDE = 1600, IMG_LIM = 380000, TH_SIDE = 360, TH_LIM = 50000, NEW_DAYS = 14, PEEK_MS = 120e3;
+  const S = { list: [], pins: [], stamp: '', loaded: false, srv: true, err: '', busy: false, view: 'list', tab: 'all', plist: [], ppins: [], pmore: false, pbusy: false, perr: '',
+    cur: null, cache: new Map(), edit: null, q: [], qi: 0, lastPeek: 0, inLobby: false, lobbyT: 0, role: null, arm: false, delArm: 0 };
+
+  // ---------- 서버 ----------
+  async function rpc(fn, args) {
+    if (!Cloud.enabled) throw new Error('온라인 기능이 꺼져 있습니다');
+    const sb = Cloud.client() || await Cloud.sdk();
+    const tmo = new Promise((_, rej) => setTimeout(() => rej(new Error('서버가 답하지 않습니다 — 잠시 뒤 다시')), fn === 'notice_save' ? 60000 : 15000));
+    const { data, error } = await Promise.race([sb.rpc(fn, args || {}), tmo]);
+    if (error) { const e = new Error(Cloud.msgOf ? Cloud.msgOf(error) : error.message); e.code = error.code; e.raw = error.message; throw e; }
+    return data;
+  }
+  const missing = (e) => !!e && (e.code === 'PGRST202' || e.code === '42883' || /could not find the function|does not exist/i.test(String(e.raw || e.message)));
+  const isDev = () => !!(Cloud.user && Cloud.role === 'dev');
+  const dstr = (iso) => { const d = new Date(iso); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; };
+  const ago = (iso) => {
+    const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
+    if (s < 60) return '방금'; if (s < 3600) return `${Math.floor(s / 60)}분 전`; if (s < 86400) return `${Math.floor(s / 3600)}시간 전`; if (s < 86400 * 7) return `${Math.floor(s / 86400)}일 전`; return dstr(iso);
+  };
+  const ui = () => { try { Audio.init(); Audio.ui(); } catch (e) { /* 소리 없이도 */ } };
+
+  // ---------- 읽음 기록 (기기마다 · 공지는 모두에게 같아서 계정과 상관없이) ----------
+  const readSet = () => new Set(store.get('ntRead', []));
+  function markRead(id) { const a = store.get('ntRead', []); if (a.includes(id)) return; a.push(id); store.set('ntRead', a.slice(-300)); renderBoard(); }
+  const fresh = (n) => Date.now() - Date.parse(n.created_at) < NEW_DAYS * 86400e3;
+  const unread = (n, rs) => fresh(n) && !(rs || readSet()).has(n.id);
+
+  // ---------- 그림 (SVG) ----------
+  //  확성기 + 퍼지는 신호 + 낙하 표식 — 일반 공지 / 업데이트 공지는 별·화살 모양으로 구분
+  const SIG = '<svg class="nt-sig" viewBox="0 0 44 32" aria-hidden="true"><path class="s-body" d="M5 13.5h6l11-7v19l-11-7H5z"/><path class="s-grip" d="M8 18.5l2 7.5h4l-1.6-7.5"/><path class="s-w1" d="M26 12.5c1.6 1.6 1.6 5.4 0 7"/><path class="s-w2" d="M30 9c3.4 3.4 3.4 10.6 0 14"/><path class="s-w3" d="M34 5.5c5.2 5.2 5.2 15.8 0 21"/><circle class="s-dot" cx="39.5" cy="4.5" r="2.2"/></svg>';
+  const ICO = {
+    general: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5h3.5l7-4.5v14l-7-4.5H3.5z"/><path d="M17 9.2c1.3 1.3 1.3 4.3 0 5.6M19.6 6.8c2.6 2.6 2.6 7.8 0 10.4"/></svg>',
+    update: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11M7.5 9.5L12 14.5l4.5-5"/><path d="M4.5 15.5v4h15v-4"/><path d="M18.5 3.5l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5h6l-1 5 3.5 3.5h-11L10 8.5z"/><path d="M12 12v8.5"/></svg>',
+    img: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17.5l5-4.5 3.5 3 3-2.5 4.5 4"/></svg>',
+  };
+  const svgEl = (s) => { const t = document.createElement('template'); t.innerHTML = s; return t.content.firstChild; };
+
+  // ---------- 목록 받기 ----------
+  async function refresh() {
+    if (!Cloud.enabled) return;
+    if (S.busy) { S.again = true; return; }   // 받는 중이면 끝난 뒤 한 번 더
+    S.busy = true;
+    try {
+      const d = await rpc('notice_list', { p_kind: 'all', p_before: null, p_limit: 12 });
+      S.list = d.notices || []; S.pins = d.pins || []; S.stamp = d.stamp || ''; S.srv = true; S.err = ''; S.loaded = true;
+      queuePops();
+    } catch (e) { if (missing(e)) S.srv = false; S.err = String(e && e.message || e); }
+    S.busy = false; S.lastPeek = Date.now();
+    if (S.again) { S.again = false; return refresh(); }
+    renderBoard();
+    if (!el('ntPanel').hidden && S.view === 'list') loadPanel(false);
+  }
+  async function peek() {
+    if (!Cloud.enabled || document.hidden) return;
+    S.lastPeek = Date.now();
+    if (!S.loaded) return refresh();
+    try { const st = await rpc('notice_peek'); if (st !== S.stamp) refresh(); } catch (e) { if (missing(e)) { S.srv = false; renderBoard(); } }
+  }
+  // 고정 공지 먼저, 그다음 새 것 (같은 공지는 한 번만)
+  const merged = (pins, ns) => { const ids = new Set(pins.map((n) => n.id)); return pins.concat(ns.filter((n) => !ids.has(n.id))); };
+
+  // ---------- 로비 메인 화면 공지판 ----------
+  function renderBoard() {
+    const B = el('ntBoard'); if (!B) return;
+    const dev = isDev(), all = merged(S.pins, S.list), rs = readSet();
+    S.role = Cloud.user ? Cloud.role : null;
+    B.hidden = !Cloud.enabled || (!all.length && !dev);
+    if (B.hidden) return;
+    B.innerHTML = '';
+    const nNew = all.filter((n) => unread(n, rs)).length;
+    const hd = h('div', 'ntb-head'); hd.appendChild(svgEl(SIG));
+    const tt = h('div', 'ntb-tt'); tt.appendChild(h('b', '', '공지사항')); tt.appendChild(h('small', '', 'NOTICE BOARD')); hd.appendChild(tt);
+    if (nNew) hd.appendChild(h('span', 'ntb-cnt', String(nNew)));
+    if (dev) { const w = h('button', 'ntb-btn ntb-write', '+ 쓰기'); w.type = 'button'; w.title = '공지 쓰기 (개발자)'; w.addEventListener('click', (e) => { e.stopPropagation(); ui(); openPanel('edit'); }); hd.appendChild(w); }
+    const a = h('button', 'ntb-btn', '전체 ›'); a.type = 'button'; a.addEventListener('click', (e) => { e.stopPropagation(); ui(); openPanel('list'); }); hd.appendChild(a);
+    B.appendChild(hd);
+    const L = h('div', 'ntb-list');
+    if (!S.srv) L.appendChild(h('p', 'ntb-empty', dev ? '서버 설정 필요 — Supabase SQL Editor 에서 supabase/notice.sql 실행' : '공지를 불러오지 못했습니다'));
+    else if (!all.length) L.appendChild(h('p', 'ntb-empty', S.loaded ? '아직 공지가 없습니다 — 「+ 쓰기」로 첫 공지를 올려 보세요' : '불러오는 중…'));
+    for (const n of all.slice(0, 3)) {
+      const r = h('button', `ntb-row k-${n.kind}` + (unread(n, rs) ? ' new' : '') + (n.pinned ? ' pin' : '')); r.type = 'button';
+      const ic = h('span', 'ntb-ic'); if (n.thumb) ic.style.backgroundImage = `url("${n.thumb}")`; else ic.appendChild(svgEl(ICO[n.kind] || ICO.general)); r.appendChild(ic);
+      const tx = h('span', 'ntb-tx');
+      const top = h('span', 'ntb-top'); top.appendChild(h('i', 'ntb-kind', KIND[n.kind] || '공지'));
+      if (n.kind === 'update' && n.ver) top.appendChild(h('i', 'ntb-ver', n.ver));
+      if (n.pinned) top.appendChild(svgEl(ICO.pin));
+      top.appendChild(h('em', '', ago(n.created_at))); tx.appendChild(top);
+      tx.appendChild(h('b', '', n.title)); r.appendChild(tx);
+      if (unread(n, rs)) r.appendChild(h('span', 'ntb-new', 'NEW'));
+      r.addEventListener('click', () => { ui(); openPanel('view', n); });
+      L.appendChild(r);
+    }
+    B.appendChild(L);
+  }
+
+  // ---------- 공지 본문 (창 · 팝업 · 미리 보기가 같이 씀) ----------
+  //  imgs: 사진 배열(받기 전이면 null — 작은 그림을 흐리게 깔고 받는 중 표시)
+  function article(n, imgs) {
+    const a = h('article', `nt-art k-${n.kind}`);
+    const hero = h('header', 'nt-hero'); hero.appendChild(svgEl(SIG));
+    const lab = h('div', 'nt-lab'); lab.appendChild(h('span', 'nt-kind', KIND_EN[n.kind] || 'NOTICE')); lab.appendChild(h('span', 'nt-kko', n.kind === 'update' ? '업데이트 공지' : '일반 공지'));
+    if (n.pinned) { const p = h('span', 'nt-pin'); p.appendChild(svgEl(ICO.pin)); p.appendChild(document.createTextNode('고정')); lab.appendChild(p); }
+    hero.appendChild(lab);
+    if (n.kind === 'update' && n.ver) hero.appendChild(h('span', 'nt-ver', n.ver));
+    a.appendChild(hero);
+    a.appendChild(h('h3', 'nt-title', n.title));
+    a.appendChild(h('div', 'nt-meta', `${n.created_at ? dstr(n.created_at) : '지금'} · ${n.author_name || '개발자'}${n.updated_at ? ' · 고침 ' + ago(n.updated_at) : ''}`));
+    const cnt = imgs ? imgs.length : (n.nimg || 0);
+    if (cnt) {
+      const gal = h('div', 'nt-gal' + (cnt > 1 ? ' multi' : '')), track = h('div', 'nt-track'), dots = h('div', 'nt-dots');
+      if (imgs) imgs.forEach((src, i) => {
+        const f = h('figure', 'nt-fig'), im = h('img'); im.src = src; im.alt = `${n.title} 사진 ${i + 1}`; im.loading = 'lazy'; im.draggable = false;
+        im.addEventListener('click', () => zoom(imgs, i)); f.appendChild(im); track.appendChild(f);
+      });
+      else { const f = h('figure', 'nt-fig wait'); if (n.thumb) f.style.backgroundImage = `url("${n.thumb}")`; f.appendChild(h('span', '', '사진 불러오는 중…')); track.appendChild(f); }
+      gal.appendChild(track);
+      if (cnt > 1 && imgs) {
+        for (let i = 0; i < cnt; i++) { const d = h('i', i ? '' : 'on'); d.addEventListener('click', () => track.scrollTo({ left: track.clientWidth * i, behavior: 'smooth' })); dots.appendChild(d); }
+        const go = (k) => { const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)) + k; track.scrollTo({ left: track.clientWidth * Math.max(0, Math.min(cnt - 1, i)), behavior: 'smooth' }); };
+        const pv = h('button', 'nt-nav prev', '‹'), nx = h('button', 'nt-nav next', '›'); pv.type = nx.type = 'button'; pv.setAttribute('aria-label', '앞 사진'); nx.setAttribute('aria-label', '다음 사진');
+        pv.addEventListener('click', () => go(-1)); nx.addEventListener('click', () => go(1)); gal.appendChild(pv); gal.appendChild(nx);
+        track.addEventListener('scroll', () => { const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i)); }, { passive: true });
+        gal.appendChild(dots);
+      }
+      a.appendChild(gal);
+    }
+    if (n.body) a.appendChild(h('div', 'nt-txt', n.body));
+    return a;
+  }
+  // 사진 받기 (한 번 받으면 기억)
+  async function imgsOf(n) {
+    if (!n.nimg) return [];
+    if (S.cache.has(n.id)) return S.cache.get(n.id);
+    const d = await rpc('notice_get', { p_id: n.id });
+    const im = (d && d.imgs) || []; S.cache.set(n.id, im); return im;
+  }
+  // 받아서 그 자리에 다시 그림 (그사이 다른 공지로 바뀌었으면 그만)
+  function fill(box, n, still) {
+    if (!n.nimg || S.cache.has(n.id)) { box.replaceChildren(article(n, n.nimg ? S.cache.get(n.id) : [])); return; }
+    box.replaceChildren(article(n, null));
+    imgsOf(n).then((im) => { if (still()) box.replaceChildren(article(n, im)); }).catch(() => { if (still()) { const f = box.querySelector('.nt-fig.wait span'); if (f) f.textContent = '사진을 불러오지 못했습니다'; } });
+  }
+
+  // ---------- 사진 크게 보기 ----------
+  function zoom(imgs, i) {
+    const Z = el('ntZoom'), im = el('ntZoomImg'); let k = i;
+    const show = () => { im.src = imgs[k]; el('ntZoomN').textContent = imgs.length > 1 ? `${k + 1} / ${imgs.length}` : ''; el('ntZoomPrev').hidden = el('ntZoomNext').hidden = imgs.length < 2; };
+    S.zoom = { step: (d) => { k = (k + d + imgs.length) % imgs.length; show(); } };
+    show(); Z.hidden = false;
+  }
+
+  // ---------- 공지사항 창 ----------
+  function openPanel(view, n) {
+    el('ntPanel').hidden = false; S.arm = false; S.delArm = 0;
+    if (view === 'edit') return edit(n || null);
+    if (view === 'view' && n) return showOne(n);
+    S.view = 'list'; renderPanel(); loadPanel(false);
+  }
+  function closePanel() { el('ntPanel').hidden = true; S.view = 'list'; S.cur = null; }
+  async function loadPanel(more) {
+    if (S.pbusy) return; S.pbusy = true; S.perr = '';
+    if (!more) renderPanel();
+    try {
+      const before = more && S.plist.length ? S.plist[S.plist.length - 1].id : null;
+      const d = await rpc('notice_list', { p_kind: S.tab, p_before: before, p_limit: 12 });
+      S.plist = more ? S.plist.concat(d.notices || []) : (d.notices || []); if (!more) S.ppins = d.pins || []; S.pmore = !!d.more; S.srv = true;
+    } catch (e) { if (missing(e)) S.srv = false; S.perr = String(e && e.message || e); }
+    S.pbusy = false;
+    if (S.view === 'list' && !el('ntPanel').hidden) renderPanel();
+  }
+  function renderPanel() {
+    const box = el('ntBody'); box.innerHTML = ''; const dev = isDev();
+    const bar = h('div', 'nt-tabs');
+    for (const [k, nm] of [['all', '전체'], ['general', '일반 공지'], ['update', '업데이트 공지']]) {
+      const b = h('button', 'nt-tab' + (S.tab === k ? ' on' : '') + (k !== 'all' ? ' k-' + k : ''), nm); b.type = 'button';
+      b.addEventListener('click', () => { if (S.tab === k) return; ui(); S.tab = k; S.plist = []; S.ppins = []; loadPanel(false); });
+      bar.appendChild(b);
+    }
+    if (dev) { const w = h('button', 'btn sm amber nt-write', '+ 공지 쓰기'); w.type = 'button'; w.addEventListener('click', () => { ui(); edit(null); }); bar.appendChild(w); }
+    box.appendChild(bar);
+    const L = h('div', 'nt-list'), all = merged(S.ppins, S.plist), rs = readSet();
+    if (!S.srv) L.appendChild(h('p', 'nt-empty bad', dev ? '서버 설정 필요 — Supabase SQL Editor 에서 supabase/notice.sql 을 실행해 주세요' : '공지를 불러오지 못했습니다 — 잠시 뒤 다시'));
+    else if (S.perr) L.appendChild(h('p', 'nt-empty bad', S.perr));
+    if (!all.length && S.srv && !S.perr) L.appendChild(h('p', 'nt-empty', S.pbusy ? '불러오는 중…' : '아직 공지가 없습니다'));
+    for (const n of all) {
+      const c = h('button', `nt-card k-${n.kind}` + (unread(n, rs) ? ' new' : '')); c.type = 'button';
+      const tx = h('span', 'nt-ctx'), top = h('span', 'nt-ctop');
+      top.appendChild(h('i', 'nt-cbadge', KIND[n.kind] || '공지')); if (n.kind === 'update' && n.ver) top.appendChild(h('i', 'nt-cver', n.ver));
+      if (n.pinned) { const p = h('i', 'nt-cpin'); p.appendChild(svgEl(ICO.pin)); p.appendChild(document.createTextNode('고정')); top.appendChild(p); }
+      if (unread(n, rs)) top.appendChild(h('i', 'nt-cnew', 'NEW'));
+      top.appendChild(h('em', '', dstr(n.created_at))); tx.appendChild(top);
+      tx.appendChild(h('b', 'nt-ctitle', n.title));
+      if (n.body) tx.appendChild(h('span', 'nt-cbody', n.body));
+      c.appendChild(tx);
+      if (n.thumb) { const t = h('span', 'nt-cth'); t.style.backgroundImage = `url("${n.thumb}")`; if (n.nimg > 1) t.appendChild(h('i', '', `+${n.nimg - 1}`)); c.appendChild(t); }
+      c.addEventListener('click', () => { ui(); showOne(n); });
+      L.appendChild(c);
+    }
+    if (S.pmore) { const m = h('button', 'btn ghost sm nt-more', S.pbusy ? '불러오는 중…' : '더 보기'); m.type = 'button'; m.disabled = S.pbusy; m.addEventListener('click', () => loadPanel(true)); L.appendChild(m); }
+    box.appendChild(L);
+  }
+  // 공지 하나 크게
+  function showOne(n) {
+    S.view = 'view'; S.cur = n; S.delArm = 0; markRead(n.id);
+    const box = el('ntBody'); box.innerHTML = '';
+    const bar = h('div', 'nt-vbar'), back = h('button', 'btn sm ghost', '‹ 목록'); back.type = 'button';
+    back.addEventListener('click', () => { ui(); S.view = 'list'; S.cur = null; renderPanel(); loadPanel(false); }); bar.appendChild(back);
+    const msg = h('span', 'nt-amsg');
+    if (isDev()) {
+      const ed = h('button', 'btn sm', '고치기'); ed.type = 'button'; ed.addEventListener('click', () => { ui(); edit(n); });
+      const del = h('button', 'btn sm danger', '지우기'); del.type = 'button'; del.title = '모든 플레이어 화면에서 이 공지를 지웁니다';
+      del.addEventListener('click', async () => {
+        if (S.delArm !== n.id) { S.delArm = n.id; del.textContent = '정말 지울까요?'; del.classList.add('armed'); setTimeout(() => { if (S.delArm === n.id) { S.delArm = 0; del.textContent = '지우기'; del.classList.remove('armed'); } }, 3500); return; }
+        S.delArm = 0; msg.textContent = '지우는 중…';
+        try {
+          const r = await rpc('notice_hide', { p_id: n.id });
+          if (r !== 'ok' && r !== 'notfound') { msg.textContent = r === 'denied' ? ERR.denied : '지우지 못했습니다'; return; }
+          S.cache.delete(n.id); S.view = 'list'; S.cur = null; await refresh(); renderPanel(); loadPanel(false);
+        } catch (e) { msg.textContent = String(e && e.message || e); }
+      });
+      bar.appendChild(ed); bar.appendChild(del);
+    }
+    bar.appendChild(msg); box.appendChild(bar);
+    const wrap = h('div', 'nt-one'); box.appendChild(wrap);
+    fill(wrap, n, () => S.view === 'view' && S.cur === n && !el('ntPanel').hidden);
+  }
+
+  // ---------- 새 공지 팝업 ----------
+  //  아직 띄운 적 없는(id > ntPop) · popup 켠 · 안 읽은 · 2주 안의 공지 — 오래된 것부터 3개까지 (처음 들어온 기기는 가장 최근 것만)
+  function queuePops() {
+    const all = merged(S.pins, S.list), last = store.get('ntPop', null), rs = readSet();
+    let c = all.filter((n) => n.popup && fresh(n) && !rs.has(n.id) && (last === null || n.id > last)).sort((a, b) => a.id - b.id);
+    if (last === null) c = c.slice(-1);
+    c = c.slice(-3);
+    const have = new Set(S.q.map((n) => n.id)); for (const n of c) if (!have.has(n.id)) S.q.push(n);
+  }
+  // 로비에 있고, 부팅 화면이 끝났고, 다른 창(오버레이)이 없고, 화면을 보고 있을 때만
+  function lobbyIdle() {
+    if (typeof G === 'undefined' || G.state !== 'lobby' || document.hidden) return false;
+    const lb = el('lobby'); if (!lb || lb.hidden) return false;
+    const bs = el('bootSplash'); if (bs && bs.isConnected && !bs.classList.contains('bs-out')) return false;
+    if ([...document.querySelectorAll('.overlay')].some((o) => !o.hidden)) return false;
+    return performance.now() - S.lobbyT > 2500;
+  }
+  function popNext() {
+    if (!S.q.length || !el('ntPop').hidden || !lobbyIdle()) return;
+    S.qi = 0; S.popList = S.q.splice(0); store.set('ntPop', Math.max(store.get('ntPop', 0) || 0, ...S.popList.map((n) => n.id)));
+    showPop(S.popList, 0, false);
+  }
+  // list: 띄울 공지들 · preview: 개발자 미리 보기(imgs 를 n._imgs 로 · 읽음 기록 안 함)
+  function showPop(list, i, preview) {
+    const n = list[i], P = el('ntPop'), box = el('ntPopBody'); S.pop = { list, i, preview };
+    P.hidden = false; el('ntPopCard').className = `nt-pop k-${n.kind}`;
+    if (preview) box.replaceChildren(article(n, n._imgs || []));
+    else { markRead(n.id); fill(box, n, () => !P.hidden && S.pop && S.pop.list === list && S.pop.i === i); }
+    box.scrollTop = 0;
+    el('ntPopNext').textContent = i < list.length - 1 ? `다음 공지 (${i + 2}/${list.length})` : '확인';
+    el('ntPopAll').hidden = !!preview; el('ntPopTag').textContent = preview ? '미리 보기 — 아직 올리지 않았습니다' : list.length > 1 ? `새 공지 ${list.length}개` : '새 공지';
+    try { Audio.ui(); } catch (e) { /* */ }
+  }
+  function popClose() { el('ntPop').hidden = true; const p = S.pop; S.pop = null; if (p && p.preview && S.view === 'edit') el('ntPanel').hidden = false; }
+
+  // ---------- 공지 쓰기 · 고치기 (개발자) ----------
+  async function shrink(src, side, lim, q0) {
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('사진을 읽지 못했습니다')); i.src = src; });
+    const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height; if (!W || !H) throw new Error('사진을 읽지 못했습니다');
+    let s = Math.min(1, side / Math.max(W, H)), out = '';
+    for (let k = 0; k < 6; k++) {
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(W * s)); c.height = Math.max(1, Math.round(H * s));
+      const g = c.getContext('2d'); g.fillStyle = '#101416'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      for (const q of [q0, q0 - 0.1, q0 - 0.2]) { out = c.toDataURL('image/jpeg', q); if (out.length <= lim) return out; }
+      s *= 0.75;
+    }
+    throw new Error('사진이 너무 큽니다');
+  }
+  async function addFiles(files) {
+    const E = S.edit; if (!E) return;
+    const fs = [...files].filter((f) => f && /^image\//.test(f.type));
+    if (!fs.length) { E.say('사진 파일만 넣을 수 있습니다', 'bad'); return; }
+    for (const f of fs) {
+      if (E.imgs.length >= MAXIMG) { E.say(`사진은 ${MAXIMG}장까지입니다`, 'bad'); break; }
+      const url = URL.createObjectURL(f); E.say('사진 줄이는 중…');
+      try { E.imgs.push(await shrink(url, IMG_SIDE, IMG_LIM, 0.86)); E.say(''); } catch (e) { E.say(String(e && e.message || e), 'bad'); } finally { URL.revokeObjectURL(url); }
+      E.paintImgs();
+    }
+  }
+  function edit(n) {
+    if (!isDev()) { S.view = 'list'; renderPanel(); return; }
+    S.view = 'edit'; S.arm = false;
+    const dr = n ? null : store.get('ntDraft', null);
+    const E = S.edit = { id: n ? n.id : null, kind: n ? n.kind : (dr && dr.k) || 'general', imgs: [], busy: false };
+    const box = el('ntBody'); box.innerHTML = '';
+    const bar = h('div', 'nt-vbar'), back = h('button', 'btn sm ghost', n ? '‹ 공지로' : '‹ 목록'); back.type = 'button';
+    back.addEventListener('click', () => { ui(); S.edit = null; if (n) showOne(n); else { S.view = 'list'; renderPanel(); loadPanel(false); } });
+    bar.appendChild(back); bar.appendChild(h('b', 'nt-etitle', n ? `공지 고치기 · #${n.id}` : '새 공지 쓰기')); box.appendChild(bar);
+    const F = h('div', 'nt-form');
+    // 종류
+    const seg = h('div', 'nt-seg');
+    const kb = {}; for (const k of ['general', 'update']) {
+      const b = h('button', `nt-segb k-${k}`); b.type = 'button'; b.appendChild(svgEl(ICO[k]));
+      const t = h('span'); t.appendChild(h('b', '', k === 'general' ? '일반 공지' : '업데이트 공지')); t.appendChild(h('small', '', k === 'general' ? '점검 · 이벤트 · 안내' : '새 버전 · 바뀐 점 소개')); b.appendChild(t);
+      b.addEventListener('click', () => { E.kind = k; paintKind(); save(); }); seg.appendChild(b); kb[k] = b;
+    }
+    F.appendChild(seg);
+    const row = h('div', 'nt-frow');
+    const ver = h('input', 'bd-ti nt-ver-in'); ver.type = 'text'; ver.maxLength = 16; ver.placeholder = '버전 (선택) — 예) v25.1'; ver.autocomplete = 'off';
+    const ti = h('input', 'bd-ti'); ti.type = 'text'; ti.maxLength = 80; ti.placeholder = '제목 — 예) 12월 10일 서버 점검 안내'; ti.autocomplete = 'off';
+    row.appendChild(ver); row.appendChild(ti); F.appendChild(row);
+    const ta = h('textarea', 'bd-ta nt-ta'); ta.maxLength = 4000; ta.rows = 6; ta.placeholder = '내용 — 줄을 바꾸면 그대로 보입니다 (사진만 올려도 됩니다)';
+    F.appendChild(ta);
+    // 사진
+    const pics = h('div', 'nt-pics'), file = h('input'); file.type = 'file'; file.accept = 'image/*'; file.multiple = true; file.hidden = true;
+    file.addEventListener('change', () => { if (file.files && file.files.length) addFiles(file.files); file.value = ''; });
+    F.appendChild(pics); F.appendChild(file);
+    E.paintImgs = () => {
+      pics.innerHTML = '';
+      E.imgs.forEach((src, i) => {
+        const t = h('div', 'nt-pic'); t.style.backgroundImage = `url("${src}")`; if (i === 0) t.appendChild(h('i', 'nt-pic-main', '대표'));
+        const x = h('button', 'nt-pic-x', '✕'); x.type = 'button'; x.title = '사진 빼기'; x.addEventListener('click', () => { E.imgs.splice(i, 1); E.paintImgs(); }); t.appendChild(x);
+        if (i > 0) { const l = h('button', 'nt-pic-l', '‹'); l.type = 'button'; l.title = '앞으로'; l.addEventListener('click', () => { [E.imgs[i - 1], E.imgs[i]] = [E.imgs[i], E.imgs[i - 1]]; E.paintImgs(); }); t.appendChild(l); }
+        pics.appendChild(t);
+      });
+      if (E.imgs.length < MAXIMG) {
+        const add = h('button', 'nt-pic add'); add.type = 'button'; add.appendChild(svgEl(ICO.img)); add.appendChild(h('span', '', `사진 넣기 ${E.imgs.length}/${MAXIMG}`)); add.appendChild(h('small', '', '눌러서 고르기 · 붙여넣기 · 끌어 놓기'));
+        add.addEventListener('click', () => file.click()); pics.appendChild(add);
+      }
+    };
+    // 설정
+    const opts = h('div', 'nt-opts');
+    const chk = (label, on) => { const l = h('label', 'nt-chk'), c = h('input'); c.type = 'checkbox'; c.checked = on; l.appendChild(c); l.appendChild(h('span', '', label)); opts.appendChild(l); return c; };
+    const pin = chk('맨 위에 고정', n ? !!n.pinned : !!(dr && dr.p)), pop = chk('로비에 들어올 때 크게 띄우기 (새 공지만 · 한 번)', n ? n.popup !== false : !(dr && dr.np));
+    F.appendChild(opts);
+    const foot = h('div', 'nt-foot'), msg = h('p', 'bd-msg nt-emsg');
+    const pv = h('button', 'btn ghost', '미리 보기'), go = h('button', 'btn amber nt-go', n ? '고친 내용 올리기' : '모두에게 올리기'); pv.type = go.type = 'button';
+    foot.appendChild(msg); foot.appendChild(pv); foot.appendChild(go); F.appendChild(foot);
+    box.appendChild(F);
+    E.say = (t, cls) => { msg.textContent = t; msg.className = 'bd-msg nt-emsg' + (cls ? ' ' + cls : ''); };
+    function paintKind() { for (const k in kb) kb[k].classList.toggle('on', E.kind === k); ver.hidden = E.kind !== 'update'; row.classList.toggle('one', E.kind !== 'update'); }
+    // 쓰던 글은 기기에 (새 공지만 · 사진은 빼고)
+    function save() { if (E.id) return; try { store.set('ntDraft', { k: E.kind, v: ver.value, t: ti.value, b: ta.value, p: pin.checked, np: !pop.checked }); } catch (e) { /* */ } }
+    for (const x of [ver, ti, ta]) { x.addEventListener('input', () => { save(); if (S.arm) { S.arm = false; go.textContent = n ? '고친 내용 올리기' : '모두에게 올리기'; go.classList.remove('armed'); } }); x.addEventListener('keydown', (e) => e.stopPropagation()); }
+    pin.addEventListener('change', save); pop.addEventListener('change', save);
+    // 붙여넣기 · 끌어 놓기
+    F.addEventListener('paste', (e) => { const fs = [...((e.clipboardData && e.clipboardData.files) || [])].filter((f) => /^image\//.test(f.type)); if (fs.length) { e.preventDefault(); addFiles(fs); } });
+    F.addEventListener('dragover', (e) => { e.preventDefault(); F.classList.add('drop'); });
+    F.addEventListener('dragleave', (e) => { if (e.target === F) F.classList.remove('drop'); });
+    F.addEventListener('drop', (e) => { e.preventDefault(); F.classList.remove('drop'); if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+    const draft = () => ({ id: E.id || 0, kind: E.kind, title: ti.value.trim(), body: ta.value.trim(), ver: E.kind === 'update' ? ver.value.trim() : '', pinned: pin.checked, popup: pop.checked,
+      created_at: n ? n.created_at : new Date().toISOString(), updated_at: null, author_name: Cloud.name || '개발자', nimg: E.imgs.length, _imgs: E.imgs.slice() });
+    const check = (d) => !d.title ? ERR.title : !d.body && !d.nimg ? ERR.empty : '';
+    pv.addEventListener('click', () => { const d = draft(); const bad = check(d); if (bad) { E.say(bad, 'bad'); return; } ui(); el('ntPanel').hidden = true; showPop([d], 0, true); });
+    go.addEventListener('click', async () => {
+      if (E.busy) return; const d = draft(), bad = check(d); if (bad) { E.say(bad, 'bad'); return; }
+      if (!S.arm) { S.arm = true; go.textContent = n ? '한 번 더 누르면 고칩니다' : '한 번 더 누르면 모두에게 보입니다'; go.classList.add('armed'); E.say(n ? '고친 내용은 모든 플레이어 화면에 바로 바뀝니다' : '로그인하지 않은 플레이어까지 모두가 보게 됩니다', ''); return; }
+      S.arm = false; E.busy = true; go.disabled = pv.disabled = true; E.say('올리는 중…');
+      try {
+        const th = d._imgs.length ? await shrink(d._imgs[0], TH_SIDE, TH_LIM, 0.72) : null;
+        const r = await rpc('notice_save', { p_id: E.id, p_kind: d.kind, p_title: d.title, p_body: d.body, p_ver: d.ver, p_pinned: d.pinned, p_popup: d.popup, p_imgs: d._imgs, p_thumb: th });
+        if (!r || !r.ok) { E.say(ERR[r && r.err] || '올리지 못했습니다', 'bad'); }
+        else {
+          S.cache.set(r.id, d._imgs.slice()); if (!E.id) { store.set('ntDraft', null); store.set('ntPop', Math.max(store.get('ntPop', 0) || 0, r.id)); }
+          markRead(r.id); S.edit = null; try { Audio.ui(); } catch (e) { /* */ }
+          await refresh();
+          const got = merged(S.pins, S.list).find((x) => x.id === r.id);
+          if (got) showOne(got); else { S.view = 'list'; renderPanel(); loadPanel(false); }
+          if (HUD.lobbyNote) HUD.lobbyNote(E.id ? '공지를 고쳤습니다' : '공지를 올렸습니다 — 모든 플레이어의 로비에 보입니다', 6000);
+          return;
+        }
+      } catch (e) { E.say(String(e && e.message || e), 'bad'); }
+      E.busy = false; go.disabled = pv.disabled = false; go.textContent = n ? '고친 내용 올리기' : '모두에게 올리기'; go.classList.remove('armed');
+    });
+    // 채우기
+    if (n) { ver.value = n.ver || ''; ti.value = n.title; ta.value = n.body || ''; E.say('사진 불러오는 중…'); imgsOf(n).then((im) => { if (S.edit !== E) return; E.imgs = im.slice(); E.paintImgs(); E.say(''); }).catch((e) => E.say('사진을 불러오지 못했습니다 — ' + (e && e.message || e), 'bad')); }
+    else if (dr) { ver.value = dr.v || ''; ti.value = dr.t || ''; ta.value = dr.b || ''; }
+    paintKind(); E.paintImgs();
+    setTimeout(() => ti.focus(), 30);
+  }
+
+  // ---------- 시작 · 로비 확인 ----------
+  function tick() {
+    const lobby = typeof G !== 'undefined' && G.state === 'lobby';
+    if (lobby && !S.inLobby) { S.lobbyT = performance.now(); if (Date.now() - S.lastPeek > 30e3) peek(); }
+    S.inLobby = lobby;
+    if (lobby && Date.now() - S.lastPeek > PEEK_MS) peek();
+    const role = Cloud.user ? Cloud.role : null; if (role !== S.role) { renderBoard(); if (!el('ntPanel').hidden && S.view === 'list') renderPanel(); }
+    popNext();
+  }
+  function setup() {
+    el('ntClose').addEventListener('click', closePanel);
+    el('ntPanel').addEventListener('click', (e) => { if (e.target === el('ntPanel') && S.view !== 'edit') closePanel(); });
+    el('ntPopNext').addEventListener('click', () => { ui(); const p = S.pop; if (p && p.i < p.list.length - 1) showPop(p.list, p.i + 1, p.preview); else popClose(); });
+    el('ntPopX').addEventListener('click', popClose);
+    el('ntPopAll').addEventListener('click', () => { ui(); popClose(); openPanel('list'); });
+    el('ntZoom').addEventListener('click', (e) => { if (e.target.closest('.nt-zbtn')) return; el('ntZoom').hidden = true; });
+    el('ntZoomPrev').addEventListener('click', () => S.zoom && S.zoom.step(-1)); el('ntZoomNext').addEventListener('click', () => S.zoom && S.zoom.step(1));
+    // Esc: 가장 위 창부터 닫기 (공지 창들이 열려 있을 때만 · 쓰는 중에는 닫지 않음)
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (!el('ntZoom').hidden) el('ntZoom').hidden = true; else if (!el('ntPop').hidden) popClose(); else if (!el('ntPanel').hidden && S.view !== 'edit') closePanel(); else return;
+      e.stopPropagation(); e.preventDefault();
+    }, true);
+    renderBoard();
+    setTimeout(refresh, 3000);
+    setInterval(tick, 1500);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && S.inLobby && Date.now() - S.lastPeek > 30e3) peek(); });
+  }
+  return { setup, refresh, peek, open: openPanel, close: closePanel, state: S };
 })();
 
 // ---------- 10_partyfx.js ----------
@@ -45797,7 +46419,7 @@ function boot() {
   Lobby.init();
   setupInput($('gl'));
   setupTouch($('touch'));
-  HUD.setupLobby(); Training.setupLobby(); Social.setup(); Chat.setup(); Watch.setup(); Shop.setup(); Pass.setup(); Ladder.setup(); Dev.setup(); Prof.setup(); RankFx.setup(); Resume.setup(); Ver.setup(); Cloud.setup(); App.setup();
+  HUD.setupLobby(); Training.setupLobby(); Social.setup(); Chat.setup(); Watch.setup(); Shop.setup(); Pass.setup(); Ladder.setup(); Dev.setup(); Prof.setup(); RankFx.setup(); Resume.setup(); Ver.setup(); Cloud.setup(); App.setup(); Notice.setup();
   // 이어하기: 로그인 복원이 끝난 뒤(계정 기록을 불러온 다음) 지난 경기가 남아 있으면 묻는다 · 나중에 로그인할 때도 (10_resume.js)
   Promise.resolve(Cloud.init()).catch((e) => console.warn(e)).then(() => Resume.check());
   { const prev = G.onAuth; G.onAuth = (on) => { if (prev) try { prev(on); } catch (e) { console.warn(e); } if (on) setTimeout(() => Resume.check(), 0); }; }
@@ -45812,7 +46434,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { KAnim, MeleeSkin, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, MeleeFx, Dev, Board, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { KAnim, MeleeSkin, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, MeleeFx, Dev, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));
