@@ -2837,7 +2837,7 @@ body.touch #victoryHud button { padding: 8px 12px; font-size: 0.8rem; }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v26.01</div>
+    <div class="bs-ver">v26.02</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -32339,6 +32339,9 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v26.02', d: '2026-12-08', t: 'LOW WATER CHAPTER 02 업데이트 반영', items: [
+    'LOW WATER CHAPTER 02 마지막 추격(벌크헤드) 개편을 LOW WATER 탭 업데이트 로그에 적었습니다 (이벤트 창 · 보상 · 계정 연결은 그대로)',
+  ] },
   { v: 'v26.01', d: '2026-12-08', t: 'LOW WATER CHAPTER 03 보기 개선 반영', items: [
     'LOW WATER CHAPTER 03 의 힌트 표시 · 밝기 개선을 LOW WATER 탭 업데이트 로그에 적었습니다 (이벤트 창 · 보상 · 계정 연결은 그대로)',
   ] },
@@ -33055,6 +33058,12 @@ const CHANGELOG_BR = [
   ] },
 ];
 const CHANGELOG_LW = [
+  { d: '2026-12-08', t: 'CHAPTER 02 — 벌크헤드 추격 개편', items: [
+    '냉각 우회실의 벌크헤드가 이제 반드시 플레이어를 찾아옵니다 — 문을 부수고 나온 뒤로는 숨지 않는 한 어디에 있든 쫓아옵니다 (멀리 있을 때는 더 빠르게 다가오지만, 가까이서는 여전히 따돌릴 수 있습니다)',
+    '첫 등장은 문을 부수고 나오는 장면입니다 — 보이는 문을 두드리며 버티다가, 플레이어가 그 문을 바라보는 순간 뚫고 나옵니다. 그 전에는 모습이 보이지 않습니다',
+    '부서진 문은 더 이상 평소처럼 열리지 않습니다 — 문짝이 경첩째 뜯겨 날아가 바닥에 쓰러집니다',
+    '마지막 리프트에 올라 올라가는 동안 벌크헤드가 승강장으로 달려와 리프트를 내려칩니다 — 맞을 때마다 리프트가 덜컹 내려앉고 불꽃이 튑니다',
+  ] },
   { d: '2026-12-08', t: 'CHAPTER 03 — 힌트 표시가 벽 너머로 · 손전등 없이도 보이는 방', items: [
     '힌트가 나온 뒤에는 돌려야 할 밸브 · 눌러야 할 버튼 자리에 하얀 표시가 벽을 뚫고 보입니다 (멀리 있어도 작아지지 않음 · 처음 은은한 강조 단계에서는 나오지 않음)',
     'CHAPTER 03 의 모든 방이 손전등 없이도 벽 · 난간 · 계단 · 바닥의 윤곽이 보일 만큼 밝아졌습니다 — 여전히 어둡고, 손전등을 켜면 확실히 더 잘 보입니다',
