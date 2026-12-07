@@ -12,6 +12,8 @@
 const GOLD_NAME = '골드 탄피', COIN_NAME = '차량 교환 코인', GCOIN_NAME = '총기 교환 코인';
 // 상점 진열 순서 = 이 순서 (총기 상자 → 옷 상자 → 차량)
 const BOXES = {
+  // v26 폭풍과 불씨: 두 테마 라인(⚡ 폭풍선 · 🔥 불씨 공방) — 투척 무기·회복 아이템·총기·근접 무기 스킨을 섞음 (확률은 SS_P)
+  ss: { name: '폭풍과 불씨 상자', theme: '폭풍선·불씨 공방 투척 무기·회복 아이템·총기·근접 무기 스킨', cost: 300, accent: '#ff9a4a', hex: 0x35507a, isNew: true, mix: true },
   // v20 크리스마스: 겨울 테마 옷·총기·차량 스킨 + EXCLUSIVE (확률은 XMAS_P)
   xmas: { name: '크리스마스 상자', theme: '겨울 테마 옷·헬멧·가방·근접 무기·총기·차량 스킨', cost: 300, accent: '#e8384a', hex: 0xc8202e, isNew: true, xmas: true },
   g1: { name: '아스널 상자', theme: '전술 테마 총기 스킨', cost: 200, accent: '#d9a441', hex: 0x8a6a2a, gun: true, isNew: true },
@@ -27,6 +29,8 @@ const BOX_GOLD = [[30, 9], [60, 6], [150, 2.5], [500, 0.5]];   // 상자 속 골
 const DUP_GOLD = [10, 20, 0, 60, 150, 400, 0, 0, 3000];         // 이미 가진 옷이 나오면 레어도별 골드 탄피 환급 (8 = EXCLUSIVE)
 // 크리스마스 상자: 골드 탄피 [양, %] + 레어도별 합(%) — 같은 레어도 안에서 옷·총기·차량이 똑같이 나눔 (합 100%)
 const XMAS_P = { gold: [[300, 9], [1000, 4], [3000, 1.5]], 0: 27, 1: 24, 3: 17, 4: 10.5, 5: 5, 8: 2 };
+// v26 폭풍과 불씨 상자: 골드 탄피 [양, %] + 레어도별 합(%) — 같은 레어도 안에서 투척·회복·총기·근접이 똑같이 나눔 (합 100%)
+const SS_P = { gold: [[50, 42], [150, 25], [500, 9], [1500, 2]], 4: 16, 5: 6 };
 const VEH_COINS = [[3, 55], [5, 25], [10, 10], [20, 2]];        // 차량 뽑기 코인 [개수, %] (합 92%)
 const VEH_SKIN_P = { 3: 5.5, 4: 2, 5: 0.5 };                    // 차량 뽑기 스킨 레어도별 합(%) — 같은 레어도 안에서 똑같이 나눔
 const GUN_COINS = [[3, 40], [5, 20], [10, 8], [20, 2]];         // 총기 상자 코인 [개수, %] (합 70%)
@@ -140,6 +144,15 @@ const Eco = (() => {
       for (const [n, p] of EPS_COINS) out.push({ k: 'gcoin', n, rar: 2, p });
       for (const r of [3, 4, 5, 7]) { const ids = Object.keys(GSKINS).filter((id) => GSKINS[id].rar === r && (r === 7 ? GSKINS[id].box === 'eps' : gunBox(GSKINS[id].box) && GSKINS[id].box !== 'eps')); for (const id of ids) out.push({ k: 'gskin', id, rar: r, p: EPS_TIER_P[r] / ids.length }); }
       for (const id of Object.keys(VSKINS).filter((x) => VSKINS[x].rar === 7 && VSKINS[x].box === 'eps')) out.push({ k: 'vskin', id, rar: 7, p: EPS_VEH_P });
+    } else if (box === 'ss') {
+      // 폭풍과 불씨 상자: 골드 탄피 78% · 슈퍼레어 16% · 울트라레어 6% (등급 안에서 옷 칸 스킨(투척·회복·근접)과 총기 스킨이 똑같이)
+      for (const [n, p] of SS_P.gold) out.push({ k: 'gold', n, rar: 2, p });
+      for (const r of [4, 5]) {
+        const sk = Object.keys(Body.SKINS).filter((id) => Body.SKINS[id].box === 'ss' && Body.SKINS[id].rar === r), gk = gskinsIn('ss', r), all = sk.length + gk.length;
+        if (!all) continue;
+        for (const id of sk) out.push({ k: 'skin', id, rar: r, p: SS_P[r] / all });
+        for (const id of gk) out.push({ k: 'gskin', id, rar: r, p: SS_P[r] / all });
+      }
     } else if (box === 'xmas') {
       // 크리스마스 상자: 골드 탄피 14.5% · 기본 27 · 희귀 24 · 초희귀 17 · 슈퍼레어 10.5 · 울트라레어 5 · EXCLUSIVE 2 (등급 안에서 옷·총기·차량이 똑같이)
       for (const [n, p] of XMAS_P.gold) out.push({ k: 'gold', n, rar: 2, p });

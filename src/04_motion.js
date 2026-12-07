@@ -399,6 +399,7 @@ function actPose(c, a, tm, sw, busy, dt) {
 let _rollGeo = null;
 // skin: 근접 무기 스킨이면 그 모양 (05_models_mskin.js — 없거나 다른 무기 것이면 기본 모델)
 function heldModel(id, skin) {
+  if (skin && ITEMS[id] && ITEMS[id].type !== 'melee') return ItemSkin.model(id, skin);   // v26 투척 무기·회복 아이템 스킨 (05_models_iskin.js)
   if (skin) return MeleeSkin.model(id, skin);
   if (id !== 'bandage') return Models.display(id);
   if (!_rollGeo) _rollGeo = [new THREE.CylinderGeometry(0.03, 0.03, 0.07, 16).rotateZ(Math.PI / 2), new THREE.BoxGeometry(0.06, 0.003, 0.11).translate(0, -0.03, 0.05)];
@@ -406,13 +407,14 @@ function heldModel(id, skin) {
   g.add(new THREE.Mesh(_rollGeo[0], m)); g.add(new THREE.Mesh(_rollGeo[1], m)); return g;
 }
 function setHeld(c, R, L) {
-  const r = c.rig, sk = R && ITEMS[R] && ITEMS[R].type === 'melee' ? MeleeSkin.ofChar(c, R) : null;   // v23 오른손 근접 무기는 그 사람의 스킨 모양
-  const key = (R || '') + (sk ? '~' + sk : '') + '|' + (L || '');
+  const r = c.rig, sk = R && ITEMS[R] && ITEMS[R].type === 'melee' ? MeleeSkin.ofChar(c, R) : R ? ItemSkin.ofChar(c, R) : null;   // v23 오른손 근접 무기는 그 사람의 스킨 모양 · v26 투척·회복 아이템도
+  const skL = L ? ItemSkin.ofChar(c, L) : null;   // v26 왼손 구급상자·의료 키트 스킨
+  const key = (R || '') + (sk ? '~' + sk : '') + '|' + (L || '') + (skL ? '~' + skL : '');
   if (r.heldKey === key) return; r.heldKey = key;
   for (const [arm, id] of [[r.armR, R], [r.armL, L]]) {
     while (arm.hold.children.length) arm.hold.remove(arm.hold.children[0]);
     if (!id) continue;
-    const o = heldModel(id, arm === r.armR ? sk : null), P = HOLD_POSE[id] || [0, 0, 0, 0, 0, 0, 1];
+    const o = heldModel(id, arm === r.armR ? sk : skL), P = HOLD_POSE[id] || [0, 0, 0, 0, 0, 0, 1];
     o.position.set(-arm.side * P[0], P[1], P[2]); o.rotation.set(P[3], P[4], P[5]); o.scale.setScalar(P[6]);
     o.traverse((m) => { if (m.isMesh) m.castShadow = false; });
     arm.hold.add(o);
@@ -768,6 +770,7 @@ function animateChar(c, dt) {
     setHeld(c, nid || (hid === 'bandage' || hid === 'drink' || hid === 'pills' ? hid : null) || mid, !nid && (hid === 'firstaid' || hid === 'medkit') ? hid : null);
     { const sh = c.alive && c.inv.melee && !mid ? c.inv.melee : null; setSheath(r, sh, sh ? MeleeSkin.ofChar(c, sh) : null); }   // 손에 없으면 허리에 (스킨 모양 그대로)
     if (mid) KAnim.tppApply(c, r);   // v23 나비 나이프·카람빗: 손에 든 모델의 부품(날·손잡이·걸쇠 / 검지 둘레 회전)을 매 프레임
+    else if (nid || hid) IAnim.tppApply(c, r, nid, hid);   // v26 투척·회복 스킨: 손에 든 모델의 부품(뚜껑·핀·패드)을 회복·핀 진행에 맞춰
   } else if (r.heldKey && r.heldKey !== '|') setHeld(c, null, null);
   // ----- 낙하산 -----
   r.chute.visible = a.chute > 0.05; r.chute.scale.set(Math.max(0.05, a.chute), Math.max(0.05, Math.min(1, a.chute * 1.3)), Math.max(0.05, a.chute));

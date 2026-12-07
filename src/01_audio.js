@@ -882,6 +882,34 @@ const Audio = (() => {
       const EPS_SND = { celestial: 'frontier', divine: 'zero', infernal: 'ember', voidr: 'void', seraph: 'frost', apocalypse: 'chaos', dynasty: 'frontier', omega: 'spark', horizon: 'void' };
       // SANTA'S DELIVERY(v21 EXCLUSIVE): 처치하면 썰매 방울이 차르르 쏟아짐
       if (kind === 'xsanta' && ph === 'kill') { if (throttle('xsk', 0.3) && voice(1)) { for (let i = 0; i < 9; i++) { const f = [2093, 2349, 2637, 3136, 2637, 2349, 2093, 2637, 3136][i]; tone(out, t + i * 0.06, 0.3, 'sine', f, f, 0.06); tone(out, t + i * 0.06, 0.16, 'sine', f * 2.76, f * 2.76, 0.02); } tone(out, t, 0.5, 'sine', 110, 55, 0.2); } return; }
+      // v26 모션 스킨: 뇌운 사수(storm) = 전기 지직·천둥 · 용광 심장(molten) = 슬라이드 철컥·화르륵·쇳물 치익 · 오로라 렌즈·고요한 호수 = 살펴보기 소리
+      //  mohit = 뇌운 사수 살펴보기에서 탄창을 탁 칠 때 · moblow = 용광 심장 살펴보기에서 총구를 불 때. 그 밖의 단계는 가까운 기존 소리(spark · ember)를 그대로
+      const MO_SND = { storm: 'spark', molten: 'ember', aurora: 'frost', lake: 'frost' };
+      if (MO_SND[kind]) {
+        const st = kind === 'storm';
+        if (ph === 'kill' && throttle('mok' + kind, 0.3) && voice(1)) {
+          if (st) { noise(out, t, 0.07, 'highpass', 3200, 0.7, 0.32); tone(out, t, 0.1, 'square', 2200, 240, 0.06); noise(out, t + 0.06, 1.8, 'lowpass', 150, 0.7, 0.5); tone(out, t + 0.06, 1.5, 'sine', 62, 30, 0.2); for (let i = 0; i < 5; i++) noise(out, t + 0.12 + i * 0.09 + Math.random() * 0.05, 0.02, 'highpass', 4200, 1, 0.08); }   // 번개 딱 + 천둥 우르릉
+          else { noise(out, t, 0.3, 'bandpass', 820, 0.6, 0.2); tone(out, t, 0.45, 'sine', 170, 55, 0.13); noise(out, t + 0.32, 1.3, 'highpass', 3600, 0.5, 0.09); }   // 쇳물 철퍽 + 식는 치익
+        }
+        if (ph === 'draw' && throttle('mod' + kind, 0.3) && voice(0.5)) {
+          if (st) { for (let i = 0; i < 6; i++) noise(out, t + 0.04 + i * 0.06 + Math.random() * 0.03, 0.02, 'highpass', 4000, 1, 0.12); tone(out, t + 0.4, 0.25, 'sawtooth', 120, 60, 0.05); }   // 전류가 타고 흐르는 지직 → 웅
+          else { tone(out, t + 0.27, 0.05, 'square', 900, 300, 0.05); noise(out, t + 0.27, 0.05, 'bandpass', 2600, 1, 0.16); tone(out, t + 0.5, 0.06, 'square', 1300, 500, 0.06); noise(out, t + 0.5, 0.6, 'lowpass', 420, 0.7, 0.22); }   // 슬라이드 철컥 · 탁 + 화르륵
+        }
+        if (ph === 'mohit' && voice(0.6)) { noise(out, t, 0.05, 'lowpass', 900, 0.8, 0.3); noise(out, t + 0.01, 0.08, 'highpass', 3000, 0.8, 0.25); tone(out, t, 0.6, 'sine', 95, 40, 0.1); for (let i = 0; i < 7; i++) tone(out, t + 0.03 + i * 0.05 + Math.random() * 0.03, 0.03, 'square', 1500 + Math.random() * 2500, 400, 0.03); }   // 손바닥 탁 + 전기 폭주
+        if (ph === 'moblow' && voice(0.5)) { noise(out, t, 0.7, 'bandpass', 650, 0.5, 0.13); noise(out, t + 0.12, 0.5, 'highpass', 3200, 0.6, 0.05); }   // 후 — 입김 + 불티 타닥
+        if (ph === 'reload' && throttle('mor' + kind, 0.2) && voice(0.4)) {
+          if (st) { noise(out, t, 0.05, 'highpass', 3500, 0.8, 0.2); tone(out, t, 0.12, 'square', 2600, 500, 0.05); tone(out, t, 0.3, 'sine', 140, 70, 0.06); }   // 맞물리며 지직
+          else { noise(out, t, 0.9, 'highpass', 3000, 0.5, 0.06); noise(out, t, 0.4, 'lowpass', 400, 0.7, 0.1); }   // 달군 쇠 치익
+        }
+        if (ph === 'inspect' && throttle('moi' + kind, 0.3) && voice(0.4)) {
+          if (kind === 'aurora') { [784, 988, 1175, 1568, 1976].forEach((f, i) => tone(out, t + i * 0.16, 1.4, 'sine', f, f * 1.004, 0.028)); tone(out, t, 2.0, 'triangle', 196, 196, 0.025); }   // 넓게 퍼지는 화음
+          else if (kind === 'lake') [0.35, 0.92, 1.5].forEach((d, i) => { tone(out, t + d, 0.16, 'sine', 1500 - i * 150, 600, 0.06); tone(out, t + d + 0.05, 0.5, 'sine', 700, 690, 0.02); });   // 물방울 똑 (물결 고리와 같은 박자)
+          else if (st) tone(out, t, 1.1, 'sawtooth', 50, 110, 0.035);   // 전기가 모이는 웅
+          else noise(out, t, 1.2, 'lowpass', 500, 0.7, 0.08);   // 불 타는 소리
+        }
+        if (ph === 'mohit' || ph === 'moblow' || ph === 'reload' || ph === 'inspect') return;
+        kind = MO_SND[kind];
+      }
       if (EPS_SND[kind]) {
         if ((ph === 'kill' || ph === 'draw' || ph === 'inspect') && throttle('epsch' + ph, 0.3)) [784, 1175, 1568, 2349].forEach((f, i) => tone(out, t + i * 0.045, ph === 'kill' ? 1.4 : 0.8, 'sine', f, f * 1.002, ph === 'kill' ? 0.05 : 0.035));
         kind = EPS_SND[kind];

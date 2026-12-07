@@ -64,6 +64,7 @@ const BotSkin = (() => {
     eq.helmet = gearPick('helmet'); eq.pack = gearPick('pack');
     // v23 근접 무기 스킨(모양이 바뀜): 다시 그 뒤에 붙여 위의 결과는 그대로
     for (const sl of ['m_knife', 'm_machete', 'm_pan', 'm_crowbar']) eq[sl] = gearPick(sl);
+    for (const s of Body.SLOTS) if (s.item) eq[s.id] = gearPick(s.id);   // v26 투척·회복 아이템 스킨: 다시 그 뒤에
     return { look: Body.makeLook(eq, o.body), gun, veh };
   }
   // 난이도 하나 고르기 (하드코어 = 전원 익스트림, 랭크전 = 내 티어 비율, 아니면 설정. '섞어서'는 쉬움·보통·보통·어려움)

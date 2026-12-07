@@ -394,13 +394,14 @@ function meleeHit(c, sw) {
   if (tgt) {
     if (!sw.remote) applyDamage(tgt, part === 'head' ? D.dmg * 0.72 : D.dmg, part, c, sw.id, hx, hy, hz);   // 머리: applyDamage ×2.1 → 1.5배
     FX.impact(hx, hy, hz, 'blood'); if (D.style !== 'bash') FX.impact(hx, hy - 0.05, hz, 'blood');
+    MeleeFx.hit(c, sw, hx, hy, hz, 'char');   // v26 울트라레어 근접 스킨 맞힘 효과 (뇌격 쇠지레 · 화덕 팬)
     Audio.melee('hit', sw.id, tgt.pos, c.isPlayer);
     if (c.isPlayer) { G.shake = Math.max(G.shake || 0, D.style === 'bash' ? 0.22 : 0.13); Cam.kick += 0.02; KAnim.hit(c); }   // v23 나비 나이프·카람빗: 맞힌 쪽으로 작은 화면 흔들림
     return;
   }
   if (wall < D.reach) {
     const px = _mh.x + sw.dx * wall, py = _mh.y + sw.dy * wall, pz = _mh.z + sw.dz * wall;
-    FX.impact(px, py, pz, 'spark'); Audio.melee('wall', sw.id, { x: px, y: py, z: pz }, c.isPlayer);
+    FX.impact(px, py, pz, 'spark'); Audio.melee('wall', sw.id, { x: px, y: py, z: pz }, c.isPlayer); MeleeFx.hit(c, sw, px, py, pz, 'wall');
     if (c.isPlayer) G.shake = Math.max(G.shake || 0, 0.1);
     return;
   }
@@ -578,7 +579,7 @@ function reloadEvent(c, name) {
   if (name === 'pumpBack' || ((name === 'boltBack' || name === 'leverDown') && rl.empty)) ejectCase(c, d);
   if (name === 'shellEject') for (let i = 0; i < Math.min(2, rl.fired || 0); i++) ejectCase(c, d, true);
   if (name === 'magFree') dropPartFx(c, 'mag', 'mag:' + wi.id + ':' + (wi.att.mag ? 1 : 0), false);
-  if ((name === 'magFree' || name === 'magIn' || name === 'magInAk') && typeof GunSkin !== 'undefined') GunSkin.reload(c, 'mag');
+  if ((name === 'magFree' || name === 'magIn' || name === 'magInAk') && typeof GunSkin !== 'undefined') GunSkin.reload(c, 'mag', name);
   if (name === 'clipEject') dropPartFx(c, 'clip', 'clip', true);
   mechSound(c, name);
 }
@@ -1004,7 +1005,8 @@ const FUSE = {}; for (const id of THROWS) FUSE[id] = ITEMS[id].fuse;
 const THROW_ANIM = 0.5, THROW_REL = 0.14;
 function throwItem(c, type, origin, dir, power, fuse) {
   if (c.inv.take(type, 1) <= 0) return false;
-  const pr = { type, owner: c, x: origin.x, y: origin.y, z: origin.z, vx: dir.x * power, vy: dir.y * power + 3.2, vz: dir.z * power, t: 0, fuse: fuse !== undefined ? fuse : FUSE[type], mesh: FX.grenadeMesh(type) };
+  const pr = { type, owner: c, x: origin.x, y: origin.y, z: origin.z, vx: dir.x * power, vy: dir.y * power + 3.2, vz: dir.z * power, t: 0, fuse: fuse !== undefined ? fuse : FUSE[type], skin: ItemSkin.ofChar(c, type) };
+  pr.mesh = FX.grenadeMesh(type, pr.skin);   // v26 던진 사람의 투척 무기 스킨 모양 (꼬리 · 터질 때 장식 — 피해·범위는 그대로)
   PROJ.push(pr);
   if (G.net) Net.sendThrow(c, pr);
   if (!c.isPlayer && G.player && Math.hypot(c.pos.x - G.player.pos.x, c.pos.z - G.player.pos.z) < 25) Audio.spoon(c.pos, false);
@@ -1073,10 +1075,11 @@ function stepProjectiles(dt) {
       else { if (p.vy < -3) Audio.nadeBounce(p); if (p.vy < 0) p.vy *= -0.3; p.vx *= 0.6; p.vz *= 0.6; if (Math.abs(p.vy) < 0.6) p.vy = 0; }
     }
     p.mesh.position.set(p.x, p.y, p.z); p.mesh.rotation.x += dt * (p.type === 'molotov' ? 11 : 8); if (p.type === 'molotov') p.mesh.rotation.z += dt * 3;
+    if (p.skin) ItemFx.proj(p, dt);   // v26 스킨 꼬리
     if (p.type === 'molotov' && G.camera && Math.random() < 0.5 && p.mesh.position.distanceTo(G.camera.position) < 60) FX.puff(p.x, p.y + 0.12, p.z, Math.random() < 0.5 ? 0xffa040 : 0xff6a1a, 0.09, 0.18, 1.6, 0.4);   // 타는 심지
     if (hit || p.t >= p.fuse) {
       G.scene.remove(p.mesh); PROJ.splice(i, 1); if (G.myNade === p) G.myNade = null;
-      detonate(p);
+      detonate(p); if (p.skin) ItemFx.burst(p);
     }
   }
 }
@@ -1091,7 +1094,7 @@ function detonate(p) {
     case 'molotov': Hazard.fire(p); break;
     case 'zonegren': Hazard.field(p); break;
     case 'flash': flashBang(p); break;
-    default: SMOKES.push(FX.smoke(p.x, p.y, p.z));
+    default: { const D = p.skin && ItemSkin.shapeOf(p.skin); SMOKES.push(FX.smoke(p.x, p.y, p.z, D && D.smoke)); }   // v26 연막탄 스킨: 연기 색만 (짙기·크기·시간은 같음)
   }
 }
 // R: 피해 반경 · dmg: 바로 옆 최대 피해 · vR·vD: 차량 피해 반경·크기 · k: 폭발 모양 크기
@@ -1435,11 +1438,11 @@ const FX = (() => {
     for (let i = 0; i < 9; i++) puff(x + rnd(-2, 2), y + rnd(0.4, 2.2), z + rnd(-2, 2), i % 3 ? 0x3a3532 : 0x5a524a, rnd(2, 3), rnd(1.8, 2.8), 2.4, rnd(1.2, 2.4));
     if (G.muzzleLight) { G.muzzleLight.position.set(x, y + 1.5, z); G.muzzleLight.intensity = 9; }
   }
-  function grenadeMesh(type) { const m = Models.display(type); scene.add(m); return m; }
-  function smoke(x, y, z) {
+  function grenadeMesh(type, skin) { const m = skin ? ItemSkin.model(type, skin) : Models.display(type); if (skin) IAnim.fly(m, skin); scene.add(m); return m; }
+  function smoke(x, y, z, tint) {
     const g = new THREE.Group(), parts = [];
     for (let i = 0; i < 16; i++) {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: 0xd8dad6, transparent: true, opacity: 0, depthWrite: false }));
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: tint || 0xd8dad6, transparent: true, opacity: 0, depthWrite: false }));
       const a = Math.random() * TAU, r = Math.random();
       s.userData = { ox: Math.cos(a) * r, oz: Math.sin(a) * r, oy: Math.random() * 0.8 }; g.add(s); parts.push(s);
     }
@@ -1468,7 +1471,7 @@ const FX = (() => {
     for (const tr of trails) if (tr.m.visible) { tr.idle += dt; if (tr.idle > 0.16) tr.m.visible = false; else drawTrail(tr); }
     updateCases(dt);
     // v23 근접 무기 스킨 처치 효과
-    MeleeFx.update(dt);
+    MeleeFx.update(dt); ItemFx.update(dt);
   }
   return { init, tracer, impact, flash, casing, explosion, grenadeMesh, smoke, updateSmoke, update, puff, flame, blast, flashBurst, trail };
 })();

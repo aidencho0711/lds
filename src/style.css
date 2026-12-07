@@ -1910,6 +1910,22 @@ body.touch.teammode .kf.eps:nth-child(n+3) { display: none; }
 .kf.mku.k-m-golden .kf-mu b { background: linear-gradient(90deg, #ffb22a, #fff6d0, #ffc23a, #ffb22a); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; animation: kfGold 1.6s linear infinite; }
 .kf.mku.k-m-golden .mku-ico { color: #ffd65a; animation: mkGlint 1.3s ease-in-out infinite; }
 @keyframes mkGlint { 50% { transform: scale(1.2) rotate(-10deg); filter: drop-shadow(0 0 7px #fff3c0); } }
+/* v26 뇌격 쇠지레(폭풍선): 먹구름색 바탕 · 청백 테 · 번쩍이는 글자와 문양 / 화덕 팬(불씨 공방): 그을린 무쇠 바탕 아래로 주황 불빛 · 일렁이는 불씨 글자 */
+.kf.mku.k-m-storm { border-left-color: #cfeaff; background: linear-gradient(100deg, rgba(40, 50, 64, 0.95), rgba(14, 18, 26, 0.92) 45%, rgba(30, 42, 58, 0.9)); box-shadow: 0 0 0 1px rgba(159, 216, 255, 0.7), 0 0 12px rgba(159, 216, 255, 0.35); }
+.kf.mku.k-m-storm .kf-mu b { color: #eef8ff; text-shadow: 0 0 6px #9fd8ff, 0 0 12px #5aa8ff; animation: mkBolt 1.9s steps(1) infinite; }
+.kf.mku.k-m-storm .mku-ico { color: #d8f0ff; animation: mkBolt 1.9s steps(1) infinite; }
+@keyframes mkBolt { 0%, 100% { filter: drop-shadow(0 0 3px #9fd8ff); opacity: 1; } 46% { filter: drop-shadow(0 0 9px #fff) brightness(1.6); } 49% { opacity: 0.55; } 52% { filter: drop-shadow(0 0 9px #fff) brightness(1.6); opacity: 1; } }
+.kf.mku.k-m-hearth { border-left-color: #ff7a22; background: linear-gradient(0deg, rgba(255, 106, 26, 0.55) 0 2px, transparent 7px), linear-gradient(100deg, rgba(42, 26, 18, 0.95), rgba(16, 12, 10, 0.93) 50%, rgba(46, 22, 10, 0.9)); box-shadow: 0 0 0 1px rgba(255, 122, 34, 0.7), 0 0 12px rgba(255, 106, 26, 0.35); }
+.kf.mku.k-m-hearth .kf-mu b { color: #ffe0b0; text-shadow: 0 0 6px #ff7a22, 0 1px 2px #000; animation: mkEmber 1.4s ease-in-out infinite; }
+.kf.mku.k-m-hearth .mku-ico { color: #ff9a42; animation: mkEmber 1.4s ease-in-out infinite; }
+@keyframes mkEmber { 50% { filter: drop-shadow(0 0 7px #ffb060) brightness(1.25); transform: translateY(-1px); } }
+#skinKill.k-m-storm .sk-ring { background: repeating-conic-gradient(from 0deg, #d8f0ff 0 4deg, transparent 4deg 24deg, #5aa8ff 24deg 27deg, transparent 27deg 45deg); animation: pfSpin 0.7s linear infinite; }
+#skinKill.k-m-storm::after { border-color: #d8f0ff; box-shadow: 0 0 14px #9fd8ff, inset 0 0 12px #5aa8ff; }
+#skinKill.k-m-storm .mku-ico { animation: mkBolt 0.9s steps(1) infinite; }
+#skinKill.k-m-hearth::before { background: radial-gradient(circle, rgba(255, 140, 50, 0.55) 0%, rgba(120, 40, 10, 0.4) 40%, transparent 66%); }
+#skinKill.k-m-hearth .sk-ring { background: conic-gradient(from 0deg, #ff4a10, #ffb060, #ff7a22, #ffe08a, #ff4a10); animation: pfSpin 1.6s linear infinite; }
+#skinKill.k-m-hearth b { color: #ffe6c8; text-shadow: 0 0 10px #ff7a22, 0 1px 2px #000; }
+#skinKill.k-m-hearth .mku-ico { animation: mkEmber 0.9s ease-in-out infinite; }
 /* 내가 처치한 줄: 주제마다 테두리 빛(box-shadow)을 따로 정해 덮어쓰므로, 주제가 쓰지 않는 바깥 테(outline)로 표시 — 다섯 모양 모두 밝은 두 겹 테 */
 .kf.mku.mine { outline: 1.5px solid color-mix(in srgb, var(--sk2) 65%, #fff); outline-offset: 2px; }
 body.touch.teammode .kf.mku:nth-child(n+3) { display: none; }
@@ -2656,3 +2672,8 @@ body.touch #victoryHud button { padding: 8px 12px; font-size: 0.8rem; }
   .nt-pop-body { padding: 6px 12px 2px; } .nt-pop-foot { padding: 7px 12px 9px; }
   .nt-frow { grid-template-columns: 110px 1fr; } .nt-ta { height: 70px; } .nt-pic { width: 100px; height: 62px; } .nt-pic.add { width: 140px; }
 }
+
+/* v26 회복 아이템 스킨: 다 쓴 순간 화면 가장자리 맥박 (HUD.skinPulse) */
+#skinPulse{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;box-shadow:inset 0 0 110px 26px var(--sp,#9fe8ff)}
+#skinPulse.on{animation:skPulse .75s ease-out}
+@keyframes skPulse{0%{opacity:0}18%{opacity:.8}100%{opacity:0}}

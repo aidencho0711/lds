@@ -21,9 +21,12 @@ const MeleeFx = (() => {
     neon: { kind: 'm-neon', c: 0x46f2ff, c2: 0xe9feff, lc: 0x46f2ff, snd: 'zero' },
     frost: { kind: 'm-frost', c: 0x9fe8ff, c2: 0xffffff, lc: 0xbff2ff, snd: 'frost' },
     golden: { kind: 'm-golden', c: 0xffc23a, c2: 0xfff2c0, lc: 0xffd070, snd: 'frontier' },
+    // v26 폭풍선 · 불씨 공방
+    stormbar: { kind: 'm-storm', c: 0x9fd8ff, c2: 0xf0faff, lc: 0xa8dcff, snd: 'spark' },
+    hearth: { kind: 'm-hearth', c: 0xff7a22, c2: 0xffe0b0, lc: 0xff8a3a, snd: 'ember' },
   };
   // 슈퍼레어 모양 → [효과 색, 소리] (표에 없는 모양은 레어도 색 · 맑은 소리)
-  const LITE = { icicle: [0x9fe8ff, 'frost'], waffle: [0xff7a4a, 'ember'], ginger: [0xffb070, 'frontier'], fireaxe: [0xff4a32, 'ember'], warhammer: [0xe0b450, 'chaos'] };
+  const LITE = { icicle: [0x9fe8ff, 'frost'], waffle: [0xff7a4a, 'ember'], ginger: [0xffb070, 'frontier'], fireaxe: [0xff4a32, 'ember'], warhammer: [0xe0b450, 'chaos'], crescent: [0xe8c27a, 'frontier'] };
   // 나비 나이프 손잡이 빛깔(파랑 · 보라 · 자홍 · 금 — 05_models_mskin_knife.js)을 밝게 + 하늘색
   const IRI = [0x5a8cff, 0x9b6bff, 0xff5ad8, 0xffc85a, 0x6ae8ff];
   const isMelee = (id) => !!id && !!ITEMS[id] && ITEMS[id].type === 'melee';
@@ -135,8 +138,23 @@ const MeleeFx = (() => {
     g.fillStyle = '#fff0a8'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 5 : 12; g.lineTo(32 + Math.cos(a) * rr, 32 + Math.sin(a) * rr); } g.closePath(); g.fill();
     g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.ellipse(22, 19, 7, 3, -0.7, 0, TAU); g.fill();
   });
+  // v26 번개: 위에서 아래로 꺾이며 내려오는 줄기(굵게 · 번진 빛) + 곁가지 셋 — 흰색 (색은 재질 색) · 매번 같은 모양이 되지 않게 그림 둘(bolt1·bolt2)
+  const boltTex = (key) => ctex(key, 128, 256, (g) => {
+    const path = (x, y, n, dx, len) => { const o = [[x, y]]; for (let i = 0; i < n; i++) { x += dx * (Math.random() - 0.5) * 2 + (64 - x) * 0.08; y += len / n; o.push([x, y]); } return o; };
+    const draw = (P, w, blur, al) => { g.save(); g.strokeStyle = `rgba(255,255,255,${al})`; g.lineWidth = w; g.lineJoin = g.lineCap = 'round'; if (blur) { g.shadowColor = '#fff'; g.shadowBlur = blur; } line(g, P); g.stroke(); g.restore(); };
+    const M0 = path(64, 0, 14, 16, 256);
+    draw(M0, 9, 18, 0.35); draw(M0, 4, 6, 0.9); draw(M0, 1.6, 0, 1);
+    for (const k of [3, 6, 9]) { const p = M0[k], B = path(p[0], p[1], 5, 12, 60 + Math.random() * 40).map(([x, y], i) => [x + i * (k % 2 ? 7 : -7), y]); draw(B, 5, 10, 0.3); draw(B, 1.6, 0, 0.85); }
+  });
+  // v26 쇳물 웅덩이: 가운데가 밝고 가장자리로 어두워지는 둥근 판 + 숯처럼 갈라진 금(밝은 선) — 덮어 그리면 녹은 쇠 · 더하면 빛
+  const moltenTex = () => ctex('molten', 256, 256, (g) => {
+    g.translate(128, 128); const r = g.createRadialGradient(0, 0, 4, 0, 0, 120); r.addColorStop(0, 'rgba(255,255,255,0.95)'); r.addColorStop(0.45, 'rgba(255,255,255,0.55)'); r.addColorStop(0.8, 'rgba(255,255,255,0.18)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = r; g.beginPath(); for (let i = 0; i <= 24; i++) { const a = i / 24 * TAU, rr = 100 + Math.sin(i * 2.7) * 12; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.shadowColor = '#fff'; g.shadowBlur = 6;
+    for (let i = 0; i < 9; i++) { let a = i / 9 * TAU + Math.random() * 0.4, x = Math.cos(a) * 14, y = Math.sin(a) * 14; g.beginPath(); g.moveTo(x, y); for (let s = 0; s < 5; s++) { a += (Math.random() - 0.5) * 0.7; x += Math.cos(a) * 18; y += Math.sin(a) * 18; g.lineTo(x, y); } g.stroke(); }
+  });
   // 이번 경기에 쓰는 모든 그림 (빛·고리·얼음 금은 총 스킨 효과의 것을 같이 씀)
-  const allTex = () => [K().tex.glow(), K().tex.ring(), K().tex.ice(), slashTex(), flyTex(), hookTex(), hookEdgeTex(), circTex('circ1', 14), circTex('circ2', 9), sqTex(), beamTex(), shardTex(), fringTex(), coinTex()];
+  const allTex = () => [K().tex.glow(), K().tex.ring(), K().tex.ice(), slashTex(), flyTex(), hookTex(), hookEdgeTex(), circTex('circ1', 14), circTex('circ2', 9), sqTex(), beamTex(), shardTex(), fringTex(), coinTex(), boltTex('bolt1'), boltTex('bolt2'), moltenTex()];
 
   // ---------- 판 풀 ----------
   //  같은 1×1 판(앞면 +z) 32장 — 그때그때 그림·색·혼합(더하기 빛 / 덮어 그리기)·크기·자리만 바꿔 바닥 자국·고리·카메라를 보는 카드·세운 빛으로 쓴다
@@ -323,6 +341,69 @@ const MeleeFx = (() => {
       }
     });
   };
+  // v26 뇌격 쇠지레: 하늘에서 작은 낙뢰가 쓰러진 자리에 두 번 내리꽂힘(청백 줄기 + 흰 심 · 그림 둘을 번갈아) · 바닥에 그을린 검은 자국과 퍼지는 청백 고리 · 사방으로 튀는 전기 불티 · 몸 둘레 잔 스파크
+  FXS.stormbar = (t, th, gp, cp, k, ks, kg) => {
+    const e = fx(1.35), P = K().pool(), E = K().E, top = gp.y + 4.2;
+    const b1 = take(e, boltTex('bolt1'), 0x8fd0ff, true, 8), b2 = take(e, boltTex('bolt2'), 0xf2faff, true, 9), sc = take(e, K().tex.glow(), 0x050608, false, 3);
+    const rg = take(e, K().tex.ring(), 0x9fd8ff, true, 4), gl = take(e, K().tex.glow(), 0xd8f0ff, true, 7);
+    flash(cp, th);
+    for (let i = 0; i < 30; i++) { _v.set(rnd(-1, 1), rnd(0.1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(2, 5.5)); E(P, cp, _v.x, _v.y, _v.z, i % 3 ? 0xbfe6ff : 0xffffff, rnd(0.03, 0.055) * k, rnd(0.2, 0.45), { sq: 1, g: -6, drag: 1.5, so: 0.6 }); }
+    // 내리꽂힘 두 번: 0초(굵게) · 0.24초(가늘게) — 매번 세운 판을 몸 쪽으로 돌려 세움, 0.16초 동안 깜빡이며 사라짐
+    const strike = (m, T, at, w) => { if (!m) return; const v = (T - at) / 0.16; if (v < 0 || v > 1) { m.material.opacity = 0; return; } stand(m, cp.x, (top + gp.y) / 2, cp.z); m.scale.set(w * ks, top - gp.y, 1); m.material.opacity = (Math.random() < 0.75 ? 1 : 0.35) * (1 - v); };
+    go(e, (e, T, dt) => {
+      strike(b1, T, 0, 1.3); strike(b2, T, T < 0.2 ? 0 : 0.24, T < 0.2 ? 0.7 : 1);
+      if (sc) { flat(sc, gp, 0.03); sc.scale.setScalar(1.7 * kg); sc.material.opacity = 0.75 * fade(T, 0.05, 0.9, 0.4); }
+      if (rg) { flat(rg, gp, 0.05); const v = T / 0.5; rg.scale.setScalar(2 * kg * (0.3 + 1.7 * easeOut(v, 2.4))); rg.material.opacity = Math.max(0, 1 - v); }
+      if (gl) { bill(gl, cp); gl.scale.setScalar(2.4 * ks * (0.5 + 0.5 * easeOut(T / 0.06))); gl.material.opacity = (T < 0.4 && Math.random() < 0.8 ? 1 : 0.4) * fade(T, 0.02, 0.1, 0.35); }
+      // 몸 둘레를 기어 다니는 잔 스파크 (0.9초 동안 · 초당 60개)
+      if (dt && T < 0.9) for (let i = 0, c = emitN(e, dt, 60); i < c; i++) { _a.set(cp.x + rnd(-0.3, 0.3), gp.y + rnd(0.2, 1.6), cp.z + rnd(-0.3, 0.3)); E(P, _a, rnd(-0.6, 0.6), rnd(-0.2, 0.8), rnd(-0.6, 0.6), Math.random() < 0.5 ? 0xffffff : 0x9fd8ff, rnd(0.025, 0.045) * k, rnd(0.06, 0.14), { sq: 1, so: 0.8 }); }
+    });
+  };
+  // v26 화덕 팬: 쓰러진 자리 바닥에 쇳물 웅덩이가 번졌다 식음(주황 → 검붉게) · 몸에서 녹은 쇳물 방울이 분수처럼 튀어 떨어짐 · 위로 오르는 불티와 검은 연기 · 따뜻한 빛
+  FXS.hearth = (t, th, gp, cp, k, ks, kg) => {
+    const e = fx(1.5), P = K().pool(), E = K().E, r0 = Math.random() * TAU;
+    const pd = take(e, moltenTex(), 0xff7a22, true, 4), pk = take(e, K().tex.glow(), 0x0a0605, false, 3), rg = take(e, K().tex.ring(), 0xffa040, true, 4), gl = take(e, K().tex.glow(), 0xffb070, true, 7);
+    flash(cp, th);
+    for (let i = 0; i < 34; i++) { const a = Math.random() * TAU, s = rnd(0.6, 2.2); E(P, cp, Math.cos(a) * s, rnd(2.5, 5), Math.sin(a) * s, i % 4 === 0 ? 0xffe08a : i % 2 ? 0xff7a22 : 0xff4a10, rnd(0.04, 0.075) * k, rnd(0.55, 0.95), { g: -9.8, drag: 0.4, so: 0.85 }); }
+    for (let i = 0; i < 14; i++) { _a.set(gp.x + rnd(-0.4, 0.4), gp.y + rnd(0.1, 0.6), gp.z + rnd(-0.4, 0.4)); E(P, _a, rnd(-0.15, 0.15), rnd(0.5, 1.1), rnd(-0.15, 0.15), 0x1a1410, rnd(0.16, 0.3) * k, rnd(0.9, 1.4), { grow: 1.6, drag: 1.2, so: 1, a: 0.5 }); }
+    go(e, (e, T, dt) => {
+      if (pk) { flat(pk, gp, 0.03, r0); pk.scale.setScalar(2.2 * kg * (0.4 + 0.6 * easeOut(T / 0.4))); pk.material.opacity = 0.7 * fade(T, 0.06, 1, 0.45); }
+      if (pd) { flat(pd, gp, 0.045, r0); pd.scale.setScalar(2.1 * kg * (0.3 + 0.7 * easeOut(T / 0.35))); pd.material.opacity = fade(T, 0.05, 0.6, 0.85); pd.material.color.setHex(0xffb050).lerp(_c.setHex(0x6a1004), Math.min(1, T / 1.3)); }
+      if (rg) { flat(rg, gp, 0.06); const v = T / 0.55; rg.scale.setScalar(2 * kg * (0.3 + 1.6 * easeOut(v, 2.4))); rg.material.opacity = Math.max(0, 1 - v); }
+      if (gl) { bill(gl, cp); gl.scale.setScalar(2.2 * ks * (0.5 + 0.5 * easeOut(T / 0.08))); gl.material.opacity = fade(T, 0.03, 0.1, 0.35); }
+      // 웅덩이에서 오르는 불티 (1초 동안 · 초당 40개)
+      if (dt && T < 1) for (let i = 0, c = emitN(e, dt, 40); i < c; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 0.7 * kg; _a.set(gp.x + Math.cos(a) * r, gp.y + 0.06, gp.z + Math.sin(a) * r); E(P, _a, rnd(-0.2, 0.2), rnd(0.6, 1.6), rnd(-0.2, 0.2), Math.random() < 0.3 ? 0xffe08a : 0xff6a1a, rnd(0.025, 0.045) * k, rnd(0.4, 0.8), { drag: 0.8, so: 0.6 }); }
+    });
+  };
+  // ---------- v26 맞힘 효과 (울트라레어 뇌격 쇠지레 · 화덕 팬 — 처치가 아니어도 맞힐 때마다) ----------
+  //  06_combat.js meleeHit: 사람(what 'char') · 벽(what 'wall')을 맞힌 자리에서 · 보는 모두에게(가까울 때만) · 판은 풀에서 빌리고 입자는 총 스킨 점 구름
+  //  뇌격 쇠지레: 첫째(내려찍기) = 전기가 사방으로 크게 튐 + 작은 번개 판 · 둘째(옆 휘두르기) = 휘두른 쪽으로 쓸리는 청백 불티
+  //  화덕 팬: 첫째(옆 휘두르기) = 주황 불똥이 튐 · 둘째(내려치기) = 맞은 곳에 그을린 검은 자국이 1.2초 남음 + 불똥·연기
+  function hit(c, sw, x, y, z, what) {
+    if (!SC || !c || !sw || typeof SkinFx === 'undefined' || !SkinFx.kit || !G.camera) return;
+    const id = ofKill(c, sw.id), S = id && Body.SKINS[id]; if (!S || S.rar !== 5 || (S.shape !== 'stormbar' && S.shape !== 'hearth')) return;
+    const p = new THREE.Vector3(x, y, z), d = p.distanceTo(G.camera.position); if (d > 60) return;
+    const P = K().pool(), E = K().E, k = farK(p, 25, 2.5), B = sw.side < 0, ks = clamp(d / 3, 0.35, 1);
+    // 맞은 자리를 카메라 쪽으로 조금 당겨 벽·몸에 묻히지 않게
+    _b.subVectors(G.camera.position, p).normalize(); p.addScaledVector(_b, 0.06);
+    if (S.shape === 'stormbar') {
+      const e = fx(0.32), bt = !B ? take(e, boltTex(Math.random() < 0.5 ? 'bolt1' : 'bolt2'), 0xbfe6ff, true, 8) : null, gl = take(e, K().tex.glow(), 0xd8f0ff, true, 7), rz = rnd(-0.5, 0.5);
+      const n = B ? 12 : 22, sd = G.camera.getWorldDirection(_a).cross(UP).normalize(); for (let i = 0; i < n; i++) { _v.set(rnd(-1, 1), rnd(-0.4, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(1.5, B ? 3 : 4.5)); if (B) _v.addScaledVector(sd, -1.8); E(P, p, _v.x, _v.y, _v.z, i % 3 ? 0xbfe6ff : 0xffffff, rnd(0.02, 0.04) * k, rnd(0.12, 0.3), { sq: 1, g: -5, drag: 2, so: 0.6 }); }
+      go(e, (e, T) => {
+        if (bt) { bill(bt, p, rz + (Math.random() - 0.5) * 0.3); bt.scale.set(0.35 * ks, 0.7 * ks, 1); bt.material.opacity = T < 0.18 && Math.random() < 0.8 ? 1 - T / 0.2 : 0; }
+        if (gl) { bill(gl, p); gl.scale.setScalar(0.7 * ks * (0.6 + 0.4 * easeOut(T / 0.05))); gl.material.opacity = fade(T, 0.02, 0.05, 0.22); }
+      });
+    } else {
+      const e = fx(B ? 1.3 : 0.4), sc = B ? take(e, K().tex.glow(), 0x080504, false, 6) : null, gl = take(e, K().tex.glow(), 0xffa050, true, 7), rz = Math.random() * TAU;
+      for (let i = 0; i < (B ? 18 : 12); i++) { _v.set(rnd(-1, 1), rnd(0, 1.2), rnd(-1, 1)).normalize().multiplyScalar(rnd(1.2, 3.2)); E(P, p, _v.x, _v.y, _v.z, i % 3 ? 0xff7a22 : 0xffe08a, rnd(0.02, 0.04) * k, rnd(0.25, 0.55), { g: -7, drag: 1, so: 0.7 }); }
+      if (B) for (let i = 0; i < 5; i++) E(P, p, rnd(-0.1, 0.1), rnd(0.3, 0.7), rnd(-0.1, 0.1), 0x1c1612, rnd(0.07, 0.12) * k, rnd(0.6, 1), { grow: 1.5, drag: 1.2, so: 1, a: 0.5 });
+      go(e, (e, T) => {
+        // 그을린 자국: 맞은 자리에 붙은 검은 얼룩(카메라를 봄) — 0.1초에 진해지고 1.2초 동안 천천히 사라짐
+        if (sc) { bill(sc, p, rz); sc.scale.setScalar(0.32 * ks); sc.material.opacity = 0.8 * fade(T, 0.08, 0.35, 0.9); }
+        if (gl) { bill(gl, p); gl.scale.setScalar(0.6 * ks * (0.6 + 0.4 * easeOut(T / 0.05))); gl.material.opacity = fade(T, 0.02, 0.05, 0.25); }
+      });
+    }
+  }
   // 슈퍼레어(약한 효과): 스킨 색 작은 바닥 고리 + 빛 + 조각 몇 개 — 휘장·조명 없음
   function lite(t, col, gp, cp, k, ks, kg) {
     const e = fx(0.6), P = K().pool(), E = K().E;
@@ -356,5 +437,5 @@ const MeleeFx = (() => {
     if (th) FXS[S.shape](t, th, gp, cp, k, ks, kg); else lite(t, L ? L[0] : rarOf(S.rar).hex, gp, cp, k, ks, kg);
     if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('kill', th ? th.snd : L ? L[1] : 'frontier', by.isPlayer ? null : cp, !!by.isPlayer, !th);
   }
-  return { init, update, dispose, kill, ofKill, info, tier, perk, THEME, LITE, _live: LIVE, _free: FREE };
+  return { init, update, dispose, kill, hit, ofKill, info, tier, perk, THEME, LITE, _live: LIVE, _free: FREE };
 })();

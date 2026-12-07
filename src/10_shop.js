@@ -137,6 +137,42 @@ const Shop = (() => {
         for (const x of [-0.18, 0.18]) A(g, BX(0.04, 0.18, 0.45), sp, x, 0.15, 0);
       },
     },
+    // v26 폭풍과 불씨: 그을린 무쇠 상자 — 왼쪽 반은 청백 번개(폭풍선), 오른쪽 반은 주황 불씨 균열(불씨 공방)
+    //  · 가운데 세로 이음매에서 두 빛이 맞부딪힘 · 모서리 쇠 덧판과 리벳 · 뚜껑 위 둥근 판에 번개와 불꽃이 반씩
+    ss: {
+      base(g, { A, BX, RB, SPH, M }) {
+        const ir = M('gunmetal', 0x2a2a2e), dk = M('gunmetal', 0x17171a), st = M('gunmetal', 0x45454c), bl = new THREE.MeshBasicMaterial({ color: 0x8fdcff }), bw = new THREE.MeshBasicMaterial({ color: 0xe6f7ff }), or = new THREE.MeshBasicMaterial({ color: 0xff7a1a }), oy = new THREE.MeshBasicMaterial({ color: 0xffc04a });
+        A(g, RB(1.0, 0.6, 0.7, 0.03), ir, 0, 0.31, 0); A(g, BX(1.03, 0.05, 0.73), dk, 0, 0.025, 0); A(g, BX(1.02, 0.03, 0.72), st, 0, 0.6, 0);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) { A(g, BX(0.07, 0.63, 0.07), dk, sx * 0.48, 0.31, sz * 0.33); for (const y of [0.1, 0.31, 0.52]) A(g, SPH(0.014, 6, 4), st, sx * 0.515, y, sz * 0.33); }
+        A(g, BX(0.035, 0.6, 0.735), dk, 0, 0.31, 0);
+        // 번개 (꺾은선) — 앞뒤 면 왼쪽
+        const zig = (pts, sz, m, w) => { for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], L = Math.hypot(x1 - x0, y1 - y0); A(g, BX(L + w, w, 0.006), m, (x0 + x1) / 2, (y0 + y1) / 2, sz * 0.352, 0, 0, Math.atan2(y1 - y0, x1 - x0)); } };
+        for (const sz of [-1, 1]) {
+          zig([[-0.36, 0.56], [-0.29, 0.44], [-0.36, 0.38], [-0.26, 0.24], [-0.31, 0.18], [-0.2, 0.06]], sz, bl, 0.022); zig([[-0.36, 0.56], [-0.29, 0.44], [-0.36, 0.38], [-0.26, 0.24], [-0.31, 0.18], [-0.2, 0.06]], sz * 1.01, bw, 0.008);
+          zig([[-0.29, 0.44], [-0.17, 0.4], [-0.12, 0.3]], sz, bl, 0.012); zig([[-0.26, 0.24], [-0.14, 0.2]], sz, bl, 0.01);
+          // 불씨 균열 — 아래에서 위로 갈라짐 + 불티 점
+          zig([[0.3, 0.05], [0.26, 0.16], [0.31, 0.25], [0.25, 0.36], [0.29, 0.47]], sz, or, 0.018); zig([[0.26, 0.16], [0.16, 0.21], [0.12, 0.31]], sz, or, 0.012); zig([[0.31, 0.25], [0.4, 0.32], [0.38, 0.42]], sz, or, 0.012); zig([[0.3, 0.05], [0.26, 0.16], [0.31, 0.25]], sz * 1.01, oy, 0.006);
+          for (const [x, y] of [[0.18, 0.44], [0.36, 0.53], [0.42, 0.18], [0.14, 0.1], [0.22, 0.55]]) A(g, SPH(0.009, 6, 4), oy, x, y, sz * 0.353);
+        }
+        // 옆면: 왼쪽 파랑 · 오른쪽 주황 띠 + 손잡이
+        for (const sx of [-1, 1]) { const m = sx < 0 ? bl : or; A(g, BX(0.006, 0.014, 0.6), m, sx * 0.502, 0.55, 0); A(g, BX(0.006, 0.014, 0.6), m, sx * 0.502, 0.08, 0); A(g, BX(0.04, 0.05, 0.24), dk, sx * 0.52, 0.42, 0); }
+        // 가운데 이음매 빛 (위아래로 두 빛이 섞임)
+        for (const sz of [-1, 1]) { A(g, BX(0.008, 0.26, 0.006), bl, -0.006, 0.42, sz * 0.37); A(g, BX(0.008, 0.26, 0.006), or, 0.006, 0.18, sz * 0.37); }
+      },
+      lid(g, { A, BX, RB, CY, SPH, TOR, M }) {
+        const ir = M('gunmetal', 0x303034), dk = M('gunmetal', 0x1c1c20), st = M('gunmetal', 0x4a4a52), bl = new THREE.MeshBasicMaterial({ color: 0xbfeaff }), or = new THREE.MeshBasicMaterial({ color: 0xffa040 }), oy = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+        A(g, RB(1.04, 0.1, 0.74, 0.03), ir, 0, 0.05, 0); A(g, BX(0.035, 0.105, 0.75), dk, 0, 0.05, 0);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) A(g, BX(0.12, 0.11, 0.12), dk, sx * 0.47, 0.05, sz * 0.32);
+        // 둥근 엠블럼 판 + 테 (반은 파랑 · 반은 주황)
+        A(g, CY(0.2, 0.21, 0.04, 32, 'y'), dk, 0, 0.12, 0); A(g, TOR(0.205, 0.012, 6, 16, Math.PI), bl, 0, 0.142, 0, -Math.PI / 2, 0, Math.PI / 2); A(g, TOR(0.205, 0.012, 6, 16, Math.PI), or, 0, 0.142, 0, -Math.PI / 2, 0, -Math.PI / 2);
+        A(g, BX(0.012, 0.01, 0.38), st, 0, 0.144, 0);
+        // 번개 (왼쪽 반)
+        for (const [x, z, r, l] of [[-0.1, -0.1, 0.9, 0.13], [-0.09, 0.0, -0.6, 0.12], [-0.1, 0.09, 0.9, 0.12]]) A(g, BX(l, 0.012, 0.03), bl, x, 0.15, z, 0, r, 0);
+        // 불꽃 (오른쪽 반): 방울 셋
+        for (const [x, z, s, m] of [[0.1, 0.03, 0.06, or], [0.1, -0.05, 0.035, oy], [0.14, 0.06, 0.03, or]]) { const f = SPH(s, 10, 8); f.scale(0.7, 0.35, 1.5); A(g, f, m, x, 0.15, z); }
+        for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; A(g, SPH(0.012, 6, 4), st, Math.cos(a) * 0.24, 0.11, Math.sin(a) * 0.24); }
+      },
+    },
     // 크리스마스(v20): 빨간 선물 상자 + 금 리본 십자 + 초록 테 + 뚜껑 위 큰 금 리본 매듭과 꼬리 · 흰 눈 테
     xmas: {
       base(g, { A, BX, RB, M }) {
@@ -206,16 +242,27 @@ const Shop = (() => {
   const meleeImg = (melee, id) => `<img data-th="${msKey(melee, id)}" src="${meleeSrc(melee, id)}" alt="">`;
   function meleeImgEl(melee, id) { const im = document.createElement('img'); im.dataset.th = msKey(melee, id); im.src = meleeSrc(melee, id); im.alt = ''; return im; }
   const meleeOfSlot = (slot) => (/^m_/.test(slot || '') ? slot.slice(2) : null);
+  // v26 투척 무기·회복 아이템 스킨 썸네일 (모양이 바뀌므로 비스듬한 그림 · id 없으면 기본 아이템)
+  const itKey = (item, id) => 'it:' + item + ':' + (id || '');
+  const itemThumb = (item, id) => thumb(itKey(item, id), () => ItemSkin.model(item, id || null), 200, 200, [0.7, 0.45, 1]);
+  const itemSrc = (item, id) => queued(itKey(item, id), () => itemThumb(item, id));
+  const itemImg = (item, id) => `<img data-th="${itKey(item, id)}" src="${itemSrc(item, id)}" alt="">`;
+  function itemImgEl(item, id) { const im = document.createElement('img'); im.dataset.th = itKey(item, id); im.src = itemSrc(item, id); im.alt = ''; return im; }
+  const itemOfSlot = (slot) => (/^[th]_/.test(slot || '') ? slot.slice(2) : null);
+  // v26 투척·회복 스킨 혜택 글: 울트라레어 = 전용 동작 · 슈퍼레어 = 살펴보기 · 그 밖에 꼬리·연기·회복 효과가 있으면 효과
+  const itemPerk = (id) => { const S = Body.SKINS[id], D = S && ISHAPE[S.shape]; if (!D) return ''; const A = IAnim.SPEC[S.shape]; return A && A.full ? '전용 동작 · 효과' : A ? '살펴보기 · 효과' : D.trail || D.burst || D.heal || D.smoke ? '효과' : ''; };
   function pump() { if (!TQ.length) return; const [k, make] = TQ.shift(), src = make() || BLANK; if (THUMB[k] === undefined) { TQ.unshift([k, make]); return; } document.querySelectorAll(`img[data-th="${k}"]`).forEach((im) => { im.src = src; }); }   // 못 그렸으면(화면이 끊김) 다음에 다시
   // ---------- 아이콘 ----------
   const SLOT_NAME = { hat: '모자', top: '상의', bottom: '하의', shoes: '신발', gloves: '장갑', chute: '낙하산', helmet: '헬멧 스킨 · 모든 레벨', pack: '가방 스킨 · 모든 레벨',
     m_knife: '식칼 스킨 · 모양이 바뀜', m_machete: '마체테 스킨 · 모양이 바뀜', m_pan: '프라이팬 스킨 · 모양이 바뀜', m_crowbar: '쇠지렛대 스킨 · 모양이 바뀜' };
+  for (const s of Body.SLOTS) if (s.item) SLOT_NAME[s.id] = s.name + ' 스킨 · 모양이 바뀜';   // v26 투척·회복 아이템
   const hexs = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0').slice(-6);
   function skinFill(S) { if (S.ico) return `url(#${S.ico})`; const c = S.color !== undefined ? S.color : (S.colors ? S.colors[0] : 0x888888); return hexs(c); }
   function skinSvg(id) {
     const S = Body.SKINS[id]; if (!S) return '';
     if (S.slot === 'helmet' || S.slot === 'pack') return gearImg(S.slot, id);
     if (meleeOfSlot(S.slot)) return meleeImg(meleeOfSlot(S.slot), id);   // v23 근접 무기: 모양 그림
+    if (itemOfSlot(S.slot)) return itemImg(itemOfSlot(S.slot), id);   // v26 투척·회복 아이템: 모양 그림
     const second = S.sole !== undefined ? hexs(S.sole) : S.colors ? hexs(S.colors[1]) : S.color2 !== undefined ? hexs(S.color2) : null;
     return `<svg viewBox="0 0 24 24">${HUD.skinIcon(S.slot, skinFill(S), second)}</svg>`;
   }
@@ -227,6 +274,7 @@ const Shop = (() => {
     if (o.k === 'vskin') { const src = vehThumb(o.id); return src ? `<img src="${src}" alt="">` : coinIco(); }
     const S = Body.SKINS[o.id]; if (S && (S.slot === 'helmet' || S.slot === 'pack')) return gearImg(S.slot, o.id);   // v23 헬멧·가방: 3D 썸네일
     if (S && meleeOfSlot(S.slot)) return meleeImg(meleeOfSlot(S.slot), o.id);   // v23 근접 무기: 모양 그림
+    if (S && itemOfSlot(S.slot)) return itemImg(itemOfSlot(S.slot), o.id);   // v26 투척·회복 아이템
     return skinSvg(o.id);
   }
   function itemName(o) {
@@ -239,10 +287,10 @@ const Shop = (() => {
   }
   function itemSub(o) {
     if (o.k === 'gold' || o.k === 'coin' || o.k === 'gcoin') return '재화';
-    if (o.k === 'gskin') { const S = GSKINS[o.id], cls = ITEMS[S.gun].name.replace(GunSkin.short(S.gun), '').trim() || ITEMS[S.gun].name; return `총기 스킨 · ${cls}` + (S.xm ? ' · 대기·살펴보기·사격·처치 효과·킬 로그' : S.fx ? ' · 사격·교체 효과' + (S.parts ? ' · 부속품' : '') : S.lite ? ' · 약한 사격·맞힘 효과' : '') + (S.gun === 'pzf' ? ' · 로켓·폭발 모양' : ''); }
+    if (o.k === 'gskin') { const S = GSKINS[o.id], cls = ITEMS[S.gun].name.replace(GunSkin.short(S.gun), '').trim() || ITEMS[S.gun].name; return `총기 스킨 · ${cls}` + (S.xm ? ' · 대기·살펴보기·사격·처치 효과·킬 로그' : S.fx ? ' · 사격·교체 효과' + (S.parts ? ' · 부속품' : '') : S.lite ? ' · 약한 사격·맞힘 효과' : '') + (S.mo ? ' · 전용 꺼내기·살펴보기·재장전 동작' : S.insp ? ' · 살펴보기 효과' : '') + (S.gun === 'pzf' ? ' · 로켓·폭발 모양' : ''); }
     if (o.k === 'vskin') { const V = VSKINS[o.id]; return `${VEH_SKIN_TYPES[V.veh]} 스킨 · ${VCLS_NAME[V.cls]}` + (V.rar === 8 ? ' · 움직이는 썰매·빛나는 코' : ''); }
     // v23 근접 무기: 울트라레어 = 처치 효과 · 킬 로그 · 슈퍼레어 = 약한 처치 효과 (05_models_mskinfx.js)
-    const SK = Body.SKINS[o.id], mp = meleeOfSlot(SK.slot) && typeof MeleeFx !== 'undefined' ? MeleeFx.perk(o.id) : '';
+    const SK = Body.SKINS[o.id], mp = meleeOfSlot(SK.slot) && typeof MeleeFx !== 'undefined' ? MeleeFx.perk(o.id) : '' || (itemOfSlot(SK.slot) ? itemPerk(o.id) : '');
     return (SLOT_NAME[SK.slot] || '') + (mp ? ' · ' + mp : '') + (SK.fx ? (SK.slot === 'helmet' ? ' · 쓰면 몸 둘레 효과' : SK.slot === 'pack' ? ' · 메면 몸 둘레 효과' : ' · 입으면 몸 둘레 효과') : '');
   }
 
@@ -259,7 +307,7 @@ const Shop = (() => {
         const card = h('div', 'gc-card' + (k === selBox ? ' on' : '') + (k === 'veh' ? ' veh' : '') + (B.gun ? ' gun' : '') + (B.xmas ? ' xmas' : '')); card.style.setProperty('--acc', B.accent); card.tabIndex = 0; card.dataset.box = k;
         const P = Eco.pool(k), n = k === 'veh' ? Object.keys(VSKINS).length : P.filter((x) => x.k === (B.gun ? 'gskin' : 'skin')).length, gn = B.gun ? 0 : P.filter((x) => x.k === 'gskin').length;
         const xn = B.xmas ? P.filter((x) => x.rar === 8).length : 0;
-        const sub = k === 'veh' ? `차량 교환 코인(높은 확률) · 차량 스킨 ${n}종` : B.gun ? `총기 교환 코인 70% · ${B.theme} ${n}종` : B.xmas ? `옷 ${n}종 · 총기 ${gn}종 · 차량 ${P.filter((x) => x.k === 'vskin').length}종 · EXCLUSIVE ${xn}종(2%) · ${GOLD_NAME}` : `${B.theme} ${n}종 · 총기 스킨 ${gn}종 · ${GOLD_NAME}`;
+        const sub = k === 'veh' ? `차량 교환 코인(높은 확률) · 차량 스킨 ${n}종` : B.gun ? `총기 교환 코인 70% · ${B.theme} ${n}종` : B.mix ? `투척·회복 ${P.filter((x) => x.k === 'skin' && /^[th]_/.test(Body.SKINS[x.id].slot)).length}종 · 근접 ${P.filter((x) => x.k === 'skin' && /^m_/.test(Body.SKINS[x.id].slot)).length}종 · 총기 ${gn}종 · 울트라레어 6% · ${GOLD_NAME}` : B.xmas ? `옷 ${n}종 · 총기 ${gn}종 · 차량 ${P.filter((x) => x.k === 'vskin').length}종 · EXCLUSIVE ${xn}종(2%) · ${GOLD_NAME}` : `${B.theme} ${n}종 · 총기 스킨 ${gn}종 · ${GOLD_NAME}`;
         card.innerHTML = `<span class="gc-img"><img src="${crateThumb(k)}" alt=""></span><span class="gc-txt"><b>${B.name}${B.isNew && !(Eco.E().pulls[k] > 0) ? '<em class="gc-new">NEW</em>' : ''}</b><span>${sub}</span></span>`;
         const odds = h('button', 'gc-odds', '확률'); odds.type = 'button'; odds.addEventListener('click', (e) => { e.stopPropagation(); click(); openOdds(k); }); card.appendChild(odds);
         const btns = h('span', 'gc-btns');
@@ -273,7 +321,7 @@ const Shop = (() => {
         grid.appendChild(card);
       }
       body.appendChild(grid);
-      $('shopFoot').textContent = `크리스마스 상자는 1회 300(EXCLUSIVE 2%), 총기 상자·차량 뽑기는 1회 200, 옷 상자는 1회 100 ${GOLD_NAME}. 총기 상자는 70% 확률로 총기 교환 코인, 나머지는 총기 스킨이 나오고 울트라레어 스킨은 쏠 때와 총을 바꿀 때 효과가 있습니다. 근접 무기 스킨은 모양이 바뀌고, 울트라레어는 처치 효과·킬 로그, 슈퍼레어는 약한 처치 효과가 있습니다. 이미 가진 것이 나오면 일부를 돌려받습니다.`;
+      $('shopFoot').textContent = `폭풍과 불씨 상자는 1회 300(투척 무기·회복 아이템·총기·근접 무기 스킨 — 울트라레어는 모든 동작 전용), 크리스마스 상자는 1회 300(EXCLUSIVE 2%), 총기 상자·차량 뽑기는 1회 200, 옷 상자는 1회 100 ${GOLD_NAME}. 총기 상자는 70% 확률로 총기 교환 코인, 나머지는 총기 스킨이 나오고 울트라레어 스킨은 쏠 때와 총을 바꿀 때 효과가 있습니다. 근접 무기 스킨은 모양이 바뀌고, 울트라레어는 처치 효과·킬 로그, 슈퍼레어는 약한 처치 효과가 있습니다. 이미 가진 것이 나오면 일부를 돌려받습니다.`;
     } else {
       // 교환소: 총기 / 차량
       const subt = h('div', 'ex-subtabs');
@@ -376,9 +424,9 @@ const Shop = (() => {
     $('gresNote').innerHTML = (r.cost ? `사용 ${curHtml('gold', r.cost)} · ` : '') + (gotG ? `받은 ${GOLD_NAME} ${curHtml('gold', gotG)} · ` : '') + (gotC ? `받은 차량 코인 ${curHtml('coin', gotC)} · ` : '') + (gotGC ? `받은 총기 코인 ${curHtml('gcoin', gotGC)} · ` : '') + `남은 ${curHtml('gold', Eco.gold)} ${curHtml('coin', Eco.coin)} ${curHtml('gcoin', Eco.gcoin)}`;
     // 새로 얻은 것이 있으면 창고로: 총기 스킨이면 창고 → 총기(그 총)로 바로
     const nw = r.res.filter((o) => o.isNew && (o.k === 'skin' || o.k === 'vskin' || o.k === 'gskin')), ng = nw.find((o) => o.k === 'gskin');
-    const ns = nw.filter((o) => o.k === 'skin'), nm = ns.filter((o) => meleeOfSlot(Body.SKINS[o.id].slot));   // v23 새로 얻은 옷이 모두 근접 무기 스킨이면 창고 → 근접 무기(그 무기)로
+    const ns = nw.filter((o) => o.k === 'skin'), nm = ns.filter((o) => meleeOfSlot(Body.SKINS[o.id].slot) || itemOfSlot(Body.SKINS[o.id].slot));   // v23 새로 얻은 옷이 모두 근접 무기 스킨이면 창고 → 근접 무기(그 무기)로
     whGo = ng && !ns.length ? { cat: 'gun', gun: GSKINS[ng.id].gun, skin: ng.id } : nm.length && nm.length === ns.length && !ng ? { cat: Body.SKINS[nm[0].id].slot, skin: nm[0].id } : nw.some((o) => o.k === 'vskin') && !ns.length ? { cat: 'veh' } : null;
-    $('gresAgain').hidden = !lastPull; $('gresWh').hidden = !nw.length; $('gresWh').textContent = whGo && (whGo.cat === 'gun' || /^m_/.test(whGo.cat)) ? '창고에서 장착' : '창고에서 입기';
+    $('gresAgain').hidden = !lastPull; $('gresWh').hidden = !nw.length; $('gresWh').textContent = whGo && (whGo.cat === 'gun' || /^[mth]_/.test(whGo.cat)) ? '창고에서 장착' : '창고에서 입기';
     P.hidden = false;
     if (r.best >= 3) Audio.gacha && Audio.gacha('show', r.best); else Audio.gacha && Audio.gacha('small', r.best);
   }
@@ -487,7 +535,7 @@ const Shop = (() => {
   }
   // 경기가 시작되면 상점 창·컷신을 닫는다 (파티 방장이 시작하는 경우 등)
   function closeAll() { if (Cutscene.active) Cutscene.skip(); for (const id of ['gachaRes', 'oddsPanel']) { const e = $(id); if (e) e.hidden = true; } armed = null; }
-  return { render, renderMissions, setup, onTab, closeAll, crate, crateThumb, vehThumb, vehBaseThumb, gunThumb, gunImgEl, gearImgEl, gearImg, meleeThumb, meleeThumbCached, meleeImgEl, meleeImg, pump, itemIcon, itemName, skinSvg, wallet, openOdds, badge, goldIco, coinIco, gcoinIco, curHtml, get sel() { return { tab, box: selBox, veh: selVeh, gun: selGun, ex: exSub }; } };
+  return { render, renderMissions, setup, onTab, closeAll, crate, crateThumb, vehThumb, vehBaseThumb, gunThumb, gunImgEl, gearImgEl, gearImg, meleeThumb, meleeThumbCached, meleeImgEl, meleeImg, itemImgEl, itemImg, itemThumb, itemPerk, pump, itemIcon, itemName, skinSvg, wallet, openOdds, badge, goldIco, coinIco, gcoinIco, curHtml, get sel() { return { tab, box: selBox, veh: selVeh, gun: selGun, ex: exSub }; } };
 })();
 
 // ============================================================

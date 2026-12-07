@@ -162,6 +162,13 @@ const RARITY = [
     knife_x_icicle: { slot: 'm_knife', box: 'xmas', rar: 4, name: '고드름 단검', desc: '빛나는 얼음 결정 날 · 눈꽃 손잡이 끝', shape: 'icicle' },
     pan_x_ginger: { slot: 'm_pan', box: 'xmas', rar: 4, name: '진저브레드 팬', desc: '진저브레드 쿠키 모양 머리 · 하얀 아이싱 · 사탕 손잡이', shape: 'ginger' },
     mach_x_frost: { slot: 'm_machete', box: 'xmas', rar: 5, name: '서리 결정 검', desc: '들쭉날쭉 빛나는 얼음 결정 칼날 · 눈꽃 가드', shape: 'frost' },
+    // v26: 배틀로얄 · 스페셜 · 보급 상자에 셋 · 폭풍과 불씨 상자(ss — 10_eco.js)에 울트라레어 둘 (폭풍선 · 불씨 공방)
+    crow_br_site: { slot: 'm_crowbar', box: 'br', rar: 1, name: '공사장 쇠지레', desc: '주황 안전 도장 · 벗겨진 자국 · 경고 테이프 손잡이', shape: 'sitebar' },
+    mach_sp_bamboo: { slot: 'm_machete', box: 'sp', rar: 1, name: '대나무 칼', desc: '마디 진 대나무 손잡이 · 넓은 날', shape: 'bamboo' },
+    knife_sup_obsid: { slot: 'm_knife', box: 'sup', rar: 3, name: '흑요석 칼', desc: '깨진 검은 돌을 떼어 만든 날 · 희미한 보라 금 · 사슴뿔 손잡이', shape: 'obsidian' },
+    mach_sup_crescent: { slot: 'm_machete', box: 'sup', rar: 4, name: '사막 반월도', desc: '반달처럼 넓게 휜 날 · 놋쇠 가드 · 모래 바람 자국', shape: 'crescent' },
+    crow_ss_storm: { slot: 'm_crowbar', box: 'ss', rar: 5, name: '뇌격 쇠지레', desc: '구리 피뢰 코일 · 두 갈래 전극 사이로 튀는 번개 (폭풍선)', shape: 'stormbar' },
+    pan_ss_hearth: { slot: 'm_pan', box: 'ss', rar: 5, name: '화덕 팬', desc: '숯처럼 갈라져 빛나는 바닥 · 가죽 감은 손잡이 · 바닥 위 불씨 (불씨 공방)', shape: 'hearth' },
   };
   // 기본 옷도 레어도(기본)를 갖는다
   for (const k of ['top_basic', 'bottom_basic', 'shoes_basic', 'chute_basic']) Body.SKINS[k].rar = 0;

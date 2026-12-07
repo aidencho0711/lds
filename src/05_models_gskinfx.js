@@ -900,6 +900,35 @@ const SkinFx = (() => {
       g.beginPath(); for (let k2 = 0; k2 < 6; k2++) { const a = -Math.PI / 2 + k2 * TAU / 6, px = x + Math.cos(a) * R * 0.92, py = y + Math.sin(a) * R * 0.92; k2 ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); g.stroke();
     }
   });
+  // ---------- v26 울트라레어 처치 ----------
+  // 뇌운 사수(폭풍선): 쓰러진 자리 위로 작은 먹구름이 뭉치고 → 가는 낙뢰 한 줄기가 내리꽂힘(청백 섬광 · 전기 돔 · 바닥 번개 자국 · 사방 스파크) → 구름이 흩어지며 빗방울 몇 개
+  //  플라즈마(하늘 높이에서 크게)와 달리 머리 위 4~5 m 의 작은 구름에서 짧게
+  KILL.storm = function (t, fx, gp, cp, k) {
+    const P = pool(), top = cp.y + 4.4, cx = cp.x, cz = cp.z;
+    for (let i = 0; i < 30; i++) { _a.set(cx + rnd(-1.3, 1.3), top + rnd(-0.25, 0.4), cz + rnd(-1.3, 1.3)); E(P, _a, rnd(-0.15, 0.15), rnd(-0.03, 0.08), rnd(-0.15, 0.15), Math.random() < 0.65 ? 0x343b46 : 0x58626f, rnd(0.55, 0.95) * k, rnd(1.1, 1.6), { grow: 0.5, so: 0.92 }); }
+    glow(_a.set(cx, top, cz), 0x7fb8ff, 3.2, 0.5);
+    delayed(0.14, () => {
+      _a.set(cx + rnd(-0.5, 0.5), top - 0.1, cz + rnd(-0.5, 0.5)); bolt(_a, cp, fx, 0.34);
+      glow(cp, 0xeaf6ff, 4.6, 0.25); glow(cp, fx.c, 2.8, 0.55); light(cp, 0xa8dcff, 8, 0.5); dome(cp, fx.c, 2.2, 0.45);
+      ring(gp, fx.c, 3.4, 0.55); ring(gp, 0xffffff, 2.2, 0.4, null, 0.06); decal(gp, boltMarkTex(), 3.2, 2.2, 0xffffff, 0x0a3a78);
+      for (let i = 0; i < 48; i++) { _v.set(rnd(-1, 1), rnd(-0.3, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(4, 9)); E(P, cp, _v.x, _v.y, _v.z, Math.random() < 0.3 ? 0xffffff : pick(fx), rnd(0.05, 0.09) * k, rnd(0.2, 0.5), { drag: 5, so: 0.45 }); }
+      _b.set(cx, top + 0.2, cz); glow(_b, 0xcfe8ff, 3.6, 0.2);
+    });
+    add(null, 1.3, (e, u) => { if (u > 0.2 && Math.random() < 0.5) { _a.set(cx + rnd(-1.1, 1.1), top - 0.2, cz + rnd(-1.1, 1.1)); E(P, _a, 0, -6, 0, 0xbfd8ff, rnd(0.025, 0.04) * k, 0.55, { so: 0.5 }); } });
+    body(t, fx, 2.0, true);
+  };
+  // 용광 심장(불씨 공방): 몸에서 쇳물이 왕관 모양으로 터지듯 튀어 오르고(무겁게 떨어짐) · 바닥에 빛나는 쇳물 웅덩이가 식으며 굳음 · 하얀 김과 불티
+  //  마그마(빛 기둥 · 용암 분출)와 달리 기둥 없이 무거운 방울이 사방으로 튐
+  KILL.molten = function (t, fx, gp, cp, k) {
+    const P = pool();
+    glow(cp, 0xffe2a0, 3.8, 0.3); glow(cp, fx.c, 2.6, 0.6); light(cp, fx.c, 7, 0.7);
+    ring(gp, fx.c, 3.0, 0.6); decal(gp, lavaTex(), 3.4, 3.4, 0xfff0c0, 0x3a0c04);
+    for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU + rnd(-0.1, 0.1), o = rnd(1.6, 3.2); _a.set(cp.x, cp.y - 0.2, cp.z); E(P, _a, Math.cos(a) * o, rnd(3.5, 6.5), Math.sin(a) * o, Math.random() < 0.4 ? 0xffe6a0 : Math.random() < 0.6 ? fx.c2 : fx.c, rnd(0.16, 0.26) * k, rnd(0.8, 1.2), { g: -14, drag: 0.4, so: 0.9 }); }
+    for (let i = 0; i < 40; i++) { _v.set(rnd(-1, 1), rnd(0, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(1, 4)); E(P, cp, _v.x, _v.y + 1, _v.z, pick(fx), rnd(0.05, 0.09) * k, rnd(0.4, 0.9), { g: -9, drag: 0.8, so: 0.8 }); }
+    delayed(0.35, () => { for (let i = 0; i < 14; i++) { _a.set(gp.x + rnd(-0.9, 0.9), gp.y + 0.1, gp.z + rnd(-0.9, 0.9)); E(P, _a, rnd(-0.15, 0.15), rnd(0.5, 1.1), rnd(-0.15, 0.15), 0xe8e4de, rnd(0.3, 0.55) * k, rnd(1, 1.6), { grow: 1.4, drag: 1, so: 0.35 }); } });
+    add(null, 1.6, () => { if (Math.random() < 0.45) { _a.set(gp.x + rnd(-0.8, 0.8), gp.y + 0.12, gp.z + rnd(-0.8, 0.8)); E(P, _a, rnd(-0.2, 0.2), rnd(0.6, 1.4), rnd(-0.2, 0.2), Math.random() < 0.5 ? fx.c : fx.c2, rnd(0.04, 0.07) * k, rnd(0.6, 1), { g: 0.3, so: 0.7 }); } });
+    body(t, fx, 2.2, true);
+  };
   // 슈퍼레어(약한 효과): 작은 빛 + 바닥 고리 하나 + 위로 흩어지는 조각 몇 개 — 휘장·빛 기둥·바닥 자국·조명 없음
   function liteKill(t, fx, gp, cp, k) {
     const P = pool();

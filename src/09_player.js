@@ -172,6 +172,7 @@ const VMT_KF = [[0].concat(VMT_WIND),
 const _vt12 = new Array(12).fill(0);
 // 1인칭 회복·투척: 손 위치(x 오른쪽, y 위, d 앞쪽 거리)와 아이템
 function updateHoldVM(dt, p) {
+  if (IAnim.vm(dt, p)) return;   // v26 투척·회복 스킨 전용 동작 (09_player_iskin.js) — 동작표가 없으면 아래 기본 동작
   const T = G.time, tm = p.throwMode;
   let L = [-0.13, -0.2, 0.4], R = [0.15, -0.17, 0.4], itL = null, itR = null, Q = null, direct = false;
   if (p.heal) {
@@ -198,7 +199,7 @@ function updateHoldVM(dt, p) {
   else { S.fd.lerp(_vs.set(0.35, drinkUp ? 0.2 : 0.45, -0.85), k); S.pn.lerp(_vt.set(-0.9, 0.2, 0.2), k); }
   handQuat(_vq, _vs.copy(S.fd), _vt.copy(S.pn), -1); vmReach(A.R, S.R, _vq, _vpole.set(0.55, -0.7, 0.1), FING.hold);
   handQuat(_vh, _vs.set(-0.3, 0.4, -0.85), _vt.set(itL ? 0.2 : 0.9, itL ? 0.9 : 0.2, 0.2), 1); vmReach(A.L, S.L, _vh, _vpole.set(-0.55, -0.7, 0.1), itL ? FING.hold : FING.relax);
-  vmHeld(A.L, itL); vmHeld(A.R, itR);
+  vmHeld(A.L, itL, itL ? ItemSkin.ofChar(p, itL) : null); vmHeld(A.R, itR, itR ? ItemSkin.ofChar(p, itR) : null);   // v26 스킨 모양 (동작표가 없는 낮은 등급도)
   if (G.sunDir) { _q.copy(G.camera.quaternion).invert(); VM.dir.position.copy(G.sunDir).applyQuaternion(_q).multiplyScalar(5); }
 }
 // 1인칭 맨손: 가드(두 주먹을 화면 아래 양쪽, 손등이 보이게 — 손바닥이 보이면 갈고리처럼 보임) → 지르기(화면 가운데로 뻗음) → 복귀
@@ -414,6 +415,8 @@ function updateViewModel(dt, p, adsE) {
     const epsI = VM.gun.userData.skin;
     if (epsI && epsI.d.xm) { const w = clamp((insU - 0.44) / 0.26, 0, 1), sw = Math.sin(w * Math.PI * 3) * Math.sin(w * Math.PI); VM.tilt.rotation.z += sw * 0.24; VM.tilt.rotation.y += sw * 0.06; VM.tilt.rotation.x += Math.abs(sw) * 0.05 + 0.06 * insE; }
     else if (epsI && epsI.d.eps) VM.tilt.rotation.z += smoothstep01(clamp((insU - 0.4) / 0.2, 0, 1)) * TAU; }
+  // v26 울트라레어 전용 모션(뇌운 사수·용광 심장): 꺼내기·살펴보기 자세 (GunSkin.vmMo — 기본 살펴보기 기울이기는 되돌리고 전용 자세로)
+  if (VM.gun.userData.skin && VM.gun.userData.skin.d.mo) GunSkin.vmMo(VM.gun, VM.tilt, A, insU, insE); else if (VM.tilt.position.lengthSq()) VM.tilt.position.set(0, 0, 0);
   VM.shellL.visible = A.shellL; if (A.shellL) { VM.shellL.position.copy(A.left).add(_hw.set(-0.01, 0.025, 0.02)); VM.shellL.rotation.set(0, 0, 0); }
   // 오른손에 든 탄: 무기 탄약에 맞는 모델(7.62 소총탄 · .45 권총탄 …)
   const ck = CASE_KIND[ITEMS[w.id].ammo] || '762', rk = 'rnd' + (ck === 'hull' ? '762' : ck);
@@ -504,6 +507,7 @@ function updatePlayer(dt) {
   //  v23 전용 동작이 있는 근접 무기 스킨을 들고 있으면 그 스킨의 살펴보기 (09_player_mskin.js — 대기 중일 때만, 여러 개면 무작위 · 휘두르기·달리기·회복·투척이면 멈춤)
   const insReq = Input.consume('inspect');
   if (insReq && !p.weapon && p.melee && !p.throwMode) KAnim.inspect(p);
+  if (insReq && p.throwMode && !p.throwMode.pin) IAnim.inspect(p);   // v26 투척 무기 스킨 살펴보기 (핀을 뽑기 전)
   if (insReq && p.weapon && !p.rl && !p.cycle && p.equipT <= 0 && !p.throwMode) {
     p.inspectT = INSPECT_DUR;
     for (const g of [VM.active && VM.gun, p.rig && p.rig.gunObj]) if (g) GunSkin.inspect(g, p);
@@ -971,6 +975,7 @@ function updateCharTimers(c, dt) {
           if (d.type === 'heal') c.hp = Math.min(Math.max(c.hp, Math.min(d.cap, c.hp + d.heal)), d.cap === 100 ? 100 : Math.max(c.hp, d.cap));
           else c.boost = Math.min(100, c.boost + d.boost);
           if (c.isPlayer) { c.healN = (c.healN || 0) + 1; HUD.toast(d.name + ' 사용 완료', 'ok'); HUD.refreshInventory(); Audio.heal(c.heal.id, 'done', null, true); }
+          ItemFx.healDone(c, c.heal.id);   // v26 회복 아이템 스킨: 다 쓴 순간 효과
         }
         c.heal = null;
       }

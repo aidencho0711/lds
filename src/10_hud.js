@@ -68,6 +68,9 @@ const HUD = (() => {
     'm-neon': '<path d="M5.4 19.4 16 5.6 21.2 2.8l-2.6 5.2L7.6 21.2z"/><path d="M2.2 22.4l2.3-2.6 1.6 1.4-2.4 2.4z"/><path d="M9.2 13.4H5.8v-3M14.2 15.6v3.6h3.4" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5.8" cy="9.2" r="1.4"/><circle cx="18.8" cy="19.2" r="1.4"/>',
     'm-frost': '<path d="M12 1.4l2.7 6.3-1 12.6-1.7 2.3-1.7-2.3-1-12.6z"/><path d="M5 6.4l3.8 3.3.5 8.1-3.8-6.6z" opacity=".72"/><path d="M19 6.4l-3.8 3.3-.5 8.1 3.8-6.6z" opacity=".72"/><path d="M20.6 15.4l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z"/>',
     'm-golden': '<path fill-rule="evenodd" d="M9.5 5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zm0 2.6a4.9 4.9 0 1 1 0 9.8 4.9 4.9 0 0 1 0-9.8z"/><circle cx="9.5" cy="12.5" r="3.4" opacity=".55"/><path d="M15.4 8.4l5.7-4.5 1.6 2-5.7 4.5z"/><path d="M19.6 13.6l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"/>',
+    // v26 뇌격 쇠지레: 갈고리 쇠지레 + 내리꽂는 번개 · 화덕 팬: 팬 + 바닥에서 오르는 불꽃 세 갈래
+    'm-storm': '<path d="M4.2 21.6l9.6-13.4c.4-.6.2-1.4-.4-1.8l-1.8-1c-1-.6-1.2-1.9-.4-2.7.8-.8 2-.8 2.8 0l2.6 2.4c1 1 1 2.6.2 3.7L7 22.6z"/><path d="M18.6 9.4l-3.2 5.2h2.8l-2.6 6.2 6-7.4h-2.8l2.2-4z"/>',
+    'm-hearth': '<path fill-rule="evenodd" d="M10 9.2a6.4 6.4 0 1 0 0 12.8 6.4 6.4 0 0 0 0-12.8zm0 2.4a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/><path d="M15.4 13.2l6.4-3 .9 1.8-6.4 3z"/><path d="M10 2c1.6 1.8 1.4 3.2.4 4.6-.6-1-1.4-1.4-2.2-1.4.8-1 1.4-1.8 1.8-3.2zM6.4 4.4c.9 1 .8 1.9.2 2.7-.4-.5-.9-.8-1.4-.8.5-.5.9-1 1.2-1.9zM13.6 4.6c.8 1 .7 1.9.1 2.6-.4-.4-.8-.7-1.3-.7.5-.5.9-1.1 1.2-1.9z"/>',
   };
   const mskIco = (kind) => `<svg class="mku-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${MSK_ICO[kind] || MSK_ICO['m-balisong']}</svg>`;
   const hex6 = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
@@ -947,30 +950,34 @@ const HUD = (() => {
   // 무늬 옷은 SVG 패턴(index.html의 pt-*)으로 칠한다
   const skinFill = (S) => (S.ico ? `url(#${S.ico})` : hexs(S.color !== undefined ? S.color : (S.colors ? S.colors[0] : 0x888888)));
   let whVeh = 'sedan', whGun = null, whLv = 3, whMel = 'm_knife';   // whLv: 헬멧·가방 탭에서 미리 볼 레벨 · whMel: 근접 무기 탭에서 고른 무기 (v23)
+  const whIt = { throw: 't_frag', heal: 'h_bandage' };   // v26 투척·회복 탭에서 고른 아이템
   function renderWarehouse() {
     const eq = Body.normEquip(SETTINGS.look), own = ownedSkins(), cats = $('whCats'), grid = $('whGrid');
     if (!cats || !grid) return;
     cats.innerHTML = ''; grid.innerHTML = '';
     // 근접 무기 4칸은 '근접 무기' 탭 하나로 묶음 (안에서 무기별 작은 탭)
-    for (const [k, n] of [['all', '전체']].concat(Body.SLOTS.filter((s) => !s.melee).map((s) => [s.id, s.name]), [['melee', '근접 무기'], ['gun', '총기'], ['veh', '차량']])) {
+    for (const [k, n] of [['all', '전체']].concat(Body.SLOTS.filter((s) => !s.melee && !s.item).map((s) => [s.id, s.name]), [['melee', '근접 무기'], ['throw', '투척 무기'], ['heal', '회복 아이템'], ['gun', '총기'], ['veh', '차량']])) {
       const b = h('button', whCat === k ? 'on' : '', n); b.type = 'button';
       b.addEventListener('click', () => { whCat = k; renderWarehouse(); Audio.init(); Audio.ui(); showcase(); }); cats.appendChild(b);
     }
     const card = (slot, id) => {
       const S = id ? Body.SKINS[id] : null, on = (eq[slot.id] || null) === (id || null), R = S ? rarOf(S.rar || 0) : null;
-      const b = h('button', 'wh-item' + (slot.melee ? ' mel' : '') + (on ? ' on' : '') + (S && S.rar ? ' rar' : '')); b.type = 'button';
+      const b = h('button', 'wh-item' + (slot.melee || slot.item ? ' mel' : '') + (on ? ' on' : '') + (S && S.rar ? ' rar' : '')); b.type = 'button';
       if (R) b.style.setProperty('--rc', R.color);
       const ico = h('i', 'wh-ico');
       // v23 헬멧·가방: 그 레벨 모양의 3D 썸네일 · 근접 무기: 그 모양의 옆모습 썸네일 · '없음' 대신 기본 모습
-      const base = slot.gear || slot.melee;
+      const base = slot.gear || slot.melee || slot.item;
       if (slot.gear) ico.appendChild(Shop.gearImgEl(slot.id, id, whLv));
       else if (slot.melee) ico.appendChild(Shop.meleeImgEl(slot.melee, id));
+      else if (slot.item) ico.appendChild(Shop.itemImgEl(slot.item, id));   // v26 투척·회복 아이템: 모양 그림
       else ico.innerHTML = `<svg viewBox="0 0 24 24">${S ? SKIN_ICON[slot.id](skinFill(S), S.sole !== undefined ? hexs(S.sole) : S.colors ? hexs(S.colors[1]) : S.color2 !== undefined ? hexs(S.color2) : null) : SKIN_ICON.none()}</svg>`;
       // v23 근접 무기 스킨 혜택: 울트라레어 = 처치 효과·킬 로그 · 슈퍼레어 = 약한 처치 효과 (05_models_mskinfx.js)
       const mt = slot.melee && S && typeof MeleeFx !== 'undefined' ? MeleeFx.tier(id) : 0;
       b.appendChild(ico); b.appendChild(h('b', '', S ? S.name : base ? '기본 ' + slot.name : slot.name + ' 없음')); b.appendChild(h('span', '', (R ? R.name + ' · ' : '') + slot.name + ' · ' + (on ? '장착 중' : S || base ? '장착하기' : '벗기')));
       if (mt) b.appendChild(h('em', 'wh-perk', mt === 2 ? '처치 효과 · 킬 로그' : '약한 처치 효과'));
-      b.title = S ? `${S.name} — ${S.desc || ''}` + (slot.gear ? ' (경기에서 주운 모든 레벨의 ' + slot.name + '에 적용)' : slot.melee ? ` (경기에서 ${slot.name}을 들면 이 모양 · 피해·거리는 같음${mt === 2 ? ' · 처치하면 쓰러진 자리에 전용 효과 · 꾸민 킬 로그 · 조준점 휘장' : mt === 1 ? ' · 처치하면 스킨 색의 약한 효과' : ''})` : '') : base ? `기본 ${slot.name} 모습` : `${slot.name} 벗기`;
+      const ip = slot.item && S ? Shop.itemPerk(id) : '';   // v26 투척·회복 스킨 혜택: 울트라레어 = 전용 동작 · 슈퍼레어 = 살펴보기
+      if (ip) b.appendChild(h('em', 'wh-perk', ip));
+      b.title = S ? `${S.name} — ${S.desc || ''}` + (slot.gear ? ' (경기에서 주운 모든 레벨의 ' + slot.name + '에 적용)' : slot.item ? ` (경기에서 ${slot.name}을 들면 이 모양 · 사용 시간·효과·범위는 같음)` : slot.melee ? ` (경기에서 ${slot.name}을 들면 이 모양 · 피해·거리는 같음${mt === 2 ? ' · 처치하면 쓰러진 자리에 전용 효과 · 꾸민 킬 로그 · 조준점 휘장' : mt === 1 ? ' · 처치하면 스킨 색의 약한 효과' : ''})` : '') : base ? `기본 ${slot.name} 모습` : `${slot.name} 벗기`;
       b.addEventListener('click', () => { if (!on) equipSkin(slot.id, id || null); });
       return b;
     };
@@ -1028,8 +1035,18 @@ ${S.desc || ''}`; }   // 엡실론: 컬렉션 번호 + 계정마다 다른 소�
       grid.appendChild(card(slot, null));
       for (const id of ids) { grid.appendChild(card(slot, id)); n++; }
       if (!ids.length) grid.appendChild(h('div', 'wh-empty', `아직 가진 ${slot.name} 스킨이 없습니다. 상점의 상자(크리스마스·배틀로얄·스페셜·보급)에서 얻을 수 있습니다.`));
+    } else if (whCat === 'throw' || whCat === 'heal') {
+      // v26 투척 무기·회복 아이템: 아이템별 작은 탭 → '기본' + 가진 스킨 (모양이 바뀜). 장착하면 경기에서 그 아이템을 들 때·던질 때 그 모양
+      const MS = Body.SLOTS.filter((s) => s.grp === whCat), tabs = h('div', 'wh-vtabs');
+      if (!MS.some((s) => s.id === whIt[whCat])) whIt[whCat] = MS[0].id;
+      for (const s of MS) { const cnt = Object.keys(Body.SKINS).filter((k) => Body.SKINS[k].slot === s.id && own.has(k)).length, b = h('button', whIt[whCat] === s.id ? 'on' : '', s.name + (cnt ? ` ${cnt}` : '')); b.type = 'button'; b.addEventListener('click', () => { whIt[whCat] = s.id; renderWarehouse(); showcase(); Audio.init(); Audio.ui(); }); tabs.appendChild(b); }
+      grid.appendChild(tabs);
+      const slot = MS.find((s) => s.id === whIt[whCat]), ids = Object.keys(Body.SKINS).filter((k) => Body.SKINS[k].slot === slot.id && own.has(k)).sort((a, b) => (Body.SKINS[b].rar || 0) - (Body.SKINS[a].rar || 0));
+      grid.appendChild(card(slot, null));
+      for (const id of ids) { grid.appendChild(card(slot, id)); n++; }
+      if (!ids.length) grid.appendChild(h('div', 'wh-empty', `아직 가진 ${slot.name} 스킨이 없습니다. 상점의 상자(폭풍과 불씨·배틀로얄·스페셜·보급)에서 얻을 수 있습니다.`));
     } else for (const slot of Body.SLOTS) {
-      if (slot.melee) continue;   // 근접 무기는 자기 탭에서만
+      if (slot.melee || slot.item) continue;   // 근접 무기·투척·회복 아이템은 자기 탭에서만
       if (whCat !== 'all' && whCat !== slot.id) continue;
       const ids = Object.keys(Body.SKINS).filter((k) => Body.SKINS[k].slot === slot.id && own.has(k)).sort((a, b) => (Body.SKINS[b].rar || 0) - (Body.SKINS[a].rar || 0));
       // v23 헬멧·가방 탭: 1·2·3 레벨 중 무엇으로 미리 볼지 (로비 캐릭터도 그 레벨을 씀)
@@ -1043,7 +1060,8 @@ ${S.desc || ''}`; }   // 엡실론: 컬렉션 번호 + 계정마다 다른 소�
       if (whCat === slot.id && !ids.length) grid.appendChild(h('div', 'wh-empty', `아직 가진 ${slot.name} 스킨이 없습니다. 상점의 상자(크리스마스·배틀로얄·스페셜·보급)에서 얻을 수 있습니다.`));
     }
     const gearN = [...own].filter((k) => Body.SKINS[k] && (Body.SKINS[k].slot === 'helmet' || Body.SKINS[k].slot === 'pack')).length, melN = [...own].filter((k) => Body.SKINS[k] && /^m_/.test(Body.SKINS[k].slot)).length;
-    $('whCount').textContent = `옷 ${own.size - gearN - melN}벌 · 헬멧·가방 스킨 ${gearN}종 · 근접 무기 스킨 ${melN}종 · 차량 스킨 ${(STATS.vskins || []).length}종 · 총기 스킨 ${Eco.gskinsOwned().length}종`;
+    const itN = [...own].filter((k) => Body.SKINS[k] && /^[th]_/.test(Body.SKINS[k].slot)).length;   // v26
+    $('whCount').textContent = `옷 ${own.size - gearN - melN - itN}벌 · 헬멧·가방 스킨 ${gearN}종 · 근접 무기 스킨 ${melN}종 · 투척·회복 스킨 ${itN}종 · 차량 스킨 ${(STATS.vskins || []).length}종 · 총기 스킨 ${Eco.gskinsOwned().length}종`;
   }
   // 창고 3D: 차량 분류면 장착한(없으면 기본) 차량을, 아니면 캐릭터
   function showcase() {
@@ -1052,6 +1070,7 @@ ${S.desc || ''}`; }   // 엡실론: 컬렉션 번호 + 계정마다 다른 소�
     if (whCat === 'veh') { const vl = Eco.vlook(); Lobby.show({ kind: 'veh', type: whVeh, skin: vl[whVeh] }); }
     else if (whCat === 'gun') { const gun = whGun || Eco.showGun(); Lobby.show({ kind: 'gun', gun, skin: Eco.glook()[gun] || null }); }
     else if (whCat === 'melee') { const sl = Body.SLOTS.find((s) => s.id === whMel) || Body.SLOTS.find((s) => s.melee); Lobby.show({ kind: 'melee', melee: sl.melee, skin: Body.normEquip(SETTINGS.look)[sl.id] || null }); }   // v23 근접 무기 진열
+    else if (whCat === 'throw' || whCat === 'heal') { const sl = Body.SLOTS.find((s) => s.id === whIt[whCat]) || Body.SLOTS.find((s) => s.grp === whCat); Lobby.show({ kind: 'item', item: sl.item, skin: Body.normEquip(SETTINGS.look)[sl.id] || null }); }   // v26 투척·회복 아이템 진열
     else Lobby.show(null);
   }
   // 로비 탭: 플레이 / 전적 / 창고 / 상점 / 미션
@@ -1387,5 +1406,7 @@ ${S.desc || ''}`; }   // 엡실론: 컬렉션 번호 + 계정마다 다른 소�
       if (R.tierUp && !R.placement && R.before && R.after) setTimeout(() => { if (G.state === 'result' && !$('resultPanel').hidden) RankFx.play(R.before, R.after, { series: !!R.series }); }, 650);
     }
   }
-  return { lobbyNote: (m, ms) => showLobbyNote(m, ms), goTab: (t) => setTab(t), news, whOpen: (cat, gun, skin) => { if (/^m_/.test(cat || '')) { whMel = cat; cat = 'melee'; } whCat = cat; if (gun) whGun = gun; setTab('custom'); renderWarehouse(); showcase(); if (gun && skin) Lobby.show({ kind: 'gun', gun, skin }); else if (cat === 'melee' && skin) Lobby.show({ kind: 'melee', melee: whMel.slice(2), skin }); }, skinIcon: (slot, c, k) => SKIN_ICON[slot](c, k), renderWarehouse, quick, closeQuick, spot, renderRanks, modalOpen, toast, damage, flash, hitmarker, killfeed, setLoot, focusItem, update, refreshInventory, renderInventory, openInv, closeInv, openMap, closeMap, skinKill, drawBig, renderSettings, renderLobby, setupLobby, showResult, reset() { MV.z = 1; MV.cx = MV.cz = 0; spotCallT = -99; TeamPing.reset(); document.body.classList.remove('driving', 'riding'); $('teamPanel').dataset.k = ''; $('teamPanel').innerHTML = ''; $('teamTags').innerHTML = ''; document.body.classList.remove('knocked', 'spectating', 'teammode'); $('killfeed').innerHTML = ''; $('toasts').innerHTML = ''; $('dmgRing').innerHTML = ''; closeQuick(); $('fuseHud').hidden = true; flashT = 0; $('flashFx').style.opacity = 0; $('fireVignette').style.opacity = 0; lastLootKey = ''; loot = []; $('lootList').innerHTML = ''; $('weaponPanel').dataset.k = ''; $('gearRow').dataset.k = ''; } };
+  // v26 회복 아이템 스킨: 다 쓴 순간 화면 가장자리가 스킨 색으로 한 번 맥박 (06·09 ItemFx.healDone)
+  function skinPulse(col) { let d = $('skinPulse'); if (!d) { d = document.createElement('div'); d.id = 'skinPulse'; document.body.appendChild(d); } d.style.setProperty('--sp', '#' + (col >>> 0).toString(16).padStart(6, '0')); d.classList.remove('on'); void d.offsetWidth; d.classList.add('on'); }
+  return { lobbyNote: (m, ms) => showLobbyNote(m, ms), goTab: (t) => setTab(t), news, skinPulse, whOpen: (cat, gun, skin) => { if (/^m_/.test(cat || '')) { whMel = cat; cat = 'melee'; } else if (/^[th]_/.test(cat || '')) { const g = cat[0] === 't' ? 'throw' : 'heal'; whIt[g] = cat; cat = g; } whCat = cat; if (gun) whGun = gun; setTab('custom'); renderWarehouse(); showcase(); if (gun && skin) Lobby.show({ kind: 'gun', gun, skin }); else if (cat === 'melee' && skin) Lobby.show({ kind: 'melee', melee: whMel.slice(2), skin }); }, skinIcon: (slot, c, k) => SKIN_ICON[slot](c, k), renderWarehouse, quick, closeQuick, spot, renderRanks, modalOpen, toast, damage, flash, hitmarker, killfeed, setLoot, focusItem, update, refreshInventory, renderInventory, openInv, closeInv, openMap, closeMap, skinKill, drawBig, renderSettings, renderLobby, setupLobby, showResult, reset() { MV.z = 1; MV.cx = MV.cz = 0; spotCallT = -99; TeamPing.reset(); document.body.classList.remove('driving', 'riding'); $('teamPanel').dataset.k = ''; $('teamPanel').innerHTML = ''; $('teamTags').innerHTML = ''; document.body.classList.remove('knocked', 'spectating', 'teammode'); $('killfeed').innerHTML = ''; $('toasts').innerHTML = ''; $('dmgRing').innerHTML = ''; closeQuick(); $('fuseHud').hidden = true; flashT = 0; $('flashFx').style.opacity = 0; $('fireVignette').style.opacity = 0; lastLootKey = ''; loot = []; $('lootList').innerHTML = ''; $('weaponPanel').dataset.k = ''; $('gearRow').dataset.k = ''; } };
 })();

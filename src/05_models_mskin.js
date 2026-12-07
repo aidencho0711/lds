@@ -21,7 +21,13 @@ const MeleeSkin = (() => {
   // ---------- 모양 생성기가 쓰는 도구 (K) ----------
   //  Models.kit(A, BX, CY, RB, PF, SPH, TOR, PL, M, tube …) + put({glow}) · lathe · slab · rod · glow · shade
   let GLOW = null;
-  const glowMat = () => { if (!GLOW) { GLOW = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); GLOW.userData.clsKey = 'mskin:glow'; } return GLOW; };
+  // v26: glow(색, 열쇠) — 열쇠가 있으면 그 열쇠만의 빛 재질(따로 합쳐진 메시 하나) → 모양의 live 가 그 메시만 깜빡이게·움직이게 할 수 있다 (add = 더하기 빛)
+  const GLK = {};
+  const glowMat = (key, add) => {
+    if (!key) { if (!GLOW) { GLOW = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); GLOW.userData.clsKey = 'mskin:glow'; } return GLOW; }
+    if (!GLK[key]) { const m = GLK[key] = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); if (add) Object.assign(m, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); m.userData.clsKey = 'mskin:glow:' + key; m.userData.lk = key; }
+    return GLK[key];
+  };
   function tint(geo, color) {
     const c = new THREE.Color(color), n = geo.attributes.position.count, a = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
@@ -29,10 +35,10 @@ const MeleeSkin = (() => {
   }
   // 메시 추가: m = M(kind, color) 또는 glow(색) — 스스로 빛나는 부분(네온 날·얼음 결정)
   function put(g, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
-    if (m && m.glow !== undefined) { tint(geo, m.glow); return Models.kit.A(g, geo, glowMat(), x, y, z, rx, ry, rz); }
+    if (m && m.glow !== undefined) { tint(geo, m.glow); return Models.kit.A(g, geo, glowMat(m.key, m.add), x, y, z, rx, ry, rz); }
     return Models.kit.A(g, geo, m, x, y, z, rx, ry, rz);
   }
-  const glow = (hex) => ({ glow: hex });
+  const glow = (hex, key, add) => ({ glow: hex, key, add });
   const shade = (hex, k) => { const c = new THREE.Color(hex); c.multiplyScalar(k); return c.getHex(); };
   // 회전체: pts = [[반지름, 높이], …] (아래 → 위) — axis 'y'(기본) · 'z'(앞으로 눕힘) · 'x'
   function lathe(pts, seg = 24, axis = 'y') {
@@ -81,13 +87,42 @@ const MeleeSkin = (() => {
     }
     root.userData.rig = rig; return root;
   }
+  // ---------- v26 움직이는 부품 (울트라레어 — 모양의 live(m, 열쇠, 세기, 초, 주인)) ----------
+  //  열쇠 빛 메시(glow(색, 열쇠))마다 재질을 복제해 그 모델만의 것으로 하고, 그리기 직전(onBeforeRender)마다 live 를 부른다 — 빛 세기·깜빡임·작은 움직임(KIT.mv)
+  //  세기 = 그 손의 동작표 줄의 lit (대기 = idle.lit 숫자 · 대기 손장난 = 그 줄의 lit · 꺼내기·넣기·휘두르기·살펴보기 = [[u, 세기], …] 꺾은선 · 없으면 1) — 동작표가 빛을 이끈다
+  //   주인 = 1인칭은 내 캐릭터 · 3인칭은 그 오른손(armR.hold)을 가진 캐릭터 (부모가 바뀔 때만 찾음) · 주인이 없으면(창고 그림·허리에 찬 것) 모양의 lit0 (기본 0.55)
+  function owner(root, scene) {
+    if (typeof VM !== 'undefined' && scene === VM.scene) return G.player;
+    const u = root.userData; if (u.ownP === root.parent) return u.own;
+    u.ownP = root.parent; u.own = null;
+    if (root.parent && typeof CHARS !== 'undefined') for (const c of CHARS) if (c.rig && c.rig.armR && c.rig.armR.hold === root.parent) { u.own = c; break; }
+    return u.own;
+  }
+  const curve = (L, u) => { if (typeof L === 'number') return L; if (!L || !L.length) return 1; if (u <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (u <= L[i][0]) { const a = L[i - 1], b = L[i]; return a[1] + (b[1] - a[1]) * (u - a[0]) / Math.max(1e-5, b[0] - a[0]); } return L[L.length - 1][1]; };
+  function litOf(c, shape, D) {
+    const ka = c && c.ka, d = D.lit0 !== undefined ? D.lit0 : 0.55;
+    if (!ka || !ka.st || ka.kind !== shape || typeof KAnim === 'undefined' || !KAnim.SPEC[shape]) return d;
+    const S = KAnim.SPEC[shape], st = ka.st, tr = st === 'attack' ? S.attack[ka.v] : st === 'inspect' ? S.inspect[ka.iv] : st === 'idle' ? S.idle : S[st];
+    if (st === 'idle' && ka.fi >= 0 && S.fid[ka.fi] && S.fid[ka.fi].lit !== undefined) { const F = S.fid[ka.fi]; return curve(F.lit, Math.min(1, ka.ft / (F.dur || 0.8))); }
+    return tr && tr.lit !== undefined ? curve(tr.lit, Math.max(0, ka.u0 || 0)) : 1;
+  }
+  function live(root, shape, D) {
+    root.traverse((m) => {
+      const k = m.isMesh && m.material && m.material.userData.lk; if (!k) return;
+      m.material = m.material.clone(); m.castShadow = false;
+      m.onBeforeRender = (r, sc) => { const c = owner(root, sc); D.live(m, k, litOf(c, shape, D), performance.now() / 1000, c); };
+    });
+  }
+  // live 안에서 메시를 잠깐 옮기고 돌림 (이번 그리기에만 — 부모 행렬에 바로 곱함)
+  const mv = (m, x, y, z, rx, ry, rz, s) => { m.position.set(x || 0, y || 0, z || 0); m.rotation.set(rx || 0, ry || 0, rz || 0); m.scale.setScalar(s === undefined ? 1 : s); m.updateMatrix(); if (m.parent) m.matrixWorld.multiplyMatrices(m.parent.matrixWorld, m.matrix); else m.matrixWorld.copy(m.matrix); };
+  KIT.mv = mv;
   // 이 무기 + 스킨의 손에 드는 모델 (스킨이 없거나 다른 무기 것이면 기본 모델) — 같은 스킨은 지오메트리를 한 번만 만들어 공유
   const BAD = new Set();   // 만들다 실패한 스킨 → 기본 모델로 (한 번만 경고)
   function model(meleeId, skinId) {
     const S = skinOf(meleeId, skinId);
     if (!S || BAD.has(skinId)) return Models.display(meleeId);
     const D = MSHAPE[S.shape];
-    try { return D.parts ? rigModel(skinId, S, D) : Models.cluster('mskin:' + skinId, (g) => D.build(g, KIT, S)); }
+    try { const o = D.parts ? rigModel(skinId, S, D) : Models.cluster('mskin:' + skinId, (g) => D.build(g, KIT, S)); if (D.live) live(o, S.shape, D); return o; }
     catch (e) { BAD.add(skinId); console.warn('근접 무기 스킨 모양 실패', skinId, e); return Models.display(meleeId); }
   }
   // 경기 시작(로딩 화면) 때 이번 경기에 나오는 스킨 모양을 미리 만들고, 내 무기 칸 그림도 미리 그려 둠

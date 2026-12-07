@@ -1013,7 +1013,7 @@ const Net = (() => {
   function sendThrow(c, pr) { ev({ k: 'throw', c: c.id, t: pr.type, p: [r2(pr.x), r2(pr.y), r2(pr.z)], v: [r2(pr.vx), r2(pr.vy), r2(pr.vz)], f: r2(pr.fuse) }); }
   function remoteThrow(e) {
     const c = charById(e.c); if (!c || !G.scene) return;
-    const pr = { type: e.t, owner: c, x: e.p[0], y: e.p[1], z: e.p[2], vx: e.v[0], vy: e.v[1], vz: e.v[2], t: 0, fuse: e.f, mesh: FX.grenadeMesh(e.t), remote: true };
+    const pr = { type: e.t, owner: c, x: e.p[0], y: e.p[1], z: e.p[2], vx: e.v[0], vy: e.v[1], vz: e.v[2], t: 0, fuse: e.f, skin: ItemSkin.ofChar(c, e.t), remote: true }; pr.mesh = FX.grenadeMesh(e.t, pr.skin);   // v26 던진 사람의 스킨 모양
     PROJ.push(pr); c.throwAnim = THROW_ANIM - THROW_REL;   // 손을 떠나는 순간부터 (v22 던지는 동작)
     if (G.player && Math.hypot(c.pos.x - G.player.pos.x, c.pos.z - G.player.pos.z) < 25) Audio.spoon(c.pos, false);
   }
