@@ -124,8 +124,9 @@ const Eco = (() => {
   const ownsVeh = (id) => (STATS.vskins || []).includes(id);
   // 베타 테스터: 개발자가 부여(서버 함수 admin_beta → STATS.beta = { on, t }). 테스터 등급(rar 6) 총기 스킨은 베타 테스터인 동안만 가진다
   const isBeta = () => !!(STATS.beta && STATS.beta.on);
-  const ownsGun = (id) => !!GSKINS[id] && (GSKINS[id].tester ? isBeta() : (STATS.gskins || []).includes(id));
-  const gskinsOwned = () => (STATS.gskins || []).filter((id) => GSKINS[id] && !GSKINS[id].tester).concat(isBeta() ? Object.keys(GSKINS).filter((id) => GSKINS[id].tester) : []);
+  //  UPGRADE(v28): 단계 외형 id(_l1~_l5)는 기본 스킨을 가졌고 그 단계를 열었을 때만 (보유 기록에는 기본 id 만 — 10_upg.js)
+  const ownsGun = (id) => { const S = GSKINS[id]; if (!S) return false; if (S.upg && S.upg.lv) return typeof Upg !== 'undefined' && Upg.unlocked(S.upg.base, S.upg.lv); return S.tester ? isBeta() : (STATS.gskins || []).includes(id); };
+  const gskinsOwned = () => (STATS.gskins || []).filter((id) => GSKINS[id] && !GSKINS[id].tester && !(GSKINS[id].upg && GSKINS[id].upg.lv)).concat(isBeta() ? Object.keys(GSKINS).filter((id) => GSKINS[id].tester) : []);
   // 엡실론 소유 번호: 계정과 스킨으로 정해지는 다섯 자리 (창고 카드·설명에 표시)
   const serialOf = (id) => { let h = 2166136261; for (const ch of String((typeof Cloud !== 'undefined' && Cloud.uid) || 'guest') + '|' + id) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return String((h >>> 0) % 100000).padStart(5, '0'); };
   const gunBox = (box) => !!(BOXES[box] && BOXES[box].gun);
@@ -366,9 +367,12 @@ const Eco = (() => {
   function vlook() { const v = SETTINGS.vlook && typeof SETTINGS.vlook === 'object' ? SETTINGS.vlook : {}; const out = {}; for (const t in VEH_SKIN_TYPES) out[t] = v[t] && VSKINS[v[t]] && VSKINS[v[t]].veh === t && ownsVeh(v[t]) ? v[t] : null; return out; }
   function equipVeh(type, id) { const v = vlook(); v[type] = id && ownsVeh(id) ? id : null; SETTINGS.vlook = v; saveSettings(); for (const f of listeners) try { f('vequip'); } catch (err) { console.warn(err); } }
   // ---------- 장착(총기): 총마다 스킨 하나. 경기에서 그 총을 들면 내 스킨 ----------
-  function glook() { const v = SETTINGS.glook && typeof SETTINGS.glook === 'object' ? SETTINGS.glook : {}, out = {}; for (const g in v) { const S = GSKINS[v[g]]; if (S && S.gun === g && ownsGun(v[g])) out[g] = v[g]; } return out; }
+  //  glookRaw: 저장된 그대로(UPGRADE 는 기본 id) · glook: 경기·로비·같이 하기에 보내는 것(UPGRADE 는 고른 외형 단계의 id — 10_upg.js Upg.vis)
+  function glookRaw() { const v = SETTINGS.glook && typeof SETTINGS.glook === 'object' ? SETTINGS.glook : {}, out = {}; for (const g in v) { const S = GSKINS[v[g]]; if (S && S.gun === g && !(S.upg && S.upg.lv) && ownsGun(v[g])) out[g] = v[g]; } return out; }
+  function glook() { const out = glookRaw(); if (typeof Upg !== 'undefined') for (const g in out) out[g] = Upg.vis(out[g]); return out; }
   function equipGun(gun, id) {
-    const v = glook(); if (id && GSKINS[id] && GSKINS[id].gun === gun && ownsGun(id)) v[gun] = id; else delete v[gun];
+    if (id && GSKINS[id] && GSKINS[id].upg && GSKINS[id].upg.lv) { if (typeof Upg !== 'undefined') Upg.select(GSKINS[id].upg.base, GSKINS[id].upg.lv, true); id = GSKINS[id].upg.base; }   // 단계 외형을 고르면 기본 id 로 장착 + 외형 단계 선택
+    const v = glookRaw(); if (id && GSKINS[id] && GSKINS[id].gun === gun && ownsGun(id)) v[gun] = id; else delete v[gun];
     SETTINGS.glook = v; SETTINGS.gshow = gun; saveSettings(); for (const f of listeners) try { f('gequip'); } catch (err) { console.warn(err); }
   }
   // 로비 캐릭터가 드는 총: 마지막으로 스킨을 바꾼 총 (없으면 M416)
@@ -386,6 +390,7 @@ const Eco = (() => {
     out.skins = [...new Set([...(S.skins || []), ...(L.skins || [])])];
     out.vskins = [...new Set([...(S.vskins || []), ...(L.vskins || [])])];
     out.gskins = [...new Set([...(S.gskins || []), ...(L.gskins || [])])];
+    if (typeof Upg !== 'undefined' && (L.upg || S.upg)) out.upg = Upg.merge(B.upg, L.upg, S.upg);   // UPGRADE 단계·외형 선택 (10_upg.js)
     // 프로필 꾸미기(사진·테두리·칭호): 이 기기에서 바꿨으면 이 기기 것, 아니면 서버 것 · 아이디 변경 시각은 최근 것
     out.prof = JSON.stringify(L.prof || null) !== JSON.stringify(B.prof || null) ? L.prof : (S.prof || L.prof);
     out.nameT = Math.max(L.nameT || 0, S.nameT || 0) || undefined;
@@ -498,13 +503,13 @@ const Eco = (() => {
     E(); let n = 0;
     const add = (arr, ids) => { const s = new Set(arr); for (const id of ids) if (!s.has(id)) { arr.push(id); n++; } };
     add(STATS.skins, Object.keys(Body.SKINS).filter((k) => !/_basic$/.test(k)));
-    add(STATS.vskins, Object.keys(VSKINS)); add(STATS.gskins, Object.keys(GSKINS).filter((id) => !GSKINS[id].tester));   // 테스터 스킨은 베타 테스터 칭호로만 (엡실론은 개발자 계정에 지급)
+    add(STATS.vskins, Object.keys(VSKINS)); add(STATS.gskins, Object.keys(GSKINS).filter((id) => !GSKINS[id].tester && !(GSKINS[id].upg && GSKINS[id].upg.lv)));   // 테스터 스킨은 베타 테스터 칭호로만 (엡실론은 개발자 계정에 지급)
     if (n) changed('dev');
     return n;
   }
   function devAdd(kind, n) { const e = E(); if (kind === 'gold') e.gold += n; else if (kind === 'coin') e.coin += n; else if (kind === 'gcoin') e.gcoin += n; else if (kind === 'bp') bpAdd(n, true); changed('dev'); }
   function devAttend() { E().att.last = ''; changed('dev'); }
   function devQuests() { const e = E(), q = e.q; for (const id of q.ids) q.p[QUESTS[id].key] = QUESTS[id].goal; for (const id in WEEKLY) q.wp[WEEKLY[id].key] = WEEKLY[id].goal; changed('dev'); }
-  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, exchange, exchangeGun, gunPrice, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, equipVeh, glook, equipGun, showGun, mergeStats, changed,
+  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, exchange, exchangeGun, gunPrice, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, equipVeh, glook, glookRaw, equipGun, showGun, mergeStats, changed,
     on: (f) => listeners.push(f), get gold() { return E().gold; }, get coin() { return E().coin; }, get gcoin() { return E().gcoin; }, DEV };
 })();

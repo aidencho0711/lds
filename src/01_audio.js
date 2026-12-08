@@ -910,6 +910,18 @@ const Audio = (() => {
         if (ph === 'mohit' || ph === 'moblow' || ph === 'reload' || ph === 'inspect') return;
         kind = MO_SND[kind];
       }
+      // v28 UPGRADE: ION = 디지털 상승음 · PRISM = 유리 종 · NIGHTFALL = 낮은 금속 울림 — 꺼내기·처치·살펴보기·시체 상자(crate)에 고유 소리를 얹고 나머지는 가까운 소리
+      const UPG_SND = { upgion: 'zero', upgprism: 'frost', upgnight: 'chaos' };
+      if (UPG_SND[kind]) {
+        if ((ph === 'kill' || ph === 'draw' || ph === 'inspect' || ph === 'crate') && throttle('upg' + kind + ph, 0.3) && voice(0.6)) {
+          const big = ph === 'kill' || ph === 'crate';
+          if (kind === 'upgion') { [523, 784, 1047, 1568].forEach((f, i) => tone(out, t + i * 0.05, big ? 0.6 : 0.35, 'square', f, f, 0.018)); tone(out, t + 0.2, big ? 0.9 : 0.5, 'sine', 1047, 2093, 0.04); if (big) noise(out, t + 0.18, 0.4, 'highpass', 6000, 0.7, 0.03); }
+          else if (kind === 'upgprism') { [1319, 1760, 2093, 2637, 3136].forEach((f, i) => { tone(out, t + i * 0.06, big ? 1.6 : 0.9, 'sine', f, f * 1.003, 0.03); tone(out, t + i * 0.06, 0.4, 'sine', f * 2.76, f * 2.76, 0.008); }); }
+          else { tone(out, t, big ? 1.4 : 0.7, 'sawtooth', 73, 41, 0.05); noise(out, t, 0.25, 'bandpass', 1400, 1.2, 0.07); tone(out, t + 0.08, big ? 1.0 : 0.5, 'triangle', 220, 207, 0.03); if (big) tone(out, t + 0.12, 0.8, 'sine', 330, 311, 0.025); }
+        }
+        if (ph === 'crate') return;
+        kind = UPG_SND[kind];
+      }
       if (EPS_SND[kind]) {
         if ((ph === 'kill' || ph === 'draw' || ph === 'inspect') && throttle('epsch' + ph, 0.3)) [784, 1175, 1568, 2349].forEach((f, i) => tone(out, t + i * 0.045, ph === 'kill' ? 1.4 : 0.8, 'sine', f, f * 1.002, ph === 'kill' ? 0.05 : 0.035));
         kind = EPS_SND[kind];

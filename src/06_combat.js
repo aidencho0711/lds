@@ -976,7 +976,7 @@ function killChar(t, attacker, cause) {
     const yw = t.bodyYaw || 0, rx = -Math.cos(yw), rz = Math.sin(yw);
     let cx = t.pos.x + rx * 0.8, cz = t.pos.z + rz * 0.8;
     if (rayBoxes(t.pos.x, t.pos.y + 0.35, t.pos.z, rx, 0, rz, 1.15, true).t < 1.15 || Math.abs(groundAt(cx, cz, t.pos.y + 0.5) - t.pos.y) > 0.6) { cx = t.pos.x; cz = t.pos.z; }   // 옆이 벽·턱이면 시체 자리
-    const cy = groundAt(cx, cz, t.pos.y + 0.5), key = Crates.newKey(t), put = (id, n, inst) => spawnItem(G.scene, id, n, cx, cy, cz, inst, undefined, key);
+    const cy = groundAt(cx, cz, t.pos.y + 0.5), key = Crates.newKey(t, attacker && attacker !== t && typeof GunUpg !== 'undefined' ? GunUpg.crateTheme(attacker, cause) : ''), put = (id, n, inst) => spawnItem(G.scene, id, n, cx, cy, cz, inst, undefined, key);
     for (const wi of t.inv.weapons) if (wi && !(ITEMS[wi.id].rocket && wi.mag <= 0)) put(wi.id, 1, wi);   // 쏘고 아직 안 버린 빈 발사관은 넣지 않음
     if (t.inv.melee) put(t.inv.melee, 1);
     for (const k in t.inv.gear) if (t.inv.gear[k]) put(t.inv.gear[k].id, 1, t.inv.gear[k]);

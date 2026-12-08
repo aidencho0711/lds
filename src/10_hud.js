@@ -317,7 +317,7 @@ const HUD = (() => {
     }
     for (const i of [0, 1, 2]) {
       const w = inv.weapons[i], cur = i === inv.cur, sk = w && p.skinOf(w.id), sd = sk && GSKINS[sk];
-      const b = h('button', 'ws-slot' + (cur ? ' cur' : '') + (w ? '' : ' empty') + (sd && sd.rar === 7 ? ' epsilon' : sd && sd.rar === 8 ? ' exclusive' : '') + (w && ITEMS[w.id].rocket ? ' rocket' : '')); b.type = 'button';
+      const b = h('button', 'ws-slot' + (cur ? ' cur' : '') + (w ? '' : ' empty') + (sd && sd.rar === 7 ? ' epsilon' : sd && sd.rar === 8 ? ' exclusive' : sd && sd.rar === 9 ? ' upgrade' : '') + (w && ITEMS[w.id].rocket ? ' rocket' : '')); b.type = 'button';
       if (w) {
         const d = ITEMS[w.id];
         const im = h('img', 'ws-sil'); im.alt = ''; im.draggable = false; iconInto(im, w.id, w.att); b.appendChild(im);
@@ -395,10 +395,11 @@ const HUD = (() => {
     if (wp.dataset.k !== wkey) {
       wp.dataset.k = wkey; wp.innerHTML = ''; wp._a = []; wp._mt = '';
       inv.weapons.forEach((w, i) => {
-        if (!w) return; const d = ITEMS[w.id], sk = p.skinOf(w.id), tst = !!sk && !!GSKINS[sk].tester, eps = !!sk && GSKINS[sk].rar === 7, xmS = !!sk && GSKINS[sk].rar === 8, e = h('div', 'wslot' + (i === inv.cur ? ' cur' : '') + (tst ? ' tester' : '') + (eps ? ' epsilon' : '') + (xmS ? ' exclusive' : ''));
+        if (!w) return; const d = ITEMS[w.id], sk = p.skinOf(w.id), tst = !!sk && !!GSKINS[sk].tester, eps = !!sk && GSKINS[sk].rar === 7, xmS = !!sk && GSKINS[sk].rar === 8, upS = !!sk && GSKINS[sk].rar === 9, e = h('div', 'wslot' + (i === inv.cur ? ' cur' : '') + (tst ? ' tester' : '') + (eps ? ' epsilon' : '') + (xmS ? ' exclusive' : '') + (upS ? ' upgrade' : ''));
         if (i === inv.cur) { e.title = '눌러서 총 살펴보기 (N)'; e.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); Input.press('inspect'); }); }   // 모바일: 지금 무기 칸을 누르면 살펴보기
         if (tst) e.appendChild(h('i', 'beta-badge', 'β' + (GSKINS[sk].no || '')));   // 베타 테스터 한정 컬렉션 표시
         if (eps) e.appendChild(h('i', 'eps-badge', 'ε' + (GSKINS[sk].no || '')));   // 엡실론 컬렉션 표시
+        if (upS) e.appendChild(h('i', 'upg-badge', 'LV' + GSKINS[sk].upg.lv));   // UPGRADE: 들고 있는 외형 단계
         e.appendChild(ico(w.id, w.att, 'ico wide wi'));
         e.appendChild(h('span', 'wn', `${i + 1}  ${d.name}`));
         if (d.modes.length > 1 || i === inv.cur) e.appendChild(h('span', 'wm', modeName(w.id, fireMode(w))));
@@ -985,12 +986,13 @@ const HUD = (() => {
     if (whCat === 'evo') EvoLab.renderTab(grid);   // v27 EPSILON EVOLUTION 공방소 (10_evo_lab.js)
     else if (whCat === 'gun') {
       // 총기: 스킨을 가진 총마다 '기본' + 가진 스킨. 장착하면 경기에서 그 총을 들 때 내 스킨, 로비 캐릭터도 그 총을 든다
-      const gl = Eco.glook(), owned = Eco.gskinsOwned(), order = Object.keys(ITEMS);   // 테스터 스킨은 베타 테스터인 동안만
+      const gl = Eco.glookRaw(), owned = Eco.gskinsOwned(), order = Object.keys(ITEMS);   // 테스터 스킨은 베타 테스터인 동안만 · UPGRADE 는 기본 id 로 비교 (고른 외형 단계는 10_upg.js)
+      { const lb = h('button', 'wh-upglab', ''); lb.type = 'button'; lb.innerHTML = '<i>⏶</i><b>UPGRADE LAB</b><span>업그레이드 스킨 진열 · 단계 미리 보기</span>'; lb.addEventListener('click', () => { Audio.init(); Audio.ui(); UpgLab.open(null); }); grid.appendChild(lb); }
       const guns = [...new Set(owned.map((id) => GSKINS[id].gun))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
       const gcard = (gun, id) => {
-        const S = id ? GSKINS[id] : null, on = (gl[gun] || null) === (id || null), R = S ? rarOf(S.rar) : null;
-        const b = h('button', 'wh-item gun' + (on ? ' on' : '') + (S ? ' rar' : '') + (S && S.tester ? ' tester' : '') + (S && S.rar === 7 ? ' epsilon' : '') + (S && S.rar === 8 ? ' exclusive' : '') + (whGun === gun && on ? ' sel' : '')); b.type = 'button'; if (R) b.style.setProperty('--rc', R.color);
-        const ico = h('i', 'wh-ico'); ico.appendChild(Shop.gunImgEl(gun, id));
+        const S = id ? GSKINS[id] : null, on = (gl[gun] || null) === (id || null), R = S ? rarOf(S.rar) : null, up = !!(S && S.upg);
+        const b = h('button', 'wh-item gun' + (on ? ' on' : '') + (S ? ' rar' : '') + (S && S.tester ? ' tester' : '') + (S && S.rar === 7 ? ' epsilon' : '') + (S && S.rar === 8 ? ' exclusive' : '') + (up ? ' upgrade' : '') + (whGun === gun && on ? ' sel' : '')); b.type = 'button'; if (R) b.style.setProperty('--rc', R.color);
+        const ico = h('i', 'wh-ico'); ico.appendChild(Shop.gunImgEl(gun, up ? Upg.vis(id) : id));
         b.appendChild(ico); b.appendChild(h('b', '', S ? S.name : '기본')); b.appendChild(h('span', '', (R ? R.name + ' · ' : '') + (S && S.fx ? '효과 · ' : '') + (on ? '장착 중' : '장착하기')));
         if (S && S.tester) { b.appendChild(h('i', 'beta-badge', 'β' + (S.no || ''))); b.appendChild(h('em', 'excl', 'EXCLUSIVE — NEVER AVAILABLE AGAIN')); }   // 베타 테스터 한정 컬렉션
         if (S && S.rar === 8) { b.appendChild(h('i', 'xm-badge', '✦' + (S.no || ''))); b.appendChild(h('em', 'excl xm', `EXCLUSIVE · 크리스마스 · 소유 #${Eco.serialOf(id)}`)); }   // 크리스마스 EXCLUSIVE
@@ -998,6 +1000,13 @@ const HUD = (() => {
 ${S.lore || ''}
 ${S.desc || ''}`; }   // 엡실론: 컬렉션 번호 + 계정마다 다른 소유 번호
         b.title = S ? GunSkin.name(id) + (S.desc ? ' — ' + S.desc : '') : GunSkin.short(gun) + ' 기본';
+        if (up) {   // UPGRADE: 단계 · 고른 외형 · 업그레이드 가능/최대 단계 · LAB 열기
+          const lv = Upg.level(id), sel = Upg.selected(id), mx = Upg.isMax(id);
+          b.appendChild(h('i', 'upg-badge', 'LV ' + lv)); b.appendChild(h('em', 'excl upg' + (mx ? ' max' : ''), mx ? `UPGRADE · 최대 단계 · LEVEL ${lv} ${UPG_LV[lv].k}` : `UPGRADE · 업그레이드 가능 · LEVEL ${lv}/${Upg.MAX}` + (sel !== lv ? ` · 외형 LEVEL ${sel}` : '')));
+          const lab = h('span', 'upg-labbtn', 'LAB'); lab.setAttribute('role', 'button'); lab.addEventListener('click', (e) => { e.stopPropagation(); Audio.init(); Audio.ui(); UpgLab.open(id); }); b.appendChild(lab);
+          b.title = `${GunSkin.name(id)} — UPGRADE LEVEL ${lv} ${UPG_LV[lv].k}
+${S.lore || ''}`;
+        }
         b.addEventListener('click', () => { whGun = gun; if (!on) Eco.equipGun(gun, id); else { SETTINGS.gshow = gun; saveSettings(); Lobby.setGun(false); } renderWarehouse(); showcase(); Audio.init(); Audio.ui(); });
         return b;
       };

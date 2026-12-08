@@ -1101,7 +1101,15 @@ vec3 gsHue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) -
 	if (uGlowAmt > 0.0 && gsGM > 0.0) {
 		vec3 gsG3 = gsTri(uGlow, vOP, gsNrm); float gsG = gsG3.r;
 		float gsA = 1.0; vec3 gsGC = uGlowCol;
-		if (uGlowAnim > 15.5) { float gsW = 0.5 + 0.5 * sin(uTime * 1.7 + vOP.z * 9.0 + vOP.y * 5.0), gsF = gsHash(vec3(floor(uTime * 7.0), floor(vOP.z * 14.0), 4.0)); gsA = 0.42 + 0.5 * gsW * gsW + 0.18 * gsF; gsGC = mix(uGlowCol, vec3(1.0, 0.86, 0.5), 0.35 * gsW * gsG); }	// 쇳물 균열: 풀무질하듯 숨 쉬며 달아오르고 군데군데 일렁임 (용광 심장 v26)
+		if (uGlowAnim > 16.5) {	// UPGRADE 등급(05_models_gupg.js): 17·20 ION SOVEREIGN · 18·21 PRISM VEIL · 19·22 NIGHTFALL PROTOCOL (앞 = AWAKENED~ASCENDED, 뒤 = OVERDRIVE~ABSOLUTE)
+			if (uGlowAnim > 21.5) { float gsW = 0.5 + 0.5 * sin(uTime * 2.6 - vOP.z * 26.0), gsV = 0.5 + 0.5 * sin(uTime * 0.9 + vOP.z * 7.0); gsA = 0.62 + 0.38 * gsW * gsW + 0.12 * gsV; gsGC = mix(uGlowCol, vec3(0.62, 0.18, 1.0), 0.32 * (1.0 - gsW) * gsV); }	// 붉은 에너지가 끊김 없이 안정적으로 흐름 · 가장자리에 보랏빛
+			else if (uGlowAnim > 20.5) { float gsP = clamp((vOP.z + 0.45) / 0.95, 0.0, 1.0), gsB = smoothstep(0.09, 0.0, abs(fract(uTime * 0.32) - gsP)) + 0.6 * smoothstep(0.06, 0.0, abs(fract(uTime * 0.32 + 0.5) - gsP)), gsH = fract(dot(gsNrm, vec3(0.31, 0.53, 0.71)) * 0.9 + vOP.z * 1.6 + uTime * 0.06), gsK = gsHash(floor(vOP * 90.0)); gsGC = mix(uGlowCol, gsHue(gsH) * 0.7 + 0.35, 0.55); gsA = 0.45 + 0.9 * gsB + 0.5 * step(0.985, fract(gsK + uTime * 0.21)); }	// 프리즘에 빛이 흐름(두 줄기) · 오팔 무지개 · 반짝임
+			else if (uGlowAnim > 19.5) { float gsD = abs(vOP.z - 0.02), gsW = fract(uTime * 0.7 - gsD * 2.6), gsW2 = fract(uTime * 0.7 - gsD * 2.6 + 0.5); gsA = 0.55 + 0.75 * smoothstep(0.0, 0.05, gsW) * smoothstep(0.3, 0.05, gsW) + 0.35 * smoothstep(0.0, 0.05, gsW2) * smoothstep(0.3, 0.05, gsW2); gsGC = mix(uGlowCol, vec3(0.9, 1.0, 1.0), 0.55 * exp(-gsD * 18.0)); }	// 코어에서 바깥으로 회로가 연달아 점등 · 코어 가까이는 흰빛
+			else if (uGlowAnim > 18.5) { float gsS = floor((vOP.z + 0.4) * 14.0), gsF = gsHash(vec3(gsS, floor(uTime * 1.6 + gsS * 0.37), 3.0)); gsA = 0.2 + 0.7 * step(0.34, gsF) * (0.75 + 0.25 * sin(uTime * 2.2 + gsS)); }	// 붉은 선이 마디마다 켜졌다 꺼지며 깨어남
+			else if (uGlowAnim > 17.5) { float gsP = clamp((vOP.z + 0.45) / 0.95, 0.0, 1.0), gsB = smoothstep(0.07, 0.0, abs(fract(uTime * 0.2) - gsP)), gsH = fract(dot(gsNrm, vec3(0.31, 0.53, 0.71)) * 0.7 + vOP.z * 1.2 + uTime * 0.03); gsGC = mix(uGlowCol, gsHue(gsH) * 0.6 + 0.45, 0.3); gsA = 0.3 + 0.75 * gsB; }	// 크리스털 판이 차례로 빛을 반사 · 은은한 오팔
+			else { float gsD = abs(vOP.z - 0.02), gsW = fract(uTime * 0.45 - gsD * 2.2); gsA = 0.22 + 0.78 * smoothstep(0.0, 0.08, gsW) * smoothstep(0.38, 0.08, gsW); }	// 코어에서 바깥으로 회로가 차례로 점등
+		}
+		else if (uGlowAnim > 15.5) { float gsW = 0.5 + 0.5 * sin(uTime * 1.7 + vOP.z * 9.0 + vOP.y * 5.0), gsF = gsHash(vec3(floor(uTime * 7.0), floor(vOP.z * 14.0), 4.0)); gsA = 0.42 + 0.5 * gsW * gsW + 0.18 * gsF; gsGC = mix(uGlowCol, vec3(1.0, 0.86, 0.5), 0.35 * gsW * gsG); }	// 쇳물 균열: 풀무질하듯 숨 쉬며 달아오르고 군데군데 일렁임 (용광 심장 v26)
 		else if (uGlowAnim > 14.5) { float gsW = 0.5 + 0.5 * sin(uTime * 6.0 - vOP.z * 30.0), gsS = gsHash(vec3(floor(uTime * 11.0), 9.0, 0.0)), gsS2 = gsHash(vec3(floor(uTime * 11.0) - 1.0, 9.0, 0.0)); gsA = 0.22 + 0.3 * gsW * gsW + 1.3 * step(0.9, gsS) + 0.5 * step(0.93, gsS2); }	// 번개: 전류가 총열 쪽으로 흐르다 가끔 두 번 번쩍 (뇌운 사수 v26)
 		else if (uGlowAnim > 13.5) { float gsW = 0.5 + 0.5 * sin(uTime * 1.6 - length(vOP.zy) * 34.0 + vOP.x * 20.0); gsA = 0.35 + 0.65 * pow(gsW, 3.0); }	// 물결이 천천히 번지며 반짝 (고요한 호수 v26)
 		else if (uGlowAnim > 12.5) { float gsH = fract(uTime * 0.07 + vOP.z * 0.9 + sin(vOP.z * 7.0 + uTime * 0.6) * 0.08); gsGC = mix(mix(vec3(0.3, 1.0, 0.62), vec3(0.25, 0.85, 1.0), smoothstep(0.0, 0.35, gsH) * smoothstep(0.7, 0.4, gsH)), vec3(0.72, 0.45, 1.0), smoothstep(0.45, 0.8, gsH) * smoothstep(1.0, 0.85, gsH)) * 1.1; float gsW = 0.5 + 0.5 * sin(uTime * 1.1 - vOP.z * 9.0 + sin(vOP.y * 40.0 + uTime) * 0.6); gsA = 0.35 + 0.65 * gsW; }	// 오로라: 초록·청록·보라가 총 길이를 따라 천천히 흐르며 일렁임 (오로라 렌즈 v26)
@@ -1168,7 +1176,7 @@ vec3 gsHue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) -
   function makeMat(base, U, d) {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: base.roughness, metalness: base.metalness, envMap: base.envMap, envMapIntensity: d.env !== undefined ? Math.max(d.env, base.envMapIntensity) : base.envMapIntensity });
     m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U); sh.vertexShader = patchV(sh.vertexShader); sh.fragmentShader = patchF(sh.fragmentShader); };
-    m.customProgramCacheKey = () => 'gskin-v6';
+    m.customProgramCacheKey = () => 'gskin-v7';
     return m;
   }
   // 그리기 직전에 총 공간 행렬(빛 띠 위치 계산용) — 효과가 진행 중일 때만
@@ -1204,7 +1212,8 @@ vec3 gsHue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) -
     }
     g.userData.skin = I;
     if (d.deco && typeof GunDeco !== 'undefined') I.deco = GunDeco.attach(g, d, I.z0, I.z1);   // 테스터: 엠블럼·각인·홀로그램 (05_models_gdeco.js)
-    if (d.tester || d.eps || d.xm || d.mo) IDLE.add(I);
+    if (d.upg && typeof GunUpg !== 'undefined') GunUpg.attach(I);   // UPGRADE 등급: 단계별 외장·코어·크리스털 (05_models_gupg.js)
+    if (d.tester || d.eps || d.xm || d.mo || d.upg) IDLE.add(I);
     return g;
   }
   // ---------- 부속품 전개: 빛 띠가 총구에 닿을 즈음부터 총 앞쪽 부속품부터 차례로 튀어나옴 ----------
@@ -1379,6 +1388,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
   }
   function shot(g, c) {
     const I = g && g.userData.skin, fx = I && (I.d.fx || I.d.lite); if (!fx) return;
+    if (I.d.upg && typeof GunUpg !== 'undefined') { GunUpg.shot(I, g, c); return; }   // UPGRADE: 단계마다 다른 발사 효과 (OVERDRIVE 부터 전용)
     if (!fx.lite) { I.flash = I.d.flashK !== undefined ? I.d.flashK : 1; ACTIVE.add(I); }
     const sc = sceneOf(g); if (!sc || !shown(g)) return;
     const vm = isVM(sc), k = vm ? 1.45 : 2.4, m = g.userData.meta;   // 1인칭은 총구가 화면 구석이라 조금 크게
@@ -1396,7 +1406,8 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
     I.sweep = { t: 0, dur, out: false, c }; I.U.uSweepOn.value = 1; I.U.uSweepZ.value = I.z0 - 0.05; ACTIVE.add(I);
     if (I.parts) { setParts(I, 0); I.dep = { t: 0, dur }; }   // 부속품은 접어 두었다가 빛 띠를 따라 펼침
     if (I.deco) for (const e of I.deco) e.mesh.visible = false;   // 각인·엠블럼도 빛 띠를 따라 나타남
-    if (I.d.mo) moDrawStart(I);   // v26 울트라레어 전용 꺼내기 (전기가 흐름 · 슬라이드를 당기면 불이 퍼짐)
+    if (I.d.upg && typeof GunUpg !== 'undefined') GunUpg.draw(I, dur);   // UPGRADE: 외장·빛은 빛 띠가 지나간 뒤 차례로 켜짐
+    else if (I.d.mo) moDrawStart(I);   // v26 울트라레어 전용 꺼내기 (전기가 흐름 · 슬라이드를 당기면 불이 퍼짐)
     else if (I.d.tester || I.d.eps || I.d.xm) spinStart(I, dur);
     if (!quiet && typeof Audio !== 'undefined' && Audio.skinFx && shown(g)) Audio.skinFx('draw', I.d.fx.kind, c && !own(c) ? c.pos : null, own(c));
   }
@@ -1437,6 +1448,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
       I.gone = 0; if (!shown(g)) continue;
       if (I.parts) for (const p of I.parts) if (p.spin) p.inner.rotation.z += p.spin * dt * (I.spinBoost || 1);
       if (I.d.eps || I.d.xm) epsIdle(I, g, dt);   // 엡실론·EXCLUSIVE 대기 효과 (날개 등 — 거리와 무관하게 갱신)
+      if (I.d.upg) { if (typeof GunUpg !== 'undefined') GunUpg.idle(I, g, dt, isVM(sc)); continue; }   // UPGRADE: 코어·빛·입자는 05_models_gupg.js
       const vm = isVM(sc);
       if (!vm && G.camera && _q.setFromMatrixPosition(g.matrixWorld).distanceTo(G.camera.position) > 22) continue;
       I.moteT = (I.moteT || 0) - dt; if (I.moteT > 0) continue;
@@ -1802,7 +1814,8 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
   //  tilt: 총과 손이 같이 달린 묶음 · A: 손 자리(총 기준) · insU/insE: 살펴보기 진행·세기 (09_player.js 의 기본 살펴보기 자세는 빼고 전용 자세로)
   function vmMo(g, tilt, A, insU, insE) {
     tilt.position.set(0, 0, 0);
-    const I = g.userData.skin; if (!I || !I.d.mo) return;
+    const I = g.userData.skin; if (!I || !(I.d.mo || I.d.upg)) return;
+    if (I.d.upg) { if (typeof GunUpg !== 'undefined') GunUpg.vm(I, g, tilt, A, insU, insE); return; }   // UPGRADE: 총마다 다른 살펴보기 자세 (OVERDRIVE 부터)
     const kind = I.d.fx.kind, m = g.userData.meta, s = I.mod;
     if (s && s.vm) {
       const u = clamp(s.t / s.dur, 0, 1);
@@ -1845,7 +1858,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
     const out = [];
     if (c && c.isPlayer && typeof VM !== 'undefined' && VM.active && VM.gun) out.push(VM.gun);
     if (c && c.rig && c.rig.gunObj) out.push(c.rig.gunObj);
-    return out.filter((g) => g.userData.skin && (g.userData.skin.d.tester || g.userData.skin.d.eps || g.userData.skin.d.xm || g.userData.skin.d.mo));
+    return out.filter((g) => g.userData.skin && (g.userData.skin.d.tester || g.userData.skin.d.eps || g.userData.skin.d.xm || g.userData.skin.d.mo || g.userData.skin.d.upg));
   }
   function scan(I, dur, col, slow) { I.scan = { t: 0, dur, slow }; I.U.uScanCol.value.setHex(col); I.U.uScanOn.value = 1; I.U.uScanZ.value = I.z0 - 0.05; I.g.updateWorldMatrix(true, false); I.U.uGunInv.value.copy(I.g.matrixWorld).invert(); ACTIVE.add(I); }
   function reload(c, phase, ev) {
@@ -1853,6 +1866,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
       const I = g.userData.skin, kind = I.d.fx.kind, sc = sceneOf(g); if (!sc || !shown(g)) continue;
       const vm = isVM(sc), k = vm ? 1 : 2.4, P = pool(sc), m = g.userData.meta;
       if (I.d.mo) { moReload(I, g, c, phase, ev, vm, k, P, m); continue; }
+      if (I.d.upg) { if (typeof GunUpg !== 'undefined') GunUpg.reload(I, g, c, phase, ev, vm, k, P, m); continue; }
       if (kind === 'zero' && phase === 'start') scan(I, 0.5, 0x3ff5ff);
       else if (kind === 'chaos' && phase === 'mag') {
         const core = I.parts && I.parts.find((p) => p.core); if (core) core.outer.getWorldPosition(_q); else { _q.set(0, m.boreY, lerp(I.z0, I.z1, 0.4)); g.localToWorld(_q); }
@@ -1868,7 +1882,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
   }
   // delay: 진열장처럼 꺼내기 연출이 끝난 뒤에 시작 · loop: 진열장에서 몇 초마다 다시
   function inspect(g, c, delay = 0, loop = 0) {
-    const I = g && g.userData.skin; if (!I || !(I.d.tester || I.d.eps || I.d.xm || I.d.mo || I.d.insp)) return false;   // v26: mo(울트라레어 전용 모션) · insp(슈퍼레어 살펴보기 효과)도
+    const I = g && g.userData.skin; if (!I || !(I.d.tester || I.d.eps || I.d.xm || I.d.mo || I.d.insp || I.d.upg)) return false;   // v26: mo(울트라레어 전용 모션) · insp(슈퍼레어 살펴보기 효과)도
     inspectStop(g); I.insp = { t: -delay, dur: 2.3, c, on: false, loop }; ACTIVE.add(I); return true;
   }
   function inspectStop(g) {
@@ -1882,6 +1896,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
     if (I.insp.kit && I.parts) for (const p of I.parts) if (!p.spin) p.inner.position.set(0, 0, 0);
     if (I.insp.xm && typeof GunDeco !== 'undefined') GunDeco.xmasDispose(I.insp.xm);
     if (I.insp.mo && I.scan) { I.scan = null; I.U.uScanOn.value = 0; }
+    if (I.insp.upg && typeof GunUpg !== 'undefined') GunUpg.inspStop(I);
     I.spinBoost = 1; I.wingHold = 0;
     I.U.uDeploy.value = 0; I.U.uFlash.value = Math.max(0, I.flash || 0); I.insp = null;
   }
@@ -1892,7 +1907,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
     if (!s.on) {
       s.on = true;
       if (kind === 'zero') s.panel = GunDeco.panel(g);
-      if (I.d.xm) xmInspStart(I, s, g, vm); else if (I.d.eps) epsInspStart(I, s, g, vm); else if (I.d.mo || I.d.insp) moInspStart(I, s, kind);
+      if (I.d.upg) { if (typeof GunUpg !== 'undefined') GunUpg.inspStart(I, s, g, vm); } else if (I.d.xm) xmInspStart(I, s, g, vm); else if (I.d.eps) epsInspStart(I, s, g, vm); else if (I.d.mo || I.d.insp) moInspStart(I, s, kind);
       if (kind === 'frontier') { scan(I, s.dur * 0.85, 0xfff0c0, true); s.scan = true; }
       if (typeof Audio !== 'undefined' && Audio.skinFx && shown(g)) Audio.skinFx('inspect', kind, s.c && !own(s.c) ? s.c.pos : null, own(s.c));
     }
@@ -1904,7 +1919,8 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
       const pulse = 0.5 + 0.5 * Math.sin(s.t * 18), env = Math.sin(Math.min(1, u) * Math.PI);
       I.U.uDeploy.value = env * (0.6 + 0.6 * pulse);
       if (Math.random() < dt * 40 * env) { const core = I.parts && I.parts.find((p) => p.core); if (core) core.outer.getWorldPosition(_q); else { _q.set(0, m.boreY, lerp(I.z0, I.z1, 0.4)); g.localToWorld(_q); } _r.set(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).normalize().multiplyScalar(0.2 + Math.random() * 0.35); emit(P, _q, _r.x, _r.y, _r.z, pick(I.d.fx), (0.004 + Math.random() * 0.005) * k, 0.3, { drag: 2 }); }
-    } else if (I.d.mo || I.d.insp) { moInsp(I, s, g, u, dt, vm, k, P, m, kind); }
+    } else if (I.d.upg) { if (typeof GunUpg !== 'undefined') GunUpg.insp(I, s, g, u, dt, vm, k, P, m); }
+    else if (I.d.mo || I.d.insp) { moInsp(I, s, g, u, dt, vm, k, P, m, kind); }
     else if (I.d.xm) { xmInsp(I, s, g, u, dt, vm, k, P, m); }
     else if (I.d.eps) { epsInsp(I, s, g, u, dt, vm, k, P, m); }
     else if (kind === 'frontier' && I.scan) {
@@ -1918,6 +1934,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
     const sc = sceneOf(g); if (!sc || !shown(g)) return false;
     if (I.spin) { I.spin = null; I.spinHide = false; }   // 테스터 꺼내기 동작 중에 넣으면 그 자세 그대로 사라짐
     if (I.mod) moDrawEnd(I);
+    if (I.upgX && typeof GunUpg !== 'undefined') GunUpg.holster(I);
     sc.attach(g); g.updateMatrixWorld(true); I.U.uGunInv.value.copy(g.matrixWorld).invert();
     if (I.dep) { I.dep = null; I.U.uDeploy.value = 0; setParts(I, 1); }   // 부속품은 빛 띠가 지나가며 몸체와 같이 사라짐
     // 1인칭: 화면 아래로 가라앉으며 사라짐 (총구가 멀어 앞에서부터 사라지는 게 잘 안 보이므로)
@@ -1953,7 +1970,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
     }
   }
   function update(dt) {
-    CLOCK += dt; TIME.value = CLOCK % 600; FRM++; if (typeof GunDeco_T !== 'undefined') GunDeco_T.value = TIME.value;
+    CLOCK += dt; TIME.value = CLOCK % 600; FRM++; if (typeof UpgCrate !== 'undefined') UpgCrate.tick(dt); if (typeof GunDeco_T !== 'undefined') GunDeco_T.value = TIME.value;
     for (const I of ACTIVE) {
       if (I.flash > 0) { I.flash = Math.max(0, I.flash - dt * 7); I.U.uFlash.value = I.flash; }
       const s = I.sweep;
@@ -1993,5 +2010,5 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
   const short = (gun) => (ITEMS[gun] ? ITEMS[gun].name.replace(/(\s[가-힣]+)+$/, '') : gun);
   const name = (id) => { const d = GSKINS[id]; return d ? `${short(d.gun)} · ${d.name}` : ''; };
   const tracerCol = (g) => { const I = g && g.userData.skin; return I && I.d.fx ? I.d.fx.tr : 0; };
-  return { apply, dress, shot, draw, holster, update, reload, inspect, inspectStop, vmMo, name, short, tracerCol, texOf, PRISM, fx: { pool, emit }, get time() { return TIME.value; }, _active: ACTIVE, _pools: POOLS, _idle: IDLE };
+  return { apply, dress, shot, draw, holster, update, reload, inspect, inspectStop, vmMo, name, short, tracerCol, texOf, PRISM, fx: { pool, emit }, PAT2, GLOW, scan, sceneOf, shown, isVM, get time() { return TIME.value; }, _active: ACTIVE, _pools: POOLS, _idle: IDLE };
 })();

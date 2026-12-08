@@ -1,0 +1,101 @@
+// ============================================================
+// 10_upg.js — UPGRADE 총기 스킨 진행 · 외형 선택 · 업그레이드 비용 연결부 (v28)
+//  · 단계(레벨): EPSILON EVOLUTION 공통 코어 — STATS.evo.lv[기본 id] (Evo.lv · 10_evo_gun.js 가 등록). 차량 AURELION GT 와 같은 저장·합치기
+//  · 총기 쪽 저장: STATS.upg = { [기본 id]: { sel 고른 외형 단계, s 고른 시각, lv · u(열린 단계 비트) · max(최대 단계 도달) = 저장할 때의 단계 사본(표시·기록용) } }
+//    보유는 STATS.gskins(기본 id) — 희귀도(rar 9)와 단계는 따로. 서버 player_data.stats 에 함께 저장돼 다시 접속해도 그대로
+//  · 검증: 고른 외형 ≤ 현재 단계 · 보유하지 않은 스킨은 단계 0 · 서버 쪽은 supabase/upgrade.sql (stats.evo.lv 의 총기 단계는 upg_level_up 함수로만 바뀜)
+//  · 비용: { currencyId, amount, nextLevel, canUpgrade, upgradeCallback } — 가격은 정하지 않았다(10_evo_gun.js levels[].cost 가 비어 있음 → Evo.canUpgrade tbd)
+//    가격이 생기면 Evo 재화·재료로 내고 올림. 그 전에는 개발 환경(개발자 계정 · localhost)에서만 무료
+//  · 미리 보기(LOCKED 단계 외형 보기)는 UPGRADE LAB 화면 상태만 바꾸고 저장 값은 건드리지 않는다 (10_upglab.js)
+// ============================================================
+const Upg = (() => {
+  const MAX = 5, SK = UPGM.SK, ev = [];
+  const isBase = (id) => !!SK[id];
+  const box = () => (STATS.upg && typeof STATS.upg === 'object' && !Array.isArray(STATS.upg) ? STATS.upg : (STATS.upg = {}));
+  const owned = (b) => isBase(b) && (STATS.gskins || []).includes(b);
+  const int = (v) => (Number.isFinite(+v) ? Math.floor(+v) : 0);
+  const evo = (b) => typeof Evo !== 'undefined' && Evo.has(b);
+  const level = (b) => (owned(b) && evo(b) ? clamp(Evo.lv(b), 0, MAX) : 0);
+  // 한 스킨 기록 정리 (서버·다른 기기에서 온 값도): 고른 외형만 의미가 있고 lv · u · max 는 지금 단계로 다시 씀
+  function clean(b, r) {
+    r = r && typeof r === 'object' ? r : {};
+    const lv = level(b), sel = clamp(int(r.sel), 0, MAX);
+    return { sel, s: int(r.s) || 0, lv, u: (1 << (lv + 1)) - 1, max: lv >= MAX ? 1 : 0 };
+  }
+  function cleanAll(o) { const out = {}; if (o && typeof o === 'object' && !Array.isArray(o)) for (const b in o) if (isBase(b)) out[b] = clean(b, o[b]); return out; }
+  const rec = (b) => clean(b, box()[b]);
+  const selected = (b) => (owned(b) ? Math.min(rec(b).sel, level(b)) : 0);
+  const unlocked = (b, n) => owned(b) && n >= 0 && n <= level(b);
+  const isMax = (b) => level(b) >= MAX;
+  // 장착·전송용 id: 고른 외형 단계의 GSKINS id
+  const vis = (id) => { const b = UPGM.baseOf(id); if (!b || id !== b) return id; return UPGM.vid(b, selected(b)); };
+  function save(b, r, why) { box()[b] = clean(b, r); if (typeof Eco !== 'undefined') Eco.changed(why || 'gequip'); for (const f of ev) try { f(b, why); } catch (e) { console.warn(e); } }
+  // 외형 고르기: 열린 단계만 · quiet 면 장착 갱신 알림은 Eco.equipGun 이 보냄
+  function select(b, n, quiet) {
+    if (!unlocked(b, n)) return false;
+    const r = rec(b); if (r.sel === n) return true;
+    r.sel = n; r.s = Date.now();
+    if (quiet) { box()[b] = clean(b, r); if (typeof saveStats === 'function') saveStats(); return true; }
+    save(b, r, 'gequip'); return true;
+  }
+  // ---------- 비용 (EPSILON EVOLUTION 재화·재료) ----------
+  //  setCurrency 는 다른 결제 수단을 꽂을 자리로 남겨 둠: cur = { id, name, price(base, nextLv) → amount, have() → 숫자, spend(amount, meta) → Promise<boolean> }
+  let CUR = null;
+  const setCurrency = (c) => { CUR = c && typeof c.spend === 'function' && typeof c.price === 'function' ? c : null; };
+  const devEnv = () => (typeof Dev !== 'undefined' && Dev.is()) || /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$|\.test$/.test(location.hostname);
+  function cost(b) {
+    const lv = level(b), next = lv + 1, ownedB = owned(b), max = lv >= MAX, cu = evo(b) && ownedB && !max ? Evo.canUpgrade(b) : null;
+    let amount = null, currencyId = null, currencyName = null, list = [], canUpgrade = false, free = false, why = '';
+    if (!ownedB) why = '보유하지 않은 스킨';
+    else if (max) why = '최대 단계';
+    else if (CUR) { currencyId = CUR.id; currencyName = CUR.name || CUR.id; amount = CUR.price(b, next); const have = typeof CUR.have === 'function' ? CUR.have() : Infinity; canUpgrade = amount !== null && amount !== undefined && have >= amount; if (!canUpgrade) why = `${currencyName} 부족`; }
+    else if (cu && !cu.tbd) { list = cu.cost || []; if (list[0]) { currencyId = list[0].id; currencyName = Evo.info(list[0].id).name; amount = list[0].n; } canUpgrade = !!cu.ok; if (!canUpgrade) why = cu.err; }
+    if (!canUpgrade && ownedB && !max && devEnv() && (!cu || cu.tbd || !CUR)) { canUpgrade = true; free = true; amount = 0; list = []; why = '개발 환경 · 무료'; }
+    else if (!canUpgrade && ownedB && !max && !why) why = '업그레이드 재화 준비 중';
+    return { currencyId, currencyName, amount, cost: list, nextLevel: max ? null : next, canUpgrade, why, free, upgradeCallback: () => upgrade(b) };
+  }
+  let busy = false;
+  // 한 단계 올림 → { ok, lv, why }
+  async function upgrade(b) {
+    if (busy) return { ok: false, why: '처리 중' };
+    const c = cost(b); if (!c.canUpgrade) return { ok: false, why: c.why };
+    busy = true;
+    try {
+      const r = rec(b), from = level(b), next = from + 1;
+      if (CUR && !c.free) { const paid = await CUR.spend(c.amount, { kind: 'upg', skin: b, from, to: next }); if (!paid) return { ok: false, why: '결제되지 않음' }; }
+      // 로그인 중이면 서버 함수로 (supabase/upgrade.sql 이 깔린 서버는 stats.evo.lv 의 총기 단계를 이 함수로만 올림). 함수가 없으면 기기 기록만
+      const sb = typeof Cloud !== 'undefined' && Cloud.uid && Cloud.client && Cloud.client();
+      if (sb) {
+        // 함수가 없을 때(PGRST202 — SQL 미적용)만 기기 기록으로 · 그 밖의 오류·오프라인은 올리지 않음(서버와 단계가 어긋나지 않게)
+        //  'sync:<n>' = 서버 단계가 기기와 다름 → 기기 단계를 서버 값으로 맞춤
+        let r0; try { r0 = await sb.rpc('upg_level_up', { p_skin: b, p_to: next }); } catch (e) { return { ok: false, why: '서버에 연결하지 못함' }; }
+        const { data, error } = r0 || {};
+        if (error && !/PGRST202|could not find|does not exist/i.test(String(error.code) + ' ' + String(error.message))) return { ok: false, why: '서버가 거절함' };
+        if (!error && typeof data === 'string' && data.startsWith('sync:')) { const n = clamp(int(data.slice(5)), 0, MAX); Evo.S().lv[b] = n; Evo.changed('sync'); return { ok: false, why: `서버 단계(LEVEL ${n})로 맞췄습니다 — 다시 눌러 주세요` }; }
+        if (!error && data && data !== 'ok') return { ok: false, why: String(data) };
+      }
+      // 단계: 공통 코어에 (가격이 있으면 Evo 재화·재료를 내고, 개발 환경 무료는 바로 지정)
+      if (c.free || CUR) Evo.devSet(b, next); else { const u = Evo.upgrade(b); if (u.err) return { ok: false, why: u.err }; }
+      r.sel = next; r.s = Date.now();
+      save(b, r, 'gequip');
+      return { ok: true, lv: next };
+    } finally { busy = false; }
+  }
+  // ---------- 여러 기기 합치기 (10_eco.js mergeStats 가 부름) — 외형 선택은 나중에 고른 쪽 (단계는 Evo.merge 가 큰 쪽) ----------
+  function merge(B, L, S) {
+    const l = cleanAll(L), s = cleanAll(S), out = {};
+    for (const b of new Set([...Object.keys(l), ...Object.keys(s)])) { const a = l[b] || clean(b, null), c = s[b] || clean(b, null); out[b] = (a.s || 0) > (c.s || 0) ? a : c; }
+    return out;
+  }
+  // 불러올 때 한 번: 형식이 깨진 기록 정리
+  function init() { if (STATS.upg) STATS.upg = cleanAll(STATS.upg); }
+  // 개발 환경 전용(개발자 계정 · localhost): 스킨 지급 + 단계·외형 바로 지정 (시험용 — 운영 일반 계정에서는 아무것도 하지 않음)
+  function devSet(b, lv, sel) {
+    if (!devEnv() || !isBase(b)) return false;
+    if (!(STATS.gskins || (STATS.gskins = [])).includes(b)) STATS.gskins.push(b);
+    Evo.devSet(b, clamp(int(lv), 0, MAX));
+    const r = clean(b, { sel: sel === undefined ? lv : sel, s: Date.now() }); save(b, r, 'gequip'); return true;
+  }
+  init();
+  return { MAX, isBase, owned, level, selected, unlocked, isMax, vis, select, cost, upgrade, merge, clean, cleanAll, setCurrency, devEnv, devSet, on: (f) => ev.push(f), get currency() { return CUR; } };
+})();

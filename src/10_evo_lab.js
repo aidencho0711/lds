@@ -78,6 +78,7 @@ const EvoLab = (() => {
   function open(skinId, L) {
     const d = Evo.def(skinId); if (!d) return;
     K = Evo.kind(d.kind); if (!K) { HUD.toast('아직 준비 중인 종류입니다', 'warn'); return; }
+    if (K.lab) { K.lab(skinId, L); return; }   // v28 총기: 전용 UPGRADE LAB (10_evo_gun.js → 10_upglab.js)
     if (!S) build();
     if (!dom) buildDom();
     id = skinId; def = d; active = true; view = false; fx = null; inspect = null;
@@ -324,7 +325,7 @@ const EvoLab = (() => {
       card.innerHTML = `<span class="evo-img">${src ? `<img src="${src}" alt="">` : ''}</span><div class="evo-info"><span class="evo-rar" style="--rc:${R.color}">${txt(R.name)} · ${d.kind === 'veh' ? '차량' : '총기'}</span><b>${txt(d.name)}</b>
         <div class="el-pips">${d.levels.map((_, i) => `<i class="${own && i <= L ? 'on' : ''}"></i>`).join('')}</div>
         <small>${own ? (L >= d.max ? 'ABSOLUTE · 최종 단계' : `LEVEL ${L} → ${L + 1} ${txt(d.levels[L + 1].name)}${c && c.ok ? ' · 업그레이드 가능' : ''}`) : `미보유 — ${txt(k && k.where ? k.where(d.id) : '')}`}</small></div>
-        <button type="button" class="btn ${own ? 'amber' : 'ghost'} evo-open">${own ? 'EVOLUTION LAB' : '미리보기'}</button>`;
+        <button type="button" class="btn ${own ? 'amber' : 'ghost'} evo-open">${own ? (k && k.labName) || 'EVOLUTION LAB' : '미리보기'}</button>`;
       if (c && c.ok) card.classList.add('ready');
       card.querySelector('.evo-open').addEventListener('click', () => { Audio.init && Audio.init(); open(d.id); });
       card.querySelector('.evo-img').addEventListener('click', () => open(d.id));

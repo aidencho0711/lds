@@ -1,0 +1,83 @@
+-- ============================================================
+-- upgrade.sql — v28 UPGRADE 총기 스킨 단계 검증 (10_upg.js · 10_evo_gun.js)
+--  · 단계는 EPSILON EVOLUTION 공통 저장 player_data.stats.evo.lv = { "<스킨 id>": 단계 } 에 있다
+--    (총기 3종 up_m416_ion · up_aug_prism · up_vk9_night. 고른 외형은 stats.upg[id].sel — 검증할 것 없음)
+--  · 게임은 stats 를 통째로 저장하므로, 총기 3종의 단계를 바꾸는 쓰기는 upg_level_up() 함수 안에서만 통과시키고
+--    그 밖의 저장에서는 서버에 있던 단계를 그대로 둔다 → 다른 기기·옛 버전 게임이 낮은 값이나 evo 없는 stats 를 저장해도 내려가거나 지워지지 않음
+--  · 관리자 초기화(admin_reset — stats.reset 표식이 바뀜)일 때만 낮아질 수 있음 (새 값과 예전 값 중 작은 쪽, 없으면 지움)
+--  · 재화 가격이 아직 없으므로 upg_level_up 은 개발자(admins.role = 'dev')만 — 가격이 생기면 이 함수에서 stats.evo.w 를 검사·차감
+--  · 차량(AURELION GT 등) 단계와 재화·재료(stats.evo.w)는 건드리지 않음
+--  · 안전: 트리거 안에서 예상 못 한 오류가 나면 저장 자체는 그대로 통과 (기록을 잃지 않게)
+--  다시 실행해도 됨 (create or replace · drop trigger if exists)
+-- ============================================================
+
+create or replace function public.upg_guns() returns text[]
+language sql immutable set search_path = '' as $$ select array['up_m416_ion', 'up_aug_prism', 'up_vk9_night']; $$;
+
+create or replace function public.upg_guard() returns trigger
+language plpgsql set search_path = '' as $$
+declare
+  k text; nl jsonb; ol jsonb; nlv int; olv int; lv int; rst boolean;
+begin
+  if current_setting('ldr.upg_ok', true) = '1' then return new; end if;
+  if new.stats is null then return new; end if;
+  nl := case when jsonb_typeof(new.stats -> 'evo' -> 'lv') = 'object' then new.stats -> 'evo' -> 'lv' else '{}'::jsonb end;
+  ol := case when tg_op = 'UPDATE' and old.stats is not null and jsonb_typeof(old.stats -> 'evo' -> 'lv') = 'object' then old.stats -> 'evo' -> 'lv' else '{}'::jsonb end;
+  rst := tg_op = 'UPDATE' and (new.stats ->> 'reset') is distinct from (old.stats ->> 'reset');
+  foreach k in array public.upg_guns() loop
+    -- numeric 인 채로 0~5 로 자른 뒤 int (큰 수 1e10 이 int 변환 오류 → 예외 처리로 빠져나가는 것을 막음)
+    nlv := case when jsonb_typeof(nl -> k) = 'number' then least(greatest(floor((nl ->> k)::numeric), 0), 5)::int end;
+    olv := case when jsonb_typeof(ol -> k) = 'number' then least(greatest(floor((ol ->> k)::numeric), 0), 5)::int end;
+    -- 초기화: 둘 중 작은 쪽(least 는 null 을 건너뛰므로 null 을 따로) · 그 밖: 서버 값 · 서버에 없으면 새 값은 1 까지만(새로 얻음 0 · 기본 1) · 새 값도 없으면 없음
+    lv := case when rst then (case when nlv is null or olv is null then null else least(nlv, olv) end)
+               when olv is not null then olv when nlv is null then null else least(nlv, 1) end;
+    if lv is null then nl := nl - k; else nl := jsonb_set(nl, array[k], to_jsonb(greatest(0, least(5, lv)))); end if;
+  end loop;
+  if nl = '{}'::jsonb and jsonb_typeof(new.stats -> 'evo') is distinct from 'object' then return new; end if;
+  if jsonb_typeof(new.stats -> 'evo') is distinct from 'object' then new.stats := jsonb_set(new.stats, '{evo}', '{}'::jsonb); end if;
+  new.stats := jsonb_set(new.stats, '{evo,lv}', nl);
+  return new;
+exception when others then
+  -- 실패해도 저장은 통과시키되, 단계 지도는 서버에 있던 것으로 (닫힌 쪽으로 실패)
+  begin
+    if tg_op = 'UPDATE' and old.stats is not null and new.stats is not null and jsonb_typeof(new.stats -> 'evo') = 'object' then
+      new.stats := jsonb_set(new.stats, '{evo,lv}', coalesce(old.stats -> 'evo' -> 'lv', '{}'::jsonb));
+    end if;
+  exception when others then null;
+  end;
+  return new;
+end; $;
+
+drop trigger if exists player_data_upg_guard on public.player_data;
+create trigger player_data_upg_guard before insert or update of stats on public.player_data
+  for each row execute function public.upg_guard();
+
+-- 한 단계 올리기: 'ok' 또는 거절 사유 (게임 10_upg.js upgrade)
+--  지금은 개발자만 · 보유(stats.gskins 에 기본 id)와 현재 단계 + 1 만 허용
+create or replace function public.upg_level_up(p_skin text, p_to int) returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  st jsonb; cur int;
+begin
+  if auth.uid() is null then return '로그인이 필요함'; end if;
+  if p_skin is null or p_to is null then return '잘못된 요청'; end if;
+  if not (p_skin = any (public.upg_guns())) then return '업그레이드 총기 스킨이 아님'; end if;
+  if coalesce((select role from public.admins where id = auth.uid()), '') <> 'dev' then return '업그레이드 재화 준비 중'; end if;
+  select stats into st from public.player_data where user_id = auth.uid() for update;
+  if st is null then st := '{}'::jsonb; end if;
+  if not coalesce((st -> 'gskins') ? p_skin, false) then return '보유하지 않은 스킨'; end if;
+  -- 기록이 없으면 게임(Evo.lv)과 같이: 가진 스킨은 1
+  cur := coalesce(case when jsonb_typeof(st -> 'evo' -> 'lv' -> p_skin) = 'number' then least(greatest(floor((st -> 'evo' -> 'lv' ->> p_skin)::numeric), 0), 5)::int end, 1);
+  if cur >= 5 then return '최대 단계'; end if;
+  if p_to <> cur + 1 then return 'sync:' || cur; end if;   -- 기기와 서버 단계가 다름 → 게임이 서버 값으로 맞춤
+  if jsonb_typeof(st -> 'evo') is distinct from 'object' then st := jsonb_set(st, '{evo}', '{}'::jsonb); end if;
+  if jsonb_typeof(st -> 'evo' -> 'lv') is distinct from 'object' then st := jsonb_set(st, '{evo,lv}', '{}'::jsonb); end if;
+  st := jsonb_set(st, array['evo', 'lv', p_skin], to_jsonb(p_to));
+  perform set_config('ldr.upg_ok', '1', true);
+  update public.player_data set stats = st where user_id = auth.uid();
+  perform set_config('ldr.upg_ok', '', true);
+  return 'ok';
+end; $$;
+
+revoke all on function public.upg_level_up(text, int) from public, anon;
+grant execute on function public.upg_level_up(text, int) to authenticated;

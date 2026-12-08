@@ -416,7 +416,7 @@ function updateViewModel(dt, p, adsE) {
     if (epsI && epsI.d.xm) { const w = clamp((insU - 0.44) / 0.26, 0, 1), sw = Math.sin(w * Math.PI * 3) * Math.sin(w * Math.PI); VM.tilt.rotation.z += sw * 0.24; VM.tilt.rotation.y += sw * 0.06; VM.tilt.rotation.x += Math.abs(sw) * 0.05 + 0.06 * insE; }
     else if (epsI && epsI.d.eps) VM.tilt.rotation.z += smoothstep01(clamp((insU - 0.4) / 0.2, 0, 1)) * TAU; }
   // v26 울트라레어 전용 모션(뇌운 사수·용광 심장): 꺼내기·살펴보기 자세 (GunSkin.vmMo — 기본 살펴보기 기울이기는 되돌리고 전용 자세로)
-  if (VM.gun.userData.skin && VM.gun.userData.skin.d.mo) GunSkin.vmMo(VM.gun, VM.tilt, A, insU, insE); else if (VM.tilt.position.lengthSq()) VM.tilt.position.set(0, 0, 0);
+  if (VM.gun.userData.skin && (VM.gun.userData.skin.d.mo || VM.gun.userData.skin.d.upg)) GunSkin.vmMo(VM.gun, VM.tilt, A, insU, insE); else if (VM.tilt.position.lengthSq()) VM.tilt.position.set(0, 0, 0);
   VM.shellL.visible = A.shellL; if (A.shellL) { VM.shellL.position.copy(A.left).add(_hw.set(-0.01, 0.025, 0.02)); VM.shellL.rotation.set(0, 0, 0); }
   // 오른손에 든 탄: 무기 탄약에 맞는 모델(7.62 소총탄 · .45 권총탄 …)
   const ck = CASE_KIND[ITEMS[w.id].ammo] || '762', rk = 'rnd' + (ck === 'hull' ? '762' : ck);

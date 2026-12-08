@@ -220,7 +220,7 @@ function itemLabel(it) {
 
 // ---------- 상자 (v22): 시체 상자 · 보급 상자 ----------
 //  상자 안 물건도 평범한 바닥 아이템(GROUND)이다: it.bx = 상자 key, 위치 = 상자 자리. 물건마다 바닥 모델을 만들지 않고 상자 모델 하나만 보인다
-//  key 'd<캐릭터 id>_<목숨>_<번호>' = 시체 상자(여기서 모델을 만듦 · 이름은 그 캐릭터) · 'a<번호>' = 보급 상자(모델은 08_airdrop.js)
+//  key 'd<캐릭터 id>_<목숨>_<번호>[.<테마>]' = 시체 상자(여기서 모델을 만듦 · 이름은 그 캐릭터) · 'a<번호>' = 보급 상자(모델은 08_airdrop.js)
 //  같이 하기: 물건을 알릴 때 key 도 같이 보내므로(10_net.js gadd) 다른 기기에도 같은 자리에 같은 상자가 생긴다
 //  다 비운 시체 상자는 뚜껑이 열린 채 남는다
 const Crates = (() => {
@@ -236,19 +236,20 @@ const Crates = (() => {
       const cid = parseInt(key.slice(1), 10), ch = CHARS.find((c) => c.id === cid);
       b.name = ch ? ch.name : '';
       if (scene && Models.deathCrate) {
-        const m = Models.deathCrate(); m.position.set(x, y, z); m.rotation.y = (hash(key) % 628) / 100; scene.add(m);
-        b.mesh = m; b.lid = m.userData.lid;
+        // v28 UPGRADE 스킨으로 잡으면 key 끝 '.i3' 같은 테마 → 그 총의 테마 상자 (05_models_gupgx.js · 옛 버전은 보통 상자)
+        const up = typeof UpgCrate !== 'undefined' ? UpgCrate.make(key) : null, m = up || Models.deathCrate(); m.position.set(x, y, z); m.rotation.y = (hash(key) % 628) / 100; scene.add(m);
+        b.mesh = m; b.lid = m.userData.lid; if (up) UpgCrate.spawn(m);
       }
     }
     map.set(key, b); return b;
   }
   function track(it) {
     const b = ensure(it.bx, it.x, it.y, it.z); b.items.add(it); it.box = b;
-    if (b.dead) { const n = +it.bx.slice(it.bx.lastIndexOf('_') + 1); if (n >= seq) seq = n + 1; }   // 이어하기로 되살린 상자 · 다른 기기 상자와 번호가 겹치지 않게
+    if (b.dead) { const n = parseInt(it.bx.slice(it.bx.lastIndexOf('_') + 1), 10); if (n >= seq) seq = n + 1; }   // 이어하기로 되살린 상자 · 다른 기기 상자와 번호가 겹치지 않게
   }
   function untrack(it) { const b = it.box; if (b) b.items.delete(it); }
-  // 시체 상자 key: 같은 캐릭터가 리콜로 다시 죽어도 겹치지 않게 목숨·번호를 붙인다
-  function newKey(c) { return 'd' + c.id + '_' + (c.life || 0) + '_' + (seq++); }
+  // 시체 상자 key: 같은 캐릭터가 리콜로 다시 죽어도 겹치지 않게 목숨·번호를 붙인다 · th = UPGRADE 상자 테마('.i3' 처럼 끝에)
+  function newKey(c, th) { return 'd' + c.id + '_' + (c.life || 0) + '_' + (seq++) + (th ? '.' + th : ''); }
   // 매 0.25초 (11_game.js): 멀면 숨기고, 다 비우면 뚜껑을 연다
   function update(cam, far, dt) {
     for (const b of map.values()) {

@@ -95,6 +95,8 @@ const Evo = (() => {
     const d = DEFS[id]; if (!d) return { ok: false, err: '업그레이드할 수 없는 스킨입니다' };
     if (!owns(id)) return { ok: false, err: '가지고 있지 않은 스킨입니다', locked: true };
     const cur = lv(id); if (cur >= d.max) return { ok: false, err: '이미 최종 단계입니다', max: true, cur };
+    // v28: 가격을 아직 정하지 않은 단계(cost 없음)는 올릴 수 없음 — 개발자 무료(free)만 (총기 UPGRADE 10_evo_gun.js)
+    if (d.levels[cur + 1] && d.levels[cur + 1].cost == null) return { ok: false, err: '업그레이드 재화 준비 중', tbd: true, cur, next: cur + 1, cost: [], miss: [] };
     const next = cur + 1, cost = costOf(id, next), miss = short(cost);
     return { ok: !miss.length, err: miss.length ? '재료·재화가 부족합니다' : '', cur, next, cost, miss };
   }

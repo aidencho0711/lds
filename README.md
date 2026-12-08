@@ -74,6 +74,12 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 | 08_outfitfx.js | **v20** EXCLUSIVE 옷 효과 (산타 금빛 반짝임·눈송이 · 서리 결정·찬 기운) |
 | 10_evo.js | **v27** EPSILON EVOLUTION 공통 코어 (`Evo`): 재화 `EVO_CUR`(에보 코어 · 공방 토큰) · 재료 `EVO_MAT` 5종 · 얻는 곳 `EVO_EARN` · 진행(`STATS.evo`) · 비용 확인/지불 · 업그레이드 · 기기 사이 병합 · 종류 어댑터(`Evo.kind`) |
 | 10_evo_lab.js | **v27** EPSILON EVOLUTION LAB (`EvoLab`): 3D 전시 무대 · 단계/비용 패널 · 성공 연출 · L5 컷신 · 창고 › 공방소 탭(`renderTab`) |
+| 05_models_gupg.js | **v28** UPGRADE 총기 스킨 데이터(`UPGM`): ION SOVEREIGN(M416) · PRISM VEIL(AUG) · NIGHTFALL PROTOCOL(VK9) — 단계(L0~L5)별 GSKINS 항목(`<id>` · `<id>_l1`~`_l5`) · 무늬(`PAT2.upg_<kind><lv>`) · 엠블럼 · 단계별 외장 형상(`BUILD`) |
+| 05_models_gupgfx.js | **v28** UPGRADE 스킨 실행부(`GunUpg`): 외장 붙이기 · 빛 셰이더(`litMat`)·크리스털 셰이더(`crysMat`) · 대기/꺼내기/사격/재장전/살펴보기 연출 · 1인칭 자세(L4+) · 처치 효과 · 시체 상자 테마 |
+| 05_models_gupgx.js | **v28** UPGRADE 시체 상자(`UpgCrate`): 상자 key 끝 '.i3' 같은 테마로 ION 캡슐 · PRISM 크리스털 함 · NIGHTFALL 장갑 상자 — 단계별 모양 · 등장 효과 · 지속 입자 · 완성 연출 |
+| 10_evo_gun.js | **v28** 총기 3종을 공통 코어에 등록(`Evo.define` kind 'gun' · 단계 이름·설명 · 비용 비움) + 어댑터(보유·장착·썸네일 · 공방소 → UPGRADE LAB) |
+| 10_upg.js | **v28** UPGRADE 총기 진행(`Upg`): 단계는 `Evo.lv` · 고른 외형 `STATS.upg` · 외형 선택 · 비용 연결부(`cost()` → currencyId · amount · nextLevel · canUpgrade · upgradeCallback) · 서버 함수 `upg_level_up` |
+| 10_upglab.js | **v28** UPGRADE LAB(`UpgLab`): 총마다 색이 다른 금속 실험실 · 회전/확대/각도/단계 비교 · 다음 단계 설계 · LOCKED 미리보기 · 업그레이드 연출 · L5 컷신 |
 | 10_evo_veh.js | **v27** 차량 업그레이드 정의 (AURELION GT L0~L5 이름·파츠·효과·비용) + 차량 LAB 어댑터(시동 · 검사 · 전시) |
 | 05_models_vskin_evo.js | **v27** 차량 진화 외형 모듈 (`VehEvo`): AURELION 단계별 파츠(같은 해석적 차체 표면에 붙임 · 좌우 대칭) · 휠 교체 · L5 도장 · L4/L5 빛 애니메이션 |
 | 10_changelog.js | **v20** 업데이트 로그 데이터·창 (로비 메뉴) — 바꿀 때마다 추가 |
@@ -2420,3 +2426,26 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 - 총기(M416 · AKM · AWM · Groza · Kar98k)와 다른 엡실론 차량은 아직 정의만 하면 되는 상태 (코어·LAB 은 공통)
 - 지갑 병합은 base 가 없으면 큰 값 (기존 `Eco` 와 같은 방식)
 - 휴대폰 실기기(S26 Ultra)에서 L5 삼각형 12.8만의 프레임은 아직 재지 않음
+
+## v28 — UPGRADE 총기 스킨 (2026-12-08)
+
+UPGRADE 등급(v27 의 차량 AURELION GT 와 같은 등급 · 엡실론과 별개)에 총기 스킨 3종. 모두 코드로 만든 외형이고 성능은 기본 총과 같다.
+
+| 스킨 | 총 | 색 | 단계별로 붙는 것 |
+|---|---|---|---|
+| ION SOVEREIGN | M416 | 티타늄 화이트 · 무광 검정 · 실버 · 일렉트릭 시안 | 분리형 손잡이 패널 → 회로 발광 → 코어 링 · 육각 개머리 → 열리는 패널(L4) → 코어를 도는 날 6장 · 이온 입자(L5) |
+| PRISM VEIL | AUG | 아이스 화이트 · 실버 · 페일 시안 · 오팔 | 은 프레임 · 원석 → 프리즘 빛 → 개머리 크리스털 장갑 · 총열 아래 프리즘 용골 · 크리스털 탄창 → 도는 육각 크리스털 고리(L4) → 총열 둘레 크리스털 베일 · 개머리 날개(L5) |
+| NIGHTFALL PROTOCOL | VK9 | 그래파이트 · 건메탈 · 크림슨 · 바이올렛 | 비대칭 장갑 → 붉은 선 → 블레이드 칼집 · 붉은 창 탄창 → 열리는 옆판(L4) → 붉은 에너지가 끊김 없이 흐름(L5) |
+
+- **저장** — 보유 = `STATS.gskins`(기본 id) · 단계 = v27 공통 코어 `STATS.evo.lv[기본 id]`(`10_evo_gun.js` 가 `Evo.define(…, { kind: 'gun' })` 로 등록 — 차량과 같은 저장·합치기·공방소) · 고른 외형 = `STATS.upg[기본 id] = { sel, s, lv·u·max(저장할 때 단계 사본) }`. 희귀도(rar 9)와 단계는 따로. 장착 목록(`Eco.glook()`)은 고른 단계의 외형 id(`<id>_l3` 등)로 바꿔서 보내므로 같이 하기·파티에서도 그 외형이 보인다. 여러 기기 합치기는 단계 = 큰 쪽(`Evo.merge`) · 외형 = 나중에 고른 쪽(`Upg.merge`)
+- **검증** — 고른 외형 ≤ 단계 · 보유하지 않으면 0. 서버는 `supabase/upgrade.sql`: 저장할 때 `stats.evo.lv` 의 총기 3종 단계는 서버 값을 유지(트리거 · 서버에 없으면 1 까지만) · 단계는 `upg_level_up()` 함수로만 오름(지금은 개발자만). **SQL 은 아직 운영 DB 에 적용하지 않음**
+- **비용** — 가격은 정하지 않았다: `10_evo_gun.js` 의 `levels[L].cost` 를 비워 두면 `Evo.canUpgrade` 가 `{ ok: false, tbd: true, err: '업그레이드 재화 준비 중' }`(v28 에 공통 코어에 더한 규칙 — 차량은 비용이 있어 그대로). 가격이 정해지면 `cost: [{ id: 'evc', n }, …]` 만 채우면 공방소·UPGRADE LAB 이 Evo 재화·재료로 낸다. `Upg.cost(id)` = `{ currencyId, amount, cost, nextLevel, canUpgrade, upgradeCallback }`. 그 전에는 개발 환경(개발자 계정 · localhost)에서만 무료
+- **시체 상자** — `Crates.newKey(c, th)` 가 key 끝에 테마(`i/p/n` + 단계)를 붙임(`killChar` 에서 `GunUpg.crateTheme(공격자, 원인)`). key 가 물건 알림(gadd)·스냅숏·이어하기에 그대로 실려 가서 다른 기기에서도 같은 상자. 옛 버전 게임은 보통 상자로 보임. `Crates.track` 의 번호 읽기를 `parseInt` 로(테마 붙은 key)
+- **소리** — `Audio.skinFx` 에 `upgion · upgprism · upgnight`(꺼내기 · 처치 · 살펴보기 · 상자)
+- **v27 과의 관계** — 등급 `RARITY[9]` 'upgrade' 는 하나(색 #e6cf9a · 아이콘 ⏶). 단계·재화는 공통 코어 하나. 공방소(창고) 카드에 총기 3종이 나오고, 누르면 EVOLUTION LAB 대신 총기 전용 UPGRADE LAB 을 연다(어댑터 `lab` · `labName` — `EvoLab.open` 이 넘겨줌)
+
+### 한계
+
+- 업그레이드 재화가 없어 일반 계정은 단계를 올릴 수 없음 (개발자 계정 · localhost 만). 가격을 정하면 `Upg.setCurrency` 로 연결
+- `supabase/upgrade.sql` 은 운영 DB 에 적용 전. 적용 전까지는 단계가 기기 기록(클라이언트)만으로 저장됨. 적용 뒤에도 기기 화면의 단계는 로컬 값과 서버 값 중 큰 쪽이라, 기기를 조작하면 그 기기·다른 사람 화면의 외형은 바뀔 수 있음(저장되는 단계는 막힘)
+- 휴대폰 실기기 프레임은 아직 재지 않음 (외장은 그 단계에 필요한 메시만 만듦)

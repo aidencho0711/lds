@@ -988,5 +988,5 @@ const SkinFx = (() => {
   // v21: 폭발 효과(06_boom.js)가 같은 도구·그림을 쓴다
   const kit = { add, glow, ring, decal, pillar, dome, beam, card, spinDecal, halo3, light, ground, lay, delayed, geo, addMat, sprMat, vplane, pool, E,
     tex: { glow: glowTex, ring: ringTex, star4: star4Tex, star5: star5Tex, flake: flakeTex, lava: lavaTex, swirl: swirlTex, stripe: stripeTex, trefoil: trefoilTex, disk: diskTex, fire: fireTex, ice: iceTex } };
-  return { init, hit, kill, update, kit, _live: LIVE, _body: BODY };
+  return { init, hit, kill, update, kit, KILL, HIT, _live: LIVE, _body: BODY };
 })();
