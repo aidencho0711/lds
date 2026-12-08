@@ -96,7 +96,7 @@ const UpgLab = (() => {
       else if (s.kind === 'prism') { const a = Math.random() * TAU, R = 1 + Math.random() * 0.8, y = Math.random() * 1.6, T = 0.45 + Math.random() * 0.3; q.set(Math.cos(a) * R, 0.3 + y, Math.sin(a) * R); em(P, q, -Math.cos(a) * R / T, (1.0 - q.y) / T, -Math.sin(a) * R / T, GunSkin.PRISM[i % 6], 0.025 + Math.random() * 0.02, T, { sq: 1 }); }
       else { const a = Math.random() * TAU, R = Math.random() * 1.1; q.set(Math.cos(a) * R, 0.05, Math.sin(a) * R); em(P, q, 0, 0.4 + Math.random() * 1.2, 0, i % 4 ? 0xff1a2e : 0x8a2cff, 0.02 + Math.random() * 0.03, 0.7 + Math.random() * 0.5, { g: 0.2, drag: 0.5 }); if (i % 5 === 0) em(P, q, 0, 0.3, 0, 0x2a0a3a, 0.25 + Math.random() * 0.2, 1.2, { grow: 1.5, so: 0.7, a: 0.7 }); }
     }
-    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx(big ? 'inspect' : 'draw', 'upg' + s.kind, null, true);
+    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx(big ? 'upgrade' : 'draw', 'upg' + s.kind, null, true, false, st.view);
   }
   function animUpd(dt) {
     const A = st.anim; if (!A) return; A.t += dt; const u = clamp(A.t / A.dur, 0, 1), e = Math.sin(u * Math.PI);
@@ -106,11 +106,11 @@ const UpgLab = (() => {
     if (u >= 1) { st.anim = null; S.beamM.opacity = 0; S.ring2.scale.setScalar(1); S.ringM.opacity = 0.85; S.under.intensity = 0.45; st.shake = 0; }
   }
 
-  // ---------- LEVEL 5 획득 컷신 ----------
-  function cutscene() {
-    const s = SK[st.base], c = document.createElement('div'); c.className = 'ul-cut'; c.dataset.k = s.kind;
-    c.innerHTML = `<div class="ul-cut-bg"></div><div class="ul-cut-in"><img class="ul-cut-emb" alt=""><div class="ul-cut-k">UPGRADE · LEVEL 5</div><div class="ul-cut-t">ABSOLUTE</div><div class="ul-cut-n">${GunSkin.short(s.gun)} · ${s.name}</div><div class="ul-cut-s">${s.lv[5].t}</div><button type="button" class="ul-cut-ok">확인</button></div>`;
-    const img = c.querySelector('img'); img.src = UPGM.emblemTex(st.base, 5).image.toDataURL();
+  // ---------- 획득 컷신: LEVEL 5 ABSOLUTE · 6 BEYOND · 7 FINALE (피날레는 금빛 테 · 더 긴 연출) ----------
+  function cutscene(L = 5) {
+    const s = SK[st.base], c = document.createElement('div'); c.className = 'ul-cut' + (L >= 7 ? ' fin' : L >= 6 ? ' bey' : ''); c.dataset.k = s.kind;
+    c.innerHTML = `<div class="ul-cut-bg"></div><div class="ul-cut-in"><img class="ul-cut-emb" alt=""><div class="ul-cut-k">UPGRADE · LEVEL ${L}</div><div class="ul-cut-t">${UPG_LV[L].k}</div><div class="ul-cut-n">${GunSkin.short(s.gun)} · ${s.name}</div><div class="ul-cut-s">${s.lv[L].t}</div><button type="button" class="ul-cut-ok">확인</button></div>`;
+    const img = c.querySelector('img'); img.src = UPGM.emblemTex(st.base, L).image.toDataURL();
     el.appendChild(c); st.cut = { t: 0, c }; st.taz = Math.PI / 2; st.tel = 0.08; st.tdist = 0.85;
     c.querySelector('.ul-cut-ok').addEventListener('click', () => { Audio.ui(); c.classList.add('out'); setTimeout(() => c.remove(), 400); st.cut = null; st.tdist = 1; });
     burst(true); setTimeout(() => { if (S.guns[0]) GunSkin.inspect(S.guns[0].userData.gun, null, 0.2); }, 900);
@@ -184,7 +184,7 @@ const UpgLab = (() => {
     $q('.ul-gun').textContent = GunSkin.short(s.gun); $q('.ul-name').textContent = s.name; $q('.ul-ko').textContent = s.ko;
     $q('.ul-cur b').textContent = own ? `LEVEL ${L} · ${UPG_LV[L].k}` : '미보유';
     const pg = $q('.ul-prog'); pg.innerHTML = '';
-    for (let i = 0; i <= 5; i++) { const d = h('div', 'ul-pr' + (own && i <= L ? ' done' : '') + (i === V ? ' view' : '') + (own && i === sel ? ' sel' : '')); d.innerHTML = `<i>${i}</i><span>${UPG_LV[i].k}</span>`; pg.appendChild(d); }
+    for (let i = 0; i <= UPG_MAX; i++) { const d = h('div', 'ul-pr' + (own && i <= L ? ' done' : '') + (i === V ? ' view' : '') + (own && i === sel ? ' sel' : '')); d.innerHTML = `<i>${i}</i><span>${UPG_LV[i].k}</span>`; pg.appendChild(d); }
     $q('.ul-own').textContent = own ? (Upg.isMax(st.base) ? '최대 단계 도달 · 모든 외형 열림' : `업그레이드 가능 · ${L + 1}/${Upg.MAX + 1} 단계 열림`) : '아직 보유하지 않은 스킨 — 모든 단계를 미리 볼 수 있습니다';
     $q('.ul-lore').textContent = s.lore;
     $q('.ul-vk').textContent = `LEVEL ${V}`; $q('.ul-vn').textContent = `${UPG_LV[V].k} · ${UPG_LV[V].n}`;
@@ -199,15 +199,15 @@ const UpgLab = (() => {
     const upb = $q('.ul-up'); upb.disabled = !c.canUpgrade || !!st.anim; upb.querySelector('small').textContent = c.nextLevel ? (c.canUpgrade ? `LEVEL ${c.nextLevel} 로` : c.why) : '최대 단계';
     upb.classList.toggle('max', !c.nextLevel);
     $q('.ul-max').innerHTML = `현재 <b>LEVEL ${own ? L : '-'}</b> / 최대 <b>LEVEL ${Upg.MAX}</b>`;
-    $q('.ul-prev').disabled = V <= 0; $q('.ul-nextb').disabled = V >= 5;
+    $q('.ul-prev').disabled = V <= 0; $q('.ul-nextb').disabled = V >= UPG_MAX;
     const pips = $q('.ul-pips'); pips.innerHTML = '';
-    for (let i = 0; i <= 5; i++) { const b = h('button', 'ul-pip' + (i === V ? ' on' : '') + (own && i <= L ? ' open' : ' lock')); b.type = 'button'; b.innerHTML = `<b>${i}</b><small>${UPG_LV[i].k}</small>`; b.addEventListener('click', () => setView(i)); pips.appendChild(b); }
+    for (let i = 0; i <= UPG_MAX; i++) { const b = h('button', 'ul-pip' + (i === V ? ' on' : '') + (own && i <= L ? ' open' : ' lock')); b.type = 'button'; b.innerHTML = `<b>${i}</b><small>${UPG_LV[i].k}</small>`; b.addEventListener('click', () => setView(i)); pips.appendChild(b); }
     el.classList.toggle('locked', lockd);
     $q('.ul-cmp').classList.toggle('on', st.cmp);
     const two = st.cmp && S.ids[1]; el.classList.toggle('cmp', !!two);
     if (two) { $q('.ul-cmpl .a').textContent = `보는 단계 · LEVEL ${V}`; $q('.ul-cmpl .b').textContent = `현재 단계 · LEVEL ${L}`; }
   }
-  function setView(v) { v = clamp(v, 0, 5); if (v === st.view) return; Audio.ui(); st.view = v; burst(false); showView(true); }
+  function setView(v) { v = clamp(v, 0, UPG_MAX); if (v === st.view) return; Audio.ui(); st.view = v; burst(false); showView(true); }
   function setBase(id, fx) { st.base = id; st.view = Upg.owned(id) ? Upg.selected(id) : 0; theme(); tabs(); showView(fx); }
   function useLook() {
     const s = SK[st.base]; if (!Upg.unlocked(st.base, st.view)) return;
@@ -219,7 +219,7 @@ const UpgLab = (() => {
     const r = await c.upgradeCallback();
     if (!r.ok) { if (typeof HUD !== 'undefined' && HUD.toast) HUD.toast('업그레이드할 수 없습니다: ' + r.why, 'warn'); ui(); return; }
     st.view = r.lv; burst(true); showView(true); tabs();
-    if (r.lv >= 5) setTimeout(cutscene, 700);
+    if (r.lv >= 5) setTimeout(() => cutscene(r.lv), 700);
   }
 
   // ---------- 열기·닫기 · 매 프레임 ----------

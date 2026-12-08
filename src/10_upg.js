@@ -9,7 +9,7 @@
 //  · 미리 보기(LOCKED 단계 외형 보기)는 UPGRADE LAB 화면 상태만 바꾸고 저장 값은 건드리지 않는다 (10_upglab.js)
 // ============================================================
 const Upg = (() => {
-  const MAX = 5, SK = UPGM.SK, ev = [];
+  const MAX = UPG_MAX, SK = UPGM.SK, ev = [];
   const isBase = (id) => !!SK[id];
   const box = () => (STATS.upg && typeof STATS.upg === 'object' && !Array.isArray(STATS.upg) ? STATS.upg : (STATS.upg = {}));
   const owned = (b) => isBase(b) && (STATS.gskins || []).includes(b);

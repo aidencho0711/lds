@@ -1255,7 +1255,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
   function pool(sc) {
     let P = POOLS.get(sc);
     if (!P) {
-      const N_POOL = isVM(sc) ? 128 : 768;   // 월드 장면은 맞힘·처치 효과(05_models_gskinfx.js)도 같이 씀
+      const N_POOL = isVM(sc) ? 192 : 768;   // (v28.6 1인칭 128→192: 피날레 꺼내기·넣기) 월드 장면은 맞힘·처치 효과(05_models_gskinfx.js)도 같이 씀
       const geo = new THREE.BufferGeometry(), A = (n) => new THREE.BufferAttribute(new Float32Array(N_POOL * n), n).setUsage(THREE.DynamicDrawUsage);
       geo.setAttribute('position', A(3)); geo.setAttribute('pcol', A(3)); geo.setAttribute('size', A(1)); geo.setAttribute('alpha', A(1)); geo.setAttribute('shape', A(1)); geo.setAttribute('solid', A(1));
       const mat = new THREE.ShaderMaterial({ uniforms: { uVH: { value: 720 } }, vertexShader: PV, fragmentShader: PF, transparent: true, depthWrite: false,
@@ -1400,6 +1400,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
   }
   // ---------- 꺼내기·넣기 (빛 띠) ----------
   const ACTIVE = new Set();
+  const upLv = (I) => I.upgX ? I.upgX.lv : I.d.fx && I.d.fx.lv;   // UPGRADE 단계 (효과음이 단계마다 겹을 더함)
   function draw(g, dur = 0.35, c = null, quiet = false) {
     const I = g && g.userData.skin; if (!I || !I.d.fx) return;
     g.updateWorldMatrix(true, true); I.U.uGunInv.value.copy(g.matrixWorld).invert();
@@ -1409,7 +1410,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
     if (I.d.upg && typeof GunUpg !== 'undefined') GunUpg.draw(I, dur);   // UPGRADE: 외장·빛은 빛 띠가 지나간 뒤 차례로 켜짐
     else if (I.d.mo) moDrawStart(I);   // v26 울트라레어 전용 꺼내기 (전기가 흐름 · 슬라이드를 당기면 불이 퍼짐)
     else if (I.d.tester || I.d.eps || I.d.xm) spinStart(I, dur);
-    if (!quiet && typeof Audio !== 'undefined' && Audio.skinFx && shown(g)) Audio.skinFx('draw', I.d.fx.kind, c && !own(c) ? c.pos : null, own(c));
+    if (!quiet && typeof Audio !== 'undefined' && Audio.skinFx && shown(g)) Audio.skinFx('draw', I.d.fx.kind, c && !own(c) ? c.pos : null, own(c), false, upLv(I));
   }
   // ---------- 테스터 전용 꺼내기 동작 ----------
   //  1인칭: 총이 손을 떠나 살짝 떠오른 채 세로축으로 한 바퀴 돌며 옆으로 한 번 구르고, 제자리로 내려와 손에 착 붙음 (도는 동안 손은 숨김)
@@ -1909,7 +1910,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
       if (kind === 'zero') s.panel = GunDeco.panel(g);
       if (I.d.upg) { if (typeof GunUpg !== 'undefined') GunUpg.inspStart(I, s, g, vm); } else if (I.d.xm) xmInspStart(I, s, g, vm); else if (I.d.eps) epsInspStart(I, s, g, vm); else if (I.d.mo || I.d.insp) moInspStart(I, s, kind);
       if (kind === 'frontier') { scan(I, s.dur * 0.85, 0xfff0c0, true); s.scan = true; }
-      if (typeof Audio !== 'undefined' && Audio.skinFx && shown(g)) Audio.skinFx('inspect', kind, s.c && !own(s.c) ? s.c.pos : null, own(s.c));
+      if (typeof Audio !== 'undefined' && Audio.skinFx && shown(g)) Audio.skinFx('inspect', kind, s.c && !own(s.c) ? s.c.pos : null, own(s.c), false, upLv(I));
     }
     if (kind === 'zero' && s.panel) {
       const inK = clamp(u / 0.12, 0, 1), outK = clamp((1 - u) / 0.12, 0, 1), fl = Math.random() < 0.06 ? 0.4 : 1;
@@ -1939,7 +1940,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
     if (I.dep) { I.dep = null; I.U.uDeploy.value = 0; setParts(I, 1); }   // 부속품은 빛 띠가 지나가며 몸체와 같이 사라짐
     // 1인칭: 화면 아래로 가라앉으며 사라짐 (총구가 멀어 앞에서부터 사라지는 게 잘 안 보이므로)
     I.sweep = { t: 0, dur, out: true, c, sink: isVM(sc) ? 0.32 : 0 }; I.U.uSweepOn.value = 1; I.U.uSweepZ.value = I.zt + 0.05; ACTIVE.add(I);
-    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('holster', I.d.fx.kind, c && !own(c) ? c.pos : null, own(c));
+    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('holster', I.d.fx.kind, c && !own(c) ? c.pos : null, own(c), false, upLv(I));
     return true;
   }
   function sweepParticles(I, z, dt) {

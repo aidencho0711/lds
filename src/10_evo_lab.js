@@ -333,6 +333,21 @@ const EvoLab = (() => {
     }
     if (!Evo.defs().length) list.appendChild(el('div', 'wh-empty', '아직 업그레이드할 수 있는 스킨이 없습니다.'));
     box.appendChild(list);
+    // v28.6 공방 보급품 (하루 한 번 · 한 주 한 번 무료) · 재료 합성
+    const done = (r, what) => { if (r.err) { HUD.toast(r.err, 'warn'); sfx('deny'); } else { HUD.toast(`${what} — ` + (r.got ? r.got.map((c) => `${Evo.info(c.id).name} +${c.n}`).join(' · ') : `${Evo.info(r.id).name} +${r.n}`), 'ok'); sfx('part'); } HUD.refreshWarehouse && HUD.refreshWarehouse(); };
+    { const U = Evo.supplyInfo(), F = Evo.fuseInfo(), sp = el('div', 'evo-ex sup');
+      sp.appendChild(el('h4', '', `공방 보급품 · 재료 합성 <small>매일 · 매주 무료 · 남는 재료를 귀한 재료로</small>`));
+      const r2 = el('div', 'evo-ex-row');
+      const D = U.U.day, W = U.U.week;
+      const bD = el('button', 'evo-ex-b sup', `${Evo.ico('alloy', 20)}<span>오늘의 보급품</span><b>${U.day ? '받기' : '받음'}</b><small>에보 코어 ${D.evc} · 일반 재료 ${D.common} · 플럭스 ${Math.round(D.fluxP * 100)}%</small>`); bD.type = 'button';
+      if (!U.day) bD.classList.add('dis'); bD.addEventListener('click', () => done(Evo.claimSupply('day'), '오늘의 보급품')); r2.appendChild(bD);
+      const bW = el('button', 'evo-ex-b sup', `${Evo.ico('flux', 20)}<span>주간 보급품</span><b>${U.week ? '받기' : '받음'}</b><small>코어 ${W.evc} · 일반 ${W.common} · 플럭스 ${W.flux} · 토큰 ${W.wst} · 프리즘 ${Math.round(W.prismP * 100)}%</small>`); bW.type = 'button';
+      if (!U.week) bW.classList.add('dis'); bW.addEventListener('click', () => done(Evo.claimSupply('week'), '주간 보급품')); r2.appendChild(bW);
+      const bF = el('button', 'evo-ex-b', `${Evo.ico('flux', 20)}<span>합성 · ${txt(EVO_MAT.flux.name)} 1</span><b>${Evo.ico(F.from, 12)} ${F.F.common}</b><small>가장 많은 ${txt(EVO_MAT[F.from].name)}로</small>`); bF.type = 'button';
+      if (!F.flux) bF.classList.add('dis'); bF.addEventListener('click', () => done(Evo.fuse('flux'), '합성')); r2.appendChild(bF);
+      const bP = el('button', 'evo-ex-b', `${Evo.ico('prism', 20)}<span>합성 · ${txt(EVO_MAT.prism.name)} 1</span><b>${Evo.ico('flux', 12)} ${F.F.flux}</b><small>이번 주 ${Math.max(0, F.prismLeft)}개</small>`); bP.type = 'button';
+      if (!F.prism) bP.classList.add('dis'); bP.addEventListener('click', () => done(Evo.fuse('prism'), '합성')); r2.appendChild(bP);
+      sp.appendChild(r2); box.appendChild(sp); }
     // 공방 교환소
     const I = Evo.shopInfo(), H = I.H, ex = el('div', 'evo-ex');
     ex.appendChild(el('h4', '', `공방 교환소 <small>${Evo.ico('wst', 14)} 공방 토큰 → 재료 · ${GOLD_NAME} → 에보 코어</small>`));
@@ -347,10 +362,15 @@ const EvoLab = (() => {
       if (I.goldLeft <= 0 || Eco.gold < H.goldCost) b.classList.add('dis');
       b.addEventListener('click', () => { const r = Evo.buyEvc(); if (r.err) { HUD.toast(r.err, 'warn'); sfx('deny'); } else { HUD.toast(`${EVO_CUR.evc.name} +${r.n}`, 'ok'); sfx('part'); } HUD.refreshWarehouse && HUD.refreshWarehouse(); });
       row.appendChild(b); }
+    { const b = el('button', 'evo-ex-b gold', `${Evo.ico('wst', 20)}<span>${txt(EVO_CUR.wst.name)} 1</span><b>${GOLD_NAME} ${H.wstGold}</b><small>오늘 ${Math.max(0, H.wstDay - (Evo.S().x.gx | 0))}번</small>`); b.type = 'button';
+      if ((Evo.S().x.gx | 0) >= H.wstDay || Eco.gold < H.wstGold) b.classList.add('dis');
+      b.addEventListener('click', () => done(Evo.buyWst(), '교환'));
+      row.appendChild(b); }
     ex.appendChild(row); box.appendChild(ex);
     const E = EVO_EARN;
-    box.appendChild(el('p', 'micro evo-how', `얻는 방법 — 에보 코어: 배틀로얄 한 판 ${E.match.evc}+ (처치 ${E.match.kill}씩 · 10위 안 +${E.match.top10} · 우승 +${E.match.win}) · 일일 미션 보상마다 +${E.claim.daily} · 일일 보너스 +${E.claim.bonus} · 주간 미션 +${E.claim.weekly} · 출석 +${E.attend.evc}. ` +
-      `재료: 경기가 끝날 때 무작위(하루 ${E.match.matDay}판까지) · 우승하면 플럭스 코일 · 주간 미션 · 일일 보너스(카본) · 출석 7일째(플럭스·프리즘) · 엡실론 금고(플럭스). 공방 토큰: 상자를 뽑을 때 ${GOLD_NAME} ${E.pull.per}마다 1개. ` +
+    const M = E.match, P = M.perf;
+    box.appendChild(el('p', 'micro evo-how', `얻는 방법 — 에보 코어: 배틀로얄 한 판 ${M.evc}+ (처치 ${M.kill}씩 · 10위 안 +${M.top10} · 우승 +${M.win} · 오늘 첫 판 +${M.first.evc}) · 일일 미션 보상마다 +${E.claim.daily} · 일일 보너스 +${E.claim.bonus} · 주간 미션 +${E.claim.weekly} · 출석 +${E.attend.evc} · 공방 보급품. ` +
+      `재료: 경기가 끝날 때 무작위(하루 ${M.matDay}판까지 · ${Math.round(M.matP * 100)}%로 일반 재료 ${M.matN[0]}~${M.matN[1]}개) · 오늘 첫 판(플럭스 ${M.first.flux} · 일반 ${M.first.common}) · 활약 보너스(${P.kills}킬 플럭스 · 헤드샷 ${P.heads}번 포톤 · 피해 ${P.dmg} 합금 · ${Math.round(P.surv / 60)}분 생존 카본 · 3위 안 플럭스) · 보급 상자를 열면 플럭스(가끔 프리즘) · 골드 주머니마다 공방 토큰 · 우승하면 플럭스 코일 · 공방 보급품(매일·매주 무료) · 재료 합성 · 주간 미션 · 일일 보너스(카본) · 출석 7일째(플럭스·프리즘) · 엡실론 금고(플럭스). 공방 토큰: 상자를 뽑을 때 ${GOLD_NAME} ${E.pull.per}마다 1개 · 골드 주머니 · 주간 보급품 · ${GOLD_NAME} ${E.shop.wstGold}로 교환. ` +
       `업그레이드는 겉모습과 연출만 바꾸며 속도·가속·체력·충돌·조향은 그대로입니다. 스킨을 이미 가지고 있던 계정은 LEVEL 1 에서 시작합니다.`));
     grid.appendChild(box);
   }

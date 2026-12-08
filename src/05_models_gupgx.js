@@ -3,6 +3,7 @@
 //  · 상자 key 끝에 '.i3' 처럼 테마(총 글자 i/p/n + 단계)를 붙인다 (05_items.js Crates · 06_combat.js killChar)
 //    key 는 같이 하기 물건 알림(gadd)·스냅숏에 그대로 실려 가므로 다른 기기에서도 같은 테마 상자가 보인다 (옛 버전은 보통 상자)
 //  · 단계가 오를수록: 강화 = 테마 도장·엠블럼 · 각성 = 발광 + 등장 효과 · 승천 = 전용 모양 · 과부하 = 지속 입자 · 완성 = 최종 모양 + 전용 연출
+//    v28.6 초월(L6) = 떠 있는 상징 하나 더 · 피날레(L7) = 왕관·날개·기둥 (옛 버전은 i6·n7 같은 테마를 몰라 보통 상자)
 //      ION = 티타늄 육각 캡슐 · 시안 코어 → 완성: 떠도는 이온 고리 · 시안 빛기둥 · 홀로그램 엠블럼
 //      PRISM = 은테 크리스털 함 · 반투명 뚜껑 · 모서리 결정 → 완성: 도는 프리즘 · 무지개 빛기둥
 //      NIGHTFALL = 비대칭 장갑 상자 · 가시 · 붉은 코어 → 완성: 바닥 붉은 룬 고리 · 보라 연기 · 붉은 에너지
@@ -10,7 +11,7 @@
 // ============================================================
 const UpgCrate = (() => {
   const SK = UPGM.SK, BY = { i: 'up_m416_ion', p: 'up_aug_prism', n: 'up_vk9_night' };
-  const parse = (th) => { const m = /^([ipn])([1-5])$/.exec(th || ''); return m ? { base: BY[m[1]], kind: SK[BY[m[1]]].kind, lv: +m[2], th } : null; };
+  const parse = (th) => { const m = /^([ipn])([1-7])$/.exec(th || ''); return m ? { base: BY[m[1]], kind: SK[BY[m[1]]].kind, lv: +m[2], th } : null; };
   const themeOf = (key) => { const i = (key || '').indexOf('.'); return i < 0 ? '' : key.slice(i + 1); };
   const W = 0.84, H = 0.34, D = 0.46;
   const MATS = {}, TPL = {}, LIVE = new Set();
@@ -34,7 +35,7 @@ const UpgCrate = (() => {
     return (RUNE = new THREE.CanvasTexture(c));
   }
   function stripTex() { if (STRIP) return STRIP; const c = document.createElement('canvas'); c.width = 16; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 256, 0, 0); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 16, 256); return (STRIP = new THREE.CanvasTexture(c)); }
-  function emblem(p, T, side, lv, y = H * 0.52) { const m = put(p, new THREE.PlaneGeometry(0.2, 0.2), mat('emb' + T.base + (lv >= 2 ? 'L' : 'D') + (lv >= 5 ? 5 : ''), () => new THREE.MeshBasicMaterial({ map: UPGM.emblemTex(T.base, lv), transparent: true, depthWrite: false, toneMapped: lv < 2, polygonOffset: true, polygonOffsetFactor: -2 })), 0, y, side * (D / 2 + 0.004)); if (side < 0) m.rotation.y = Math.PI; return m; }
+  function emblem(p, T, side, lv, y = H * 0.52) { const m = put(p, new THREE.PlaneGeometry(0.2, 0.2), mat('emb' + T.base + (lv >= 2 ? 'L' : 'D') + (lv >= 5 ? lv : ''), () => new THREE.MeshBasicMaterial({ map: UPGM.emblemTex(T.base, lv), transparent: true, depthWrite: false, toneMapped: lv < 2, polygonOffset: true, polygonOffsetFactor: -2 })), 0, y, side * (D / 2 + 0.004)); if (side < 0) m.rotation.y = Math.PI; return m; }
   // 바닥 그림자
   const shadow = (p) => { const s = put(p, new THREE.CircleGeometry(0.62, 24), mat('shd', () => new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false })), 0, 0.006, 0, -Math.PI / 2); s.scale.set(1, 0.62, 1); };
 
@@ -68,7 +69,19 @@ const UpgCrate = (() => {
       const fx = new THREE.Group(); fx.name = 'fx'; out.add(fx);
       for (let i = 0; i < 2; i++) { const r = put(fx, new THREE.TorusGeometry(0.5 + i * 0.12, 0.008, 6, 48), addM('i-ring', 0x3ff0ff, null, 0.85), 0, 0.5 + i * 0.25, 0, Math.PI / 2); r.name = 'ring' + i; }
       const bm = put(fx, new THREE.CylinderGeometry(0.12, 0.2, 4.2, 16, 1, true), addM('i-beam', 0x3ff0ff, stripTex(), 0.3), 0, 2.1, 0); bm.name = 'beam';
-      const hm = put(fx, new THREE.PlaneGeometry(0.42, 0.42), mat('i-holo', () => new THREE.MeshBasicMaterial({ map: UPGM.emblemTex(T.base, 5), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })), 0, 1.25, 0); hm.name = 'holo';
+      const hm = put(fx, new THREE.PlaneGeometry(0.42, 0.42), mat('i-holo' + L, () => new THREE.MeshBasicMaterial({ map: UPGM.emblemTex(T.base, L), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })), 0, 1.25, 0); hm.name = 'holo';
+    }
+    if (L >= 6) {
+      // 초월: 빛기둥 꼭대기에 떠 있는 특이점 구체 + 짐벌 고리 둘 · 피날레: 티타늄 왕관 날 8개 + 바닥 육각 고리
+      const fx = out.getObjectByName('fx'); put(fx, new THREE.IcosahedronGeometry(0.085, 1), glowM('i-orb', 0xe8f8ff), 0, 1.75, 0).name = 'orb';
+      for (let i = 0; i < 2; i++) put(fx, new THREE.TorusGeometry(0.15 + i * 0.045, 0.006, 6, 40), addM('i-gim', 0x9fd8ff, null, 0.9), 0, 1.75, 0).name = 'gim' + i;
+      if (L >= 7) {
+        const cr = new THREE.Group(); cr.name = 'crown'; cr.position.y = 0.98; fx.add(cr);
+        for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; put(cr, box(0.03, 0.24, 0.012), sv, Math.cos(a) * 0.46, 0, Math.sin(a) * 0.46, 0, -a, 0.35); put(cr, box(0.006, 0.2, 0.016), cy, Math.cos(a) * 0.462, 0, Math.sin(a) * 0.462, 0, -a, 0.35); }
+        put(cr, new THREE.TorusGeometry(0.46, 0.008, 6, 48), addM('i-ring', 0x3ff0ff, null, 0.85), 0, -0.1, 0, Math.PI / 2);
+        put(fx, new THREE.RingGeometry(0.74, 0.8, 6), addM('i-hex', 0x9fd8ff, null, 0.8), 0, 0.02, 0, -Math.PI / 2).name = 'hex';
+        put(fx, new THREE.RingGeometry(0.86, 0.88, 6), addM('i-hex', 0x9fd8ff, null, 0.8), 0, 0.02, 0, -Math.PI / 2).name = 'hex2';
+      }
     }
   }
   function buildPrism(T, out) {
@@ -96,6 +109,18 @@ const UpgCrate = (() => {
       const bm = put(fx, new THREE.CylinderGeometry(0.11, 0.18, 4.2, 16, 1, true), mat('p-beam', () => new THREE.MeshBasicMaterial({ color: 0xffffff, map: stripTex(), transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })), 0, 2.1, 0); bm.name = 'beam';
       put(fx, new THREE.RingGeometry(0.62, 0.66, 6), addM('p-ring', 0xd8f6ff, null, 0.8), 0, 0.02, 0, -Math.PI / 2).name = 'ring0';
     }
+    if (L >= 6) {
+      // 초월: 바깥 베일(결정 10개가 천천히 돎) + 오로라 고리 · 피날레: 뒤에서 솟은 크리스털 날개 두 쌍 + 바닥 육각 별
+      const fx = out.getObjectByName('fx'), ve = new THREE.Group(); ve.name = 'veil'; ve.position.y = 0.72; fx.add(ve);
+      for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, s = put(ve, new THREE.OctahedronGeometry(0.05, 0), cr, Math.cos(a) * 0.92, 0.1 * Math.sin(i * 1.7), Math.sin(a) * 0.92, 0, -a, 0); s.scale.set(0.5, 2.2, 0.5); }
+      put(fx, new THREE.TorusGeometry(0.92, 0.006, 6, 64), mat('p-aur', () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })), 0, 0.72, 0, Math.PI / 2).name = 'aur';
+      if (L >= 7) {
+        const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0.12, 0.04); sh.lineTo(0.66, 0.58); sh.lineTo(0.07, 0.2); sh.closePath(); const sg = new THREE.ShapeGeometry(sh);
+        const wm = mat('p-wing', () => new THREE.MeshStandardMaterial({ color: 0xd8f4ff, metalness: 0.1, roughness: 0.05, transparent: true, opacity: 0.55, envMap: Models.env, envMapIntensity: 1.8, emissive: 0x5aa8d8, side: THREE.DoubleSide, depthWrite: false }));
+        for (const sx of [-1, 1]) for (let j = 0; j < 2; j++) { const w = put(fx, sg, wm, sx * 0.26, H + 0.14 + j * 0.1, -D / 2 + 0.04, 0, sx < 0 ? Math.PI : 0, j ? -0.3 : 0.12); w.scale.setScalar(1 - j * 0.28); w.name = 'wing'; w.userData.rz = j ? -0.3 : 0.12; w.userData.ph = j + (sx > 0 ? 0 : 0.5); }
+        for (const r of [0, Math.PI / 3]) put(fx, new THREE.RingGeometry(0.84, 0.88, 3), addM('p-star', 0xffffff, null, 0.75), 0, 0.025, 0, -Math.PI / 2, 0, r).name = 'star';
+      }
+    }
   }
   function buildNight(T, out) {
     const L = T.lv, gr = std('n-gr', 0x1a1c20, 0.6, 0.42), gm = std('n-gm', 0x2c2f35, 0.95, 0.25), rd = L >= 2 ? glowM('n-rd', 0xff1a2e) : std('n-rdd', 0x5a0c16, 0.3, 0.5, { emissive: 0x2a0408 }), vi = L >= 2 ? glowM('n-vi', 0x8a2cff) : std('n-vid', 0x2a1840, 0.3, 0.5);
@@ -122,6 +147,19 @@ const UpgCrate = (() => {
       const bm = put(fx, new THREE.CylinderGeometry(0.08, 0.26, 3.6, 12, 1, true), addM('n-beam', 0xff1a2e, stripTex(), 0.3), 0, 1.8, 0); bm.name = 'beam';
       put(fx, new THREE.TorusGeometry(0.55, 0.01, 4, 6), addM('n-ring', 0x8a2cff, null, 0.8), 0, 0.6, 0, Math.PI / 2).name = 'ring0';
     }
+    if (L >= 6) {
+      // 초월: 떠 있는 이클립스(검은 구 + 붉은 코로나 가시 + 보라 고리 — 늘 카메라를 봄) · 피날레: 그림자 날개 세 쌍(붉은 날) + 모서리 붉은 기둥 넷
+      const fx = out.getObjectByName('fx'), ec = new THREE.Group(); ec.name = 'ecl'; ec.position.y = 1.55; fx.add(ec);
+      put(ec, new THREE.SphereGeometry(0.12, 20, 14), mat('n-blk', () => new THREE.MeshBasicMaterial({ color: 0x030205 })), 0, 0, 0);
+      const co = new THREE.Group(); co.name = 'cor'; ec.add(co); put(co, new THREE.TorusGeometry(0.135, 0.014, 6, 40), addM('n-cor', 0xff1a2e, null, 0.95), 0, 0, -0.01);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = 0.17 + (i % 2) * 0.02; put(co, new THREE.ConeGeometry(0.014, 0.08 + (i % 2) * 0.05, 4), addM('n-sp', 0xff3a4a, null, 0.85), Math.cos(a) * r, Math.sin(a) * r, -0.01, 0, 0, a - Math.PI / 2); }
+      put(ec, new THREE.TorusGeometry(0.25, 0.005, 4, 40), addM('n-ring', 0x8a2cff, null, 0.8), 0, 0, -0.02);
+      if (L >= 7) {
+        const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0.7, 0.36); sh.lineTo(0.5, 0.3); sh.lineTo(0.06, 0.1); sh.closePath(); const sg = new THREE.ShapeGeometry(sh), wm = std('n-wg', 0x0b0a10, 0.7, 0.35, { side: THREE.DoubleSide });
+        for (const sx of [-1, 1]) for (let j = 0; j < 3; j++) { const rz = 0.25 + j * 0.32, w = put(fx, sg, wm, sx * 0.22, H + 0.06, -D / 2 + 0.03 + j * 0.02, 0, sx < 0 ? Math.PI : 0, rz); w.name = 'wing'; w.userData.rz = rz; w.userData.ph = j * 0.7 + (sx > 0 ? 0 : 0.4); put(w, box(0.74, 0.008, 0.004), rd, 0.36, 0.19, 0.003, 0, 0, Math.atan2(0.36, 0.7)); }
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(fx, new THREE.CylinderGeometry(0.025, 0.05, 2.2, 8, 1, true), addM('n-pil', 0xff1a2e, stripTex(), 0.42), sx * (W / 2 + 0.05), 1.1, sz * (D / 2 + 0.05)).name = 'pil';
+      }
+    }
   }
   function template(th) {
     if (TPL[th]) return TPL[th];
@@ -141,7 +179,7 @@ const UpgCrate = (() => {
     const u = m.userData.uc; if (!u || u.T.lv < 2 || !G.camera || !G.scene) return;
     if (m.position.distanceTo(G.camera.position) > 90) return;
     u.born = 1.2;
-    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('crate', 'upg' + u.T.kind, m.position, false);
+    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('crate', 'upg' + u.T.kind, m.position, false, false, u.T.lv);
     const P = GunSkin.fx.pool(G.scene), em = GunSkin.fx.emit, S = SK[u.T.base], c = m.position, q = new THREE.Vector3(), L = u.T.lv, n = 18 + L * 8;
     for (let i = 0; i < n; i++) {
       const a = i / n * TAU, sp = 1.2 + Math.random() * (0.8 + L * 0.3);
@@ -150,6 +188,21 @@ const UpgCrate = (() => {
       em(P, q, Math.cos(a) * sp, 0.6 + Math.random() * 1.6, Math.sin(a) * sp, col, 0.06 + Math.random() * 0.05, 0.5 + Math.random() * 0.4, { drag: 2.5, g: u.T.kind === 'night' ? -1 : -2.5, sq: u.T.kind !== 'night', so: 0.6 });
     }
     if (L >= 5) for (let i = 0; i < 16; i++) { q.set(c.x, c.y + 0.4 + i * 0.35, c.z); em(P, q, 0, 1.5, 0, S.acc, 0.18, 0.6, { grow: 1, so: 0.3 }); }
+    if (L >= 6) for (let i = 0; i < 28; i++) { const a = i / 28 * TAU; q.set(c.x, c.y + 0.05, c.z); em(P, q, Math.cos(a) * 3.2, 0.2, Math.sin(a) * 3.2, u.T.kind === 'prism' ? GunSkin.PRISM[i % 6] : i % 2 ? 0xffffff : S.acc, 0.07, 0.6, { drag: 3, sq: u.T.kind !== 'night', so: 0.5 }); }   // 초월: 바닥을 훑는 고리
+    if (L >= 7) for (let i = 0; i < 20; i++) { q.set(c.x + (Math.random() - 0.5) * 0.6, c.y + 1.5 + Math.random() * 0.4, c.z + (Math.random() - 0.5) * 0.6); em(P, q, (Math.random() - 0.5) * 2.4, (Math.random() - 0.3) * 2, (Math.random() - 0.5) * 2.4, u.T.kind === 'prism' ? GunSkin.PRISM[i % 6] : u.T.kind === 'night' ? (i % 3 ? 0xff1a2e : 0x8a2cff) : (i % 3 ? 0x9fd8ff : 0xffffff), 0.08, 0.9, { drag: 2, g: -1, sq: u.T.kind !== 'night', so: 0.5 }); }   // 피날레: 상징에서 터지는 조각
+  }
+  // 초월·피날레 움직임: ION 구체 위아래 + 짐벌 회전 · 왕관 회전 / PRISM 베일 회전 + 오로라 색 · 날개 퍼덕 / NIGHTFALL 이클립스가 카메라를 보고 코로나 회전 · 날개 · 기둥 맥박
+  const _qq = new THREE.Quaternion();
+  function beyond(m, u, f, k) {
+    if (!u.b6) { u.b6 = {}; for (const n of ['orb', 'gim0', 'gim1', 'crown', 'hex', 'veil', 'aur', 'ecl', 'cor']) u.b6[n] = f.getObjectByName(n); u.b6.wings = []; f.traverse((o) => { if (o.name === 'wing') u.b6.wings.push(o); }); }
+    const B = u.b6, y = 0.04 * Math.sin(k * 1.6);
+    if (B.orb) { B.orb.position.y = 1.75 + y; B.orb.rotation.y = k * 1.4; }
+    if (B.gim0) { B.gim0.position.y = 1.75 + y; B.gim0.rotation.set(k * 1.3, k * 0.4, 0); } if (B.gim1) { B.gim1.position.y = 1.75 + y; B.gim1.rotation.set(Math.PI / 2, k * 0.9, k * 0.5); }
+    if (B.crown) B.crown.rotation.y = k * 0.45; if (B.hex) B.hex.rotation.z = -k * 0.2;
+    if (B.veil) { B.veil.rotation.y = -k * 0.35; B.veil.position.y = 0.72 + 0.05 * Math.sin(k * 0.9); } if (B.aur) B.aur.material.color.setHSL((k * 0.15) % 1, 0.8, 0.7);
+    if (B.ecl) { B.ecl.position.y = 1.55 + y; if (G.camera) B.ecl.quaternion.copy(_qq.copy(m.quaternion).invert().multiply(G.camera.quaternion)); } if (B.cor) B.cor.rotation.z = k * 0.6;
+    for (const w of B.wings) w.rotation.z = w.userData.rz + 0.09 * Math.sin(k * 1.7 + w.userData.ph);
+    if (MATS['n-pil']) MATS['n-pil'].opacity = 0.32 + 0.12 * Math.sin(k * 2.6);
   }
   // 매 프레임 (GunSkin.update): 떠도는 고리·빛기둥·룬·프리즘 · 지속 입자(과부하~) · 발광 맥박
   let T0 = 0;
@@ -174,6 +227,7 @@ const UpgCrate = (() => {
         if (u.T.kind === 'ion') { const r0 = f.getObjectByName('ring0'), r1 = f.getObjectByName('ring1'), h = f.getObjectByName('holo'), b = f.getObjectByName('beam'); if (r0) { r0.position.y = 0.5 + 0.06 * Math.sin(k * 1.3); r0.rotation.y = k * 0.6; r0.rotation.x = Math.PI / 2 + 0.15 * Math.sin(k); } if (r1) { r1.position.y = 0.78 + 0.06 * Math.sin(k * 1.3 + 1.5); r1.rotation.y = -k * 0.4; r1.rotation.x = Math.PI / 2 - 0.15 * Math.sin(k * 0.8); } if (h) { h.rotation.y = k * 0.9; h.position.y = 1.25 + 0.04 * Math.sin(k * 2); } if (b) b.material.opacity = 0.22 + 0.08 * Math.sin(k * 3); }
         else if (u.T.kind === 'prism') { for (let i = 0; i < 5; i++) { const o = f.getObjectByName('orb' + i); if (!o) continue; const a = k * 0.7 + i / 5 * TAU; o.position.set(Math.cos(a) * 0.62, 0.55 + 0.12 * Math.sin(k * 1.4 + i), Math.sin(a) * 0.62); o.rotation.y = k * 1.5 + i; } const r = f.getObjectByName('ring0'); if (r) r.rotation.z = k * 0.4; }
         else { const r = f.getObjectByName('rune'); if (r) { r.rotation.z = k * 0.25; r.material.opacity = 0.55 + 0.2 * Math.sin(k * 2.2); } const rg = f.getObjectByName('ring0'); if (rg) { rg.position.y = 0.6 + 0.1 * Math.sin(k * 1.1); rg.rotation.z = -k * 0.8; } }
+        if (L >= 6) beyond(m, u, f, k);
       }
       // 지속 입자 (과부하~) · 가까울 때만
       if (L >= 4 && P && cam && Math.random() < dt * (L >= 5 ? 9 : 5)) {

@@ -365,6 +365,9 @@ function updateCamera(dt) {
   const fists = !holding && !mel && !p.weapon && p.alive && !p.knocked && p.mode === 'ground' && !p.veh && p.anim.guard > 0.02;   // 맨손 가드·주먹
   const pickOnly = !holding && !mel && !fists && !p.weapon && PK.w > 0 && p.alive && !p.knocked && p.mode === 'ground' && !p.veh;   // v23 빈손으로 줍기
   const melOut = !mel && !holding && fppBase && !p.veh && !p.knocked && KAnim.outActive(p);   // v23 나비 나이프·카람빗 넣기: 다른 무기로 바꾼 직후 0.2초 칼을 접으며 내림 (새 무기는 그 뒤에 · 회복·투척이 먼저)
+  // v28.6 UPGRADE 피날레(L7): 맨손·근접으로 넣을 때도 넣기 연출(빛 띠 + 전용 입자) → 다시 꺼내면 총을 새로 만들어 꺼내기 연출 (다른 스킨은 예전처럼 총을 바꿀 때만)
+  if (!p.weapon && VM.gun && VM.gun.parent === VM.tilt && fppBase && VM.root.visible && VM.pivot && VM.pivot.visible) { const uX = VM.gun.userData.skin && VM.gun.userData.skin.upgX; if (uX && uX.lv >= 7 && GunSkin.holster(VM.gun, 0.3, p)) { VM.gun = null; VM.key = null; VM.base = null; VM.holT = 0.45; } }
+  if (VM.holT > 0) VM.holT -= dt;   // 넣는 총·입자가 사라질 때까지는 뷰모델 장면을 계속 그림 (renderViewModel)
   VM.active = holding || fists || mel || pickOnly || melOut ? fppBase : !!p.weapon && p.alive && !p.knocked && p.mode === 'ground' && (fppBase || adsE > 0.35) && !(si.mag && adsE > 0.9);
   VM.root.visible = VM.active;
   if (VM.pivot) VM.pivot.visible = !holding && !fists && !mel && !pickOnly && !melOut;
@@ -437,7 +440,7 @@ function updateViewModel(dt, p, adsE) {
   if (G.sunDir) { _q.copy(G.camera.quaternion).invert(); VM.dir.position.copy(G.sunDir).applyQuaternion(_q).multiplyScalar(5); }
 }
 function renderViewModel() {
-  if (!VM.active || !VM.scene) return;
+  if ((!VM.active && !(VM.holT > 0)) || !VM.scene) return;
   const r = G.renderer;
   VM.cam.aspect = G.camera.aspect; VM.cam.updateProjectionMatrix();
   r.autoClear = false; r.clearDepth(); r.render(VM.scene, VM.cam); r.autoClear = true;

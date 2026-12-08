@@ -9,7 +9,7 @@
 (() => {
   for (const id of UPGM.IDS) {
     const S = UPGM.SK[id];
-    Evo.define(id, { kind: 'gun', name: S.name, rar: 9, max: 5, tag: S.ko,
+    Evo.define(id, { kind: 'gun', name: S.name, rar: 9, max: UPG_MAX, tag: S.ko,
       levels: UPG_LV.map((L, i) => ({ code: 'L' + i, name: L.k, sub: S.lv[i].t, parts: [], fx: S.lv[i].fx || [], anim: [] })) });
   }
   Evo.kind('gun', {

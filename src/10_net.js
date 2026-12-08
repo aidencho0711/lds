@@ -1006,7 +1006,7 @@ const Net = (() => {
     if (e.i === 'char' && skfx) SkinFx.hit(null, e.e[0], e.e[1], e.e[2], _dv.x, _dv.y, _dv.z, skfx, c);
     FX.flash(c, g, meta, start, _dv, d);
     if (g && g.userData.skin) GunSkin.shot(g, c);
-    Audio.gunshot(_o, e.w, false, isIndoor(c.pos.x, c.pos.z, c.pos.y));
+    Audio.gunshot(_o, e.w, false, isIndoor(c.pos.x, c.pos.z, c.pos.y), g && g.userData.skin ? g.userData.skin.upgX : null);
     c.lastShotT = G.time;
     G.noises.push({ x: _o.x, y: _o.y, z: _o.z, t: G.time, r: d.cls === 'SMG' || d.cls === 'PISTOL' ? 160 : d.ammo === 'a300' || d.ammo === 'a50' ? 380 : 260, by: c, kind: 'shot' });
   }

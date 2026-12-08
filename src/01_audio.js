@@ -427,6 +427,135 @@ const Audio = (() => {
     const g = ctx.createGain(); g.gain.setValueAtTime(g0, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
     o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + dur + 0.02);
   }
+
+  // ---------- v28.6 UPGRADE 전용 합성 — ION · PRISM · NIGHTFALL 은 다른 스킨 소리를 빌리지 않는다 ----------
+  //  fm = 변조 사인(종·크리스털·금속) · swell = 커지다 뚝 끊김(거꾸로 재생한 듯) · sweep = 공명 필터가 쓸고 가는 잡음 · sup = 여러 겹 톱니 화음 · grit = 일그러진 저음
+  function fm(out, t, dur, fc, ratio, idx, g0, f1) {
+    const c = ctx.createOscillator(), m = ctx.createOscillator(), mg = ctx.createGain(), g = ctx.createGain();
+    c.frequency.setValueAtTime(fc, t); m.frequency.setValueAtTime(fc * ratio, t);
+    if (f1) { c.frequency.exponentialRampToValueAtTime(f1, t + dur); m.frequency.exponentialRampToValueAtTime(f1 * ratio, t + dur); }
+    mg.gain.setValueAtTime(fc * idx, t); mg.gain.exponentialRampToValueAtTime(Math.max(1, fc * idx * 0.04), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(g0, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+    m.connect(mg); mg.connect(c.frequency); c.connect(g); g.connect(out); m.start(t); c.start(t); m.stop(t + dur + 0.02); c.stop(t + dur + 0.02);
+  }
+  function swell(out, t, dur, type, f0, f1, g0, cut) {
+    const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(g0, t + dur * 0.92); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    let n = o; if (cut) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(cut * 0.15, t); f.frequency.exponentialRampToValueAtTime(cut, t + dur); o.connect(f); n = f; }
+    n.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sweep(out, t, dur, type, f0, f1, q, g0, rise) {
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf;
+    const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = ctx.createGain();
+    if (rise) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(g0, t + dur * 0.88); g.gain.linearRampToValueAtTime(0.0001, t + dur); } else { g.gain.setValueAtTime(g0, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); }
+    src.connect(f); f.connect(g); g.connect(out); src.start(t, Math.random()); src.stop(t + dur + 0.02);
+  }
+  function sup(out, t, dur, f, n, g0, cut) {
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2; lp.frequency.setValueAtTime(cut, t); lp.frequency.exponentialRampToValueAtTime(cut * 0.3, t + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(g0, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+    lp.connect(g); g.connect(out);
+    for (let i = 0; i < n; i++) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = (i - (n - 1) / 2) * 13; o.connect(lp); o.start(t); o.stop(t + dur + 0.02); }
+  }
+  let GRIT = null;
+  function grit(out, t, dur, f0, f1, g0) {
+    if (!GRIT) { GRIT = new Float32Array(1024); for (let i = 0; i < 1024; i++) GRIT[i] = Math.tanh((i / 511.5 - 1) * 6) * 0.8; }
+    const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    const ws = ctx.createWaveShaper(); ws.curve = GRIT; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+    const g = ctx.createGain(); g.gain.setValueAtTime(g0, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+    o.connect(ws); ws.connect(lp); lp.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02);
+  }
+  // 단계별 겹: 기본·강화 = 짧은 한 겹 · 각성(L2)~ = 고유 음색 · 과부하(L4)~ = 화음 · 완성(L5) = 전체 · 초월(L6) = 총소리·한 겹 더 · 피날레(L7) = 가장 큼
+  //  ION = 디지털 차임·전원 상승·이온 방전 (밝은 장조) · PRISM = 크리스털 종(비정수배 FM)·유리 파편 · NIGHTFALL = 일그러진 저음·금속 공명·단2도 불협
+  const UPGN = { ion: [523, 659, 784, 1047, 1319, 1568, 2093], prism: [1319, 1661, 1976, 2489, 2960, 3322], night: [110, 147, 165, 196, 220] };
+  function upgFx(ph, k, out, t, lv) {
+    const a = lv >= 2, o4 = lv >= 4, L5 = lv >= 5, B = lv >= 6, F = lv >= 7, gm = 0.75 + lv * 0.06, N = UPGN[k];
+    const vk = { shot: 0.15, hit: 0.2, reload: 0.5, draw: 0.8, holster: 0.6, kill: 1.8, inspect: 2.2, crate: 1.4, upgrade: 2.6 }[ph] || 0.5;
+    if (ph === 'shot') { if (!B || !throttle('upgsh', 0.05) || !voice(vk)) return; }
+    else if (ph === 'hit') { if (!throttle('upghit', 0.06) || !voice(vk)) return; }
+    else if (!throttle('upg' + ph, ph === 'kill' ? 0.15 : 0.25) || !voice(vk)) return;
+    // 초월부터 총소리: 기본 총성에 얹어 총마다 새 소리가 됨 (Audio.gunshot 이 음높이도 바꿈)
+    if (ph === 'shot') {
+      if (k === 'ion') { fm(out, t, 0.09, 2600, 2, 3, 0.05 * gm, 520); tone(out, t, 0.08, 'sine', 170, 60, 0.13); if (F) { tone(out, t + 0.01, 0.06, 'sine', 4400, 3000, 0.02); sweep(out, t, 0.07, 'bandpass', 7000, 2000, 2, 0.05); } }
+      else if (k === 'prism') { fm(out, t, 0.2, 1760 + Math.random() * 120, 3.5, 1.6, 0.04 * gm); noise(out, t, 0.04, 'highpass', 6500, 0.8, 0.07); if (F) fm(out, t + 0.015, 0.24, 2637, 1.5, 1, 0.025); }
+      else { grit(out, t, 0.12, 120, 44, 0.1 * gm); noise(out, t, 0.1, 'lowpass', 520, 0.8, 0.12); if (F) fm(out, t, 0.16, 220, 1.41, 4, 0.03); }
+      return;
+    }
+    if (ph === 'hit') {
+      const q = a ? 1 : 0.6;
+      if (k === 'ion') { fm(out, t, 0.07, 3136, 2, 1, 0.03 * q); tone(out, t + 0.02, 0.03, 'square', 2349, 2349, 0.014 * q); if (B) sweep(out, t, 0.06, 'highpass', 9000, 4000, 1, 0.04); }
+      else if (k === 'prism') { fm(out, t, 0.22, 2637 + Math.random() * 400, 3.5, 1, 0.03 * q); if (B) fm(out, t + 0.03, 0.18, 3951, 1.41, 0.8, 0.016); }
+      else { grit(out, t, 0.07, 230, 90, 0.05 * q); noise(out, t, 0.06, 'bandpass', 1200, 1, 0.05 * q); if (B) fm(out, t, 0.12, 147, 1.41, 3, 0.02); }
+      return;
+    }
+    if (ph === 'draw' || ph === 'holster') {
+      const up = ph === 'draw';
+      if (k === 'ion') {
+        if (up) { swell(out, t, 0.3, 'sine', 220, 880, 0.05 * gm); [1760, 2349, 3136].forEach((f, i) => tone(out, t + 0.05 + i * 0.05, 0.04, 'square', f, f, 0.014)); if (a) fm(out, t + 0.3, 0.45, 1568, 2, 1.5, 0.03 * gm); }
+        else { tone(out, t, 0.3, 'sine', 1320, 220, 0.045 * gm); [3136, 2349, 1760].forEach((f, i) => tone(out, t + i * 0.05, 0.04, 'square', f, f, 0.012)); }
+        if (o4 && up) sup(out, t + 0.28, 0.8, 523, 3, 0.016, 3500);
+        if (F) { if (up) { sweep(out, t, 0.32, 'bandpass', 700, 6500, 3, 0.06, true); [2093, 2637, 3136, 4186].forEach((f, i) => fm(out, t + 0.32 + i * 0.045, 0.35, f, 2, 0.8, 0.018)); sup(out, t + 0.3, 1.1, 784, 3, 0.014, 4500); }
+          else { fm(out, t, 0.32, 2093, 2, 2, 0.03, 523); sweep(out, t, 0.28, 'highpass', 6000, 700, 1, 0.05); tone(out, t + 0.22, 0.12, 'sine', 260, 60, 0.12); } }
+      } else if (k === 'prism') {
+        const ns = up ? N.slice(0, 4) : N.slice(0, 4).reverse();
+        ns.forEach((f, i) => fm(out, t + i * 0.055, a ? 0.6 : 0.35, f, 3.5, 1.2, 0.024 * gm)); swell(out, t, 0.3, 'triangle', up ? 330 : 660, up ? 660 : 330, 0.03);
+        if (B) for (let i = 0; i < 6; i++) fm(out, t + 0.05 + Math.random() * 0.3, 0.12, 3000 + Math.random() * 2200, 1.41, 0.7, 0.012);
+        if (F) { if (up) { [659, 988, 1319].forEach((f, i) => fm(out, t + 0.32 + i * 0.02, 1.6, f, 3.5, 2, 0.035)); sweep(out, t, 0.32, 'highpass', 2000, 9000, 1, 0.04, true); }
+          else { for (let i = 0; i < 9; i++) fm(out, t + 0.04 + i * 0.03 + Math.random() * 0.03, 0.18, 2500 + Math.random() * 3800, 1.41 + Math.random(), 1, 0.018); noise(out, t + 0.04, 0.16, 'highpass', 7000, 0.7, 0.08); } }
+      } else {
+        if (up) { swell(out, t, 0.35, 'sawtooth', 55, 110, 0.05 * gm, 1200); if (a) { grit(out, t + 0.35, 0.5, 70, 46, 0.07 * gm); fm(out, t + 0.35, 0.8, 147, 1.41, 5, 0.03 * gm); } }
+        else { tone(out, t, 0.35, 'sine', 140, 50, 0.06 * gm); noise(out, t, 0.3, 'lowpass', 400, 0.8, 0.08); }
+        if (B) { tone(out, t + (up ? 0.35 : 0), 0.9, 'sine', 233, 233, 0.02); tone(out, t + (up ? 0.35 : 0), 0.9, 'sine', 247, 247, 0.02); }
+        if (F) { if (up) { sweep(out, t, 0.35, 'lowpass', 200, 3200, 2, 0.09, true); grit(out, t + 0.6, 0.3, 60, 40, 0.07); }
+          else { sweep(out, t, 0.3, 'lowpass', 3000, 150, 2, 0.08); grit(out, t + 0.05, 0.3, 82, 34, 0.08); } }
+      }
+      return;
+    }
+    if (ph === 'reload') {
+      if (k === 'ion') { [880, 1175, 1397, 1760].forEach((f, i) => tone(out, t + i * 0.04, 0.03, 'square', f, f, 0.016)); tone(out, t, 0.25, 'sine', 440, 1760, 0.03); if (B) fm(out, t + 0.18, 0.3, 2093, 2, 1, 0.02); }
+      else if (k === 'prism') { fm(out, t, 0.3, 2349, 3.5, 1, 0.03); fm(out, t + 0.06, 0.25, 3136, 3.5, 0.8, 0.02); if (B) fm(out, t + 0.12, 0.4, 1661, 1.41, 1.2, 0.018); }
+      else { grit(out, t, 0.1, 160, 70, 0.06); noise(out, t, 0.05, 'bandpass', 1800, 1, 0.08); fm(out, t, 0.4, 196, 1.41, 3, 0.025); if (B) tone(out, t + 0.05, 0.5, 'sine', 247, 247, 0.015); }
+      return;
+    }
+    if (ph === 'inspect') {
+      if (k === 'ion') {
+        N.slice(0, 6).forEach((f, i) => fm(out, t + 0.15 + i * 0.13, 0.45, f, 2, 1.1, 0.02 * gm)); tone(out, t, 1.6, 'sine', 110, 220, 0.03);
+        if (L5) { fm(out, t + 1.3, 0.4, 3200, 1.5, 3, 0.04, 400); [1047, 1319, 1568].forEach((f) => fm(out, t + 1.32, 1.0, f, 2, 0.8, 0.02)); }
+        if (B) sup(out, t + 0.1, 2.0, 262, 3, 0.012, 2000); if (F) sweep(out, t + 0.9, 0.45, 'bandpass', 900, 7000, 3, 0.05, true);
+      } else if (k === 'prism') {
+        [0.1, 1.15].forEach((d) => N.forEach((f, i) => fm(out, t + d + i * 0.07, 0.7, f, 3.5, 1.1, 0.02 * gm)));
+        if (L5) [659, 988, 1319, 1661].forEach((f) => fm(out, t + 1.2, 1.4, f, 3.5, 1.6, 0.018));
+        if (B) for (let i = 0; i < 10; i++) fm(out, t + 0.2 + Math.random() * 1.8, 0.14, 3200 + Math.random() * 2600, 1.41, 0.7, 0.01);
+        if (F) fm(out, t + 1.2, 2.2, 330, 3.5, 2.4, 0.035);
+      } else {
+        for (let i = 0; i < 6; i++) { grit(out, t + 0.19 + i * 0.2, 0.16, 70 + i * 6, 46, 0.045 * gm); tone(out, t + 0.19 + i * 0.2, 0.1, 'sine', 900 + i * 120, 400, 0.012); }
+        swell(out, t, 1.6, 'sawtooth', 55, 58, 0.035, 900);
+        if (B) { tone(out, t + 0.4, 1.6, 'sine', 233, 233, 0.018); tone(out, t + 0.4, 1.6, 'sine', 247, 247, 0.018); }
+        if (F || L5) fm(out, t + 1.4, 1.2, 110, 1.41, 6, 0.04);
+      }
+      return;
+    }
+    // 처치 · 시체 상자(crate) · LAB 단계 올림(upgrade): 크게
+    const big = ph === 'upgrade' ? 1.25 : 1;
+    if (k === 'ion') {
+      fm(out, t, 0.35, 3000, 1.5, 4, 0.055 * gm, 200); tone(out, t, 0.8, 'sine', 110, 40, 0.28 * big); sweep(out, t, 0.6, 'highpass', 2000, 9000, 1, 0.04);
+      [784, 1175, 1568, 2349].forEach((f, i) => fm(out, t + 0.15 + i * 0.06, 0.5, f, 2, 1, 0.022 * gm));
+      if (B) { swell(out, t, 0.25, 'sine', 200, 1600, 0.05); tone(out, t + 0.25, 0.6, 'sine', 90, 35, 0.22); noise(out, t + 0.25, 0.3, 'lowpass', 1200, 0.8, 0.16); sup(out, t + 0.25, 1.2, 523, 3, 0.016 * big, 3000); }
+      if (F) { for (let i = 0; i < 8; i++) tone(out, t + 0.05 + i * 0.03, 0.03, 'square', 2093 + i * 260, 2093 + i * 260, 0.012); [1047, 1568, 2093].forEach((f) => fm(out, t + 0.35, 1.8, f, 2, 1, 0.03 * big)); }
+    } else if (k === 'prism') {
+      noise(out, t, 0.15, 'highpass', 3000, 0.8, 0.22); tone(out, t, 0.5, 'sine', 165, 80, 0.12 * big);
+      for (let i = 0; i < 12; i++) fm(out, t + Math.random() * 0.4, 0.15 + Math.random() * 0.25, 2000 + Math.random() * 4500, 1.41 + Math.random() * 2, 1, 0.018);
+      N.slice(0, 3).forEach((f) => fm(out, t + 0.05, 1.4, f, 3.5, 1.5, 0.026 * gm));
+      if (B) { fm(out, t + 0.05, 0.5, 660, 2, 1, 0.03, 2640); for (let i = 0; i < 8; i++) fm(out, t + 0.35 + Math.random() * 0.25, 0.2, 3000 + Math.random() * 3000, 1.41, 1, 0.016); }
+      if (F) { fm(out, t + 0.1, 2.4, 659, 3.5, 2.5, 0.05 * big); sup(out, t + 0.1, 1.6, 330, 3, 0.014, 1800); }
+    } else {
+      grit(out, t, 1.2, 90, 28, 0.12 * gm); fm(out, t, 1.2, 110, 1.41, 6, 0.05 * gm); noise(out, t, 1.4, 'lowpass', 300, 0.7, 0.24 * big);
+      tone(out, t + 0.05, 1.2, 'sine', 233, 233, 0.024); tone(out, t + 0.05, 1.2, 'sine', 247, 247, 0.024);
+      if (B) { sweep(out, t, 0.3, 'bandpass', 400, 2400, 3, 0.06, true); noise(out, t + 0.3, 0.6, 'highpass', 4000, 0.7, 0.04); }
+      if (F) { sweep(out, t, 0.12, 'bandpass', 6000, 800, 1.5, 0.12); sweep(out, t + 0.12, 0.12, 'bandpass', 6000, 800, 1.5, 0.12); for (let i = 0; i < 4; i++) grit(out, t + 0.25 + i * 0.1, 0.18, 75, 40, 0.07); tone(out, t, 2.0, 'sine', 50, 25, 0.24 * big); }
+    }
+    if (ph === 'upgrade') { const c = k === 'ion' ? [1047, 1319, 1568, 2093] : k === 'prism' ? [1319, 1661, 1976, 2637] : [220, 262, 330, 440]; c.forEach((f, i) => fm(out, t + 0.5 + i * 0.09, 1.6 + lv * 0.1, f, k === 'prism' ? 3.5 : k === 'ion' ? 2 : 1.41, k === 'night' ? 2.5 : 1.2, 0.025 + lv * 0.003)); }
+  }
   // 폭발 소리 층 (v21): g = 크기 · d = 거리(가까울 때만 떨어지는 파편 소리) · style = 판처파우스트 스킨 폭발
   function boomLayers(out, t, g, d, style) {
     noise(out, t, 0.09, 'highpass', 1800, 0.7, 1.0 * g);                                   // 날카로운 터짐
@@ -517,13 +646,14 @@ const Audio = (() => {
     stream() { if (!ctx || !limNode || !ctx.createMediaStreamDestination) return null; if (!tapDest) { tapDest = ctx.createMediaStreamDestination(); limNode.connect(tapDest); } return tapDest.stream; },
     streamStop() { if (!tapDest) return; try { limNode.disconnect(tapDest); } catch (e) { /* 이미 끊김 */ } tapDest = null; },
     // weapon: 무기 id (또는 예전 방식의 계열 이름)
-    gunshot(pos, weapon, isOwn, indoor) {
+    // up: UPGRADE 총기 스킨(GunSkin 의 upgX — kind·lv). 초월(L6)부터 기본 총성의 음높이·몸통이 바뀌고 전용 겹(upgFx 'shot')이 얹힘
+    gunshot(pos, weapon, isOwn, indoor, up) {
       if (!ctx) return;
-      const id = GUN[weapon] ? weapon : (CLS_ID[weapon] || 'm416'), P = GUN[id];
+      const id = GUN[weapon] ? weapon : (CLS_ID[weapon] || 'm416'), P = GUN[id], U = up && up.lv >= 6 ? up : null;
       if (bank['g_' + id]) {
         const d = isOwn ? 0 : geom(pos).d;
         const send = isOwn ? (indoor ? 0.6 : 0.4) : clamp(0.3 + d / 260, 0.3, 1.15);
-        playBuf('g_' + id, isOwn ? null : pos, isOwn ? P.own : P.gain, { own: isOwn, sonic: true, range: P.range, ref: 18, lpRef: 75, send, room: indoor && d < 80, jitter: 0.05, vdur: 0.6 });
+        playBuf('g_' + id, isOwn ? null : pos, isOwn ? P.own : P.gain, { own: isOwn, sonic: true, range: P.range, ref: 18, lpRef: 75, send, room: indoor && d < 80, jitter: 0.05, vdur: 0.6, rate: U ? (U.kind === 'night' ? 0.88 : U.kind === 'ion' ? 1.08 : 1.05) * (U.lv >= 7 ? (U.kind === 'night' ? 0.96 : 1.02) : 1) : 1 });
         if (isOwn && P.mech) playBuf(P.mech, null, 0.32, { own: true, jitter: 0.08, at: 0.012 });
         return;
       }
@@ -873,7 +1003,7 @@ const Audio = (() => {
     },
     // 총기 스킨(울트라레어) 효과음: draw(빛 띠가 올라가며 나타남) · holster(내려가며 사라짐) · shot(종류별로 총성에 얹는 소리) · hit(맞힘) · kill(처치)
     //  lite: 슈퍼레어(약한 효과) — 작게, 처치도 맞힘 소리 정도로
-    skinFx(ph, kind, pos, own, lite) {
+    skinFx(ph, kind, pos, own, lite, lv) {
       if (!ctx) return;
       let out = own ? sfxBus : spatial(pos, ph === 'kill' && !lite ? 1.1 : 0.9, ph === 'kill' && !lite ? 140 : 60); if (!out) return;
       if (lite) { const gn = ctx.createGain(); gn.gain.value = 0.5; gn.connect(out); out = gn; if (ph === 'kill') ph = 'hit'; }
@@ -910,18 +1040,8 @@ const Audio = (() => {
         if (ph === 'mohit' || ph === 'moblow' || ph === 'reload' || ph === 'inspect') return;
         kind = MO_SND[kind];
       }
-      // v28 UPGRADE: ION = 디지털 상승음 · PRISM = 유리 종 · NIGHTFALL = 낮은 금속 울림 — 꺼내기·처치·살펴보기·시체 상자(crate)에 고유 소리를 얹고 나머지는 가까운 소리
-      const UPG_SND = { upgion: 'zero', upgprism: 'frost', upgnight: 'chaos' };
-      if (UPG_SND[kind]) {
-        if ((ph === 'kill' || ph === 'draw' || ph === 'inspect' || ph === 'crate') && throttle('upg' + kind + ph, 0.3) && voice(0.6)) {
-          const big = ph === 'kill' || ph === 'crate';
-          if (kind === 'upgion') { [523, 784, 1047, 1568].forEach((f, i) => tone(out, t + i * 0.05, big ? 0.6 : 0.35, 'square', f, f, 0.018)); tone(out, t + 0.2, big ? 0.9 : 0.5, 'sine', 1047, 2093, 0.04); if (big) noise(out, t + 0.18, 0.4, 'highpass', 6000, 0.7, 0.03); }
-          else if (kind === 'upgprism') { [1319, 1760, 2093, 2637, 3136].forEach((f, i) => { tone(out, t + i * 0.06, big ? 1.6 : 0.9, 'sine', f, f * 1.003, 0.03); tone(out, t + i * 0.06, 0.4, 'sine', f * 2.76, f * 2.76, 0.008); }); }
-          else { tone(out, t, big ? 1.4 : 0.7, 'sawtooth', 73, 41, 0.05); noise(out, t, 0.25, 'bandpass', 1400, 1.2, 0.07); tone(out, t + 0.08, big ? 1.0 : 0.5, 'triangle', 220, 207, 0.03); if (big) tone(out, t + 0.12, 0.8, 'sine', 330, 311, 0.025); }
-        }
-        if (ph === 'crate') return;
-        kind = UPG_SND[kind];
-      }
+      // v28.6 UPGRADE: 전용 합성(upgFx) — 다른 스킨 소리를 빌리지 않고 단계(lv)마다 겹이 늘어남 · 초월(L6)부터 총소리 · 피날레(L7) 꺼내기·넣기·처치가 가장 큼
+      if (kind === 'upgion' || kind === 'upgprism' || kind === 'upgnight') { upgFx(ph, kind.slice(3), out, t, lv === undefined || lv === null ? 5 : lv); return; }
       if (EPS_SND[kind]) {
         if ((ph === 'kill' || ph === 'draw' || ph === 'inspect') && throttle('epsch' + ph, 0.3)) [784, 1175, 1568, 2349].forEach((f, i) => tone(out, t + i * 0.045, ph === 'kill' ? 1.4 : 0.8, 'sine', f, f * 1.002, ph === 'kill' ? 0.05 : 0.035));
         kind = EPS_SND[kind];

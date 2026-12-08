@@ -358,7 +358,7 @@ const SkinFx = (() => {
     else if (fx.lite) liteHit(P, p, _t.set(dx, dy, dz), fx, k * 0.7, s);
     else (HIT[fx.hit || fx.kind] || HIT.ember)(P, p, _t.set(dx, dy, dz), fx, k, s, t);
     if (t) { t._fxHitT = G.time; body(t, fx, fx.lite ? 0.3 : 1.0, false); }
-    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('hit', fx.kind, by && by.isPlayer ? null : p, !!(by && by.isPlayer), !!fx.lite);
+    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('hit', fx.kind, by && by.isPlayer ? null : p, !!(by && by.isPlayer), !!fx.lite, fx.lv);
   }
 
   // ---------- 처치 ----------
@@ -957,7 +957,7 @@ const SkinFx = (() => {
     if (t.inWater) gp.y = t.pos.y + 0.3;
     if (fx.lite) liteKill(t, fx, gp, cp, k);
     else (KILL[fx.kind] || KILL.ember)(t, fx, gp, cp, k, by);
-    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('kill', fx.kind, by.isPlayer ? null : cp, !!by.isPlayer, !!fx.lite);
+    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('kill', fx.kind, by.isPlayer ? null : cp, !!by.isPlayer, !!fx.lite, fx.lv);
   }
 
   // ---------- 매 프레임 (GunSkin.update 안에서, 입자 갱신 전에) ----------

@@ -25,9 +25,9 @@ begin
   ol := case when tg_op = 'UPDATE' and old.stats is not null and jsonb_typeof(old.stats -> 'evo' -> 'lv') = 'object' then old.stats -> 'evo' -> 'lv' else '{}'::jsonb end;
   rst := tg_op = 'UPDATE' and (new.stats ->> 'reset') is distinct from (old.stats ->> 'reset');
   foreach k in array public.upg_guns() loop
-    -- numeric 인 채로 0~5 로 자른 뒤 int (큰 수 1e10 이 int 변환 오류 → 예외 처리로 빠져나가는 것을 막음)
-    nlv := case when jsonb_typeof(nl -> k) = 'number' then least(greatest(floor((nl ->> k)::numeric), 0), 5)::int end;
-    olv := case when jsonb_typeof(ol -> k) = 'number' then least(greatest(floor((ol ->> k)::numeric), 0), 5)::int end;
+    -- numeric 인 채로 0~7 로 자른 뒤 int (큰 수 1e10 이 int 변환 오류 → 예외 처리로 빠져나가는 것을 막음)
+    nlv := case when jsonb_typeof(nl -> k) = 'number' then least(greatest(floor((nl ->> k)::numeric), 0), 7)::int end;
+    olv := case when jsonb_typeof(ol -> k) = 'number' then least(greatest(floor((ol ->> k)::numeric), 0), 7)::int end;
     -- 초기화: 둘 중 작은 쪽(least 는 null 을 건너뛰므로 null 을 따로) · 그 밖: 서버 값 · 서버에 없으면 새 값은 1 까지만(새로 얻음 0 · 기본 1) · 새 값도 없으면 없음
     lv := case when rst then (case when nlv is null or olv is null then null else least(nlv, olv) end)
                when olv is not null then olv when nlv is null then null else least(nlv, 1) end;
@@ -67,8 +67,8 @@ begin
   if st is null then st := '{}'::jsonb; end if;
   if not coalesce((st -> 'gskins') ? p_skin, false) then return '보유하지 않은 스킨'; end if;
   -- 기록이 없으면 게임(Evo.lv)과 같이: 가진 스킨은 1
-  cur := coalesce(case when jsonb_typeof(st -> 'evo' -> 'lv' -> p_skin) = 'number' then least(greatest(floor((st -> 'evo' -> 'lv' ->> p_skin)::numeric), 0), 5)::int end, 1);
-  if cur >= 5 then return '최대 단계'; end if;
+  cur := coalesce(case when jsonb_typeof(st -> 'evo' -> 'lv' -> p_skin) = 'number' then least(greatest(floor((st -> 'evo' -> 'lv' ->> p_skin)::numeric), 0), 7)::int end, 1);
+  if cur >= 7 then return '최대 단계'; end if;
   if p_to <> cur + 1 then return 'sync:' || cur; end if;   -- 기기와 서버 단계가 다름 → 게임이 서버 값으로 맞춤
   if jsonb_typeof(st -> 'evo') is distinct from 'object' then st := jsonb_set(st, '{evo}', '{}'::jsonb); end if;
   if jsonb_typeof(st -> 'evo' -> 'lv') is distinct from 'object' then st := jsonb_set(st, '{evo,lv}', '{}'::jsonb); end if;

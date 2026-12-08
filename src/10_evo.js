@@ -5,7 +5,7 @@
 //    LAB 화면·성공 연출: 10_evo_lab.js (EvoLab) — 창고 → 공방소
 //  · 정의: Evo.define(스킨 id, { kind, name, rar, max, levels: [{ code, name, sub, parts: [바뀌는 외형], fx: [해금 효과], anim: [애니메이션], cost: [{ id, n }] }] })
 //    levels[0] = 기본(INITIAL FORM, 비용 없음) · levels[L].cost = L-1 → L 로 올리는 비용 (재화·재료 id + 수량)
-//  · 저장: STATS.evo = { v, lv: { 스킨: 레벨 }, w: { 재화·재료: 수량 }, x: { d 날짜, ex 오늘 바꾼 횟수, md 오늘 재료 받은 판수, wk 주, px 이번 주 프리즘 교환 } }
+//  · 저장: STATS.evo = { v, lv: { 스킨: 레벨 }, w: { 재화·재료: 수량 }, x: { d 날짜, ex 오늘 바꾼 횟수, md 오늘 재료 받은 판수, fm 오늘 첫 판, sd 오늘 보급품, gx 오늘 토큰 교환, wk 주, px 이번 주 프리즘 교환, sw 이번 주 보급품, pc 이번 주 프리즘 합성 } }
 //    → STATS 와 함께 서버(player_data.stats)에 저장 · 여러 기기는 Evo.merge(마지막 동기화, 이 기기, 서버): 수량은 바뀐 양만, 레벨은 큰 쪽
 //  · 이미 가진 스킨은 레벨 기록이 없으면 Level 1 로 시작(v27 출시 보상) · 출시 뒤 새로 얻은 스킨은 Level 0 (Eco.give → Evo.acquired)
 //  · 레벨은 겉모습·연출만 바꾼다 (속도·가속·체력·충돌·조향·피해는 그대로)
@@ -20,8 +20,8 @@ const EVO_MAT = {
   alloy: { name: '리퀴드 합금', en: 'LIQUID ALLOY', col: '#cfd5de', desc: '차체·휠·도장 — 경기 보상 · 주간 미션 · 공방 교환소' },
   carbon: { name: '카본 위브', en: 'CARBON WEAVE', col: '#7d8794', desc: '카본 패널·에어로 파츠 — 경기 보상 · 일일 미션 보너스 · 공방 교환소' },
   photon: { name: '포톤 렌즈', en: 'PHOTON LENS', col: '#a8ecff', desc: '헤드라이트·LED·발광 — 경기 보상 · 주간 미션 · 공방 교환소' },
-  flux: { name: '플럭스 코일', en: 'FLUX COIL', col: '#ffb45a', desc: '에너지 연출 — 경기 보상(드묾) · 우승 · 엡실론 금고 · 출석 7일째' },
-  prism: { name: '엡실론 프리즘', en: 'EPSILON PRISM', col: '#d9a8ff', desc: '최종 단계 핵심 — 출석 7일째 · 우승(드묾) · 공방 교환소(주 2개)' },
+  flux: { name: '플럭스 코일', en: 'FLUX COIL', col: '#ffb45a', desc: '에너지 연출 — 경기 보상 · 활약 보너스 · 보급 상자 · 오늘 첫 판 · 우승 · 공방 보급품 · 합성 · 엡실론 금고 · 출석 7일째' },
+  prism: { name: '엡실론 프리즘', en: 'EPSILON PRISM', col: '#d9a8ff', desc: '최종 단계 핵심 — 출석 7일째 · 우승 · 보급 상자(드묾) · 주간 공방 보급품 · 공방 교환소(주 2개) · 합성(주 2개)' },
 };
 // 재화·재료 아이콘 (SVG 안쪽)
 const EVO_ICO = {
@@ -35,12 +35,20 @@ const EVO_ICO = {
 };
 // 획득·교환 수치 (한곳에서 조정)
 const EVO_EARN = {
-  match: { evc: 12, kill: 3, killMax: 10, top10: 10, win: 40, matDay: 10, matP: 0.6, fluxP: 0.25, prismP: 0.02, winFlux: 2, winPrismP: 0.1 },
+  // v28.6 재료가 너무 귀해서 늘림: 판마다 확률·양·하루 판수 ↑ · 오늘 첫 판 · 활약 보너스 · 보급 상자 · 골드 주머니 (아래 supply · fuse · shop.wst 도 새 경로)
+  match: { evc: 12, kill: 3, killMax: 10, top10: 10, win: 40, matDay: 15, matP: 0.85, matN: [3, 5], fluxP: 0.35, prismP: 0.04, winFlux: 2, winPrismP: 0.15,
+    first: { evc: 20, flux: 1, common: 4 },
+    perf: { kills: 5, killFlux: 1, heads: 3, headPhoton: 2, dmg: 600, dmgAlloy: 2, surv: 600, survCarbon: 2, top3Flux: 1 },
+    drop: { flux: 1, max: 3, prismP: 0.12 }, gold: { wst: 1, max: 4 } },
   attend: { evc: 40, d7: { flux: 3, prism: 1 } },
   claim: { daily: 15, weekly: 60, weeklyMat: 5, bonus: 40, bonusCarbon: 3 },
   pull: { per: 100, epsFluxP: 0.15 },
   // 공방 교환소: 공방 토큰 → 재료 · 골드 탄피 → 에보 코어(하루 10번)
-  shop: { alloy: 2, carbon: 2, photon: 3, flux: 6, prism: 40, prismWeek: 2, goldCost: 200, goldEvc: 50, goldDay: 10 },
+  shop: { alloy: 2, carbon: 2, photon: 3, flux: 6, prism: 40, prismWeek: 2, goldCost: 200, goldEvc: 50, goldDay: 10, wstGold: 120, wstDay: 20 },
+  // 공방 보급품: 공방소에서 하루 한 번 · 한 주 한 번 무료로 받음
+  supply: { day: { evc: 15, common: 4, fluxP: 0.3 }, week: { evc: 60, common: 10, flux: 3, wst: 4, prismP: 0.35 } },
+  // 재료 합성: 가장 많은 일반 재료 3 → 플럭스 코일 1 · 플럭스 코일 6 → 엡실론 프리즘 1 (한 주 2개)
+  fuse: { common: 3, flux: 6, prismWeek: 2 },
 };
 const Evo = (() => {
   const DEFS = {}, KINDS = {}, listeners = [];
@@ -58,8 +66,8 @@ const Evo = (() => {
     if (!STATS.evo || typeof STATS.evo !== 'object') STATS.evo = { v: 1, lv: {}, w: {}, x: {} };
     const s = STATS.evo; if (!s.lv || typeof s.lv !== 'object') s.lv = {}; if (!s.w || typeof s.w !== 'object') s.w = {}; if (!s.x || typeof s.x !== 'object') s.x = {};
     const d = Eco.today(), wk = Eco.weekKey(), x = s.x;
-    if (!(x.d >= d)) { x.d = d; x.ex = 0; x.md = 0; }
-    if (!(x.wk >= wk)) { x.wk = wk; x.px = 0; }
+    if (!(x.d >= d)) { x.d = d; x.ex = 0; x.md = 0; x.fm = 0; x.sd = 0; x.gx = 0; }
+    if (!(x.wk >= wk)) { x.wk = wk; x.px = 0; x.sw = 0; x.pc = 0; }
     return s;
   }
   function changed(what, info) { S(); STATS.evo.rev = (STATS.evo.rev || 0) + 1; saveStats(); for (const f of listeners) try { f(what, info); } catch (e) { console.warn(e); } }
@@ -112,22 +120,34 @@ const Evo = (() => {
   function devSet(id, L) { if (!DEFS[id]) return; S().lv[id] = clamp(L | 0, 0, DEFS[id].max); changed('dev'); }
   function devFill(n) { const s = S(); for (const k of [...Object.keys(EVO_CUR), ...Object.keys(EVO_MAT)]) s.w[k] = (s.w[k] | 0) + (isCur(k) ? n * 10 : n); changed('dev'); }
   // ---------- 획득 경로 (10_eco.js 가 부름) ----------
-  const R = () => Math.random(), RI = (a, b) => a + Math.floor(R() * (b - a + 1));
-  // 배틀로얄 한 판 끝: 에보 코어(처치·순위) + 재료(하루 10판까지 무작위) → 받은 것 [{ id, n }] (결과 화면 알림용)
+  const R = () => Math.random(), RI = (a, b) => a + Math.floor(R() * (b - a + 1)), COM = ['alloy', 'carbon', 'photon'], com = () => COM[RI(0, 2)];
+  // 받은 것 모으기 (같은 재료는 합침)
+  const giver = (s, got) => (k, n) => { if (n > 0) { s.w[k] = (s.w[k] | 0) + n; const g = got.find((x) => x.id === k); if (g) g.n += n; else got.push({ id: k, n }); } };
+  // 배틀로얄 한 판 끝: 에보 코어(처치·순위) + 오늘 첫 판 + 재료(하루 15판까지 무작위 · 활약 · 보급 상자 · 골드 주머니) → 받은 것 [{ id, n }] (결과 화면 알림용)
   let lastMatch = null;
   function onMatch(m) {
     const E = EVO_EARN.match, s = S(), got = [];
-    const put = (k, n) => { if (n > 0) { s.w[k] = (s.w[k] | 0) + n; const g = got.find((x) => x.id === k); if (g) g.n += n; else got.push({ id: k, n }); } };
+    const put = giver(s, got);
     const kills = Math.min(E.killMax, m.kills || 0);
     if (m.quit) put('evc', kills * E.kill);
     else {
       put('evc', E.evc + kills * E.kill + (m.place <= 10 ? E.top10 : 0) + (m.win ? E.win : 0));
       if ((s.x.md | 0) < E.matDay) {
         s.x.md = (s.x.md | 0) + 1;
-        if (R() < E.matP) put(['alloy', 'carbon', 'photon'][RI(0, 2)], RI(2, 4));
+        if (R() < E.matP) put(com(), RI(E.matN[0], E.matN[1]));
         if (R() < E.fluxP) put('flux', RI(1, 2));
         if (R() < E.prismP) put('prism', 1);
+        // 활약 보너스 · 보급 상자(연 만큼 플럭스 · 가끔 프리즘) · 골드 주머니(공방 토큰)
+        const P = E.perf;
+        if ((m.kills | 0) >= P.kills) put('flux', P.killFlux);
+        if ((m.heads | 0) >= P.heads) put('photon', P.headPhoton);
+        if ((m.dmg || 0) >= P.dmg) put('alloy', P.dmgAlloy);
+        if ((m.surv || 0) >= P.surv) put('carbon', P.survCarbon);
+        if (m.place > 0 && m.place <= 3) put('flux', P.top3Flux);
+        const dr = Math.min(E.drop.max, m.drops | 0); if (dr > 0) { put('flux', dr * E.drop.flux); for (let i = 0; i < dr; i++) if (R() < E.drop.prismP) put('prism', 1); }
+        put('wst', Math.min(E.gold.max, m.goldN | 0) * E.gold.wst);
       }
+      if (!s.x.fm) { s.x.fm = 1; put('evc', E.first.evc); put('flux', E.first.flux); put(com(), E.first.common); }   // 오늘 첫 판 (끝까지 한 판)
       if (m.win) { put('flux', E.winFlux); if (R() < E.winPrismP) put('prism', 1); }
     }
     lastMatch = got; return got;
@@ -152,6 +172,29 @@ const Evo = (() => {
     s.w.wst -= price * n; s.w[k] = (s.w[k] | 0) + n; if (k === 'prism') s.x.px = (s.x.px | 0) + n; changed('buy');
     return { id: k, n };
   }
+  // 골드 탄피 → 공방 토큰 (하루 20번)
+  function buyWst() {
+    const H = EVO_EARN.shop, s = S(), e = Eco.E(); if ((s.x.gx | 0) >= H.wstDay) return { err: `오늘은 ${H.wstDay}번 모두 바꿨습니다` };
+    if (e.gold < H.wstGold) return { err: `${GOLD_NAME}이(가) 부족합니다 (필요 ${H.wstGold} · 보유 ${e.gold.toLocaleString()})` };
+    e.gold -= H.wstGold; s.w.wst = (s.w.wst | 0) + 1; s.x.gx = (s.x.gx | 0) + 1; Eco.changed('evo'); changed('buy');
+    return { id: 'wst', n: 1 };
+  }
+  // 공방 보급품 (하루 한 번 · 한 주 한 번 무료)
+  function supplyInfo() { const s = S(); return { day: !s.x.sd, week: !s.x.sw, U: EVO_EARN.supply }; }
+  function claimSupply(kind) {
+    const U = EVO_EARN.supply, s = S(), got = [], put = giver(s, got);
+    if (kind === 'week') { if (s.x.sw) return { err: '이번 주 보급품은 이미 받았습니다' }; s.x.sw = 1; const W = U.week; put('evc', W.evc); for (let i = 0; i < W.common; i++) put(com(), 1); put('flux', W.flux); put('wst', W.wst); if (R() < W.prismP) put('prism', 1); }
+    else { if (s.x.sd) return { err: '오늘 보급품은 이미 받았습니다' }; s.x.sd = 1; const D = U.day; put('evc', D.evc); for (let i = 0; i < D.common; i++) put(com(), 1); if (R() < D.fluxP) put('flux', 1); }
+    changed('supply'); return { got };
+  }
+  // 재료 합성: 'flux' = 가장 많은 일반 재료 3 → 플럭스 1 · 'prism' = 플럭스 6 → 프리즘 1 (한 주 2개)
+  function fuseInfo() { const s = S(), F = EVO_EARN.fuse, k = COM.slice().sort((a, b) => bal(b) - bal(a))[0]; return { from: k, flux: bal(k) >= F.common, prism: bal('flux') >= F.flux && (s.x.pc | 0) < F.prismWeek, prismLeft: F.prismWeek - (s.x.pc | 0), F }; }
+  function fuse(to) {
+    const F = EVO_EARN.fuse, s = S(), I = fuseInfo();
+    if (to === 'flux') { if (!I.flux) return { err: `일반 재료가 부족합니다 (한 종류 ${F.common}개 필요)` }; s.w[I.from] -= F.common; s.w.flux = (s.w.flux | 0) + 1; changed('fuse'); return { id: 'flux', n: 1, from: I.from }; }
+    if (to === 'prism') { if ((s.x.pc | 0) >= F.prismWeek) return { err: `합성 프리즘은 한 주에 ${F.prismWeek}개까지입니다` }; if (bal('flux') < F.flux) return { err: `${EVO_MAT.flux.name}이(가) 부족합니다 (필요 ${F.flux} · 보유 ${bal('flux')})` }; s.w.flux -= F.flux; s.w.prism = (s.w.prism | 0) + 1; s.x.pc = (s.x.pc | 0) + 1; changed('fuse'); return { id: 'prism', n: 1 }; }
+    return { err: '합성할 수 없습니다' };
+  }
   function buyEvc() {
     const H = EVO_EARN.shop, s = S(), e = Eco.E(); if ((s.x.ex | 0) >= H.goldDay) return { err: `오늘은 ${H.goldDay}번 모두 바꿨습니다` };
     if (e.gold < H.goldCost) return { err: `${GOLD_NAME}이(가) 부족합니다 (필요 ${H.goldCost} · 보유 ${e.gold.toLocaleString()})` };
@@ -169,8 +212,8 @@ const Evo = (() => {
     }
     const lx = l.x || {}, sx = s.x || {};
     out.x = Object.assign({}, lx.d >= (sx.d || '') ? lx : sx);
-    if (lx.d === sx.d) { out.x.ex = Math.max(lx.ex | 0, sx.ex | 0); out.x.md = Math.max(lx.md | 0, sx.md | 0); }
-    if (lx.wk === sx.wk) { out.x.wk = lx.wk; out.x.px = Math.max(lx.px | 0, sx.px | 0); } else { const w = (lx.wk || '') > (sx.wk || '') ? lx : sx; out.x.wk = w.wk; out.x.px = w.px | 0; }
+    if (lx.d === sx.d) for (const k of ['ex', 'md', 'fm', 'sd', 'gx']) out.x[k] = Math.max(lx[k] | 0, sx[k] | 0);
+    if (lx.wk === sx.wk) { out.x.wk = lx.wk; for (const k of ['px', 'sw', 'pc']) out.x[k] = Math.max(lx[k] | 0, sx[k] | 0); } else { const w = (lx.wk || '') > (sx.wk || '') ? lx : sx; out.x.wk = w.wk; for (const k of ['px', 'sw', 'pc']) out.x[k] = w[k] | 0; }
     out.rev = Math.max(l.rev | 0, s.rev | 0) + 1;
     return out;
   }
@@ -178,6 +221,6 @@ const Evo = (() => {
   const ico = (k, px = 18) => `<svg class="evo-ico" viewBox="0 0 24 24" width="${px}" height="${px}" aria-hidden="true">${EVO_ICO[k] || ''}</svg>`;
   const costTxt = (cost) => (cost || []).map((c) => `${info(c.id).name} ${c.n.toLocaleString()}`).join(' · ');
   return { define, def, has, defs, kind, owns, lv, maxLv, acquired, lookLv, bal, add, short, canPay, pay, costOf, canUpgrade, upgrade, freeOk, devSet, devFill,
-    onMatch, onAttend, onClaim, onPull, shopInfo, buyMat, buyEvc, merge, ico, info, costTxt, isCur, isMat, changed,
+    onMatch, onAttend, onClaim, onPull, shopInfo, buyMat, buyEvc, buyWst, supplyInfo, claimSupply, fuseInfo, fuse, merge, ico, info, costTxt, isCur, isMat, changed,
     get lastMatch() { return lastMatch; }, on: (f) => listeners.push(f), S };
 })();

@@ -2816,6 +2816,9 @@ body.evo-on #lobby, body.evo-on #lobbyTags { visibility: hidden; }
 .evo-ex-b { appearance: none; display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; align-items: center; gap: 1px 6px; padding: 6px 9px; border-radius: 4px; border: 1px solid rgba(201, 207, 216, 0.22); background: linear-gradient(180deg, rgba(44, 43, 40, 0.92), rgba(16, 16, 18, 0.92)); color: #e3dccb; cursor: pointer; text-align: left; }
 .evo-ex-b > svg { grid-row: 1 / 3; } .evo-ex-b span { font-size: 0.72rem; } .evo-ex-b b { font: 700 0.74rem var(--f-display); display: inline-flex; align-items: center; gap: 3px; color: #e6cf9a; } .evo-ex-b small { grid-column: 2; font-size: 0.6rem; color: #8f8a7e; }
 .evo-ex-b:hover { border-color: #e6cf9a; } .evo-ex-b.dis { opacity: 0.45; } .evo-ex-b.gold b { color: #ffd76a; }
+/* v28.6 공방 보급품 · 재료 합성 */
+.evo-ex.sup { border-color: rgba(159, 214, 255, 0.28); background: linear-gradient(180deg, rgba(16, 30, 44, 0.62), rgba(14, 14, 16, 0.6)); }
+.evo-ex.sup h4 { color: #bfe4ff; } .evo-ex-b.sup:not(.dis) { border-color: rgba(159, 214, 255, 0.55); box-shadow: 0 0 10px rgba(110, 190, 255, 0.22); } .evo-ex-b.sup:not(.dis) b { color: #9fd6ff; }
 .evo-how { margin: 0; line-height: 1.5; }
 @media (max-height: 520px) { .evo-cards { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); } .evo-card { grid-template-columns: 86px 1fr; padding: 6px; } .evo-img { width: 86px; height: 56px; } .evo-info b { font-size: 0.88rem; } }
 /* UPGRADE 등급 카드·배지 (창고 차량 · 교환소) */
@@ -2917,7 +2920,7 @@ body.upg-on #lobby { visibility: hidden; }
 .upg-lab .ul-bot { position: absolute; left: 12px; right: 12px; bottom: 10px; padding-bottom: env(safe-area-inset-bottom); height: 72px; display: flex; align-items: center; gap: 10px; padding-left: 12px; padding-right: 12px; background: linear-gradient(180deg, rgba(16, 19, 24, 0.92), rgba(8, 10, 13, 0.95)); border: 1px solid rgba(255, 255, 255, 0.08); border-top: 2px solid color-mix(in srgb, var(--acc) 55%, transparent); }
 .upg-lab .ul-prev, .upg-lab .ul-nextb { width: 40px; height: 44px; font-size: 1rem; color: #e8edf2; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15); cursor: pointer; }
 .upg-lab .ul-prev:disabled, .upg-lab .ul-nextb:disabled { opacity: 0.3; }
-.upg-lab .ul-pips { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.upg-lab .ul-pips { flex: 1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
 .upg-lab .ul-pip { height: 48px; display: grid; place-items: center; align-content: center; gap: 1px; color: #6b747e; background: #0f1215; border: 1px solid #262c33; cursor: pointer; position: relative; }
 .upg-lab .ul-pip b { font: 800 1rem 'Saira Condensed', sans-serif; }
 .upg-lab .ul-pip small { font: 700 0.52rem 'Saira Condensed', sans-serif; letter-spacing: 0.12em; }
@@ -2941,6 +2944,10 @@ body.upg-on #lobby { visibility: hidden; }
 .upg-lab .ul-cut-n { font: 800 1rem 'Saira Condensed', sans-serif; letter-spacing: 0.2em; color: #fff; }
 .upg-lab .ul-cut-s { max-width: 560px; font-size: 0.7rem; color: #c3ccd5; }
 .upg-lab .ul-cut-ok { margin-top: 10px; padding: 8px 34px; font: 800 0.85rem 'IBM Plex Sans KR', sans-serif; color: #071014; background: linear-gradient(90deg, #fff, var(--acc)); border: 0; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); cursor: pointer; }
+/* v28.6 초월·피날레 컷신: 초월 = 바깥 빛 고리가 돎 · 피날레 = 금빛 왕관 테 + 글자에 흐르는 빛 */
+.upg-lab .ul-cut.bey .ul-cut-emb, .upg-lab .ul-cut.fin .ul-cut-emb { width: 110px; height: 110px; } .upg-lab .ul-cut.bey .ul-cut-bg::after, .upg-lab .ul-cut.fin .ul-cut-bg::after { content: ""; position: absolute; left: 50%; top: 50%; width: min(70vw, 70vh); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; border: 2px solid var(--acc); box-shadow: 0 0 40px var(--acc), inset 0 0 40px var(--acc); opacity: 0.55; animation: ulHalo 2.4s ease-out both; }
+.upg-lab .ul-cut.fin .ul-cut-k { color: #ffe9b0; text-shadow: 0 0 14px #ffcf6a; } .upg-lab .ul-cut.fin .ul-cut-t { background: linear-gradient(100deg, #fff 0 30%, #ffe2a0 40%, #fff 50%, var(--acc2) 60%, var(--acc) 100%); background-size: 240% 100%; -webkit-background-clip: text; background-clip: text; animation: ulShine 2.6s linear infinite; } .upg-lab .ul-cut.fin .ul-cut-bg::after { border-color: #ffe2a0; box-shadow: 0 0 60px #ffcf6a, inset 0 0 50px var(--acc); }
+@keyframes ulHalo { from { scale: 0.2; opacity: 0; } 40% { opacity: 0.8; } to { scale: 1; opacity: 0.5; } } @keyframes ulShine { from { background-position: 100% 0; } to { background-position: -140% 0; } }
 @keyframes ulCutIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ulCutOut { to { opacity: 0; } }
 @keyframes ulRays { to { transform: rotate(360deg); } }
@@ -3114,7 +3121,7 @@ body.upg-on #lobby { visibility: hidden; }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v28.1</div>
+    <div class="bs-ver">v28.6</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -4809,6 +4816,135 @@ const Audio = (() => {
     const g = ctx.createGain(); g.gain.setValueAtTime(g0, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
     o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + dur + 0.02);
   }
+
+  // ---------- v28.6 UPGRADE 전용 합성 — ION · PRISM · NIGHTFALL 은 다른 스킨 소리를 빌리지 않는다 ----------
+  //  fm = 변조 사인(종·크리스털·금속) · swell = 커지다 뚝 끊김(거꾸로 재생한 듯) · sweep = 공명 필터가 쓸고 가는 잡음 · sup = 여러 겹 톱니 화음 · grit = 일그러진 저음
+  function fm(out, t, dur, fc, ratio, idx, g0, f1) {
+    const c = ctx.createOscillator(), m = ctx.createOscillator(), mg = ctx.createGain(), g = ctx.createGain();
+    c.frequency.setValueAtTime(fc, t); m.frequency.setValueAtTime(fc * ratio, t);
+    if (f1) { c.frequency.exponentialRampToValueAtTime(f1, t + dur); m.frequency.exponentialRampToValueAtTime(f1 * ratio, t + dur); }
+    mg.gain.setValueAtTime(fc * idx, t); mg.gain.exponentialRampToValueAtTime(Math.max(1, fc * idx * 0.04), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(g0, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+    m.connect(mg); mg.connect(c.frequency); c.connect(g); g.connect(out); m.start(t); c.start(t); m.stop(t + dur + 0.02); c.stop(t + dur + 0.02);
+  }
+  function swell(out, t, dur, type, f0, f1, g0, cut) {
+    const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(g0, t + dur * 0.92); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    let n = o; if (cut) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(cut * 0.15, t); f.frequency.exponentialRampToValueAtTime(cut, t + dur); o.connect(f); n = f; }
+    n.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sweep(out, t, dur, type, f0, f1, q, g0, rise) {
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf;
+    const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = ctx.createGain();
+    if (rise) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(g0, t + dur * 0.88); g.gain.linearRampToValueAtTime(0.0001, t + dur); } else { g.gain.setValueAtTime(g0, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); }
+    src.connect(f); f.connect(g); g.connect(out); src.start(t, Math.random()); src.stop(t + dur + 0.02);
+  }
+  function sup(out, t, dur, f, n, g0, cut) {
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2; lp.frequency.setValueAtTime(cut, t); lp.frequency.exponentialRampToValueAtTime(cut * 0.3, t + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(g0, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+    lp.connect(g); g.connect(out);
+    for (let i = 0; i < n; i++) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = (i - (n - 1) / 2) * 13; o.connect(lp); o.start(t); o.stop(t + dur + 0.02); }
+  }
+  let GRIT = null;
+  function grit(out, t, dur, f0, f1, g0) {
+    if (!GRIT) { GRIT = new Float32Array(1024); for (let i = 0; i < 1024; i++) GRIT[i] = Math.tanh((i / 511.5 - 1) * 6) * 0.8; }
+    const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    const ws = ctx.createWaveShaper(); ws.curve = GRIT; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+    const g = ctx.createGain(); g.gain.setValueAtTime(g0, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+    o.connect(ws); ws.connect(lp); lp.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02);
+  }
+  // 단계별 겹: 기본·강화 = 짧은 한 겹 · 각성(L2)~ = 고유 음색 · 과부하(L4)~ = 화음 · 완성(L5) = 전체 · 초월(L6) = 총소리·한 겹 더 · 피날레(L7) = 가장 큼
+  //  ION = 디지털 차임·전원 상승·이온 방전 (밝은 장조) · PRISM = 크리스털 종(비정수배 FM)·유리 파편 · NIGHTFALL = 일그러진 저음·금속 공명·단2도 불협
+  const UPGN = { ion: [523, 659, 784, 1047, 1319, 1568, 2093], prism: [1319, 1661, 1976, 2489, 2960, 3322], night: [110, 147, 165, 196, 220] };
+  function upgFx(ph, k, out, t, lv) {
+    const a = lv >= 2, o4 = lv >= 4, L5 = lv >= 5, B = lv >= 6, F = lv >= 7, gm = 0.75 + lv * 0.06, N = UPGN[k];
+    const vk = { shot: 0.15, hit: 0.2, reload: 0.5, draw: 0.8, holster: 0.6, kill: 1.8, inspect: 2.2, crate: 1.4, upgrade: 2.6 }[ph] || 0.5;
+    if (ph === 'shot') { if (!B || !throttle('upgsh', 0.05) || !voice(vk)) return; }
+    else if (ph === 'hit') { if (!throttle('upghit', 0.06) || !voice(vk)) return; }
+    else if (!throttle('upg' + ph, ph === 'kill' ? 0.15 : 0.25) || !voice(vk)) return;
+    // 초월부터 총소리: 기본 총성에 얹어 총마다 새 소리가 됨 (Audio.gunshot 이 음높이도 바꿈)
+    if (ph === 'shot') {
+      if (k === 'ion') { fm(out, t, 0.09, 2600, 2, 3, 0.05 * gm, 520); tone(out, t, 0.08, 'sine', 170, 60, 0.13); if (F) { tone(out, t + 0.01, 0.06, 'sine', 4400, 3000, 0.02); sweep(out, t, 0.07, 'bandpass', 7000, 2000, 2, 0.05); } }
+      else if (k === 'prism') { fm(out, t, 0.2, 1760 + Math.random() * 120, 3.5, 1.6, 0.04 * gm); noise(out, t, 0.04, 'highpass', 6500, 0.8, 0.07); if (F) fm(out, t + 0.015, 0.24, 2637, 1.5, 1, 0.025); }
+      else { grit(out, t, 0.12, 120, 44, 0.1 * gm); noise(out, t, 0.1, 'lowpass', 520, 0.8, 0.12); if (F) fm(out, t, 0.16, 220, 1.41, 4, 0.03); }
+      return;
+    }
+    if (ph === 'hit') {
+      const q = a ? 1 : 0.6;
+      if (k === 'ion') { fm(out, t, 0.07, 3136, 2, 1, 0.03 * q); tone(out, t + 0.02, 0.03, 'square', 2349, 2349, 0.014 * q); if (B) sweep(out, t, 0.06, 'highpass', 9000, 4000, 1, 0.04); }
+      else if (k === 'prism') { fm(out, t, 0.22, 2637 + Math.random() * 400, 3.5, 1, 0.03 * q); if (B) fm(out, t + 0.03, 0.18, 3951, 1.41, 0.8, 0.016); }
+      else { grit(out, t, 0.07, 230, 90, 0.05 * q); noise(out, t, 0.06, 'bandpass', 1200, 1, 0.05 * q); if (B) fm(out, t, 0.12, 147, 1.41, 3, 0.02); }
+      return;
+    }
+    if (ph === 'draw' || ph === 'holster') {
+      const up = ph === 'draw';
+      if (k === 'ion') {
+        if (up) { swell(out, t, 0.3, 'sine', 220, 880, 0.05 * gm); [1760, 2349, 3136].forEach((f, i) => tone(out, t + 0.05 + i * 0.05, 0.04, 'square', f, f, 0.014)); if (a) fm(out, t + 0.3, 0.45, 1568, 2, 1.5, 0.03 * gm); }
+        else { tone(out, t, 0.3, 'sine', 1320, 220, 0.045 * gm); [3136, 2349, 1760].forEach((f, i) => tone(out, t + i * 0.05, 0.04, 'square', f, f, 0.012)); }
+        if (o4 && up) sup(out, t + 0.28, 0.8, 523, 3, 0.016, 3500);
+        if (F) { if (up) { sweep(out, t, 0.32, 'bandpass', 700, 6500, 3, 0.06, true); [2093, 2637, 3136, 4186].forEach((f, i) => fm(out, t + 0.32 + i * 0.045, 0.35, f, 2, 0.8, 0.018)); sup(out, t + 0.3, 1.1, 784, 3, 0.014, 4500); }
+          else { fm(out, t, 0.32, 2093, 2, 2, 0.03, 523); sweep(out, t, 0.28, 'highpass', 6000, 700, 1, 0.05); tone(out, t + 0.22, 0.12, 'sine', 260, 60, 0.12); } }
+      } else if (k === 'prism') {
+        const ns = up ? N.slice(0, 4) : N.slice(0, 4).reverse();
+        ns.forEach((f, i) => fm(out, t + i * 0.055, a ? 0.6 : 0.35, f, 3.5, 1.2, 0.024 * gm)); swell(out, t, 0.3, 'triangle', up ? 330 : 660, up ? 660 : 330, 0.03);
+        if (B) for (let i = 0; i < 6; i++) fm(out, t + 0.05 + Math.random() * 0.3, 0.12, 3000 + Math.random() * 2200, 1.41, 0.7, 0.012);
+        if (F) { if (up) { [659, 988, 1319].forEach((f, i) => fm(out, t + 0.32 + i * 0.02, 1.6, f, 3.5, 2, 0.035)); sweep(out, t, 0.32, 'highpass', 2000, 9000, 1, 0.04, true); }
+          else { for (let i = 0; i < 9; i++) fm(out, t + 0.04 + i * 0.03 + Math.random() * 0.03, 0.18, 2500 + Math.random() * 3800, 1.41 + Math.random(), 1, 0.018); noise(out, t + 0.04, 0.16, 'highpass', 7000, 0.7, 0.08); } }
+      } else {
+        if (up) { swell(out, t, 0.35, 'sawtooth', 55, 110, 0.05 * gm, 1200); if (a) { grit(out, t + 0.35, 0.5, 70, 46, 0.07 * gm); fm(out, t + 0.35, 0.8, 147, 1.41, 5, 0.03 * gm); } }
+        else { tone(out, t, 0.35, 'sine', 140, 50, 0.06 * gm); noise(out, t, 0.3, 'lowpass', 400, 0.8, 0.08); }
+        if (B) { tone(out, t + (up ? 0.35 : 0), 0.9, 'sine', 233, 233, 0.02); tone(out, t + (up ? 0.35 : 0), 0.9, 'sine', 247, 247, 0.02); }
+        if (F) { if (up) { sweep(out, t, 0.35, 'lowpass', 200, 3200, 2, 0.09, true); grit(out, t + 0.6, 0.3, 60, 40, 0.07); }
+          else { sweep(out, t, 0.3, 'lowpass', 3000, 150, 2, 0.08); grit(out, t + 0.05, 0.3, 82, 34, 0.08); } }
+      }
+      return;
+    }
+    if (ph === 'reload') {
+      if (k === 'ion') { [880, 1175, 1397, 1760].forEach((f, i) => tone(out, t + i * 0.04, 0.03, 'square', f, f, 0.016)); tone(out, t, 0.25, 'sine', 440, 1760, 0.03); if (B) fm(out, t + 0.18, 0.3, 2093, 2, 1, 0.02); }
+      else if (k === 'prism') { fm(out, t, 0.3, 2349, 3.5, 1, 0.03); fm(out, t + 0.06, 0.25, 3136, 3.5, 0.8, 0.02); if (B) fm(out, t + 0.12, 0.4, 1661, 1.41, 1.2, 0.018); }
+      else { grit(out, t, 0.1, 160, 70, 0.06); noise(out, t, 0.05, 'bandpass', 1800, 1, 0.08); fm(out, t, 0.4, 196, 1.41, 3, 0.025); if (B) tone(out, t + 0.05, 0.5, 'sine', 247, 247, 0.015); }
+      return;
+    }
+    if (ph === 'inspect') {
+      if (k === 'ion') {
+        N.slice(0, 6).forEach((f, i) => fm(out, t + 0.15 + i * 0.13, 0.45, f, 2, 1.1, 0.02 * gm)); tone(out, t, 1.6, 'sine', 110, 220, 0.03);
+        if (L5) { fm(out, t + 1.3, 0.4, 3200, 1.5, 3, 0.04, 400); [1047, 1319, 1568].forEach((f) => fm(out, t + 1.32, 1.0, f, 2, 0.8, 0.02)); }
+        if (B) sup(out, t + 0.1, 2.0, 262, 3, 0.012, 2000); if (F) sweep(out, t + 0.9, 0.45, 'bandpass', 900, 7000, 3, 0.05, true);
+      } else if (k === 'prism') {
+        [0.1, 1.15].forEach((d) => N.forEach((f, i) => fm(out, t + d + i * 0.07, 0.7, f, 3.5, 1.1, 0.02 * gm)));
+        if (L5) [659, 988, 1319, 1661].forEach((f) => fm(out, t + 1.2, 1.4, f, 3.5, 1.6, 0.018));
+        if (B) for (let i = 0; i < 10; i++) fm(out, t + 0.2 + Math.random() * 1.8, 0.14, 3200 + Math.random() * 2600, 1.41, 0.7, 0.01);
+        if (F) fm(out, t + 1.2, 2.2, 330, 3.5, 2.4, 0.035);
+      } else {
+        for (let i = 0; i < 6; i++) { grit(out, t + 0.19 + i * 0.2, 0.16, 70 + i * 6, 46, 0.045 * gm); tone(out, t + 0.19 + i * 0.2, 0.1, 'sine', 900 + i * 120, 400, 0.012); }
+        swell(out, t, 1.6, 'sawtooth', 55, 58, 0.035, 900);
+        if (B) { tone(out, t + 0.4, 1.6, 'sine', 233, 233, 0.018); tone(out, t + 0.4, 1.6, 'sine', 247, 247, 0.018); }
+        if (F || L5) fm(out, t + 1.4, 1.2, 110, 1.41, 6, 0.04);
+      }
+      return;
+    }
+    // 처치 · 시체 상자(crate) · LAB 단계 올림(upgrade): 크게
+    const big = ph === 'upgrade' ? 1.25 : 1;
+    if (k === 'ion') {
+      fm(out, t, 0.35, 3000, 1.5, 4, 0.055 * gm, 200); tone(out, t, 0.8, 'sine', 110, 40, 0.28 * big); sweep(out, t, 0.6, 'highpass', 2000, 9000, 1, 0.04);
+      [784, 1175, 1568, 2349].forEach((f, i) => fm(out, t + 0.15 + i * 0.06, 0.5, f, 2, 1, 0.022 * gm));
+      if (B) { swell(out, t, 0.25, 'sine', 200, 1600, 0.05); tone(out, t + 0.25, 0.6, 'sine', 90, 35, 0.22); noise(out, t + 0.25, 0.3, 'lowpass', 1200, 0.8, 0.16); sup(out, t + 0.25, 1.2, 523, 3, 0.016 * big, 3000); }
+      if (F) { for (let i = 0; i < 8; i++) tone(out, t + 0.05 + i * 0.03, 0.03, 'square', 2093 + i * 260, 2093 + i * 260, 0.012); [1047, 1568, 2093].forEach((f) => fm(out, t + 0.35, 1.8, f, 2, 1, 0.03 * big)); }
+    } else if (k === 'prism') {
+      noise(out, t, 0.15, 'highpass', 3000, 0.8, 0.22); tone(out, t, 0.5, 'sine', 165, 80, 0.12 * big);
+      for (let i = 0; i < 12; i++) fm(out, t + Math.random() * 0.4, 0.15 + Math.random() * 0.25, 2000 + Math.random() * 4500, 1.41 + Math.random() * 2, 1, 0.018);
+      N.slice(0, 3).forEach((f) => fm(out, t + 0.05, 1.4, f, 3.5, 1.5, 0.026 * gm));
+      if (B) { fm(out, t + 0.05, 0.5, 660, 2, 1, 0.03, 2640); for (let i = 0; i < 8; i++) fm(out, t + 0.35 + Math.random() * 0.25, 0.2, 3000 + Math.random() * 3000, 1.41, 1, 0.016); }
+      if (F) { fm(out, t + 0.1, 2.4, 659, 3.5, 2.5, 0.05 * big); sup(out, t + 0.1, 1.6, 330, 3, 0.014, 1800); }
+    } else {
+      grit(out, t, 1.2, 90, 28, 0.12 * gm); fm(out, t, 1.2, 110, 1.41, 6, 0.05 * gm); noise(out, t, 1.4, 'lowpass', 300, 0.7, 0.24 * big);
+      tone(out, t + 0.05, 1.2, 'sine', 233, 233, 0.024); tone(out, t + 0.05, 1.2, 'sine', 247, 247, 0.024);
+      if (B) { sweep(out, t, 0.3, 'bandpass', 400, 2400, 3, 0.06, true); noise(out, t + 0.3, 0.6, 'highpass', 4000, 0.7, 0.04); }
+      if (F) { sweep(out, t, 0.12, 'bandpass', 6000, 800, 1.5, 0.12); sweep(out, t + 0.12, 0.12, 'bandpass', 6000, 800, 1.5, 0.12); for (let i = 0; i < 4; i++) grit(out, t + 0.25 + i * 0.1, 0.18, 75, 40, 0.07); tone(out, t, 2.0, 'sine', 50, 25, 0.24 * big); }
+    }
+    if (ph === 'upgrade') { const c = k === 'ion' ? [1047, 1319, 1568, 2093] : k === 'prism' ? [1319, 1661, 1976, 2637] : [220, 262, 330, 440]; c.forEach((f, i) => fm(out, t + 0.5 + i * 0.09, 1.6 + lv * 0.1, f, k === 'prism' ? 3.5 : k === 'ion' ? 2 : 1.41, k === 'night' ? 2.5 : 1.2, 0.025 + lv * 0.003)); }
+  }
   // 폭발 소리 층 (v21): g = 크기 · d = 거리(가까울 때만 떨어지는 파편 소리) · style = 판처파우스트 스킨 폭발
   function boomLayers(out, t, g, d, style) {
     noise(out, t, 0.09, 'highpass', 1800, 0.7, 1.0 * g);                                   // 날카로운 터짐
@@ -4899,13 +5035,14 @@ const Audio = (() => {
     stream() { if (!ctx || !limNode || !ctx.createMediaStreamDestination) return null; if (!tapDest) { tapDest = ctx.createMediaStreamDestination(); limNode.connect(tapDest); } return tapDest.stream; },
     streamStop() { if (!tapDest) return; try { limNode.disconnect(tapDest); } catch (e) { /* 이미 끊김 */ } tapDest = null; },
     // weapon: 무기 id (또는 예전 방식의 계열 이름)
-    gunshot(pos, weapon, isOwn, indoor) {
+    // up: UPGRADE 총기 스킨(GunSkin 의 upgX — kind·lv). 초월(L6)부터 기본 총성의 음높이·몸통이 바뀌고 전용 겹(upgFx 'shot')이 얹힘
+    gunshot(pos, weapon, isOwn, indoor, up) {
       if (!ctx) return;
-      const id = GUN[weapon] ? weapon : (CLS_ID[weapon] || 'm416'), P = GUN[id];
+      const id = GUN[weapon] ? weapon : (CLS_ID[weapon] || 'm416'), P = GUN[id], U = up && up.lv >= 6 ? up : null;
       if (bank['g_' + id]) {
         const d = isOwn ? 0 : geom(pos).d;
         const send = isOwn ? (indoor ? 0.6 : 0.4) : clamp(0.3 + d / 260, 0.3, 1.15);
-        playBuf('g_' + id, isOwn ? null : pos, isOwn ? P.own : P.gain, { own: isOwn, sonic: true, range: P.range, ref: 18, lpRef: 75, send, room: indoor && d < 80, jitter: 0.05, vdur: 0.6 });
+        playBuf('g_' + id, isOwn ? null : pos, isOwn ? P.own : P.gain, { own: isOwn, sonic: true, range: P.range, ref: 18, lpRef: 75, send, room: indoor && d < 80, jitter: 0.05, vdur: 0.6, rate: U ? (U.kind === 'night' ? 0.88 : U.kind === 'ion' ? 1.08 : 1.05) * (U.lv >= 7 ? (U.kind === 'night' ? 0.96 : 1.02) : 1) : 1 });
         if (isOwn && P.mech) playBuf(P.mech, null, 0.32, { own: true, jitter: 0.08, at: 0.012 });
         return;
       }
@@ -5255,7 +5392,7 @@ const Audio = (() => {
     },
     // 총기 스킨(울트라레어) 효과음: draw(빛 띠가 올라가며 나타남) · holster(내려가며 사라짐) · shot(종류별로 총성에 얹는 소리) · hit(맞힘) · kill(처치)
     //  lite: 슈퍼레어(약한 효과) — 작게, 처치도 맞힘 소리 정도로
-    skinFx(ph, kind, pos, own, lite) {
+    skinFx(ph, kind, pos, own, lite, lv) {
       if (!ctx) return;
       let out = own ? sfxBus : spatial(pos, ph === 'kill' && !lite ? 1.1 : 0.9, ph === 'kill' && !lite ? 140 : 60); if (!out) return;
       if (lite) { const gn = ctx.createGain(); gn.gain.value = 0.5; gn.connect(out); out = gn; if (ph === 'kill') ph = 'hit'; }
@@ -5292,18 +5429,8 @@ const Audio = (() => {
         if (ph === 'mohit' || ph === 'moblow' || ph === 'reload' || ph === 'inspect') return;
         kind = MO_SND[kind];
       }
-      // v28 UPGRADE: ION = 디지털 상승음 · PRISM = 유리 종 · NIGHTFALL = 낮은 금속 울림 — 꺼내기·처치·살펴보기·시체 상자(crate)에 고유 소리를 얹고 나머지는 가까운 소리
-      const UPG_SND = { upgion: 'zero', upgprism: 'frost', upgnight: 'chaos' };
-      if (UPG_SND[kind]) {
-        if ((ph === 'kill' || ph === 'draw' || ph === 'inspect' || ph === 'crate') && throttle('upg' + kind + ph, 0.3) && voice(0.6)) {
-          const big = ph === 'kill' || ph === 'crate';
-          if (kind === 'upgion') { [523, 784, 1047, 1568].forEach((f, i) => tone(out, t + i * 0.05, big ? 0.6 : 0.35, 'square', f, f, 0.018)); tone(out, t + 0.2, big ? 0.9 : 0.5, 'sine', 1047, 2093, 0.04); if (big) noise(out, t + 0.18, 0.4, 'highpass', 6000, 0.7, 0.03); }
-          else if (kind === 'upgprism') { [1319, 1760, 2093, 2637, 3136].forEach((f, i) => { tone(out, t + i * 0.06, big ? 1.6 : 0.9, 'sine', f, f * 1.003, 0.03); tone(out, t + i * 0.06, 0.4, 'sine', f * 2.76, f * 2.76, 0.008); }); }
-          else { tone(out, t, big ? 1.4 : 0.7, 'sawtooth', 73, 41, 0.05); noise(out, t, 0.25, 'bandpass', 1400, 1.2, 0.07); tone(out, t + 0.08, big ? 1.0 : 0.5, 'triangle', 220, 207, 0.03); if (big) tone(out, t + 0.12, 0.8, 'sine', 330, 311, 0.025); }
-        }
-        if (ph === 'crate') return;
-        kind = UPG_SND[kind];
-      }
+      // v28.6 UPGRADE: 전용 합성(upgFx) — 다른 스킨 소리를 빌리지 않고 단계(lv)마다 겹이 늘어남 · 초월(L6)부터 총소리 · 피날레(L7) 꺼내기·넣기·처치가 가장 큼
+      if (kind === 'upgion' || kind === 'upgprism' || kind === 'upgnight') { upgFx(ph, kind.slice(3), out, t, lv === undefined || lv === null ? 5 : lv); return; }
       if (EPS_SND[kind]) {
         if ((ph === 'kill' || ph === 'draw' || ph === 'inspect') && throttle('epsch' + ph, 0.3)) [784, 1175, 1568, 2349].forEach((f, i) => tone(out, t + i * 0.045, ph === 'kill' ? 1.4 : 0.8, 'sine', f, f * 1.002, ph === 'kill' ? 0.05 : 0.035));
         kind = EPS_SND[kind];
@@ -16354,7 +16481,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
   function pool(sc) {
     let P = POOLS.get(sc);
     if (!P) {
-      const N_POOL = isVM(sc) ? 128 : 768;   // 월드 장면은 맞힘·처치 효과(05_models_gskinfx.js)도 같이 씀
+      const N_POOL = isVM(sc) ? 192 : 768;   // (v28.6 1인칭 128→192: 피날레 꺼내기·넣기) 월드 장면은 맞힘·처치 효과(05_models_gskinfx.js)도 같이 씀
       const geo = new THREE.BufferGeometry(), A = (n) => new THREE.BufferAttribute(new Float32Array(N_POOL * n), n).setUsage(THREE.DynamicDrawUsage);
       geo.setAttribute('position', A(3)); geo.setAttribute('pcol', A(3)); geo.setAttribute('size', A(1)); geo.setAttribute('alpha', A(1)); geo.setAttribute('shape', A(1)); geo.setAttribute('solid', A(1));
       const mat = new THREE.ShaderMaterial({ uniforms: { uVH: { value: 720 } }, vertexShader: PV, fragmentShader: PF, transparent: true, depthWrite: false,
@@ -16499,6 +16626,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
   }
   // ---------- 꺼내기·넣기 (빛 띠) ----------
   const ACTIVE = new Set();
+  const upLv = (I) => I.upgX ? I.upgX.lv : I.d.fx && I.d.fx.lv;   // UPGRADE 단계 (효과음이 단계마다 겹을 더함)
   function draw(g, dur = 0.35, c = null, quiet = false) {
     const I = g && g.userData.skin; if (!I || !I.d.fx) return;
     g.updateWorldMatrix(true, true); I.U.uGunInv.value.copy(g.matrixWorld).invert();
@@ -16508,7 +16636,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
     if (I.d.upg && typeof GunUpg !== 'undefined') GunUpg.draw(I, dur);   // UPGRADE: 외장·빛은 빛 띠가 지나간 뒤 차례로 켜짐
     else if (I.d.mo) moDrawStart(I);   // v26 울트라레어 전용 꺼내기 (전기가 흐름 · 슬라이드를 당기면 불이 퍼짐)
     else if (I.d.tester || I.d.eps || I.d.xm) spinStart(I, dur);
-    if (!quiet && typeof Audio !== 'undefined' && Audio.skinFx && shown(g)) Audio.skinFx('draw', I.d.fx.kind, c && !own(c) ? c.pos : null, own(c));
+    if (!quiet && typeof Audio !== 'undefined' && Audio.skinFx && shown(g)) Audio.skinFx('draw', I.d.fx.kind, c && !own(c) ? c.pos : null, own(c), false, upLv(I));
   }
   // ---------- 테스터 전용 꺼내기 동작 ----------
   //  1인칭: 총이 손을 떠나 살짝 떠오른 채 세로축으로 한 바퀴 돌며 옆으로 한 번 구르고, 제자리로 내려와 손에 착 붙음 (도는 동안 손은 숨김)
@@ -17008,7 +17136,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
       if (kind === 'zero') s.panel = GunDeco.panel(g);
       if (I.d.upg) { if (typeof GunUpg !== 'undefined') GunUpg.inspStart(I, s, g, vm); } else if (I.d.xm) xmInspStart(I, s, g, vm); else if (I.d.eps) epsInspStart(I, s, g, vm); else if (I.d.mo || I.d.insp) moInspStart(I, s, kind);
       if (kind === 'frontier') { scan(I, s.dur * 0.85, 0xfff0c0, true); s.scan = true; }
-      if (typeof Audio !== 'undefined' && Audio.skinFx && shown(g)) Audio.skinFx('inspect', kind, s.c && !own(s.c) ? s.c.pos : null, own(s.c));
+      if (typeof Audio !== 'undefined' && Audio.skinFx && shown(g)) Audio.skinFx('inspect', kind, s.c && !own(s.c) ? s.c.pos : null, own(s.c), false, upLv(I));
     }
     if (kind === 'zero' && s.panel) {
       const inK = clamp(u / 0.12, 0, 1), outK = clamp((1 - u) / 0.12, 0, 1), fl = Math.random() < 0.06 ? 0.4 : 1;
@@ -17038,7 +17166,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
     if (I.dep) { I.dep = null; I.U.uDeploy.value = 0; setParts(I, 1); }   // 부속품은 빛 띠가 지나가며 몸체와 같이 사라짐
     // 1인칭: 화면 아래로 가라앉으며 사라짐 (총구가 멀어 앞에서부터 사라지는 게 잘 안 보이므로)
     I.sweep = { t: 0, dur, out: true, c, sink: isVM(sc) ? 0.32 : 0 }; I.U.uSweepOn.value = 1; I.U.uSweepZ.value = I.zt + 0.05; ACTIVE.add(I);
-    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('holster', I.d.fx.kind, c && !own(c) ? c.pos : null, own(c));
+    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('holster', I.d.fx.kind, c && !own(c) ? c.pos : null, own(c), false, upLv(I));
     return true;
   }
   function sweepParticles(I, z, dt) {
@@ -17473,7 +17601,7 @@ const SkinFx = (() => {
     else if (fx.lite) liteHit(P, p, _t.set(dx, dy, dz), fx, k * 0.7, s);
     else (HIT[fx.hit || fx.kind] || HIT.ember)(P, p, _t.set(dx, dy, dz), fx, k, s, t);
     if (t) { t._fxHitT = G.time; body(t, fx, fx.lite ? 0.3 : 1.0, false); }
-    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('hit', fx.kind, by && by.isPlayer ? null : p, !!(by && by.isPlayer), !!fx.lite);
+    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('hit', fx.kind, by && by.isPlayer ? null : p, !!(by && by.isPlayer), !!fx.lite, fx.lv);
   }
 
   // ---------- 처치 ----------
@@ -18072,7 +18200,7 @@ const SkinFx = (() => {
     if (t.inWater) gp.y = t.pos.y + 0.3;
     if (fx.lite) liteKill(t, fx, gp, cp, k);
     else (KILL[fx.kind] || KILL.ember)(t, fx, gp, cp, k, by);
-    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('kill', fx.kind, by.isPlayer ? null : cp, !!by.isPlayer, !!fx.lite);
+    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('kill', fx.kind, by.isPlayer ? null : cp, !!by.isPlayer, !!fx.lite, fx.lv);
   }
 
   // ---------- 매 프레임 (GunSkin.update 안에서, 입자 갱신 전에) ----------
@@ -19281,7 +19409,9 @@ const SkinFx = (() => {
 const UPG_LV = [
   { k: 'INITIAL', n: '기본' }, { k: 'ENHANCED', n: '강화' }, { k: 'AWAKENED', n: '각성' },
   { k: 'ASCENDED', n: '승천' }, { k: 'OVERDRIVE', n: '과부하' }, { k: 'ABSOLUTE', n: '완성' },
+  { k: 'BEYOND', n: '초월' }, { k: 'FINALE', n: '피날레' },   // v28.6: 초월 = 전용 총성 + 새 외형 · 피날레 = 최종 외형 + 꺼내기·넣기 전용 효과(3인칭 포함)
 ];
+const UPG_MAX = UPG_LV.length - 1;
 const UPGM = (() => {
   // ---------- 스킨 정의 ----------
   //  acc: 대표 빛 색 · acc2: 두 번째 빛 색 · lab: LAB 배경·조명 · fx: 효과 색 묶음 · lv[n]: 그 단계에서 새로 생기는 것(LAB 오른쪽 설명)
@@ -19298,6 +19428,8 @@ const UPGM = (() => {
         { t: '각진 블레이드 총열덮개 · 육각 코어 장갑 · 창이 난 탄창 장갑(에너지 셀 3칸) · 골격형 개머리판 · 육각 총구 덮개', fx: ['총몸 디자인 진화', '탄창 셀 장갑', '골격형 개머리판', '육각 총구 덮개', '시체 상자 전용 외형'] },
         { t: '코어→총열덮개 에너지 도관 · 총열을 도는 이온 고리 · 코어 회전자 · 살펴보기 회로 활성화 · 재장전 셀 충전 · 발사 이온 고리', fx: ['살펴보기 강화(패널 개방)', '전용 재장전 효과', '전용 발사 효과', '에너지 애니메이션', '시체 상자 지속 효과'] },
         { t: '코어 완전 활성(흰빛 심) · 코어를 도는 티타늄 날 6장 · 개머리판 날개 · 총 전체 광선 · 이온 입자 · 전용 살펴보기·재장전 · 획득 컷신', fx: ['최종 3D 외형', '코어 완전 활성', '이온 입자', '전용 살펴보기', '전용 재장전', '획득 컷신', '시체 상자 최종 연출'] },
+        { t: '특이점 코어(떠 있는 이온 구체 + 짐벌 고리 두 겹) · 패널 사이 에너지 칼날 · 총열 가속 고리 셋 · 개머리 방열 지느러미 · 전용 총성(이온 방전음) · 블루 화이트 빛', fx: ['특이점 코어', '짐벌 고리', '에너지 칼날', '가속 고리', '전용 총성', '처치 효과 강화', '시체 상자 초월 외형'] },
+        { t: '소버린 왕관(코어를 도는 티타늄 날 여덟 · 빛 고리) · 개머리 하드라이트 날개 · 역회전 이온 고리 셋 · 플라즈마 레일 · 꺼내기 = 육각 조각이 모여 완성 · 넣기 = 이온 흐름으로 흩어짐(3인칭 포함)', fx: ['최종 완전 외형', '소버린 왕관', '하드라이트 날개', '전용 꺼내기·넣기', '전용 총성', '최종 처치 효과', '시체 상자 피날레'] },
       ],
     },
     up_aug_prism: {
@@ -19312,6 +19444,8 @@ const UPGM = (() => {
         { t: '반투명 크리스털 장갑판(입체 다면체) · 크리스털 탄창 · 총열 아래 프리즘 지느러미 · 은테 광학 장식', fx: ['크리스털 장갑판', '크리스털 탄창', '프리즘 지느러미', '광학 장식', '시체 상자 전용 외형'] },
         { t: '살펴보기 때 프리즘에 빛이 흐름 · 크리스털이 자라나는 꺼내기 · 발사 프리즘 조각 · 재장전 탄창 굴절', fx: ['살펴보기 강화(빛 흐름)', '전용 재장전 효과', '전용 발사 효과', '에너지 애니메이션', '시체 상자 지속 효과'] },
         { t: '총열 둘레를 떠도는 크리스털 베일 · 개머리판 크리스털 날개 · 조명에 반응하는 크리스털 · 무지개 굴절 · 전용 살펴보기·재장전 · 획득 컷신', fx: ['최종 3D 외형', '떠도는 크리스털 베일', '조명 반응 크리스털', '전용 살펴보기', '전용 재장전', '획득 컷신', '시체 상자 최종 연출'] },
+        { t: '오로라 크리스털(빛이 갈라지는 분광 띠) · 개머리 결정 군집 · 총열 아래 크리스털 칼날 · 바깥 베일 결정 열 개 · 전용 총성(유리 공명음)', fx: ['오로라 분광', '결정 군집', '크리스털 칼날', '바깥 베일', '전용 총성', '처치 효과 강화', '시체 상자 초월 외형'] },
+        { t: '천상의 프리즘(개머리 크리스털 날개 두 쌍 · 총구 프리즘 별) · 무지개로 빛나는 결정 · 꺼내기 = 결정이 자라나며 빛이 모임 · 넣기 = 무지개 조각으로 부서짐(3인칭 포함)', fx: ['최종 완전 외형', '크리스털 날개', '프리즘 별', '전용 꺼내기·넣기', '전용 총성', '최종 처치 효과', '시체 상자 피날레'] },
       ],
     },
     up_vk9_night: {
@@ -19326,13 +19460,15 @@ const UPGM = (() => {
         { t: '비대칭 블레이드 총열 칼집 · 골격 장갑 개머리 · 붉은 창 탄창 장갑 · 가시 돋은 삼중 코어', fx: ['공격적 디자인 진화', '블레이드 칼집', '장갑 개머리', '붉은 창 탄창', '시체 상자 전용 외형'] },
         { t: '살펴보기 때 외장이 차례로 열리고 코어 순차 점등 · 발사 크림슨 충격 · 재장전 붉은 휩쓸림 · 에너지 흐름', fx: ['살펴보기 강화(외장 개방)', '전용 재장전 효과', '전용 발사 효과', '에너지 애니메이션', '시체 상자 지속 효과'] },
         { t: '세 겹으로 도는 자이로 코어 · 왼쪽 검은 날개 칼날 · 붉은 에너지가 안정적으로 흐름 · 보랏빛 잔재 · 전용 살펴보기·재장전 · 획득 컷신', fx: ['최종 3D 외형', '자이로 코어', '안정된 붉은 흐름', '전용 살펴보기', '전용 재장전', '획득 컷신', '시체 상자 최종 연출'] },
+        { t: '이클립스 코어(검은 구체 · 크림슨 코로나) · 길어진 블레이드 칼집 · 개머리 칼날 지느러미 · 총몸의 보랏빛 균열 · 전용 총성(낮은 공허음)', fx: ['이클립스 코어', '크림슨 코로나', '블레이드 칼집', '공허 균열', '전용 총성', '처치 효과 강화', '시체 상자 초월 외형'] },
+        { t: '밤의 군주(개머리 그림자 날개 · 코어를 도는 룬 고리) · 총열 아래 크림슨 칼날 · 꺼내기 = 공허의 틈에서 솟아남 · 넣기 = 틈 속으로 삼켜짐(3인칭 포함)', fx: ['최종 완전 외형', '그림자 날개', '룬 고리', '전용 꺼내기·넣기', '전용 총성', '최종 처치 효과', '시체 상자 피날레'] },
       ],
     },
   };
   const IDS = Object.keys(SK);
   const vid = (base, lv) => (lv > 0 ? base + '_l' + lv : base);
-  const baseOf = (id) => { if (!id) return null; const m = /^(up_[a-z0-9]+_[a-z]+)(?:_l([1-5]))?$/.exec(id); return m && SK[m[1]] ? m[1] : null; };
-  const lvOf = (id) => { const m = /_l([1-5])$/.exec(id || ''); return m ? +m[1] : 0; };
+  const baseOf = (id) => { if (!id) return null; const m = /^(up_[a-z0-9]+_[a-z]+)(?:_l([1-7]))?$/.exec(id); return m && SK[m[1]] ? m[1] : null; };
+  const lvOf = (id) => { const m = /_l([1-7])$/.exec(id || ''); return m ? +m[1] : 0; };
 
   // ---------- 무늬 (무늬 + 빛 지도, 이어 붙여도 끊기지 않게) ----------
   const cv = (S) => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
@@ -19352,9 +19488,9 @@ const UPGM = (() => {
       c.fillStyle = '#20262c'; c.fillRect(0, 0, S, S); gc.fillStyle = '#000'; gc.fillRect(0, 0, S, S);
       const rows = lv >= 3 ? 6 : lv >= 1 ? 5 : 4;
       for (const [y, h] of split(S, rows, rng)) for (const [x, w] of split(S, (lv >= 3 ? 3 : 2) + Math.floor(rng() * 2), rng)) {
-        const x0 = x + gap / 2, y0 = y + gap / 2, W = w - gap, H = h - gap, k = Math.min(W, H) * (lv >= 3 ? 0.3 : 0.16), dark = rng() < (lv >= 1 ? 0.36 : 0.3);
+        const x0 = x + gap / 2, y0 = y + gap / 2, W = w - gap, H = h - gap, k = Math.min(W, H) * (lv >= 3 ? 0.3 : 0.16), dark = rng() < (lv >= 6 ? 0.52 : lv >= 1 ? 0.36 : 0.3);
         if (!dark) {
-          const gr = c.createLinearGradient(0, y0, 0, y0 + H); gr.addColorStop(0, '#f3f5f7'); gr.addColorStop(0.25, '#dde2e6'); gr.addColorStop(1, '#b6bec6');
+          const gr = c.createLinearGradient(0, y0, 0, y0 + H); if (lv >= 6) { gr.addColorStop(0, '#e9eef3'); gr.addColorStop(0.3, '#c9d2db'); gr.addColorStop(1, '#8f9cab'); } else { gr.addColorStop(0, '#f3f5f7'); gr.addColorStop(0.25, '#dde2e6'); gr.addColorStop(1, '#b6bec6'); }
           chamfer(c, x0, y0, W, H, k); c.fillStyle = gr; c.fill();
           if (lv >= 1) { c.save(); chamfer(c, x0, y0, W, H, k); c.clip(); c.strokeStyle = 'rgba(120,135,150,0.13)'; c.lineWidth = 0.8 * lw; const hs = 5 * lw; for (let yy = y0; yy < y0 + H + hs; yy += hs * 0.87) for (let xx = x0 + ((Math.round((yy - y0) / (hs * 0.87)) % 2) * hs) / 2; xx < x0 + W + hs; xx += hs) { c.beginPath(); for (let i = 0; i < 6; i++) { const an = i * Math.PI / 3; c.lineTo(xx + Math.cos(an) * hs * 0.5, yy + Math.sin(an) * hs * 0.5); } c.closePath(); c.stroke(); } c.restore(); }
           c.strokeStyle = 'rgba(255,255,255,0.95)'; c.lineWidth = 1.3 * lw; c.beginPath(); c.moveTo(x0 + k, y0 + 1.4 * lw); c.lineTo(x0 + W - 1.5 * lw, y0 + 1.4 * lw); c.stroke();
@@ -19383,7 +19519,7 @@ const UPGM = (() => {
   function prismPat(lv) {
     return (S, pal, rng) => {
       const a = cv(S), g = cv(S), c = a.getContext('2d'), gc = g.getContext('2d'), lw = S / 256;
-      const bg = c.createLinearGradient(0, 0, S, S); bg.addColorStop(0, '#dfe7ec'); bg.addColorStop(0.5, '#cfdae1'); bg.addColorStop(1, '#dfe7ec'); c.fillStyle = bg; c.fillRect(0, 0, S, S);
+      const bg = c.createLinearGradient(0, 0, S, S); if (lv >= 6) { bg.addColorStop(0, '#cfd9e4'); bg.addColorStop(0.5, '#b4c2d2'); bg.addColorStop(1, '#d2d6ea'); } else { bg.addColorStop(0, '#dfe7ec'); bg.addColorStop(0.5, '#cfdae1'); bg.addColorStop(1, '#dfe7ec'); } c.fillStyle = bg; c.fillRect(0, 0, S, S);
       gc.fillStyle = '#000'; gc.fillRect(0, 0, S, S);
       const N = lv >= 3 ? 5 : 8, cs = S / N, tints = lv >= 5 ? ['rgba(130,220,252,0.38)', 'rgba(255,190,236,0.3)', 'rgba(184,168,255,0.32)', 'rgba(255,255,255,0.4)', 'rgba(150,240,230,0.26)', 'rgba(255,226,190,0.22)'] : lv >= 4 ? ['rgba(140,222,250,0.3)', 'rgba(255,198,238,0.22)', 'rgba(186,172,255,0.24)', 'rgba(255,255,255,0.34)', 'rgba(120,145,170,0.16)'] : ['rgba(150,225,250,0.22)', 'rgba(255,205,240,0.16)', 'rgba(190,175,255,0.18)', 'rgba(255,255,255,0.3)', 'rgba(120,145,170,0.16)'];
       // 삼각 격자 (위아래로 엇갈림) — 면마다 살짝 다른 오팔 기운
@@ -19444,13 +19580,46 @@ const UPGM = (() => {
       return { alb: a, glow: g };
     };
   }
+  // v28.6 초월(6)·피날레(7): 완성 무늬 위에 덧그림 (0~5 단계 무늬는 그대로)
+  //  ION = 진주빛 블루 광택 · 플래티넘 갈매기 세공 · 빛 지도에 데이터 흐름(피날레는 육각 격자까지)
+  //  PRISM = 오로라 분광 띠 · 결정 모서리마다 빛 · 피날레는 별 격자
+  //  NIGHTFALL = 갈라진 공허 균열(보라 속 · 붉은 빛) · 피날레는 크림슨 핏줄과 룬이 더 촘촘히
+  const BEYOND = {
+    ion(c, gc, S, rng, lv) {
+      const lw = S / 256, gr = c.createLinearGradient(0, 0, S, S); gr.addColorStop(0, 'rgba(150,230,255,0.22)'); gr.addColorStop(0.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(120,170,255,0.2)');
+      c.globalCompositeOperation = 'soft-light'; c.fillStyle = gr; c.fillRect(0, 0, S, S); c.globalCompositeOperation = 'source-over';
+      const seg = (cx, pts, w, col) => W9(S, (dx, dy) => { cx.strokeStyle = col; cx.lineWidth = w; cx.beginPath(); pts.forEach(([x, y], i) => (i ? cx.lineTo(x + dx, y + dy) : cx.moveTo(x + dx, y + dy))); cx.stroke(); });
+      for (let i = 0; i < (lv >= 7 ? 16 : 10); i++) { const x = rng() * S, y = rng() * S, w = (10 + rng() * 14) * lw; seg(c, [[x, y], [x + w / 2, y - w * 0.3], [x + w, y]], 1.1 * lw, 'rgba(236,244,250,0.75)'); seg(c, [[x, y + 2.5 * lw], [x + w / 2, y - w * 0.3 + 2.5 * lw], [x + w, y + 2.5 * lw]], 0.7 * lw, 'rgba(120,140,160,0.5)'); }
+      // 데이터 흐름: 끊어진 세로 줄 (빛 지도) — 빛 셰이더가 위로 흐르게 비춤
+      gc.globalAlpha = 0.8; for (let i = 0; i < (lv >= 7 ? 22 : 12); i++) { const x = rng() * S; let y = rng() * S; for (let q = 0; q < 5; q++) { const h = (2 + rng() * 7) * lw; W9(S, (dx, dy) => { gc.fillStyle = '#fff'; gc.fillRect(x + dx, y + dy, 1.1 * lw, h); }); y += h + (2 + rng() * 5) * lw; } }
+      gc.globalAlpha = 1;
+      if (lv >= 7) { gc.strokeStyle = 'rgba(255,255,255,0.32)'; gc.lineWidth = 0.8 * lw; const hs = 12 * lw; for (let yy = 0; yy < S + hs; yy += hs * 0.87) for (let xx = ((Math.round(yy / (hs * 0.87)) % 2) * hs) / 2; xx < S + hs; xx += hs) { gc.beginPath(); for (let i = 0; i < 6; i++) { const an = i * Math.PI / 3; gc.lineTo(xx + Math.cos(an) * hs * 0.5, yy + Math.sin(an) * hs * 0.5); } gc.closePath(); gc.stroke(); } }
+    },
+    prism(c, gc, S, rng, lv) {
+      const lw = S / 256, rb = ['rgba(255,120,170,0.2)', 'rgba(255,200,120,0.18)', 'rgba(250,250,140,0.16)', 'rgba(130,255,190,0.18)', 'rgba(120,210,255,0.22)', 'rgba(190,140,255,0.2)'];
+      c.globalCompositeOperation = 'overlay'; for (let i = 0; i < 12; i++) { const y = i / 12 * S; c.fillStyle = rb[i % 6]; c.fillRect(0, y, S, S / 12 + 1); } c.globalCompositeOperation = 'source-over';
+      const N = 5, cs = S / N, line = (cx, x0, y0, x1, y1) => W9(S, (dx, dy) => { cx.beginPath(); cx.moveTo(x0 + dx, y0 + dy); cx.lineTo(x1 + dx, y1 + dy); cx.stroke(); });
+      gc.strokeStyle = 'rgba(255,255,255,0.75)'; gc.lineWidth = 1 * lw;
+      for (let i = -N; i <= N * 2; i++) { if (rng() < 0.55) line(gc, i * cs / 2, 0, i * cs / 2 + S / 2, S); if (rng() < 0.55) line(gc, i * cs / 2, 0, i * cs / 2 - S / 2, S); }
+      if (lv >= 7) for (let k = 0; k < 6; k++) { const x = rng() * S, y = rng() * S, R = S * (0.03 + rng() * 0.03); for (const cx of [c, gc]) { cx.strokeStyle = cx === c ? 'rgba(235,245,255,0.9)' : '#fff'; cx.lineWidth = 1.2 * lw; for (let i = 0; i < 4; i++) { const an = i * Math.PI / 4; line(cx, x - Math.cos(an) * R, y - Math.sin(an) * R, x + Math.cos(an) * R, y + Math.sin(an) * R); } } }
+    },
+    night(c, gc, S, rng, lv) {
+      const lw = S / 256;
+      // 균열: 갈라지는 선 (보라 속 + 붉은 빛) — 이어 붙여도 끊기지 않게 W9
+      const walk = (x, y, a, n, d) => { const pts = [[x, y]]; for (let i = 0; i < n; i++) { a += (rng() - 0.5) * 1.1; x += Math.cos(a) * 5 * lw; y += Math.sin(a) * 5 * lw; pts.push([x, y]); if (d < 2 && rng() < 0.18) walk(x, y, a + (rng() < 0.5 ? -1 : 1) * 0.8, Math.max(3, (n - i) >> 1), d + 1); }
+        for (const [cx, w, col] of [[c, 2.6 * lw, '#160a22'], [c, 1.2 * lw, '#7a2ad8'], [gc, (d ? 0.9 : 1.4) * lw, '#fff']]) W9(S, (dx, dy) => { cx.strokeStyle = col; cx.lineWidth = w; cx.lineJoin = 'round'; cx.beginPath(); pts.forEach(([px, py], i) => (i ? cx.lineTo(px + dx, py + dy) : cx.moveTo(px + dx, py + dy))); cx.stroke(); }); };
+      for (let i = 0; i < (lv >= 7 ? 9 : 6); i++) walk(rng() * S, rng() * S, rng() * TAU, 10 + Math.floor(rng() * 10), 0);
+      if (lv >= 7) { c.globalCompositeOperation = 'soft-light'; const gr = c.createLinearGradient(0, 0, 0, S); gr.addColorStop(0, 'rgba(120,20,40,0.35)'); gr.addColorStop(0.5, 'rgba(40,10,70,0.3)'); gr.addColorStop(1, 'rgba(120,20,40,0.35)'); c.fillStyle = gr; c.fillRect(0, 0, S, S); c.globalCompositeOperation = 'source-over'; }
+    },
+  };
   const PATS = { ion: ionPat, prism: prismPat, night: nightPat };
-  for (const id of IDS) for (let lv = 0; lv <= 5; lv++) GunSkin.PAT2['upg_' + SK[id].kind + lv] = PATS[SK[id].kind](lv);
+  const patOf = (kind, lv) => { const base = PATS[kind](lv); return lv < 6 ? base : (S, pal, rng) => { const r = base(S, pal, rng); BEYOND[kind](r.alb.getContext('2d'), r.glow.getContext('2d'), S, rng, lv); return r; }; };
+  for (const id of IDS) for (let lv = 0; lv <= UPG_MAX; lv++) GunSkin.PAT2['upg_' + SK[id].kind + lv] = patOf(SK[id].kind, lv);
 
   // ---------- GSKINS 등록: 기본 id = LEVEL 0 · _l1~_l5 = 단계 외형 ----------
   //  box 'upg': 상자·교환소·봇 목록에 나오지 않음(rar 9 도 그 목록들에 없음). 성능은 일반 총과 같음
-  const GLOWA = { ion: [17, 17, 20, 20], prism: [18, 18, 21, 21], night: [19, 19, 19, 22] };   // LEVEL 2~5 빛 움직임 (셰이더 05_models_gskin.js)
-  const GLOWK = [0, 0, 0.9, 1.1, 1.3, 1.6];
+  const GLOWA = { ion: [17, 17, 20, 20, 20, 20], prism: [18, 18, 21, 21, 21, 21], night: [19, 19, 19, 22, 22, 22] };   // LEVEL 2~5 빛 움직임 (셰이더 05_models_gskin.js)
+  const GLOWK = [0, 0, 0.9, 1.1, 1.3, 1.6, 1.85, 2.1];
   function entry(id, lv) {
     const S = SK[id], kind = S.kind, L5 = lv >= 5, base = { gun: S.gun, box: 'upg', rar: 9, upg: { base: id, lv, kind }, name: S.name, pat: 'upg_' + kind + lv, sc: 2.6, glowMask: [1, 0, 0] };
     if (kind === 'ion') Object.assign(base, { pal: ['#121417', '#e8ecf0', '#c4ccd3', '#3ff0ff'], sc: lv >= 3 ? 2.4 : 2.7, env: 0.95 + lv * 0.04,
@@ -19462,7 +19631,9 @@ const UPGM = (() => {
     if (lv >= 2) base.glow = { pat: base.pat, c: kind === 'night' ? 0xff1a2e : kind === 'ion' ? 0x3ff0ff : 0xb8f4ff, k: GLOWK[lv] * (kind === 'prism' ? 0.6 : 1), anim: GLOWA[kind][lv - 2] };
     // fx: 꺼내기·넣기 빛 띠(모든 단계) · 맞힘·처치 — 기본·강화는 약한 효과(lite), 각성부터 전용 처치(05_models_gupgfx.js) · 탄도 색은 과부하부터
     const c = S.acc, c2 = S.acc2;
-    base.fx = lv < 2 ? { kind: 'upg' + kind, c, c2, lite: 1, tr: 0, pal: S.pal, lv } : { kind: 'upg' + kind, c, c2, tr: lv >= 4 ? (kind === 'night' ? 0xff3a4a : kind === 'ion' ? 0x8ffcff : 0xd8f8ff) : 0, pal: S.pal, hit: S.hit, lv };
+    base.fx = lv < 2 ? { kind: 'upg' + kind, c, c2, lite: 1, tr: 0, pal: S.pal, lv } : { kind: 'upg' + kind, c, c2, tr: lv >= 6 ? (kind === 'night' ? 0xc03aff : kind === 'ion' ? 0x9fd8ff : 0xfff0ff) : lv >= 4 ? (kind === 'night' ? 0xff3a4a : kind === 'ion' ? 0x8ffcff : 0xd8f8ff) : 0, pal: S.pal, hit: S.hit, lv };
+    // 초월부터: 금속이 더 맑게 (ION 플래티넘 · PRISM 거울 은 · NIGHTFALL 흑요석)
+    if (lv >= 6) { base.env += kind === 'night' ? 0.12 : 0.04; if (kind === 'ion') base.steel = { c: 0xe8eef4, mr: [1, 0.1] }; else if (kind === 'prism') base.steel = { c: 0xf0f4f8, mr: [1, 0.06] }; else { base.steel = { c: 0x24202a, mr: [0.95, 0.16] }; base.body.mr = [0.7, 0.22]; } }
     base.en = c; base.enK = 1.6 + lv * 0.3; base.enAnim = 1;
     // 각인(05_models_gdeco.js): 기본 = 작은 이름 각인 · 강화부터 = 이름 발광/금속 각인 (엠블럼은 05_models_gupgfx.js 가 직접 붙임)
     //  z = 몸체 길이 비율(GunDeco) · ION 윗몸 코어 앞 · PRISM 앞몸 왼쪽 · NIGHTFALL 오른쪽 탄창 우물 위
@@ -19472,7 +19643,7 @@ const UPGM = (() => {
     base.desc = S.lv[lv].t; base.lore = S.lore;
     return base;
   }
-  for (const id of IDS) for (let lv = 0; lv <= 5; lv++) GSKINS[vid(id, lv)] = entry(id, lv);
+  for (const id of IDS) for (let lv = 0; lv <= UPG_MAX; lv++) GSKINS[vid(id, lv)] = entry(id, lv);
 
   // ---------- 지오메트리 조립 ----------
   const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -19610,7 +19781,36 @@ const UPGM = (() => {
         }
         for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i - 1) * 0.9; B.add(PL([[0, 0], [0.032, 0], [0.024, 0.007], [0.004, 0.007]], 0.0016, 0.0003).rotateZ(a + Math.PI / 2), 1, Math.cos(a) * 0.0165, 0.032 + Math.sin(a) * 0.0165, 0.496); }
       }
-      return { body: B.done(), mag: M.done(), lit: L.done(), magLit: ML.done(), spin, flaps, halo: { pos: [cx + 0.004, ccy, cz], r: lv >= 5 ? 0.075 : lv >= 3 ? 0.05 : 0.04 } };
+      if (lv >= 6) {
+        // 초월: 특이점 코어 — 옆면 바깥에 떠 있는 이온 구체 + 서로 다른 축으로 도는 짐벌 고리 두 겹
+        const ox = X + 0.019;
+        const sph = Geo(true); sph.add(IC(0.0058, 1), [0, 1]); spin.push({ lit: sph.done(), pos: [ox, ccy, cz], axis: 'y', speed: 2.2, bob: 1 });
+        const g1 = Geo(); g1.add(TOX(0.0112, 0.001, 4, 36), 3); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU; g1.add(BX(0.0022, 0.0022, 0.0022), 3, 0, Math.cos(a) * 0.0112, Math.sin(a) * 0.0112); }
+        spin.push({ body: g1.done(), pos: [ox, ccy, cz], axis: 'z', speed: 1.3, bob: 1 });
+        const g2 = Geo(true); g2.add(TOZ(0.0142, 0.0007, 3, 40), [3, 0.5]); g2.add(OC(0.0017), [0, 1], 0.0142, 0, 0); spin.push({ lit: g2.done(), pos: [ox, ccy, cz], axis: 'x', speed: -0.9, bob: 1 });
+        rod(L, [3, 0.1], [X + 0.002, ccy, cz], [ox - 0.004, ccy, cz], 0.0009, 5);   // 코어 → 구체 빛 다리
+        // 패널 사이 에너지 칼날 · 총구 덮개 가속 고리 셋 · 개머리 방열 지느러미(빛 모서리)
+        for (const s of [1, -1]) for (const z of [0.261, 0.357]) L.add(BX(0.0012, 0.05, 0.0034), [3, z > 0.3 ? 0.75 : 0.6], s * 0.0372, 0.027, z);
+        for (let i = 0; i < 3; i++) L.add(TOZ(0.0176, 0.0009, 3, 6).rotateZ(Math.PI / 6), [3, 0.86 + i * 0.05], 0, 0.032, 0.505 + i * 0.022);
+        for (const s of [1, -1]) for (let i = 0; i < 4; i++) { const y = 0.03 - i * 0.016; B.add(PL([[-0.33, y], [-0.222, y], [-0.217, y - 0.006], [-0.325, y - 0.006]], 0.006, 0.001), 1, s * 0.0262, 0, 0); L.add(BX(0.001, 0.0012, 0.1), [1, 0.1 + i * 0.08], s * 0.0294, y - 0.003, -0.272); }
+      }
+      if (lv >= 7) {
+        // 피날레: 소버린 왕관 — 코어를 크게 도는 티타늄 날 여덟 + 빛 고리 (정조준하면 접힘)
+        const cr = Geo(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; cr.add(PL([[-0.0032, 0], [0.0032, 0], [0.0011, 0.015], [-0.0011, 0.015]], 0.0014, 0.0003), 3, 0, Math.cos(a) * 0.04, Math.sin(a) * 0.04, a - Math.PI / 2, 0, 0); }
+        spin.push({ body: cr.done(), pos: [X + 0.013, ccy, cz], axis: 'x', speed: 0.45, ads: 1 });
+        const crl = Geo(true); crl.add(TOX(0.0385, 0.0007, 3, 64), [0, 0.9]); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + Math.PI / 8; crl.add(OC(0.0017), [0, 1], 0, Math.cos(a) * 0.0385, Math.sin(a) * 0.0385); }
+        spin.push({ lit: crl.done(), pos: [X + 0.013, ccy, cz], axis: 'x', speed: -0.3, ads: 1 });
+        // 하드라이트 날개: 개머리 옆에서 뒤·바깥으로 퍼지는 빛 테 (양옆) — 날개깃 셋
+        for (const s of [1, -1]) {
+          const W = [[-0.19, 0.052, 0], [-0.3, 0.07, 0.014], [-0.36, 0.064, 0.022], [-0.33, 0.035, 0.017], [-0.36, 0.005, 0.022], [-0.32, -0.02, 0.016], [-0.35, -0.05, 0.022], [-0.26, -0.03, 0.01]];
+          for (let i = 0; i < W.length - 1; i++) rod(L, [1, 0.05 + i * 0.04], [s * (0.024 + W[i][2]), W[i][1], W[i][0]], [s * (0.024 + W[i + 1][2]), W[i + 1][1], W[i + 1][0]], 0.0008, 4);
+          for (const k of [1, 3, 5]) rod(L, [1, 0.3 + k * 0.03], [s * 0.025, 0.02, -0.21], [s * (0.024 + W[k][2]), W[k][1], W[k][0]], 0.0005, 4);
+        }
+        // 역회전 이온 고리 둘: 총열덮개 앞을 크게 감쌈 (조준하면 접힘) · 총열덮개 윗모서리 플라즈마 레일
+        for (const [z, sp] of [[0.398, 1.1], [0.44, -1.4]]) { const r = Geo(true); r.add(TOZ(0.047, 0.0009, 3, 48), [3, 0.8]); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4; r.add(BX(0.003, 0.003, 0.003), [2, 0.9], Math.cos(a) * 0.047, Math.sin(a) * 0.047, 0); } spin.push({ lit: r.done(), pos: [0, 0.035, z], axis: 'z', speed: sp, ads: 1 }); }
+        for (const s of [1, -1]) L.add(BX(0.0011, 0.0011, 0.29), [3, 0.6], s * 0.0338, 0.0618, 0.31);
+      }
+      return { body: B.done(), mag: M.done(), lit: L.done(), magLit: ML.done(), spin, flaps, halo: { pos: [cx + 0.004, ccy, cz], r: lv >= 7 ? 0.09 : lv >= 5 ? 0.075 : lv >= 3 ? 0.05 : 0.04 } };
     },
     // ======================= AUG PRISM VEIL =======================
     //  몸체 x±0.032 z-0.428~0.15 · 개머리 불룩 x±0.035 y-0.016~0.04 z-0.305~-0.135 · 윗몸 x±0.023 y0.045~0.079 · 총열 r0.0105 z0.14~0.44 y0.03
@@ -19676,7 +19876,27 @@ const UPGM = (() => {
         }
         for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; C.add(SHARD(0.0026, 0.016, 0.45, 4).rotateZ(a), [5, 0.95], Math.cos(a) * 0.022, 0.03 + Math.sin(a) * 0.022, 0.408); }
       }
-      return { body: B.done(), mag: M.done(), lit: L.done(), magLit: ML.done(), crys: C.done(), magCrys: MC.done(), spin, hideMag: lv >= 3, halo: { pos: [0.039, gemY, gemZ], r: lv >= 5 ? 0.07 : 0.035 } };
+      if (lv >= 6) {
+        // 초월: 개머리 결정 군집(양옆 다섯씩 바깥으로 솟음) · 총열 아래 크리스털 칼날 · 큰 원으로 도는 바깥 베일 열 개 · 분광 빛줄
+        for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const z = -0.29 + i * 0.03, h = 0.018 + ((i * 7) % 3) * 0.006, y = 0.012 + (i % 2) * 0.01; C.add(SHARD(0.0034, h, 0.35, 6).rotateZ(-s * (0.55 + 0.15 * (i % 2))), [5, 0.1 + i * 0.04], s * (0.046 + 0.002 * (i % 2)), y, z); L.add(OC(0.0013), [5, 0.1 + i * 0.04], s * 0.045, y, z); }
+        C.add(PL([[0.17, 0.011], [0.44, 0.015], [0.475, 0.007], [0.43, -0.004], [0.2, -0.002]], 0.003, 0.001), [5, 0.75], 0, 0, 0);
+        for (let i = 0; i < 5; i++) L.add(OC(0.0014), [5, 0.7 + i * 0.05], 0, 0.006, 0.22 + i * 0.05);
+        const ov = Geo(true); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, R = 0.056; ov.add(SHARD(0.0022, 0.022, 0.4, 4).rotateX(Math.PI / 2).rotateZ(a), [5, i / 10], Math.cos(a) * R, Math.sin(a) * R, 0); }
+        spin.push({ crys: ov.done(), pos: [0, 0.03, 0.2], axis: 'z', speed: -0.22, ads: 1 });
+        for (const s of [1, -1]) { L.add(BX(0.001, 0.0012, 0.3), [5, 0.3], s * 0.0337, 0.0, -0.17); L.add(BX(0.001, 0.0012, 0.18), [5, 0.6], s * 0.0337, -0.02, 0.03); }
+      }
+      if (lv >= 7) {
+        // 피날레: 크리스털 날개 두 쌍(개머리 위·아래에서 뒤·바깥으로 펼침) · 총구 앞 크게 도는 프리즘 별
+        for (const s of [1, -1]) {
+          C.add(PL([[0, 0], [-0.1, 0.046], [-0.15, 0.054], [-0.1, 0.022], [-0.05, 0.004]], 0.0034, 0.0012), [5, 0.02], s * 0.04, 0.036, -0.26, 0, -s * 0.38, 0);
+          C.add(PL([[0, 0], [-0.08, 0.03], [-0.12, 0.034], [-0.08, 0.012], [-0.04, 0.002]], 0.003, 0.001), [5, 0.04], s * 0.043, 0.03, -0.24, 0, -s * 0.55, 0);
+          C.add(PL([[0, 0], [-0.1, -0.03], [-0.14, -0.05], [-0.09, -0.024], [-0.04, -0.006]], 0.0032, 0.0011), [5, 0.07], s * 0.04, -0.03, -0.27, 0, -s * 0.4, 0);
+          for (let i = 0; i < 3; i++) L.add(OC(0.0016), [5, 0.03 + i * 0.02], s * (0.04 + 0.012 * (i + 1)), 0.036 + 0.012 * (i + 1), -0.26 - 0.03 * (i + 1));
+        }
+        const st = Geo(true); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; st.add(SHARD(0.0032, 0.032, 0.45, 4).rotateZ(a - Math.PI / 2), [5, 0.95 + (i % 2) * 0.03], Math.cos(a) * 0.03, Math.sin(a) * 0.03, 0); } st.add(OC(0.006), [5, 1]);
+        spin.push({ crys: st.done(), pos: [0, 0.03, 0.43], axis: 'z', speed: 0.6, ads: 1 });
+      }
+      return { body: B.done(), mag: M.done(), lit: L.done(), magLit: ML.done(), crys: C.done(), magCrys: MC.done(), spin, hideMag: lv >= 3, halo: { pos: [0.039, gemY, gemZ], r: lv >= 7 ? 0.085 : lv >= 5 ? 0.07 : 0.035 } };
     },
     // ======================= VK9 NIGHTFALL PROTOCOL =======================
     //  몸체 x±0.026 y-0.0175~0.0675 z-0.11~0.19 · 손잡이 z-0.09~-0.03 · 탄창 우물 x±0.018 y-0.043~-0.013 z0.065~0.115 · 덮개 r0.017 z0.19~0.26 · 총열 r0.0075 ~0.296
@@ -19737,7 +19957,31 @@ const UPGM = (() => {
         L.add(BX(0.001, 0.0012, 0.14), [1, 0.45], X + 0.006, 0.054, 0.0, 0, 0, -0.35);
         for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + i / 3 * TAU; B.add(PL([[0, 0], [0.026, 0.0], [0.02, 0.006], [0.0, 0.005]], 0.0016, 0.0004).rotateZ(a - Math.PI / 2), 1, Math.cos(a) * 0.0185, 0.032 + Math.sin(a) * 0.0185, 0.262); }
       }
-      return { body: B.done(), mag: M.done(), lit: L.done(), magLit: ML.done(), spin, flaps, halo: { pos: [X + 0.006, cy, cz], r: lv >= 5 ? 0.07 : lv >= 3 ? 0.045 : 0.035 } };
+      if (lv >= 6) {
+        // 초월: 이클립스 코어 — 자이로 고리 속 검은 구체 + 크림슨 코로나(가시 열둘이 돎) + 보라 바깥 고리
+        const ox = X + 0.012;
+        B.add(IC(0.0085, 1), 5, ox, cy, cz, 0, 0, 0, 1, 1, 1, { c: 0x050307 });
+        const co = Geo(true); co.add(TOX(0.0102, 0.0011, 3, 40), [0, 1]); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; co.add(CO(0.0011, 0.0065, 3).rotateX(a), [0, i / 12], 0, Math.cos(a) * 0.0128, Math.sin(a) * 0.0128); }
+        spin.push({ lit: co.done(), pos: [ox, cy, cz], axis: 'x', speed: 0.7 });
+        const vo = Geo(true); vo.add(TOX(0.0138, 0.0006, 3, 48), [6, 0.5]); spin.push({ lit: vo.done(), pos: [ox, cy, cz], axis: 'x', speed: -0.4 });
+        // 길어진 칼집 날(위로 솟은 송곳니) · 개머리 아래 칼날 지느러미 셋(붉은 모서리)
+        B.add(PL([[0.26, 0.064], [0.35, 0.082], [0.3, 0.074], [0.25, 0.07]], 0.0024, 0.0006), 1, 0.012, 0, 0); L.add(BX(0.001, 0.001, 0.08), [1, 0.95], 0.0142, 0.0745, 0.3, -0.2, 0, 0);
+        for (let i = 0; i < 3; i++) { const z = -0.27 + i * 0.05; B.add(PL([[z, -0.014], [z + 0.036, -0.014], [z + 0.01, -0.042]], 0.003, 0.0006), 1, 0, 0, 0); for (const s of [1, -1]) rod(L, [1, 0.12 + i * 0.1], [s * 0.0017, -0.014, z + 0.036], [s * 0.0017, -0.042, z + 0.01], 0.0006, 4); }
+      }
+      if (lv >= 7) {
+        // 피날레: 그림자 날개 — 개머리 윗막대에서 뒤·바깥으로 뻗은 검은 칼날 깃 셋(양옆, 붉은 윗날) · 코어를 크게 도는 보라 룬 고리 · 총열 아래 크림슨 칼날
+        for (const s of [1, -1]) for (let i = 0; i < 3; i++) {
+          const len = 0.1 - i * 0.02, o = [s * 0.012, 0.05 - i * 0.012, -0.14 - i * 0.045], ry = -s * (0.5 + i * 0.12), pts = [[0, 0], [-len, 0.022 + i * 0.006], [-len * 0.82, 0.008], [-len * 0.3, -0.005]];
+          B.add(PL(pts, 0.0022, 0.0005), 5, o[0], o[1], o[2], 0, ry, 0, 1, 1, 1, { c: 0x0b0a10 });
+          const P = (p) => [o[0] + p[0] * Math.sin(ry), o[1] + p[1], o[2] + p[0] * Math.cos(ry)];
+          rod(L, [1, 0.05 + i * 0.08], P([0, 0.001]), P([-len, 0.023 + i * 0.006]), 0.0006, 4);
+        }
+        const rn = Geo(true); rn.add(TOX(0.034, 0.0006, 3, 64), [6, 0.5]); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; rn.add(BX(0.0012, 0.0018, 0.0062).rotateX(a), [6, i / 12], 0, Math.cos(a) * 0.038, Math.sin(a) * 0.038); }
+        spin.push({ lit: rn.done(), pos: [X + 0.01, cy, cz], axis: 'x', speed: 0.25, ads: 1 });
+        B.add(PL([[0.15, 0.008], [0.29, 0.01], [0.318, 0.001], [0.27, -0.005], [0.16, -0.001]], 0.0026, 0.0006), 1, 0, 0, 0);
+        for (const s of [1, -1]) rod(L, [1, 0.9], [s * 0.0015, -0.005, 0.27], [s * 0.0015, -0.001, 0.16], 0.0007, 4);
+      }
+      return { body: B.done(), mag: M.done(), lit: L.done(), magLit: ML.done(), spin, flaps, halo: { pos: [X + (lv >= 6 ? 0.012 : 0.006), cy, cz], r: lv >= 7 ? 0.085 : lv >= 5 ? 0.07 : lv >= 3 ? 0.045 : 0.035 } };
     },
   };
   // 만든 지오메트리는 (스킨 · 단계)마다 한 번 (총 인스턴스끼리 공유 — 재질만 인스턴스마다)
@@ -19748,7 +19992,7 @@ const UPGM = (() => {
   const FONT = (w, px) => `${w} ${px}px "Saira Condensed","Arial Narrow",Arial,sans-serif`;
   const ETEX = {};
   function emblemTex(id, lv) {
-    const S = SK[id], key = id + (lv >= 2 ? 'lit' : 'dim') + (lv >= 5 ? '5' : ''); if (ETEX[key]) return ETEX[key];
+    const S = SK[id], key = id + (lv >= 2 ? 'lit' : 'dim') + (lv >= 5 ? Math.min(lv, UPG_MAX) : ''); if (ETEX[key]) return ETEX[key];
     const c = cv(256), g = c.getContext('2d'), cx = 128, cy = 128, A = S.css, lit = lv >= 2;
     g.clearRect(0, 0, 256, 256);
     if (S.kind === 'ion') {   // 육각 이중 테 · 가운데 이온 원자(타원 궤도 셋) · 위 왕관 갈매기
@@ -19772,7 +20016,11 @@ const UPGM = (() => {
       g.beginPath(); g.ellipse(cx - 6, cy + 6, 14, 7, -0.6, 0, TAU); g.fill(); g.restore();
       g.font = FONT(800, 19); g.textAlign = 'center'; g.fillStyle = '#9aa0a8'; g.fillText('NIGHTFALL', cx, cy + 92);
     }
-    if (lv >= 5) { g.font = FONT(900, 18); g.textAlign = 'center'; g.fillStyle = A; g.fillText('ABSOLUTE', cx, 248); }
+    if (lv >= 6) {   // 초월·피날레: 바깥 궤도 테 + 별 넷 (피날레는 두 겹 + 흰 섬광)
+      g.save(); g.globalCompositeOperation = 'destination-over'; g.shadowColor = A; g.shadowBlur = 20; g.strokeStyle = lv >= 7 ? '#ffffff' : A; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, 124, 0, TAU); g.stroke(); if (lv >= 7) { g.lineWidth = 1.5; g.strokeStyle = A; g.beginPath(); g.arc(cx, cy, 116, 0, TAU); g.stroke(); } g.restore();
+      g.fillStyle = lv >= 7 ? '#ffffff' : A; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, x = cx + Math.cos(a) * 124, y = cy + Math.sin(a) * 124; g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x + 3, y); g.lineTo(x, y + 9); g.lineTo(x - 3, y); g.closePath(); g.fill(); g.beginPath(); g.moveTo(x - 9, y); g.lineTo(x, y + 3); g.lineTo(x + 9, y); g.lineTo(x, y - 3); g.closePath(); g.fill(); }
+    }
+    if (lv >= 5) { g.font = FONT(900, 18); g.textAlign = 'center'; g.fillStyle = lv >= 7 ? '#ffffff' : A; g.fillText(UPG_LV[Math.min(lv, UPG_MAX)].k, cx, 248); }
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return (ETEX[key] = t);
   }
   // 엠블럼 자리 (총 공간 · 옆면 바깥을 보는 판)
@@ -19798,10 +20046,15 @@ const GunUpg = (() => {
   const backOut = (u) => { const a = 1.7, v = u - 1; return 1 + (a + 1) * v * v * v + a * v * v; };
   const em = (...a) => GunSkin.fx.emit(...a);
   const own = (c) => !c || c.isPlayer;
-  const sfx = (ph, I, c) => { if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx(ph, I.d.fx.kind, c && !own(c) ? c.pos : null, own(c)); };
+  const sfx = (ph, I, c) => { if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx(ph, I.d.fx.kind, c && !own(c) ? c.pos : null, own(c), false, I.upgX ? I.upgX.lv : I.d.fx.lv); };
+  // 초월·피날레 장식 자리 (총 공간): ION 특이점 구체 · 왕관 가운데·반지름 / PRISM 바깥 베일 · 날개 끝 / NIGHTFALL 이클립스 · 날개 끝
+  const BEY = { ion: { orb: [0.0445, 0.045, -0.032], crown: [0.0385, 0.045, -0.032, 0.04], tips: [[0.05, 0.07, -0.36], [-0.05, 0.07, -0.36], [0.05, -0.05, -0.35], [-0.05, -0.05, -0.35]] },
+    prism: { orb: [0, 0.03, 0.2], veil: 0.056, tips: [[0.1, 0.09, -0.37], [-0.1, 0.09, -0.37], [0.09, -0.06, -0.38], [-0.09, -0.06, -0.38]] },
+    night: { orb: [0.0385, 0.026, 0], tips: [[0.07, 0.075, -0.22], [-0.07, 0.075, -0.22], [0.06, 0.06, -0.26], [-0.06, 0.06, -0.26]] } };
+  const loc = (g, a, out) => g.localToWorld(out.set(a[0], a[1], a[2]));
   const KIND = { ion: 0, prism: 1, night: 2 };
-  // 무리별 기본 세기 [단계 0~5] — 0 코어 · 1 라인 · 2 표시등 · 3 도관 · 4 탄창 셀 · 5 크리스털 속 · 6 이음매(두 번째 색)
-  const GLV = [[0.04, 0.1, 0.9, 1.0, 1.15, 1.45], [0, 0, 0.75, 0.85, 1.0, 1.3], [0, 0, 0.8, 0.9, 1.0, 1.25], [0, 0, 0, 0, 1.0, 1.3], [0, 0, 0, 0.7, 0.9, 1.2], [0.04, 0.22, 0.75, 0.85, 1.0, 1.3], [0, 0, 0.45, 0.55, 0.8, 1.05]];
+  // 무리별 기본 세기 [단계 0~7] — 0 코어 · 1 라인 · 2 표시등 · 3 도관 · 4 탄창 셀 · 5 크리스털 속 · 6 이음매(두 번째 색)
+  const GLV = [[0.04, 0.1, 0.9, 1.0, 1.15, 1.45, 1.6, 1.8], [0, 0, 0.75, 0.85, 1.0, 1.3, 1.45, 1.6], [0, 0, 0.8, 0.9, 1.0, 1.25, 1.35, 1.5], [0, 0, 0, 0, 1.0, 1.3, 1.45, 1.6], [0, 0, 0, 0.7, 0.9, 1.2, 1.3, 1.45], [0.04, 0.22, 0.75, 0.85, 1.0, 1.3, 1.45, 1.6], [0, 0, 0.45, 0.55, 0.8, 1.05, 1.2, 1.35]];
 
   // ---------- 빛 셰이더 ----------
   const LV = `attribute vec3 lp; varying vec3 vLp; varying vec3 vOP; varying float vGZ; varying vec3 vN; varying vec3 vV; uniform mat4 uGunInv;
@@ -19830,6 +20083,13 @@ void main() {
   if (uSeq > -0.5) { float d = uSeq - o; a = a * smoothstep(-0.03, 0.03, d) + 2.2 * exp(-abs(d) * 26.0) * step(-0.08, d); }
   vec3 c = gi > 5.5 ? uCol2 : uCol;
   if (uKind > 0.5 && uKind < 1.5) { float fr = 1.0 - abs(dot(normalize(vN), normalize(vV))); c = mix(c, hue(fract(ph + t * 0.05 + fr * 0.6)) * 0.6 + 0.5, 0.45); }
+  // 초월부터: ION = 블루 화이트 물결이 총열 쪽으로 · PRISM = 총 길이를 따라 흐르는 분광 · NIGHTFALL = 크림슨 ↔ 바이올렛이 맥박처럼 (피날레는 흰 빛 흐름 · 더 빠름)
+  if (uLv > 5.5) {
+    float f7 = uLv > 6.5 ? 1.0 : 0.0;
+    if (uKind < 0.5) { c = mix(c, vec3(0.5, 0.72, 1.0), 0.38 * (0.5 + 0.5 * sin(t * 1.5 - vOP.z * 12.0))); a += f7 * 0.45 * pow(0.5 + 0.5 * sin(t * 4.0 - vOP.z * 28.0 - o * 3.0), 10.0); }
+    else if (uKind < 1.5) { c = mix(c, hue(fract(vOP.z * 2.2 - t * (0.12 + f7 * 0.1) + ph * 0.3)) * 0.7 + 0.4, 0.5 + f7 * 0.15); }
+    else { c = mix(c, uCol2 * 1.25, (0.45 + f7 * 0.2) * pow(0.5 + 0.5 * sin(t * (1.7 + f7) + vOP.z * 14.0), 3.0)); }
+  }
   if (gi < 0.5) c = mix(c, vec3(1.0), uCoreW * 0.75);
   a += uPulse;
   vec3 col = c * (0.07 + a * 1.5);
@@ -19855,6 +20115,7 @@ void main() {
   // 속 결정면: 잘게 쪼갠 칸마다 다른 박자로 반짝 (완성은 무지개빛으로 더 자주)
   float fc = fract(sin(dot(floor(vOP * 260.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453), fs = smoothstep(0.9, 1.0, fract(fc * 7.0 + uTime * (uLv > 4.5 ? 0.35 : 0.12)));
   col += opal * fs * (uLv > 4.5 ? 0.9 : 0.35);
+  if (uLv > 5.5) col += hue(fract(vOP.z * 3.0 - uTime * 0.2 + o)) * (0.22 + 0.25 * fr) * (uLv > 6.5 ? 1.4 : 1.0);   // 초월: 결정 속을 지나가는 오로라 띠
   float al = clamp(0.32 + 0.5 * fr + sp * 0.8 + band * 0.3 + uPulse * 0.3 + fs * 0.2, 0.0, 0.9) * uGrow;
   gl_FragColor = vec4(col, al);
 }`;
@@ -19862,7 +20123,7 @@ void main() {
     const S = X.sk, U = I.U;
     return new THREE.ShaderMaterial({ vertexShader: LV, fragmentShader: LF, toneMapped: false,
       uniforms: { uTime: U.uTime, uSweepOn: U.uSweepOn, uSweepZ: U.uSweepZ, uGunInv: U.uGunInv, uG: { value: GLV.map((r) => r[X.lv]) }, uSeq: { value: -1 }, uKind: { value: KIND[X.kind] }, uLv: { value: X.lv },
-        uCoreW: { value: X.kind === 'ion' ? [0, 0, 0.15, 0.25, 0.45, 1][X.lv] : X.kind === 'night' ? [0, 0, 0, 0.1, 0.2, 0.35][X.lv] : 0.3 }, uPulse: { value: 0 }, uCol: { value: new THREE.Color(S.acc) }, uCol2: { value: new THREE.Color(S.acc2) } } });
+        uCoreW: { value: X.kind === 'ion' ? [0, 0, 0.15, 0.25, 0.45, 1, 1, 1][X.lv] : X.kind === 'night' ? [0, 0, 0, 0.1, 0.2, 0.35, 0.4, 0.5][X.lv] : 0.3 }, uPulse: { value: 0 }, uCol: { value: new THREE.Color(S.acc) }, uCol2: { value: new THREE.Color(S.acc2) } } });
   }
   function crysMat(I, X) {
     const U = I.U;
@@ -19937,6 +20198,7 @@ void main() {
     let seq = -1, pulse = Math.max(0, X.fire), glowMul = 1, coreBoost = 0;
     X.fire = Math.max(0, X.fire - dt * 5);
     if (X.drawS) seq = drawUpd(I, X, g, dt, vm, sc);
+    if (X.holS) holUpd(I, X, g, dt, vm, sc);
     if (X.insp) { const r = X.insp.out; if (r.seq > -1) seq = r.seq; glowMul = r.glow; pulse += r.pulse; coreBoost = r.core; }
     if (X.rl) { const r = rlUpd(I, X, g, dt, vm, sc); if (r.seq > -1) seq = r.seq; pulse += r.pulse; glowMul *= r.glow; }
     L.uSeq.value = seq; L.uPulse.value = pulse;
@@ -19948,7 +20210,7 @@ void main() {
       const ax = s.s.axis || 'z'; s.inner.rotation[ax] += s.s.speed * dt * B;
       if (s.s.tilt !== undefined) s.outer.rotation.y = 0.22 * Math.sin(X.t * 0.8 + s.ph) + s.s.tilt * 0.12;
       if (s.s.bob) s.outer.position.y = s.base + 0.0025 * Math.sin(X.t * 1.4 + s.ph);
-      const sk = (s.s.crys && s.s.axis === 'z' ? fold : 1) * (X.drawS ? X.growK : 1); s.outer.scale.setScalar(Math.max(0.001, sk));
+      const sk = ((s.s.crys && s.s.axis === 'z') || s.s.ads ? fold : 1) * (X.drawS ? X.growK : 1); s.outer.scale.setScalar(Math.max(0.001, sk));
     }
     // 외장 개방 (살펴보기)
     const fk = X.insp ? X.insp.out.flap : 0;
@@ -19967,7 +20229,7 @@ void main() {
     if (!vm && G.camera && _q.setFromMatrixPosition(g.matrixWorld).distanceTo(G.camera.position) > 22) return;
     X.moteT -= dt; if (X.moteT > 0) return;
     const L5 = X.lv >= 5, k = vm ? 1 : 2.2, P = GunSkin.fx.pool(sc), S = X.sk, h = X.halo ? X.halo.position : null;
-    X.moteT = (vm ? 0.12 : 0.24) * (L5 ? 0.45 : X.lv >= 4 ? 0.7 : 1) * rnd(0.6, 1.4);
+    X.moteT = (vm ? 0.12 : 0.24) * (X.lv >= 6 ? 0.34 : L5 ? 0.45 : X.lv >= 4 ? 0.7 : 1) * rnd(0.6, 1.4);
     if (X.kind === 'ion') {
       if (L5 && h && Math.random() < 0.7) {   // 코어를 도는 이온 입자
         const a = Math.random() * TAU, r = 0.03 + Math.random() * 0.012; _p.set(h.x + 0.004, h.y + Math.cos(a) * r, h.z + Math.sin(a) * r); g.localToWorld(_p);
@@ -19983,6 +20245,25 @@ void main() {
       if (L5 && Math.random() < 0.5) { const m = g.userData.meta; _p.set(rnd(-0.03, 0.03), m.boreY + rnd(0, 0.03), rnd(-0.25, 0.25)); g.localToWorld(_p); em(P, _p, 0, 0.05 + Math.random() * 0.04, 0, 0x8a2cff, (0.006 + Math.random() * 0.004) * k, 0.8, { grow: 1.2, so: 0.4, a: 0.5 }); }
       else em(P, _p, rnd(-0.03, 0.03), 0.04 + Math.random() * 0.06, rnd(-0.03, 0.03), Math.random() < 0.7 ? S.acc : 0xff6a3a, (0.0028 + Math.random() * 0.002) * k, 0.5 + Math.random() * 0.3, { g: 0.05, drag: 1 });
     }
+    if (X.lv >= 6) beyondMote(X, g, vm, k, P, S);
+  }
+  // 초월: ION 구체에서 튀는 이온 방전 · PRISM 바깥 베일에서 떨어지는 무지개 반짝임 · NIGHTFALL 코로나 불씨와 보랏빛 연기
+  //  피날레: ION 왕관에서 떠오르는 육각 조각 · PRISM 날개 끝 반짝임 · NIGHTFALL 날개 끝에서 끌리는 그림자 연기
+  function beyondMote(X, g, vm, k, P, S) {
+    const B = BEY[X.kind], L7 = X.lv >= 7;
+    if (X.kind === 'ion') {
+      loc(g, B.orb, _p); _r.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(0.12 * (vm ? 1 : 2));
+      em(P, _p, _r.x, _r.y, _r.z, Math.random() < 0.5 ? 0xffffff : 0x7ab8ff, (0.0024 + Math.random() * 0.0016) * k, 0.18, { sq: 1, drag: 2 });
+      if (L7 && Math.random() < 0.6) { const a = Math.random() * TAU, c = B.crown; _q.set(c[0], c[1] + Math.cos(a) * c[3], c[2] + Math.sin(a) * c[3]); g.localToWorld(_q); em(P, _q, 0, 0.03 + Math.random() * 0.03, 0, Math.random() < 0.4 ? 0xffffff : S.acc, (0.0035 + Math.random() * 0.002) * k, 0.9, { sq: 1, grow: -0.5 }); }
+    } else if (X.kind === 'prism') {
+      const a = Math.random() * TAU, o = B.orb; _p.set(o[0] + Math.cos(a) * B.veil, o[1] + Math.sin(a) * B.veil, o[2] + rnd(-0.02, 0.02)); g.localToWorld(_p);
+      em(P, _p, 0, -0.02, 0, GunSkin.PRISM[Math.floor(Math.random() * 6)], (0.003 + Math.random() * 0.003) * k, 0.8, { grow: -0.5, sq: Math.random() < 0.5, g: -0.02 });
+      if (L7 && Math.random() < 0.5) { loc(g, pk(B.tips), _q); em(P, _q, rnd(-0.01, 0.01), 0.01, rnd(-0.01, 0.01), Math.random() < 0.5 ? 0xffffff : GunSkin.PRISM[Math.floor(Math.random() * 6)], (0.004 + Math.random() * 0.003) * k, 0.7, { grow: -0.6, sq: 1 }); }
+    } else {
+      loc(g, B.orb, _p); _r.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(0.06);
+      em(P, _p, _r.x, _r.y + 0.04, _r.z, Math.random() < 0.6 ? S.acc : 0xff8a5a, (0.0024 + Math.random() * 0.002) * k, 0.5, { drag: 1.5, g: 0.04 });
+      if (L7 && Math.random() < 0.55) { loc(g, pk(B.tips), _q); em(P, _q, 0, 0.02, 0, Math.random() < 0.5 ? S.acc2 : 0x4a1080, (0.007 + Math.random() * 0.005) * k, 0.9, { grow: 1.4, so: 0.4, a: 0.5 }); }
+    }
   }
   // 몸체 위 아무 점(총 공간) → 세계
   function bodyPt(g, X, out, zf) { const m = g.userData.meta; out.set(rnd(-0.025, 0.025), m.boreY + rnd(-0.02, 0.03), zf !== undefined ? zf : rnd(-0.25, 0.4)); return g.localToWorld(out); }
@@ -19992,7 +20273,7 @@ void main() {
   //  ION = 코어가 먼저 켜지고 회로가 바깥으로 차례로 · PRISM = 크리스털이 자라나며 개머리→총구로 빛이 굴절 · NIGHTFALL = 붉은 마디가 깜빡이며 하나씩 깨어나고 코어가 쿵
   function draw(I, dur) {
     const X = I.upgX; if (!X) return;
-    X.drawS = { t: 0, dur, k: 0 }; X.growK = X.kind === 'prism' && X.lv >= 4 ? 0 : 1; I.U.uGlowAmt.value = 0;
+    X.drawS = { t: 0, dur, k: 0 }; X.holS = null; X.growK = X.kind === 'prism' && X.lv >= 4 ? 0 : 1; I.U.uGlowAmt.value = 0;
   }
   function drawUpd(I, X, g, dt, vm, sc) {
     const s = X.drawS; s.t += dt;
@@ -20012,8 +20293,86 @@ void main() {
         else for (let i = 0; i < 16; i++) { bodyPt(g, X, _q, rnd(-0.35, 0.4)); em(P, _q, rnd(-0.02, 0.02), rnd(0.01, 0.05), rnd(-0.02, 0.02), Math.random() < 0.4 ? 0xffffff : pk(S.pal), (0.004 + Math.random() * 0.004) * k, 0.5, { sq: Math.random() < 0.5, grow: -0.4 }); }
       }
     }
+    if (X.lv >= 7 && sc && GunSkin.shown(g) && finNear(g, vm)) { const P = GunSkin.fx.pool(sc), k = vm ? FK : 3; if (v < 0) finIn(X, g, dt, vm, P, k); else if (!s.wake) { s.wake = 1; finWake(I, X, g, vm, P, k); } }
     if (v >= 1.15) { X.drawS = null; X.growK = 1; I.U.uGlowAmt.value = X.glowK; return -1; }
     return seq;
+  }
+
+  // ---------- 피날레(L7) 꺼내기·넣기 — 1인칭·3인칭·LAB 모두 (GunSkin.draw/holster 가 모두 여기로 옴) ----------
+  //  ION = 둘레에서 육각 조각이 모여들어 몸체에 맞물림 → 깨어나면 총열에 수직인 이온 고리 둘 + 왕관 고리 · 넣으면 조각이 위로 흩어지고 코어가 안으로 꺼짐
+  //  PRISM = 무지개 파편이 날개 끝·몸체로 모여듦 → 깨어나면 여섯 갈래 별빛 + 날개 끝 반짝임 · 넣으면 사라지는 자리부터 무지개 파편으로 부서져 떨어짐
+  //  NIGHTFALL = 총 둘레에 붉은 균열 고리가 돌고 보랏빛 연기 속에서 총이 나옴 → 깨어나면 붉은 X 베기 · 넣으면 붉은 입자가 코어로 빨려 들고 보랏빛 연기
+  const FK = 1.7;   // 피날레 입자 크기 (다른 단계 입자보다 크게 — 헤드리스로 맞춤)
+  function finNear(g, vm) { return vm || !G.camera || _q.setFromMatrixPosition(g.matrixWorld).distanceTo(G.camera.position) < 40; }
+  const midPt = (g, z, out) => g.localToWorld(out.set(0, g.userData.meta.boreY, z));
+  const prc = () => GunSkin.PRISM[Math.floor(Math.random() * 6)];
+  // 총열에 수직인 평면의 고리 (가운데 c · 바깥으로 sp 속도)
+  function finRing(P, c, g, n, sp, col, sz, life, o) {
+    _r.set(1, 0, 0).transformDirection(g.matrixWorld); _d.set(0, 1, 0).transformDirection(g.matrixWorld);
+    for (let i = 0; i < n; i++) { const a = i / n * TAU, ca = Math.cos(a), sa = Math.sin(a); em(P, c, (_r.x * ca + _d.x * sa) * sp, (_r.y * ca + _d.y * sa) * sp, (_r.z * ca + _d.z * sa) * sp, typeof col === 'function' ? col(i) : col, sz, life, o); }
+  }
+  function finIn(X, g, dt, vm, P, k) {
+    const S = X.sk, V = vm ? 1 : 2, n = Math.max(1, Math.round(dt * (vm ? 150 : 90))), R = 0.16 * V, life = 0.16;
+    for (let i = 0; i < n; i++) {
+      if (X.kind === 'night') {
+        _r.set(1, 0, 0).transformDirection(g.matrixWorld); _d.set(0, 1, 0).transformDirection(g.matrixWorld);
+        const a = Math.random() * TAU, ca = Math.cos(a), sa = Math.sin(a), rr = R * 0.55, tv = 0.9 * V; midPt(g, rnd(-0.15, 0.15), _p); _q.copy(_p).addScaledVector(_r, ca * rr).addScaledVector(_d, sa * rr);
+        em(P, _q, (_d.x * ca - _r.x * sa) * tv, (_d.y * ca - _r.y * sa) * tv, (_d.z * ca - _r.z * sa) * tv, Math.random() < 0.7 ? S.acc : 0xff8a5a, (0.004 + Math.random() * 0.003) * k, 0.14, { drag: 2 });
+        if (Math.random() < 0.3) { bodyPt(g, X, _p); em(P, _p, 0, 0.03, 0, Math.random() < 0.5 ? 0x8a2cff : 0x4a1080, (0.012 + Math.random() * 0.008) * k, 0.45, { grow: 1.2, so: 0.4, a: 0.5 }); }
+      } else {
+        if (X.kind === 'prism' && Math.random() < 0.35) loc(g, pk(BEY.prism.tips), _p); else bodyPt(g, X, _p);
+        _r.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(); _q.copy(_p).addScaledVector(_r, R);
+        const col = X.kind === 'ion' ? (Math.random() < 0.35 ? 0xffffff : pk(S.pal)) : (Math.random() < 0.3 ? 0xffffff : prc());
+        em(P, _q, -_r.x * R / life, -_r.y * R / life, -_r.z * R / life, col, (0.004 + Math.random() * 0.003) * k, life, { sq: 1, grow: -0.3 });
+      }
+    }
+  }
+  function finWake(I, X, g, vm, P, k) {
+    const S = X.sk, V = vm ? 1 : 2; I.flash = 1; GunSkin._active.add(I); X.fire = 1.4;
+    if (X.kind === 'ion') {
+      midPt(g, 0.1, _p); finRing(P, _p, g, 28, 0.55 * V, (i) => i % 2 ? 0xffffff : S.acc, 0.0045 * k, 0.35, { sq: 1, drag: 3 });
+      midPt(g, 0.32, _p); finRing(P, _p, g, 18, 0.4 * V, 0x9fd8ff, 0.004 * k, 0.3, { sq: 1, drag: 3 });
+      const c = BEY.ion.crown; loc(g, c, _q); em(P, _q, 0, 0, 0, 0xffffff, 0.05 * k * (vm ? 0.6 : 1), 0.14, { grow: 1 });
+      for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; _q.set(c[0], c[1] + Math.cos(a) * c[3], c[2] + Math.sin(a) * c[3]); g.localToWorld(_q); _p.set(0, Math.cos(a), Math.sin(a)).transformDirection(g.matrixWorld).multiplyScalar(0.25 * V); em(P, _q, _p.x, _p.y, _p.z, i % 2 ? 0xffffff : S.acc, 0.004 * k, 0.3, { sq: 1, drag: 3 }); }
+    } else if (X.kind === 'prism') {
+      const o = BEY.prism.orb; loc(g, o, _p); em(P, _p, 0, 0, 0, 0xffffff, 0.06 * k * (vm ? 0.6 : 1), 0.16, { grow: 1.2 });
+      _r.set(1, 0, 0).transformDirection(g.matrixWorld); _d.set(0, 1, 0).transformDirection(g.matrixWorld);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + Math.PI / 6, ca = Math.cos(a), sa = Math.sin(a); for (let j = 0; j < 5; j++) { const sp = (0.15 + j * 0.12) * V; em(P, _p, (_r.x * ca + _d.x * sa) * sp, (_r.y * ca + _d.y * sa) * sp, (_r.z * ca + _d.z * sa) * sp, j === 4 ? 0xffffff : GunSkin.PRISM[i], (0.006 - j * 0.0007) * k, 0.4, { drag: 4, sq: 1 }); } }
+      for (const t of BEY.prism.tips) { loc(g, t, _q); em(P, _q, 0, 0, 0, 0xffffff, 0.02 * k * (vm ? 0.6 : 1), 0.18, { grow: 0.8 }); for (let j = 0; j < 4; j++) em(P, _q, rnd(-0.1, 0.1) * V, rnd(0, 0.12) * V, rnd(-0.1, 0.1) * V, prc(), 0.004 * k, 0.5, { drag: 3, sq: 1 }); }
+    } else {
+      const m = g.userData.meta; _r.set(0, 0.07, 0.22).normalize(); _d.set(0, -0.07, 0.22).normalize();
+      for (let s = 0; s < 2; s++) { const D = s ? _d : _r; for (let j = 0; j < 14; j++) { const u = j / 13 - 0.5; _p.set(s ? 0.03 : -0.03, m.boreY + D.y * u * 0.46, D.z * u * 0.46); g.localToWorld(_p); _q.set(0, D.y, D.z).transformDirection(g.matrixWorld).multiplyScalar(0.5 * V); em(P, _p, _q.x, _q.y, _q.z, j % 4 ? S.acc : 0xffffff, (0.0055 - Math.abs(u) * 0.004) * k, 0.28, { drag: 6 }); } }
+      midPt(g, 0, _p); finRing(P, _p, g, 16, 0.5 * V, S.acc, 0.005 * k, 0.22, { drag: 6 });
+      for (let i = 0; i < 6; i++) { bodyPt(g, X, _q); em(P, _q, 0, 0.04, 0, i % 2 ? 0x8a2cff : S.acc2, (0.016 + Math.random() * 0.008) * k, 0.6, { grow: 1.6, so: 0.35, a: 0.55 }); }
+    }
+  }
+  function finOut(I, X, g, vm, P, k) {
+    const S = X.sk, V = vm ? 1 : 2;
+    if (X.kind === 'ion') {
+      for (let i = 0; i < 20; i++) { bodyPt(g, X, _p); em(P, _p, rnd(-0.08, 0.08) * V, rnd(0.15, 0.35) * V, rnd(-0.08, 0.08) * V, Math.random() < 0.35 ? 0xffffff : pk(S.pal), (0.004 + Math.random() * 0.003) * k, 0.6, { sq: 1, drag: 1.5, grow: -0.4 }); }
+      loc(g, BEY.ion.orb, _p); for (let i = 0; i < 14; i++) { _r.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(); const R = 0.12 * V; _q.copy(_p).addScaledVector(_r, R); em(P, _q, -_r.x * R / 0.15, -_r.y * R / 0.15, -_r.z * R / 0.15, i % 2 ? 0xffffff : S.acc, 0.004 * k, 0.15, { sq: 1 }); }
+    } else if (X.kind === 'prism') {
+      for (let i = 0; i < 26; i++) { bodyPt(g, X, _p, rnd(-0.35, 0.45)); _r.set(Math.random() - 0.5, Math.random() * 0.6, Math.random() - 0.5).normalize().multiplyScalar(rnd(0.15, 0.35) * V); em(P, _p, _r.x, _r.y, _r.z, Math.random() < 0.25 ? 0xffffff : prc(), (0.004 + Math.random() * 0.004) * k, 0.7, { sq: 1, drag: 0.6, g: -1.2 * V }); }
+    } else {
+      _r.set(1, 0, 0).transformDirection(g.matrixWorld); _d.set(0, 1, 0).transformDirection(g.matrixWorld); midPt(g, 0, _p);
+      for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, ca = Math.cos(a), sa = Math.sin(a), R = 0.13 * V; _q.copy(_p).addScaledVector(_r, ca * R).addScaledVector(_d, sa * R); em(P, _q, -(_r.x * ca + _d.x * sa) * R / 0.18, -(_r.y * ca + _d.y * sa) * R / 0.18, -(_r.z * ca + _d.z * sa) * R / 0.18, i % 3 ? S.acc : 0xff8a5a, 0.0045 * k, 0.18, {}); }
+    }
+  }
+  // 넣는 동안 (빛 띠가 지나가는 자리에서)
+  function holUpd(I, X, g, dt, vm, sc) {
+    const H = X.holS; H.t += dt; if (H.t > 0.45 || !sc || !GunSkin.shown(g)) { X.holS = null; return; }
+    const S = X.sk, V = vm ? 1 : 2, k = vm ? FK : 3, P = GunSkin.fx.pool(sc), z = I.U.uSweepZ.value, n = Math.max(1, Math.round(dt * (vm ? 90 : 55)));
+    for (let i = 0; i < n; i++) {
+      bodyPt(g, X, _p, z + rnd(-0.03, 0.03));
+      if (X.kind === 'ion') em(P, _p, rnd(-0.05, 0.05) * V, rnd(0.12, 0.3) * V, rnd(-0.05, 0.05) * V, Math.random() < 0.4 ? 0xffffff : pk(S.pal), (0.0035 + Math.random() * 0.003) * k, 0.5, { sq: 1, drag: 1.5, grow: -0.4 });
+      else if (X.kind === 'prism') em(P, _p, rnd(-0.12, 0.12) * V, rnd(0, 0.15) * V, rnd(-0.12, 0.12) * V, Math.random() < 0.25 ? 0xffffff : prc(), (0.004 + Math.random() * 0.003) * k, 0.6, { sq: 1, g: -1.2 * V });
+      else em(P, _p, 0, 0.04, 0, Math.random() < 0.6 ? 0x8a2cff : S.acc2, (0.01 + Math.random() * 0.008) * k, 0.5, { grow: 1.3, so: 0.35, a: 0.5 });
+    }
+    if (H.t > 0.16 && !H.f) {   // 끝 번쩍: ION 코어가 안으로 꺼짐 · NIGHTFALL 보랏빛 연기 + 붉은 점
+      H.f = 1;
+      if (X.kind === 'ion') { loc(g, BEY.ion.orb, _p); em(P, _p, 0, 0, 0, 0xffffff, 0.04 * k * (vm ? 0.6 : 1), 0.12, { grow: -0.6 }); }
+      else if (X.kind === 'night') { midPt(g, 0, _p); em(P, _p, 0, 0, 0, S.acc, 0.03 * k * (vm ? 0.6 : 1), 0.12, { grow: -0.7 }); for (let i = 0; i < 5; i++) em(P, _p, rnd(-0.05, 0.05) * V, rnd(0.02, 0.08) * V, rnd(-0.05, 0.05) * V, i % 2 ? 0x8a2cff : 0x4a1080, (0.018 + Math.random() * 0.01) * k, 0.7, { grow: 1.6, so: 0.4, a: 0.55 }); }
+    }
   }
 
   // ---------- 발사: 기본~승천 = 작은 빛 · 과부하부터 총마다 전용 ----------
@@ -20041,6 +20400,12 @@ void main() {
       }
       if (X.kind === 'ion' && Math.random() < 0.5) { corePt(g, X, _q); em(P, _q, 0, 0.02, 0, 0xffffff, 0.012 * k * (vm ? 0.6 : 1), 0.06, { grow: 0.6 }); }
       if (X.kind === 'night' && X.lv >= 5 && Math.random() < 0.4) { bodyPt(g, X, _q); em(P, _q, 0, 0.04, 0, S.acc2, 0.01 * k, 0.4, { grow: 1, so: 0.3, a: 0.5 }); }
+      // 초월: ION = 총열을 따라 앞으로 뻗는 레일 줄기 + 구체 번쩍 · PRISM = 무지개 여섯 갈래 · NIGHTFALL = 보랏빛 공허 연기 + 붉은 고리 한 겹 더
+      if (X.lv >= 6) {
+        if (X.kind === 'ion') { for (let i = 0; i < 3; i++) em(P, _p, _d.x * (5 + i * 2), _d.y * (5 + i * 2), _d.z * (5 + i * 2), i ? 0x9fd8ff : 0xffffff, (0.004 - i * 0.0008) * k, 0.07, { sq: 1, drag: 1 }); if (Math.random() < 0.5) { loc(g, BEY.ion.orb, _q); em(P, _q, 0, 0, 0, 0xdff6ff, 0.01 * k * (vm ? 0.6 : 1), 0.05, { grow: 0.6 }); } }
+        else if (X.kind === 'prism') for (let i = 0; i < 6; i++) { _r.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.7); em(P, _p, _d.x * 2.2 + _r.x, _d.y * 2.2 + _r.y, _d.z * 2.2 + _r.z, GunSkin.PRISM[i], 0.0045 * k, 0.12, { drag: 4, sq: 1 }); }
+        else { _r.set(1, 0, 0).transformDirection(g.matrixWorld); _q.set(0, 1, 0).transformDirection(g.matrixWorld); em(P, _p, _d.x * 0.3, _d.y * 0.3 + 0.04, _d.z * 0.3, 0x8a2cff, 0.016 * k, 0.32, { grow: 1.6, so: 0.35, a: 0.55 }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, ca = Math.cos(a), sa = Math.sin(a); em(P, _p, (_r.x * ca + _q.x * sa) * 0.5 + _d.x * 0.3, (_r.y * ca + _q.y * sa) * 0.5 + _d.y * 0.3, (_r.z * ca + _q.z * sa) * 0.5 + _d.z * 0.3, 0xff4a5a, 0.005 * k, 0.1, { drag: 8 }); } }
+      }
     }
     if (X.lv >= 2) sfx('shot', I, c);
   }
@@ -20123,61 +20488,128 @@ void main() {
     }
   }
   function inspStop(I) { const X = I.upgX; if (!X) return; X.insp = null; X.cseq = -1; }
-  function holster(I) { const X = I.upgX; if (!X) return; X.insp = null; X.rl = null; X.drawS = null; X.growK = 1; }
+  function holster(I) {
+    const X = I.upgX; if (!X) return; X.insp = null; X.rl = null; X.drawS = null; X.growK = 1; X.holS = null;
+    if (X.lv >= 7) { const g = I.g, sc = GunSkin.sceneOf(g); if (sc && GunSkin.shown(g)) { const vm = GunSkin.isVM(sc); if (finNear(g, vm)) { finOut(I, X, g, vm, GunSkin.fx.pool(sc), vm ? FK : 3); X.holS = { t: 0 }; } } }   // 피날레: 넣기 연출
+  }
 
   // ---------- 1인칭 살펴보기 자세 (과부하부터 총마다 전용 · 그 아래는 기본 자세) ----------
+  //  v28.6 다시 만듦: 예전엔 손 묶음(tilt)의 원점을 축으로 크게 돌려 개머리가 화면 절반을 덮었고, PRISM 은 끝날 때 한 바퀴를 거꾸로 되감았다
+  //  지금: 자세 열쇠(시간 · 회전 · 위치)를 부드럽게 이어(캐트멀-롬) 총의 가운데를 축으로 돌림 · 열쇠는 처음과 끝이 0 이라 세기(insE)를 곱하지 않는다
+  //  규칙 (헤드리스로 여러 번 맞춤): 총구가 앞을 보는 동안 총을 앞으로 밀면 개머리 끝이 카메라 바로 앞 큰 덩어리로 보인다
+  //   → 제 깊이에서 먼저 옆으로 돌리고(총구 오른쪽 · 개머리는 화면 왼쪽 밖) 옆모습일 때만 앞으로 밀며, 돌아올 땐 먼저 당긴 뒤 돌림 · 지나가는 열쇠는 살짝 아래로
+  //   총구 왼쪽(+ry)·총구 들기(−rx 크게)는 개머리 끝이 카메라를 향해 쓰지 않음 · 굴림(rz)은 옆모습에서만
+  //  ION = 옆모습 → 코어가 켜질 때 총구를 살짝 들며 윗면으로 굴림 · PRISM = 옆모습에서 크리스털이 빛을 받도록 총열 축으로 크게 흔듦 · NIGHTFALL = 옆판이 열릴 때마다 튕긴 뒤 반대로 굴림
+  //  [t초, rx, ry, rz, px, py, pz] — rx: 총구 위(−)/아래(+) · ry: 총구 왼쪽(+) · rz: 총열 축 굴림 · px: 화면 가운데 쪽(+) · py: 위 · pz: 앞
+  const POSE = {
+    ion: [[0, 0, 0, 0, 0, 0, 0], [0.18, 0.02, -0.32, -0.1, 0.01, -0.035, 0.03], [0.45, 0.05, -0.72, -0.35, 0.09, 0.04, 0.28], [1.0, 0.03, -0.64, -0.3, 0.09, 0.05, 0.3], [1.35, -0.12, -0.7, 0.45, 0.09, 0.045, 0.28], [1.7, -0.04, -0.66, 0.3, 0.08, 0.04, 0.26], [1.98, 0.02, -0.34, 0.05, 0.01, -0.035, 0.03], [2.4, 0, 0, 0, 0, 0, 0]],
+    prism: [[0, 0, 0, 0, 0, 0, 0], [0.18, 0.02, -0.3, 0, 0.01, -0.035, 0.03], [0.45, 0.05, -0.6, 0, 0.1, 0.05, 0.3], [1.1, -0.06, -0.5, 0, 0.1, 0.06, 0.32], [1.7, 0.04, -0.58, 0, 0.1, 0.045, 0.3], [2.0, 0.02, -0.32, 0, 0.01, -0.035, 0.03], [2.4, 0, 0, 0, 0, 0, 0]],
+    night: [[0, 0, 0, 0, 0, 0, 0], [0.12, 0.02, -0.32, -0.12, 0.01, -0.035, 0.03], [0.3, 0.06, -0.74, -0.52, 0.08, 0.04, 0.28], [0.4, 0.04, -0.62, -0.42, 0.08, 0.045, 0.29], [1.12, 0.06, -0.66, -0.46, 0.08, 0.045, 0.29], [1.4, 0, -0.7, 0.35, 0.08, 0.05, 0.28], [1.7, 0.02, -0.66, 0.2, 0.07, 0.04, 0.26], [1.98, 0.02, -0.3, 0.02, 0.01, -0.035, 0.03], [2.4, 0, 0, 0, 0, 0, 0]],
+  };
+  const _pv = [0, 0, 0, 0, 0, 0], _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _ea = new THREE.Euler(), _c0 = new THREE.Vector3(), _c1 = new THREE.Vector3();
+  function poseAt(K, t, out) {
+    let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++;
+    const a = K[Math.max(0, i - 1)], b = K[i], c = K[i + 1], d = K[Math.min(K.length - 1, i + 2)], u = clamp((t - b[0]) / Math.max(1e-4, c[0] - b[0]), 0, 1), u2 = u * u, u3 = u2 * u;
+    for (let k = 0; k < 6; k++) { const p0 = a[k + 1], p1 = b[k + 1], p2 = c[k + 1], p3 = d[k + 1]; out[k] = 0.5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u2 + (-p0 + 3 * p1 - 3 * p2 + p3) * u3); }
+    return out;
+  }
   function vm(I, g, tilt, A, insU, insE) {
     const X = I.upgX; if (!X || X.lv < 4 || insE <= 0) return;
     // 기본 살펴보기 기울이기를 되돌림 (09_player.js 와 같은 식)
     const insB = sm((insU - 0.42) / 0.18);
     tilt.rotation.x -= lerp(0.32, -0.1, insB) * insE; tilt.rotation.y -= lerp(0.3, -0.55, insB) * insE; tilt.rotation.z -= lerp(-0.42, 0.55, insB) * insE;
-    const t = insU * 2.4;
-    if (X.kind === 'ion') {
-      // 왼쪽 옆면(코어)을 얼굴 쪽으로 돌려 들어 올림 → 회로가 퍼지는 동안 멈춤 → 총열을 따라 시선이 가도록 앞으로 기울였다 돌아옴
-      const turn = sm((t - 0.1) / 0.45) * (1 - sm((t - 1.7) / 0.4)), fwd = sm((t - 1.0) / 0.35) * (1 - sm((t - 1.75) / 0.3));
-      tilt.rotation.y += 0.85 * turn * insE; tilt.rotation.z += 0.25 * turn * insE; tilt.rotation.x += 0.12 * turn * insE - 0.22 * fwd * insE;
-      tilt.position.x += 0.06 * turn * insE; tilt.position.y += 0.03 * turn * insE; tilt.position.z += 0.05 * turn * insE;
-      const j = t - 1.32; if (j > 0 && j < 0.3 && X.lv >= 5) tilt.position.y += 0.004 * Math.sin(j * 50) * Math.exp(-j * 10);   // 코어 완전 활성 때 살짝 떨림
-    } else if (X.kind === 'prism') {
-      // 크리스털이 빛을 받도록 총열 축으로 천천히 한 바퀴 굴리며 옆으로 돌림 (우아하게)
-      const roll = sm((t - 0.15) / 1.9), turn = Math.sin(clamp((t - 0.1) / 2.0, 0, 1) * Math.PI);
-      tilt.rotation.z += roll * TAU * insE; tilt.rotation.y += 0.55 * turn * insE; tilt.rotation.x += 0.1 * turn * insE;
-      tilt.position.x += 0.05 * turn * insE; tilt.position.y += 0.035 * turn * insE; tilt.position.z += 0.04 * turn * insE;
-    } else {
-      // 공격적으로: 총을 홱 비틀어 오른쪽(살 패널)을 보여 주고, 외장이 열리는 순간마다 짧게 튕김 → 총구를 앞으로 겨누며 끝
-      const snap = sm((t - 0.05) / 0.18) * (1 - sm((t - 1.6) / 0.3)), aim = sm((t - 1.6) / 0.25) * (1 - sm((t - 2.15) / 0.2));
-      tilt.rotation.y -= 0.9 * snap * insE; tilt.rotation.z -= 0.45 * snap * insE; tilt.rotation.x += 0.08 * snap * insE - 0.12 * aim * insE;
-      tilt.position.x -= 0.02 * snap * insE; tilt.position.y += 0.03 * snap * insE; tilt.position.z += 0.05 * snap * insE + 0.03 * aim * insE;
-      for (const k of [0.75, 0.95, 1.15]) { const d = t - k; if (d > 0 && d < 0.25) { const j = Math.exp(-d * 18) * Math.sin(d * 60); tilt.rotation.z += 0.05 * j * insE; tilt.position.y += 0.003 * j * insE; } }
-    }
+    const t = insU * 2.4, p = poseAt(POSE[X.kind], t, _pv);
+    let rz = p[2];
+    if (X.kind === 'prism') rz += 0.9 * Math.sin(TAU * sm((t - 0.45) / 1.3));   // 크리스털이 빛을 받도록 총열 축으로 크게 흔듦 (0.45~1.75초 · 한 바퀴를 돌리면 팔이 꼬여 보였음)
+    if (X.kind === 'night') for (const k of [0.75, 0.95, 1.15]) { const d = t - k; if (d > 0 && d < 0.25) { const j = Math.exp(-d * 18) * Math.sin(d * 60); rz += 0.05 * j; p[4] += 0.003 * j; } }   // 외장이 열릴 때마다 짧게 튕김
+    if (X.kind === 'ion' && X.lv >= 5) { const j = t - 1.32; if (j > 0 && j < 0.3) p[4] += 0.004 * Math.sin(j * 50) * Math.exp(-j * 10); }   // 코어 완전 활성 때 살짝 떨림
+    // 총 가운데(손 묶음 공간)를 축으로: 돌리기 전·후 가운데 점이 같은 곳에 있도록 위치를 보정
+    const m = g.userData.meta || {}; _c0.set(0, m.boreY || 0, ((I.z0 || -0.3) + (I.z1 || 0.4)) / 2).applyQuaternion(g.quaternion).add(g.position);
+    _qa.setFromEuler(_ea.set(tilt.rotation.x, tilt.rotation.y, tilt.rotation.z)); _c1.copy(_c0).applyQuaternion(_qa);
+    tilt.rotation.x += p[0]; tilt.rotation.y += p[1]; tilt.rotation.z += rz;
+    _qb.setFromEuler(_ea.set(tilt.rotation.x, tilt.rotation.y, tilt.rotation.z)); _c0.applyQuaternion(_qb);
+    tilt.position.x += _c1.x - _c0.x + p[3]; tilt.position.y += _c1.y - _c0.y + p[4]; tilt.position.z += _c1.z - _c0.z + p[5];
   }
 
   // ---------- 처치 효과 (각성부터 · 단계가 오를수록 커짐) — 05_models_gskinfx.js KILL 에 등록 ----------
+  //  v28.6 고침: kit.tex 는 '그림을 만드는 함수'라 불러서 넘겨야 한다 (예전엔 함수를 그대로 넘겨 처치 뒤 1~2초 동안 화면 그리기가 매 프레임 멈췄다)
+  //  초월(6) · 피날레(7): 총마다 전용 큰 연출 — ION 특이점 붕괴 · PRISM 천상의 분광 · NIGHTFALL 일식
+  const KT = {};
+  const ktex = (k, fn) => KT[k] || (KT[k] = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; fn(c.getContext('2d')); return new THREE.CanvasTexture(c); })());
+  // 육각 격자 원판(ION) · 룬 원(NIGHTFALL) · 여섯 갈래 별(PRISM) — 흰색으로 그리고 색은 재질로
+  const hexDisk = () => ktex('hex', (g) => { g.translate(128, 128); g.strokeStyle = '#fff'; g.lineWidth = 2;
+    for (let r = 0; r < 4; r++) for (let q = -r; q <= r; q++) { for (const [x, y] of [[q, -r], [q, r], [-r, q], [r, q]]) { const px = (x + y * 0.5) * 30, py = y * 26; if (px * px + py * py > 112 * 112) continue; g.globalAlpha = 1 - Math.hypot(px, py) / 130; g.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; g.lineTo(px + Math.cos(a) * 14, py + Math.sin(a) * 14); } g.closePath(); g.stroke(); } }
+    g.globalAlpha = 1; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, 120, 0, TAU); g.stroke(); g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, 110, 0, TAU); g.stroke(); });
+  const runeDisk = () => ktex('rune', (g) => { g.translate(128, 128); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 120, 0, TAU); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 96, 0, TAU); g.stroke();
+    for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; g.save(); g.rotate(a); g.translate(0, -108); const k = i % 4; g.beginPath(); if (k === 0) { g.moveTo(-5, -6); g.lineTo(0, 6); g.lineTo(5, -6); } else if (k === 1) { g.moveTo(-5, 0); g.lineTo(5, 0); g.moveTo(0, -6); g.lineTo(0, 6); } else if (k === 2) { g.moveTo(-5, 6); g.lineTo(5, -6); g.moveTo(-5, -6); g.lineTo(-1, -2); } else { g.arc(0, 0, 4, 0, TAU); } g.stroke(); g.restore(); }
+    g.lineWidth = 2.5; g.beginPath(); for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + i * TAU / 3; g.lineTo(Math.cos(a) * 92, Math.sin(a) * 92); } g.closePath(); g.stroke(); g.beginPath(); for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + i * TAU / 3; g.lineTo(Math.cos(a) * 92, Math.sin(a) * 92); } g.closePath(); g.stroke(); });
+  const star6 = () => ktex('star6', (g) => { const r = g.createRadialGradient(128, 128, 0, 128, 128, 128); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.15, 'rgba(255,255,255,0.45)'); r.addColorStop(0.5, 'rgba(255,255,255,0.08)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+    g.translate(128, 128); g.fillStyle = 'rgba(255,255,255,0.95)'; for (let i = 0; i < 6; i++) { g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(0, -126); g.lineTo(6, 0); g.lineTo(-6, 0); g.closePath(); g.fill(); } });
+  const corona = () => ktex('corona', (g) => { const r = g.createRadialGradient(128, 128, 40, 128, 128, 128); r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(0.52, 'rgba(255,255,255,0)'); r.addColorStop(0.6, 'rgba(255,255,255,1)'); r.addColorStop(0.7, 'rgba(255,255,255,0.4)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+    g.translate(128, 128); g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 2; for (let i = 0; i < 40; i++) { const a = Math.random() * TAU, r0 = 74, r1 = 90 + Math.random() * 36; g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); g.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); g.stroke(); } });
   function regKill() {
     if (typeof SkinFx === 'undefined' || !SkinFx.KILL) return;
-    const K = SkinFx.kit, T = K.tex, E = K.E, A = new THREE.Vector3();
+    const K = SkinFx.kit, T = K.tex, E = K.E, A = new THREE.Vector3(), B3 = new THREE.Vector3();
+    const v3 = (p, dy = 0) => new THREE.Vector3(p.x, p.y + dy, p.z);
     SkinFx.KILL.upgion = (t, fx, gp, cp, k) => {
-      const P = K.pool(), lv = fx.lv || 2;
+      const P = K.pool(), lv = fx.lv || 2, L6 = lv >= 6, L7 = lv >= 7;
       K.glow(cp, 0xe8ffff, 3.6 + lv * 0.4, 0.4); K.light(cp, fx.c, 5 + lv, 0.6); K.ring(gp, fx.c, 2.6 + lv * 0.5, 0.7); K.ring(gp, 0xffffff, 1.6 + lv * 0.3, 0.5, null, 0.1);
       K.pillar(gp, fx.c, 0.35, 3 + lv * 0.8, 0.8);
-      if (lv >= 4) K.spinDecal(gp, T.ring, 3.2 + lv * 0.3, 1.6, fx.c, 1.6, 0.4);
-      if (lv >= 5) { K.halo3(gp, fx.c, 0.4, 3.2, 0.6, 1.4, 1.1); K.halo3(gp, 0xffffff, 0.3, 2.4, 0.4, 1.1, 1.0, 0.18); A.set(gp.x, gp.y + 9, gp.z); K.beam(new THREE.Vector3(gp.x, gp.y, gp.z), A, fx.c, 0.5, 0.9); }
+      if (lv >= 4) K.spinDecal(gp, T.ring(), 3.2 + lv * 0.3, 1.6, fx.c, 1.6, 0.4);
+      if (lv >= 5) { K.halo3(gp, fx.c, 0.4, 3.2, 0.6, 1.4, 1.1); K.halo3(gp, 0xffffff, 0.3, 2.4, 0.4, 1.1, 1.0, 0.18); K.beam(v3(gp), v3(gp, 9), fx.c, 0.5, 0.9); }
+      if (L6) {
+        // 특이점 붕괴: 이온이 몸 쪽으로 빨려 들었다가(0.25초) 육각 충격파로 터짐
+        for (let i = 0; i < 36; i++) { const a = Math.random() * TAU, r = rnd(1.2, 2.2), y = rnd(0.2, 1.8); A.set(cp.x + Math.cos(a) * r, gp.y + y, cp.z + Math.sin(a) * r); E(P, A, (cp.x - A.x) / 0.28, (cp.y - A.y) / 0.28, (cp.z - A.z) / 0.28, Math.random() < 0.4 ? 0xffffff : 0x7ab8ff, rnd(0.05, 0.09) * k, 0.28, { sq: 1 }); }
+        K.delayed(0.26, () => { K.glow(cp, 0xffffff, 6 + lv, 0.35); K.spinDecal(gp, hexDisk(), 4.6 + (L7 ? 1.4 : 0), 1.8, 0x7ad8ff, 0.8, 0.5); K.ring(gp, 0x9fd8ff, 5.5 + (L7 ? 1.5 : 0), 0.6, T.ring()); K.halo3(gp, 0x7ab8ff, 0.2, 1.4, 0.8, 3.4, 0.8);
+          for (let i = 0; i < 40; i++) { const a = Math.random() * TAU, o = rnd(3, 7); A.set(gp.x, gp.y + 0.6, gp.z); E(P, A, Math.cos(a) * o, rnd(0.3, 2.2), Math.sin(a) * o, Math.random() < 0.5 ? 0xffffff : fx.c, rnd(0.06, 0.12) * k, rnd(0.5, 0.9), { sq: 1, drag: 2.5 }); } });
+      }
+      if (L7) {
+        // 소버린 왕관: 바닥 둘레 여덟 점에서 하늘 한 점으로 모이는 빛줄기 + 겹겹이 오르는 고리 + 별 섬광
+        A.set(gp.x, gp.y + 7.5, gp.z);
+        for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; B3.set(gp.x + Math.cos(a) * 2.6, gp.y + 0.1, gp.z + Math.sin(a) * 2.6); K.beam(B3, A, i % 2 ? 0xffffff : fx.c, 0.22, 1.2, 0.3 + i * 0.03); }
+        for (let i = 0; i < 3; i++) K.halo3(gp, i % 2 ? 0xffffff : fx.c, 0.5 + i * 1.6, 6 + i * 0.4, 1.8 - i * 0.4, 0.5, 1.3, 0.35 + i * 0.12);
+        K.delayed(0.45, () => K.card(v3(gp, 7.5), star6(), 0xdff6ff, 0.9, (m, u) => { m.scale.setScalar(5 * Math.sin(Math.min(1, u * 1.4) * Math.PI) + 0.01); m.rotateZ(u * 1.6); m.material.opacity = 1 - u; }));
+      }
       for (let i = 0; i < 20 + lv * 8; i++) { const a = Math.random() * TAU, r = rnd(0.1, 0.6); A.set(gp.x + Math.cos(a) * r, gp.y + rnd(0.2, 1.4), gp.z + Math.sin(a) * r); E(P, A, -Math.sin(a) * 1.4, rnd(0.6, 2.4), Math.cos(a) * 1.4, Math.random() < 0.3 ? 0xffffff : pk(fx.pal), rnd(0.07, 0.14) * k, rnd(0.8, 1.4), { sq: 1, drag: 0.8, so: 0.8 }); }
     };
     SkinFx.KILL.upgprism = (t, fx, gp, cp, k) => {
-      const P = K.pool(), lv = fx.lv || 2;
+      const P = K.pool(), lv = fx.lv || 2, L6 = lv >= 6, L7 = lv >= 7, pal = GunSkin.PRISM;
       K.glow(cp, 0xffffff, 4 + lv * 0.4, 0.45); K.light(cp, 0xe8fbff, 5 + lv, 0.7); K.dome(cp, fx.c, 1.0 + lv * 0.15, 0.8);
       K.ring(gp, fx.c, 3 + lv * 0.4, 0.8); K.ring(gp, fx.c2, 2 + lv * 0.3, 0.6, null, 0.1);
-      K.spinDecal(gp, T.flake, 2.6 + lv * 0.3, 1.8, 0xeafcff, 0.5, 0.3);
-      if (lv >= 5) { const pal = GunSkin.PRISM; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; A.set(gp.x + Math.cos(a) * 2.4, gp.y + 4.5, gp.z + Math.sin(a) * 2.4); K.beam(new THREE.Vector3(gp.x, gp.y + 0.3, gp.z), A, pal[i], 0.3, 1.0, i * 0.04); } K.halo3(gp, 0xffffff, 0.3, 2.8, 0.6, 1.6, 1.2); }
-      for (let i = 0; i < 24 + lv * 8; i++) { const a = Math.random() * TAU, o = rnd(0.5, 2.2); A.set(gp.x, gp.y + 0.4, gp.z); E(P, A, Math.cos(a) * o, rnd(2.5, 6), Math.sin(a) * o, lv >= 4 ? GunSkin.PRISM[i % 6] : Math.random() < 0.5 ? 0xffffff : pk(fx.pal), rnd(0.1, 0.18) * k, rnd(0.8, 1.4), { sq: 1, g: -7, drag: 0.4, so: 0.85 }); }
+      K.spinDecal(gp, T.flake(), 2.6 + lv * 0.3, 1.8, 0xeafcff, 0.5, 0.3);
+      if (lv >= 5) { for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; A.set(gp.x + Math.cos(a) * 2.4, gp.y + 4.5, gp.z + Math.sin(a) * 2.4); K.beam(v3(gp, 0.3), A, pal[i], 0.3, 1.0, i * 0.04); } K.halo3(gp, 0xffffff, 0.3, 2.8, 0.6, 1.6, 1.2); }
+      if (L6) {
+        // 천상의 분광: 무지개 고리가 차례로 퍼지고 · 결정 기둥이 바닥에서 솟았다 부서짐
+        for (let i = 0; i < 6; i++) K.ring(gp, pal[i], 2.2 + i * 0.7, 0.9, T.ring(), i * 0.07);
+        for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + Math.random() * 0.4, r = rnd(0.9, 1.8); B3.set(gp.x + Math.cos(a) * r, gp.y, gp.z + Math.sin(a) * r); K.pillar({ x: B3.x, y: B3.y, z: B3.z, n: gp.n }, pal[i % 6], 0.16, rnd(1.2, 2.4), 1.0); }
+        K.delayed(0.5, () => { for (let i = 0; i < 46; i++) { const a = Math.random() * TAU, o = rnd(1, 3.5); A.set(gp.x + Math.cos(a) * 1.2, gp.y + rnd(0.5, 2), gp.z + Math.sin(a) * 1.2); E(P, A, Math.cos(a) * o, rnd(1, 4), Math.sin(a) * o, pal[i % 6], rnd(0.08, 0.15) * k, rnd(0.7, 1.2), { sq: 1, g: -6, drag: 0.6 }); } });
+      }
+      if (L7) {
+        // 프리즘 별: 머리 위 큰 여섯 갈래 별이 돌고 · 바닥에는 별 문양 · 날개처럼 펼쳐지는 빛 두 줄
+        K.spinDecal(gp, star6(), 6.5, 2.2, 0xffffff, 0.35, 0.2);
+        K.card(v3(cp, 1.4), star6(), 0xffffff, 1.4, (m, u) => { m.scale.setScalar(3.2 * Math.sin(Math.min(1, u * 1.6) * Math.PI) + 0.01); m.rotateZ(u * 1.2); m.material.opacity = (1 - u) * 0.9; });
+        for (const s of [1, -1]) for (let i = 0; i < 3; i++) { A.set(cp.x + s * (1.5 + i * 0.7), cp.y + 1.2 + i * 0.55, cp.z); K.beam(v3(cp, 0.2), A, pal[(i * 2 + (s > 0 ? 0 : 3)) % 6], 0.2, 1.1, 0.2 + i * 0.06); }
+      }
+      for (let i = 0; i < 24 + lv * 8; i++) { const a = Math.random() * TAU, o = rnd(0.5, 2.2); A.set(gp.x, gp.y + 0.4, gp.z); E(P, A, Math.cos(a) * o, rnd(2.5, 6), Math.sin(a) * o, lv >= 4 ? pal[i % 6] : Math.random() < 0.5 ? 0xffffff : pk(fx.pal), rnd(0.1, 0.18) * k, rnd(0.8, 1.4), { sq: 1, g: -7, drag: 0.4, so: 0.85 }); }
     };
     SkinFx.KILL.upgnight = (t, fx, gp, cp, k) => {
-      const P = K.pool(), lv = fx.lv || 2;
+      const P = K.pool(), lv = fx.lv || 2, L6 = lv >= 6, L7 = lv >= 7;
       K.glow(cp, fx.c, 3.8 + lv * 0.4, 0.4); K.light(cp, fx.c, 6 + lv, 0.7); K.dome(cp, fx.c2, 1.1 + lv * 0.15, 0.85);
       K.ring(gp, fx.c, 3 + lv * 0.45, 0.75); K.ring(gp, fx.c2, 1.8 + lv * 0.3, 0.6, null, 0.12);
-      if (lv >= 4) K.spinDecal(gp, T.trefoil, 3 + lv * 0.3, 1.8, fx.c, -1.2, 0.2);
+      if (lv >= 4) K.spinDecal(gp, T.trefoil(), 3 + lv * 0.3, 1.8, fx.c, -1.2, 0.2);
       if (lv >= 5) { K.pillar(gp, 0x2a0010, 0.9, 6, 1.2); K.pillar(gp, fx.c, 0.3, 7, 0.8); K.halo3(gp, fx.c2, 3.5, 0.2, 1.6, 0.5, 1.0); }
+      if (L6) {
+        // 일식: 쓰러진 몸 위에 크림슨 코로나 고리가 떠올라 천천히 커지고 · 바닥에 도는 룬 원
+        K.card(v3(cp, 1.6), corona(), fx.c, 1.8, (m, u) => { m.scale.setScalar(1.6 + u * 1.2); m.rotateZ(-u * 0.9); m.material.opacity = Math.min(1, u * 6) * (1 - u); });
+        K.card(v3(cp, 1.6), corona(), fx.c2, 1.8, (m, u) => { m.scale.setScalar(2.3 + u * 1.6); m.rotateZ(u * 0.7); m.material.opacity = Math.min(1, u * 4) * (1 - u) * 0.7; });
+        K.spinDecal(gp, runeDisk(), 4.2 + (L7 ? 1.4 : 0), 2.4, fx.c, -0.6, 0.25);
+      }
+      if (L7) {
+        // 밤의 군주: X 자로 베고 지나가는 그림자 칼날 두 줄 + 보랏빛 날개 그림자 + 솟는 붉은 기둥 넷
+        for (const [a, d] of [[0.7, 0], [-0.7, 0.12]]) { A.set(cp.x - Math.cos(a) * 2.2, cp.y + 1.8, cp.z - Math.sin(a) * 2.2); B3.set(cp.x + Math.cos(a) * 2.2, cp.y - 0.6, cp.z + Math.sin(a) * 2.2); K.beam(A, B3, 0xff2a3e, 0.35, 0.5, d); K.beam(A, B3, 0xffffff, 0.12, 0.35, d); }
+        for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4; B3.set(gp.x + Math.cos(a) * 2, gp.y, gp.z + Math.sin(a) * 2); K.pillar({ x: B3.x, y: B3.y, z: B3.z, n: gp.n }, fx.c, 0.22, 4, 1.1); }
+        for (const s of [1, -1]) for (let i = 0; i < 18; i++) { const u = i / 18; A.set(cp.x + s * u * 2.4, cp.y + 0.8 + Math.sin(u * Math.PI) * 1.2, cp.z); E(P, A, s * 0.3, 0.4, 0, Math.random() < 0.5 ? fx.c2 : 0x4a1080, rnd(0.25, 0.45) * k, rnd(1.0, 1.6), { grow: 1.2, so: 0.5, a: 0.6 }); }
+      }
       for (let i = 0; i < 18 + lv * 8; i++) { const a = Math.random() * TAU, r = rnd(0.2, 1.4); A.set(gp.x + Math.cos(a) * r, gp.y + rnd(0.1, 1.2), gp.z + Math.sin(a) * r); E(P, A, rnd(-0.3, 0.3), rnd(0.5, 1.6), rnd(-0.3, 0.3), Math.random() < 0.6 ? fx.c : fx.c2, rnd(0.06, 0.1) * k, rnd(1.2, 2.0), { g: 0.3, drag: 0.8, so: 0.7 }); }
       for (let i = 0; i < 8 + lv * 3; i++) { A.set(gp.x + rnd(-0.8, 0.8), gp.y + rnd(0.1, 0.8), gp.z + rnd(-0.8, 0.8)); E(P, A, 0, rnd(0.2, 0.6), 0, 0x3a1060, rnd(0.4, 0.7) * k, rnd(1.4, 2.2), { grow: 1.4, so: 0.6, a: 0.6 }); }
     };
@@ -20199,6 +20631,7 @@ void main() {
 //  · 상자 key 끝에 '.i3' 처럼 테마(총 글자 i/p/n + 단계)를 붙인다 (05_items.js Crates · 06_combat.js killChar)
 //    key 는 같이 하기 물건 알림(gadd)·스냅숏에 그대로 실려 가므로 다른 기기에서도 같은 테마 상자가 보인다 (옛 버전은 보통 상자)
 //  · 단계가 오를수록: 강화 = 테마 도장·엠블럼 · 각성 = 발광 + 등장 효과 · 승천 = 전용 모양 · 과부하 = 지속 입자 · 완성 = 최종 모양 + 전용 연출
+//    v28.6 초월(L6) = 떠 있는 상징 하나 더 · 피날레(L7) = 왕관·날개·기둥 (옛 버전은 i6·n7 같은 테마를 몰라 보통 상자)
 //      ION = 티타늄 육각 캡슐 · 시안 코어 → 완성: 떠도는 이온 고리 · 시안 빛기둥 · 홀로그램 엠블럼
 //      PRISM = 은테 크리스털 함 · 반투명 뚜껑 · 모서리 결정 → 완성: 도는 프리즘 · 무지개 빛기둥
 //      NIGHTFALL = 비대칭 장갑 상자 · 가시 · 붉은 코어 → 완성: 바닥 붉은 룬 고리 · 보라 연기 · 붉은 에너지
@@ -20206,7 +20639,7 @@ void main() {
 // ============================================================
 const UpgCrate = (() => {
   const SK = UPGM.SK, BY = { i: 'up_m416_ion', p: 'up_aug_prism', n: 'up_vk9_night' };
-  const parse = (th) => { const m = /^([ipn])([1-5])$/.exec(th || ''); return m ? { base: BY[m[1]], kind: SK[BY[m[1]]].kind, lv: +m[2], th } : null; };
+  const parse = (th) => { const m = /^([ipn])([1-7])$/.exec(th || ''); return m ? { base: BY[m[1]], kind: SK[BY[m[1]]].kind, lv: +m[2], th } : null; };
   const themeOf = (key) => { const i = (key || '').indexOf('.'); return i < 0 ? '' : key.slice(i + 1); };
   const W = 0.84, H = 0.34, D = 0.46;
   const MATS = {}, TPL = {}, LIVE = new Set();
@@ -20230,7 +20663,7 @@ const UpgCrate = (() => {
     return (RUNE = new THREE.CanvasTexture(c));
   }
   function stripTex() { if (STRIP) return STRIP; const c = document.createElement('canvas'); c.width = 16; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 256, 0, 0); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 16, 256); return (STRIP = new THREE.CanvasTexture(c)); }
-  function emblem(p, T, side, lv, y = H * 0.52) { const m = put(p, new THREE.PlaneGeometry(0.2, 0.2), mat('emb' + T.base + (lv >= 2 ? 'L' : 'D') + (lv >= 5 ? 5 : ''), () => new THREE.MeshBasicMaterial({ map: UPGM.emblemTex(T.base, lv), transparent: true, depthWrite: false, toneMapped: lv < 2, polygonOffset: true, polygonOffsetFactor: -2 })), 0, y, side * (D / 2 + 0.004)); if (side < 0) m.rotation.y = Math.PI; return m; }
+  function emblem(p, T, side, lv, y = H * 0.52) { const m = put(p, new THREE.PlaneGeometry(0.2, 0.2), mat('emb' + T.base + (lv >= 2 ? 'L' : 'D') + (lv >= 5 ? lv : ''), () => new THREE.MeshBasicMaterial({ map: UPGM.emblemTex(T.base, lv), transparent: true, depthWrite: false, toneMapped: lv < 2, polygonOffset: true, polygonOffsetFactor: -2 })), 0, y, side * (D / 2 + 0.004)); if (side < 0) m.rotation.y = Math.PI; return m; }
   // 바닥 그림자
   const shadow = (p) => { const s = put(p, new THREE.CircleGeometry(0.62, 24), mat('shd', () => new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false })), 0, 0.006, 0, -Math.PI / 2); s.scale.set(1, 0.62, 1); };
 
@@ -20264,7 +20697,19 @@ const UpgCrate = (() => {
       const fx = new THREE.Group(); fx.name = 'fx'; out.add(fx);
       for (let i = 0; i < 2; i++) { const r = put(fx, new THREE.TorusGeometry(0.5 + i * 0.12, 0.008, 6, 48), addM('i-ring', 0x3ff0ff, null, 0.85), 0, 0.5 + i * 0.25, 0, Math.PI / 2); r.name = 'ring' + i; }
       const bm = put(fx, new THREE.CylinderGeometry(0.12, 0.2, 4.2, 16, 1, true), addM('i-beam', 0x3ff0ff, stripTex(), 0.3), 0, 2.1, 0); bm.name = 'beam';
-      const hm = put(fx, new THREE.PlaneGeometry(0.42, 0.42), mat('i-holo', () => new THREE.MeshBasicMaterial({ map: UPGM.emblemTex(T.base, 5), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })), 0, 1.25, 0); hm.name = 'holo';
+      const hm = put(fx, new THREE.PlaneGeometry(0.42, 0.42), mat('i-holo' + L, () => new THREE.MeshBasicMaterial({ map: UPGM.emblemTex(T.base, L), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })), 0, 1.25, 0); hm.name = 'holo';
+    }
+    if (L >= 6) {
+      // 초월: 빛기둥 꼭대기에 떠 있는 특이점 구체 + 짐벌 고리 둘 · 피날레: 티타늄 왕관 날 8개 + 바닥 육각 고리
+      const fx = out.getObjectByName('fx'); put(fx, new THREE.IcosahedronGeometry(0.085, 1), glowM('i-orb', 0xe8f8ff), 0, 1.75, 0).name = 'orb';
+      for (let i = 0; i < 2; i++) put(fx, new THREE.TorusGeometry(0.15 + i * 0.045, 0.006, 6, 40), addM('i-gim', 0x9fd8ff, null, 0.9), 0, 1.75, 0).name = 'gim' + i;
+      if (L >= 7) {
+        const cr = new THREE.Group(); cr.name = 'crown'; cr.position.y = 0.98; fx.add(cr);
+        for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; put(cr, box(0.03, 0.24, 0.012), sv, Math.cos(a) * 0.46, 0, Math.sin(a) * 0.46, 0, -a, 0.35); put(cr, box(0.006, 0.2, 0.016), cy, Math.cos(a) * 0.462, 0, Math.sin(a) * 0.462, 0, -a, 0.35); }
+        put(cr, new THREE.TorusGeometry(0.46, 0.008, 6, 48), addM('i-ring', 0x3ff0ff, null, 0.85), 0, -0.1, 0, Math.PI / 2);
+        put(fx, new THREE.RingGeometry(0.74, 0.8, 6), addM('i-hex', 0x9fd8ff, null, 0.8), 0, 0.02, 0, -Math.PI / 2).name = 'hex';
+        put(fx, new THREE.RingGeometry(0.86, 0.88, 6), addM('i-hex', 0x9fd8ff, null, 0.8), 0, 0.02, 0, -Math.PI / 2).name = 'hex2';
+      }
     }
   }
   function buildPrism(T, out) {
@@ -20292,6 +20737,18 @@ const UpgCrate = (() => {
       const bm = put(fx, new THREE.CylinderGeometry(0.11, 0.18, 4.2, 16, 1, true), mat('p-beam', () => new THREE.MeshBasicMaterial({ color: 0xffffff, map: stripTex(), transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })), 0, 2.1, 0); bm.name = 'beam';
       put(fx, new THREE.RingGeometry(0.62, 0.66, 6), addM('p-ring', 0xd8f6ff, null, 0.8), 0, 0.02, 0, -Math.PI / 2).name = 'ring0';
     }
+    if (L >= 6) {
+      // 초월: 바깥 베일(결정 10개가 천천히 돎) + 오로라 고리 · 피날레: 뒤에서 솟은 크리스털 날개 두 쌍 + 바닥 육각 별
+      const fx = out.getObjectByName('fx'), ve = new THREE.Group(); ve.name = 'veil'; ve.position.y = 0.72; fx.add(ve);
+      for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, s = put(ve, new THREE.OctahedronGeometry(0.05, 0), cr, Math.cos(a) * 0.92, 0.1 * Math.sin(i * 1.7), Math.sin(a) * 0.92, 0, -a, 0); s.scale.set(0.5, 2.2, 0.5); }
+      put(fx, new THREE.TorusGeometry(0.92, 0.006, 6, 64), mat('p-aur', () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })), 0, 0.72, 0, Math.PI / 2).name = 'aur';
+      if (L >= 7) {
+        const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0.12, 0.04); sh.lineTo(0.66, 0.58); sh.lineTo(0.07, 0.2); sh.closePath(); const sg = new THREE.ShapeGeometry(sh);
+        const wm = mat('p-wing', () => new THREE.MeshStandardMaterial({ color: 0xd8f4ff, metalness: 0.1, roughness: 0.05, transparent: true, opacity: 0.55, envMap: Models.env, envMapIntensity: 1.8, emissive: 0x5aa8d8, side: THREE.DoubleSide, depthWrite: false }));
+        for (const sx of [-1, 1]) for (let j = 0; j < 2; j++) { const w = put(fx, sg, wm, sx * 0.26, H + 0.14 + j * 0.1, -D / 2 + 0.04, 0, sx < 0 ? Math.PI : 0, j ? -0.3 : 0.12); w.scale.setScalar(1 - j * 0.28); w.name = 'wing'; w.userData.rz = j ? -0.3 : 0.12; w.userData.ph = j + (sx > 0 ? 0 : 0.5); }
+        for (const r of [0, Math.PI / 3]) put(fx, new THREE.RingGeometry(0.84, 0.88, 3), addM('p-star', 0xffffff, null, 0.75), 0, 0.025, 0, -Math.PI / 2, 0, r).name = 'star';
+      }
+    }
   }
   function buildNight(T, out) {
     const L = T.lv, gr = std('n-gr', 0x1a1c20, 0.6, 0.42), gm = std('n-gm', 0x2c2f35, 0.95, 0.25), rd = L >= 2 ? glowM('n-rd', 0xff1a2e) : std('n-rdd', 0x5a0c16, 0.3, 0.5, { emissive: 0x2a0408 }), vi = L >= 2 ? glowM('n-vi', 0x8a2cff) : std('n-vid', 0x2a1840, 0.3, 0.5);
@@ -20318,6 +20775,19 @@ const UpgCrate = (() => {
       const bm = put(fx, new THREE.CylinderGeometry(0.08, 0.26, 3.6, 12, 1, true), addM('n-beam', 0xff1a2e, stripTex(), 0.3), 0, 1.8, 0); bm.name = 'beam';
       put(fx, new THREE.TorusGeometry(0.55, 0.01, 4, 6), addM('n-ring', 0x8a2cff, null, 0.8), 0, 0.6, 0, Math.PI / 2).name = 'ring0';
     }
+    if (L >= 6) {
+      // 초월: 떠 있는 이클립스(검은 구 + 붉은 코로나 가시 + 보라 고리 — 늘 카메라를 봄) · 피날레: 그림자 날개 세 쌍(붉은 날) + 모서리 붉은 기둥 넷
+      const fx = out.getObjectByName('fx'), ec = new THREE.Group(); ec.name = 'ecl'; ec.position.y = 1.55; fx.add(ec);
+      put(ec, new THREE.SphereGeometry(0.12, 20, 14), mat('n-blk', () => new THREE.MeshBasicMaterial({ color: 0x030205 })), 0, 0, 0);
+      const co = new THREE.Group(); co.name = 'cor'; ec.add(co); put(co, new THREE.TorusGeometry(0.135, 0.014, 6, 40), addM('n-cor', 0xff1a2e, null, 0.95), 0, 0, -0.01);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = 0.17 + (i % 2) * 0.02; put(co, new THREE.ConeGeometry(0.014, 0.08 + (i % 2) * 0.05, 4), addM('n-sp', 0xff3a4a, null, 0.85), Math.cos(a) * r, Math.sin(a) * r, -0.01, 0, 0, a - Math.PI / 2); }
+      put(ec, new THREE.TorusGeometry(0.25, 0.005, 4, 40), addM('n-ring', 0x8a2cff, null, 0.8), 0, 0, -0.02);
+      if (L >= 7) {
+        const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0.7, 0.36); sh.lineTo(0.5, 0.3); sh.lineTo(0.06, 0.1); sh.closePath(); const sg = new THREE.ShapeGeometry(sh), wm = std('n-wg', 0x0b0a10, 0.7, 0.35, { side: THREE.DoubleSide });
+        for (const sx of [-1, 1]) for (let j = 0; j < 3; j++) { const rz = 0.25 + j * 0.32, w = put(fx, sg, wm, sx * 0.22, H + 0.06, -D / 2 + 0.03 + j * 0.02, 0, sx < 0 ? Math.PI : 0, rz); w.name = 'wing'; w.userData.rz = rz; w.userData.ph = j * 0.7 + (sx > 0 ? 0 : 0.4); put(w, box(0.74, 0.008, 0.004), rd, 0.36, 0.19, 0.003, 0, 0, Math.atan2(0.36, 0.7)); }
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(fx, new THREE.CylinderGeometry(0.025, 0.05, 2.2, 8, 1, true), addM('n-pil', 0xff1a2e, stripTex(), 0.42), sx * (W / 2 + 0.05), 1.1, sz * (D / 2 + 0.05)).name = 'pil';
+      }
+    }
   }
   function template(th) {
     if (TPL[th]) return TPL[th];
@@ -20337,7 +20807,7 @@ const UpgCrate = (() => {
     const u = m.userData.uc; if (!u || u.T.lv < 2 || !G.camera || !G.scene) return;
     if (m.position.distanceTo(G.camera.position) > 90) return;
     u.born = 1.2;
-    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('crate', 'upg' + u.T.kind, m.position, false);
+    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('crate', 'upg' + u.T.kind, m.position, false, false, u.T.lv);
     const P = GunSkin.fx.pool(G.scene), em = GunSkin.fx.emit, S = SK[u.T.base], c = m.position, q = new THREE.Vector3(), L = u.T.lv, n = 18 + L * 8;
     for (let i = 0; i < n; i++) {
       const a = i / n * TAU, sp = 1.2 + Math.random() * (0.8 + L * 0.3);
@@ -20346,6 +20816,21 @@ const UpgCrate = (() => {
       em(P, q, Math.cos(a) * sp, 0.6 + Math.random() * 1.6, Math.sin(a) * sp, col, 0.06 + Math.random() * 0.05, 0.5 + Math.random() * 0.4, { drag: 2.5, g: u.T.kind === 'night' ? -1 : -2.5, sq: u.T.kind !== 'night', so: 0.6 });
     }
     if (L >= 5) for (let i = 0; i < 16; i++) { q.set(c.x, c.y + 0.4 + i * 0.35, c.z); em(P, q, 0, 1.5, 0, S.acc, 0.18, 0.6, { grow: 1, so: 0.3 }); }
+    if (L >= 6) for (let i = 0; i < 28; i++) { const a = i / 28 * TAU; q.set(c.x, c.y + 0.05, c.z); em(P, q, Math.cos(a) * 3.2, 0.2, Math.sin(a) * 3.2, u.T.kind === 'prism' ? GunSkin.PRISM[i % 6] : i % 2 ? 0xffffff : S.acc, 0.07, 0.6, { drag: 3, sq: u.T.kind !== 'night', so: 0.5 }); }   // 초월: 바닥을 훑는 고리
+    if (L >= 7) for (let i = 0; i < 20; i++) { q.set(c.x + (Math.random() - 0.5) * 0.6, c.y + 1.5 + Math.random() * 0.4, c.z + (Math.random() - 0.5) * 0.6); em(P, q, (Math.random() - 0.5) * 2.4, (Math.random() - 0.3) * 2, (Math.random() - 0.5) * 2.4, u.T.kind === 'prism' ? GunSkin.PRISM[i % 6] : u.T.kind === 'night' ? (i % 3 ? 0xff1a2e : 0x8a2cff) : (i % 3 ? 0x9fd8ff : 0xffffff), 0.08, 0.9, { drag: 2, g: -1, sq: u.T.kind !== 'night', so: 0.5 }); }   // 피날레: 상징에서 터지는 조각
+  }
+  // 초월·피날레 움직임: ION 구체 위아래 + 짐벌 회전 · 왕관 회전 / PRISM 베일 회전 + 오로라 색 · 날개 퍼덕 / NIGHTFALL 이클립스가 카메라를 보고 코로나 회전 · 날개 · 기둥 맥박
+  const _qq = new THREE.Quaternion();
+  function beyond(m, u, f, k) {
+    if (!u.b6) { u.b6 = {}; for (const n of ['orb', 'gim0', 'gim1', 'crown', 'hex', 'veil', 'aur', 'ecl', 'cor']) u.b6[n] = f.getObjectByName(n); u.b6.wings = []; f.traverse((o) => { if (o.name === 'wing') u.b6.wings.push(o); }); }
+    const B = u.b6, y = 0.04 * Math.sin(k * 1.6);
+    if (B.orb) { B.orb.position.y = 1.75 + y; B.orb.rotation.y = k * 1.4; }
+    if (B.gim0) { B.gim0.position.y = 1.75 + y; B.gim0.rotation.set(k * 1.3, k * 0.4, 0); } if (B.gim1) { B.gim1.position.y = 1.75 + y; B.gim1.rotation.set(Math.PI / 2, k * 0.9, k * 0.5); }
+    if (B.crown) B.crown.rotation.y = k * 0.45; if (B.hex) B.hex.rotation.z = -k * 0.2;
+    if (B.veil) { B.veil.rotation.y = -k * 0.35; B.veil.position.y = 0.72 + 0.05 * Math.sin(k * 0.9); } if (B.aur) B.aur.material.color.setHSL((k * 0.15) % 1, 0.8, 0.7);
+    if (B.ecl) { B.ecl.position.y = 1.55 + y; if (G.camera) B.ecl.quaternion.copy(_qq.copy(m.quaternion).invert().multiply(G.camera.quaternion)); } if (B.cor) B.cor.rotation.z = k * 0.6;
+    for (const w of B.wings) w.rotation.z = w.userData.rz + 0.09 * Math.sin(k * 1.7 + w.userData.ph);
+    if (MATS['n-pil']) MATS['n-pil'].opacity = 0.32 + 0.12 * Math.sin(k * 2.6);
   }
   // 매 프레임 (GunSkin.update): 떠도는 고리·빛기둥·룬·프리즘 · 지속 입자(과부하~) · 발광 맥박
   let T0 = 0;
@@ -20370,6 +20855,7 @@ const UpgCrate = (() => {
         if (u.T.kind === 'ion') { const r0 = f.getObjectByName('ring0'), r1 = f.getObjectByName('ring1'), h = f.getObjectByName('holo'), b = f.getObjectByName('beam'); if (r0) { r0.position.y = 0.5 + 0.06 * Math.sin(k * 1.3); r0.rotation.y = k * 0.6; r0.rotation.x = Math.PI / 2 + 0.15 * Math.sin(k); } if (r1) { r1.position.y = 0.78 + 0.06 * Math.sin(k * 1.3 + 1.5); r1.rotation.y = -k * 0.4; r1.rotation.x = Math.PI / 2 - 0.15 * Math.sin(k * 0.8); } if (h) { h.rotation.y = k * 0.9; h.position.y = 1.25 + 0.04 * Math.sin(k * 2); } if (b) b.material.opacity = 0.22 + 0.08 * Math.sin(k * 3); }
         else if (u.T.kind === 'prism') { for (let i = 0; i < 5; i++) { const o = f.getObjectByName('orb' + i); if (!o) continue; const a = k * 0.7 + i / 5 * TAU; o.position.set(Math.cos(a) * 0.62, 0.55 + 0.12 * Math.sin(k * 1.4 + i), Math.sin(a) * 0.62); o.rotation.y = k * 1.5 + i; } const r = f.getObjectByName('ring0'); if (r) r.rotation.z = k * 0.4; }
         else { const r = f.getObjectByName('rune'); if (r) { r.rotation.z = k * 0.25; r.material.opacity = 0.55 + 0.2 * Math.sin(k * 2.2); } const rg = f.getObjectByName('ring0'); if (rg) { rg.position.y = 0.6 + 0.1 * Math.sin(k * 1.1); rg.rotation.z = -k * 0.8; } }
+        if (L >= 6) beyond(m, u, f, k);
       }
       // 지속 입자 (과부하~) · 가까울 때만
       if (L >= 4 && P && cam && Math.random() < dt * (L >= 5 ? 9 : 5)) {
@@ -24659,7 +25145,7 @@ function fireWeapon(c, origin, dir) {
     else if (d.rKind !== 'break') ejectCase(c, d); // 중절식은 장전할 때 꺼낸다
     if (d.cls === 'PISTOL') c.slideKick = 0.09;
   }
-  Audio.gunshot(origin, wi.id, c.isPlayer, isIndoor(c.pos.x, c.pos.z, c.pos.y));
+  Audio.gunshot(origin, wi.id, c.isPlayer, isIndoor(c.pos.x, c.pos.z, c.pos.y), !swapped && g && g.userData.skin ? g.userData.skin.upgX : null);
   G.noises.push({ x: origin.x, y: origin.y, z: origin.z, t: G.time, r: d.cls === 'SMG' || d.cls === 'PISTOL' ? 160 : d.ammo === 'a300' || d.ammo === 'a50' ? 380 : 260, by: c, kind: 'shot' });
   if (G.net) Net.sendShot(c, tStart, _shotEnd, wi.id, _shotEnd[3]); // 같이 하기: 다른 기기에 총성·탄도 표시
   return true;
@@ -29653,6 +30139,9 @@ function updateCamera(dt) {
   const fists = !holding && !mel && !p.weapon && p.alive && !p.knocked && p.mode === 'ground' && !p.veh && p.anim.guard > 0.02;   // 맨손 가드·주먹
   const pickOnly = !holding && !mel && !fists && !p.weapon && PK.w > 0 && p.alive && !p.knocked && p.mode === 'ground' && !p.veh;   // v23 빈손으로 줍기
   const melOut = !mel && !holding && fppBase && !p.veh && !p.knocked && KAnim.outActive(p);   // v23 나비 나이프·카람빗 넣기: 다른 무기로 바꾼 직후 0.2초 칼을 접으며 내림 (새 무기는 그 뒤에 · 회복·투척이 먼저)
+  // v28.6 UPGRADE 피날레(L7): 맨손·근접으로 넣을 때도 넣기 연출(빛 띠 + 전용 입자) → 다시 꺼내면 총을 새로 만들어 꺼내기 연출 (다른 스킨은 예전처럼 총을 바꿀 때만)
+  if (!p.weapon && VM.gun && VM.gun.parent === VM.tilt && fppBase && VM.root.visible && VM.pivot && VM.pivot.visible) { const uX = VM.gun.userData.skin && VM.gun.userData.skin.upgX; if (uX && uX.lv >= 7 && GunSkin.holster(VM.gun, 0.3, p)) { VM.gun = null; VM.key = null; VM.base = null; VM.holT = 0.45; } }
+  if (VM.holT > 0) VM.holT -= dt;   // 넣는 총·입자가 사라질 때까지는 뷰모델 장면을 계속 그림 (renderViewModel)
   VM.active = holding || fists || mel || pickOnly || melOut ? fppBase : !!p.weapon && p.alive && !p.knocked && p.mode === 'ground' && (fppBase || adsE > 0.35) && !(si.mag && adsE > 0.9);
   VM.root.visible = VM.active;
   if (VM.pivot) VM.pivot.visible = !holding && !fists && !mel && !pickOnly && !melOut;
@@ -29725,7 +30214,7 @@ function updateViewModel(dt, p, adsE) {
   if (G.sunDir) { _q.copy(G.camera.quaternion).invert(); VM.dir.position.copy(G.sunDir).applyQuaternion(_q).multiplyScalar(5); }
 }
 function renderViewModel() {
-  if (!VM.active || !VM.scene) return;
+  if ((!VM.active && !(VM.holT > 0)) || !VM.scene) return;
   const r = G.renderer;
   VM.cam.aspect = G.camera.aspect; VM.cam.updateProjectionMatrix();
   r.autoClear = false; r.clearDepth(); r.render(VM.scene, VM.cam); r.autoClear = true;
@@ -34137,6 +34626,22 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v28.6', d: '2026-12-09', t: 'UPGRADE 총기 스킨 LEVEL 6 BEYOND · LEVEL 7 FINALE · 전용 사운드 · 재료 얻는 곳 추가', items: [
+    'UPGRADE 총기 스킨 3종에 LEVEL 6 BEYOND(초월) · LEVEL 7 FINALE(피날레)가 생겼습니다 — 이제 LEVEL 0~7',
+    'ION SOVEREIGN: 초월 = 총 옆에 떠 있는 특이점 구체와 짐벌 고리, 총열 가속 고리, 패널 틈 에너지 날 · 피날레 = 티타늄 왕관 날 8개와 빛 고리, 개머리판 하드라이트 날개, 서로 반대로 도는 고리',
+    'PRISM VEIL: 초월 = 개머리판 크리스털 무리, 바깥 크리스털 베일, 오로라 빛 띠 · 피날레 = 크리스털 날개 두 쌍과 총구 프리즘 별',
+    'NIGHTFALL PROTOCOL: 초월 = 이클립스(검은 구 + 붉은 코로나 가시 + 보라 고리), 송곳니 날, 개머리 날개 지느러미 · 피날레 = 붉은 날이 선 그림자 날개 세 쌍, 룬 고리, 총열 아래 크림슨 날',
+    '초월부터 총소리가 바뀝니다 — ION 레일 방전 · PRISM 유리 울림 · NIGHTFALL 공허 저음 (기본 총성의 음높이도 달라짐) · 무늬 · 빛 흐름 · 떠도는 입자 · 발사 효과도 한 단계 더',
+    '피날레는 총을 꺼낼 때와 넣을 때 전용 연출이 나옵니다 — 1인칭(맨손 · 근접 무기로 바꿀 때도) · 3인칭(다른 사람 총도) · UPGRADE LAB 모두',
+    'UPGRADE 스킨 효과음을 전부 새로 만들었습니다 (다른 스킨 소리를 빌리지 않음) — 꺼내기 · 넣기 · 발사 · 맞힘 · 처치 · 재장전 · 살펴보기 · 시체 상자 · 단계 올림, 단계가 오를수록 소리가 겹겹이 커짐',
+    '버그 수정: 세 총 모두 처치 효과가 나오는 동안 1~2초 화면이 멈추고 효과가 깨지던 문제',
+    '버그 수정: 살펴보기에서 개머리판이 화면 절반을 가리고, PRISM 은 끝날 때 한 바퀴를 거꾸로 되감던 문제 — 총을 옆으로 돌려 옆모습을 보여 준 뒤 굴리도록 세 총의 동작을 다시 만듦',
+    '처치 효과 추가: 초월 = ION 육각 충격파 · PRISM 무지개 고리와 크리스털 기둥 · NIGHTFALL 코로나와 룬 · 피날레 = ION 여덟 줄기 빛 · PRISM 별 · NIGHTFALL X 베기와 붉은 기둥',
+    '시체 상자도 초월 · 피날레 모양이 생겼습니다 — ION 특이점 구체 · 왕관 / PRISM 베일 · 크리스털 날개 / NIGHTFALL 이클립스 · 그림자 날개 · 붉은 기둥',
+    '공방소 재료 얻는 곳 추가: 경기 재료 확률·양 ↑ · 하루 판수 10 → 15 · 오늘 첫 판 보너스 · 활약 보너스(5킬 · 헤드샷 3번 · 피해 600 · 10분 생존 · 3위 안) · 보급 상자를 열면 플럭스 코일(가끔 프리즘) · 골드 주머니마다 공방 토큰',
+    '공방소에 공방 보급품(매일 · 매주 무료) · 재료 합성(일반 재료 3 → 플럭스 코일 · 플럭스 코일 6 → 엡실론 프리즘, 한 주 2개) · 골드 탄피 → 공방 토큰 교환이 생겼습니다',
+    '단계는 겉모습 · 연출 · 소리만 바꿉니다 (피해 · 반동 · 연사는 그대로) · 총기 업그레이드 비용은 아직 준비 중입니다',
+  ] },
   { v: 'v28.1', d: '2026-12-09', t: '부개발자 지정 · 회수', items: [
     '개발자가 계정 관리 → 계정 상세에서 다른 계정을 부개발자로 지정하거나 회수할 수 있습니다 (두 번 눌러 실행 · 개발자만)',
     '지정된 사람이 접속 중이면 바로 개발자 도구가 켜지고, 회수하면 바로 꺼집니다 — 접속 중이 아니면 다음 로그인부터',
@@ -37724,7 +38229,7 @@ const EvLW = (() => {
 //    LAB 화면·성공 연출: 10_evo_lab.js (EvoLab) — 창고 → 공방소
 //  · 정의: Evo.define(스킨 id, { kind, name, rar, max, levels: [{ code, name, sub, parts: [바뀌는 외형], fx: [해금 효과], anim: [애니메이션], cost: [{ id, n }] }] })
 //    levels[0] = 기본(INITIAL FORM, 비용 없음) · levels[L].cost = L-1 → L 로 올리는 비용 (재화·재료 id + 수량)
-//  · 저장: STATS.evo = { v, lv: { 스킨: 레벨 }, w: { 재화·재료: 수량 }, x: { d 날짜, ex 오늘 바꾼 횟수, md 오늘 재료 받은 판수, wk 주, px 이번 주 프리즘 교환 } }
+//  · 저장: STATS.evo = { v, lv: { 스킨: 레벨 }, w: { 재화·재료: 수량 }, x: { d 날짜, ex 오늘 바꾼 횟수, md 오늘 재료 받은 판수, fm 오늘 첫 판, sd 오늘 보급품, gx 오늘 토큰 교환, wk 주, px 이번 주 프리즘 교환, sw 이번 주 보급품, pc 이번 주 프리즘 합성 } }
 //    → STATS 와 함께 서버(player_data.stats)에 저장 · 여러 기기는 Evo.merge(마지막 동기화, 이 기기, 서버): 수량은 바뀐 양만, 레벨은 큰 쪽
 //  · 이미 가진 스킨은 레벨 기록이 없으면 Level 1 로 시작(v27 출시 보상) · 출시 뒤 새로 얻은 스킨은 Level 0 (Eco.give → Evo.acquired)
 //  · 레벨은 겉모습·연출만 바꾼다 (속도·가속·체력·충돌·조향·피해는 그대로)
@@ -37739,8 +38244,8 @@ const EVO_MAT = {
   alloy: { name: '리퀴드 합금', en: 'LIQUID ALLOY', col: '#cfd5de', desc: '차체·휠·도장 — 경기 보상 · 주간 미션 · 공방 교환소' },
   carbon: { name: '카본 위브', en: 'CARBON WEAVE', col: '#7d8794', desc: '카본 패널·에어로 파츠 — 경기 보상 · 일일 미션 보너스 · 공방 교환소' },
   photon: { name: '포톤 렌즈', en: 'PHOTON LENS', col: '#a8ecff', desc: '헤드라이트·LED·발광 — 경기 보상 · 주간 미션 · 공방 교환소' },
-  flux: { name: '플럭스 코일', en: 'FLUX COIL', col: '#ffb45a', desc: '에너지 연출 — 경기 보상(드묾) · 우승 · 엡실론 금고 · 출석 7일째' },
-  prism: { name: '엡실론 프리즘', en: 'EPSILON PRISM', col: '#d9a8ff', desc: '최종 단계 핵심 — 출석 7일째 · 우승(드묾) · 공방 교환소(주 2개)' },
+  flux: { name: '플럭스 코일', en: 'FLUX COIL', col: '#ffb45a', desc: '에너지 연출 — 경기 보상 · 활약 보너스 · 보급 상자 · 오늘 첫 판 · 우승 · 공방 보급품 · 합성 · 엡실론 금고 · 출석 7일째' },
+  prism: { name: '엡실론 프리즘', en: 'EPSILON PRISM', col: '#d9a8ff', desc: '최종 단계 핵심 — 출석 7일째 · 우승 · 보급 상자(드묾) · 주간 공방 보급품 · 공방 교환소(주 2개) · 합성(주 2개)' },
 };
 // 재화·재료 아이콘 (SVG 안쪽)
 const EVO_ICO = {
@@ -37754,12 +38259,20 @@ const EVO_ICO = {
 };
 // 획득·교환 수치 (한곳에서 조정)
 const EVO_EARN = {
-  match: { evc: 12, kill: 3, killMax: 10, top10: 10, win: 40, matDay: 10, matP: 0.6, fluxP: 0.25, prismP: 0.02, winFlux: 2, winPrismP: 0.1 },
+  // v28.6 재료가 너무 귀해서 늘림: 판마다 확률·양·하루 판수 ↑ · 오늘 첫 판 · 활약 보너스 · 보급 상자 · 골드 주머니 (아래 supply · fuse · shop.wst 도 새 경로)
+  match: { evc: 12, kill: 3, killMax: 10, top10: 10, win: 40, matDay: 15, matP: 0.85, matN: [3, 5], fluxP: 0.35, prismP: 0.04, winFlux: 2, winPrismP: 0.15,
+    first: { evc: 20, flux: 1, common: 4 },
+    perf: { kills: 5, killFlux: 1, heads: 3, headPhoton: 2, dmg: 600, dmgAlloy: 2, surv: 600, survCarbon: 2, top3Flux: 1 },
+    drop: { flux: 1, max: 3, prismP: 0.12 }, gold: { wst: 1, max: 4 } },
   attend: { evc: 40, d7: { flux: 3, prism: 1 } },
   claim: { daily: 15, weekly: 60, weeklyMat: 5, bonus: 40, bonusCarbon: 3 },
   pull: { per: 100, epsFluxP: 0.15 },
   // 공방 교환소: 공방 토큰 → 재료 · 골드 탄피 → 에보 코어(하루 10번)
-  shop: { alloy: 2, carbon: 2, photon: 3, flux: 6, prism: 40, prismWeek: 2, goldCost: 200, goldEvc: 50, goldDay: 10 },
+  shop: { alloy: 2, carbon: 2, photon: 3, flux: 6, prism: 40, prismWeek: 2, goldCost: 200, goldEvc: 50, goldDay: 10, wstGold: 120, wstDay: 20 },
+  // 공방 보급품: 공방소에서 하루 한 번 · 한 주 한 번 무료로 받음
+  supply: { day: { evc: 15, common: 4, fluxP: 0.3 }, week: { evc: 60, common: 10, flux: 3, wst: 4, prismP: 0.35 } },
+  // 재료 합성: 가장 많은 일반 재료 3 → 플럭스 코일 1 · 플럭스 코일 6 → 엡실론 프리즘 1 (한 주 2개)
+  fuse: { common: 3, flux: 6, prismWeek: 2 },
 };
 const Evo = (() => {
   const DEFS = {}, KINDS = {}, listeners = [];
@@ -37777,8 +38290,8 @@ const Evo = (() => {
     if (!STATS.evo || typeof STATS.evo !== 'object') STATS.evo = { v: 1, lv: {}, w: {}, x: {} };
     const s = STATS.evo; if (!s.lv || typeof s.lv !== 'object') s.lv = {}; if (!s.w || typeof s.w !== 'object') s.w = {}; if (!s.x || typeof s.x !== 'object') s.x = {};
     const d = Eco.today(), wk = Eco.weekKey(), x = s.x;
-    if (!(x.d >= d)) { x.d = d; x.ex = 0; x.md = 0; }
-    if (!(x.wk >= wk)) { x.wk = wk; x.px = 0; }
+    if (!(x.d >= d)) { x.d = d; x.ex = 0; x.md = 0; x.fm = 0; x.sd = 0; x.gx = 0; }
+    if (!(x.wk >= wk)) { x.wk = wk; x.px = 0; x.sw = 0; x.pc = 0; }
     return s;
   }
   function changed(what, info) { S(); STATS.evo.rev = (STATS.evo.rev || 0) + 1; saveStats(); for (const f of listeners) try { f(what, info); } catch (e) { console.warn(e); } }
@@ -37831,22 +38344,34 @@ const Evo = (() => {
   function devSet(id, L) { if (!DEFS[id]) return; S().lv[id] = clamp(L | 0, 0, DEFS[id].max); changed('dev'); }
   function devFill(n) { const s = S(); for (const k of [...Object.keys(EVO_CUR), ...Object.keys(EVO_MAT)]) s.w[k] = (s.w[k] | 0) + (isCur(k) ? n * 10 : n); changed('dev'); }
   // ---------- 획득 경로 (10_eco.js 가 부름) ----------
-  const R = () => Math.random(), RI = (a, b) => a + Math.floor(R() * (b - a + 1));
-  // 배틀로얄 한 판 끝: 에보 코어(처치·순위) + 재료(하루 10판까지 무작위) → 받은 것 [{ id, n }] (결과 화면 알림용)
+  const R = () => Math.random(), RI = (a, b) => a + Math.floor(R() * (b - a + 1)), COM = ['alloy', 'carbon', 'photon'], com = () => COM[RI(0, 2)];
+  // 받은 것 모으기 (같은 재료는 합침)
+  const giver = (s, got) => (k, n) => { if (n > 0) { s.w[k] = (s.w[k] | 0) + n; const g = got.find((x) => x.id === k); if (g) g.n += n; else got.push({ id: k, n }); } };
+  // 배틀로얄 한 판 끝: 에보 코어(처치·순위) + 오늘 첫 판 + 재료(하루 15판까지 무작위 · 활약 · 보급 상자 · 골드 주머니) → 받은 것 [{ id, n }] (결과 화면 알림용)
   let lastMatch = null;
   function onMatch(m) {
     const E = EVO_EARN.match, s = S(), got = [];
-    const put = (k, n) => { if (n > 0) { s.w[k] = (s.w[k] | 0) + n; const g = got.find((x) => x.id === k); if (g) g.n += n; else got.push({ id: k, n }); } };
+    const put = giver(s, got);
     const kills = Math.min(E.killMax, m.kills || 0);
     if (m.quit) put('evc', kills * E.kill);
     else {
       put('evc', E.evc + kills * E.kill + (m.place <= 10 ? E.top10 : 0) + (m.win ? E.win : 0));
       if ((s.x.md | 0) < E.matDay) {
         s.x.md = (s.x.md | 0) + 1;
-        if (R() < E.matP) put(['alloy', 'carbon', 'photon'][RI(0, 2)], RI(2, 4));
+        if (R() < E.matP) put(com(), RI(E.matN[0], E.matN[1]));
         if (R() < E.fluxP) put('flux', RI(1, 2));
         if (R() < E.prismP) put('prism', 1);
+        // 활약 보너스 · 보급 상자(연 만큼 플럭스 · 가끔 프리즘) · 골드 주머니(공방 토큰)
+        const P = E.perf;
+        if ((m.kills | 0) >= P.kills) put('flux', P.killFlux);
+        if ((m.heads | 0) >= P.heads) put('photon', P.headPhoton);
+        if ((m.dmg || 0) >= P.dmg) put('alloy', P.dmgAlloy);
+        if ((m.surv || 0) >= P.surv) put('carbon', P.survCarbon);
+        if (m.place > 0 && m.place <= 3) put('flux', P.top3Flux);
+        const dr = Math.min(E.drop.max, m.drops | 0); if (dr > 0) { put('flux', dr * E.drop.flux); for (let i = 0; i < dr; i++) if (R() < E.drop.prismP) put('prism', 1); }
+        put('wst', Math.min(E.gold.max, m.goldN | 0) * E.gold.wst);
       }
+      if (!s.x.fm) { s.x.fm = 1; put('evc', E.first.evc); put('flux', E.first.flux); put(com(), E.first.common); }   // 오늘 첫 판 (끝까지 한 판)
       if (m.win) { put('flux', E.winFlux); if (R() < E.winPrismP) put('prism', 1); }
     }
     lastMatch = got; return got;
@@ -37871,6 +38396,29 @@ const Evo = (() => {
     s.w.wst -= price * n; s.w[k] = (s.w[k] | 0) + n; if (k === 'prism') s.x.px = (s.x.px | 0) + n; changed('buy');
     return { id: k, n };
   }
+  // 골드 탄피 → 공방 토큰 (하루 20번)
+  function buyWst() {
+    const H = EVO_EARN.shop, s = S(), e = Eco.E(); if ((s.x.gx | 0) >= H.wstDay) return { err: `오늘은 ${H.wstDay}번 모두 바꿨습니다` };
+    if (e.gold < H.wstGold) return { err: `${GOLD_NAME}이(가) 부족합니다 (필요 ${H.wstGold} · 보유 ${e.gold.toLocaleString()})` };
+    e.gold -= H.wstGold; s.w.wst = (s.w.wst | 0) + 1; s.x.gx = (s.x.gx | 0) + 1; Eco.changed('evo'); changed('buy');
+    return { id: 'wst', n: 1 };
+  }
+  // 공방 보급품 (하루 한 번 · 한 주 한 번 무료)
+  function supplyInfo() { const s = S(); return { day: !s.x.sd, week: !s.x.sw, U: EVO_EARN.supply }; }
+  function claimSupply(kind) {
+    const U = EVO_EARN.supply, s = S(), got = [], put = giver(s, got);
+    if (kind === 'week') { if (s.x.sw) return { err: '이번 주 보급품은 이미 받았습니다' }; s.x.sw = 1; const W = U.week; put('evc', W.evc); for (let i = 0; i < W.common; i++) put(com(), 1); put('flux', W.flux); put('wst', W.wst); if (R() < W.prismP) put('prism', 1); }
+    else { if (s.x.sd) return { err: '오늘 보급품은 이미 받았습니다' }; s.x.sd = 1; const D = U.day; put('evc', D.evc); for (let i = 0; i < D.common; i++) put(com(), 1); if (R() < D.fluxP) put('flux', 1); }
+    changed('supply'); return { got };
+  }
+  // 재료 합성: 'flux' = 가장 많은 일반 재료 3 → 플럭스 1 · 'prism' = 플럭스 6 → 프리즘 1 (한 주 2개)
+  function fuseInfo() { const s = S(), F = EVO_EARN.fuse, k = COM.slice().sort((a, b) => bal(b) - bal(a))[0]; return { from: k, flux: bal(k) >= F.common, prism: bal('flux') >= F.flux && (s.x.pc | 0) < F.prismWeek, prismLeft: F.prismWeek - (s.x.pc | 0), F }; }
+  function fuse(to) {
+    const F = EVO_EARN.fuse, s = S(), I = fuseInfo();
+    if (to === 'flux') { if (!I.flux) return { err: `일반 재료가 부족합니다 (한 종류 ${F.common}개 필요)` }; s.w[I.from] -= F.common; s.w.flux = (s.w.flux | 0) + 1; changed('fuse'); return { id: 'flux', n: 1, from: I.from }; }
+    if (to === 'prism') { if ((s.x.pc | 0) >= F.prismWeek) return { err: `합성 프리즘은 한 주에 ${F.prismWeek}개까지입니다` }; if (bal('flux') < F.flux) return { err: `${EVO_MAT.flux.name}이(가) 부족합니다 (필요 ${F.flux} · 보유 ${bal('flux')})` }; s.w.flux -= F.flux; s.w.prism = (s.w.prism | 0) + 1; s.x.pc = (s.x.pc | 0) + 1; changed('fuse'); return { id: 'prism', n: 1 }; }
+    return { err: '합성할 수 없습니다' };
+  }
   function buyEvc() {
     const H = EVO_EARN.shop, s = S(), e = Eco.E(); if ((s.x.ex | 0) >= H.goldDay) return { err: `오늘은 ${H.goldDay}번 모두 바꿨습니다` };
     if (e.gold < H.goldCost) return { err: `${GOLD_NAME}이(가) 부족합니다 (필요 ${H.goldCost} · 보유 ${e.gold.toLocaleString()})` };
@@ -37888,8 +38436,8 @@ const Evo = (() => {
     }
     const lx = l.x || {}, sx = s.x || {};
     out.x = Object.assign({}, lx.d >= (sx.d || '') ? lx : sx);
-    if (lx.d === sx.d) { out.x.ex = Math.max(lx.ex | 0, sx.ex | 0); out.x.md = Math.max(lx.md | 0, sx.md | 0); }
-    if (lx.wk === sx.wk) { out.x.wk = lx.wk; out.x.px = Math.max(lx.px | 0, sx.px | 0); } else { const w = (lx.wk || '') > (sx.wk || '') ? lx : sx; out.x.wk = w.wk; out.x.px = w.px | 0; }
+    if (lx.d === sx.d) for (const k of ['ex', 'md', 'fm', 'sd', 'gx']) out.x[k] = Math.max(lx[k] | 0, sx[k] | 0);
+    if (lx.wk === sx.wk) { out.x.wk = lx.wk; for (const k of ['px', 'sw', 'pc']) out.x[k] = Math.max(lx[k] | 0, sx[k] | 0); } else { const w = (lx.wk || '') > (sx.wk || '') ? lx : sx; out.x.wk = w.wk; for (const k of ['px', 'sw', 'pc']) out.x[k] = w[k] | 0; }
     out.rev = Math.max(l.rev | 0, s.rev | 0) + 1;
     return out;
   }
@@ -37897,7 +38445,7 @@ const Evo = (() => {
   const ico = (k, px = 18) => `<svg class="evo-ico" viewBox="0 0 24 24" width="${px}" height="${px}" aria-hidden="true">${EVO_ICO[k] || ''}</svg>`;
   const costTxt = (cost) => (cost || []).map((c) => `${info(c.id).name} ${c.n.toLocaleString()}`).join(' · ');
   return { define, def, has, defs, kind, owns, lv, maxLv, acquired, lookLv, bal, add, short, canPay, pay, costOf, canUpgrade, upgrade, freeOk, devSet, devFill,
-    onMatch, onAttend, onClaim, onPull, shopInfo, buyMat, buyEvc, merge, ico, info, costTxt, isCur, isMat, changed,
+    onMatch, onAttend, onClaim, onPull, shopInfo, buyMat, buyEvc, buyWst, supplyInfo, claimSupply, fuseInfo, fuse, merge, ico, info, costTxt, isCur, isMat, changed,
     get lastMatch() { return lastMatch; }, on: (f) => listeners.push(f), S };
 })();
 
@@ -37913,7 +38461,7 @@ const Evo = (() => {
 (() => {
   for (const id of UPGM.IDS) {
     const S = UPGM.SK[id];
-    Evo.define(id, { kind: 'gun', name: S.name, rar: 9, max: 5, tag: S.ko,
+    Evo.define(id, { kind: 'gun', name: S.name, rar: 9, max: UPG_MAX, tag: S.ko,
       levels: UPG_LV.map((L, i) => ({ code: 'L' + i, name: L.k, sub: S.lv[i].t, parts: [], fx: S.lv[i].fx || [], anim: [] })) });
   }
   Evo.kind('gun', {
@@ -38262,6 +38810,21 @@ const EvoLab = (() => {
     }
     if (!Evo.defs().length) list.appendChild(el('div', 'wh-empty', '아직 업그레이드할 수 있는 스킨이 없습니다.'));
     box.appendChild(list);
+    // v28.6 공방 보급품 (하루 한 번 · 한 주 한 번 무료) · 재료 합성
+    const done = (r, what) => { if (r.err) { HUD.toast(r.err, 'warn'); sfx('deny'); } else { HUD.toast(`${what} — ` + (r.got ? r.got.map((c) => `${Evo.info(c.id).name} +${c.n}`).join(' · ') : `${Evo.info(r.id).name} +${r.n}`), 'ok'); sfx('part'); } HUD.refreshWarehouse && HUD.refreshWarehouse(); };
+    { const U = Evo.supplyInfo(), F = Evo.fuseInfo(), sp = el('div', 'evo-ex sup');
+      sp.appendChild(el('h4', '', `공방 보급품 · 재료 합성 <small>매일 · 매주 무료 · 남는 재료를 귀한 재료로</small>`));
+      const r2 = el('div', 'evo-ex-row');
+      const D = U.U.day, W = U.U.week;
+      const bD = el('button', 'evo-ex-b sup', `${Evo.ico('alloy', 20)}<span>오늘의 보급품</span><b>${U.day ? '받기' : '받음'}</b><small>에보 코어 ${D.evc} · 일반 재료 ${D.common} · 플럭스 ${Math.round(D.fluxP * 100)}%</small>`); bD.type = 'button';
+      if (!U.day) bD.classList.add('dis'); bD.addEventListener('click', () => done(Evo.claimSupply('day'), '오늘의 보급품')); r2.appendChild(bD);
+      const bW = el('button', 'evo-ex-b sup', `${Evo.ico('flux', 20)}<span>주간 보급품</span><b>${U.week ? '받기' : '받음'}</b><small>코어 ${W.evc} · 일반 ${W.common} · 플럭스 ${W.flux} · 토큰 ${W.wst} · 프리즘 ${Math.round(W.prismP * 100)}%</small>`); bW.type = 'button';
+      if (!U.week) bW.classList.add('dis'); bW.addEventListener('click', () => done(Evo.claimSupply('week'), '주간 보급품')); r2.appendChild(bW);
+      const bF = el('button', 'evo-ex-b', `${Evo.ico('flux', 20)}<span>합성 · ${txt(EVO_MAT.flux.name)} 1</span><b>${Evo.ico(F.from, 12)} ${F.F.common}</b><small>가장 많은 ${txt(EVO_MAT[F.from].name)}로</small>`); bF.type = 'button';
+      if (!F.flux) bF.classList.add('dis'); bF.addEventListener('click', () => done(Evo.fuse('flux'), '합성')); r2.appendChild(bF);
+      const bP = el('button', 'evo-ex-b', `${Evo.ico('prism', 20)}<span>합성 · ${txt(EVO_MAT.prism.name)} 1</span><b>${Evo.ico('flux', 12)} ${F.F.flux}</b><small>이번 주 ${Math.max(0, F.prismLeft)}개</small>`); bP.type = 'button';
+      if (!F.prism) bP.classList.add('dis'); bP.addEventListener('click', () => done(Evo.fuse('prism'), '합성')); r2.appendChild(bP);
+      sp.appendChild(r2); box.appendChild(sp); }
     // 공방 교환소
     const I = Evo.shopInfo(), H = I.H, ex = el('div', 'evo-ex');
     ex.appendChild(el('h4', '', `공방 교환소 <small>${Evo.ico('wst', 14)} 공방 토큰 → 재료 · ${GOLD_NAME} → 에보 코어</small>`));
@@ -38276,10 +38839,15 @@ const EvoLab = (() => {
       if (I.goldLeft <= 0 || Eco.gold < H.goldCost) b.classList.add('dis');
       b.addEventListener('click', () => { const r = Evo.buyEvc(); if (r.err) { HUD.toast(r.err, 'warn'); sfx('deny'); } else { HUD.toast(`${EVO_CUR.evc.name} +${r.n}`, 'ok'); sfx('part'); } HUD.refreshWarehouse && HUD.refreshWarehouse(); });
       row.appendChild(b); }
+    { const b = el('button', 'evo-ex-b gold', `${Evo.ico('wst', 20)}<span>${txt(EVO_CUR.wst.name)} 1</span><b>${GOLD_NAME} ${H.wstGold}</b><small>오늘 ${Math.max(0, H.wstDay - (Evo.S().x.gx | 0))}번</small>`); b.type = 'button';
+      if ((Evo.S().x.gx | 0) >= H.wstDay || Eco.gold < H.wstGold) b.classList.add('dis');
+      b.addEventListener('click', () => done(Evo.buyWst(), '교환'));
+      row.appendChild(b); }
     ex.appendChild(row); box.appendChild(ex);
     const E = EVO_EARN;
-    box.appendChild(el('p', 'micro evo-how', `얻는 방법 — 에보 코어: 배틀로얄 한 판 ${E.match.evc}+ (처치 ${E.match.kill}씩 · 10위 안 +${E.match.top10} · 우승 +${E.match.win}) · 일일 미션 보상마다 +${E.claim.daily} · 일일 보너스 +${E.claim.bonus} · 주간 미션 +${E.claim.weekly} · 출석 +${E.attend.evc}. ` +
-      `재료: 경기가 끝날 때 무작위(하루 ${E.match.matDay}판까지) · 우승하면 플럭스 코일 · 주간 미션 · 일일 보너스(카본) · 출석 7일째(플럭스·프리즘) · 엡실론 금고(플럭스). 공방 토큰: 상자를 뽑을 때 ${GOLD_NAME} ${E.pull.per}마다 1개. ` +
+    const M = E.match, P = M.perf;
+    box.appendChild(el('p', 'micro evo-how', `얻는 방법 — 에보 코어: 배틀로얄 한 판 ${M.evc}+ (처치 ${M.kill}씩 · 10위 안 +${M.top10} · 우승 +${M.win} · 오늘 첫 판 +${M.first.evc}) · 일일 미션 보상마다 +${E.claim.daily} · 일일 보너스 +${E.claim.bonus} · 주간 미션 +${E.claim.weekly} · 출석 +${E.attend.evc} · 공방 보급품. ` +
+      `재료: 경기가 끝날 때 무작위(하루 ${M.matDay}판까지 · ${Math.round(M.matP * 100)}%로 일반 재료 ${M.matN[0]}~${M.matN[1]}개) · 오늘 첫 판(플럭스 ${M.first.flux} · 일반 ${M.first.common}) · 활약 보너스(${P.kills}킬 플럭스 · 헤드샷 ${P.heads}번 포톤 · 피해 ${P.dmg} 합금 · ${Math.round(P.surv / 60)}분 생존 카본 · 3위 안 플럭스) · 보급 상자를 열면 플럭스(가끔 프리즘) · 골드 주머니마다 공방 토큰 · 우승하면 플럭스 코일 · 공방 보급품(매일·매주 무료) · 재료 합성 · 주간 미션 · 일일 보너스(카본) · 출석 7일째(플럭스·프리즘) · 엡실론 금고(플럭스). 공방 토큰: 상자를 뽑을 때 ${GOLD_NAME} ${E.pull.per}마다 1개 · 골드 주머니 · 주간 보급품 · ${GOLD_NAME} ${E.shop.wstGold}로 교환. ` +
       `업그레이드는 겉모습과 연출만 바꾸며 속도·가속·체력·충돌·조향은 그대로입니다. 스킨을 이미 가지고 있던 계정은 LEVEL 1 에서 시작합니다.`));
     grid.appendChild(box);
   }
@@ -41688,7 +42256,7 @@ const Net = (() => {
     if (e.i === 'char' && skfx) SkinFx.hit(null, e.e[0], e.e[1], e.e[2], _dv.x, _dv.y, _dv.z, skfx, c);
     FX.flash(c, g, meta, start, _dv, d);
     if (g && g.userData.skin) GunSkin.shot(g, c);
-    Audio.gunshot(_o, e.w, false, isIndoor(c.pos.x, c.pos.z, c.pos.y));
+    Audio.gunshot(_o, e.w, false, isIndoor(c.pos.x, c.pos.z, c.pos.y), g && g.userData.skin ? g.userData.skin.upgX : null);
     c.lastShotT = G.time;
     G.noises.push({ x: _o.x, y: _o.y, z: _o.z, t: G.time, r: d.cls === 'SMG' || d.cls === 'PISTOL' ? 160 : d.ammo === 'a300' || d.ammo === 'a50' ? 380 : 260, by: c, kind: 'shot' });
   }
@@ -48956,7 +49524,7 @@ const Prof = (() => {
 //  · 미리 보기(LOCKED 단계 외형 보기)는 UPGRADE LAB 화면 상태만 바꾸고 저장 값은 건드리지 않는다 (10_upglab.js)
 // ============================================================
 const Upg = (() => {
-  const MAX = 5, SK = UPGM.SK, ev = [];
+  const MAX = UPG_MAX, SK = UPGM.SK, ev = [];
   const isBase = (id) => !!SK[id];
   const box = () => (STATS.upg && typeof STATS.upg === 'object' && !Array.isArray(STATS.upg) ? STATS.upg : (STATS.upg = {}));
   const owned = (b) => isBase(b) && (STATS.gskins || []).includes(b);
@@ -49146,7 +49714,7 @@ const UpgLab = (() => {
       else if (s.kind === 'prism') { const a = Math.random() * TAU, R = 1 + Math.random() * 0.8, y = Math.random() * 1.6, T = 0.45 + Math.random() * 0.3; q.set(Math.cos(a) * R, 0.3 + y, Math.sin(a) * R); em(P, q, -Math.cos(a) * R / T, (1.0 - q.y) / T, -Math.sin(a) * R / T, GunSkin.PRISM[i % 6], 0.025 + Math.random() * 0.02, T, { sq: 1 }); }
       else { const a = Math.random() * TAU, R = Math.random() * 1.1; q.set(Math.cos(a) * R, 0.05, Math.sin(a) * R); em(P, q, 0, 0.4 + Math.random() * 1.2, 0, i % 4 ? 0xff1a2e : 0x8a2cff, 0.02 + Math.random() * 0.03, 0.7 + Math.random() * 0.5, { g: 0.2, drag: 0.5 }); if (i % 5 === 0) em(P, q, 0, 0.3, 0, 0x2a0a3a, 0.25 + Math.random() * 0.2, 1.2, { grow: 1.5, so: 0.7, a: 0.7 }); }
     }
-    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx(big ? 'inspect' : 'draw', 'upg' + s.kind, null, true);
+    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx(big ? 'upgrade' : 'draw', 'upg' + s.kind, null, true, false, st.view);
   }
   function animUpd(dt) {
     const A = st.anim; if (!A) return; A.t += dt; const u = clamp(A.t / A.dur, 0, 1), e = Math.sin(u * Math.PI);
@@ -49156,11 +49724,11 @@ const UpgLab = (() => {
     if (u >= 1) { st.anim = null; S.beamM.opacity = 0; S.ring2.scale.setScalar(1); S.ringM.opacity = 0.85; S.under.intensity = 0.45; st.shake = 0; }
   }
 
-  // ---------- LEVEL 5 획득 컷신 ----------
-  function cutscene() {
-    const s = SK[st.base], c = document.createElement('div'); c.className = 'ul-cut'; c.dataset.k = s.kind;
-    c.innerHTML = `<div class="ul-cut-bg"></div><div class="ul-cut-in"><img class="ul-cut-emb" alt=""><div class="ul-cut-k">UPGRADE · LEVEL 5</div><div class="ul-cut-t">ABSOLUTE</div><div class="ul-cut-n">${GunSkin.short(s.gun)} · ${s.name}</div><div class="ul-cut-s">${s.lv[5].t}</div><button type="button" class="ul-cut-ok">확인</button></div>`;
-    const img = c.querySelector('img'); img.src = UPGM.emblemTex(st.base, 5).image.toDataURL();
+  // ---------- 획득 컷신: LEVEL 5 ABSOLUTE · 6 BEYOND · 7 FINALE (피날레는 금빛 테 · 더 긴 연출) ----------
+  function cutscene(L = 5) {
+    const s = SK[st.base], c = document.createElement('div'); c.className = 'ul-cut' + (L >= 7 ? ' fin' : L >= 6 ? ' bey' : ''); c.dataset.k = s.kind;
+    c.innerHTML = `<div class="ul-cut-bg"></div><div class="ul-cut-in"><img class="ul-cut-emb" alt=""><div class="ul-cut-k">UPGRADE · LEVEL ${L}</div><div class="ul-cut-t">${UPG_LV[L].k}</div><div class="ul-cut-n">${GunSkin.short(s.gun)} · ${s.name}</div><div class="ul-cut-s">${s.lv[L].t}</div><button type="button" class="ul-cut-ok">확인</button></div>`;
+    const img = c.querySelector('img'); img.src = UPGM.emblemTex(st.base, L).image.toDataURL();
     el.appendChild(c); st.cut = { t: 0, c }; st.taz = Math.PI / 2; st.tel = 0.08; st.tdist = 0.85;
     c.querySelector('.ul-cut-ok').addEventListener('click', () => { Audio.ui(); c.classList.add('out'); setTimeout(() => c.remove(), 400); st.cut = null; st.tdist = 1; });
     burst(true); setTimeout(() => { if (S.guns[0]) GunSkin.inspect(S.guns[0].userData.gun, null, 0.2); }, 900);
@@ -49234,7 +49802,7 @@ const UpgLab = (() => {
     $q('.ul-gun').textContent = GunSkin.short(s.gun); $q('.ul-name').textContent = s.name; $q('.ul-ko').textContent = s.ko;
     $q('.ul-cur b').textContent = own ? `LEVEL ${L} · ${UPG_LV[L].k}` : '미보유';
     const pg = $q('.ul-prog'); pg.innerHTML = '';
-    for (let i = 0; i <= 5; i++) { const d = h('div', 'ul-pr' + (own && i <= L ? ' done' : '') + (i === V ? ' view' : '') + (own && i === sel ? ' sel' : '')); d.innerHTML = `<i>${i}</i><span>${UPG_LV[i].k}</span>`; pg.appendChild(d); }
+    for (let i = 0; i <= UPG_MAX; i++) { const d = h('div', 'ul-pr' + (own && i <= L ? ' done' : '') + (i === V ? ' view' : '') + (own && i === sel ? ' sel' : '')); d.innerHTML = `<i>${i}</i><span>${UPG_LV[i].k}</span>`; pg.appendChild(d); }
     $q('.ul-own').textContent = own ? (Upg.isMax(st.base) ? '최대 단계 도달 · 모든 외형 열림' : `업그레이드 가능 · ${L + 1}/${Upg.MAX + 1} 단계 열림`) : '아직 보유하지 않은 스킨 — 모든 단계를 미리 볼 수 있습니다';
     $q('.ul-lore').textContent = s.lore;
     $q('.ul-vk').textContent = `LEVEL ${V}`; $q('.ul-vn').textContent = `${UPG_LV[V].k} · ${UPG_LV[V].n}`;
@@ -49249,15 +49817,15 @@ const UpgLab = (() => {
     const upb = $q('.ul-up'); upb.disabled = !c.canUpgrade || !!st.anim; upb.querySelector('small').textContent = c.nextLevel ? (c.canUpgrade ? `LEVEL ${c.nextLevel} 로` : c.why) : '최대 단계';
     upb.classList.toggle('max', !c.nextLevel);
     $q('.ul-max').innerHTML = `현재 <b>LEVEL ${own ? L : '-'}</b> / 최대 <b>LEVEL ${Upg.MAX}</b>`;
-    $q('.ul-prev').disabled = V <= 0; $q('.ul-nextb').disabled = V >= 5;
+    $q('.ul-prev').disabled = V <= 0; $q('.ul-nextb').disabled = V >= UPG_MAX;
     const pips = $q('.ul-pips'); pips.innerHTML = '';
-    for (let i = 0; i <= 5; i++) { const b = h('button', 'ul-pip' + (i === V ? ' on' : '') + (own && i <= L ? ' open' : ' lock')); b.type = 'button'; b.innerHTML = `<b>${i}</b><small>${UPG_LV[i].k}</small>`; b.addEventListener('click', () => setView(i)); pips.appendChild(b); }
+    for (let i = 0; i <= UPG_MAX; i++) { const b = h('button', 'ul-pip' + (i === V ? ' on' : '') + (own && i <= L ? ' open' : ' lock')); b.type = 'button'; b.innerHTML = `<b>${i}</b><small>${UPG_LV[i].k}</small>`; b.addEventListener('click', () => setView(i)); pips.appendChild(b); }
     el.classList.toggle('locked', lockd);
     $q('.ul-cmp').classList.toggle('on', st.cmp);
     const two = st.cmp && S.ids[1]; el.classList.toggle('cmp', !!two);
     if (two) { $q('.ul-cmpl .a').textContent = `보는 단계 · LEVEL ${V}`; $q('.ul-cmpl .b').textContent = `현재 단계 · LEVEL ${L}`; }
   }
-  function setView(v) { v = clamp(v, 0, 5); if (v === st.view) return; Audio.ui(); st.view = v; burst(false); showView(true); }
+  function setView(v) { v = clamp(v, 0, UPG_MAX); if (v === st.view) return; Audio.ui(); st.view = v; burst(false); showView(true); }
   function setBase(id, fx) { st.base = id; st.view = Upg.owned(id) ? Upg.selected(id) : 0; theme(); tabs(); showView(fx); }
   function useLook() {
     const s = SK[st.base]; if (!Upg.unlocked(st.base, st.view)) return;
@@ -49269,7 +49837,7 @@ const UpgLab = (() => {
     const r = await c.upgradeCallback();
     if (!r.ok) { if (typeof HUD !== 'undefined' && HUD.toast) HUD.toast('업그레이드할 수 없습니다: ' + r.why, 'warn'); ui(); return; }
     st.view = r.lv; burst(true); showView(true); tabs();
-    if (r.lv >= 5) setTimeout(cutscene, 700);
+    if (r.lv >= 5) setTimeout(() => cutscene(r.lv), 700);
   }
 
   // ---------- 열기·닫기 · 매 프레임 ----------
@@ -51565,7 +52133,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));

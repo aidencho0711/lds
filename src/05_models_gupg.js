@@ -16,7 +16,9 @@
 const UPG_LV = [
   { k: 'INITIAL', n: '기본' }, { k: 'ENHANCED', n: '강화' }, { k: 'AWAKENED', n: '각성' },
   { k: 'ASCENDED', n: '승천' }, { k: 'OVERDRIVE', n: '과부하' }, { k: 'ABSOLUTE', n: '완성' },
+  { k: 'BEYOND', n: '초월' }, { k: 'FINALE', n: '피날레' },   // v28.6: 초월 = 전용 총성 + 새 외형 · 피날레 = 최종 외형 + 꺼내기·넣기 전용 효과(3인칭 포함)
 ];
+const UPG_MAX = UPG_LV.length - 1;
 const UPGM = (() => {
   // ---------- 스킨 정의 ----------
   //  acc: 대표 빛 색 · acc2: 두 번째 빛 색 · lab: LAB 배경·조명 · fx: 효과 색 묶음 · lv[n]: 그 단계에서 새로 생기는 것(LAB 오른쪽 설명)
@@ -33,6 +35,8 @@ const UPGM = (() => {
         { t: '각진 블레이드 총열덮개 · 육각 코어 장갑 · 창이 난 탄창 장갑(에너지 셀 3칸) · 골격형 개머리판 · 육각 총구 덮개', fx: ['총몸 디자인 진화', '탄창 셀 장갑', '골격형 개머리판', '육각 총구 덮개', '시체 상자 전용 외형'] },
         { t: '코어→총열덮개 에너지 도관 · 총열을 도는 이온 고리 · 코어 회전자 · 살펴보기 회로 활성화 · 재장전 셀 충전 · 발사 이온 고리', fx: ['살펴보기 강화(패널 개방)', '전용 재장전 효과', '전용 발사 효과', '에너지 애니메이션', '시체 상자 지속 효과'] },
         { t: '코어 완전 활성(흰빛 심) · 코어를 도는 티타늄 날 6장 · 개머리판 날개 · 총 전체 광선 · 이온 입자 · 전용 살펴보기·재장전 · 획득 컷신', fx: ['최종 3D 외형', '코어 완전 활성', '이온 입자', '전용 살펴보기', '전용 재장전', '획득 컷신', '시체 상자 최종 연출'] },
+        { t: '특이점 코어(떠 있는 이온 구체 + 짐벌 고리 두 겹) · 패널 사이 에너지 칼날 · 총열 가속 고리 셋 · 개머리 방열 지느러미 · 전용 총성(이온 방전음) · 블루 화이트 빛', fx: ['특이점 코어', '짐벌 고리', '에너지 칼날', '가속 고리', '전용 총성', '처치 효과 강화', '시체 상자 초월 외형'] },
+        { t: '소버린 왕관(코어를 도는 티타늄 날 여덟 · 빛 고리) · 개머리 하드라이트 날개 · 역회전 이온 고리 셋 · 플라즈마 레일 · 꺼내기 = 육각 조각이 모여 완성 · 넣기 = 이온 흐름으로 흩어짐(3인칭 포함)', fx: ['최종 완전 외형', '소버린 왕관', '하드라이트 날개', '전용 꺼내기·넣기', '전용 총성', '최종 처치 효과', '시체 상자 피날레'] },
       ],
     },
     up_aug_prism: {
@@ -47,6 +51,8 @@ const UPGM = (() => {
         { t: '반투명 크리스털 장갑판(입체 다면체) · 크리스털 탄창 · 총열 아래 프리즘 지느러미 · 은테 광학 장식', fx: ['크리스털 장갑판', '크리스털 탄창', '프리즘 지느러미', '광학 장식', '시체 상자 전용 외형'] },
         { t: '살펴보기 때 프리즘에 빛이 흐름 · 크리스털이 자라나는 꺼내기 · 발사 프리즘 조각 · 재장전 탄창 굴절', fx: ['살펴보기 강화(빛 흐름)', '전용 재장전 효과', '전용 발사 효과', '에너지 애니메이션', '시체 상자 지속 효과'] },
         { t: '총열 둘레를 떠도는 크리스털 베일 · 개머리판 크리스털 날개 · 조명에 반응하는 크리스털 · 무지개 굴절 · 전용 살펴보기·재장전 · 획득 컷신', fx: ['최종 3D 외형', '떠도는 크리스털 베일', '조명 반응 크리스털', '전용 살펴보기', '전용 재장전', '획득 컷신', '시체 상자 최종 연출'] },
+        { t: '오로라 크리스털(빛이 갈라지는 분광 띠) · 개머리 결정 군집 · 총열 아래 크리스털 칼날 · 바깥 베일 결정 열 개 · 전용 총성(유리 공명음)', fx: ['오로라 분광', '결정 군집', '크리스털 칼날', '바깥 베일', '전용 총성', '처치 효과 강화', '시체 상자 초월 외형'] },
+        { t: '천상의 프리즘(개머리 크리스털 날개 두 쌍 · 총구 프리즘 별) · 무지개로 빛나는 결정 · 꺼내기 = 결정이 자라나며 빛이 모임 · 넣기 = 무지개 조각으로 부서짐(3인칭 포함)', fx: ['최종 완전 외형', '크리스털 날개', '프리즘 별', '전용 꺼내기·넣기', '전용 총성', '최종 처치 효과', '시체 상자 피날레'] },
       ],
     },
     up_vk9_night: {
@@ -61,13 +67,15 @@ const UPGM = (() => {
         { t: '비대칭 블레이드 총열 칼집 · 골격 장갑 개머리 · 붉은 창 탄창 장갑 · 가시 돋은 삼중 코어', fx: ['공격적 디자인 진화', '블레이드 칼집', '장갑 개머리', '붉은 창 탄창', '시체 상자 전용 외형'] },
         { t: '살펴보기 때 외장이 차례로 열리고 코어 순차 점등 · 발사 크림슨 충격 · 재장전 붉은 휩쓸림 · 에너지 흐름', fx: ['살펴보기 강화(외장 개방)', '전용 재장전 효과', '전용 발사 효과', '에너지 애니메이션', '시체 상자 지속 효과'] },
         { t: '세 겹으로 도는 자이로 코어 · 왼쪽 검은 날개 칼날 · 붉은 에너지가 안정적으로 흐름 · 보랏빛 잔재 · 전용 살펴보기·재장전 · 획득 컷신', fx: ['최종 3D 외형', '자이로 코어', '안정된 붉은 흐름', '전용 살펴보기', '전용 재장전', '획득 컷신', '시체 상자 최종 연출'] },
+        { t: '이클립스 코어(검은 구체 · 크림슨 코로나) · 길어진 블레이드 칼집 · 개머리 칼날 지느러미 · 총몸의 보랏빛 균열 · 전용 총성(낮은 공허음)', fx: ['이클립스 코어', '크림슨 코로나', '블레이드 칼집', '공허 균열', '전용 총성', '처치 효과 강화', '시체 상자 초월 외형'] },
+        { t: '밤의 군주(개머리 그림자 날개 · 코어를 도는 룬 고리) · 총열 아래 크림슨 칼날 · 꺼내기 = 공허의 틈에서 솟아남 · 넣기 = 틈 속으로 삼켜짐(3인칭 포함)', fx: ['최종 완전 외형', '그림자 날개', '룬 고리', '전용 꺼내기·넣기', '전용 총성', '최종 처치 효과', '시체 상자 피날레'] },
       ],
     },
   };
   const IDS = Object.keys(SK);
   const vid = (base, lv) => (lv > 0 ? base + '_l' + lv : base);
-  const baseOf = (id) => { if (!id) return null; const m = /^(up_[a-z0-9]+_[a-z]+)(?:_l([1-5]))?$/.exec(id); return m && SK[m[1]] ? m[1] : null; };
-  const lvOf = (id) => { const m = /_l([1-5])$/.exec(id || ''); return m ? +m[1] : 0; };
+  const baseOf = (id) => { if (!id) return null; const m = /^(up_[a-z0-9]+_[a-z]+)(?:_l([1-7]))?$/.exec(id); return m && SK[m[1]] ? m[1] : null; };
+  const lvOf = (id) => { const m = /_l([1-7])$/.exec(id || ''); return m ? +m[1] : 0; };
 
   // ---------- 무늬 (무늬 + 빛 지도, 이어 붙여도 끊기지 않게) ----------
   const cv = (S) => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
@@ -87,9 +95,9 @@ const UPGM = (() => {
       c.fillStyle = '#20262c'; c.fillRect(0, 0, S, S); gc.fillStyle = '#000'; gc.fillRect(0, 0, S, S);
       const rows = lv >= 3 ? 6 : lv >= 1 ? 5 : 4;
       for (const [y, h] of split(S, rows, rng)) for (const [x, w] of split(S, (lv >= 3 ? 3 : 2) + Math.floor(rng() * 2), rng)) {
-        const x0 = x + gap / 2, y0 = y + gap / 2, W = w - gap, H = h - gap, k = Math.min(W, H) * (lv >= 3 ? 0.3 : 0.16), dark = rng() < (lv >= 1 ? 0.36 : 0.3);
+        const x0 = x + gap / 2, y0 = y + gap / 2, W = w - gap, H = h - gap, k = Math.min(W, H) * (lv >= 3 ? 0.3 : 0.16), dark = rng() < (lv >= 6 ? 0.52 : lv >= 1 ? 0.36 : 0.3);
         if (!dark) {
-          const gr = c.createLinearGradient(0, y0, 0, y0 + H); gr.addColorStop(0, '#f3f5f7'); gr.addColorStop(0.25, '#dde2e6'); gr.addColorStop(1, '#b6bec6');
+          const gr = c.createLinearGradient(0, y0, 0, y0 + H); if (lv >= 6) { gr.addColorStop(0, '#e9eef3'); gr.addColorStop(0.3, '#c9d2db'); gr.addColorStop(1, '#8f9cab'); } else { gr.addColorStop(0, '#f3f5f7'); gr.addColorStop(0.25, '#dde2e6'); gr.addColorStop(1, '#b6bec6'); }
           chamfer(c, x0, y0, W, H, k); c.fillStyle = gr; c.fill();
           if (lv >= 1) { c.save(); chamfer(c, x0, y0, W, H, k); c.clip(); c.strokeStyle = 'rgba(120,135,150,0.13)'; c.lineWidth = 0.8 * lw; const hs = 5 * lw; for (let yy = y0; yy < y0 + H + hs; yy += hs * 0.87) for (let xx = x0 + ((Math.round((yy - y0) / (hs * 0.87)) % 2) * hs) / 2; xx < x0 + W + hs; xx += hs) { c.beginPath(); for (let i = 0; i < 6; i++) { const an = i * Math.PI / 3; c.lineTo(xx + Math.cos(an) * hs * 0.5, yy + Math.sin(an) * hs * 0.5); } c.closePath(); c.stroke(); } c.restore(); }
           c.strokeStyle = 'rgba(255,255,255,0.95)'; c.lineWidth = 1.3 * lw; c.beginPath(); c.moveTo(x0 + k, y0 + 1.4 * lw); c.lineTo(x0 + W - 1.5 * lw, y0 + 1.4 * lw); c.stroke();
@@ -118,7 +126,7 @@ const UPGM = (() => {
   function prismPat(lv) {
     return (S, pal, rng) => {
       const a = cv(S), g = cv(S), c = a.getContext('2d'), gc = g.getContext('2d'), lw = S / 256;
-      const bg = c.createLinearGradient(0, 0, S, S); bg.addColorStop(0, '#dfe7ec'); bg.addColorStop(0.5, '#cfdae1'); bg.addColorStop(1, '#dfe7ec'); c.fillStyle = bg; c.fillRect(0, 0, S, S);
+      const bg = c.createLinearGradient(0, 0, S, S); if (lv >= 6) { bg.addColorStop(0, '#cfd9e4'); bg.addColorStop(0.5, '#b4c2d2'); bg.addColorStop(1, '#d2d6ea'); } else { bg.addColorStop(0, '#dfe7ec'); bg.addColorStop(0.5, '#cfdae1'); bg.addColorStop(1, '#dfe7ec'); } c.fillStyle = bg; c.fillRect(0, 0, S, S);
       gc.fillStyle = '#000'; gc.fillRect(0, 0, S, S);
       const N = lv >= 3 ? 5 : 8, cs = S / N, tints = lv >= 5 ? ['rgba(130,220,252,0.38)', 'rgba(255,190,236,0.3)', 'rgba(184,168,255,0.32)', 'rgba(255,255,255,0.4)', 'rgba(150,240,230,0.26)', 'rgba(255,226,190,0.22)'] : lv >= 4 ? ['rgba(140,222,250,0.3)', 'rgba(255,198,238,0.22)', 'rgba(186,172,255,0.24)', 'rgba(255,255,255,0.34)', 'rgba(120,145,170,0.16)'] : ['rgba(150,225,250,0.22)', 'rgba(255,205,240,0.16)', 'rgba(190,175,255,0.18)', 'rgba(255,255,255,0.3)', 'rgba(120,145,170,0.16)'];
       // 삼각 격자 (위아래로 엇갈림) — 면마다 살짝 다른 오팔 기운
@@ -179,13 +187,46 @@ const UPGM = (() => {
       return { alb: a, glow: g };
     };
   }
+  // v28.6 초월(6)·피날레(7): 완성 무늬 위에 덧그림 (0~5 단계 무늬는 그대로)
+  //  ION = 진주빛 블루 광택 · 플래티넘 갈매기 세공 · 빛 지도에 데이터 흐름(피날레는 육각 격자까지)
+  //  PRISM = 오로라 분광 띠 · 결정 모서리마다 빛 · 피날레는 별 격자
+  //  NIGHTFALL = 갈라진 공허 균열(보라 속 · 붉은 빛) · 피날레는 크림슨 핏줄과 룬이 더 촘촘히
+  const BEYOND = {
+    ion(c, gc, S, rng, lv) {
+      const lw = S / 256, gr = c.createLinearGradient(0, 0, S, S); gr.addColorStop(0, 'rgba(150,230,255,0.22)'); gr.addColorStop(0.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(120,170,255,0.2)');
+      c.globalCompositeOperation = 'soft-light'; c.fillStyle = gr; c.fillRect(0, 0, S, S); c.globalCompositeOperation = 'source-over';
+      const seg = (cx, pts, w, col) => W9(S, (dx, dy) => { cx.strokeStyle = col; cx.lineWidth = w; cx.beginPath(); pts.forEach(([x, y], i) => (i ? cx.lineTo(x + dx, y + dy) : cx.moveTo(x + dx, y + dy))); cx.stroke(); });
+      for (let i = 0; i < (lv >= 7 ? 16 : 10); i++) { const x = rng() * S, y = rng() * S, w = (10 + rng() * 14) * lw; seg(c, [[x, y], [x + w / 2, y - w * 0.3], [x + w, y]], 1.1 * lw, 'rgba(236,244,250,0.75)'); seg(c, [[x, y + 2.5 * lw], [x + w / 2, y - w * 0.3 + 2.5 * lw], [x + w, y + 2.5 * lw]], 0.7 * lw, 'rgba(120,140,160,0.5)'); }
+      // 데이터 흐름: 끊어진 세로 줄 (빛 지도) — 빛 셰이더가 위로 흐르게 비춤
+      gc.globalAlpha = 0.8; for (let i = 0; i < (lv >= 7 ? 22 : 12); i++) { const x = rng() * S; let y = rng() * S; for (let q = 0; q < 5; q++) { const h = (2 + rng() * 7) * lw; W9(S, (dx, dy) => { gc.fillStyle = '#fff'; gc.fillRect(x + dx, y + dy, 1.1 * lw, h); }); y += h + (2 + rng() * 5) * lw; } }
+      gc.globalAlpha = 1;
+      if (lv >= 7) { gc.strokeStyle = 'rgba(255,255,255,0.32)'; gc.lineWidth = 0.8 * lw; const hs = 12 * lw; for (let yy = 0; yy < S + hs; yy += hs * 0.87) for (let xx = ((Math.round(yy / (hs * 0.87)) % 2) * hs) / 2; xx < S + hs; xx += hs) { gc.beginPath(); for (let i = 0; i < 6; i++) { const an = i * Math.PI / 3; gc.lineTo(xx + Math.cos(an) * hs * 0.5, yy + Math.sin(an) * hs * 0.5); } gc.closePath(); gc.stroke(); } }
+    },
+    prism(c, gc, S, rng, lv) {
+      const lw = S / 256, rb = ['rgba(255,120,170,0.2)', 'rgba(255,200,120,0.18)', 'rgba(250,250,140,0.16)', 'rgba(130,255,190,0.18)', 'rgba(120,210,255,0.22)', 'rgba(190,140,255,0.2)'];
+      c.globalCompositeOperation = 'overlay'; for (let i = 0; i < 12; i++) { const y = i / 12 * S; c.fillStyle = rb[i % 6]; c.fillRect(0, y, S, S / 12 + 1); } c.globalCompositeOperation = 'source-over';
+      const N = 5, cs = S / N, line = (cx, x0, y0, x1, y1) => W9(S, (dx, dy) => { cx.beginPath(); cx.moveTo(x0 + dx, y0 + dy); cx.lineTo(x1 + dx, y1 + dy); cx.stroke(); });
+      gc.strokeStyle = 'rgba(255,255,255,0.75)'; gc.lineWidth = 1 * lw;
+      for (let i = -N; i <= N * 2; i++) { if (rng() < 0.55) line(gc, i * cs / 2, 0, i * cs / 2 + S / 2, S); if (rng() < 0.55) line(gc, i * cs / 2, 0, i * cs / 2 - S / 2, S); }
+      if (lv >= 7) for (let k = 0; k < 6; k++) { const x = rng() * S, y = rng() * S, R = S * (0.03 + rng() * 0.03); for (const cx of [c, gc]) { cx.strokeStyle = cx === c ? 'rgba(235,245,255,0.9)' : '#fff'; cx.lineWidth = 1.2 * lw; for (let i = 0; i < 4; i++) { const an = i * Math.PI / 4; line(cx, x - Math.cos(an) * R, y - Math.sin(an) * R, x + Math.cos(an) * R, y + Math.sin(an) * R); } } }
+    },
+    night(c, gc, S, rng, lv) {
+      const lw = S / 256;
+      // 균열: 갈라지는 선 (보라 속 + 붉은 빛) — 이어 붙여도 끊기지 않게 W9
+      const walk = (x, y, a, n, d) => { const pts = [[x, y]]; for (let i = 0; i < n; i++) { a += (rng() - 0.5) * 1.1; x += Math.cos(a) * 5 * lw; y += Math.sin(a) * 5 * lw; pts.push([x, y]); if (d < 2 && rng() < 0.18) walk(x, y, a + (rng() < 0.5 ? -1 : 1) * 0.8, Math.max(3, (n - i) >> 1), d + 1); }
+        for (const [cx, w, col] of [[c, 2.6 * lw, '#160a22'], [c, 1.2 * lw, '#7a2ad8'], [gc, (d ? 0.9 : 1.4) * lw, '#fff']]) W9(S, (dx, dy) => { cx.strokeStyle = col; cx.lineWidth = w; cx.lineJoin = 'round'; cx.beginPath(); pts.forEach(([px, py], i) => (i ? cx.lineTo(px + dx, py + dy) : cx.moveTo(px + dx, py + dy))); cx.stroke(); }); };
+      for (let i = 0; i < (lv >= 7 ? 9 : 6); i++) walk(rng() * S, rng() * S, rng() * TAU, 10 + Math.floor(rng() * 10), 0);
+      if (lv >= 7) { c.globalCompositeOperation = 'soft-light'; const gr = c.createLinearGradient(0, 0, 0, S); gr.addColorStop(0, 'rgba(120,20,40,0.35)'); gr.addColorStop(0.5, 'rgba(40,10,70,0.3)'); gr.addColorStop(1, 'rgba(120,20,40,0.35)'); c.fillStyle = gr; c.fillRect(0, 0, S, S); c.globalCompositeOperation = 'source-over'; }
+    },
+  };
   const PATS = { ion: ionPat, prism: prismPat, night: nightPat };
-  for (const id of IDS) for (let lv = 0; lv <= 5; lv++) GunSkin.PAT2['upg_' + SK[id].kind + lv] = PATS[SK[id].kind](lv);
+  const patOf = (kind, lv) => { const base = PATS[kind](lv); return lv < 6 ? base : (S, pal, rng) => { const r = base(S, pal, rng); BEYOND[kind](r.alb.getContext('2d'), r.glow.getContext('2d'), S, rng, lv); return r; }; };
+  for (const id of IDS) for (let lv = 0; lv <= UPG_MAX; lv++) GunSkin.PAT2['upg_' + SK[id].kind + lv] = patOf(SK[id].kind, lv);
 
   // ---------- GSKINS 등록: 기본 id = LEVEL 0 · _l1~_l5 = 단계 외형 ----------
   //  box 'upg': 상자·교환소·봇 목록에 나오지 않음(rar 9 도 그 목록들에 없음). 성능은 일반 총과 같음
-  const GLOWA = { ion: [17, 17, 20, 20], prism: [18, 18, 21, 21], night: [19, 19, 19, 22] };   // LEVEL 2~5 빛 움직임 (셰이더 05_models_gskin.js)
-  const GLOWK = [0, 0, 0.9, 1.1, 1.3, 1.6];
+  const GLOWA = { ion: [17, 17, 20, 20, 20, 20], prism: [18, 18, 21, 21, 21, 21], night: [19, 19, 19, 22, 22, 22] };   // LEVEL 2~5 빛 움직임 (셰이더 05_models_gskin.js)
+  const GLOWK = [0, 0, 0.9, 1.1, 1.3, 1.6, 1.85, 2.1];
   function entry(id, lv) {
     const S = SK[id], kind = S.kind, L5 = lv >= 5, base = { gun: S.gun, box: 'upg', rar: 9, upg: { base: id, lv, kind }, name: S.name, pat: 'upg_' + kind + lv, sc: 2.6, glowMask: [1, 0, 0] };
     if (kind === 'ion') Object.assign(base, { pal: ['#121417', '#e8ecf0', '#c4ccd3', '#3ff0ff'], sc: lv >= 3 ? 2.4 : 2.7, env: 0.95 + lv * 0.04,
@@ -197,7 +238,9 @@ const UPGM = (() => {
     if (lv >= 2) base.glow = { pat: base.pat, c: kind === 'night' ? 0xff1a2e : kind === 'ion' ? 0x3ff0ff : 0xb8f4ff, k: GLOWK[lv] * (kind === 'prism' ? 0.6 : 1), anim: GLOWA[kind][lv - 2] };
     // fx: 꺼내기·넣기 빛 띠(모든 단계) · 맞힘·처치 — 기본·강화는 약한 효과(lite), 각성부터 전용 처치(05_models_gupgfx.js) · 탄도 색은 과부하부터
     const c = S.acc, c2 = S.acc2;
-    base.fx = lv < 2 ? { kind: 'upg' + kind, c, c2, lite: 1, tr: 0, pal: S.pal, lv } : { kind: 'upg' + kind, c, c2, tr: lv >= 4 ? (kind === 'night' ? 0xff3a4a : kind === 'ion' ? 0x8ffcff : 0xd8f8ff) : 0, pal: S.pal, hit: S.hit, lv };
+    base.fx = lv < 2 ? { kind: 'upg' + kind, c, c2, lite: 1, tr: 0, pal: S.pal, lv } : { kind: 'upg' + kind, c, c2, tr: lv >= 6 ? (kind === 'night' ? 0xc03aff : kind === 'ion' ? 0x9fd8ff : 0xfff0ff) : lv >= 4 ? (kind === 'night' ? 0xff3a4a : kind === 'ion' ? 0x8ffcff : 0xd8f8ff) : 0, pal: S.pal, hit: S.hit, lv };
+    // 초월부터: 금속이 더 맑게 (ION 플래티넘 · PRISM 거울 은 · NIGHTFALL 흑요석)
+    if (lv >= 6) { base.env += kind === 'night' ? 0.12 : 0.04; if (kind === 'ion') base.steel = { c: 0xe8eef4, mr: [1, 0.1] }; else if (kind === 'prism') base.steel = { c: 0xf0f4f8, mr: [1, 0.06] }; else { base.steel = { c: 0x24202a, mr: [0.95, 0.16] }; base.body.mr = [0.7, 0.22]; } }
     base.en = c; base.enK = 1.6 + lv * 0.3; base.enAnim = 1;
     // 각인(05_models_gdeco.js): 기본 = 작은 이름 각인 · 강화부터 = 이름 발광/금속 각인 (엠블럼은 05_models_gupgfx.js 가 직접 붙임)
     //  z = 몸체 길이 비율(GunDeco) · ION 윗몸 코어 앞 · PRISM 앞몸 왼쪽 · NIGHTFALL 오른쪽 탄창 우물 위
@@ -207,7 +250,7 @@ const UPGM = (() => {
     base.desc = S.lv[lv].t; base.lore = S.lore;
     return base;
   }
-  for (const id of IDS) for (let lv = 0; lv <= 5; lv++) GSKINS[vid(id, lv)] = entry(id, lv);
+  for (const id of IDS) for (let lv = 0; lv <= UPG_MAX; lv++) GSKINS[vid(id, lv)] = entry(id, lv);
 
   // ---------- 지오메트리 조립 ----------
   const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -345,7 +388,36 @@ const UPGM = (() => {
         }
         for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i - 1) * 0.9; B.add(PL([[0, 0], [0.032, 0], [0.024, 0.007], [0.004, 0.007]], 0.0016, 0.0003).rotateZ(a + Math.PI / 2), 1, Math.cos(a) * 0.0165, 0.032 + Math.sin(a) * 0.0165, 0.496); }
       }
-      return { body: B.done(), mag: M.done(), lit: L.done(), magLit: ML.done(), spin, flaps, halo: { pos: [cx + 0.004, ccy, cz], r: lv >= 5 ? 0.075 : lv >= 3 ? 0.05 : 0.04 } };
+      if (lv >= 6) {
+        // 초월: 특이점 코어 — 옆면 바깥에 떠 있는 이온 구체 + 서로 다른 축으로 도는 짐벌 고리 두 겹
+        const ox = X + 0.019;
+        const sph = Geo(true); sph.add(IC(0.0058, 1), [0, 1]); spin.push({ lit: sph.done(), pos: [ox, ccy, cz], axis: 'y', speed: 2.2, bob: 1 });
+        const g1 = Geo(); g1.add(TOX(0.0112, 0.001, 4, 36), 3); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU; g1.add(BX(0.0022, 0.0022, 0.0022), 3, 0, Math.cos(a) * 0.0112, Math.sin(a) * 0.0112); }
+        spin.push({ body: g1.done(), pos: [ox, ccy, cz], axis: 'z', speed: 1.3, bob: 1 });
+        const g2 = Geo(true); g2.add(TOZ(0.0142, 0.0007, 3, 40), [3, 0.5]); g2.add(OC(0.0017), [0, 1], 0.0142, 0, 0); spin.push({ lit: g2.done(), pos: [ox, ccy, cz], axis: 'x', speed: -0.9, bob: 1 });
+        rod(L, [3, 0.1], [X + 0.002, ccy, cz], [ox - 0.004, ccy, cz], 0.0009, 5);   // 코어 → 구체 빛 다리
+        // 패널 사이 에너지 칼날 · 총구 덮개 가속 고리 셋 · 개머리 방열 지느러미(빛 모서리)
+        for (const s of [1, -1]) for (const z of [0.261, 0.357]) L.add(BX(0.0012, 0.05, 0.0034), [3, z > 0.3 ? 0.75 : 0.6], s * 0.0372, 0.027, z);
+        for (let i = 0; i < 3; i++) L.add(TOZ(0.0176, 0.0009, 3, 6).rotateZ(Math.PI / 6), [3, 0.86 + i * 0.05], 0, 0.032, 0.505 + i * 0.022);
+        for (const s of [1, -1]) for (let i = 0; i < 4; i++) { const y = 0.03 - i * 0.016; B.add(PL([[-0.33, y], [-0.222, y], [-0.217, y - 0.006], [-0.325, y - 0.006]], 0.006, 0.001), 1, s * 0.0262, 0, 0); L.add(BX(0.001, 0.0012, 0.1), [1, 0.1 + i * 0.08], s * 0.0294, y - 0.003, -0.272); }
+      }
+      if (lv >= 7) {
+        // 피날레: 소버린 왕관 — 코어를 크게 도는 티타늄 날 여덟 + 빛 고리 (정조준하면 접힘)
+        const cr = Geo(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; cr.add(PL([[-0.0032, 0], [0.0032, 0], [0.0011, 0.015], [-0.0011, 0.015]], 0.0014, 0.0003), 3, 0, Math.cos(a) * 0.04, Math.sin(a) * 0.04, a - Math.PI / 2, 0, 0); }
+        spin.push({ body: cr.done(), pos: [X + 0.013, ccy, cz], axis: 'x', speed: 0.45, ads: 1 });
+        const crl = Geo(true); crl.add(TOX(0.0385, 0.0007, 3, 64), [0, 0.9]); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + Math.PI / 8; crl.add(OC(0.0017), [0, 1], 0, Math.cos(a) * 0.0385, Math.sin(a) * 0.0385); }
+        spin.push({ lit: crl.done(), pos: [X + 0.013, ccy, cz], axis: 'x', speed: -0.3, ads: 1 });
+        // 하드라이트 날개: 개머리 옆에서 뒤·바깥으로 퍼지는 빛 테 (양옆) — 날개깃 셋
+        for (const s of [1, -1]) {
+          const W = [[-0.19, 0.052, 0], [-0.3, 0.07, 0.014], [-0.36, 0.064, 0.022], [-0.33, 0.035, 0.017], [-0.36, 0.005, 0.022], [-0.32, -0.02, 0.016], [-0.35, -0.05, 0.022], [-0.26, -0.03, 0.01]];
+          for (let i = 0; i < W.length - 1; i++) rod(L, [1, 0.05 + i * 0.04], [s * (0.024 + W[i][2]), W[i][1], W[i][0]], [s * (0.024 + W[i + 1][2]), W[i + 1][1], W[i + 1][0]], 0.0008, 4);
+          for (const k of [1, 3, 5]) rod(L, [1, 0.3 + k * 0.03], [s * 0.025, 0.02, -0.21], [s * (0.024 + W[k][2]), W[k][1], W[k][0]], 0.0005, 4);
+        }
+        // 역회전 이온 고리 둘: 총열덮개 앞을 크게 감쌈 (조준하면 접힘) · 총열덮개 윗모서리 플라즈마 레일
+        for (const [z, sp] of [[0.398, 1.1], [0.44, -1.4]]) { const r = Geo(true); r.add(TOZ(0.047, 0.0009, 3, 48), [3, 0.8]); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4; r.add(BX(0.003, 0.003, 0.003), [2, 0.9], Math.cos(a) * 0.047, Math.sin(a) * 0.047, 0); } spin.push({ lit: r.done(), pos: [0, 0.035, z], axis: 'z', speed: sp, ads: 1 }); }
+        for (const s of [1, -1]) L.add(BX(0.0011, 0.0011, 0.29), [3, 0.6], s * 0.0338, 0.0618, 0.31);
+      }
+      return { body: B.done(), mag: M.done(), lit: L.done(), magLit: ML.done(), spin, flaps, halo: { pos: [cx + 0.004, ccy, cz], r: lv >= 7 ? 0.09 : lv >= 5 ? 0.075 : lv >= 3 ? 0.05 : 0.04 } };
     },
     // ======================= AUG PRISM VEIL =======================
     //  몸체 x±0.032 z-0.428~0.15 · 개머리 불룩 x±0.035 y-0.016~0.04 z-0.305~-0.135 · 윗몸 x±0.023 y0.045~0.079 · 총열 r0.0105 z0.14~0.44 y0.03
@@ -411,7 +483,27 @@ const UPGM = (() => {
         }
         for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; C.add(SHARD(0.0026, 0.016, 0.45, 4).rotateZ(a), [5, 0.95], Math.cos(a) * 0.022, 0.03 + Math.sin(a) * 0.022, 0.408); }
       }
-      return { body: B.done(), mag: M.done(), lit: L.done(), magLit: ML.done(), crys: C.done(), magCrys: MC.done(), spin, hideMag: lv >= 3, halo: { pos: [0.039, gemY, gemZ], r: lv >= 5 ? 0.07 : 0.035 } };
+      if (lv >= 6) {
+        // 초월: 개머리 결정 군집(양옆 다섯씩 바깥으로 솟음) · 총열 아래 크리스털 칼날 · 큰 원으로 도는 바깥 베일 열 개 · 분광 빛줄
+        for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const z = -0.29 + i * 0.03, h = 0.018 + ((i * 7) % 3) * 0.006, y = 0.012 + (i % 2) * 0.01; C.add(SHARD(0.0034, h, 0.35, 6).rotateZ(-s * (0.55 + 0.15 * (i % 2))), [5, 0.1 + i * 0.04], s * (0.046 + 0.002 * (i % 2)), y, z); L.add(OC(0.0013), [5, 0.1 + i * 0.04], s * 0.045, y, z); }
+        C.add(PL([[0.17, 0.011], [0.44, 0.015], [0.475, 0.007], [0.43, -0.004], [0.2, -0.002]], 0.003, 0.001), [5, 0.75], 0, 0, 0);
+        for (let i = 0; i < 5; i++) L.add(OC(0.0014), [5, 0.7 + i * 0.05], 0, 0.006, 0.22 + i * 0.05);
+        const ov = Geo(true); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, R = 0.056; ov.add(SHARD(0.0022, 0.022, 0.4, 4).rotateX(Math.PI / 2).rotateZ(a), [5, i / 10], Math.cos(a) * R, Math.sin(a) * R, 0); }
+        spin.push({ crys: ov.done(), pos: [0, 0.03, 0.2], axis: 'z', speed: -0.22, ads: 1 });
+        for (const s of [1, -1]) { L.add(BX(0.001, 0.0012, 0.3), [5, 0.3], s * 0.0337, 0.0, -0.17); L.add(BX(0.001, 0.0012, 0.18), [5, 0.6], s * 0.0337, -0.02, 0.03); }
+      }
+      if (lv >= 7) {
+        // 피날레: 크리스털 날개 두 쌍(개머리 위·아래에서 뒤·바깥으로 펼침) · 총구 앞 크게 도는 프리즘 별
+        for (const s of [1, -1]) {
+          C.add(PL([[0, 0], [-0.1, 0.046], [-0.15, 0.054], [-0.1, 0.022], [-0.05, 0.004]], 0.0034, 0.0012), [5, 0.02], s * 0.04, 0.036, -0.26, 0, -s * 0.38, 0);
+          C.add(PL([[0, 0], [-0.08, 0.03], [-0.12, 0.034], [-0.08, 0.012], [-0.04, 0.002]], 0.003, 0.001), [5, 0.04], s * 0.043, 0.03, -0.24, 0, -s * 0.55, 0);
+          C.add(PL([[0, 0], [-0.1, -0.03], [-0.14, -0.05], [-0.09, -0.024], [-0.04, -0.006]], 0.0032, 0.0011), [5, 0.07], s * 0.04, -0.03, -0.27, 0, -s * 0.4, 0);
+          for (let i = 0; i < 3; i++) L.add(OC(0.0016), [5, 0.03 + i * 0.02], s * (0.04 + 0.012 * (i + 1)), 0.036 + 0.012 * (i + 1), -0.26 - 0.03 * (i + 1));
+        }
+        const st = Geo(true); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; st.add(SHARD(0.0032, 0.032, 0.45, 4).rotateZ(a - Math.PI / 2), [5, 0.95 + (i % 2) * 0.03], Math.cos(a) * 0.03, Math.sin(a) * 0.03, 0); } st.add(OC(0.006), [5, 1]);
+        spin.push({ crys: st.done(), pos: [0, 0.03, 0.43], axis: 'z', speed: 0.6, ads: 1 });
+      }
+      return { body: B.done(), mag: M.done(), lit: L.done(), magLit: ML.done(), crys: C.done(), magCrys: MC.done(), spin, hideMag: lv >= 3, halo: { pos: [0.039, gemY, gemZ], r: lv >= 7 ? 0.085 : lv >= 5 ? 0.07 : 0.035 } };
     },
     // ======================= VK9 NIGHTFALL PROTOCOL =======================
     //  몸체 x±0.026 y-0.0175~0.0675 z-0.11~0.19 · 손잡이 z-0.09~-0.03 · 탄창 우물 x±0.018 y-0.043~-0.013 z0.065~0.115 · 덮개 r0.017 z0.19~0.26 · 총열 r0.0075 ~0.296
@@ -472,7 +564,31 @@ const UPGM = (() => {
         L.add(BX(0.001, 0.0012, 0.14), [1, 0.45], X + 0.006, 0.054, 0.0, 0, 0, -0.35);
         for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + i / 3 * TAU; B.add(PL([[0, 0], [0.026, 0.0], [0.02, 0.006], [0.0, 0.005]], 0.0016, 0.0004).rotateZ(a - Math.PI / 2), 1, Math.cos(a) * 0.0185, 0.032 + Math.sin(a) * 0.0185, 0.262); }
       }
-      return { body: B.done(), mag: M.done(), lit: L.done(), magLit: ML.done(), spin, flaps, halo: { pos: [X + 0.006, cy, cz], r: lv >= 5 ? 0.07 : lv >= 3 ? 0.045 : 0.035 } };
+      if (lv >= 6) {
+        // 초월: 이클립스 코어 — 자이로 고리 속 검은 구체 + 크림슨 코로나(가시 열둘이 돎) + 보라 바깥 고리
+        const ox = X + 0.012;
+        B.add(IC(0.0085, 1), 5, ox, cy, cz, 0, 0, 0, 1, 1, 1, { c: 0x050307 });
+        const co = Geo(true); co.add(TOX(0.0102, 0.0011, 3, 40), [0, 1]); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; co.add(CO(0.0011, 0.0065, 3).rotateX(a), [0, i / 12], 0, Math.cos(a) * 0.0128, Math.sin(a) * 0.0128); }
+        spin.push({ lit: co.done(), pos: [ox, cy, cz], axis: 'x', speed: 0.7 });
+        const vo = Geo(true); vo.add(TOX(0.0138, 0.0006, 3, 48), [6, 0.5]); spin.push({ lit: vo.done(), pos: [ox, cy, cz], axis: 'x', speed: -0.4 });
+        // 길어진 칼집 날(위로 솟은 송곳니) · 개머리 아래 칼날 지느러미 셋(붉은 모서리)
+        B.add(PL([[0.26, 0.064], [0.35, 0.082], [0.3, 0.074], [0.25, 0.07]], 0.0024, 0.0006), 1, 0.012, 0, 0); L.add(BX(0.001, 0.001, 0.08), [1, 0.95], 0.0142, 0.0745, 0.3, -0.2, 0, 0);
+        for (let i = 0; i < 3; i++) { const z = -0.27 + i * 0.05; B.add(PL([[z, -0.014], [z + 0.036, -0.014], [z + 0.01, -0.042]], 0.003, 0.0006), 1, 0, 0, 0); for (const s of [1, -1]) rod(L, [1, 0.12 + i * 0.1], [s * 0.0017, -0.014, z + 0.036], [s * 0.0017, -0.042, z + 0.01], 0.0006, 4); }
+      }
+      if (lv >= 7) {
+        // 피날레: 그림자 날개 — 개머리 윗막대에서 뒤·바깥으로 뻗은 검은 칼날 깃 셋(양옆, 붉은 윗날) · 코어를 크게 도는 보라 룬 고리 · 총열 아래 크림슨 칼날
+        for (const s of [1, -1]) for (let i = 0; i < 3; i++) {
+          const len = 0.1 - i * 0.02, o = [s * 0.012, 0.05 - i * 0.012, -0.14 - i * 0.045], ry = -s * (0.5 + i * 0.12), pts = [[0, 0], [-len, 0.022 + i * 0.006], [-len * 0.82, 0.008], [-len * 0.3, -0.005]];
+          B.add(PL(pts, 0.0022, 0.0005), 5, o[0], o[1], o[2], 0, ry, 0, 1, 1, 1, { c: 0x0b0a10 });
+          const P = (p) => [o[0] + p[0] * Math.sin(ry), o[1] + p[1], o[2] + p[0] * Math.cos(ry)];
+          rod(L, [1, 0.05 + i * 0.08], P([0, 0.001]), P([-len, 0.023 + i * 0.006]), 0.0006, 4);
+        }
+        const rn = Geo(true); rn.add(TOX(0.034, 0.0006, 3, 64), [6, 0.5]); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; rn.add(BX(0.0012, 0.0018, 0.0062).rotateX(a), [6, i / 12], 0, Math.cos(a) * 0.038, Math.sin(a) * 0.038); }
+        spin.push({ lit: rn.done(), pos: [X + 0.01, cy, cz], axis: 'x', speed: 0.25, ads: 1 });
+        B.add(PL([[0.15, 0.008], [0.29, 0.01], [0.318, 0.001], [0.27, -0.005], [0.16, -0.001]], 0.0026, 0.0006), 1, 0, 0, 0);
+        for (const s of [1, -1]) rod(L, [1, 0.9], [s * 0.0015, -0.005, 0.27], [s * 0.0015, -0.001, 0.16], 0.0007, 4);
+      }
+      return { body: B.done(), mag: M.done(), lit: L.done(), magLit: ML.done(), spin, flaps, halo: { pos: [X + (lv >= 6 ? 0.012 : 0.006), cy, cz], r: lv >= 7 ? 0.085 : lv >= 5 ? 0.07 : lv >= 3 ? 0.045 : 0.035 } };
     },
   };
   // 만든 지오메트리는 (스킨 · 단계)마다 한 번 (총 인스턴스끼리 공유 — 재질만 인스턴스마다)
@@ -483,7 +599,7 @@ const UPGM = (() => {
   const FONT = (w, px) => `${w} ${px}px "Saira Condensed","Arial Narrow",Arial,sans-serif`;
   const ETEX = {};
   function emblemTex(id, lv) {
-    const S = SK[id], key = id + (lv >= 2 ? 'lit' : 'dim') + (lv >= 5 ? '5' : ''); if (ETEX[key]) return ETEX[key];
+    const S = SK[id], key = id + (lv >= 2 ? 'lit' : 'dim') + (lv >= 5 ? Math.min(lv, UPG_MAX) : ''); if (ETEX[key]) return ETEX[key];
     const c = cv(256), g = c.getContext('2d'), cx = 128, cy = 128, A = S.css, lit = lv >= 2;
     g.clearRect(0, 0, 256, 256);
     if (S.kind === 'ion') {   // 육각 이중 테 · 가운데 이온 원자(타원 궤도 셋) · 위 왕관 갈매기
@@ -507,7 +623,11 @@ const UPGM = (() => {
       g.beginPath(); g.ellipse(cx - 6, cy + 6, 14, 7, -0.6, 0, TAU); g.fill(); g.restore();
       g.font = FONT(800, 19); g.textAlign = 'center'; g.fillStyle = '#9aa0a8'; g.fillText('NIGHTFALL', cx, cy + 92);
     }
-    if (lv >= 5) { g.font = FONT(900, 18); g.textAlign = 'center'; g.fillStyle = A; g.fillText('ABSOLUTE', cx, 248); }
+    if (lv >= 6) {   // 초월·피날레: 바깥 궤도 테 + 별 넷 (피날레는 두 겹 + 흰 섬광)
+      g.save(); g.globalCompositeOperation = 'destination-over'; g.shadowColor = A; g.shadowBlur = 20; g.strokeStyle = lv >= 7 ? '#ffffff' : A; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, 124, 0, TAU); g.stroke(); if (lv >= 7) { g.lineWidth = 1.5; g.strokeStyle = A; g.beginPath(); g.arc(cx, cy, 116, 0, TAU); g.stroke(); } g.restore();
+      g.fillStyle = lv >= 7 ? '#ffffff' : A; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, x = cx + Math.cos(a) * 124, y = cy + Math.sin(a) * 124; g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x + 3, y); g.lineTo(x, y + 9); g.lineTo(x - 3, y); g.closePath(); g.fill(); g.beginPath(); g.moveTo(x - 9, y); g.lineTo(x, y + 3); g.lineTo(x + 9, y); g.lineTo(x, y - 3); g.closePath(); g.fill(); }
+    }
+    if (lv >= 5) { g.font = FONT(900, 18); g.textAlign = 'center'; g.fillStyle = lv >= 7 ? '#ffffff' : A; g.fillText(UPG_LV[Math.min(lv, UPG_MAX)].k, cx, 248); }
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return (ETEX[key] = t);
   }
   // 엠블럼 자리 (총 공간 · 옆면 바깥을 보는 판)
