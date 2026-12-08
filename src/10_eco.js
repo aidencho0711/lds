@@ -143,7 +143,7 @@ const Eco = (() => {
       // 엡실론 금고: 총기 교환 코인 70% · 초희귀 16.3% · 슈퍼레어 9% · 울트라레어 3.4% · 엡실론 총기 0.9%(각 0.1%) · 엡실론 차량 0.4%(각 0.1%)
       for (const [n, p] of EPS_COINS) out.push({ k: 'gcoin', n, rar: 2, p });
       for (const r of [3, 4, 5, 7]) { const ids = Object.keys(GSKINS).filter((id) => GSKINS[id].rar === r && (r === 7 ? GSKINS[id].box === 'eps' : gunBox(GSKINS[id].box) && GSKINS[id].box !== 'eps')); for (const id of ids) out.push({ k: 'gskin', id, rar: r, p: EPS_TIER_P[r] / ids.length }); }
-      for (const id of Object.keys(VSKINS).filter((x) => VSKINS[x].rar === 7 && VSKINS[x].box === 'eps')) out.push({ k: 'vskin', id, rar: 7, p: EPS_VEH_P });
+      for (const id of Object.keys(VSKINS).filter((x) => VSKINS[x].eps && VSKINS[x].box === 'eps')) out.push({ k: 'vskin', id, rar: VSKINS[id].rar, p: EPS_VEH_P });   // v27: AURELION GT 는 UPGRADE 등급이 됐어도 엡실론 컬렉션 그대로
     } else if (box === 'ss') {
       // 폭풍과 불씨 상자: 골드 탄피 78% · 슈퍼레어 16% · 울트라레어 6% (등급 안에서 옷 칸 스킨(투척·회복·근접)과 총기 스킨이 똑같이)
       for (const [n, p] of SS_P.gold) out.push({ k: 'gold', n, rar: 2, p });
@@ -190,12 +190,12 @@ const Eco = (() => {
     if (x.k === 'gold') e.gold += x.n;
     else if (x.k === 'coin') e.coin += x.n;
     else if (x.k === 'skin') { if (owns(x.id)) { o.dup = true; o.refund = DUP_GOLD[x.rar] || 10; e.gold += o.refund; } else { STATS.skins.push(x.id); o.isNew = true; } }
-    else if (x.k === 'vskin') { if (ownsVeh(x.id)) { o.dup = true; o.refundCoin = Math.ceil(VSKINS[x.id].price / 2); e.coin += o.refundCoin; } else { STATS.vskins.push(x.id); o.isNew = true; } }
+    else if (x.k === 'vskin') { if (ownsVeh(x.id)) { o.dup = true; o.refundCoin = Math.ceil(VSKINS[x.id].price / 2); e.coin += o.refundCoin; } else { STATS.vskins.push(x.id); o.isNew = true; if (typeof Evo !== 'undefined') Evo.acquired(x.id); } }
     else if (x.k === 'gcoin') e.gcoin += x.n;
     else if (x.k === 'gskin') {
       // 중복: 총기 상자 스킨은 교환가 절반을 총기 코인으로, 옷 상자 스킨은 옷처럼 골드 탄피로
       if (ownsGun(x.id)) { o.dup = true; if (gunBox(GSKINS[x.id].box)) { o.refundGC = Math.ceil(GSKIN_PRICE[x.rar] / 2); e.gcoin += o.refundGC; } else { o.refund = DUP_GOLD[x.rar] || 10; e.gold += o.refund; } }
-      else { STATS.gskins.push(x.id); o.isNew = true; }
+      else { STATS.gskins.push(x.id); o.isNew = true; if (typeof Evo !== 'undefined') Evo.acquired(x.id); }   // v27 업그레이드 스킨: 새로 얻으면 Level 0
     }
     return o;
   }
@@ -207,6 +207,7 @@ const Eco = (() => {
     const res = []; for (let i = 0; i < n; i++) res.push(give(draw(box)));
     e.pulls[box] = (e.pulls[box] || 0) + n;
     if (box !== 'veh') questAdd('pull', n, true);
+    if (typeof Evo !== 'undefined') Evo.onPull(box, n, cost);   // v27 EPSILON EVOLUTION: 골드 탄피 100마다 공방 토큰 1 · 엡실론 금고는 가끔 플럭스 코일
     bpAdd(BP.xp.pull * n, true);   // 배틀패스: 상자를 뽑을 때마다 경험치
     changed('pull');
     return { res, cost, best: res.reduce((m, x) => Math.max(m, x.rar), 0) };
@@ -233,7 +234,7 @@ const Eco = (() => {
   function attend() {
     const e = E(), a = e.att, d = today(); if (back(d, a.last)) return { err: '기기 날짜가 마지막으로 출석한 날보다 이릅니다 — 기기 날짜·시간을 확인해 주세요' }; if (a.last === d) return { err: '오늘은 이미 받았습니다' };
     const R = ATTEND[a.n % 7]; a.n++; a.last = d;
-    if (R.gold) e.gold += R.gold; if (R.coin) e.coin += R.coin;
+    if (R.gold) e.gold += R.gold; if (R.coin) e.coin += R.coin; if (typeof Evo !== 'undefined') Evo.onAttend((a.n - 1) % 7 + 1);
     changed('attend'); return { reward: R, day: (a.n - 1) % 7 + 1 };
   }
   // ---------- 미션 ----------
@@ -269,10 +270,10 @@ const Eco = (() => {
     if (!weekly && !q.ids.includes(id)) return { err: '오늘의 미션이 아닙니다' };
     if (C.includes(id)) return { err: '이미 받았습니다' };
     if ((P[Q.key] || 0) < Q.goal) return { err: '아직 완료하지 않았습니다' };
-    C.push(id); e.gold += Q.gold; changed('claim');
+    C.push(id); e.gold += Q.gold; if (typeof Evo !== 'undefined') Evo.onClaim(weekly ? 'weekly' : 'daily'); changed('claim');
     return { gold: Q.gold };
   }
-  function claimBonus() { const L = questList(); if (!L.bonus.can) return { err: '일일 미션을 모두 받아야 합니다' }; E().q.bonus = 1; E().gold += DAILY_BONUS; changed('claim'); return { gold: DAILY_BONUS }; }
+  function claimBonus() { const L = questList(); if (!L.bonus.can) return { err: '일일 미션을 모두 받아야 합니다' }; E().q.bonus = 1; E().gold += DAILY_BONUS; if (typeof Evo !== 'undefined') Evo.onClaim('bonus'); changed('claim'); return { gold: DAILY_BONUS }; }
   // 받을 것이 있나(탭 배지)
   function claimable() { const L = questList(); return attendInfo().can || L.bonus.can || L.daily.some((x) => x.done && !x.claimed) || L.weekly.some((x) => x.done && !x.claimed); }
   // 배틀로얄 경기 끝: 경기 기록으로 미션 진행 (훈련장·데스매치는 호출하지 않음)
@@ -286,6 +287,7 @@ const Eco = (() => {
     { const X = BP.xp, b = bpS(); let px = Math.min(X.killMax, m.kills || 0) * X.kill;
       if (!m.quit) { px += X.play + (m.place <= 10 ? X.top10 : 0) + (m.win ? X.win : 0); b.m = (b.m || 0) + 1; if (b.m % X.every === 0) px += X.everyXp; }
       bpLast = bpAdd(px, true); }
+    if (typeof Evo !== 'undefined') Evo.onMatch(m);   // v27 EPSILON EVOLUTION: 에보 코어 · 재료
     changed('match');
     return evGold;
   }
@@ -387,6 +389,7 @@ const Eco = (() => {
     // 프로필 꾸미기(사진·테두리·칭호): 이 기기에서 바꿨으면 이 기기 것, 아니면 서버 것 · 아이디 변경 시각은 최근 것
     out.prof = JSON.stringify(L.prof || null) !== JSON.stringify(B.prof || null) ? L.prof : (S.prof || L.prof);
     out.nameT = Math.max(L.nameT || 0, S.nameT || 0) || undefined;
+    if (typeof Evo !== 'undefined') { const ev = Evo.merge(base ? B.evo : null, L.evo, S.evo); if (ev) out.evo = ev; }   // v27 EPSILON EVOLUTION: 재료·재화는 바뀐 양만 · 레벨은 큰 쪽
     // 베타 테스터: 개발자(서버)가 바꾼 시각 t 가 늦은 쪽 — 이 기기에서 스스로 바꾸지 않음
     { const lb = L.beta || null, sb = S.beta || null; out.beta = lb && (!sb || (lb.t || 0) > (sb.t || 0)) ? lb : sb || undefined; }
     const Be = B.eco || {}, Le = L.eco, Se = S.eco;

@@ -421,6 +421,10 @@ const Dev = (() => {
     btn(r, '레벨 +1', () => lvUp(1)); btn(r, '레벨 +5', () => lvUp(5));
     btn(r, '출석 다시 받기', () => { Eco.devAttend(); HUD.renderLobby(); return '오늘 출석 보상을 다시 받을 수 있습니다'; });
     btn(r, '미션 모두 완료', () => { Eco.devQuests(); HUD.renderLobby(); return '일일·주간 미션을 모두 완료 상태로 (보상은 미션 탭에서 받기)'; });
+    // v27 EPSILON EVOLUTION (10_evo.js)
+    if (typeof Evo !== 'undefined') { const er = sec('EPSILON EVOLUTION', `에보 코어 ${Evo.bal('evc').toLocaleString()} · 공방 토큰 ${Evo.bal('wst')} · 재료 ${Object.keys(EVO_MAT).map((k) => EVO_MAT[k].name + ' ' + Evo.bal(k)).join(' · ')}`);
+      tg(er, 'evoFree', '무료 업그레이드', false); btn(er, '재료·재화 +50', () => { Evo.devFill(50); return '재료 50개씩 · 재화 500씩'; });
+      for (const d of Evo.defs()) btn(er, `${d.name} 레벨 0`, () => { Evo.devSet(d.id, 0); return `${d.name} Level 0`; }); }
     btn(r, '스킨 다시 지급', () => { const n = Eco.devGrantAll(); return n ? `스킨 ${n}개 지급` : '이미 모든 스킨을 가지고 있습니다'; });
     // 경기
     const note = !inMatch() ? '경기·훈련장·데스매치 중에 메뉴 → 개발자 도구에서 씁니다. 켜고 끄는 항목은 여기서 미리 켜 둘 수 있습니다'
@@ -469,5 +473,7 @@ const Dev = (() => {
     $('devClose').addEventListener('click', () => { Audio.ui(); close(); });
     refresh();
   }
-  return { is, sub, roleName, cheat, onLogin, refresh, hooks, hookOk, open, close, setup, frame, mapTap, flags: F, _giveGun: giveGun, _kit: kit, _spawnVeh: spawnVeh, _killAll: killAll };
+  // v27 EPSILON EVOLUTION: 무료 업그레이드는 개발자 설정에서만 (공방소 LAB 의 업그레이드 버튼이 재료·재화를 쓰지 않음)
+  const evoFree = () => !!F.evoFree && is();
+  return { evoFree, is, sub, roleName, cheat, onLogin, refresh, hooks, hookOk, open, close, setup, frame, mapTap, flags: F, _giveGun: giveGun, _kit: kit, _spawnVeh: spawnVeh, _killAll: killAll };
 })();

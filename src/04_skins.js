@@ -14,6 +14,7 @@ const RARITY = [
   { key: 'tester', name: '테스터', color: '#3ff5d6', hex: 0x3ff5d6 },   // v20: 베타 테스터 전용 (개발자가 칭호를 부여한 계정만, 상자·교환소·봇에 없음)
   { key: 'epsilon', name: '엡실론', color: '#c084fc', hex: 0xc084fc },   // v20: EPSILON — THE ABSOLUTE. 울트라레어 위 최상위 (엡실론 금고 · 교환소). 전용 디자인·꺼내기·살펴보기·처치 효과·획득 컷신
   { key: 'exclusive', name: 'EXCLUSIVE', color: '#ffcf3f', hex: 0xffcf3f },   // v20 크리스마스: 크리스마스 상자 한정 — 총(대기·살펴보기·사격·처치 효과·킬 로그) · 옷(몸 둘레 효과) · 루돌프 썰매
+  { key: 'upgrade', name: 'UPGRADE', color: '#e6cf9a', hex: 0xe6cf9a },   // v27 EPSILON EVOLUTION: 공방소에서 LEVEL 0~5 로 외형을 키우는 스킨 (10_evo.js) — 첫 대상 AURELION GT
 ];
 (() => {
   const W = 0xffffff;
