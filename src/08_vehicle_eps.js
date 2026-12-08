@@ -233,13 +233,15 @@ const VehFx = (() => {
     if (drv && !st.drv) {
       st.t = 0; st.hl = 1; st.parkT = 0; st.brake = 0;
       setSerial(P, drv.isPlayer && typeof Eco !== 'undefined' ? Eco.serialOf(v.skin) : hash5((drv.name || '') + '|' + v.skin));
-      if (near && typeof Audio !== 'undefined' && Audio.vehStart) Audio.vehStart(kind, v.pos, !!drv.isPlayer);
+      if (near && typeof Audio !== 'undefined' && Audio.vehStart) Audio.vehStart((P.evo && P.evo.snd) || kind, v.pos, !!drv.isPlayer);   // v27 업그레이드 L4~ 전용 시동음
     }
     if (!drv && st.drv) st.parkT = 0;
     st.drv = drv; st.t += dt; st.stillT = moving ? 0 : st.stillT + dt; if (!drv) st.parkT += dt;
     const brk = drv && dec > 2.2 && sp > 0.8 ? 1 : 0; st.brake += (brk - st.brake) * k(brk ? 20 : 5);
-    (SCRIPT[kind] || SCRIPT.imperial)({ st, L, k, dt, t: st.t, drv, moving, stillT: st.stillT, sp, ratio: sp / v.T.vmax, night: SETTINGS.time === 'dusk' });
+    const C = { st, L, k, dt, t: st.t, drv, moving, stillT: st.stillT, sp, ratio: sp / v.T.vmax, night: SETTINGS.time === 'dusk' };
+    (SCRIPT[kind] || SCRIPT.imperial)(C);
     apply(P, L);
+    if (P.evo && P.evo.anim) P.evo.anim(P, C, v);   // v27 EPSILON EVOLUTION 레벨 연출 (05_models_vskin_evo.js)
     // 썰매: 달리는 동안 방울 소리 (빠를수록 촘촘히)
     if (kind === 'sleigh' && drv && moving && near && typeof Audio !== 'undefined' && Audio.jingle && (st.bellT = (st.bellT || 0) - dt) <= 0) { const r = clamp(sp / v.T.vmax, 0, 1); st.bellT = 0.34 - 0.16 * r; Audio.jingle(v.pos, !!drv.isPlayer, r); }
     if (drv && drv.isPlayer && P.efxA && P.efxA.cluster && (st.dashT -= dt) <= 0) { st.dashT = 0.25; drawCluster(P.efxA.cluster.userData.cv, sp * 3.6, moving ? 'D' : 'P', kind, labelOf(skinOf(P))); P.efxA.cluster.material.map.needsUpdate = true; }
@@ -259,9 +261,13 @@ const VehFx = (() => {
   function preview(P, t, o = {}) {
     if (!P || !P.fx || !P.efx) return; attach(P);
     const st = stOf(P), L = st.L; st.t = t; st.hl = 1; st.brake = 0;
-    (SCRIPT[P.efx.kind] || SCRIPT.imperial)({ st, L, k: () => 1, dt: 1 / 60, t, drv: true, moving: false, stillT: o.still === undefined ? 0.5 : o.still, sp: 0, ratio: 0, night: !!o.night });
+    const C = { st, L, k: () => 1, dt: o.dt || 1 / 60, t, drv: o.drv === undefined ? true : o.drv, moving: !!o.moving, stillT: o.still === undefined ? 0.5 : o.still, sp: 0, ratio: o.ratio || 0, night: !!o.night };
+    if (!C.drv) st.parkT = o.parkT || 0;
+    (SCRIPT[P.efx.kind] || SCRIPT.imperial)(C);
     if (o.wing !== undefined) { L.wing = o.wing; L.wtilt = 0; }
+    if (o.brake !== undefined) L.brake = o.brake;
     apply(P, L);
+    if (P.evo && P.evo.anim) P.evo.anim(P, C, null);   // v27 레벨 연출 (진열·LAB)
   }
   function showroom(P, dt) {
     if (!P || !P.fx || !P.efx) return; attach(P);

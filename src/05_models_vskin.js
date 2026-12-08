@@ -890,7 +890,9 @@ const VCLS_NAME = { sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 S
     for (const s of [1, -1]) { const x = s * 0.3, z = wingZ + 0.045; ball(metal, x, B.topY(z, 0.3) + 0.004, z, 0.028, 0.02, 0.085, SV); }   // 지지대 받침 (엔진 덮개 위 유선형)
     return { gloss, matte, sglass, glass, chrome, metal, fx, mov: { wing }, wheel: tireGeo(WR, WW), rim: rimTurbine(WR, WW, CH), wheels, wr: WR,
       efx: { kind: 'aurelion', screens: [{ id: 'cluster', p: [0.4, 0.93, 0.62], w: 0.28, h: 0.1, rx: -0.5 }, { id: 'center', p: [0, 0.9, 0.62], w: 0.3, h: 0.12, rx: -0.45 }],
-        under: { w: 1.9, l: 4.4 }, beams: beam, trail: { y: 0.55, z0: -2.0, z1: 1.8, x: 1.0 } } };
+        under: { w: 1.9, l: 4.4 }, beams: beam, trail: { y: 0.55, z0: -2.0, z1: 1.8, x: 1.0 } },
+      // v27 EPSILON EVOLUTION: 레벨 파츠(05_models_vskin_evo.js)가 같은 표면·윤곽에 붙도록 넘겨 줌 (모델은 그대로)
+      surf: { B, Cb, FR, HL, TP, HI, HO, LENS, DRLa, DRLb, CI, INT, side, wheels, WR, WW, WX, ZF, ZR, wingZ, wy, TY, SV, CH, CB, DK, HLC, EMB, RED, LN } };
   }
 
   // ---------- 엡실론 TITAN VANGUARD (EP-V003): 묵직하고 웅장한 럭셔리 오프로드 — 픽업트럭 자리(좌석 · 적재함 좌석 · 물리)에 겉모습만 ----------
@@ -1142,4 +1144,6 @@ const VCLS_NAME = { sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 S
     else if (sk.cls === 'racer' || sk.cls === 'cruiser') VehModels.register(id, () => buildMotoSkin(sk, sk.cls));
     else if (sk.veh === 'horse') VehModels.register(id, () => K.buildHorse(HORSE[sk.cls]));
   }
+  // v27 EPSILON EVOLUTION: 레벨 파츠 모듈이 같은 도구로 짓게 (05_models_vskin_evo.js)
+  K.vs = { mono, grid, curve, mirror, tireGeo, rimGeo2, calipers, mixHex, aurShape, aurAirfoil, aurBand, aurProj, aurN, aurPatch, aurRim, aurFin, aurStrip, aurLens, rimTurbine };
 })();

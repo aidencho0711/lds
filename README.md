@@ -72,6 +72,10 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 | 10_rankfx.js | **v22 랭크 개편** 티어 승급 컷신(2D 캔버스 — `RankFx.play` · 개발자 도구 `RankFx.demo`) · 개편 안내 창(옛 기록 4000 RP 조정 + 최상위 스킨 3종) |
 | 10_rankfx_th.js | **v23** 상위 티어 승급 컷신 4가지 (`RankTheme`): 노바 「초신성」 · 셀레스티얼 「천상의 문」 · 이클립스 「개기일식」 · 제니스 「정점」(엠블럼 구성품 합체 — `Rank.embParts`) — 테마마다 시간표 · 장면(draw) · 글자 효과 · 소리(`Audio.rankTheme`) |
 | 08_outfitfx.js | **v20** EXCLUSIVE 옷 효과 (산타 금빛 반짝임·눈송이 · 서리 결정·찬 기운) |
+| 10_evo.js | **v27** EPSILON EVOLUTION 공통 코어 (`Evo`): 재화 `EVO_CUR`(에보 코어 · 공방 토큰) · 재료 `EVO_MAT` 5종 · 얻는 곳 `EVO_EARN` · 진행(`STATS.evo`) · 비용 확인/지불 · 업그레이드 · 기기 사이 병합 · 종류 어댑터(`Evo.kind`) |
+| 10_evo_lab.js | **v27** EPSILON EVOLUTION LAB (`EvoLab`): 3D 전시 무대 · 단계/비용 패널 · 성공 연출 · L5 컷신 · 창고 › 공방소 탭(`renderTab`) |
+| 10_evo_veh.js | **v27** 차량 업그레이드 정의 (AURELION GT L0~L5 이름·파츠·효과·비용) + 차량 LAB 어댑터(시동 · 검사 · 전시) |
+| 05_models_vskin_evo.js | **v27** 차량 진화 외형 모듈 (`VehEvo`): AURELION 단계별 파츠(같은 해석적 차체 표면에 붙임 · 좌우 대칭) · 휠 교체 · L5 도장 · L4/L5 빛 애니메이션 |
 | 10_changelog.js | **v20** 업데이트 로그 데이터·창 (로비 메뉴) — 바꿀 때마다 추가 |
 | 10_board.js | **v24.5** 건의 게시판 (`Board`): 로비 메뉴 ▾ → 건의 게시판 — 누구나 읽기 · 로그인하면 글쓰기(하루 3개) · **v24.52** 공감(추천 · 공감순) · 개발자·부개발자 수락·거절(답변)·되돌리기·삭제 · 글쓴이 삭제 · 빨간 점 · **v24.52** 공감(추천 · 공감순) — 서버 `supabase/board.sql` |
 | 10_winter.js | **v20** 겨울·크리스마스 로비 (눈 · 장식 트리 · 눈사람 · 전구 줄) |
@@ -2374,3 +2378,45 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 - `09_player_mskin_v26.js` — 동작표 6개 (sitebar · stormbar · bamboo · crescent · obsidian · hearth). 틀은 `09_player_mskin.js`. 맞히는 시간 · 피해 · 거리 · 쿨타임은 기본 무기 그대로
 - `05_models_mskin.js` 의 "움직이는 부품(live)": 모양에 `live(m, 열쇠, 세기, 초, 주인)` 이 있으면 열쇠 빛 메시(`glow(색, 열쇠, 더하기?)`)마다 재질을 복제해 그리기 직전에 부름. 세기 = 그 손 동작표 줄의 `lit` (대기는 숫자 · 나머지는 `[[u, 세기], …]`). `KIT.mv` 로 이번 그리기에만 메시를 옮김. 원격 캐릭터에 동작 상태가 없으면 lit0 으로 고정
 - `05_models_mskinfx.js` — THEME 둘(m-storm · m-hearth), 처치 효과 `FXS.stormbar` · `FXS.hearth`, 맞힘 효과 `MeleeFx.hit(c, sw, x, y, z, what)` (06_combat.js meleeHit 에서 부름 · A/B 다름 · 60 m 안 · 울트라레어만). 킬피드·조준점 휘장은 `10_hud.js` MSK_ICO + `style.css` (.k-m-storm · .k-m-hearth)
+
+## v27 — EPSILON EVOLUTION (2026-12-08)
+
+가진 스킨을 단계별로 진화시키는 시스템. 첫 대상: 엡실론 차량 **AURELION GT** (`sedan_aurelion`, 등급 7 → 새 등급 9 **UPGRADE** `RARITY[9]`, `eps: 1` · 엡실론 금고 · 시리얼은 그대로).
+
+### 공통 코어 (`src/10_evo.js` — 총기 업그레이드도 이것을 씀)
+
+- 정의: `Evo.define(id, { kind, name, rar, max, tag, levels: [{ name, sub, parts[], fx[], anim[], cost: [{ id, n }] }] })` · 외형/연출은 종류 모듈이 맡음 (`Evo.kind(k, adapter)`)
+- 어댑터: `{ owns, equipped, equip, thumb, where, views:[{id,name,yaw,pitch}], make(id, lv) → { root, P, size, cy, groups, lv, id }, start(o), tick(o, dt, {mode, t, u, lv}), dispose }`
+- 진행: `Evo.lv(id)` (기록이 없고 이미 가진 스킨 → **LEVEL 1**로 기록 · 새로 얻으면 `Evo.acquired` 가 0) · `maxLv` · `lookLv()`(장착한 업그레이드 스킨 { id: lv } → `myLook().ev` → 파티원 `c.evo`)
+- 지갑: `bal · add · canPay(cost) · pay(cost) · costOf(id, L) · canUpgrade(id) → { ok, err, cur, next, cost, miss } · upgrade(id, { free })` — free 는 개발자 도구 '무료 업그레이드'(`Dev.evoFree`)를 켠 관리자만
+- 저장: `STATS.evo = { v, lv:{}, w:{}, x:{ d, ex, md, wk, px }, rev }` → `Eco.mergeStats` 가 `Evo.merge(base, local, server)` (지갑은 base 기준 증감 합 · 레벨은 큰 값 · 날/주 카운터는 큰 값)
+- 얻는 곳 (`EVO_EARN`): 배틀로얄 결과(`Eco.matchEnd` → `Evo.onMatch` — 결과 화면 알림) · 출석 `onAttend` · 미션 보상 `onClaim` · 상자 뽑기 `onPull`(골드 100 → 공방 토큰 1, 엡실론 금고는 가끔 플럭스) · 공방 교환소 `buyMat` · `buyEvc`
+
+### AURELION 외형 (`05_models_vskin_evo.js`, `VehModels.evo('sedan_aurelion', apply)`)
+
+- `VehModels.instance(type, skin, lv = 0)` — lv > 0 이면 등록된 진화 함수가 L1..lv 파츠를 더함 (`parts.evoLv`). L0 = 원래 모습 그대로 (23개 차량 모델 지문이 v26.02 와 같음)
+- `buildAurelion` 이 `surf`(해석적 차체 B · 투영면 FR/HL · 램프 좌표…)를 돌려주고, `05_models_vskin.js` 끝에서 형상 도구를 `K.vs` 로 내보냄 → 파츠가 차체 곡면을 따라 붙음 (박스 없음, |x| 로 지어 좌우 대칭)
+- 단계별 묶음은 `id|L` 로 캐시 · 재질 4종(metal/matte/chrome/gloss) + 빛(fx: hl0~4 교체 · efx: 이 모듈이 구동)으로 합쳐 메시 수를 줄임 (L5 = 메시 69 · 삼각형 약 12.8만, L0 7.8만)
+- 휠: L1 멀티 스포크 · L5 앱솔루트 (림 지오메트리만 바꿈 → 바퀴 회전 그대로) · 휠 엠블럼은 바퀴 자식
+- 액티브 윙: L3 파츠를 `parts.mov.wing` 자식으로 → 펼침·기울기 그대로
+- `P.evo.anim(P, C, v)` — `VehFx.update/preview` 뒤에 부름: 테일 순차 점등 · 엠블럼 · 바닥 빛 · 배기 · 맥 · 윙 인사 · 잔상(달릴 때만, `GunSkin.fx`) · L5 크레스트/노즈/바닥 고리
+- 시동음 `Audio.vehStart('aurelion4' | 'aurelion5')` · LAB 소리 `Audio.evo(k)`
+
+### 화면
+
+- 창고 › **공방소** (`HUD` whCat 'evo' → `EvoLab.renderTab`) · 창고 차량 카드 UPGRADE 배지(LEVEL n) · 교환소 카드 · 엡실론 획득 컷신 'EPSILON · UPGRADE'
+- **EPSILON EVOLUTION LAB** (`EvoLab.open(id, L)`) — 게임 렌더러로 자체 장면을 그림(11_game 렌더 루프). 클리핑 면으로 새 파츠를 앞→뒤 공개. 화면 비율·패널 폭에 맞춰 카메라 거리
+
+### 검증 (로컬 서버 + 앱 브라우저, 2026-12-08)
+
+- 단계별 메시·파츠 묶음(L1 2 · L2 18 · L3 3 · L4 8 · L5 7) · 좌우 대칭(묶음 bbox 중심 x = 0) · 바퀴 림 교체 · 윙 자식 4 · 앞/옆/뒤/근접 렌더
+- 기존 보유자 LEVEL 1 · 부족하면 거절 · 지불 뒤 잔액(비용만큼 정확히 줆) · localStorage 저장 · 병합 3경우 · 개발자 무료는 관리자만
+- LAB 1024×768 · 915×412 화면, LOCKED 미리보기(보유 레벨 그대로), 성공 연출 타임라인, L5 컷신 문구
+- 경기: 운전석에 앉으면 L5 외형으로 바뀜 · 내리고 다시 타기 · 건물 충돌 · 같은 차를 스킨 있음/없음으로 2초 주행 → 위치·방향·속도 소수 4자리까지 같음 · 결과 화면 에보 코어 · 콘솔 오류 0
+- 다른 차량·스킨: 기본 5종 + 스킨 18종 모델 지문이 v26.02 빌드와 같음
+
+### 한계
+
+- 총기(M416 · AKM · AWM · Groza · Kar98k)와 다른 엡실론 차량은 아직 정의만 하면 되는 상태 (코어·LAB 은 공통)
+- 지갑 병합은 base 가 없으면 큰 값 (기존 `Eco` 와 같은 방식)
+- 휴대폰 실기기(S26 Ultra)에서 L5 삼각형 12.8만의 프레임은 아직 재지 않음

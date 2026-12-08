@@ -354,8 +354,8 @@ const Shop = (() => {
         const grid = h('div', 'ex-grid');
         for (const [id, V] of Object.entries(VSKINS).filter(([, v]) => v.veh === t && v.box !== 'xmas')) {   // 크리스마스 차량은 상자에서만
           const own = Eco.ownsVeh(id), R = rarOf(V.rar), key = 'ex:' + id;
-          const card = h('div', 'ex-card' + (id === selVeh ? ' on' : '') + (own ? ' own' : '') + (V.rar === 7 ? ' epsilon' : '')); card.style.setProperty('--rc', R.color);
-          card.innerHTML = `<span class="ex-img"><img src="${vehThumb(id)}" alt=""></span><span class="ex-rar">${R.name} · ${VCLS_NAME[V.cls]}</span><b>${esc(V.name)}</b>` + (V.rar === 7 ? `<i class="eps-badge">ε${V.no}</i>` : '');
+          const card = h('div', 'ex-card' + (id === selVeh ? ' on' : '') + (own ? ' own' : '') + (V.rar === 7 || V.eps ? ' epsilon' : '') + (V.rar === 9 ? ' upgrade' : '')); card.style.setProperty('--rc', R.color);
+          card.innerHTML = `<span class="ex-img"><img src="${vehThumb(id)}" alt=""></span><span class="ex-rar">${R.name} · ${VCLS_NAME[V.cls]}</span><b>${esc(V.name)}</b>` + (V.rar === 7 || V.eps ? `<i class="eps-badge">ε${V.no}</i>` : '') + (V.rar === 9 && typeof Evo !== 'undefined' && Evo.has(id) ? `<i class="up-badge">LV${own ? Evo.lv(id) : 0}</i>` : '');   // v27 업그레이드 스킨: 지금 레벨
           const b = h('button', 'ex-buy' + (armed === key ? ' armed' : '') + (!own && Eco.coin < V.price ? ' poor' : '')); b.type = 'button';
           b.innerHTML = own ? '보유 중' : armed === key ? '<em>교환 확인</em>' : `<em>교환</em>${curHtml('coin', V.price)}`;
           b.disabled = own;
@@ -691,7 +691,7 @@ const Cutscene = (() => {
     }
     const E = S.veps; E.grp.visible = true; E.marked = E.named = E.lit = false; E.V = V; E.circ.material.map = E.circ2.material.map = circleTex(V); E.circ.material.needsUpdate = E.circ2.material.needsUpdate = true;
     if (S.car) S.sc.remove(S.car.root);
-    const P = S.car = VehModels.instance(V.veh, top.id); VehFx.attach(P); P.root.visible = false; S.sc.add(P.root); P.root.updateMatrixWorld(true);
+    const P = S.car = VehModels.instance(V.veh, top.id, typeof Evo !== 'undefined' ? Evo.lv(top.id) : 0); VehFx.attach(P); P.root.visible = false; S.sc.add(P.root); P.root.updateMatrixWorld(true);
     { const bb = new THREE.Box3(); for (const m of P.meshes) if (!m.userData.fx && m.geometry) bb.expandByObject(m); E.camK = clamp((bb.max.z - bb.min.z) / 4.7, 1, 1.35); }   // 긴 차(픽업)는 카메라를 그만큼 멀리 (빛줄기 같은 효과는 빼고 잼)
     VehFx.setSerial(P, Eco.serialOf(top.id)); VehFx.apply(P, VehFx.mkL());
     // 파편이 모일 자리: 차체 표면의 점들 (정점 수에 비례해 고름)
@@ -715,7 +715,7 @@ const Cutscene = (() => {
   function vepsReveal(silent) {
     opened = true; const E = S.veps; S.car.root.visible = true; $('csFlash').className = 'cs-flash on';
     if (!silent) Audio.gacha && Audio.gacha('open', 5);
-    else { E.marked = E.named = true; $('csRar').textContent = 'EPSILON'; $('csName').textContent = `${E.V.name} · EP-${E.V.no}`; $('csText').className = 'cs-text on r7 eps'; }
+    else { E.marked = E.named = true; $('csRar').textContent = E.V.rar === 9 ? 'EPSILON · UPGRADE' : 'EPSILON'; $('csName').textContent = `${E.V.name} · EP-${E.V.no}`; $('csText').className = 'cs-text on r7 eps'; }
   }
   function vepsUpdate(dt) {
     const E = S.veps, P = S.car, cam = S.cam, L = E.L;
@@ -746,7 +746,7 @@ const Cutscene = (() => {
       if (t - VE.reveal > 0.25 && $('csFlash').className === 'cs-flash on') $('csFlash').className = 'cs-flash';
     }
     // ⑤ EPSILON · ⑥ 이름과 엠블럼
-    if (t >= VE.eps && !E.marked) { E.marked = true; $('csRar').textContent = 'EPSILON'; $('csName').textContent = ''; $('csText').className = 'cs-text on r7 eps'; Audio.gacha && Audio.gacha('tick', 5); }
+    if (t >= VE.eps && !E.marked) { E.marked = true; $('csRar').textContent = E.V.rar === 9 ? 'EPSILON · UPGRADE' : 'EPSILON'; $('csName').textContent = ''; $('csText').className = 'cs-text on r7 eps'; Audio.gacha && Audio.gacha('tick', 5); }
     if (t >= VE.name && !E.named) { E.named = true; $('csName').textContent = `${E.V.name} · EP-${E.V.no}`; Audio.gacha && Audio.gacha('show', 5); }
     const nk = smoothstep01(clamp((t - VE.name) / 0.6, 0, 1));
     E.emb.position.set(0, 3.0 + Math.sin(t * 1.6) * 0.04, -0.2); E.emb.quaternion.copy(cam.quaternion); E.emb.scale.set(1.25 * nk + 0.001, 1.66 * nk + 0.001, 1); E.emb.material.opacity = nk;
@@ -765,7 +765,7 @@ const Cutscene = (() => {
       pv.visible = false; pv.userData.gun = g; S.sc.add(pv); S.gun = pv;
     }
     S.epsMode = !!(top && top.k === 'gskin' && GSKINS[top.id] && GSKINS[top.id].rar === 7);   // 엡실론: 전용 획득 연출
-    S.vepsMode = !!(top && top.k === 'vskin' && VSKINS[top.id] && VSKINS[top.id].rar === 7);   // 엡실론 차량: 차량 전용 획득 연출
+    S.vepsMode = !!(top && top.k === 'vskin' && VSKINS[top.id] && (VSKINS[top.id].rar === 7 || VSKINS[top.id].eps));   // v27: UPGRADE 로 바뀐 엡실론 차량(AURELION)도   // 엡실론 차량: 차량 전용 획득 연출
     tier = S.epsMode || S.vepsMode ? 7 : best === 8 ? 8 : clamp(best, 3, 5); D = S.vepsMode ? VEPS_D : S.epsMode ? EPS_D : DUR[tier]; t = 0; t0 = last = performance.now(); cb = done; opened = false; item = top;
     // 빛 단계: 레어(파랑)부터 결과 등급까지 (EXCLUSIVE 는 울트라레어 다음 금빛 — 테스터·엡실론 색은 건너뜀)
     steps = []; for (let r = 2; r <= tier; r++) if (tier !== 8 || r <= 5 || r === 8) steps.push(r); stepI = 0; setCol(colOf(2));

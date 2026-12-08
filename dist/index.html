@@ -2714,6 +2714,148 @@ body.touch #victoryHud button { padding: 8px 12px; font-size: 0.8rem; }
 #skinPulse{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;box-shadow:inset 0 0 110px 26px var(--sp,#9fe8ff)}
 #skinPulse.on{animation:skPulse .75s ease-out}
 @keyframes skPulse{0%{opacity:0}18%{opacity:.8}100%{opacity:0}}
+
+/* ===== v27 EPSILON EVOLUTION LAB (10_evo_lab.js) — 검정·차콜 바탕 · 샴페인 골드 · 실버 · 금속 패널 · 전시 연구소 ===== */
+body.evo-on #lobby, body.evo-on #lobbyTags { visibility: hidden; }
+.evo-lab { --eg: #e6cf9a; --eg2: #b8995a; --es: #c9cfd8; --ep: rgba(14, 14, 16, 0.78); --el: rgba(230, 207, 154, 0.22); position: fixed; inset: 0; z-index: 40; pointer-events: none; color: #ece6d6; font-family: var(--f-body); }
+.evo-lab > * { pointer-events: auto; }
+.evo-lab .el-stage { position: absolute; inset: 0; touch-action: none; cursor: grab; background: radial-gradient(ellipse at 50% 55%, transparent 40%, rgba(0, 0, 0, 0.55) 100%); }
+.evo-lab .el-stage:active { cursor: grabbing; }
+.el-panel { position: absolute; background: linear-gradient(160deg, rgba(34, 33, 31, 0.86), rgba(10, 10, 12, 0.9)); border: 1px solid var(--el); border-radius: 6px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 30px rgba(0, 0, 0, 0.45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.el-panel::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px); }
+.el-top { position: absolute; top: calc(10px + var(--sat)); left: calc(14px + var(--sal)); right: calc(14px + var(--sar)); display: flex; align-items: center; gap: 12px; }
+.el-back { appearance: none; border: 1px solid var(--el); background: rgba(12, 12, 14, 0.82); color: var(--eg); font: 700 0.86rem var(--f-display); letter-spacing: 0.08em; padding: 7px 12px; border-radius: 4px; cursor: pointer; }
+.el-back:hover { border-color: var(--eg); }
+.el-title { display: flex; align-items: center; gap: 8px; font-family: var(--f-display); letter-spacing: 0.22em; font-size: 0.95rem; }
+.el-title b { background: linear-gradient(90deg, #f6ead0, var(--eg) 45%, var(--es) 70%, #f6ead0); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200% 100%; animation: elSheen 6s linear infinite; }
+.el-eps { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--eg); color: var(--eg); font-size: 0.9rem; box-shadow: 0 0 12px rgba(230, 207, 154, 0.35), inset 0 0 8px rgba(230, 207, 154, 0.25); }
+@keyframes elSheen { to { background-position: -200% 0; } }
+.el-wallet { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.el-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 5px; border-radius: 999px; background: rgba(10, 10, 12, 0.8); border: 1px solid rgba(201, 207, 216, 0.18); font: 700 0.78rem var(--f-display); letter-spacing: 0.03em; }
+.el-chip svg { flex: none; }
+.el-chip i { font-style: normal; font-weight: 600; color: #bdb6a4; font-family: var(--f-body); font-size: 0.72rem; }
+.el-chip.cur { border-color: rgba(230, 207, 154, 0.4); }
+.el-left { top: calc(56px + var(--sat)); left: calc(14px + var(--sal)); width: 228px; bottom: calc(96px + var(--sab)); padding: 14px; overflow: auto; }
+.el-right { top: calc(56px + var(--sat)); right: calc(14px + var(--sar)); width: 262px; bottom: calc(96px + var(--sab)); padding: 14px; overflow: auto; }
+.el-name { font: 800 1.45rem/1.05 var(--f-display); letter-spacing: 0.06em; background: linear-gradient(180deg, #fffaf0, var(--eg) 60%, #9d8450); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.el-rar { margin-top: 4px; font: 800 0.74rem var(--f-display); letter-spacing: 0.2em; color: var(--rc, var(--eg)); display: flex; flex-direction: column; gap: 1px; }
+.el-rar span { color: #9b968a; letter-spacing: 0.14em; font-size: 0.62rem; }
+.el-cur { margin-top: 12px; display: flex; align-items: baseline; gap: 6px; padding: 8px 10px; border-radius: 4px; background: linear-gradient(90deg, rgba(230, 207, 154, 0.14), transparent); border-left: 2px solid var(--eg); }
+.el-cur span { font-size: 0.72rem; color: #a9a291; } .el-cur b { font: 800 1.15rem var(--f-display); letter-spacing: 0.08em; color: #fff4da; } .el-cur em { font-style: normal; color: #8a857a; font-size: 0.8rem; }
+.el-prog { margin-top: 8px; } .el-prog small { display: block; margin-top: 4px; font-size: 0.68rem; color: #9b968a; }
+.el-pips { display: flex; gap: 4px; }
+.el-pips i { flex: 1; height: 6px; border-radius: 1px; background: rgba(201, 207, 216, 0.14); transform: skewX(-20deg); }
+.el-pips i.on { background: linear-gradient(90deg, #9d8450, var(--eg)); box-shadow: 0 0 6px rgba(230, 207, 154, 0.5); }
+.el-pips i.sel { outline: 1px solid #fff4da; outline-offset: 1px; }
+.el-steps { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.el-steps li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 4px; cursor: pointer; border: 1px solid transparent; background: rgba(255, 255, 255, 0.02); font-size: 0.76rem; color: #8f8a7e; transition: background 0.15s, border-color 0.15s; }
+.el-steps li b { font: 800 0.78rem var(--f-display); color: #6f6b62; }
+.el-steps li i { font-style: normal; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; }
+.el-steps li.got { color: #d9d2bf; } .el-steps li.got b, .el-steps li.got i { color: var(--eg); }
+.el-steps li.next i { color: #fff4da; background: rgba(230, 207, 154, 0.2); padding: 1px 5px; border-radius: 2px; }
+.el-steps li.sel { border-color: rgba(230, 207, 154, 0.5); background: linear-gradient(90deg, rgba(230, 207, 154, 0.16), rgba(230, 207, 154, 0.02)); color: #fff4da; }
+.el-steps li:hover { background: rgba(230, 207, 154, 0.08); }
+.el-lvh { display: flex; flex-direction: column; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--el); }
+.el-lvh small { font: 800 0.7rem var(--f-display); letter-spacing: 0.24em; color: var(--es); }
+.el-lvh b { font: 800 1.2rem/1.1 var(--f-display); letter-spacing: 0.06em; color: #fff4da; }
+.el-st { align-self: flex-start; margin-top: 3px; font: 800 0.62rem var(--f-display); letter-spacing: 0.14em; padding: 2px 7px; border-radius: 2px; }
+.el-st.ok { color: #1a1408; background: linear-gradient(90deg, var(--eg), #f6ead0); } .el-st.lk { color: #d8d2c4; background: rgba(201, 207, 216, 0.14); border: 1px solid rgba(201, 207, 216, 0.3); }
+.el-sub { margin: 8px 0 0; font-size: 0.74rem; line-height: 1.45; color: #b5ae9d; } .el-sub.dim { color: #7d786d; }
+.el-right h5 { margin: 12px 0 4px; font: 800 0.68rem var(--f-display); letter-spacing: 0.2em; color: var(--eg2); text-transform: uppercase; }
+.el-right h5 small { color: #7d786d; letter-spacing: 0.06em; margin-left: 4px; }
+.el-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.el-list li { position: relative; padding-left: 12px; font-size: 0.74rem; line-height: 1.35; color: #ddd6c4; }
+.el-list li::before { content: ''; position: absolute; left: 1px; top: 0.45em; width: 5px; height: 5px; transform: rotate(45deg); background: var(--eg); }
+.el-list.fx li::before { background: #f6ead0; box-shadow: 0 0 5px #f6ead0; } .el-list.an li::before { background: var(--es); } .el-list li.dim { color: #6f6b62; } .el-list li.dim::before { display: none; }
+.el-cost { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.el-cost li { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.03); font-size: 0.74rem; }
+.el-cost li b { font: 700 0.78rem var(--f-display); letter-spacing: 0.02em; }
+.el-cost li.paid { opacity: 0.6; } .el-cost li.paid b { color: #e6cf9a; } .el-cost li.ok b { color: #e8f0d8; } .el-cost li.no b { color: #ff8f7a; } .el-cost li.no { background: rgba(229, 72, 77, 0.08); }
+.el-bottom { left: calc(14px + var(--sal)); right: calc(14px + var(--sar)); bottom: calc(10px + var(--sab)); height: 74px; display: flex; align-items: center; gap: 12px; padding: 0 12px; }
+.el-nav { display: flex; align-items: center; gap: 6px; }
+.el-nb, .el-vb { appearance: none; border: 1px solid rgba(201, 207, 216, 0.25); background: linear-gradient(180deg, rgba(48, 47, 44, 0.9), rgba(18, 18, 20, 0.9)); color: #e3dccb; font: 700 0.78rem var(--f-display); letter-spacing: 0.06em; padding: 7px 10px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+.el-nb:disabled { opacity: 0.35; cursor: default; }
+.el-nb:not(:disabled):hover, .el-vb:hover { border-color: var(--eg); color: #fff4da; }
+.el-vb.on { border-color: var(--eg); color: var(--eg); } .el-vb.gold { border-color: var(--eg); color: #1a1408; background: linear-gradient(180deg, #f6ead0, var(--eg)); }
+.el-nl { display: flex; flex-direction: column; align-items: center; min-width: 74px; } .el-nl b { font: 800 0.98rem var(--f-display); letter-spacing: 0.1em; color: #fff4da; } .el-nl small { font-size: 0.62rem; color: #8f8a7e; }
+.el-up { appearance: none; flex: 1; min-width: 180px; max-width: 360px; height: 54px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 4px; cursor: pointer; border: 1px solid rgba(230, 207, 154, 0.35); background: linear-gradient(180deg, rgba(60, 54, 42, 0.9), rgba(22, 20, 16, 0.95)); color: #cfc6b0; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%); }
+.el-up b { font: 800 1.02rem var(--f-display); letter-spacing: 0.16em; } .el-up small { font-size: 0.64rem; opacity: 0.85; max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.el-up.ready { color: #1a1408; border-color: #fff4da; background: linear-gradient(100deg, #9d8450, #f6ead0 35%, var(--eg) 55%, #fff8e6 70%, #b8995a); background-size: 220% 100%; animation: elSheen 3.2s linear infinite; box-shadow: 0 0 22px rgba(230, 207, 154, 0.35); }
+.el-up:disabled { opacity: 0.55; cursor: default; }
+.el-tools { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 46%; }
+.el-sep { width: 1px; height: 20px; background: var(--el); margin: 0 3px; }
+.el-lock { position: absolute; left: 50%; top: calc(60px + var(--sat)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 16px; border: 1px solid rgba(201, 207, 216, 0.35); background: rgba(8, 8, 10, 0.7); border-radius: 3px; pointer-events: none; }
+.el-lock b { font: 800 0.98rem var(--f-display); letter-spacing: 0.4em; color: var(--es); } .el-lock span { font-size: 0.66rem; color: #a8a396; }
+/* 연출 중·감상 중: 패널 숨김 */
+.evo-lab.fxing .el-panel, .evo-lab.fxing .el-top, .evo-lab.fxing .el-lock, .evo-lab.viewing .el-panel, .evo-lab.viewing .el-top, .evo-lab.viewing .el-lock { opacity: 0; pointer-events: none; transition: opacity 0.5s; }
+.evo-lab .el-panel, .evo-lab .el-top { transition: opacity 0.4s; }
+.el-fx { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: auto; }
+.el-fx.view { background: transparent; pointer-events: none; } .evo-lab.viewing .el-stage { cursor: pointer; }
+.el-fx-dim { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 55%, transparent 30%, rgba(0, 0, 0, 0.6)); opacity: 0; transition: opacity 0.8s; pointer-events: none; }
+.el-fx.on .el-fx-dim { opacity: 1; } .el-fx.final .el-fx-dim { background: radial-gradient(ellipse at 50% 55%, transparent 20%, rgba(0, 0, 0, 0.8)); }
+.el-fx-c { position: absolute; left: 0; right: 0; bottom: 14%; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; pointer-events: none; }
+.el-fx-k span { display: inline-block; font: 800 0.86rem var(--f-display); letter-spacing: 0.5em; padding-left: 0.5em; color: var(--eg); animation: elIn 0.6s ease-out both; text-shadow: 0 0 14px rgba(230, 207, 154, 0.6); }
+.el-fx-lv:not(:empty) { font: 900 3.2rem/1 var(--f-display); letter-spacing: 0.12em; background: linear-gradient(180deg, #fffdf6, var(--eg) 55%, #8d7442); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 18px rgba(230, 207, 154, 0.45)); animation: elBig 0.8s cubic-bezier(.2, 1.4, .4, 1) both; }
+.el-fx-name:not(:empty) { font: 800 1.05rem var(--f-display); letter-spacing: 0.36em; padding-left: 0.36em; color: #f1ead8; animation: elIn 0.7s 0.15s ease-out both; }
+.el-fx.final .el-fx-k span { font-size: 1.15rem; letter-spacing: 0.6em; }
+.el-fx.final .el-fx-lv:not(:empty) { font-size: 3.8rem; letter-spacing: 0.18em; }
+.el-fx.final .el-fx-name:not(:empty) { font-size: 1.3rem; letter-spacing: 0.7em; color: var(--es); }
+.el-fx-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; max-width: min(760px, 86vw); }
+.el-fx-list li { font-size: 0.72rem; padding: 3px 9px; border: 1px solid rgba(230, 207, 154, 0.35); background: rgba(10, 10, 12, 0.62); border-radius: 2px; color: #eee5cd; animation: elIn 0.45s ease-out both; }
+.el-fx.keep .el-fx-c { animation: elFade 1.2s 3.2s ease-in forwards; }
+.el-fx-hint { position: absolute; bottom: calc(14px + var(--sab)); left: 0; right: 0; text-align: center; font-size: 0.7rem; letter-spacing: 0.12em; color: rgba(236, 230, 214, 0.6); pointer-events: none; }
+@keyframes elIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes elBig { from { opacity: 0; transform: scale(1.6); letter-spacing: 0.5em; } to { opacity: 1; transform: none; } }
+@keyframes elFade { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .el-title b, .el-up.ready { animation: none; } }
+/* 모바일 가로 (예: 915×412) */
+@media (max-height: 520px) {
+  .el-top { top: calc(6px + var(--sat)); gap: 8px; } .el-back { padding: 5px 9px; font-size: 0.76rem; } .el-title { font-size: 0.78rem; letter-spacing: 0.14em; } .el-eps { width: 22px; height: 22px; }
+  .el-chip { font-size: 0.68rem; padding: 2px 6px 2px 4px; } .el-chip svg { width: 13px; height: 13px; }
+  .el-left { top: calc(42px + var(--sat)); width: 176px; bottom: calc(64px + var(--sab)); padding: 9px; } .el-right { top: calc(42px + var(--sat)); width: 206px; bottom: calc(64px + var(--sab)); padding: 9px; }
+  .el-name { font-size: 1.1rem; } .el-cur { margin-top: 7px; padding: 5px 8px; white-space: nowrap; } .el-cur span { display: none; } .el-cur b { font-size: 0.95rem; } .el-steps { margin-top: 7px; gap: 2px; } .el-steps li { padding: 3px 6px; font-size: 0.68rem; }
+  .el-lvh b { font-size: 0.98rem; } .el-sub { font-size: 0.66rem; margin-top: 5px; } .el-right h5 { margin: 7px 0 3px; } .el-list li, .el-cost li { font-size: 0.66rem; }
+  .el-bottom { height: 52px; bottom: calc(6px + var(--sab)); gap: 6px; padding: 0 6px; } .el-up { height: 42px; min-width: 150px; } .el-up b { font-size: 0.86rem; } .el-up small { font-size: 0.58rem; }
+  .el-nb, .el-vb { padding: 5px 7px; font-size: 0.68rem; } .el-nl { min-width: 54px; } .el-nl b { font-size: 0.8rem; } .el-tools { max-width: 44%; gap: 3px; }
+  .el-lock { top: calc(44px + var(--sat)); padding: 4px 12px; } .el-lock b { font-size: 0.8rem; }
+  .el-fx-lv:not(:empty) { font-size: 2.3rem; } .el-fx.final .el-fx-lv:not(:empty) { font-size: 2.6rem; } .el-fx-c { bottom: 10%; } .el-fx-list li { font-size: 0.62rem; }
+}
+@media (max-width: 760px) and (min-height: 521px) { .el-left, .el-right { width: 44%; bottom: auto; max-height: 34%; } .el-right { top: auto; bottom: calc(96px + var(--sab)); left: calc(14px + var(--sal)); right: calc(14px + var(--sar)); width: auto; } .el-tools { max-width: 100%; } .el-bottom { height: auto; flex-wrap: wrap; padding: 8px; } }
+
+/* 공방소 탭 (창고 하위) */
+.evo-tab { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; }
+.evo-wall { display: flex; flex-wrap: wrap; gap: 5px; }
+.evo-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+.evo-card { position: relative; display: grid; grid-template-columns: 112px 1fr; grid-template-rows: auto auto; gap: 6px 10px; align-items: center; padding: 9px; border-radius: 5px; border: 1px solid transparent; background: linear-gradient(150deg, rgba(36, 34, 30, 0.96), rgba(10, 10, 12, 0.96)) padding-box, linear-gradient(120deg, #e6cf9a, #6c6a66 40%, #c9cfd8 60%, #e6cf9a) border-box; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.evo-card.none { filter: saturate(0.4); opacity: 0.85; }
+.evo-card.ready::after { content: 'READY'; position: absolute; top: 6px; right: 8px; font: 800 0.6rem var(--f-display); letter-spacing: 0.2em; color: #1a1408; background: linear-gradient(90deg, #e6cf9a, #fff4da); padding: 1px 6px; border-radius: 2px; }
+.evo-img { grid-row: 1 / 3; width: 112px; height: 72px; border-radius: 3px; background: radial-gradient(ellipse at 50% 70%, rgba(230, 207, 154, 0.22), rgba(0, 0, 0, 0.4)); display: grid; place-items: center; overflow: hidden; cursor: pointer; }
+.evo-img img { width: 100%; height: 100%; object-fit: contain; }
+.evo-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.evo-info b { font: 800 1.02rem var(--f-display); letter-spacing: 0.06em; color: #fff4da; }
+.evo-info small { font-size: 0.68rem; color: #b5ae9d; }
+.evo-rar { font: 800 0.62rem var(--f-display); letter-spacing: 0.2em; color: var(--rc, #e6cf9a); }
+.evo-info .el-pips { max-width: 170px; }
+#whGrid .evo-card .el-pips i { background: rgba(201, 207, 216, 0.14); } #whGrid .evo-card .el-pips i.on { background: linear-gradient(90deg, #9d8450, #e6cf9a); box-shadow: 0 0 6px rgba(230, 207, 154, 0.5); }
+.evo-open { grid-column: 2; justify-self: start; padding: 0.38rem 0.8rem; font-size: 0.78rem; letter-spacing: 0.08em; }
+.evo-ex { padding: 9px; border-radius: 5px; background: rgba(14, 14, 16, 0.6); border: 1px solid rgba(230, 207, 154, 0.18); }
+.evo-ex h4 { margin: 0 0 6px; font: 800 0.86rem var(--f-display); letter-spacing: 0.12em; color: #e6cf9a; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.evo-ex h4 small { font: 600 0.66rem var(--f-body); color: #9b968a; letter-spacing: 0; display: inline-flex; align-items: center; gap: 3px; }
+.evo-ex-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.evo-ex-b { appearance: none; display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; align-items: center; gap: 1px 6px; padding: 6px 9px; border-radius: 4px; border: 1px solid rgba(201, 207, 216, 0.22); background: linear-gradient(180deg, rgba(44, 43, 40, 0.92), rgba(16, 16, 18, 0.92)); color: #e3dccb; cursor: pointer; text-align: left; }
+.evo-ex-b > svg { grid-row: 1 / 3; } .evo-ex-b span { font-size: 0.72rem; } .evo-ex-b b { font: 700 0.74rem var(--f-display); display: inline-flex; align-items: center; gap: 3px; color: #e6cf9a; } .evo-ex-b small { grid-column: 2; font-size: 0.6rem; color: #8f8a7e; }
+.evo-ex-b:hover { border-color: #e6cf9a; } .evo-ex-b.dis { opacity: 0.45; } .evo-ex-b.gold b { color: #ffd76a; }
+.evo-how { margin: 0; line-height: 1.5; }
+@media (max-height: 520px) { .evo-cards { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); } .evo-card { grid-template-columns: 86px 1fr; padding: 6px; } .evo-img { width: 86px; height: 56px; } .evo-info b { font-size: 0.88rem; } }
+/* UPGRADE 등급 카드·배지 (창고 차량 · 교환소) */
+.up-badge { position: absolute; top: 5px; right: 6px; display: grid; place-items: center; min-width: 30px; height: 18px; padding: 0 4px; font: 900 0.58rem var(--f-display); font-style: normal; letter-spacing: 0.06em; color: #1a1408; background: linear-gradient(90deg, #b8995a, #f6ead0, #e6cf9a); border-radius: 2px; box-shadow: 0 0 8px rgba(230, 207, 154, 0.45); }
+.wh-item.veh.upgrade, .ex-card.upgrade { position: relative; border: 2px solid transparent; background: linear-gradient(135deg, rgba(34, 32, 28, 0.96), rgba(10, 10, 12, 0.96)) padding-box, linear-gradient(90deg, #e6cf9a, #c9cfd8, #8a7444, #c9cfd8, #e6cf9a) border-box; background-size: 100% 100%, 300% 100%; animation: vepsBorder 7s linear infinite; box-shadow: 0 0 14px rgba(230, 207, 154, 0.3); }
+.wh-item.veh.upgrade b, .ex-card.upgrade b { background: linear-gradient(90deg, #fff6df, #e6cf9a, #dfe4ea); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.wh-item.veh.upgrade span, .ex-card.upgrade .ex-rar { color: #e6cf9a; }
+.wh-item.veh.upgrade .excl.up { display: block; margin-top: 2px; font-style: normal; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.05em; color: #f6ead0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wh-item.veh .up-badge { display: none; }
+.ex-card.upgrade .eps-badge { top: 26px; }
+@media (prefers-reduced-motion: reduce) { .wh-item.veh.upgrade, .ex-card.upgrade { animation: none; } }
 </style>
 <div id="app">
   <!-- v23 게임 로고 — 기호(symbol)만 여기 한 곳에 정의하고 첫 화면·로딩·로비·앱 아이콘이 <svg><use href="#ldr-…"/></svg> 로 쓴다 (글자도 패스라 웹 글꼴 없이 똑같이 그려짐)
@@ -2869,7 +3011,7 @@ body.touch #victoryHud button { padding: 8px 12px; font-size: 0.8rem; }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v26.02</div>
+    <div class="bs-ver">v27</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -4132,7 +4274,7 @@ const DIFFICULTY_NAMES ={ easy: '쉬움', normal: '보통', hard: '어려움', e
 // 내 외형: 장착 스킨(SETTINGS.look) + 몸(SETTINGS.body) — 파티·같이 하기에서 이 묶음을 주고받는다
 // veh: 장착한 차량 스킨(차종별) — 경기에서 운전석에 탈 때 그 차량을 내 스킨으로 바꾼다
 // 파티원에게 보내는 외형 묶음: 옷·몸 · 차량 스킨(veh) · 총기 스킨(gun) · 로비에서 들고 있는 총(sg — 파티원 화면의 로비에도 그 총·스킨으로)
-const myLook = () => ({ eq: SETTINGS.look || null, body: SETTINGS.body || null, veh: typeof Eco !== 'undefined' ? Eco.vlook() : null, gun: typeof Eco !== 'undefined' ? Eco.glook() : null, sg: typeof Eco !== 'undefined' ? Eco.showGun() : null, pf: typeof Prof !== 'undefined' ? Prof.my() : null });   // pf: 프로필 사진·테두리·칭호 (10_ui_profile.js)
+const myLook = () => ({ eq: SETTINGS.look || null, body: SETTINGS.body || null, veh: typeof Eco !== 'undefined' ? Eco.vlook() : null, gun: typeof Eco !== 'undefined' ? Eco.glook() : null, sg: typeof Eco !== 'undefined' ? Eco.showGun() : null, pf: typeof Prof !== 'undefined' ? Prof.my() : null, ev: typeof Evo !== 'undefined' ? Evo.lookLv() : null });   // ev: v27 장착한 업그레이드 스킨의 레벨 { 스킨: 레벨 } (10_evo.js) — 파티원 화면에도 그 레벨 외형   // pf: 프로필 사진·테두리·칭호 (10_ui_profile.js)
 
 // ---------- 01_audio.js ----------
 // ============================================================
@@ -5325,6 +5467,17 @@ const Audio = (() => {
         for (const [d, f] of [[0.7, 1568], [0.85, 2093], [1.0, 3136]]) tone(out, t + d, 0.6, 'triangle', f, f, 0.05);
         noise(out, t + 0.6, 0.9, 'highpass', 5000, 0.6, 0.04); tone(out, t + 0.9, 1.4, 'sine', 70, 110, 0.1); return;
       }
+      // v27 EPSILON EVOLUTION: L4 = 충전되는 낮은 울림 → 에너지 스윕 → 회전 블립 · L5 = 금빛 아르페지오 → 깊은 충전 → 블립 세 번 → 넓은 화음
+      if (kind === 'aurelion4' || kind === 'aurelion5') {
+        const L5 = kind === 'aurelion5';
+        if (L5) for (let i = 0; i < 5; i++) { const f = [784, 988, 1175, 1568, 1976][i]; tone(out, t + i * 0.07, 0.5, 'sine', f, f, 0.045); tone(out, t + i * 0.07, 0.3, 'triangle', f * 2, f * 2, 0.012); }
+        const d0 = L5 ? 0.35 : 0;
+        tone(out, t + d0, 0.7, 'sine', 48, 96, 0.22); tone(out, t + d0, 0.7, 'sawtooth', 300, 1400, 0.035); noise(out, t + d0 + 0.2, 0.5, 'bandpass', 2400, 1.4, 0.06);
+        for (const d of L5 ? [0.85, 1.15, 1.45] : [0.75, 1.1]) { tone(out, t + d0 + d - 0.3, 0.3, 'sawtooth', 120, 820, 0.15); tone(out, t + d0 + d - 0.3, 0.3, 'square', 60, 410, 0.07); noise(out, t + d0 + d - 0.06, 0.08, 'bandpass', 1900, 3, 0.22); }
+        tone(out, t + d0 + 1.25, 1.3, 'sawtooth', 165, 240, 0.07); tone(out, t + d0 + 1.25, 1.3, 'sine', 330, 360, 0.04);
+        if (L5) for (const [d, f] of [[1.9, 523], [1.9, 659], [1.9, 784], [1.95, 1047]]) tone(out, t + d, 1.4, 'triangle', f, f, 0.03);
+        return;
+      }
       if (kind === 'aurelion') {
         tone(out, t, 0.12, 'square', 2200, 2900, 0.05); noise(out, t + 0.1, 0.25, 'highpass', 3000, 0.7, 0.08);
         for (const d of [0.35, 0.75]) { tone(out, t + d, 0.32, 'sawtooth', 110, 760, 0.16); tone(out, t + d, 0.32, 'square', 55, 380, 0.08); noise(out, t + d + 0.25, 0.08, 'bandpass', 1800, 3, 0.25); }
@@ -5343,6 +5496,18 @@ const Audio = (() => {
       tone(out, t + 0.32, 0.42, 'sawtooth', 150, 250, 0.06); noise(out, t + 0.32, 0.42, 'bandpass', 900, 2, 0.1);
       tone(out, t + 0.74, 0.14, 'sine', 72, 38, 0.55); noise(out, t + 0.74, 0.2, 'lowpass', 520, 0.8, 0.35);
       tone(out, t + 0.8, 1.4, 'sawtooth', 52, 132, 0.15); tone(out, t + 0.8, 1.4, 'square', 26, 66, 0.08); tone(out, t + 0.86, 1.1, 'sine', 900, 2600, 0.025);
+    },
+    // v27 EPSILON EVOLUTION LAB 소리: open 열기 · tick 고르기 · deny 부족 · charge(2) 빛이 모임 · scan 스캔 · part 파츠 공개 · level 새 레벨 · final 최종 화음
+    evo(k) {
+      if (!ctx) return; const t = ctx.currentTime, o = sfxBus;
+      if (k === 'tick') { tone(o, t, 0.06, 'sine', 1760, 1980, 0.05); return; }
+      if (k === 'open') { tone(o, t, 0.25, 'sine', 523, 784, 0.05); tone(o, t + 0.08, 0.35, 'sine', 1047, 1047, 0.035); noise(o, t, 0.3, 'highpass', 4000, 0.7, 0.03); return; }
+      if (k === 'deny') { tone(o, t, 0.12, 'square', 220, 180, 0.05); tone(o, t + 0.12, 0.14, 'square', 180, 150, 0.05); return; }
+      if (k === 'charge' || k === 'charge2') { const L = k === 'charge2' ? 3.2 : 2.0; tone(o, t, L, 'sawtooth', 70, 280, 0.05); tone(o, t, L, 'sine', 140, 560, 0.06); noise(o, t, L, 'bandpass', 1200, 0.8, 0.04); return; }
+      if (k === 'scan') { tone(o, t, 1.2, 'sine', 900, 2400, 0.04); noise(o, t, 1.2, 'highpass', 6000, 0.6, 0.03); return; }
+      if (k === 'part') { tone(o, t, 0.16, 'triangle', 2093, 2637, 0.05); tone(o, t, 0.1, 'sine', 4186, 4186, 0.015); return; }
+      if (k === 'level') { tone(o, t, 0.25, 'sine', 70, 40, 0.5); noise(o, t, 0.4, 'lowpass', 600, 0.8, 0.25); for (const f of [523, 659, 784, 1047]) tone(o, t + 0.05, 1.6, 'triangle', f, f, 0.035); return; }
+      if (k === 'final') { tone(o, t, 0.4, 'sine', 55, 30, 0.6); noise(o, t, 0.6, 'lowpass', 500, 0.8, 0.3); for (const [d, f] of [[0, 392], [0, 523], [0, 659], [0.25, 784], [0.5, 1047], [0.75, 1319]]) tone(o, t + d, 2.4, 'triangle', f, f, 0.03); return; }
     },
     vehDoor(animal) {
       if (!ctx) return; const t = ctx.currentTime;
@@ -11579,6 +11744,7 @@ const RARITY = [
   { key: 'tester', name: '테스터', color: '#3ff5d6', hex: 0x3ff5d6 },   // v20: 베타 테스터 전용 (개발자가 칭호를 부여한 계정만, 상자·교환소·봇에 없음)
   { key: 'epsilon', name: '엡실론', color: '#c084fc', hex: 0xc084fc },   // v20: EPSILON — THE ABSOLUTE. 울트라레어 위 최상위 (엡실론 금고 · 교환소). 전용 디자인·꺼내기·살펴보기·처치 효과·획득 컷신
   { key: 'exclusive', name: 'EXCLUSIVE', color: '#ffcf3f', hex: 0xffcf3f },   // v20 크리스마스: 크리스마스 상자 한정 — 총(대기·살펴보기·사격·처치 효과·킬 로그) · 옷(몸 둘레 효과) · 루돌프 썰매
+  { key: 'upgrade', name: 'UPGRADE', color: '#e6cf9a', hex: 0xe6cf9a },   // v27 EPSILON EVOLUTION: 공방소에서 LEVEL 0~5 로 외형을 키우는 스킨 (10_evo.js) — 첫 대상 AURELION GT
 ];
 (() => {
   const W = 0xffffff;
@@ -21103,6 +21269,9 @@ const VehModels = (() => {
   const BUILD = { sedan: buildSedan, pickup: buildPickup, uaz: buildUaz, moto: buildMoto, horse: buildHorse };
   const SKIN_BUILD = {};
   function register(id, fn) { SKIN_BUILD[id] = fn; }
+  // v27 EPSILON EVOLUTION: 레벨 파츠 — evo(스킨 id, (parts, G, lv) => …) 가 레벨에 맞는 파츠만 붙이고 바꾼다 (05_models_vskin_evo.js · 지오메트리는 레벨 묶음마다 한 번만)
+  const EVO_BUILD = {};
+  function evo(id, fn) { EVO_BUILD[id] = fn; }
   const KEYS = ['paint', 'matte', 'glass', 'sglass', 'lamp', 'tail', 'coat', 'chrome', 'gloss', 'glow', 'metal'];
   function geos(type, skin) {
     const key = skin && SKIN_BUILD[skin] ? skin : type;
@@ -21122,8 +21291,8 @@ const VehModels = (() => {
   const matOf = (k) => { const M = mats(); return k === 'glow' ? glowMat() : M[k]; };
   const SHADOW_K = { paint: 1, matte: 1, coat: 1, chrome: 1, gloss: 1, metal: 1 };
 
-  // 차량 1대 인스턴스 (지오메트리 공유). skin: 스킨 id(없으면 기본 모양)
-  function instance(type, skin) {
+  // 차량 1대 인스턴스 (지오메트리 공유). skin: 스킨 id(없으면 기본 모양) · lv: v27 업그레이드 레벨 (0 = 원래 모습)
+  function instance(type, skin, lv = 0) {
     const M = mats(), G = geos(type, skin), B = G.raw, root = new THREE.Group(), body = new THREE.Group(); root.add(body);
     const parts = { root, body, wheels: [], steerPivots: [], meshes: [], skin: skin && SKIN_BUILD[skin] ? skin : null };
     const add = (parent, g, m, shadow) => { const x = mesh(g, m, shadow); if (x) { parent.add(x); parts.meshes.push(x); } return x; };
@@ -21165,6 +21334,8 @@ const VehModels = (() => {
       });
     }
     parts.wr = B.wr || 0.33;
+    parts.evoLv = 0;
+    if (lv > 0 && parts.skin && EVO_BUILD[parts.skin]) { try { EVO_BUILD[parts.skin](parts, G, lv | 0); parts.evoLv = lv | 0; } catch (e) { console.warn(e); } }
     return parts;
   }
   // v23 탄 사람이 멀리 그려지는 차량: 사람처럼 안개 상한(Body.charFog) — 차는 안개에 묻히고 탄 사람만 떠서 달리지 않게 (11_game.js vehShow)
@@ -21185,11 +21356,11 @@ const VehModels = (() => {
     const M = mats(); fogCap(parts, false);   // 원래 재질로 비교 (탄 사람을 아직 그리면 11_game.js 가 다음 프레임에 잔해 재질의 짝으로)
     for (const m of parts.meshes) {
       if (m.material === M.glass || m.material === M.sglass || m.material === M.lamp || m.material === M.tail || m.material === GLOWM || m.userData.fx) m.visible = false;
-      else if (m.material === M.paint || m.material === M.coat || m.material === M.chrome || m.material === M.gloss || m.material === M.metal) m.material = M.wreck;
+      else if (m.material === M.paint || m.material === M.coat || m.material === M.chrome || m.material === M.gloss || m.material === M.metal || m.userData.evoPaint) m.material = M.wreck;
     }
   }
   function setShadows(parts, on) { if (parts.shadowOn === on) return; parts.shadowOn = on; for (const m of parts.meshes) { const mt = m.userData.m0 || m.material; if (mt !== mats().glass && mt !== mats().sglass && mt !== GLOWM && !m.userData.fx) m.castShadow = on; } }
-  return { instance, wreck, setShadows, fogCap, capMats, mats, register, has: (id) => !!SKIN_BUILD[id],
+  return { instance, wreck, setShadows, fogCap, capMats, mats, register, evo, hasEvo: (id) => !!EVO_BUILD[id], has: (id) => !!SKIN_BUILD[id],
     kit: { VB, mtx, arch, side, tube, ball, wheelGeo, SEAT_C, TRIM, CHROME, buildHorse } };
 })();
 
@@ -21216,7 +21387,7 @@ const VSKINS = {
   // EPSILON VEHICLE COLLECTION (v20) — 엡실론 금고(0.1%) · 교환소(차량 교환 코인 400). 기본 SUV(UAZ)에 적용, 성능은 그대로
   uaz_imperial: { veh: 'uaz', cls: 'imperial', name: 'IMPERIAL X-01', rar: 7, eps: 1, no: 'V001', box: 'eps', price: 400, eng: 'imperial', paint: 0x0b0c0f, ti: 0xa9adb3, gold: 0xc9a24a, navy: 0x141c33,
     desc: '미래의 최상위 VIP를 위해 만든 초고급 전천후 퍼포먼스 SUV. 옵시디언 블랙 · 티타늄 실버 · 임페리얼 골드 · 미드나이트 네이비' },
-  sedan_aurelion: { veh: 'sedan', cls: 'aurelion', name: 'AURELION GT', rar: 7, eps: 1, no: 'V002', box: 'eps', price: 400, eng: 'aurelion', paint: 0xc9cdd3, gold: 0xd8c08a,
+  sedan_aurelion: { veh: 'sedan', cls: 'aurelion', name: 'AURELION GT', rar: 9, eps: 1, no: 'V002', box: 'eps', price: 400, eng: 'aurelion', paint: 0xc9cdd3, gold: 0xd8c08a,
     desc: '낮고 날렵한 하이퍼 GT. 리퀴드 실버와 샴페인 골드, 고속에서 솟아오르는 액티브 리어 윙' },
   pickup_titan: { veh: 'pickup', cls: 'titan', name: 'TITAN VANGUARD', rar: 7, eps: 1, no: 'V003', box: 'eps', price: 400, eng: 'titan', paint: 0x464a50, ti: 0xa9adb3, accent: 0xc46a2a,
     desc: '묵직하고 웅장한 럭셔리 오프로드. 티타늄과 건메탈, 지붕 LED 바와 비드록 휠' },
@@ -22086,7 +22257,9 @@ const VCLS_NAME = { sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 S
     for (const s of [1, -1]) { const x = s * 0.3, z = wingZ + 0.045; ball(metal, x, B.topY(z, 0.3) + 0.004, z, 0.028, 0.02, 0.085, SV); }   // 지지대 받침 (엔진 덮개 위 유선형)
     return { gloss, matte, sglass, glass, chrome, metal, fx, mov: { wing }, wheel: tireGeo(WR, WW), rim: rimTurbine(WR, WW, CH), wheels, wr: WR,
       efx: { kind: 'aurelion', screens: [{ id: 'cluster', p: [0.4, 0.93, 0.62], w: 0.28, h: 0.1, rx: -0.5 }, { id: 'center', p: [0, 0.9, 0.62], w: 0.3, h: 0.12, rx: -0.45 }],
-        under: { w: 1.9, l: 4.4 }, beams: beam, trail: { y: 0.55, z0: -2.0, z1: 1.8, x: 1.0 } } };
+        under: { w: 1.9, l: 4.4 }, beams: beam, trail: { y: 0.55, z0: -2.0, z1: 1.8, x: 1.0 } },
+      // v27 EPSILON EVOLUTION: 레벨 파츠(05_models_vskin_evo.js)가 같은 표면·윤곽에 붙도록 넘겨 줌 (모델은 그대로)
+      surf: { B, Cb, FR, HL, TP, HI, HO, LENS, DRLa, DRLb, CI, INT, side, wheels, WR, WW, WX, ZF, ZR, wingZ, wy, TY, SV, CH, CB, DK, HLC, EMB, RED, LN } };
   }
 
   // ---------- 엡실론 TITAN VANGUARD (EP-V003): 묵직하고 웅장한 럭셔리 오프로드 — 픽업트럭 자리(좌석 · 적재함 좌석 · 물리)에 겉모습만 ----------
@@ -22338,6 +22511,336 @@ const VCLS_NAME = { sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 S
     else if (sk.cls === 'racer' || sk.cls === 'cruiser') VehModels.register(id, () => buildMotoSkin(sk, sk.cls));
     else if (sk.veh === 'horse') VehModels.register(id, () => K.buildHorse(HORSE[sk.cls]));
   }
+  // v27 EPSILON EVOLUTION: 레벨 파츠 모듈이 같은 도구로 짓게 (05_models_vskin_evo.js)
+  K.vs = { mono, grid, curve, mirror, tireGeo, rimGeo2, calipers, mixHex, aurShape, aurAirfoil, aurBand, aurProj, aurN, aurPatch, aurRim, aurFin, aurStrip, aurLens, rimTurbine };
+})();
+
+// ---------- 05_models_vskin_evo.js ----------
+// ============================================================
+// 05_models_vskin_evo.js — EPSILON EVOLUTION 차량 외형 모듈: AURELION GT 레벨 파츠 (LEVEL 1~5)
+//  · 원래 모델(05_models_vskin.js buildAurelion)은 그대로 두고, 레벨마다 필요한 파츠만 더하거나 바꾼다
+//    파츠 지오메트리는 레벨 묶음마다 한 번만 짓고 모든 차량이 공유 (VehModels.evo → instance(type, skin, lv))
+//  · 같은 차체 표면(surf: 해석적 차체 B · 투영면 FR/HL)에 붙여 떠 보이거나 박스처럼 얹히지 않게 · 좌우는 |x| 로 지어 정확히 대칭
+//  · L1 ENHANCED DESIGN   : 멀티 스포크 휠(가운데 EPSILON 엠블럼) · 옆 샴페인 블레이드 · 펜더 아가미 · 어깨 라인 · 카본 보닛 블레이드·도어 실·미러 캡
+//  · L2 AWAKENED LIGHT    : 독립 3D 하우징(실버 베젤 벽 · 스모크 안판) 화살촉 헤드라이트 — 프로젝터 3개 · Y자 주간등 · 화살 셰브론 LED
+//                           감싸는 화살 테일 LED(가운데 → 바깥 순차 점등) · 엠블럼 빛 고리 · 휠 엠블럼 발광
+//  · L3 AERODYNAMIC FORM  : 카본 프런트 스플리터 연장·엔드플레이트 · 다이브 플레인 · 사이드 스커트 블레이드(윙렛) · 흡기 스트레이크
+//                           확장 디퓨저 핀 · 덕테일 립 · 샤크 핀 · 엔진 덮개 루버 · 액티브 윙 2단(플랩·큰 엔드플레이트·거니)
+//  · L4 ENERGY AWAKENING  : 하부 앰비언트 LED · 배기구 발광 · 차체 에너지 라인(앞 → 뒤로 흐름) — 연출은 anim (시동·주행 잔상·정차 호흡·윙 인사)
+//  · L5 ABSOLUTE FORM     : 앱솔루트 플래티넘 도장 · 카본 센터 밴드(보닛·엔진 덮개)와 금 핀스트라이프 · 엔진 덮개 크레스트 · 노즈 라이트 바
+//                           하단 테일 블레이드 · 샴페인 인테이크 프레임·스플리터 날 · 앱솔루트 휠 · 윙 LED·리딩 엣지 / 시동 때 바닥 빛 고리
+//  · 물리·좌석·충돌은 차종(세단) 그대로 — 여기서는 보이는 것만
+// ============================================================
+const VehEvo = (() => {
+  const K = VehModels.kit, { VB, mtx, tube, ball } = K;
+  const KEYS = ['metal', 'matte', 'chrome', 'gloss'];
+  const CACHE = {};
+  // VB 묶음 → 지오메트리 (fx: 원래 키를 바꿔 끼움 hl0~4 · efx: 이 모듈이 밝기를 정함)
+  function bake(o) {
+    const out = {};
+    for (const k of KEYS) if (o[k]) { const g = o[k].build(); if (g) out[k] = g; }
+    for (const f of ['fx', 'efx']) if (o[f]) { out[f] = {}; for (const k in o[f]) { const g = o[f][k].build(); if (g) out[f][k] = g; } }
+    if (o.wing) out.wing = bake(o.wing);
+    if (o.rim) out.rim = o.rim; if (o.embW) out.embW = o.embW;
+    return out;
+  }
+  const vbs = (fx = [], efx = []) => { const o = { metal: new VB(), matte: new VB(), chrome: new VB(), gloss: new VB(), fx: {}, efx: {} }; for (const k of fx) o.fx[k] = new VB(); for (const k of efx) o.efx[k] = new VB(); return o; };
+  // 투영면 경로를 길이로 고르게 (u → [X, Y])
+  const pl = (P) => { const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return (u) => { const s = u * L[L.length - 1]; let i = 1; while (i < L.length - 1 && L[i] < s) i++; const t = (s - L[i - 1]) / ((L[i] - L[i - 1]) || 1); return [lerp(P[i - 1][0], P[i][0], t), lerp(P[i - 1][1], P[i][1], t)]; }; };
+  // 윗면을 따라 깔리는 판 (x0~x1 · z0~z1, 높이 off)
+  function topPanel(vb, B, x0, x1, z0, z1, off, color, nx = 8, nz = 20) {
+    const P = [], C = [];
+    for (let i = 0; i <= nz; i++) { const z = lerp(z0, z1, i / nz), row = [], cr = []; for (let j = 0; j <= nx; j++) { const x = lerp(x0, x1, j / nx); row.push([x, B.topR(z, x) + off, z]); cr.push(color); } P.push(row); C.push(cr); }
+    K.vs.grid(P, C, false, () => vb, () => [0, 1, 0]);
+  }
+  // 옆면을 따라 깔리는 띠 (z0~z1 · y0~y1, 바깥으로 off)
+  function sidePanel(vb, B, s, z0, z1, y0, y1, off, color, nz = 16) {
+    const P = [], C = [];
+    for (let i = 0; i <= nz; i++) { const z = lerp(z0, z1, i / nz); P.push([y0, y1].map((y) => [s * (B.sideX(z, y) + off), y, z])); C.push([color, color]); }
+    K.vs.grid(P, C, false, () => vb, () => [s, 0, 0]);
+  }
+  // 앞 엠블럼 자리 (원래 모델과 같은 계산): 위치와 기저 행렬
+  function embAt(S) {
+    const { HL } = S, V = K.vs; let Y = -0.42, p = null; for (; Y < 0; Y += 0.004) { p = HL(0, Y); if (p && p[1] > 0.385) break; }
+    const n = V.aurN(HL, 0, Y), nz = new THREE.Vector3(n[0], n[1], n[2]), ex = new THREE.Vector3(1, 0, 0), ey = new THREE.Vector3().crossVectors(nz, ex);
+    return new THREE.Matrix4().makeBasis(ex, ey, nz).setPosition(p[0] + n[0] * 0.0015, p[1] + n[1] * 0.0015, p[2] + n[2] * 0.0015);
+  }
+  // ---------- 휠 ----------
+  //  L1 멀티 스포크: 쌍살 10조(실버 + 금 상감) · 접시처럼 오목 · 샴페인 테 · 가운데 육각 캡 위 EPSILON 다이아 엠블럼
+  function rimMulti(r, w, CH) {
+    const vb = new VB(), ri = r * 0.74, rh = r * 0.19, SP = 0xd2d6dc, HB = 0x24262a;
+    for (const sd of [1, -1]) {
+      const x0 = sd * w * 0.42;
+      const lip = new THREE.TorusGeometry(ri * 0.985, 0.013, 6, 30); lip.rotateY(Math.PI / 2); vb.add(lip, mtx(x0, 0, 0), CH);
+      const lip2 = new THREE.TorusGeometry(ri * 0.9, 0.004, 4, 30); lip2.rotateY(Math.PI / 2); vb.add(lip2, mtx(x0 - sd * 0.006, 0, 0), SP);
+      const back = new THREE.CircleGeometry(ri * 0.97, 28); back.rotateY(sd * Math.PI / 2); vb.add(back, mtx(sd * w * 0.18, 0, 0), 0x0b0b0c);
+      const hub = new THREE.CylinderGeometry(rh, rh * 1.12, 0.034, 6); hub.rotateZ(Math.PI / 2); vb.add(hub, mtx(x0, 0, 0), HB);
+      for (let i = 0; i < 10; i++) {
+        const a = i / 10 * TAU;
+        for (const off of [-0.075, 0.075]) {
+          const g = new THREE.BoxGeometry(0.018, ri - rh * 1.05, 0.02); g.rotateZ(sd * 0.1); g.translate(x0 - sd * 0.006, (ri + rh) / 2, 0); g.rotateX(a + off); vb.add(g, null, SP);
+        }
+        const gi = new THREE.BoxGeometry(0.004, (ri - rh) * 0.6, 0.006); gi.translate(x0 + sd * 0.004, rh + (ri - rh) * 0.5, 0); gi.rotateX(a); vb.add(gi, null, CH);   // 쌍살 사이 금 상감
+      }
+      const cap = new THREE.CylinderGeometry(rh * 0.72, rh * 0.72, 0.012, 6); cap.rotateZ(Math.PI / 2); vb.add(cap, mtx(x0 + sd * 0.02, 0, 0), SP);
+      const dia = new THREE.CylinderGeometry(rh * 0.46, rh * 0.46, 0.008, 4); dia.rotateZ(Math.PI / 2); vb.add(dia, mtx(x0 + sd * 0.027, 0, 0), CH);
+      const din = new THREE.CylinderGeometry(rh * 0.26, rh * 0.26, 0.008, 4); din.rotateZ(Math.PI / 2); vb.add(din, mtx(x0 + sd * 0.03, 0, 0), 0x16130d);
+    }
+    return vb.build();
+  }
+  //  L5 앱솔루트: 비틀린 날 7장(안쪽 실버 · 바깥 금) · 카본 에어로 링 · 이중 테 · 큰 크레스트 캡
+  function rimAbsolute(r, w, CH) {
+    const vb = new VB(), ri = r * 0.75, rh = r * 0.2, SP = 0xdfe3e8, CB = 0x15161a;
+    for (const sd of [1, -1]) {
+      const x0 = sd * w * 0.42;
+      const lip = new THREE.TorusGeometry(ri * 0.99, 0.015, 6, 32); lip.rotateY(Math.PI / 2); vb.add(lip, mtx(x0, 0, 0), CH);
+      const ring = new THREE.TorusGeometry(ri * 0.8, 0.022, 6, 32); ring.rotateY(Math.PI / 2); ring.scale(0.55, 1, 1); vb.add(ring, mtx(x0 - sd * 0.008, 0, 0), CB);
+      const back = new THREE.CircleGeometry(ri * 0.97, 28); back.rotateY(sd * Math.PI / 2); vb.add(back, mtx(sd * w * 0.18, 0, 0), 0x09090a);
+      const hub = new THREE.CylinderGeometry(rh, rh * 1.1, 0.036, 7); hub.rotateZ(Math.PI / 2); vb.add(hub, mtx(x0, 0, 0), 0x1d1e22);
+      for (let i = 0; i < 7; i++) {
+        const a = i / 7 * TAU, Lr = ri - rh, L1 = Lr * 0.58, L2 = Lr - L1;
+        const g = new THREE.BoxGeometry(0.02, L1, 0.06); g.rotateY(sd * 0.55); g.translate(x0 - sd * 0.006, rh + L1 / 2, 0); g.rotateX(a); vb.add(g, null, SP);
+        const g2 = new THREE.BoxGeometry(0.018, L2, 0.048); g2.rotateY(sd * 0.7); g2.translate(x0 - sd * 0.008, rh + L1 + L2 / 2, 0); g2.rotateX(a + 0.06); vb.add(g2, null, CH);
+      }
+      const cap = new THREE.CylinderGeometry(rh * 0.78, rh * 0.82, 0.016, 7); cap.rotateZ(Math.PI / 2); vb.add(cap, mtx(x0 + sd * 0.021, 0, 0), CB);
+      const crest = new THREE.CylinderGeometry(rh * 0.6, rh * 0.6, 0.008, 4); crest.rotateZ(Math.PI / 2); vb.add(crest, mtx(x0 + sd * 0.03, 0, 0), CH);
+      const ci = new THREE.TorusGeometry(rh * 0.7, 0.0035, 4, 24); ci.rotateY(Math.PI / 2); vb.add(ci, mtx(x0 + sd * 0.03, 0, 0), CH);
+    }
+    return vb.build();
+  }
+  // 휠 엠블럼 빛 (L2~): 바퀴와 함께 도는 다이아
+  function embWheel(r, w) { const vb = new VB(), rh = r * 0.19; for (const sd of [1, -1]) { const d = new THREE.CylinderGeometry(rh * 0.3, rh * 0.3, 0.004, 4); d.rotateZ(Math.PI / 2); vb.add(d, mtx(sd * (w * 0.42 + 0.036), 0, 0), 0xffe2a8); } return vb.build(); }
+
+  // ---------- 레벨 묶음 ----------
+  const BUILD = {
+    // L1 ENHANCED DESIGN
+    1(S) {
+      const { B, Cb, side, CH, CB, SV, WR, WW } = S, o = vbs(), V = K.vs;
+      for (const s of [1, -1]) {
+        // 옆 샴페인 블레이드: 앞바퀴 뒤에서 흡입구 앞까지 낮게 솟는 금속 장식 (위 굵은 날 + 아래 가는 선)
+        V.curve(o.chrome, [0.84, 0.62, 0.38, 0.14, -0.1, -0.2].map((z, i) => { const y = 0.4 + i * 0.016; return [s * side(z, y, 0.006), y, z]; }), 0.0065, CH);
+        V.curve(o.chrome, [0.8, 0.5, 0.2, -0.12].map((z, i) => { const y = 0.372 + i * 0.008; return [s * side(z, y, 0.005), y, z]; }), 0.003, CH);
+        // 펜더 아가미: 앞바퀴 아치 뒤 비스듬한 샴페인 날 3장 + 어두운 홈
+        for (let k = 0; k < 3; k++) { const z0 = 0.95 - k * 0.055; V.curve(o.matte, [[s * side(z0 + 0.006, 0.63, 0.002), 0.63, z0 + 0.006], [s * side(z0 - 0.064, 0.49, 0.002), 0.49, z0 - 0.064]], 0.009, 0x0c0d0f); V.curve(o.chrome, [[s * side(z0, 0.63, 0.008), 0.63, z0], [s * side(z0 - 0.07, 0.49, 0.008), 0.49, z0 - 0.07]], 0.0045, CH); }
+        // 어깨 라인: 노즈 옆에서 뒤 헌치까지 차체를 따라 흐르는 가는 샴페인 선
+        const sh = []; for (let z = 2.0; z >= -2.1; z -= 0.2) { const y = Math.min(0.66, B.y1(z) - 0.09); if (y > B.y0(z) + 0.08) sh.push([s * side(z, y, 0.004), y, z]); }
+        V.curve(o.chrome, sh, 0.0035, CH);
+        // 카본 도어 실 패널 (앞바퀴 뒤 → 뒷바퀴 앞, 옆면을 따라)
+        sidePanel(o.matte, B, s, 0.94, -0.88, 0.268, 0.315, 0.003, CB);
+        // 카본 미러 캡 (원래 미러 몸통 위쪽을 덮음)
+        { const x = Cb.wc(0.6) - 0.02, y = Cb.base(0.6) + 0.08; ball(o.matte, s * (x + 0.112), y + 0.062, 0.6 - 0.03, 0.068, 0.032, 0.053, CB, 12); }
+        // 카본 보닛 블레이드: 가운데 능선 양옆 (윗면을 따라)
+        topPanel(o.matte, B, s * 0.085, s * 0.2, 1.36, 2.18, 0.0035, CB, 3, 16);
+      }
+      o.rim = rimMulti(WR, WW, CH);
+      return o;
+    },
+    // L2 AWAKENED LIGHT
+    2(S) {
+      const { B, HL, LENS, DRLa, DRLb, SV, CH, DK, HLC, EMB, RED, WR, WW } = S, V = K.vs, o = vbs(['hl0', 'hl1', 'hl2', 'hl3', 'hl4'], ['tl0', 'tl1', 'tl2', 'tl3', 'embR']);
+      // 하우징 윤곽 (원래 램프보다 조금 크게 — 원래 자리를 덮고 차체에서 솟은 독립 하우징)
+      const HI2 = [[0.586, -0.13], [0.49, -0.074], [0.452, 0.055], [0.437, 0.2], [0.425, 0.348]], HO2 = [[0.798, -0.044], [0.746, 0.034], [0.643, 0.118], [0.54, 0.234], [0.43, 0.374]];
+      const HIe = pl([...HI2, [0.43, 0.374]]), HOe = pl(HO2), HU = (u, v) => { const a = HIe(u), b = HOe(u); return [lerp(a[0], b[0], v), lerp(a[1], b[1], v)]; };
+      for (const s of [1, -1]) {
+        const Hs = (u, v) => { const [X, Y] = HU(u, v); return [s * X, Y]; }, M = (P) => P.map(([X, Y]) => [s * X, Y]);
+        // 벽 + 실버 베젤(안으로 말린 테) → 스모크 안판(차체에서 1.6cm 위) → 프로젝터 통 3개(안판 위로 솟음) → Y자 주간등 · 화살 셰브론
+        V.aurRim(o.metal, HL, M([...HO2, ...HI2.slice().reverse()]), [[0.003, -0.006], [0.003, 0.021], [0.0, 0.027], [-0.006, 0.028], [-0.011, 0.024]], SV);
+        V.aurPatch(o.gloss, HL, Hs, 28, 8, 0.016, 0x08090c);
+        V.aurRim(o.chrome, HL, M([...HO2, ...HI2.slice().reverse()]), [[-0.012, 0.0215], [-0.014, 0.0235]], CH);   // 안쪽 샴페인 실선
+        LENS.forEach(([u, v, r], i) => { const [X, Y] = Hs(u, v), p = HL(X, Y), n = V.aurN(HL, X, Y); V.aurLens(o.matte, o.fx['hl' + (2 + i)], o.chrome, [p[0] + n[0] * 0.012, p[1] + n[1] * 0.012, p[2] + n[2] * 0.012], [n[0], n[1], n[2] + 0.7], r * 1.12, 0.022, HLC); });
+        V.aurStrip(o.fx.hl0, HL, DRLa.map(([u, v]) => Hs(u, v)), s * 0.014, 0.025, HLC);
+        V.aurStrip(o.fx.hl1, HL, DRLb.map(([u, v]) => Hs(u, v)), s * 0.012, 0.025, HLC, 24);
+        for (const u of [0.18, 0.28, 0.38]) { const c = Hs(u + 0.05, 0.6), a = Hs(u, 0.42), b = Hs(u, 0.78); V.aurStrip(o.fx.hl1, HL, [a, c, b], s * 0.007, 0.025, HLC, 8); }   // 화살 셰브론 3개 (끝을 향해)
+      }
+      // 화살 테일 LED: 꼬리 끝을 감싸며 가운데 → 바깥으로 네 마디 (tl0 가운데 · tl1~3 옆으로) + 옆 모서리로 내려가는 송곳니
+      const z0 = B.z0, TL = S.TY - 0.085;
+      const wrap = (y, n0, n1) => { const P = []; for (let i = n0; i <= n1; i++) { const z = z0 + 0.012 + i * 0.02; if (y > B.y1(z) - 0.006 || y < B.y0(z) + 0.01) continue; P.push([B.sideX(z, y) + 0.008, y, z]); } return P; };
+      { const R = wrap(TL, 0, 26); if (R.length > 8) {
+        V.curve(o.efx.tl0, [[-R[0][0], R[0][1], R[0][2]], R[0]], 0.011, RED);
+        const ch = [R.slice(0, 7), R.slice(6, 15), R.slice(14)];
+        ch.forEach((P, k) => { if (P.length > 1) for (const s of [1, -1]) V.curve(o.efx['tl' + (k + 1)], P.map(([x, y, z]) => [s * x, y, z]), 0.011, RED); });
+        for (const s of [1, -1]) { const zf = R[Math.min(R.length - 1, 12)][2], F = []; for (let k = 0; k <= 5; k++) { const y = lerp(TL - 0.005, TL - 0.13, k / 5), z = zf + k * 0.012; if (y > B.y0(z) + 0.02) F.push([s * (B.sideX(z, y) + 0.008), y, z]); } if (F.length > 1) V.curve(o.efx.tl2, F, 0.008, RED); }
+        // 크롬 테 (빛 띠 위·아래)
+        for (const dy of [0.018, -0.018]) { const R2 = wrap(TL + dy, 0, 26); if (R2.length > 1) V.curve(o.chrome, [...R2.slice().reverse().map(([x, y, z]) => [-x, y, z]), ...R2], 0.0028, CH); }
+      } }
+      // 앞 엠블럼 빛 고리
+      { const Me = embAt(S), ring = new THREE.TorusGeometry(0.05, 0.0034, 6, 28); o.efx.embR.add(ring, Me.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.012, 0.004)), EMB); }
+      o.embW = embWheel(WR, WW);
+      return o;
+    },
+    // L3 AERODYNAMIC FORM (카본 — 차체 곡선을 따르는 독립 파츠)
+    3(S) {
+      const { B, Cb, side, CB, CH, INT, wy } = S, V = K.vs, o = vbs();
+      // 프런트 스플리터 연장: 원래 스플리터 아래에서 노즈 곡선을 따라 4.5cm 더 앞으로 · 양 끝 엔드플레이트
+      { const R = []; for (let i = 0; i <= 14; i++) { const z = 1.85 + (B.z1 - 1.85) * i / 14; R.push([B.hw(z) * 0.97 + 0.045, z]); }
+        const xe = R[R.length - 1][0], F = []; for (let i = 1; i < 10; i++) { const x = xe - 2 * xe * i / 10; F.push([x, B.z1 + 0.075 - 0.03 * (x / xe) ** 2]); }
+        o.matte.add(V.aurShape([...R, ...F, ...R.slice().reverse().map(([x, z]) => [-x, z])], 0.01, 'xz', 0.005), mtx(0, 0.156, 0), CB);
+        S.splF = F.map(([x, z]) => [x, 0.172, z + 0.002]);
+        for (const s of [1, -1]) { const x = B.hw(2.2) * 0.97 + 0.045; o.matte.add(V.aurShape([[1.94, 0.15], [2.44, 0.15], [2.42, 0.2], [2.3, 0.262], [2.02, 0.238]], 0.01, 'zy', 0.004), mtx(s > 0 ? x : -x - 0.01, 0, 0), CB); }
+        // 다이브 플레인(범퍼 모서리 위쪽, 원래 카나드보다 크게)
+        for (const s of [1, -1]) { const y = 0.365, sx = side(2.04, y, -0.014); o.matte.add(V.aurShape([[0, 1.96], [s * 0.1, 2.05], [s * 0.106, 2.09], [0, 2.16]], 0.007, 'xz', 0.003), mtx(s * sx, y, 0), CB); } }
+      for (const s of [1, -1]) {
+        // 사이드 스커트 블레이드: 앞바퀴 뒤 → 뒷바퀴 앞, 뒤 끝이 위로 꺾인 윙렛
+        { let x0 = 0; for (let z = -0.9; z <= 0.95; z += 0.05) x0 = Math.max(x0, side(z, 0.24, 0)); x0 += 0.03;
+          o.matte.add(V.aurShape([[0.95, 0.186], [0.95, 0.228], [0.6, 0.238], [-0.55, 0.238], [-0.8, 0.252], [-0.9, 0.3], [-0.92, 0.29], [-0.9, 0.186]], 0.012, 'zy', 0.004), mtx(s > 0 ? x0 : -x0 - 0.012, 0, 0), CB); }
+        // 흡기 스트레이크: 옆 흡입구 앞 가장자리에서 바깥으로 솟은 카본 날 (안쪽 가장자리는 차체 옆면을 따라)
+        { const z = INT.z + INT.rz + 0.025, In = [], Out = []; for (let k = 0; k <= 10; k++) { const y = lerp(0.43, 0.72, k / 10), xi = B.sideX(z, y) - 0.008, t = k / 10; In.push([s * xi, y]); Out.push([s * (xi + 0.014 + 0.042 * Math.pow(Math.sin(Math.PI * t), 0.7)), y]); }
+          o.matte.add(V.aurShape([...In, ...Out.reverse()], 0.012, 'xy', 0.003), mtx(0, 0, z), CB); }
+        // 엔진 덮개 루버 (윙 받침 바깥)
+        for (const z of [-1.92, -1.99, -2.06, -2.13, -2.2]) V.curve(o.matte, [0.4, 0.47, 0.54, 0.6].map((x) => [s * x, B.topR(z, x) + 0.006, z]), 0.0062, CB);
+      }
+      // 확장 디퓨저: 원래 핀 사이 키 큰 핀 4장(꼬리 뒤로 16cm) + 끝을 잇는 카본 립
+      for (const x of [-0.33, -0.18, 0.18, 0.33]) {
+        const z0 = B.z0, zEnd = z0 - 0.16, top = []; for (let i = 0; i <= 10; i++) { const z = lerp(-1.85, z0 - 0.02, i / 10); top.push([z, B.y0(z) - 0.002]); }
+        o.matte.add(V.aurShape([...top, [zEnd, B.y0(z0) - 0.02], [zEnd, 0.2], [-1.85, 0.164]], 0.012, 'zy', 0.004), mtx(x - 0.006, 0, 0), CB);
+      }
+      V.curve(o.matte, [[-0.345, 0.205, B.z0 - 0.152], [0, 0.205, B.z0 - 0.152], [0.345, 0.205, B.z0 - 0.152]], 0.011, CB);
+      // 덕테일 립: 엔진 덮개 평평한 끝에서 뒤로 12cm 수평으로 치켜 나온 카본 날 (두께 있는 닫힌 단면 · 양 끝 마개 · 루버 안쪽)
+      { const sec = (x) => { const ty = B.topR(-2.12, x); return [[-2.1, ty + 0.002], [-2.24, ty + 0.028], [-2.246, ty + 0.016], [-2.14, ty - 0.004]]; }, P = [];
+        for (let j = 0; j <= 12; j++) { const x = lerp(-0.36, 0.36, j / 12); P.push(sec(x).map(([z, y]) => [x, y, z])); }
+        V.grid(P, null, true, () => [o.matte, CB], () => [0, 1, 0.3]);
+        for (const x of [-0.36, 0.36]) o.matte.add(V.aurShape(sec(x), 0.004, 'zy', 0.001), mtx(x > 0 ? x - 0.002 : x - 0.002, 0, 0), CB); }
+      // 샤크 핀: 패스트백 가운데 (지붕 곡선을 따라)
+      { const base = [], tp = []; for (let i = 0; i <= 10; i++) { const z = lerp(-1.18, -1.84, i / 10), r = Cb.roof(z); base.push([z, r - 0.006]); tp.push([z, r + (i < 8 ? 0.012 + 0.075 * (i / 8) : 0.087 - 0.05 * ((i - 8) / 2))]); }
+        o.matte.add(V.aurShape([...base, ...tp.reverse()], 0.01, 'zy', 0.003), mtx(-0.005, 0, 0), CB); }
+      // 액티브 윙 업그레이드 (피벗 기준 좌표): 위 플랩 · 큰 카본 엔드플레이트 · 금 거니 · 플랩 받침
+      const w = { metal: new VB(), matte: new VB(), chrome: new VB(), gloss: new VB() };
+      w.matte.add(V.aurShape(V.aurAirfoil(0.15, 0.1, 0.06).map(([z, y]) => [z - 0.13, y + 0.12 + Math.max(0, -z) * 0.6]), 1.76, 'zy', 0.003), mtx(-0.88, 0, 0), CB);
+      V.curve(w.chrome, [[-0.86, 0.17, -0.207], [0.86, 0.17, -0.207]], 0.0042, CH);
+      const EP = [[0.172, -0.032], [0.182, 0.06], [0.122, 0.1], [-0.05, 0.128], [-0.24, 0.205], [-0.272, 0.165], [-0.255, 0.0], [-0.12, -0.05], [0.1, -0.05]];
+      for (const s of [1, -1]) w.matte.add(V.aurShape(EP, 0.012, 'zy', 0.004), mtx(s > 0 ? 0.914 : -0.926, 0, 0), CB);
+      for (const x of [-0.5, 0.5]) w.matte.add(V.aurShape([[0.0, 0.06], [-0.05, 0.072], [-0.19, 0.16], [-0.2, 0.125], [-0.06, 0.042]], 0.008, 'zy', 0.002), mtx(x - 0.004, 0, 0), CB);
+      o.wing = w;
+      return o;
+    },
+    // L4 ENERGY AWAKENING (빛 부품 — 밝기는 anim)
+    4(S) {
+      const { B, side, LN, INT } = S, V = K.vs, o = vbs([], ['ug', 'exh', 'v0', 'v1', 'v2', 'v3', 'v4', 'v5']);
+      const UG = 0xffdcae;
+      for (const s of [1, -1]) {
+        V.curve(o.efx.ug, [0.95, 0.5, 0, -0.5, -0.9].map((z) => [s * side(z, 0.2, -0.05), 0.168, z]), 0.007, UG);
+        // 에너지 라인: 어깨 라인을 따라 여섯 마디 (앞 → 뒤)
+        const sh = []; for (let z = 2.0; z >= -2.1; z -= 0.1) { const y = Math.min(0.66, B.y1(z) - 0.09); if (y > B.y0(z) + 0.08) sh.push([s * side(z, y, 0.0075), y, z]); }
+        for (let j = 0; j < 6; j++) { const a = Math.floor(j * (sh.length - 1) / 6), b = Math.floor((j + 1) * (sh.length - 1) / 6); if (b > a) V.curve(o.efx['v' + j], sh.slice(a, b + 1), 0.0045, LN); }
+        // 흡입구 윤곽을 따라 흐르는 선 (v3 마디와 함께)
+        const ca = Math.cos(INT.a), sa = Math.sin(INT.a), at = (ph) => { const dz = INT.rz * Math.cos(ph) * ca - INT.ry * Math.sin(ph) * sa, dy = INT.rz * Math.cos(ph) * sa + INT.ry * Math.sin(ph) * ca; return [INT.z + dz, INT.y + dy]; };
+        V.curve(o.efx.v3, Array.from({ length: 11 }, (_, k) => { const [z, y] = at(Math.PI * (0.06 + k / 10 * 0.88)); return [s * side(z, y, 0.012), y + 0.012, z]; }), 0.004, LN);
+      }
+      V.curve(o.efx.ug, [-0.6, 0, 0.6].map((x) => [x, 0.168, 2.02]), 0.007, UG); V.curve(o.efx.ug, [-0.55, 0, 0.55].map((x) => [x, 0.17, -1.86]), 0.007, UG);
+      for (const x of [-0.29, -0.17, 0.17, 0.29]) {
+        const d = new THREE.CircleGeometry(0.027, 18); d.rotateY(Math.PI); o.efx.exh.add(d, mtx(x, 0.44, B.z0 - 0.0456), 0xffb050);
+        o.efx.exh.add(new THREE.TorusGeometry(0.031, 0.0036, 5, 20), mtx(x, 0.44, B.z0 - 0.05), 0xffd090);
+      }
+      return o;
+    },
+    // L5 ABSOLUTE FORM
+    5(S) {
+      const { B, FR, CI, side, CB, CH, LN, RED, EMB, WR, WW, TY } = S, V = K.vs, o = vbs([], ['nose', 'rear5', 'crest']);
+      // 카본 센터 밴드: 보닛 · 엔진 덮개 + 금 핀스트라이프
+      topPanel(o.matte, B, -0.26, 0.26, 1.05, 2.28, 0.0036, CB, 10, 24);
+      topPanel(o.matte, B, -0.2, 0.2, -1.88, -2.3, 0.0036, CB, 8, 10);
+      for (const s of [1, -1]) {
+        V.curve(o.chrome, [1.05, 1.35, 1.65, 1.95, 2.28].map((z) => [s * 0.272, B.topR(z, 0.272) + 0.005, z]), 0.0032, CH);
+        V.curve(o.chrome, [-1.88, -2.02, -2.16, -2.3].map((z) => [s * 0.212, B.topR(z, 0.212) + 0.005, z]), 0.0032, CH);
+        // 옆: 어깨 라인 아래 두 번째 금 선 (차체 라인 강조)
+        const sh = []; for (let z = 1.7; z >= -1.8; z -= 0.25) { const y = Math.min(0.6, B.y1(z) - 0.15); if (y > B.y0(z) + 0.08) sh.push([s * side(z, y, 0.004), y, z]); }
+        V.curve(o.chrome, sh, 0.0028, CH);
+      }
+      // 엔진 덮개 크레스트: 날개 달린 셰브론(금) + 빛나는 다이아
+      { const z = -2.13, y = B.topR(z, 0) + 0.0042, W = [[0, 0.07], [0.03, 0.02], [0.12, 0.0], [0.09, -0.016], [0.026, -0.006], [0, 0.028]];
+        o.chrome.add(V.aurShape([...W, ...W.slice(1, -1).reverse().map(([x, q]) => [-x, q])].map(([x, q]) => [x, -q + z]), 0.004, 'xz', 0.0012), mtx(0, y, 0), CH);
+        o.efx.crest.add(V.aurShape([[0, 0.05], [0.016, 0.03], [0, 0.036], [-0.016, 0.03]].map(([x, q]) => [x, -q + z]), 0.002, 'xz', 0), mtx(0, y + 0.005, 0), EMB); }
+      // 노즈 라이트 바: 두 헤드라이트를 잇는 가는 빛 (가운데 흡입구 위)
+      V.aurStrip(o.efx.nose, FR, Array.from({ length: 9 }, (_, k) => [lerp(-0.42, 0.42, k / 8), 0.356]), 0.008, 0.006, 0xf2f6ff, 30);
+      // 샴페인 인테이크 프레임 · 스플리터 금 날
+      V.aurRim(o.chrome, FR, CI, [[0.034, -0.002], [0.036, 0.006], [0.043, 0.004]], CH);
+      if (S.splF) V.curve(o.chrome, S.splF, 0.0035, CH);
+      // 하단 테일 블레이드 (뒤 범퍼를 가로지름)
+      { const z0 = B.z0, y = 0.555, R = []; for (let i = 0; i <= 12; i++) { const z = z0 + 0.012 + i * 0.02; if (y > B.y1(z) - 0.006 || y < B.y0(z) + 0.01) continue; R.push([B.sideX(z, y) + 0.007, y, z]); }
+        if (R.length > 1) V.curve(o.efx.rear5, [...R.slice().reverse().map(([x, q, z]) => [-x, q, z]), ...R], 0.0075, RED); }
+      // 윙 마감: 샴페인 리딩 엣지 · 엔드플레이트 LED
+      const w = { metal: new VB(), matte: new VB(), chrome: new VB(), gloss: new VB(), efx: { wled: new VB() } };
+      V.curve(w.chrome, [[-0.89, 0.05, 0.152], [0.89, 0.05, 0.152]], 0.005, CH);
+      for (const s of [1, -1]) V.curve(w.efx.wled, [[0.12, 0.102], [-0.05, 0.13], [-0.24, 0.207]].map(([z, y]) => [s * (s > 0 ? 0.927 : 0.927), y, z]), 0.0042, LN);
+      o.wing = w;
+      o.rim = rimAbsolute(WR, WW, CH);
+      return o;
+    },
+  };
+  function group(id, S, L) { const k = id + '|' + L; return CACHE[k] || (CACHE[k] = bake(BUILD[L](S))); }
+  // L5 앱솔루트 플래티넘 도장: 메탈릭 재질의 따뜻하고 밝은 짝 (정점 색 × 재질 색)
+  let PAINT5 = null;
+  const paint5 = () => PAINT5 || (PAINT5 = (() => { const m = VehModels.mats().metal.clone(); m.color.setHex(0xfff1dc); m.roughness = 0.3; m.metalness = 0.8; m.envMapIntensity = 1.0; return m; })());
+
+  // ---------- 인스턴스에 붙이기 (VehModels.instance → evo) ----------
+  function apply(P, G, lv) {
+    const S = G.raw.surf; if (!S) return;
+    const M = VehModels.mats(), ev = P.evo = { lv, groups: {}, fx: {}, kind: 'aurelion', snd: lv >= 5 ? 'aurelion5' : lv >= 4 ? 'aurelion4' : null, anim };
+    const reg = (L, m) => { (ev.groups[L] = ev.groups[L] || []).push(m); P.meshes.push(m); };
+    const add = (parent, geo, mat, shadow, L) => { const m = new THREE.Mesh(geo, mat); m.castShadow = !!shadow; parent.add(m); reg(L, m); return m; };
+    const glow = (parent, geo, L) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true })); m.userData.fx = true; parent.add(m); reg(L, m); return m; };
+    for (let L = 1; L <= Math.min(5, lv); L++) {
+      const g = group(P.skin, S, L);
+      for (const k of KEYS) if (g[k]) add(P.body, g[k], M[k], k !== 'gloss' || true, L);
+      if (g.fx) for (const k in g.fx) { const old = P.fx && P.fx[k]; if (old) { old.visible = false; old.userData.evoOff = true; } const m = glow(P.body, g.fx[k], L); P.fx[k] = m; }
+      if (g.efx) for (const k in g.efx) { const m = glow(P.body, g.efx[k], L); m.material.color.setScalar(0.12); ev.fx[k] = m; }
+      if (g.wing && P.mov && P.mov.wing) { for (const k of KEYS) if (g.wing[k]) add(P.mov.wing, g.wing[k], M[k], true, L); if (g.wing.efx) for (const k in g.wing.efx) { const m = glow(P.mov.wing, g.wing.efx[k], L); m.material.color.setScalar(0.12); ev.fx[k] = m; } }
+    }
+    // 휠: L1~4 멀티 스포크 · L5 앱솔루트 (지오메트리만 바꿈 — 바퀴 회전·조향은 그대로) · L2~ 엠블럼 빛
+    const rim = (lv >= 5 ? group(P.skin, S, 5) : group(P.skin, S, 1)).rim;
+    const ew = lv >= 2 ? group(P.skin, S, 2).embW : null;
+    P.wheels.forEach((w, i) => {
+      const r = w.children.find((c) => c.isMesh && c.material === M.chrome); if (r && rim) r.geometry = rim;
+      if (ew) { const m = new THREE.Mesh(ew, new THREE.MeshBasicMaterial({ vertexColors: true })); m.userData.fx = true; w.add(m); P.meshes.push(m); ev.fx['embW' + i] = m; (ev.groups[2] = ev.groups[2] || []).push(m); }
+    });
+    // L5 도장
+    if (lv >= 5) { const pm = paint5(); for (const m of P.meshes) if (m.material === M.metal) { m.material = pm; m.userData.evoPaint = true; } }
+  }
+  VehModels.evo('sedan_aurelion', apply);
+
+  // ---------- 연출 (08_vehicle_eps.js 가 원래 연출을 그린 뒤 부름) ----------
+  //  c: VehFx 상태 { st, L, t(시동 뒤), drv, moving, stillT, ratio, dt, night } · v: 경기 차량(없으면 진열·LAB)
+  const _p = new THREE.Vector3();
+  function anim(P, c, v) {
+    const ev = P.evo, F = ev.fx, L = c.L, lv = ev.lv, t = c.t, drv = !!c.drv, st = c.st;
+    const set = (k, b) => { const m = F[k]; if (m) m.material.color.setScalar(0.1 + 0.9 * clamp(b, 0, 1)); };
+    const save = !drv && (st.parkT || 0) > 20;
+    if (lv >= 2) {
+      for (let k = 0; k < 4; k++) { const seq = drv ? clamp((t - 0.42 - k * 0.08) / 0.07, 0, 1) : 0; set('tl' + k, Math.max(drv ? seq * 0.85 : L.tail * 1.2, L.brake)); }
+      set('embR', L.emb); for (let i = 0; i < 4; i++) set('embW' + i, 0.15 + 0.85 * L.emb);
+    }
+    if (lv >= 4) {
+      const pulse = drv && t < 0.75 ? Math.max(0, Math.sin(t / 0.75 * TAU)) : 0, still = c.stillT || 0;
+      set('ug', drv ? Math.max(pulse, c.moving ? 0.38 + 0.3 * c.ratio : t > 0.75 ? 0.7 + 0.15 * Math.sin(still * 1.8) : 0) : save ? 0 : 0.18 + 0.1 * Math.sin((st.parkT || 0) * 1.4));
+      for (let j = 0; j < 6; j++) { const flow = drv ? clamp((t - 0.3 - j * 0.08) / 0.1, 0, 1) : 0, wave = c.moving ? 0.55 + 0.45 * c.ratio : 0.3 + 0.45 * Math.max(0, Math.sin(still * 2.4 - j * 0.7)); set('v' + j, drv ? flow * (t < 1.2 ? 1 : wave) : save ? 0 : 0.08); }
+      set('exh', drv ? (t > 0.75 && t < 1.35 ? 1 - (t - 0.75) / 0.9 : c.moving ? 0.3 + 0.6 * c.ratio : 0.32) : 0);
+      // 시동 때 윙 인사: 한 번 솟았다 돌아옴 (원래 윙 움직임보다 높을 때만)
+      const W = P.mov && P.mov.wing; if (W && drv && t > 1.0 && t < 2.6) { const s = Math.sin(Math.PI * (t - 1.0) / 1.6) * 0.75; if (s > L.wing) { const p0 = W.userData.p0; W.position.y = p0[1] + 0.2 * s; W.position.z = p0[2] - 0.04 * s; } }
+      const A = P.efxA; if (A && A.under) { A.under.material.opacity = Math.min(1, 0.6 * L.under * (lv >= 5 ? 1.9 : 1.6)); A.under.visible = L.under > 0.01; }
+      // 주행 에너지 잔상: 뒤 모서리와 어깨 라인에서 은은한 샴페인 빛 (과하지 않게 · 경기 차량만)
+      if (v && drv && c.moving && c.ratio > 0.22 && P.root.visible && P.root.parent && typeof GunSkin !== 'undefined' && G.camera && G.camera.position.distanceTo(v.pos) < 70) {
+        const r = clamp((c.ratio - 0.22) / 0.78, 0, 1), pool = GunSkin.fx.pool(P.root.parent), cols = lv >= 5 ? [0xffd98a, 0xfff1c8, 0xffe2a8, 0xffffff] : [0xf2dcae, 0xffe9c4];
+        st.evoTr = (st.evoTr || 0) + c.dt * (lv >= 5 ? 12 + 30 * r : 6 + 18 * r);
+        for (; st.evoTr >= 1; st.evoTr--) {
+          const s = Math.random() < 0.5 ? 1 : -1, rear = Math.random() < 0.6;
+          _p.set(rear ? s * (0.6 + Math.random() * 0.3) : s * 1.0, rear ? 0.45 + Math.random() * 0.25 : 0.62, rear ? -2.15 - Math.random() * 0.15 : lerp(-1.8, 1.6, Math.random()));
+          P.body.localToWorld(_p);
+          GunSkin.fx.emit(pool, _p, st.vx * 0.86, 0.04, st.vz * 0.86, cols[(Math.random() * cols.length) | 0], 0.05 + Math.random() * 0.05, 0.22 + Math.random() * 0.2, { so: 0.45, grow: -0.5, drag: 1.2 });
+        }
+      }
+    }
+    if (lv >= 5) {
+      const still = c.stillT || 0;
+      set('crest', drv ? Math.max(t < 0.6 ? Math.sin(t / 0.6 * Math.PI) : 0, 0.45 + 0.35 * Math.max(0, Math.sin(still * 1.6))) : L.emb);
+      set('nose', drv ? clamp((t - 0.25) / 0.25, 0, 1) * (c.moving ? 1 : 0.75 + 0.25 * Math.sin(still * 1.8)) : save ? 0 : 0.1);
+      set('rear5', Math.max(drv ? clamp((t - 0.55) / 0.2, 0, 1) * 0.8 : L.tail, L.brake));
+      set('wled', drv ? clamp((t - 0.9) / 0.3, 0, 1) * (0.7 + 0.3 * L.wing) : 0.1);
+      // 시동 바닥 빛 고리 (안에서 밖으로 퍼짐)
+      if (!ev.halo) { const m = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.0, 72), new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.y = 0.04; m.renderOrder = 2; m.visible = false; m.userData.fx = true; P.body.add(m); P.meshes.push(m); ev.halo = m; }
+      const h = drv && t < 1.8 ? t / 1.8 : 1, e = 1 - Math.pow(1 - h, 3); ev.halo.visible = h < 1; ev.halo.scale.setScalar(0.6 + 3.4 * e); ev.halo.material.opacity = (1 - h) * 0.75;
+    }
+  }
+  return { apply, anim, group };
 })();
 
 // ---------- 06_boom.js ----------
@@ -26958,20 +27461,22 @@ const Veh = (() => {
   }
   // 차량 스킨: 스킨을 가진 사람이 운전석에 앉으면 그 차량이 스킨 모양으로 바뀌고, 내린 뒤에도 유지된다
   //  (모양만 바뀜 — 좌석·물리·내구도는 그대로). 같이 하기는 파티원 외형 묶음(look.veh)으로 모든 기기에서 같게
+  //  v27 업그레이드 스킨: 운전자의 레벨(c.evo — 파티원은 외형 묶음 look.ev)로 그 단계 외형. 같은 스킨이라도 레벨이 다르면 다시 입힘
   function applyDriverSkin(v, c) {
     const id = c.vlook && c.vlook[v.type];
-    if (id && VehModels.has(id) && v.skin !== id) setSkin(v, id);
+    const lv = id && c.evo && c.evo[id] ? c.evo[id] | 0 : 0;
+    if (id && VehModels.has(id) && (v.skin !== id || (v.evoLv | 0) !== lv)) setSkin(v, id, lv);
   }
-  function setSkin(v, id) {
-    const old = v.P, P = VehModels.instance(v.type, id || null);
+  function setSkin(v, id, lv = 0) {
+    const old = v.P, P = VehModels.instance(v.type, id || null, lv);
     P.root.position.copy(old.root.position); P.root.rotation.copy(old.root.rotation); P.root.visible = old.root.visible;
     if (scene) { scene.remove(old.root); scene.add(P.root); }
-    v.P = P; v.skin = id || null;
+    v.P = P; v.skin = id || null; v.evoLv = id ? lv | 0 : 0;
     if (v.dead) { VehModels.wreck(P); P.root.position.y -= 0.12; }
     VehModels.setShadows(P, !!old.shadowOn);
     syncMesh(v);
     if (v.seats.some(Boolean)) syncRider(v);
-    if (G.player && v.driver === G.player) HUD.toast(`${VSKINS[id] ? VSKINS[id].name : v.T.name} 스킨`, 'ok');
+    if (G.player && v.driver === G.player) HUD.toast(`${VSKINS[id] ? VSKINS[id].name : v.T.name} 스킨` + (lv ? ` · LEVEL ${lv}` : ''), 'ok');
   }
   // 다음 빈 좌석으로 옮기기 (운전석 포함 순환)
   function switchSeat(c) {
@@ -27382,13 +27887,15 @@ const VehFx = (() => {
     if (drv && !st.drv) {
       st.t = 0; st.hl = 1; st.parkT = 0; st.brake = 0;
       setSerial(P, drv.isPlayer && typeof Eco !== 'undefined' ? Eco.serialOf(v.skin) : hash5((drv.name || '') + '|' + v.skin));
-      if (near && typeof Audio !== 'undefined' && Audio.vehStart) Audio.vehStart(kind, v.pos, !!drv.isPlayer);
+      if (near && typeof Audio !== 'undefined' && Audio.vehStart) Audio.vehStart((P.evo && P.evo.snd) || kind, v.pos, !!drv.isPlayer);   // v27 업그레이드 L4~ 전용 시동음
     }
     if (!drv && st.drv) st.parkT = 0;
     st.drv = drv; st.t += dt; st.stillT = moving ? 0 : st.stillT + dt; if (!drv) st.parkT += dt;
     const brk = drv && dec > 2.2 && sp > 0.8 ? 1 : 0; st.brake += (brk - st.brake) * k(brk ? 20 : 5);
-    (SCRIPT[kind] || SCRIPT.imperial)({ st, L, k, dt, t: st.t, drv, moving, stillT: st.stillT, sp, ratio: sp / v.T.vmax, night: SETTINGS.time === 'dusk' });
+    const C = { st, L, k, dt, t: st.t, drv, moving, stillT: st.stillT, sp, ratio: sp / v.T.vmax, night: SETTINGS.time === 'dusk' };
+    (SCRIPT[kind] || SCRIPT.imperial)(C);
     apply(P, L);
+    if (P.evo && P.evo.anim) P.evo.anim(P, C, v);   // v27 EPSILON EVOLUTION 레벨 연출 (05_models_vskin_evo.js)
     // 썰매: 달리는 동안 방울 소리 (빠를수록 촘촘히)
     if (kind === 'sleigh' && drv && moving && near && typeof Audio !== 'undefined' && Audio.jingle && (st.bellT = (st.bellT || 0) - dt) <= 0) { const r = clamp(sp / v.T.vmax, 0, 1); st.bellT = 0.34 - 0.16 * r; Audio.jingle(v.pos, !!drv.isPlayer, r); }
     if (drv && drv.isPlayer && P.efxA && P.efxA.cluster && (st.dashT -= dt) <= 0) { st.dashT = 0.25; drawCluster(P.efxA.cluster.userData.cv, sp * 3.6, moving ? 'D' : 'P', kind, labelOf(skinOf(P))); P.efxA.cluster.material.map.needsUpdate = true; }
@@ -27408,9 +27915,13 @@ const VehFx = (() => {
   function preview(P, t, o = {}) {
     if (!P || !P.fx || !P.efx) return; attach(P);
     const st = stOf(P), L = st.L; st.t = t; st.hl = 1; st.brake = 0;
-    (SCRIPT[P.efx.kind] || SCRIPT.imperial)({ st, L, k: () => 1, dt: 1 / 60, t, drv: true, moving: false, stillT: o.still === undefined ? 0.5 : o.still, sp: 0, ratio: 0, night: !!o.night });
+    const C = { st, L, k: () => 1, dt: o.dt || 1 / 60, t, drv: o.drv === undefined ? true : o.drv, moving: !!o.moving, stillT: o.still === undefined ? 0.5 : o.still, sp: 0, ratio: o.ratio || 0, night: !!o.night };
+    if (!C.drv) st.parkT = o.parkT || 0;
+    (SCRIPT[P.efx.kind] || SCRIPT.imperial)(C);
     if (o.wing !== undefined) { L.wing = o.wing; L.wtilt = 0; }
+    if (o.brake !== undefined) L.brake = o.brake;
     apply(P, L);
+    if (P.evo && P.evo.anim) P.evo.anim(P, C, null);   // v27 레벨 연출 (진열·LAB)
   }
   function showroom(P, dt) {
     if (!P || !P.fx || !P.efx) return; attach(P);
@@ -32371,6 +32882,18 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v27', d: '2026-12-08', t: 'EPSILON EVOLUTION — 스킨 업그레이드 · 공방소 · AURELION GT', items: [
+    '새 등급 UPGRADE: 가진 스킨을 LEVEL 0 → 5 까지 단계별로 진화시킵니다 — 첫 대상은 엡실론 차량 AURELION GT',
+    'AURELION GT 를 이미 가지고 있던 계정은 LEVEL 1 에서 시작합니다 (새로 얻으면 LEVEL 0)',
+    '창고 › 공방소: 업그레이드 스킨 진행 · 재화와 재료 · 공방 교환소 · 얻는 방법',
+    'EPSILON EVOLUTION LAB: 3D 전시 (돌리기 · 확대 · 정면/측면/후면/위) · 단계별 바뀌는 외형 · 효과 · 비용 · 잠긴 단계도 LOCKED 로 미리보기 (보유 레벨은 그대로)',
+    'LEVEL 1 강화 디자인 (멀티 스포크 휠 · 휠 엠블럼 · 크롬 사이드 블레이드 · 카본 패널) · LEVEL 2 각성한 빛 (독립 3D 하우징 화살촉 헤드라이트 · 프로젝터 · 화살 테일 LED · 순차 점등)',
+    'LEVEL 3 공기역학 (카본 스플리터 · 다이브 플레인 · 사이드 스커트 윙렛 · 흡기 스트레이크 · 디퓨저 · 덕테일 · 샤크 핀 · 액티브 윙 2단) · LEVEL 4 에너지 각성 (전용 시동음 · 바닥 빛 · 배기 빛 · 은은한 에너지 잔상 · 대기 맥동)',
+    'LEVEL 5 ABSOLUTE FORM: 플래티넘 도장 · 카본 센터 밴드 · 금 핀스트라이프 · 크레스트 · 앱솔루트 휠 · 전용 시동 컷신 · 정차 전시 · 전용 검사 연출',
+    '업그레이드 성공 연출 (어두워짐 → 빛 입자 → 원형 스캔 → 새 파츠가 차례로 드러남 → 새 레벨 · 해금 목록 → 전체 화면 감상) · LEVEL 5 는 EVOLUTION COMPLETE 컷신',
+    '새 재화 에보 코어 · 공방 토큰, 재료 5종 (리퀴드 합금 · 카본 위브 · 포톤 렌즈 · 플럭스 코일 · 엡실론 프리즘) — 경기 · 미션 · 출석 · 상자 뽑기 · 공방 교환소에서 얻습니다',
+    '경기에서 운전석에 앉으면 내 레벨의 모습으로 바뀌고, 파티원에게도 같은 레벨로 보입니다 · 속도 · 가속 · 내구도 · 충돌 · 조향은 그대로',
+  ] },
   { v: 'v26.02', d: '2026-12-08', t: 'LOW WATER CHAPTER 02 업데이트 반영', items: [
     'LOW WATER CHAPTER 02 마지막 추격(벌크헤드) 개편을 LOW WATER 탭 업데이트 로그에 적었습니다 (이벤트 창 · 보상 · 계정 연결은 그대로)',
   ] },
@@ -34367,6 +34890,10 @@ const Dev = (() => {
     btn(r, '레벨 +1', () => lvUp(1)); btn(r, '레벨 +5', () => lvUp(5));
     btn(r, '출석 다시 받기', () => { Eco.devAttend(); HUD.renderLobby(); return '오늘 출석 보상을 다시 받을 수 있습니다'; });
     btn(r, '미션 모두 완료', () => { Eco.devQuests(); HUD.renderLobby(); return '일일·주간 미션을 모두 완료 상태로 (보상은 미션 탭에서 받기)'; });
+    // v27 EPSILON EVOLUTION (10_evo.js)
+    if (typeof Evo !== 'undefined') { const er = sec('EPSILON EVOLUTION', `에보 코어 ${Evo.bal('evc').toLocaleString()} · 공방 토큰 ${Evo.bal('wst')} · 재료 ${Object.keys(EVO_MAT).map((k) => EVO_MAT[k].name + ' ' + Evo.bal(k)).join(' · ')}`);
+      tg(er, 'evoFree', '무료 업그레이드', false); btn(er, '재료·재화 +50', () => { Evo.devFill(50); return '재료 50개씩 · 재화 500씩'; });
+      for (const d of Evo.defs()) btn(er, `${d.name} 레벨 0`, () => { Evo.devSet(d.id, 0); return `${d.name} Level 0`; }); }
     btn(r, '스킨 다시 지급', () => { const n = Eco.devGrantAll(); return n ? `스킨 ${n}개 지급` : '이미 모든 스킨을 가지고 있습니다'; });
     // 경기
     const note = !inMatch() ? '경기·훈련장·데스매치 중에 메뉴 → 개발자 도구에서 씁니다. 켜고 끄는 항목은 여기서 미리 켜 둘 수 있습니다'
@@ -34415,7 +34942,9 @@ const Dev = (() => {
     $('devClose').addEventListener('click', () => { Audio.ui(); close(); });
     refresh();
   }
-  return { is, sub, roleName, cheat, onLogin, refresh, hooks, hookOk, open, close, setup, frame, mapTap, flags: F, _giveGun: giveGun, _kit: kit, _spawnVeh: spawnVeh, _killAll: killAll };
+  // v27 EPSILON EVOLUTION: 무료 업그레이드는 개발자 설정에서만 (공방소 LAB 의 업그레이드 버튼이 재료·재화를 쓰지 않음)
+  const evoFree = () => !!F.evoFree && is();
+  return { evoFree, is, sub, roleName, cheat, onLogin, refresh, hooks, hookOk, open, close, setup, frame, mapTap, flags: F, _giveGun: giveGun, _kit: kit, _spawnVeh: spawnVeh, _killAll: killAll };
 })();
 
 // ---------- 10_dm.js ----------
@@ -34973,7 +35502,7 @@ const Eco = (() => {
       // 엡실론 금고: 총기 교환 코인 70% · 초희귀 16.3% · 슈퍼레어 9% · 울트라레어 3.4% · 엡실론 총기 0.9%(각 0.1%) · 엡실론 차량 0.4%(각 0.1%)
       for (const [n, p] of EPS_COINS) out.push({ k: 'gcoin', n, rar: 2, p });
       for (const r of [3, 4, 5, 7]) { const ids = Object.keys(GSKINS).filter((id) => GSKINS[id].rar === r && (r === 7 ? GSKINS[id].box === 'eps' : gunBox(GSKINS[id].box) && GSKINS[id].box !== 'eps')); for (const id of ids) out.push({ k: 'gskin', id, rar: r, p: EPS_TIER_P[r] / ids.length }); }
-      for (const id of Object.keys(VSKINS).filter((x) => VSKINS[x].rar === 7 && VSKINS[x].box === 'eps')) out.push({ k: 'vskin', id, rar: 7, p: EPS_VEH_P });
+      for (const id of Object.keys(VSKINS).filter((x) => VSKINS[x].eps && VSKINS[x].box === 'eps')) out.push({ k: 'vskin', id, rar: VSKINS[id].rar, p: EPS_VEH_P });   // v27: AURELION GT 는 UPGRADE 등급이 됐어도 엡실론 컬렉션 그대로
     } else if (box === 'ss') {
       // 폭풍과 불씨 상자: 골드 탄피 78% · 슈퍼레어 16% · 울트라레어 6% (등급 안에서 옷 칸 스킨(투척·회복·근접)과 총기 스킨이 똑같이)
       for (const [n, p] of SS_P.gold) out.push({ k: 'gold', n, rar: 2, p });
@@ -35020,12 +35549,12 @@ const Eco = (() => {
     if (x.k === 'gold') e.gold += x.n;
     else if (x.k === 'coin') e.coin += x.n;
     else if (x.k === 'skin') { if (owns(x.id)) { o.dup = true; o.refund = DUP_GOLD[x.rar] || 10; e.gold += o.refund; } else { STATS.skins.push(x.id); o.isNew = true; } }
-    else if (x.k === 'vskin') { if (ownsVeh(x.id)) { o.dup = true; o.refundCoin = Math.ceil(VSKINS[x.id].price / 2); e.coin += o.refundCoin; } else { STATS.vskins.push(x.id); o.isNew = true; } }
+    else if (x.k === 'vskin') { if (ownsVeh(x.id)) { o.dup = true; o.refundCoin = Math.ceil(VSKINS[x.id].price / 2); e.coin += o.refundCoin; } else { STATS.vskins.push(x.id); o.isNew = true; if (typeof Evo !== 'undefined') Evo.acquired(x.id); } }
     else if (x.k === 'gcoin') e.gcoin += x.n;
     else if (x.k === 'gskin') {
       // 중복: 총기 상자 스킨은 교환가 절반을 총기 코인으로, 옷 상자 스킨은 옷처럼 골드 탄피로
       if (ownsGun(x.id)) { o.dup = true; if (gunBox(GSKINS[x.id].box)) { o.refundGC = Math.ceil(GSKIN_PRICE[x.rar] / 2); e.gcoin += o.refundGC; } else { o.refund = DUP_GOLD[x.rar] || 10; e.gold += o.refund; } }
-      else { STATS.gskins.push(x.id); o.isNew = true; }
+      else { STATS.gskins.push(x.id); o.isNew = true; if (typeof Evo !== 'undefined') Evo.acquired(x.id); }   // v27 업그레이드 스킨: 새로 얻으면 Level 0
     }
     return o;
   }
@@ -35037,6 +35566,7 @@ const Eco = (() => {
     const res = []; for (let i = 0; i < n; i++) res.push(give(draw(box)));
     e.pulls[box] = (e.pulls[box] || 0) + n;
     if (box !== 'veh') questAdd('pull', n, true);
+    if (typeof Evo !== 'undefined') Evo.onPull(box, n, cost);   // v27 EPSILON EVOLUTION: 골드 탄피 100마다 공방 토큰 1 · 엡실론 금고는 가끔 플럭스 코일
     bpAdd(BP.xp.pull * n, true);   // 배틀패스: 상자를 뽑을 때마다 경험치
     changed('pull');
     return { res, cost, best: res.reduce((m, x) => Math.max(m, x.rar), 0) };
@@ -35063,7 +35593,7 @@ const Eco = (() => {
   function attend() {
     const e = E(), a = e.att, d = today(); if (back(d, a.last)) return { err: '기기 날짜가 마지막으로 출석한 날보다 이릅니다 — 기기 날짜·시간을 확인해 주세요' }; if (a.last === d) return { err: '오늘은 이미 받았습니다' };
     const R = ATTEND[a.n % 7]; a.n++; a.last = d;
-    if (R.gold) e.gold += R.gold; if (R.coin) e.coin += R.coin;
+    if (R.gold) e.gold += R.gold; if (R.coin) e.coin += R.coin; if (typeof Evo !== 'undefined') Evo.onAttend((a.n - 1) % 7 + 1);
     changed('attend'); return { reward: R, day: (a.n - 1) % 7 + 1 };
   }
   // ---------- 미션 ----------
@@ -35099,10 +35629,10 @@ const Eco = (() => {
     if (!weekly && !q.ids.includes(id)) return { err: '오늘의 미션이 아닙니다' };
     if (C.includes(id)) return { err: '이미 받았습니다' };
     if ((P[Q.key] || 0) < Q.goal) return { err: '아직 완료하지 않았습니다' };
-    C.push(id); e.gold += Q.gold; changed('claim');
+    C.push(id); e.gold += Q.gold; if (typeof Evo !== 'undefined') Evo.onClaim(weekly ? 'weekly' : 'daily'); changed('claim');
     return { gold: Q.gold };
   }
-  function claimBonus() { const L = questList(); if (!L.bonus.can) return { err: '일일 미션을 모두 받아야 합니다' }; E().q.bonus = 1; E().gold += DAILY_BONUS; changed('claim'); return { gold: DAILY_BONUS }; }
+  function claimBonus() { const L = questList(); if (!L.bonus.can) return { err: '일일 미션을 모두 받아야 합니다' }; E().q.bonus = 1; E().gold += DAILY_BONUS; if (typeof Evo !== 'undefined') Evo.onClaim('bonus'); changed('claim'); return { gold: DAILY_BONUS }; }
   // 받을 것이 있나(탭 배지)
   function claimable() { const L = questList(); return attendInfo().can || L.bonus.can || L.daily.some((x) => x.done && !x.claimed) || L.weekly.some((x) => x.done && !x.claimed); }
   // 배틀로얄 경기 끝: 경기 기록으로 미션 진행 (훈련장·데스매치는 호출하지 않음)
@@ -35116,6 +35646,7 @@ const Eco = (() => {
     { const X = BP.xp, b = bpS(); let px = Math.min(X.killMax, m.kills || 0) * X.kill;
       if (!m.quit) { px += X.play + (m.place <= 10 ? X.top10 : 0) + (m.win ? X.win : 0); b.m = (b.m || 0) + 1; if (b.m % X.every === 0) px += X.everyXp; }
       bpLast = bpAdd(px, true); }
+    if (typeof Evo !== 'undefined') Evo.onMatch(m);   // v27 EPSILON EVOLUTION: 에보 코어 · 재료
     changed('match');
     return evGold;
   }
@@ -35217,6 +35748,7 @@ const Eco = (() => {
     // 프로필 꾸미기(사진·테두리·칭호): 이 기기에서 바꿨으면 이 기기 것, 아니면 서버 것 · 아이디 변경 시각은 최근 것
     out.prof = JSON.stringify(L.prof || null) !== JSON.stringify(B.prof || null) ? L.prof : (S.prof || L.prof);
     out.nameT = Math.max(L.nameT || 0, S.nameT || 0) || undefined;
+    if (typeof Evo !== 'undefined') { const ev = Evo.merge(base ? B.evo : null, L.evo, S.evo); if (ev) out.evo = ev; }   // v27 EPSILON EVOLUTION: 재료·재화는 바뀐 양만 · 레벨은 큰 쪽
     // 베타 테스터: 개발자(서버)가 바꾼 시각 t 가 늦은 쪽 — 이 기기에서 스스로 바꾸지 않음
     { const lb = L.beta || null, sb = S.beta || null; out.beta = lb && (!sb || (lb.t || 0) > (sb.t || 0)) ? lb : sb || undefined; }
     const Be = B.eco || {}, Le = L.eco, Se = S.eco;
@@ -35866,6 +36398,623 @@ const EvLW = (() => {
   }
   return { init, lobby, sync, card, banner, prog, ready, fresh, get acct() { return A; } };
 })();
+
+// ---------- 10_evo.js ----------
+// ============================================================
+// 10_evo.js — EPSILON EVOLUTION 공통 진행 시스템: 단계(LEVEL 0~5) · 재료 · 재화 · 비용 · 저장 · 획득 경로
+//  · 종류(차량·총기)와 상관없는 부분만 여기. 외형은 종류별 모듈이 맡는다
+//    차량: 05_models_vevo.js(레벨별 파츠) · 10_evo_veh.js(AURELION GT 정의 · LAB 무대)  /  총기: 총기 업그레이드 모듈이 Evo.define(…, { kind: 'gun' })
+//    LAB 화면·성공 연출: 10_evo_lab.js (EvoLab) — 창고 → 공방소
+//  · 정의: Evo.define(스킨 id, { kind, name, rar, max, levels: [{ code, name, sub, parts: [바뀌는 외형], fx: [해금 효과], anim: [애니메이션], cost: [{ id, n }] }] })
+//    levels[0] = 기본(INITIAL FORM, 비용 없음) · levels[L].cost = L-1 → L 로 올리는 비용 (재화·재료 id + 수량)
+//  · 저장: STATS.evo = { v, lv: { 스킨: 레벨 }, w: { 재화·재료: 수량 }, x: { d 날짜, ex 오늘 바꾼 횟수, md 오늘 재료 받은 판수, wk 주, px 이번 주 프리즘 교환 } }
+//    → STATS 와 함께 서버(player_data.stats)에 저장 · 여러 기기는 Evo.merge(마지막 동기화, 이 기기, 서버): 수량은 바뀐 양만, 레벨은 큰 쪽
+//  · 이미 가진 스킨은 레벨 기록이 없으면 Level 1 로 시작(v27 출시 보상) · 출시 뒤 새로 얻은 스킨은 Level 0 (Eco.give → Evo.acquired)
+//  · 레벨은 겉모습·연출만 바꾼다 (속도·가속·체력·충돌·조향·피해는 그대로)
+// ============================================================
+// 재화 (기존 골드 탄피 · 차량/총기 교환 코인은 그대로)
+const EVO_CUR = {
+  evc: { name: '에보 코어', en: 'EVO CORE', col: '#ffd98a', desc: '업그레이드에 드는 기본 재화 — 배틀로얄 경기 · 미션 · 출석 · 공방 교환소(골드 탄피)' },
+  wst: { name: '공방 토큰', en: 'FORGE TOKEN', col: '#9fd6ff', desc: '상자를 뽑을 때(골드 탄피 100마다 1개) · 공방 교환소에서 재료로 바꿈' },
+};
+// 업그레이드 재료 (총기 쪽에서 더 필요하면 여기에 추가)
+const EVO_MAT = {
+  alloy: { name: '리퀴드 합금', en: 'LIQUID ALLOY', col: '#cfd5de', desc: '차체·휠·도장 — 경기 보상 · 주간 미션 · 공방 교환소' },
+  carbon: { name: '카본 위브', en: 'CARBON WEAVE', col: '#7d8794', desc: '카본 패널·에어로 파츠 — 경기 보상 · 일일 미션 보너스 · 공방 교환소' },
+  photon: { name: '포톤 렌즈', en: 'PHOTON LENS', col: '#a8ecff', desc: '헤드라이트·LED·발광 — 경기 보상 · 주간 미션 · 공방 교환소' },
+  flux: { name: '플럭스 코일', en: 'FLUX COIL', col: '#ffb45a', desc: '에너지 연출 — 경기 보상(드묾) · 우승 · 엡실론 금고 · 출석 7일째' },
+  prism: { name: '엡실론 프리즘', en: 'EPSILON PRISM', col: '#d9a8ff', desc: '최종 단계 핵심 — 출석 7일째 · 우승(드묾) · 공방 교환소(주 2개)' },
+};
+// 재화·재료 아이콘 (SVG 안쪽)
+const EVO_ICO = {
+  evc: '<path d="M12 2l8 5v10l-8 5-8-5V7z" fill="#3a2a10" stroke="#ffd98a" stroke-width="1.6"/><path d="M12 6l4.5 3v6L12 18l-4.5-3V9z" fill="#ffd98a"/><circle cx="12" cy="12" r="2" fill="#fff6dc"/>',
+  wst: '<circle cx="12" cy="12" r="9" fill="#10243a" stroke="#9fd6ff" stroke-width="1.6"/><path d="M8 15l4-7 4 7zM10 12.5h4" fill="none" stroke="#9fd6ff" stroke-width="1.6"/>',
+  alloy: '<path d="M3 15l5-6h8l5 6-5 4H8z" fill="#8f98a4" stroke="#eef2f7" stroke-width="1.3"/><path d="M8 9l4 10 4-10" fill="none" stroke="#eef2f7" stroke-width="1"/>',
+  carbon: '<rect x="4" y="4" width="16" height="16" rx="2" fill="#1b1e22" stroke="#7d8794" stroke-width="1.4"/><path d="M4 9l5-5M4 14l10-10M4 19l15-15M9 20l11-11M14 20l6-6" stroke="#5a636e" stroke-width="1.4"/>',
+  photon: '<circle cx="12" cy="12" r="8" fill="#0c2a36" stroke="#a8ecff" stroke-width="1.5"/><circle cx="12" cy="12" r="4.2" fill="#a8ecff"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="#e6fbff" stroke-width="1.3"/>',
+  flux: '<path d="M7 4c6 0 10 3 10 8s-4 8-10 8" fill="none" stroke="#ffb45a" stroke-width="2"/><path d="M9 7c3.6 0 6 2 6 5s-2.4 5-6 5" fill="none" stroke="#ffd9a0" stroke-width="1.6"/><path d="M13 3l-3 9h4l-3 9" fill="none" stroke="#fff3dc" stroke-width="1.4"/>',
+  prism: '<path d="M12 2l7 7-7 13-7-13z" fill="#3a1a5a" stroke="#d9a8ff" stroke-width="1.5"/><path d="M5 9h14M12 2v20M8.5 9L12 22l3.5-13" fill="none" stroke="#f0dcff" stroke-width="1"/>',
+};
+// 획득·교환 수치 (한곳에서 조정)
+const EVO_EARN = {
+  match: { evc: 12, kill: 3, killMax: 10, top10: 10, win: 40, matDay: 10, matP: 0.6, fluxP: 0.25, prismP: 0.02, winFlux: 2, winPrismP: 0.1 },
+  attend: { evc: 40, d7: { flux: 3, prism: 1 } },
+  claim: { daily: 15, weekly: 60, weeklyMat: 5, bonus: 40, bonusCarbon: 3 },
+  pull: { per: 100, epsFluxP: 0.15 },
+  // 공방 교환소: 공방 토큰 → 재료 · 골드 탄피 → 에보 코어(하루 10번)
+  shop: { alloy: 2, carbon: 2, photon: 3, flux: 6, prism: 40, prismWeek: 2, goldCost: 200, goldEvc: 50, goldDay: 10 },
+};
+const Evo = (() => {
+  const DEFS = {}, KINDS = {}, listeners = [];
+  const isCur = (k) => !!EVO_CUR[k], isMat = (k) => !!EVO_MAT[k];
+  const info = (k) => EVO_CUR[k] || EVO_MAT[k] || { name: k, col: '#ccc' };
+  // ---------- 정의 ----------
+  function define(id, d) { d.id = id; d.max = d.max || (d.levels.length - 1); DEFS[id] = d; return d; }
+  const def = (id) => DEFS[id] || null, has = (id) => !!DEFS[id];
+  const defs = (kind) => Object.values(DEFS).filter((d) => !kind || d.kind === kind);
+  // 종류별 모듈: { owns(id), equipped(id), stage(...) … } — LAB 이 무대·미리보기를 맡김
+  function kind(k, mod) { if (mod) KINDS[k] = mod; return KINDS[k] || null; }
+  const owns = (id) => { const d = DEFS[id]; if (!d) return false; const K = KINDS[d.kind]; return K && K.owns ? !!K.owns(id) : d.kind === 'veh' ? Eco.ownsVeh(id) : Eco.ownsGun(id); };
+  // ---------- 저장 ----------
+  function S() {
+    if (!STATS.evo || typeof STATS.evo !== 'object') STATS.evo = { v: 1, lv: {}, w: {}, x: {} };
+    const s = STATS.evo; if (!s.lv || typeof s.lv !== 'object') s.lv = {}; if (!s.w || typeof s.w !== 'object') s.w = {}; if (!s.x || typeof s.x !== 'object') s.x = {};
+    const d = Eco.today(), wk = Eco.weekKey(), x = s.x;
+    if (!(x.d >= d)) { x.d = d; x.ex = 0; x.md = 0; }
+    if (!(x.wk >= wk)) { x.wk = wk; x.px = 0; }
+    return s;
+  }
+  function changed(what, info) { S(); STATS.evo.rev = (STATS.evo.rev || 0) + 1; saveStats(); for (const f of listeners) try { f(what, info); } catch (e) { console.warn(e); } }
+  // ---------- 레벨 ----------
+  //  기록이 없는데 가지고 있으면 Level 1 (이미 가진 사람 보상) — 처음 읽을 때 기록해 둠(저장은 다음 변경 때 함께)
+  function lv(id) {
+    const d = DEFS[id]; if (!d) return 0;
+    const s = S(), v = s.lv[id];
+    if (v === undefined || v === null) { if (!owns(id)) return 0; s.lv[id] = Math.min(1, d.max); return s.lv[id]; }
+    return clamp(v | 0, 0, d.max);
+  }
+  const maxLv = (id) => (DEFS[id] ? DEFS[id].max : 0);
+  // 새로 얻음 (Eco.give 에서): 기록이 없을 때만 Level 0 으로 (출시 뒤 얻은 스킨은 처음부터)
+  function acquired(id) { if (!DEFS[id]) return; const s = S(); if (s.lv[id] === undefined || s.lv[id] === null) s.lv[id] = 0; }
+  // 다른 사람(파티원·같이 하기)에게 보내는 묶음: 장착한 업그레이드 스킨의 레벨 { id: lv } (0 은 뺌)
+  function lookLv() {
+    const out = {};
+    const add = (id) => { if (id && DEFS[id]) { const l = lv(id); if (l > 0) out[id] = l; } };
+    try { const v = Eco.vlook(); for (const t in v) add(v[t]); } catch (e) { /* 로딩 중 */ }
+    try { const g = Eco.glook(); for (const k in g) add(g[k]); } catch (e) { /* 로딩 중 */ }
+    return Object.keys(out).length ? out : null;
+  }
+  // ---------- 지갑 ----------
+  const bal = (k) => Math.max(0, (S().w[k] | 0));
+  function add(k, n, silent) { if (!n || !(isCur(k) || isMat(k))) return; const s = S(); s.w[k] = Math.max(0, (s.w[k] | 0) + Math.round(n)); if (!silent) changed('add'); }
+  // 비용 [{ id, n }]: 모자란 것 목록 (빈 배열이면 낼 수 있음)
+  const short = (cost) => (cost || []).filter((c) => bal(c.id) < c.n).map((c) => ({ id: c.id, need: c.n, have: bal(c.id) }));
+  const canPay = (cost) => short(cost).length === 0;
+  function pay(cost, silent) { if (!canPay(cost)) return false; const s = S(); for (const c of cost || []) s.w[c.id] = (s.w[c.id] | 0) - c.n; if (!silent) changed('pay'); return true; }
+  const costOf = (id, L) => { const d = DEFS[id]; return d && d.levels[L] ? d.levels[L].cost || [] : []; };
+  // ---------- 업그레이드 ----------
+  function canUpgrade(id) {
+    const d = DEFS[id]; if (!d) return { ok: false, err: '업그레이드할 수 없는 스킨입니다' };
+    if (!owns(id)) return { ok: false, err: '가지고 있지 않은 스킨입니다', locked: true };
+    const cur = lv(id); if (cur >= d.max) return { ok: false, err: '이미 최종 단계입니다', max: true, cur };
+    const next = cur + 1, cost = costOf(id, next), miss = short(cost);
+    return { ok: !miss.length, err: miss.length ? '재료·재화가 부족합니다' : '', cur, next, cost, miss };
+  }
+  const freeOk = () => typeof Dev !== 'undefined' && Dev.evoFree && Dev.evoFree();   // 개발자 설정의 무료 업그레이드
+  function upgrade(id, o = {}) {
+    const free = !!o.free && freeOk(), c = canUpgrade(id);
+    if (!c.ok && !(free && c.next)) return { err: c.err };
+    if (!free && !pay(c.cost, true)) return { err: '재료·재화가 부족합니다' };
+    S().lv[id] = c.next; changed('upgrade', { id, from: c.cur, lv: c.next });
+    return { id, from: c.cur, lv: c.next, free };
+  }
+  // 개발자: 레벨 바로 정하기
+  function devSet(id, L) { if (!DEFS[id]) return; S().lv[id] = clamp(L | 0, 0, DEFS[id].max); changed('dev'); }
+  function devFill(n) { const s = S(); for (const k of [...Object.keys(EVO_CUR), ...Object.keys(EVO_MAT)]) s.w[k] = (s.w[k] | 0) + (isCur(k) ? n * 10 : n); changed('dev'); }
+  // ---------- 획득 경로 (10_eco.js 가 부름) ----------
+  const R = () => Math.random(), RI = (a, b) => a + Math.floor(R() * (b - a + 1));
+  // 배틀로얄 한 판 끝: 에보 코어(처치·순위) + 재료(하루 10판까지 무작위) → 받은 것 [{ id, n }] (결과 화면 알림용)
+  let lastMatch = null;
+  function onMatch(m) {
+    const E = EVO_EARN.match, s = S(), got = [];
+    const put = (k, n) => { if (n > 0) { s.w[k] = (s.w[k] | 0) + n; const g = got.find((x) => x.id === k); if (g) g.n += n; else got.push({ id: k, n }); } };
+    const kills = Math.min(E.killMax, m.kills || 0);
+    if (m.quit) put('evc', kills * E.kill);
+    else {
+      put('evc', E.evc + kills * E.kill + (m.place <= 10 ? E.top10 : 0) + (m.win ? E.win : 0));
+      if ((s.x.md | 0) < E.matDay) {
+        s.x.md = (s.x.md | 0) + 1;
+        if (R() < E.matP) put(['alloy', 'carbon', 'photon'][RI(0, 2)], RI(2, 4));
+        if (R() < E.fluxP) put('flux', RI(1, 2));
+        if (R() < E.prismP) put('prism', 1);
+      }
+      if (m.win) { put('flux', E.winFlux); if (R() < E.winPrismP) put('prism', 1); }
+    }
+    lastMatch = got; return got;
+  }
+  function onAttend(day) { const A = EVO_EARN.attend, s = S(); s.w.evc = (s.w.evc | 0) + A.evc; if (day === 7) for (const k in A.d7) s.w[k] = (s.w[k] | 0) + A.d7[k]; }
+  function onClaim(kind) {
+    const C = EVO_EARN.claim, s = S(), p = (k, n) => { s.w[k] = (s.w[k] | 0) + n; };
+    if (kind === 'daily') p('evc', C.daily);
+    else if (kind === 'weekly') { p('evc', C.weekly); p(['alloy', 'photon'][RI(0, 1)], C.weeklyMat); }
+    else if (kind === 'bonus') { p('evc', C.bonus); p('carbon', C.bonusCarbon); }
+  }
+  function onPull(box, n, cost) {
+    const P = EVO_EARN.pull, s = S(); s.w.wst = (s.w.wst | 0) + Math.floor((cost || 0) / P.per);
+    if (box === 'eps') for (let i = 0; i < n; i++) if (R() < P.epsFluxP) s.w.flux = (s.w.flux | 0) + 1;
+  }
+  // ---------- 공방 교환소 ----------
+  function shopInfo() { const s = S(), H = EVO_EARN.shop; return { goldLeft: H.goldDay - (s.x.ex | 0), prismLeft: H.prismWeek - (s.x.px | 0), H }; }
+  function buyMat(k, n = 1) {
+    const H = EVO_EARN.shop, price = H[k], s = S(); if (!isMat(k) || !price) return { err: '바꿀 수 없는 재료입니다' };
+    if (k === 'prism' && (s.x.px | 0) + n > H.prismWeek) return { err: `${EVO_MAT.prism.name}는 한 주에 ${H.prismWeek}개까지 바꿀 수 있습니다` };
+    if (bal('wst') < price * n) return { err: `${EVO_CUR.wst.name}이 부족합니다 (필요 ${price * n} · 보유 ${bal('wst')})` };
+    s.w.wst -= price * n; s.w[k] = (s.w[k] | 0) + n; if (k === 'prism') s.x.px = (s.x.px | 0) + n; changed('buy');
+    return { id: k, n };
+  }
+  function buyEvc() {
+    const H = EVO_EARN.shop, s = S(), e = Eco.E(); if ((s.x.ex | 0) >= H.goldDay) return { err: `오늘은 ${H.goldDay}번 모두 바꿨습니다` };
+    if (e.gold < H.goldCost) return { err: `${GOLD_NAME}이(가) 부족합니다 (필요 ${H.goldCost} · 보유 ${e.gold.toLocaleString()})` };
+    e.gold -= H.goldCost; s.w.evc = (s.w.evc | 0) + H.goldEvc; s.x.ex = (s.x.ex | 0) + 1; Eco.changed('evo'); changed('buy');
+    return { id: 'evc', n: H.goldEvc };
+  }
+  // ---------- 여러 기기 합치기 (Eco.mergeStats 가 부름) ----------
+  function merge(B, L, Sv) {
+    if (!L && !Sv) return undefined;
+    const b = B || {}, l = L || {}, s = Sv || {}, out = { v: 1, lv: {}, w: {}, x: {} };
+    for (const id of new Set([...Object.keys(l.lv || {}), ...Object.keys(s.lv || {})])) out.lv[id] = Math.max((l.lv || {})[id] | 0, (s.lv || {})[id] | 0);
+    for (const k of new Set([...Object.keys(l.w || {}), ...Object.keys(s.w || {})])) {
+      const lb = (b.w || {})[k] | 0, lv = (l.w || {})[k] | 0, sv = (s.w || {})[k] | 0;
+      out.w[k] = Math.max(0, L && Sv ? (B ? sv + (lv - lb) : Math.max(lv, sv)) : (L ? lv : sv));
+    }
+    const lx = l.x || {}, sx = s.x || {};
+    out.x = Object.assign({}, lx.d >= (sx.d || '') ? lx : sx);
+    if (lx.d === sx.d) { out.x.ex = Math.max(lx.ex | 0, sx.ex | 0); out.x.md = Math.max(lx.md | 0, sx.md | 0); }
+    if (lx.wk === sx.wk) { out.x.wk = lx.wk; out.x.px = Math.max(lx.px | 0, sx.px | 0); } else { const w = (lx.wk || '') > (sx.wk || '') ? lx : sx; out.x.wk = w.wk; out.x.px = w.px | 0; }
+    out.rev = Math.max(l.rev | 0, s.rev | 0) + 1;
+    return out;
+  }
+  // ---------- 표시 도우미 ----------
+  const ico = (k, px = 18) => `<svg class="evo-ico" viewBox="0 0 24 24" width="${px}" height="${px}" aria-hidden="true">${EVO_ICO[k] || ''}</svg>`;
+  const costTxt = (cost) => (cost || []).map((c) => `${info(c.id).name} ${c.n.toLocaleString()}`).join(' · ');
+  return { define, def, has, defs, kind, owns, lv, maxLv, acquired, lookLv, bal, add, short, canPay, pay, costOf, canUpgrade, upgrade, freeOk, devSet, devFill,
+    onMatch, onAttend, onClaim, onPull, shopInfo, buyMat, buyEvc, merge, ico, info, costTxt, isCur, isMat, changed,
+    get lastMatch() { return lastMatch; }, on: (f) => listeners.push(f), S };
+})();
+
+// ---------- 10_evo_lab.js ----------
+// ============================================================
+// 10_evo_lab.js — EPSILON EVOLUTION LAB (공통 화면) + 공방소(창고 하위 탭) + 업그레이드 성공 연출
+//  · 종류(차량·총기)와 상관없는 틀: 3D 전시 무대 · 회전/확대/시점 · 단계 목록 · 바뀌는 외형/효과/비용 · 업그레이드 · 성공 연출 · L5 컷신
+//    무대에 올릴 물체와 그 움직임은 종류 모듈이 준다 — Evo.kind(kind) = { make(id, lv) → o, tick(o, dt, s), start(o), views, thumb, where, equip, equipped, dispose }
+//  · 미리보기는 보유 레벨을 바꾸지 않는다 (잠긴 단계는 LOCKED 표시와 함께 그 외형을 보여 줌)
+//  · 그리기: 로비 대신 이 무대를 같은 렌더러로 (11_game.js 루프: EvoLab.active → update · render) — WebGL 컨텍스트를 더 만들지 않음
+//  · 성공 연출: 배경이 어두워짐 → 빛 입자가 모여 듦 → 바닥 원형 스캔 · 세로 스캔 면이 앞 → 뒤로 지나가며 새 파츠가 차례로 드러남(클리핑)
+//              → 시동 → 가운데 LEVEL n · 단계 이름 → 해금 항목 → 전체 화면 감상(눌러서 돌아가기)
+//    L5: 별도 컷신 — 금빛 기둥 · 떠오르는 고리 · 느린 스캔 · 전용 시동 · 카메라 순회 · "EVOLUTION COMPLETE / 이름 / ABSOLUTE FORM"
+// ============================================================
+const EvoLab = (() => {
+  let S = null, active = false, id = null, def = null, K = null, sel = 0, obj = null, dom = null;
+  const st = { mode: 'show', t: 0, u: 0, show: 0 };          // 무대 물체 상태 (종류 모듈의 tick 에 넘김)
+  const cam = { yaw: 0.7, pitch: 0.16, dist: 8, ty: 0.7, tp: 0.16, td: 8, auto: true, idle: 0 };
+  let fx = null, view = false, inspect = null;                 // fx: 성공 연출 진행 · view: 전체 화면 감상 · inspect: 검사 진행
+  const ptr = new Map(); let pinch0 = 0, dist0 = 8;
+  const txt = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+  const sfx = (k) => { if (typeof Audio !== 'undefined' && Audio.evo) try { Audio.evo(k); } catch (e) { /* 소리 없음 */ } };
+
+  // ---------- 3D 무대 ----------
+  function canvasTex(W, H, draw) { const c = document.createElement('canvas'); c.width = W; c.height = H; draw(c.getContext('2d'), W, H); const t = new THREE.CanvasTexture(c); return t; }
+  function build() {
+    const sc = new THREE.Scene(); sc.background = new THREE.Color(0x090a0c); sc.fog = new THREE.Fog(0x090a0c, 12, 30);
+    const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 80);
+    const hemi = new THREE.HemisphereLight(0xb8c2d0, 0x14110c, 0.55); sc.add(hemi);
+    const key = new THREE.SpotLight(0xfff4e2, 1.5, 22, 0.62, 0.55); key.position.set(3.5, 7, 4.5); sc.add(key); sc.add(key.target);
+    const rim = new THREE.DirectionalLight(0xc9d6ff, 0.6); rim.position.set(-4, 3.5, -6); sc.add(rim);
+    const warm = new THREE.DirectionalLight(0xffd9a0, 0.35); warm.position.set(5, 1.5, -2); sc.add(warm);
+    // 바닥: 어두운 원판 + 샴페인 원형 눈금 (연구실 전시대)
+    const floorT = canvasTex(1024, 1024, (g, W) => {
+      const c = W / 2, r = g.createRadialGradient(c, c, 0, c, c, c); r.addColorStop(0, '#24262a'); r.addColorStop(0.55, '#131417'); r.addColorStop(1, '#090a0c'); g.fillStyle = r; g.fillRect(0, 0, W, W);
+      g.translate(c, c); g.strokeStyle = 'rgba(230,207,154,0.5)'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 300, 0, TAU); g.stroke();
+      g.strokeStyle = 'rgba(230,207,154,0.22)'; g.lineWidth = 1.5; for (const rr of [250, 330, 420]) { g.beginPath(); g.arc(0, 0, rr, 0, TAU); g.stroke(); }
+      for (let i = 0; i < 120; i++) { const a = i / 120 * TAU, r0 = i % 10 ? 306 : 296; g.lineWidth = i % 10 ? 1 : 2.5; g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); g.lineTo(Math.cos(a) * 318, Math.sin(a) * 318); g.stroke(); }
+      g.strokeStyle = 'rgba(200,210,224,0.1)'; g.lineWidth = 1; for (let k = -6; k <= 6; k++) { g.beginPath(); g.moveTo(k * 64, -420); g.lineTo(k * 64, 420); g.stroke(); g.beginPath(); g.moveTo(-420, k * 64); g.lineTo(420, k * 64); g.stroke(); }
+    });
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(11, 64), new THREE.MeshStandardMaterial({ map: floorT, roughness: 0.42, metalness: 0.5, envMap: Models.env || null, envMapIntensity: 0.35 })); floor.rotation.x = -Math.PI / 2; sc.add(floor);
+    const blobT = canvasTex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(0,0,0,0.75)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
+    const blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobT, transparent: true, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.012; sc.add(blob);
+    const add = (geo, col, op = 0) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); sc.add(m); return m; };
+    // 바닥 원형 스캔 고리 · 세로 스캔 면 · 떠오르는 고리(L5)
+    const ringT = canvasTex(512, 512, (g) => { g.translate(256, 256); for (const [r, w, a] of [[250, 6, 1], [236, 2, 0.6], [200, 2, 0.35]]) { g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); } for (let i = 0; i < 72; i++) { const a = i / 72 * TAU; g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(Math.cos(a) * 214, Math.sin(a) * 214); g.lineTo(Math.cos(a) * (i % 6 ? 224 : 232), Math.sin(a) * (i % 6 ? 224 : 232)); g.stroke(); } });
+    const scanRing = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: ringT, color: 0xffd98a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); scanRing.rotation.x = -Math.PI / 2; scanRing.position.y = 0.03; sc.add(scanRing);
+    const planeT = canvasTex(16, 256, (g) => { const r = g.createLinearGradient(0, 0, 0, 256); r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(0.5, 'rgba(255,255,255,0.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 16, 256); });
+    const scan = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: planeT, color: 0xffe2a8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); scan.rotation.z = Math.PI / 2; sc.add(scan);
+    const scanLine = add(new THREE.PlaneGeometry(1, 0.012), 0xfff3d6); scanLine.rotation.y = Math.PI / 2;
+    const halos = [0, 1, 2].map(() => { const m = add(new THREE.RingGeometry(0.97, 1, 80), 0xffd98a); m.rotation.x = -Math.PI / 2; return m; });
+    const pillar = add(new THREE.CylinderGeometry(0.9, 1.4, 9, 32, 1, true), 0xffd98a); pillar.material.map = canvasTex(8, 128, (g) => { const r = g.createLinearGradient(0, 128, 0, 0); r.addColorStop(0, 'rgba(255,255,255,0.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 8, 128); }); pillar.position.y = 4.5;
+    // 빛 입자
+    const N = 700, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), pg = new THREE.BufferGeometry();
+    pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const dotT = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.4, 'rgba(255,255,255,0.5)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+    const pm = new THREE.PointsMaterial({ size: 0.07, map: dotT, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    const pts = new THREE.Points(pg, pm); pts.frustumCulled = false; sc.add(pts);
+    const flashM = new THREE.SpriteMaterial({ map: dotT, color: 0xfff1c8, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    const flashes = Array.from({ length: 14 }, () => { const s = new THREE.Sprite(flashM.clone()); s.visible = false; sc.add(s); return s; });
+    S = { sc, camera, hemi, key, rim, warm, floor, blob, scanRing, scan, scanLine, halos, pillar, pts, pm, pos, col, N, from: new Float32Array(N * 3), to: new Float32Array(N * 3), delay: new Float32Array(N), flashes, clip: new THREE.Plane(new THREE.Vector3(0, 0, 1), 99) };
+  }
+  // ---------- 무대 물체 (선택한 단계의 외형) ----------
+  function stage(L, hideNew) {
+    if (obj) { S.sc.remove(obj.root); if (K.dispose) try { K.dispose(obj); } catch (e) { /* 무시 */ } obj = null; }
+    obj = K.make(id, L); S.sc.add(obj.root); obj.root.updateMatrixWorld(true);
+    const bb = new THREE.Box3(); obj.root.traverse((m) => { if (m.isMesh && !m.userData.fx && m.geometry && m.visible) bb.expandByObject(m); });
+    obj.bb = bb; S.blob.scale.set(Math.max(1, bb.max.x - bb.min.x) * 1.5, Math.max(1, bb.max.z - bb.min.z) * 1.25, 1);
+    st.show = 0;
+    if (hideNew) clipGroup(obj.groups[L] || [], true);
+  }
+  // 새 파츠를 세로 스캔 면 앞쪽만 보이게 (재질 복제 — 원래 재질은 다른 차량과 공유)
+  function clipGroup(list, on) {
+    for (const m of list) {
+      if (on) { if (!m.userData.clipM) { m.userData.clipM = m.material; m.material = m.material.clone(); m.material.clippingPlanes = [S.clip]; } }
+      else if (m.userData.clipM) { const c = m.material; m.material = m.userData.clipM; m.userData.clipM = null; if (m.userData.fx) m.material.color.copy(c.color); c.dispose(); }
+    }
+  }
+
+  // ---------- 열기 · 닫기 ----------
+  function open(skinId, L) {
+    const d = Evo.def(skinId); if (!d) return;
+    K = Evo.kind(d.kind); if (!K) { HUD.toast('아직 준비 중인 종류입니다', 'warn'); return; }
+    if (!S) build();
+    if (!dom) buildDom();
+    id = skinId; def = d; active = true; view = false; fx = null; inspect = null;
+    const cur = Evo.lv(id); sel = L !== undefined ? clamp(L, 0, d.max) : cur;
+    st.mode = 'show'; st.t = 0;
+    cam.yaw = cam.ty = 0.75; cam.pitch = cam.tp = 0.16; cam.auto = true; cam.idle = 0;
+    stage(sel); fitCam(true);
+    G.renderer.localClippingEnabled = true;
+    document.body.classList.add('evo-on'); dom.root.hidden = false; dom.root.className = 'evo-lab';
+    refresh(); fitCam(true); sfx('open');   // 패널이 보인 뒤 거리 맞춤
+    if (typeof Audio !== 'undefined') Audio.init && Audio.init();
+  }
+  function close() {
+    if (!active) return;
+    if (fx) endFx(true);
+    active = false; dom.root.hidden = true; document.body.classList.remove('evo-on');
+    if (obj) { S.sc.remove(obj.root); if (K && K.dispose) try { K.dispose(obj); } catch (e) { /* 무시 */ } obj = null; }
+    G.renderer.localClippingEnabled = false;
+    if (typeof HUD !== 'undefined' && HUD.refreshWarehouse) HUD.refreshWarehouse();
+    if (typeof G !== 'undefined' && G.onResize) G.onResize();
+  }
+  // 화면 비율에 맞춘 거리: 양옆 패널 사이(가로 약 56%)에 차 길이가 들어가게 · 좁은 세로 화면은 거의 전체 폭
+  const baseD = () => { const s = obj ? obj.size : 5.5, a = (window.innerWidth || 1280) / (window.innerHeight || 720), t = 2 * Math.tan(18 * Math.PI / 180), side = gapF(); return Math.max(s * 1.25, s / side / (t * a)); };
+  // 양옆 패널 사이 빈 폭의 비율 (패널이 숨은 연출 중이거나 재지 못하면 0.9)
+  const gapF = () => { try { const W = window.innerWidth || 1280, a = dom.left.getBoundingClientRect(), b = dom.right.getBoundingClientRect(); if (!a.width || !b.width || b.left - a.right < 0 || b.top > window.innerHeight * 0.5) return 0.9; return clamp((b.left - a.right) / W * 0.92, 0.3, 0.9); } catch (e) { return 0.9; } };
+  let fitA = 0;
+  function fitCam(snap) { const d = baseD(); cam.td = d; if (snap) cam.dist = d; dist0 = d; fitA = (window.innerWidth || 1) / (window.innerHeight || 1); }
+  function setView(v) { cam.ty = v.yaw; cam.tp = v.pitch; cam.auto = false; cam.idle = 0; sfx('tick'); }
+
+  // ---------- DOM ----------
+  function buildDom() {
+    const root = el('div', 'evo-lab'); root.id = 'evoLab'; root.hidden = true;
+    root.innerHTML = `
+      <div class="el-stage" id="elStage"></div>
+      <div class="el-top"><button class="el-back" id="elBack" type="button" aria-label="공방소로 돌아가기">‹ 공방소</button>
+        <div class="el-title"><span class="el-eps">ε</span><b>EPSILON EVOLUTION LAB</b></div><div class="el-wallet" id="elWallet"></div></div>
+      <aside class="el-left el-panel" id="elLeft"></aside>
+      <aside class="el-right el-panel" id="elRight"></aside>
+      <div class="el-lock" id="elLock" hidden></div>
+      <div class="el-bottom el-panel" id="elBottom"></div>
+      <div class="el-fx" id="elFx" hidden><div class="el-fx-dim"></div><div class="el-fx-c"><div class="el-fx-k" id="elFxK"></div><div class="el-fx-lv" id="elFxLv"></div><div class="el-fx-name" id="elFxName"></div><ul class="el-fx-list" id="elFxList"></ul></div><div class="el-fx-hint" id="elFxHint"></div></div>`;
+    (document.getElementById('app') || document.body).appendChild(root);
+    dom = { root, stage: root.querySelector('#elStage'), left: root.querySelector('#elLeft'), right: root.querySelector('#elRight'), bottom: root.querySelector('#elBottom'), wallet: root.querySelector('#elWallet'), lock: root.querySelector('#elLock'),
+      fx: root.querySelector('#elFx'), fxK: root.querySelector('#elFxK'), fxLv: root.querySelector('#elFxLv'), fxName: root.querySelector('#elFxName'), fxList: root.querySelector('#elFxList'), fxHint: root.querySelector('#elFxHint') };
+    root.querySelector('#elBack').addEventListener('click', () => { if (!fx) { sfx('tick'); close(); } });
+    // 회전(끌기) · 확대/축소(휠·두 손가락) · 감상 모드에서 누르면 돌아감
+    const sg = dom.stage;
+    sg.addEventListener('pointerdown', (e) => { ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); sg.setPointerCapture && sg.setPointerCapture(e.pointerId); cam.auto = false; cam.idle = 0; if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); dist0 = cam.td; } ptr.get(e.pointerId).moved = 0; });
+    sg.addEventListener('pointermove', (e) => {
+      const p = ptr.get(e.pointerId); if (!p) return;
+      if (ptr.size === 2) { const [a, b] = [...ptr.values()]; p.x = e.clientX; p.y = e.clientY; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 > 0) cam.td = clamp(dist0 * pinch0 / Math.max(20, d), minD(), maxD()); return; }
+      const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.moved += Math.abs(dx) + Math.abs(dy);
+      cam.ty -= dx * 0.008; cam.tp = clamp(cam.tp + dy * 0.005, -0.05, 1.1);
+    });
+    const up = (e) => { const p = ptr.get(e.pointerId); ptr.delete(e.pointerId); if (ptr.size < 2) pinch0 = 0; if (view && p && p.moved < 8) endView(); };
+    sg.addEventListener('pointerup', up); sg.addEventListener('pointercancel', up);
+    sg.addEventListener('wheel', (e) => { e.preventDefault(); cam.td = clamp(cam.td * (1 + Math.sign(e.deltaY) * 0.09), minD(), maxD()); cam.idle = 0; }, { passive: false });
+    dom.fx.addEventListener('click', () => { if (view) endView(); else if (fx && fx.t > 1.2) fx.skip = true; });
+    Evo.on(() => { if (active && !fx) refresh(); });
+    Eco.on(() => { if (active && !fx) refresh(); });
+  }
+  const minD = () => baseD() * 0.5, maxD = () => baseD() * 1.7;
+  const costRow = (c, paid) => { const I = Evo.info(c.id), have = Evo.bal(c.id), ok = have >= c.n; return paid ? `<li class="paid">${Evo.ico(c.id, 16)}<span>${txt(I.name)}</span><b>${c.n.toLocaleString()} · 지불함</b></li>` : `<li class="${ok ? 'ok' : 'no'}">${Evo.ico(c.id, 16)}<span>${txt(I.name)}</span><b>${have.toLocaleString()} / ${c.n.toLocaleString()}</b></li>`; };
+  function refresh() {
+    if (!dom || !def) return;
+    const cur = Evo.lv(id), owned = Evo.owns(id), max = def.max, R = rarOf(def.rar || 9), Ls = def.levels[sel], locked = !owned || sel > cur;
+    // 지갑
+    const need = new Set(['evc', 'wst']); for (const L of def.levels) for (const c of L.cost || []) need.add(c.id);
+    dom.wallet.innerHTML = [...need].map((k) => `<span class="el-chip" title="${txt(Evo.info(k).name)} — ${txt(Evo.info(k).desc || '')}">${Evo.ico(k, 16)}<b>${Evo.bal(k).toLocaleString()}</b></span>`).join('');
+    // 왼쪽: 이름 · 등급 · 레벨 · 진행 · 단계 목록
+    const pips = def.levels.map((_, i) => `<i class="${i <= cur && owned ? 'on' : ''}${i === sel ? ' sel' : ''}"></i>`).join('');
+    dom.left.innerHTML = `<div class="el-name">${txt(def.name)}</div><div class="el-rar" style="--rc:${R.color}">${txt(R.name)}<span>EPSILON COLLECTION${def.tag ? ' · ' + txt(def.tag) : ''}</span></div>
+      <div class="el-cur"><span>현재 레벨</span><b>${owned ? 'LEVEL ' + cur : '미보유'}</b><em>/ ${max}</em></div>
+      <div class="el-prog"><div class="el-pips">${pips}</div><small>${owned ? (cur >= max ? '최종 단계 달성' : `다음 LEVEL ${cur + 1} · 남은 단계 ${max - cur}`) : '스킨을 얻으면 LEVEL 0 부터 시작'}</small></div>
+      <ol class="el-steps">${def.levels.map((L, i) => `<li class="${i === sel ? 'sel' : ''}${owned && i <= cur ? ' got' : ''}${owned && i === cur + 1 ? ' next' : ''}" data-l="${i}"><b>L${i}</b><span>${txt(L.name)}</span><i>${owned && i <= cur ? '✓' : owned && i === cur + 1 ? 'NEXT' : '🔒'}</i></li>`).join('')}</ol>`;
+    dom.left.querySelectorAll('.el-steps li').forEach((li) => li.addEventListener('click', () => pick(+li.dataset.l)));
+    // 오른쪽: 선택 단계의 바뀌는 외형 · 해금 효과 · 애니메이션 · 비용
+    const prevParts = sel > 0 ? '' : '';
+    const status = !owned ? '미보유 — 미리보기' : sel <= cur ? (sel === cur ? '현재 단계' : '해금됨') : sel === cur + 1 ? '다음 단계' : 'LOCKED — 미리보기';
+    dom.right.innerHTML = `<div class="el-lvh"><small>LEVEL ${sel}</small><b>${txt(Ls.name)}</b><span class="el-st ${locked ? 'lk' : 'ok'}">${status}</span></div><p class="el-sub">${txt(Ls.sub || '')}</p>${prevParts}
+      <h5>바뀌는 외형</h5><ul class="el-list">${(Ls.parts || []).map((p) => `<li>${txt(p)}</li>`).join('') || '<li class="dim">—</li>'}</ul>
+      ${(Ls.fx || []).length ? `<h5>해금 효과</h5><ul class="el-list fx">${Ls.fx.map((p) => `<li>${txt(p)}</li>`).join('')}</ul>` : ''}
+      ${(Ls.anim || []).length ? `<h5>애니메이션</h5><ul class="el-list an">${Ls.anim.map((p) => `<li>${txt(p)}</li>`).join('')}</ul>` : ''}
+      ${sel > 0 ? `<h5>비용 <small>LEVEL ${sel - 1} → ${sel}</small></h5><ul class="el-cost">${(Ls.cost || []).map((c) => costRow(c, owned && sel <= cur)).join('')}</ul>` : '<p class="el-sub dim">기본 외형 — 비용 없음</p>'}`;
+    // 아래: 이전/다음 · 업그레이드 · 시점 · 시동/검사/감상
+    const c = Evo.canUpgrade(id), free = Evo.freeOk(), nextL = cur + 1;
+    const upLabel = !owned ? '미보유' : cur >= max ? 'MAX LEVEL' : `UPGRADE → LEVEL ${nextL}`;
+    const views = (K.views || []).map((v) => `<button type="button" class="el-vb" data-v="${v.id}">${txt(v.name)}</button>`).join('');
+    dom.bottom.innerHTML = `<div class="el-nav"><button type="button" class="el-nb" id="elPrev" ${sel <= 0 ? 'disabled' : ''}>‹ 이전</button><div class="el-nl"><b>LEVEL ${sel}</b><small>현재 ${owned ? cur : '-'} · 최대 ${max}</small></div><button type="button" class="el-nb" id="elNext" ${sel >= max ? 'disabled' : ''}>다음 ›</button></div>
+      <button type="button" class="el-up${c.ok || (free && c.next) ? ' ready' : ''}" id="elUp" ${!owned || cur >= max ? 'disabled' : ''}><b>${upLabel}</b><small>${owned && cur < max ? (free ? '개발자 무료 업그레이드' : txt(Evo.costTxt(c.cost)) + (c.ok ? '' : ' · 부족')) : !owned ? txt(K.where ? K.where(id) : '') : '모든 단계를 해금했습니다'}</small></button>
+      <div class="el-tools">${views}<button type="button" class="el-vb" id="elAuto">↻</button><span class="el-sep"></span><button type="button" class="el-vb" id="elStart">시동</button><button type="button" class="el-vb" id="elInsp">검사</button>${cur >= max && owned ? '<button type="button" class="el-vb gold" id="elFinal">컷신</button>' : ''}<button type="button" class="el-vb" id="elView">감상</button>${owned && K.equip ? `<button type="button" class="el-vb${K.equipped && K.equipped(id) ? ' on' : ''}" id="elEq">${K.equipped && K.equipped(id) ? '장착 중' : '장착'}</button>` : ''}</div>`;
+    const B = (q, f) => { const b = dom.bottom.querySelector(q); if (b) b.addEventListener('click', f); };
+    B('#elPrev', () => pick(sel - 1)); B('#elNext', () => pick(sel + 1)); B('#elUp', doUpgrade);
+    B('#elAuto', () => { cam.auto = true; sfx('tick'); }); B('#elStart', () => runStart()); B('#elInsp', () => runInspect()); B('#elView', () => startView('')); B('#elFinal', () => playFx(def.max, true, true));
+    B('#elEq', () => { if (K.equip) { K.equip(id); sfx('tick'); refresh(); } });
+    dom.bottom.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { const v = (K.views || []).find((x) => x.id === b.dataset.v); if (v) setView(v); }));
+    dom.lock.hidden = !locked; dom.lock.innerHTML = locked ? `<b>${owned ? 'LOCKED' : 'PREVIEW'}</b><span>LEVEL ${sel} 미리보기 — 실제 보유 레벨은 바뀌지 않습니다</span>` : '';
+  }
+  function pick(L) { if (fx) return; L = clamp(L, 0, def.max); if (L === sel) return; sel = L; inspect = null; st.mode = 'show'; stage(sel); refresh(); sfx('tick'); }
+  function doUpgrade() {
+    if (fx) return;
+    const free = Evo.freeOk(), r = Evo.upgrade(id, { free });
+    if (r.err) { HUD.toast(r.err, 'warn'); sfx('deny'); return; }
+    sel = r.lv; playFx(r.lv, r.lv >= def.max, false);
+  }
+  function runStart() { if (fx) return; inspect = null; st.mode = 'start'; st.t = -0.6; sfx('tick'); }
+  function runInspect() { if (fx) return; inspect = { t: 0, D: 7.5 }; st.mode = 'inspect'; st.t = 0; cam.auto = false; sfx('scan'); }
+  function startView(hint) { view = true; dom.root.classList.add('viewing'); dom.fx.hidden = false; dom.fx.classList.add('view'); dom.fxHint.textContent = hint || '화면을 누르면 LAB 으로 돌아갑니다'; cam.auto = true; }
+  function endView() { view = false; dom.root.classList.remove('viewing'); dom.fx.hidden = true; dom.fx.className = 'el-fx'; dom.fxK.textContent = dom.fxLv.textContent = dom.fxName.textContent = ''; dom.fxList.innerHTML = ''; refresh(); }
+
+  // ---------- 성공 연출 ----------
+  //  to: 새 레벨 · final: L5 컷신 · replay: 이미 가진 단계 다시 보기 (보유 레벨은 그대로)
+  function playFx(to, final, replay) {
+    const L = def.levels[to];
+    stage(to, true);
+    const list = obj.groups[to] || [];
+    // 입자: 새 파츠 표면 점으로 모여 듦 (없으면 물체 전체)
+    const src = (list.length ? list : (() => { const a = []; obj.root.traverse((m) => { if (m.isMesh && m.geometry && !m.userData.fx) a.push(m); }); return a; })()).filter((m) => m.geometry && m.geometry.attributes.position);
+    const tot = src.reduce((a, m) => a + m.geometry.attributes.position.count, 0) || 1, _v = new THREE.Vector3(), C = new THREE.Color();
+    for (let i = 0; i < S.N; i++) {
+      let r = Math.random() * tot, m = src[0]; for (const x of src) { r -= x.geometry.attributes.position.count; if (r < 0) { m = x; break; } }
+      if (m) { const a = m.geometry.attributes.position; _v.fromBufferAttribute(a, Math.floor(Math.random() * a.count)).applyMatrix4(m.matrixWorld); } else _v.set(0, 0.6, 0);
+      S.to[i * 3] = _v.x; S.to[i * 3 + 1] = _v.y; S.to[i * 3 + 2] = _v.z;
+      const an = Math.random() * TAU, rr = (final ? 3 : 5) + Math.random() * 4; S.from[i * 3] = Math.cos(an) * rr; S.from[i * 3 + 1] = final ? Math.random() * 0.4 : 0.3 + Math.random() * 4; S.from[i * 3 + 2] = Math.sin(an) * rr;
+      S.delay[i] = Math.random() * 0.8;
+      C.setHex(Math.random() < 0.55 ? 0xffd98a : Math.random() < 0.6 ? 0xfff3dc : 0xc9d2e0); S.col[i * 3] = C.r; S.col[i * 3 + 1] = C.g; S.col[i * 3 + 2] = C.b;
+    }
+    S.pts.geometry.attributes.color.needsUpdate = true;
+    // 파츠 공개 순서: 앞 → 뒤 (메시 중심 z) — 스캔 면이 지날 때 번쩍임
+    const marks = list.map((m) => { const b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()); return { m, c, z: c.z, done: false }; }).sort((a, b) => b.z - a.z);
+    const bb = obj.bb, z0 = bb.max.z + 0.4, z1 = bb.min.z - 0.4;
+    const T = final ? { dim: 0.7, gather: [0.6, 3.4], scan: [3.0, 5.6], start: 5.4, k: 6.4, lv: 7.5, name: 8.5, list: 9.6, view: 12.5 } : { dim: 0.5, gather: [0.3, 2.2], scan: [2.0, 3.6], start: 3.6, k: 0, lv: 4.0, name: 4.0, list: 4.8, view: 7.0 };
+    fx = { t: 0, to, final, replay, L, marks, z0, z1, T, started: false, shown: {}, skip: false };
+    S.clip.constant = -z0 - 5;  // 처음엔 새 파츠 모두 숨김 (보이는 쪽: z > 상수)
+    st.mode = 'off'; st.t = 0; inspect = null; view = false;
+    dom.root.classList.add('fxing'); dom.root.classList.remove('viewing'); dom.fx.hidden = false; dom.fx.className = 'el-fx on' + (final ? ' final' : '');
+    dom.fxK.textContent = ''; dom.fxLv.textContent = ''; dom.fxName.textContent = ''; dom.fxList.innerHTML = ''; dom.fxHint.textContent = '';
+    cam.auto = false; sfx(final ? 'charge2' : 'charge');
+  }
+  function fxUpdate(dt) {
+    const F = fx; F.t += dt * (F.skip ? 4 : 1); const t = F.t, T = F.T;
+    // ① 어두워짐
+    const dk = smoothstep01(clamp(t / T.dim, 0, 1)), back = smoothstep01(clamp((t - T.start) / 1.2, 0, 1));
+    const lum = lerp(1, F.final ? 0.08 : 0.22, dk) + back * (F.final ? 1.05 : 0.85);
+    S.hemi.intensity = 0.55 * lum; S.key.intensity = 1.5 * lum; S.rim.intensity = 0.6 * Math.max(lum, 0.5); S.warm.intensity = 0.35 + 0.5 * back;
+    // ② 빛 입자 모임 → 공개 뒤 흩어짐
+    const [g0, g1] = T.gather, pos = S.pos;
+    for (let k = 0; k < S.N; k++) {
+      const j = k * 3, uu = clamp((t - g0 - S.delay[k]) / (g1 - g0 - 0.6), 0, 1), e = 1 - Math.pow(1 - uu, 3), sw = (1 - e) * (F.final ? 1.2 : 0.8), an = t * (F.final ? 2.6 : 1.8) + k;
+      let x = lerp(S.from[j], S.to[j], e) + Math.cos(an) * sw, y = lerp(S.from[j + 1], S.to[j + 1], e) + (F.final ? (1 - e) * (t * 0.9 % 4) : Math.sin(an * 1.3) * sw * 0.4), z = lerp(S.from[j + 2], S.to[j + 2], e) + Math.sin(an) * sw;
+      if (t > T.scan[1]) { const q = t - T.scan[1]; x += S.to[j] * q * 0.3; y += q * 0.7; z += S.to[j + 2] * q * 0.12; }
+      pos[j] = x; pos[j + 1] = y; pos[j + 2] = z;
+    }
+    S.pts.geometry.attributes.position.needsUpdate = true;
+    S.pm.opacity = t < g0 ? 0 : t < T.scan[1] ? Math.min(1, (t - g0) / 0.6) : Math.max(0, 1 - (t - T.scan[1]) / 0.8);
+    // ③ 바닥 원형 스캔 + 세로 스캔 면 → 새 파츠가 앞에서 뒤로 드러남
+    const [s0, s1] = T.scan, su = clamp((t - s0) / (s1 - s0), 0, 1), rk = clamp((t - s0 + 0.4) / 1.4, 0, 1);
+    S.scanRing.scale.setScalar(0.5 + 9 * smoothstep01(rk)); S.scanRing.material.opacity = t > s0 - 0.4 ? (1 - rk) * 0.9 : 0; S.scanRing.rotation.z = t * 0.4;
+    const zs = lerp(F.z0, F.z1, smoothstep01(su)), bb = obj.bb, H = (bb.max.y - bb.min.y) + 0.6, W = (bb.max.x - bb.min.x) + 0.8;
+    S.clip.constant = t < s0 ? -(F.z0 + 5) : su >= 1 ? 99 : -zs;
+    const sOn = t > s0 && su < 1 ? Math.sin(su * Math.PI) : 0;
+    S.scan.position.set(0, bb.min.y + H / 2 - 0.2, zs); S.scan.scale.set(H, W, 1); S.scan.rotation.set(0, Math.PI / 2, Math.PI / 2); S.scan.material.opacity = 0.38 * sOn;
+    S.scanLine.position.set(0, 0.02, zs); S.scanLine.scale.set(W * 1.1, 1, 1); S.scanLine.rotation.set(-Math.PI / 2, 0, 0); S.scanLine.material.opacity = sOn;
+    for (const mk of F.marks) if (!mk.done && t > s0 && zs < mk.z + 0.05) { mk.done = true; const f = S.flashes.find((s) => !s.visible); if (f) { f.visible = true; f.position.copy(mk.c); f.userData.t = 0; } sfx('part'); }
+    for (const f of S.flashes) if (f.visible) { f.userData.t += dt; const q = f.userData.t / 0.55; f.material.opacity = Math.max(0, 1 - q) * 0.9; f.scale.setScalar(0.3 + q * 1.4); if (q >= 1) f.visible = false; }
+    if (t > s0 && !F.scanSnd) { F.scanSnd = true; sfx('scan'); }
+    // L5: 금빛 기둥 · 떠오르는 고리
+    if (F.final) {
+      const pk = clamp((t - 0.5) / 2.5, 0, 1); S.pillar.material.opacity = Math.sin(pk * Math.PI) * 0.35 * (t < T.start + 0.6 ? 1 : 0); S.pillar.scale.set(1 + pk * 0.6, 1, 1 + pk * 0.6);
+      S.halos.forEach((h, i) => { const q = clamp((t - 1.0 - i * 0.55) / 3.2, 0, 1); h.position.y = 0.05 + q * 2.6; h.scale.setScalar(3.4 - q * 1.6); h.material.opacity = Math.sin(q * Math.PI) * 0.8; });
+    }
+    // ④ 시동 (새 단계의 시동 연출)
+    if (t >= T.start && !F.started) { F.started = true; clipGroup(F.marks.map((m) => m.m), false); st.mode = 'start'; st.t = 0; if (K.start) K.start(obj); }
+    // 카메라: 일반 = 3/4 앞에서 천천히 돌기 · L5 = 낮은 앞 → 옆 → 뒤 → 비스듬한 앞
+    if (F.final) { const q = smoothstep01(clamp(t / T.view, 0, 1)); cam.ty = 0.2 + q * 5.6; cam.tp = 0.05 + 0.2 * Math.sin(q * Math.PI); cam.td = Math.max(obj.size, baseD() * 0.6) * (1.3 + 0.28 * Math.cos(q * TAU)); }
+    else { cam.ty += dt * 0.25; cam.tp = 0.14; }
+    // ⑤ 글자: (L5 문구) · LEVEL n · 이름 · 해금 항목
+    const D = dom, show = (k, f) => { if (!F.shown[k]) { F.shown[k] = true; f(); } };
+    if (F.final) {
+      if (t >= T.k) show('k', () => { D.fxK.innerHTML = '<span>EVOLUTION COMPLETE</span>'; sfx('level'); });
+      if (t >= T.lv) show('lv', () => { D.fxLv.textContent = def.name; sfx('tick'); });
+      if (t >= T.name) show('nm', () => { D.fxName.textContent = F.L.name; sfx('final'); });
+    } else {
+      if (t >= T.lv) show('lv', () => { D.fxK.innerHTML = F.replay ? '<span>REPLAY</span>' : '<span>UPGRADE COMPLETE</span>'; D.fxLv.textContent = `LEVEL ${F.to}`; D.fxName.textContent = F.L.name; sfx('level'); });
+    }
+    if (t >= T.list) show('list', () => { const items = [...(F.L.parts || []), ...(F.L.fx || []), ...(F.L.anim || [])].slice(0, 9); D.fxList.innerHTML = items.map((s, i) => `<li style="animation-delay:${(i * 0.12).toFixed(2)}s">${txt(s)}</li>`).join(''); });
+    if (t >= T.view) endFx(false);
+  }
+  function endFx(abort) {
+    const F = fx; if (!F) return; fx = null;
+    clipGroup(F.marks.map((m) => m.m), false);
+    S.pm.opacity = 0; S.scan.material.opacity = 0; S.scanLine.material.opacity = 0; S.scanRing.material.opacity = 0; S.pillar.material.opacity = 0; for (const h of S.halos) h.material.opacity = 0; for (const f of S.flashes) f.visible = false;
+    S.hemi.intensity = 0.55; S.key.intensity = 1.5; S.rim.intensity = 0.6; S.warm.intensity = 0.35;
+    dom.root.classList.remove('fxing');
+    if (abort) { dom.fx.hidden = true; return; }
+    if (st.mode !== 'start') { st.mode = 'start'; st.t = 0; }
+    startView(F.final ? '' : '');   // 전체 화면 감상 (글자는 남겼다가 서서히)
+    dom.fx.classList.add('keep');
+  }
+
+  // ---------- 매 프레임 ----------
+  function update(dt) {
+    if (!active || !obj) return;
+    if (fx) fxUpdate(dt);
+    else if (inspect) {
+      inspect.t += dt; const u = inspect.t / inspect.D; st.u = u;
+      // 검사 스캔: 세로 면이 앞 → 뒤 → 앞으로 한 번 · 카메라가 따라 돎
+      const bb = obj.bb, zz = lerp(bb.max.z + 0.3, bb.min.z - 0.3, u < 0.4 ? smoothstep01(u / 0.4) : 1 - smoothstep01(clamp((u - 0.4) / 0.3, 0, 1))), on = u < 0.72 ? Math.sin(Math.min(1, u / 0.72) * Math.PI) : 0;
+      const H = (bb.max.y - bb.min.y) + 0.6, W = (bb.max.x - bb.min.x) + 0.8;
+      S.scan.position.set(0, bb.min.y + H / 2 - 0.2, zz); S.scan.scale.set(H, W, 1); S.scan.rotation.set(0, Math.PI / 2, Math.PI / 2); S.scan.material.opacity = 0.4 * on;
+      S.scanLine.position.set(0, 0.02, zz); S.scanLine.scale.set(W * 1.1, 1, 1); S.scanLine.rotation.set(-Math.PI / 2, 0, 0); S.scanLine.material.opacity = on;
+      S.scanRing.scale.setScalar(2 + u * 6); S.scanRing.material.opacity = u < 0.3 ? (1 - u / 0.3) * 0.7 : 0;
+      cam.ty += dt * 0.6; cam.tp = 0.12 + 0.12 * Math.sin(u * TAU);
+      if (u >= 1) { inspect = null; S.scan.material.opacity = 0; S.scanLine.material.opacity = 0; st.mode = 'show'; }
+    }
+    // 무대 물체 움직임
+    if (st.mode === 'start') { const t0 = st.t; st.t += dt; if (t0 < 0 && st.t >= 0 && K.start && !fx) K.start(obj); if (st.t < 0) K.tick(obj, dt, { mode: 'off', t: 0, lv: obj.lv }); else { K.tick(obj, dt, { mode: 'start', t: st.t, lv: obj.lv }); if (st.t > 6 && !fx) st.mode = 'show'; } }
+    else if (st.mode === 'inspect' && inspect) K.tick(obj, dt, { mode: 'inspect', u: st.u, t: inspect.t, lv: obj.lv });
+    else if (st.mode === 'off') K.tick(obj, dt, { mode: 'off', t: 0, lv: obj.lv });
+    else { st.mode = 'show'; K.tick(obj, dt, st); }
+    if (typeof GunSkin !== 'undefined' && GunSkin.fx && GunSkin.fx.tick) try { GunSkin.fx.tick(S.sc, dt); } catch (e) { /* 없음 */ }
+    // 카메라
+    cam.idle += dt; if (!cam.auto && cam.idle > 9 && !fx && !inspect) cam.auto = true;
+    if (cam.auto && !fx && !inspect) cam.ty += dt * 0.18;
+    const k = Math.min(1, dt * 5); cam.yaw += (cam.ty - cam.yaw) * k; cam.pitch += (cam.tp - cam.pitch) * k; cam.dist += (cam.td - cam.dist) * k;
+    const c = S.camera, cy = obj.cy || 0.6, cp = Math.cos(cam.pitch);
+    c.position.set(Math.sin(cam.yaw) * cp * cam.dist, cy + Math.sin(cam.pitch) * cam.dist + 0.25, Math.cos(cam.yaw) * cp * cam.dist); c.lookAt(0, cy, 0);
+    const w = window.innerWidth || 1280, h = window.innerHeight || 720; if (c.aspect !== w / h) { c.aspect = w / h; c.updateProjectionMatrix(); }
+    if (!fx && Math.abs(fitA - w / h) > 0.01) fitCam(false);   // 화면을 돌리거나 크기가 바뀌면 다시 맞춤
+  }
+  function render(R) { if (!active || !S) return false; R.render(S.sc, S.camera); return true; }
+
+  // ---------- 공방소 (창고 하위 탭) ----------
+  //  업그레이드 스킨 카드(진행 · LAB 열기) · 재화·재료 보유 · 공방 교환소 · 얻는 방법
+  function renderTab(grid) {
+    const box = el('div', 'evo-tab');
+    const all = [...Object.keys(EVO_CUR), ...Object.keys(EVO_MAT)];
+    box.appendChild(el('div', 'evo-wall', all.map((k) => `<span class="el-chip${Evo.isCur(k) ? ' cur' : ''}" title="${txt(Evo.info(k).desc || '')}">${Evo.ico(k, 18)}<i>${txt(Evo.info(k).name)}</i><b>${Evo.bal(k).toLocaleString()}</b></span>`).join('')));
+    const list = el('div', 'evo-cards');
+    for (const d of Evo.defs()) {
+      const k = Evo.kind(d.kind), own = Evo.owns(d.id), L = Evo.lv(d.id), R = rarOf(d.rar || 9), c = own ? Evo.canUpgrade(d.id) : null;
+      const card = el('div', 'evo-card' + (own ? '' : ' none'));
+      const src = k && k.thumb ? (() => { try { return k.thumb(d.id); } catch (e) { return ''; } })() : '';
+      card.innerHTML = `<span class="evo-img">${src ? `<img src="${src}" alt="">` : ''}</span><div class="evo-info"><span class="evo-rar" style="--rc:${R.color}">${txt(R.name)} · ${d.kind === 'veh' ? '차량' : '총기'}</span><b>${txt(d.name)}</b>
+        <div class="el-pips">${d.levels.map((_, i) => `<i class="${own && i <= L ? 'on' : ''}"></i>`).join('')}</div>
+        <small>${own ? (L >= d.max ? 'ABSOLUTE · 최종 단계' : `LEVEL ${L} → ${L + 1} ${txt(d.levels[L + 1].name)}${c && c.ok ? ' · 업그레이드 가능' : ''}`) : `미보유 — ${txt(k && k.where ? k.where(d.id) : '')}`}</small></div>
+        <button type="button" class="btn ${own ? 'amber' : 'ghost'} evo-open">${own ? 'EVOLUTION LAB' : '미리보기'}</button>`;
+      if (c && c.ok) card.classList.add('ready');
+      card.querySelector('.evo-open').addEventListener('click', () => { Audio.init && Audio.init(); open(d.id); });
+      card.querySelector('.evo-img').addEventListener('click', () => open(d.id));
+      list.appendChild(card);
+    }
+    if (!Evo.defs().length) list.appendChild(el('div', 'wh-empty', '아직 업그레이드할 수 있는 스킨이 없습니다.'));
+    box.appendChild(list);
+    // 공방 교환소
+    const I = Evo.shopInfo(), H = I.H, ex = el('div', 'evo-ex');
+    ex.appendChild(el('h4', '', `공방 교환소 <small>${Evo.ico('wst', 14)} 공방 토큰 → 재료 · ${GOLD_NAME} → 에보 코어</small>`));
+    const row = el('div', 'evo-ex-row');
+    for (const m of Object.keys(EVO_MAT)) {
+      const b = el('button', 'evo-ex-b', `${Evo.ico(m, 20)}<span>${txt(EVO_MAT[m].name)}</span><b>${Evo.ico('wst', 12)} ${H[m]}</b>${m === 'prism' ? `<small>이번 주 ${Math.max(0, I.prismLeft)}개</small>` : ''}`); b.type = 'button';
+      if (Evo.bal('wst') < H[m] || (m === 'prism' && I.prismLeft <= 0)) b.classList.add('dis');
+      b.addEventListener('click', () => { const r = Evo.buyMat(m, 1); if (r.err) { HUD.toast(r.err, 'warn'); sfx('deny'); } else { HUD.toast(`${EVO_MAT[m].name} +1`, 'ok'); sfx('part'); } HUD.refreshWarehouse && HUD.refreshWarehouse(); });
+      row.appendChild(b);
+    }
+    { const b = el('button', 'evo-ex-b gold', `${Evo.ico('evc', 20)}<span>${txt(EVO_CUR.evc.name)} ${H.goldEvc}</span><b>${GOLD_NAME} ${H.goldCost}</b><small>오늘 ${Math.max(0, I.goldLeft)}번</small>`); b.type = 'button';
+      if (I.goldLeft <= 0 || Eco.gold < H.goldCost) b.classList.add('dis');
+      b.addEventListener('click', () => { const r = Evo.buyEvc(); if (r.err) { HUD.toast(r.err, 'warn'); sfx('deny'); } else { HUD.toast(`${EVO_CUR.evc.name} +${r.n}`, 'ok'); sfx('part'); } HUD.refreshWarehouse && HUD.refreshWarehouse(); });
+      row.appendChild(b); }
+    ex.appendChild(row); box.appendChild(ex);
+    const E = EVO_EARN;
+    box.appendChild(el('p', 'micro evo-how', `얻는 방법 — 에보 코어: 배틀로얄 한 판 ${E.match.evc}+ (처치 ${E.match.kill}씩 · 10위 안 +${E.match.top10} · 우승 +${E.match.win}) · 일일 미션 보상마다 +${E.claim.daily} · 일일 보너스 +${E.claim.bonus} · 주간 미션 +${E.claim.weekly} · 출석 +${E.attend.evc}. ` +
+      `재료: 경기가 끝날 때 무작위(하루 ${E.match.matDay}판까지) · 우승하면 플럭스 코일 · 주간 미션 · 일일 보너스(카본) · 출석 7일째(플럭스·프리즘) · 엡실론 금고(플럭스). 공방 토큰: 상자를 뽑을 때 ${GOLD_NAME} ${E.pull.per}마다 1개. ` +
+      `업그레이드는 겉모습과 연출만 바꾸며 속도·가속·체력·충돌·조향은 그대로입니다. 스킨을 이미 가지고 있던 계정은 LEVEL 1 에서 시작합니다.`));
+    grid.appendChild(box);
+  }
+  return { open, close, update, render, renderTab, get active() { return active; }, get fx() { return fx; }, get sel() { return sel; }, get obj() { return obj; }, _cam: cam, _st: st, playFx, pick, runInspect, runStart, endView, refresh };
+})();
+
+// ---------- 10_evo_veh.js ----------
+// ============================================================
+// 10_evo_veh.js — EPSILON EVOLUTION 차량 종류 모듈: AURELION GT 정의(단계·외형·효과·비용) + LAB 무대 어댑터
+//  · 외형 파츠: 05_models_vskin_evo.js (VehEvo) · 공통 진행: 10_evo.js (Evo) · LAB 화면: 10_evo_lab.js (EvoLab)
+//  · 다른 엡실론 차량(IMPERIAL X-01 · TITAN VANGUARD · SOVEREIGN ECLIPSE)도 같은 모양으로 Evo.define(…, { kind: 'veh' }) + VehModels.evo(id, 파츠) 를 더하면 된다
+// ============================================================
+Evo.define('sedan_aurelion', {
+  kind: 'veh', name: 'AURELION GT', rar: 9, max: 5, col: '#e6cf9a', tag: 'EP-V002 · 하이퍼 GT',
+  lore: '낮고 날렵한 하이퍼 GT. 공방소에서 단계를 올릴수록 빛·공기·에너지를 깨우며 최종 ABSOLUTE FORM 에 이른다',
+  levels: [
+    { code: 'L0', name: 'INITIAL FORM', sub: '기본 외형',
+      parts: ['리퀴드 실버 도장', '샴페인 골드 장식', '터빈 단조 휠', '화살촉 헤드램프'], fx: ['부메랑 시동 점등', '고속에서 솟는 액티브 리어 윙'], anim: ['기본 시동 연출'] },
+    { code: 'L1', name: 'ENHANCED DESIGN', sub: '디자인 강화 — 실루엣은 그대로',
+      parts: ['전용 멀티 스포크 휠 (쌍살 10조 · 금 상감)', '휠 중앙 EPSILON 엠블럼', '측면 샴페인 메탈 블레이드 · 펜더 아가미', '어깨 캐릭터 라인', '카본 보닛 블레이드 · 도어 실 · 미러 캡'],
+      fx: ['디테일이 더해진 차체 라인'], anim: [],
+      cost: [{ id: 'evc', n: 300 }, { id: 'alloy', n: 12 }, { id: 'carbon', n: 8 }] },
+    { code: 'L2', name: 'AWAKENED LIGHT', sub: '빛의 각성',
+      parts: ['독립 3D 하우징 화살촉 헤드라이트', '프로젝터 3구 · Y자 주간등 · 화살 셰브론 LED', '감싸는 화살 테일 LED · 송곳니 라이트'],
+      fx: ['엠블럼 빛 고리', '휠 엠블럼 발광'], anim: ['시동 시 헤드라이트 순차 점등', '테일 LED 가운데 → 바깥 순차 점등'],
+      cost: [{ id: 'evc', n: 650 }, { id: 'photon', n: 18 }, { id: 'alloy', n: 8 }] },
+    { code: 'L3', name: 'AERODYNAMIC FORM', sub: '공력 형태 — 차체에 이어지는 카본 파츠',
+      parts: ['카본 프런트 스플리터 연장 · 엔드플레이트', '다이브 플레인', '사이드 스커트 블레이드 · 윙렛', '측면 흡기 스트레이크', '확장 리어 디퓨저', '덕테일 립 · 샤크 핀 · 엔진 덮개 루버', '액티브 리어 윙 2단 플랩 업그레이드'],
+      fx: ['에어로 실루엣 (속도·조향은 그대로)'], anim: ['2단 액티브 윙 전개'],
+      cost: [{ id: 'evc', n: 1100 }, { id: 'carbon', n: 24 }, { id: 'flux', n: 6 }] },
+    { code: 'L4', name: 'ENERGY AWAKENING', sub: '에너지 각성',
+      parts: ['하부 앰비언트 LED', '배기구 발광', '차체 에너지 라인'],
+      fx: ['전용 시동음', '주행 중 은은한 에너지 잔상', '정차 시 조명 호흡'], anim: ['고유 시동 애니메이션 (하부 빛 → 에너지 라인 → 배기 → 윙 인사)', '정차 엠블럼·조명 애니메이션', '차량 검사 애니메이션'],
+      cost: [{ id: 'evc', n: 1700 }, { id: 'flux', n: 16 }, { id: 'photon', n: 14 }, { id: 'prism', n: 2 }] },
+    { code: 'L5', name: 'ABSOLUTE FORM', sub: '최종 형태',
+      parts: ['앱솔루트 플래티넘 도장', '카본 센터 밴드 · 금 핀스트라이프', '엔진 덮개 EPSILON 크레스트', '앱솔루트 휠 (금 날 · 카본 링)', '노즈 라이트 바 · 하단 테일 블레이드', '샴페인 인테이크 프레임 · 스플리터 날 · 윙 LED'],
+      fx: ['시동 바닥 빛 고리', '강화된 에너지 잔상'], anim: ['전용 시동 컷신', '정차 전시 애니메이션 (윙·조명)', '전용 검사 애니메이션'],
+      cost: [{ id: 'evc', n: 2600 }, { id: 'prism', n: 5 }, { id: 'alloy', n: 24 }, { id: 'flux', n: 20 }, { id: 'carbon', n: 16 }] },
+  ],
+});
+// ---------- LAB 어댑터 (차량) ----------
+//  make(id, lv) → 무대 객체 o { root, size(카메라 거리 기준), cy(바라볼 높이), groups(레벨 → 새 파츠 메시 — 성공 연출에서 차례로 공개), P }
+//  tick(o, dt, s) s = { mode: 'show'|'start'|'inspect'|'off', t(그 모드 시작 뒤 시간), u(검사 진행 0~1), lv }
+//  start(o) 시동음 · thumb(id) 썸네일 · owns/equipped/equip
+Evo.kind('veh', {
+  owns: (id) => Eco.ownsVeh(id),
+  equipped: (id) => { const V = VSKINS[id]; return !!V && Eco.vlook()[V.veh] === id; },
+  equip: (id) => { const V = VSKINS[id]; if (V) Eco.equipVeh(V.veh, id); },
+  thumb: (id) => Shop.vehThumb(id),
+  where: (id) => `엡실론 금고(0.1%) · 교환소(${COIN_NAME} ${VSKINS[id] ? VSKINS[id].price : 400})`,
+  views: [{ id: 'front', name: '정면', yaw: 0.18, pitch: 0.1 }, { id: 'side', name: '측면', yaw: Math.PI / 2, pitch: 0.06 }, { id: 'rear', name: '후면', yaw: Math.PI - 0.2, pitch: 0.12 }, { id: 'top', name: '위', yaw: 0.6, pitch: 0.9 }],
+  make(id, lv) {
+    const V = VSKINS[id], P = VehModels.instance(V.veh, id, lv);
+    VehFx.attach(P); VehFx.setSerial(P, Eco.serialOf(id));
+    P.root.traverse((m) => { if (m.isMesh && !m.userData.fx) m.castShadow = true; });
+    return { root: P.root, P, size: 5.6, cy: 0.62, groups: (P.evo && P.evo.groups) || {}, lv, id };
+  },
+  start(o) { const P = o.P; if (typeof Audio !== 'undefined' && Audio.vehStart) Audio.vehStart((P.evo && P.evo.snd) || (P.efx ? P.efx.kind : 'imperial'), null, true); },
+  tick(o, dt, s) {
+    const P = o.P, lv = o.lv;
+    if (s.mode === 'off') { VehFx.preview(P, 0, { drv: false, parkT: 30, night: true }); return; }
+    if (s.mode === 'start') { VehFx.preview(P, s.t, { still: Math.max(0, s.t - 1.6), night: true, dt }); return; }
+    if (s.mode === 'inspect') {
+      // 차량 검사: 꺼짐 → 시동 → 바퀴가 돌고 → 윙 전개·각도 → 브레이크 점검 → 조명 순환 → 정차
+      const u = s.u, T = s.t;
+      if (u < 0.12) { VehFx.preview(P, 0, { drv: false, parkT: 30, night: true }); return; }
+      const lt = (u - 0.12) * 7.2, wing = u > 0.42 && u < 0.86 ? smoothstep01(clamp((u - 0.42) / 0.08, 0, 1)) * (1 - smoothstep01(clamp((u - 0.78) / 0.08, 0, 1))) : 0;
+      VehFx.preview(P, lt, { still: Math.max(0, lt - 1.6), night: true, wing: P.mov && P.mov.wing ? wing : undefined, brake: u > 0.62 && u < 0.7 ? 1 : 0, dt });
+      if (P.mov && P.mov.wing && u > 0.56 && u < 0.62) P.mov.wing.rotation.x = -0.55 * Math.sin((u - 0.56) / 0.06 * Math.PI);   // 윙 각도 점검
+      const spin = u > 0.24 && u < 0.6 ? Math.sin((u - 0.24) / 0.36 * Math.PI) * 14 : 0; for (const w of P.wheels) w.rotation.x += spin * dt;
+      for (const sp of P.steerPivots) sp.rotation.y = u > 0.3 && u < 0.5 ? Math.sin((u - 0.3) / 0.2 * TAU) * 0.35 : 0;   // 조향 점검
+      return;
+    }
+    // 정차 전시: 시동이 걸린 채 · L5 는 윙이 천천히 솟았다 내려오는 전시 연출
+    s.show = (s.show || 0) + dt;
+    VehFx.preview(P, 6 + s.show, { still: 1.0 + s.show, night: true, wing: lv >= 5 && P.mov && P.mov.wing ? 0.5 - 0.5 * Math.cos(s.show * 0.5) : undefined, dt });
+    for (const sp of P.steerPivots) sp.rotation.y = lv >= 5 ? Math.sin(s.show * 0.35) * 0.18 : 0;
+  },
+  dispose(o) { o.root.traverse((m) => { if (m.isMesh && m.userData.fx && m.material && m.material.dispose) m.material.dispose(); }); },
+});
 
 // ---------- 10_hud.js ----------
 // ============================================================
@@ -36826,7 +37975,7 @@ const HUD = (() => {
     if (!cats || !grid) return;
     cats.innerHTML = ''; grid.innerHTML = '';
     // 근접 무기 4칸은 '근접 무기' 탭 하나로 묶음 (안에서 무기별 작은 탭)
-    for (const [k, n] of [['all', '전체']].concat(Body.SLOTS.filter((s) => !s.melee && !s.item).map((s) => [s.id, s.name]), [['melee', '근접 무기'], ['throw', '투척 무기'], ['heal', '회복 아이템'], ['gun', '총기'], ['veh', '차량']])) {
+    for (const [k, n] of [['all', '전체']].concat(Body.SLOTS.filter((s) => !s.melee && !s.item).map((s) => [s.id, s.name]), [['melee', '근접 무기'], ['throw', '투척 무기'], ['heal', '회복 아이템'], ['gun', '총기'], ['veh', '차량']], typeof EvoLab !== 'undefined' ? [['evo', '공방소']] : [])) {
       const b = h('button', whCat === k ? 'on' : '', n); b.type = 'button';
       b.addEventListener('click', () => { whCat = k; renderWarehouse(); Audio.init(); Audio.ui(); showcase(); }); cats.appendChild(b);
     }
@@ -36852,7 +38001,8 @@ const HUD = (() => {
       return b;
     };
     let n = 0;
-    if (whCat === 'gun') {
+    if (whCat === 'evo') EvoLab.renderTab(grid);   // v27 EPSILON EVOLUTION 공방소 (10_evo_lab.js)
+    else if (whCat === 'gun') {
       // 총기: 스킨을 가진 총마다 '기본' + 가진 스킨. 장착하면 경기에서 그 총을 들 때 내 스킨, 로비 캐릭터도 그 총을 든다
       const gl = Eco.glook(), owned = Eco.gskinsOwned(), order = Object.keys(ITEMS);   // 테스터 스킨은 베타 테스터인 동안만
       const guns = [...new Set(owned.map((id) => GSKINS[id].gun))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
@@ -36883,10 +38033,11 @@ ${S.desc || ''}`; }   // 엡실론: 컬렉션 번호 + 계정마다 다른 소�
       grid.appendChild(tabs);
       const vcard = (id) => {
         const V = id ? VSKINS[id] : null, on = (vl[whVeh] || null) === (id || null), R = V ? rarOf(V.rar) : null;
-        const b = h('button', 'wh-item veh' + (on ? ' on' : '') + (V ? ' rar' : '') + (V && V.rar === 7 ? ' epsilon' : '') + (V && V.rar === 8 ? ' exclusive' : '')); b.type = 'button'; if (R) b.style.setProperty('--rc', R.color);
+        const b = h('button', 'wh-item veh' + (on ? ' on' : '') + (V ? ' rar' : '') + (V && (V.rar === 7 || V.eps) ? ' epsilon' : '') + (V && V.rar === 8 ? ' exclusive' : '')); b.type = 'button'; if (R) b.style.setProperty('--rc', R.color);
         const ico = h('i', 'wh-ico'), src = V ? Shop.vehThumb(id) : Shop.vehBaseThumb(whVeh); if (src) { const im = h('img'); im.src = src; im.alt = ''; ico.appendChild(im); }
         b.appendChild(ico); b.appendChild(h('b', '', V ? V.name : `기본 ${VEH_SKIN_TYPES[whVeh]}`)); b.appendChild(h('span', '', (R ? R.name + ' · ' + VCLS_NAME[V.cls] + ' · ' : '') + (on ? '장착 중' : '장착하기')));
         if (V && V.rar === 8) { b.appendChild(h('i', 'xm-badge', '✦')); b.appendChild(h('em', 'excl xm', `EXCLUSIVE · 크리스마스 · 소유 #${Eco.serialOf(id)}`)); b.title = `${V.name} — ${V.desc || ''}`; }
+        if (V && V.rar === 9 && typeof Evo !== 'undefined' && Evo.has(id)) { const L = Evo.lv(id); b.classList.add('upgrade'); b.appendChild(h('i', 'up-badge', 'LV' + L)); b.appendChild(h('em', 'excl up', `UPGRADE · LEVEL ${L}/${Evo.maxLv(id)}${V.eps ? ` · EP-${V.no} · 소유 #${Eco.serialOf(id)}` : ''}`)); b.title = `${V.name} — ${V.desc || ''} (창고 › 공방소에서 업그레이드)`; }   // v27 업그레이드 스킨
         if (V && V.rar === 7) { b.appendChild(h('i', 'eps-badge', 'ε' + V.no)); b.appendChild(h('em', 'excl eps', `EPSILON · EP-${V.no} · 소유 #${Eco.serialOf(id)}`)); b.title = `${V.name} — ${V.desc || ''}`; }   // 엡실론 차량
         b.addEventListener('click', () => { if (!on) { Eco.equipVeh(whVeh, id); renderWarehouse(); showcase(); Audio.init(); Audio.ui(); } });
         return b;
@@ -36937,7 +38088,8 @@ ${S.desc || ''}`; }   // 엡실론: 컬렉션 번호 + 계정마다 다른 소�
   function showcase() {
     Lobby.gearView = (whCat === 'helmet' || whCat === 'pack') ? { k: whCat, lv: whLv } : null;   // v23 창고에서 헬멧·가방 보기
     if (lobbyTab !== 'custom') return;
-    if (whCat === 'veh') { const vl = Eco.vlook(); Lobby.show({ kind: 'veh', type: whVeh, skin: vl[whVeh] }); }
+    if (whCat === 'veh') { const vl = Eco.vlook(); Lobby.show({ kind: 'veh', type: whVeh, skin: vl[whVeh], lv: vl[whVeh] && typeof Evo !== 'undefined' ? Evo.lv(vl[whVeh]) : 0 }); }
+    else if (whCat === 'evo') { const d = Evo.defs('veh').find((x) => Evo.owns(x.id)) || Evo.defs('veh')[0]; if (d && VSKINS[d.id]) Lobby.show({ kind: 'veh', type: VSKINS[d.id].veh, skin: d.id, lv: Evo.owns(d.id) ? Evo.lv(d.id) : 0 }); else Lobby.show(null); }   // v27 공방소: 업그레이드 차량을 지금 레벨로
     else if (whCat === 'gun') { const gun = whGun || Eco.showGun(); Lobby.show({ kind: 'gun', gun, skin: Eco.glook()[gun] || null }); }
     else if (whCat === 'melee') { const sl = Body.SLOTS.find((s) => s.id === whMel) || Body.SLOTS.find((s) => s.melee); Lobby.show({ kind: 'melee', melee: sl.melee, skin: Body.normEquip(SETTINGS.look)[sl.id] || null }); }   // v23 근접 무기 진열
     else if (whCat === 'throw' || whCat === 'heal') { const sl = Body.SLOTS.find((s) => s.id === whIt[whCat]) || Body.SLOTS.find((s) => s.grp === whCat); Lobby.show({ kind: 'item', item: sl.item, skin: Body.normEquip(SETTINGS.look)[sl.id] || null }); }   // v26 투척·회복 아이템 진열
@@ -37278,7 +38430,7 @@ ${S.desc || ''}`; }   // 엡실론: 컬렉션 번호 + 계정마다 다른 소�
   }
   // v26 회복 아이템 스킨: 다 쓴 순간 화면 가장자리가 스킨 색으로 한 번 맥박 (06·09 ItemFx.healDone)
   function skinPulse(col) { let d = $('skinPulse'); if (!d) { d = document.createElement('div'); d.id = 'skinPulse'; document.body.appendChild(d); } d.style.setProperty('--sp', '#' + (col >>> 0).toString(16).padStart(6, '0')); d.classList.remove('on'); void d.offsetWidth; d.classList.add('on'); }
-  return { lobbyNote: (m, ms) => showLobbyNote(m, ms), goTab: (t) => setTab(t), news, skinPulse, whOpen: (cat, gun, skin) => { if (/^m_/.test(cat || '')) { whMel = cat; cat = 'melee'; } else if (/^[th]_/.test(cat || '')) { const g = cat[0] === 't' ? 'throw' : 'heal'; whIt[g] = cat; cat = g; } whCat = cat; if (gun) whGun = gun; setTab('custom'); renderWarehouse(); showcase(); if (gun && skin) Lobby.show({ kind: 'gun', gun, skin }); else if (cat === 'melee' && skin) Lobby.show({ kind: 'melee', melee: whMel.slice(2), skin }); }, skinIcon: (slot, c, k) => SKIN_ICON[slot](c, k), renderWarehouse, quick, closeQuick, spot, renderRanks, modalOpen, toast, damage, flash, hitmarker, killfeed, setLoot, focusItem, update, refreshInventory, renderInventory, openInv, closeInv, openMap, closeMap, skinKill, drawBig, renderSettings, renderLobby, setupLobby, showResult, reset() { MV.z = 1; MV.cx = MV.cz = 0; spotCallT = -99; TeamPing.reset(); document.body.classList.remove('driving', 'riding'); $('teamPanel').dataset.k = ''; $('teamPanel').innerHTML = ''; $('teamTags').innerHTML = ''; document.body.classList.remove('knocked', 'spectating', 'teammode'); $('killfeed').innerHTML = ''; $('toasts').innerHTML = ''; $('dmgRing').innerHTML = ''; closeQuick(); $('fuseHud').hidden = true; flashT = 0; $('flashFx').style.opacity = 0; $('fireVignette').style.opacity = 0; lastLootKey = ''; loot = []; $('lootList').innerHTML = ''; $('weaponPanel').dataset.k = ''; $('gearRow').dataset.k = ''; } };
+  return { lobbyNote: (m, ms) => showLobbyNote(m, ms), goTab: (t) => setTab(t), news, skinPulse, whOpen: (cat, gun, skin) => { if (/^m_/.test(cat || '')) { whMel = cat; cat = 'melee'; } else if (/^[th]_/.test(cat || '')) { const g = cat[0] === 't' ? 'throw' : 'heal'; whIt[g] = cat; cat = g; } whCat = cat; if (gun) whGun = gun; setTab('custom'); renderWarehouse(); showcase(); if (gun && skin) Lobby.show({ kind: 'gun', gun, skin }); else if (cat === 'melee' && skin) Lobby.show({ kind: 'melee', melee: whMel.slice(2), skin }); }, skinIcon: (slot, c, k) => SKIN_ICON[slot](c, k), renderWarehouse, refreshWarehouse: () => { renderWarehouse(); showcase(); }, quick, closeQuick, spot, renderRanks, modalOpen, toast, damage, flash, hitmarker, killfeed, setLoot, focusItem, update, refreshInventory, renderInventory, openInv, closeInv, openMap, closeMap, skinKill, drawBig, renderSettings, renderLobby, setupLobby, showResult, reset() { MV.z = 1; MV.cx = MV.cz = 0; spotCallT = -99; TeamPing.reset(); document.body.classList.remove('driving', 'riding'); $('teamPanel').dataset.k = ''; $('teamPanel').innerHTML = ''; $('teamTags').innerHTML = ''; document.body.classList.remove('knocked', 'spectating', 'teammode'); $('killfeed').innerHTML = ''; $('toasts').innerHTML = ''; $('dmgRing').innerHTML = ''; closeQuick(); $('fuseHud').hidden = true; flashT = 0; $('flashFx').style.opacity = 0; $('fireVignette').style.opacity = 0; lastLootKey = ''; loot = []; $('lootList').innerHTML = ''; $('weaponPanel').dataset.k = ''; $('gearRow').dataset.k = ''; } };
 })();
 
 // ---------- 10_loading.js ----------
@@ -44228,8 +45380,8 @@ const Shop = (() => {
         const grid = h('div', 'ex-grid');
         for (const [id, V] of Object.entries(VSKINS).filter(([, v]) => v.veh === t && v.box !== 'xmas')) {   // 크리스마스 차량은 상자에서만
           const own = Eco.ownsVeh(id), R = rarOf(V.rar), key = 'ex:' + id;
-          const card = h('div', 'ex-card' + (id === selVeh ? ' on' : '') + (own ? ' own' : '') + (V.rar === 7 ? ' epsilon' : '')); card.style.setProperty('--rc', R.color);
-          card.innerHTML = `<span class="ex-img"><img src="${vehThumb(id)}" alt=""></span><span class="ex-rar">${R.name} · ${VCLS_NAME[V.cls]}</span><b>${esc(V.name)}</b>` + (V.rar === 7 ? `<i class="eps-badge">ε${V.no}</i>` : '');
+          const card = h('div', 'ex-card' + (id === selVeh ? ' on' : '') + (own ? ' own' : '') + (V.rar === 7 || V.eps ? ' epsilon' : '') + (V.rar === 9 ? ' upgrade' : '')); card.style.setProperty('--rc', R.color);
+          card.innerHTML = `<span class="ex-img"><img src="${vehThumb(id)}" alt=""></span><span class="ex-rar">${R.name} · ${VCLS_NAME[V.cls]}</span><b>${esc(V.name)}</b>` + (V.rar === 7 || V.eps ? `<i class="eps-badge">ε${V.no}</i>` : '') + (V.rar === 9 && typeof Evo !== 'undefined' && Evo.has(id) ? `<i class="up-badge">LV${own ? Evo.lv(id) : 0}</i>` : '');   // v27 업그레이드 스킨: 지금 레벨
           const b = h('button', 'ex-buy' + (armed === key ? ' armed' : '') + (!own && Eco.coin < V.price ? ' poor' : '')); b.type = 'button';
           b.innerHTML = own ? '보유 중' : armed === key ? '<em>교환 확인</em>' : `<em>교환</em>${curHtml('coin', V.price)}`;
           b.disabled = own;
@@ -44565,7 +45717,7 @@ const Cutscene = (() => {
     }
     const E = S.veps; E.grp.visible = true; E.marked = E.named = E.lit = false; E.V = V; E.circ.material.map = E.circ2.material.map = circleTex(V); E.circ.material.needsUpdate = E.circ2.material.needsUpdate = true;
     if (S.car) S.sc.remove(S.car.root);
-    const P = S.car = VehModels.instance(V.veh, top.id); VehFx.attach(P); P.root.visible = false; S.sc.add(P.root); P.root.updateMatrixWorld(true);
+    const P = S.car = VehModels.instance(V.veh, top.id, typeof Evo !== 'undefined' ? Evo.lv(top.id) : 0); VehFx.attach(P); P.root.visible = false; S.sc.add(P.root); P.root.updateMatrixWorld(true);
     { const bb = new THREE.Box3(); for (const m of P.meshes) if (!m.userData.fx && m.geometry) bb.expandByObject(m); E.camK = clamp((bb.max.z - bb.min.z) / 4.7, 1, 1.35); }   // 긴 차(픽업)는 카메라를 그만큼 멀리 (빛줄기 같은 효과는 빼고 잼)
     VehFx.setSerial(P, Eco.serialOf(top.id)); VehFx.apply(P, VehFx.mkL());
     // 파편이 모일 자리: 차체 표면의 점들 (정점 수에 비례해 고름)
@@ -44589,7 +45741,7 @@ const Cutscene = (() => {
   function vepsReveal(silent) {
     opened = true; const E = S.veps; S.car.root.visible = true; $('csFlash').className = 'cs-flash on';
     if (!silent) Audio.gacha && Audio.gacha('open', 5);
-    else { E.marked = E.named = true; $('csRar').textContent = 'EPSILON'; $('csName').textContent = `${E.V.name} · EP-${E.V.no}`; $('csText').className = 'cs-text on r7 eps'; }
+    else { E.marked = E.named = true; $('csRar').textContent = E.V.rar === 9 ? 'EPSILON · UPGRADE' : 'EPSILON'; $('csName').textContent = `${E.V.name} · EP-${E.V.no}`; $('csText').className = 'cs-text on r7 eps'; }
   }
   function vepsUpdate(dt) {
     const E = S.veps, P = S.car, cam = S.cam, L = E.L;
@@ -44620,7 +45772,7 @@ const Cutscene = (() => {
       if (t - VE.reveal > 0.25 && $('csFlash').className === 'cs-flash on') $('csFlash').className = 'cs-flash';
     }
     // ⑤ EPSILON · ⑥ 이름과 엠블럼
-    if (t >= VE.eps && !E.marked) { E.marked = true; $('csRar').textContent = 'EPSILON'; $('csName').textContent = ''; $('csText').className = 'cs-text on r7 eps'; Audio.gacha && Audio.gacha('tick', 5); }
+    if (t >= VE.eps && !E.marked) { E.marked = true; $('csRar').textContent = E.V.rar === 9 ? 'EPSILON · UPGRADE' : 'EPSILON'; $('csName').textContent = ''; $('csText').className = 'cs-text on r7 eps'; Audio.gacha && Audio.gacha('tick', 5); }
     if (t >= VE.name && !E.named) { E.named = true; $('csName').textContent = `${E.V.name} · EP-${E.V.no}`; Audio.gacha && Audio.gacha('show', 5); }
     const nk = smoothstep01(clamp((t - VE.name) / 0.6, 0, 1));
     E.emb.position.set(0, 3.0 + Math.sin(t * 1.6) * 0.04, -0.2); E.emb.quaternion.copy(cam.quaternion); E.emb.scale.set(1.25 * nk + 0.001, 1.66 * nk + 0.001, 1); E.emb.material.opacity = nk;
@@ -44639,7 +45791,7 @@ const Cutscene = (() => {
       pv.visible = false; pv.userData.gun = g; S.sc.add(pv); S.gun = pv;
     }
     S.epsMode = !!(top && top.k === 'gskin' && GSKINS[top.id] && GSKINS[top.id].rar === 7);   // 엡실론: 전용 획득 연출
-    S.vepsMode = !!(top && top.k === 'vskin' && VSKINS[top.id] && VSKINS[top.id].rar === 7);   // 엡실론 차량: 차량 전용 획득 연출
+    S.vepsMode = !!(top && top.k === 'vskin' && VSKINS[top.id] && (VSKINS[top.id].rar === 7 || VSKINS[top.id].eps));   // v27: UPGRADE 로 바뀐 엡실론 차량(AURELION)도   // 엡실론 차량: 차량 전용 획득 연출
     tier = S.epsMode || S.vepsMode ? 7 : best === 8 ? 8 : clamp(best, 3, 5); D = S.vepsMode ? VEPS_D : S.epsMode ? EPS_D : DUR[tier]; t = 0; t0 = last = performance.now(); cb = done; opened = false; item = top;
     // 빛 단계: 레어(파랑)부터 결과 등급까지 (EXCLUSIVE 는 울트라레어 다음 금빛 — 테스터·엡실론 색은 건너뜀)
     steps = []; for (let r = 2; r <= tier; r++) if (tier !== 8 || r <= 5 || r === 8) steps.push(r); stepI = 0; setCol(colOf(2));
@@ -45773,8 +46925,8 @@ const Training = (() => {
     G.teamOrder = null; G.spotted = new Map(); G.danger = null; G.ranked = false; G.hc = false; G.quit = false; G.rankResult = null;
     G.teamSize = 1; G.teams = [{ id: 0, members: [], place: 0 }, { id: 1, members: [], place: 0 }];
     const p = new Character({ id: 0, name: playerName(), isPlayer: true, look: Body.makeLook(SETTINGS.look, SETTINGS.body), team: 0 });
-    p.vlook = Eco.vlook(); p.glook = Eco.glook();   // 훈련장에서도 내 차량 스킨으로 시험 운전
-    for (const t in p.vlook) { const id = p.vlook[t]; if (id && VehModels.has(id)) try { VehModels.instance(t, id); } catch (e) { console.warn(e); } }   // 스킨 모델 미리 만들기 (타는 순간 멈춤 방지)
+    p.vlook = Eco.vlook(); p.glook = Eco.glook(); p.evo = Evo.lookLv();   // 훈련장에서도 내 차량 스킨으로 시험 운전 (v27 업그레이드 레벨도)
+    for (const t in p.vlook) { const id = p.vlook[t]; if (id && VehModels.has(id)) try { VehModels.instance(t, id, p.evo && p.evo[id] ? p.evo[id] : 0); } catch (e) { console.warn(e); } }   // 스킨 모델 미리 만들기 (타는 순간 멈춤 방지)
     G.teams[0].members.push(p); CHARS.push(p); G.player = p; sc.add(p.root);
     try { MeleeSkin.warm([p], p); } catch (e) { console.warn(e); }
     try { ItemSkin.warm([p]); } catch (e) { console.warn(e); }   // v26 투척·회복 스킨   // v23 근접 무기 스킨 모양·무기 칸 그림 미리
@@ -46232,7 +47384,7 @@ const Prof = (() => {
   const ultraOwned = () => {
     let n = 0;
     for (const id of STATS.skins || []) if (Body.SKINS[id] && Body.SKINS[id].rar === 5) n++;
-    for (const id of STATS.vskins || []) if (typeof VSKINS !== 'undefined' && VSKINS[id] && (VSKINS[id].rar === 5 || VSKINS[id].rar === 7)) n++;
+    for (const id of STATS.vskins || []) if (typeof VSKINS !== 'undefined' && VSKINS[id] && (VSKINS[id].rar === 5 || VSKINS[id].rar === 7 || VSKINS[id].rar === 9)) n++;
     for (const id of STATS.gskins || []) if (typeof GSKINS !== 'undefined' && GSKINS[id] && (GSKINS[id].rar === 5 || GSKINS[id].rar === 7)) n++;   // 엡실론도 셈
     return n;
   };
@@ -47696,7 +48848,7 @@ const GLX = {
 // 지금 화면을 한 장 그림 (GL 복구 직후 — GLX.up)
 function drawNow() {
   const r = G.renderer;
-  if (G.state === 'lobby' || G.state === 'loading') { if (Cutscene.active) Cutscene.render(r); else if (!Watch.viewing()) r.render(Lobby.scene, Lobby.cam); }
+  if (G.state === 'lobby' || G.state === 'loading') { if (Cutscene.active) Cutscene.render(r); else if (EvoLab.active) EvoLab.render(r); else if (!Watch.viewing()) r.render(Lobby.scene, Lobby.cam); }
   else if (G.scene) { r.render(G.scene, G.camera); if (G.state === 'play') renderViewModel(); }
 }
 function skyDome(t, R = 1500) {
@@ -47832,7 +48984,7 @@ const Lobby = {
       const m = ItemSkin.model(spec.item, spec.skin || null), bb = new THREE.Box3().setFromObject(m), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
       m.position.sub(c); obj = new THREE.Group(); obj.add(m); obj.userData.iskin = { m, skin: spec.skin || null }; const k = 0.5 / Math.max(0.12, sz.x, sz.y, sz.z); obj.scale.setScalar(k * 2.6); size = 1.6;
     }
-    else { const VP = VehModels.instance(spec.type, spec.skin || null); obj = VP.root; size = spec.type === 'sedan' ? 5.5 : spec.type === 'uaz' ? 6.2 : spec.type === 'pickup' ? 7.0 : spec.type === 'moto' ? 2.4 : 2.9; if (VP.fx) { VehFx.attach(VP); obj.userData.efxP = VP; } }   // 엡실론 차량: 시동이 걸린 채 진열
+    else { const VP = VehModels.instance(spec.type, spec.skin || null, spec.lv !== undefined ? spec.lv : spec.skin && typeof Evo !== 'undefined' ? Evo.lv(spec.skin) : 0); obj = VP.root; size = spec.type === 'sedan' ? 5.5 : spec.type === 'uaz' ? 6.2 : spec.type === 'pickup' ? 7.0 : spec.type === 'moto' ? 2.4 : 2.9; if (VP.fx) { VehFx.attach(VP); obj.userData.efxP = VP; } }   // 엡실론 차량: 시동이 걸린 채 진열
     obj.position.set(0, spec.kind === 'gun' || spec.kind === 'melee' || spec.kind === 'item' ? 1.05 : 0.2, 0); obj.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     this.scene.add(obj); this.sc = { obj, size, t0: this.t, kind: spec.kind };
     if (gun && spec.skin) { GunSkin.draw(gun, 0.8, null); GunSkin.inspect(gun, null, 1.4, 5.5); }   // 테스터 스킨: 진열장에서 살펴보기 연출을 몇 초마다
@@ -48078,6 +49230,7 @@ async function startMatch(cfg) {
     const hl = hm.look || {}, c = new Character({ id: i, name: hm.name, isPlayer: me, look: Body.makeLook(hl.eq, hl.body) });
     c.human = true;   // 사람(파티원 포함) — 봇은 사람 팀원에게 차 자리를 비켜 준다 (08_vehicle.js yieldSeat)
     c.vlook = hl.veh || null; c.glook = hl.gun || null;   // 차량·총기 스킨 (파티원은 그 사람의 장착 목록)
+    c.evo = hl.ev || null;   // v27 업그레이드 스킨 레벨 { 스킨: 레벨 } (10_evo.js)
     c.pf = hl.pf || null;   // 프로필 사진·테두리·칭호 — 스타트 섬 머리 위 칭호 (08_island.js)
     if (net) { c.net = Net.charNet(hm.uid); c.uid = hm.uid; }   // uid: 이 캐릭터의 사람 — 나갔다 돌아오면 봇에게서 돌려받는다 (10_net.js unbotize)
     const g = net && cfg.mm ? hm.g || 0 : 0; let T = grpT.get(g);
@@ -48085,7 +49238,7 @@ async function startMatch(cfg) {
     CHARS.push(c); addTo(c, T); if (me) player = c;
   });
   // 사람이 장착한 차량 스킨 모델은 로딩 중에 미리 만들어 둠 (운전석에 앉는 순간 처음 만들면 큰 모델은 한 박자 멈춤 · 모델은 종류마다 한 번 만들어 공유)
-  for (const c of CHARS) if (c.vlook) for (const t in c.vlook) { const id = c.vlook[t]; if (id && VehModels.has(id)) try { VehModels.instance(t, id); } catch (e) { console.warn(e); } }
+  for (const c of CHARS) if (c.vlook) for (const t in c.vlook) { const id = c.vlook[t]; if (id && VehModels.has(id)) try { VehModels.instance(t, id, c.evo && c.evo[id] ? c.evo[id] | 0 : 0); } catch (e) { console.warn(e); } }
   G.player = player;
   const srand = mulberry32(ms ^ 0x2545f491);        // 봇 이름·얼굴: 시드가 같으면 같게 (같이 하기는 모든 기기에서 · 혼자는 이어하기가 다시 만들 때)
   const names = BOT_NAMES.slice(); for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(srand() * (i + 1)); const t0 = names[i]; names[i] = names[j]; names[j] = t0; }
@@ -48226,7 +49379,9 @@ function recordBR(r) {
   G.statsSaved = saveStats();
   // 미션: 배틀로얄 경기 기록 반영 (훈련장·데스매치는 여기로 오지 않음)
   const notes = [];
-  try { const evG = Eco.matchEnd({ quit: !!r.quit, win: !!r.win, place: r.place, kills: r.kills, heads: r.heads || 0, dmg: r.dmg || 0, drive: r.drive || 0, loot: r.loot || 0, heals: r.heals || 0, goldN: r.goldN || 0, drops: r.drops || 0, surv: r.surv || 0 }); if (evG) notes.push(`골드 이벤트 · 매치 보너스 +${evG} 골드 탄피`); const B = Eco.bpLast; if (B && B.xp) notes.push(`배틀패스 +${B.xp} 경험치` + (B.lv > B.lv0 ? ` · ${B.lv}단계 달성! 보상이 들어왔습니다` : '')); } catch (e) { console.warn('미션 반영 실패', e); }
+  try { const evG = Eco.matchEnd({ quit: !!r.quit, win: !!r.win, place: r.place, kills: r.kills, heads: r.heads || 0, dmg: r.dmg || 0, drive: r.drive || 0, loot: r.loot || 0, heals: r.heals || 0, goldN: r.goldN || 0, drops: r.drops || 0, surv: r.surv || 0 }); if (evG) notes.push(`골드 이벤트 · 매치 보너스 +${evG} 골드 탄피`); const B = Eco.bpLast; if (B && B.xp) notes.push(`배틀패스 +${B.xp} 경험치` + (B.lv > B.lv0 ? ` · ${B.lv}단계 달성! 보상이 들어왔습니다` : ''));
+    if (typeof Evo !== 'undefined' && Evo.lastMatch && Evo.lastMatch.length) notes.push('공방소 ' + Evo.lastMatch.map((c) => `${Evo.info(c.id).name} +${c.n}`).join(' · '));   // v27 EPSILON EVOLUTION 재료·재화
+  } catch (e) { console.warn('미션 반영 실패', e); }
   return { xp, notes };
 }
 
@@ -48637,6 +49792,7 @@ function loop(ts) {
       if (G.state === 'loading' && Loading.covers()) return;
       GunSkin.update(dt);   // 총기 스킨: 빛 애니메이션·꺼내기 효과 (경기 중에는 G.update와 함께 — 멈추면 같이 멈춤)
       if (Cutscene.active) { Cutscene.update(dt); Cutscene.render(G.renderer); }
+      else if (EvoLab.active) { EvoLab.update(dt); EvoLab.render(G.renderer); }   // v27 EPSILON EVOLUTION LAB (10_evo_lab.js)
       else if (!Watch.viewing()) { Lobby.update(dt); G.renderer.render(Lobby.scene, Lobby.cam); }   // 친구 관전 화면이 덮고 있으면 로비 3D 는 그리지 않음
       Models.pump(5); Shop.pump();
     }
@@ -48684,7 +49840,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, MeleeFx, Dev, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, MeleeFx, Dev, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));

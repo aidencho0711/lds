@@ -47,8 +47,8 @@ const Training = (() => {
     G.teamOrder = null; G.spotted = new Map(); G.danger = null; G.ranked = false; G.hc = false; G.quit = false; G.rankResult = null;
     G.teamSize = 1; G.teams = [{ id: 0, members: [], place: 0 }, { id: 1, members: [], place: 0 }];
     const p = new Character({ id: 0, name: playerName(), isPlayer: true, look: Body.makeLook(SETTINGS.look, SETTINGS.body), team: 0 });
-    p.vlook = Eco.vlook(); p.glook = Eco.glook();   // 훈련장에서도 내 차량 스킨으로 시험 운전
-    for (const t in p.vlook) { const id = p.vlook[t]; if (id && VehModels.has(id)) try { VehModels.instance(t, id); } catch (e) { console.warn(e); } }   // 스킨 모델 미리 만들기 (타는 순간 멈춤 방지)
+    p.vlook = Eco.vlook(); p.glook = Eco.glook(); p.evo = Evo.lookLv();   // 훈련장에서도 내 차량 스킨으로 시험 운전 (v27 업그레이드 레벨도)
+    for (const t in p.vlook) { const id = p.vlook[t]; if (id && VehModels.has(id)) try { VehModels.instance(t, id, p.evo && p.evo[id] ? p.evo[id] : 0); } catch (e) { console.warn(e); } }   // 스킨 모델 미리 만들기 (타는 순간 멈춤 방지)
     G.teams[0].members.push(p); CHARS.push(p); G.player = p; sc.add(p.root);
     try { MeleeSkin.warm([p], p); } catch (e) { console.warn(e); }
     try { ItemSkin.warm([p]); } catch (e) { console.warn(e); }   // v26 투척·회복 스킨   // v23 근접 무기 스킨 모양·무기 칸 그림 미리

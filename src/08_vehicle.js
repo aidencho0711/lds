@@ -476,20 +476,22 @@ const Veh = (() => {
   }
   // 차량 스킨: 스킨을 가진 사람이 운전석에 앉으면 그 차량이 스킨 모양으로 바뀌고, 내린 뒤에도 유지된다
   //  (모양만 바뀜 — 좌석·물리·내구도는 그대로). 같이 하기는 파티원 외형 묶음(look.veh)으로 모든 기기에서 같게
+  //  v27 업그레이드 스킨: 운전자의 레벨(c.evo — 파티원은 외형 묶음 look.ev)로 그 단계 외형. 같은 스킨이라도 레벨이 다르면 다시 입힘
   function applyDriverSkin(v, c) {
     const id = c.vlook && c.vlook[v.type];
-    if (id && VehModels.has(id) && v.skin !== id) setSkin(v, id);
+    const lv = id && c.evo && c.evo[id] ? c.evo[id] | 0 : 0;
+    if (id && VehModels.has(id) && (v.skin !== id || (v.evoLv | 0) !== lv)) setSkin(v, id, lv);
   }
-  function setSkin(v, id) {
-    const old = v.P, P = VehModels.instance(v.type, id || null);
+  function setSkin(v, id, lv = 0) {
+    const old = v.P, P = VehModels.instance(v.type, id || null, lv);
     P.root.position.copy(old.root.position); P.root.rotation.copy(old.root.rotation); P.root.visible = old.root.visible;
     if (scene) { scene.remove(old.root); scene.add(P.root); }
-    v.P = P; v.skin = id || null;
+    v.P = P; v.skin = id || null; v.evoLv = id ? lv | 0 : 0;
     if (v.dead) { VehModels.wreck(P); P.root.position.y -= 0.12; }
     VehModels.setShadows(P, !!old.shadowOn);
     syncMesh(v);
     if (v.seats.some(Boolean)) syncRider(v);
-    if (G.player && v.driver === G.player) HUD.toast(`${VSKINS[id] ? VSKINS[id].name : v.T.name} 스킨`, 'ok');
+    if (G.player && v.driver === G.player) HUD.toast(`${VSKINS[id] ? VSKINS[id].name : v.T.name} 스킨` + (lv ? ` · LEVEL ${lv}` : ''), 'ok');
   }
   // 다음 빈 좌석으로 옮기기 (운전석 포함 순환)
   function switchSeat(c) {

@@ -269,6 +269,9 @@ const VehModels = (() => {
   const BUILD = { sedan: buildSedan, pickup: buildPickup, uaz: buildUaz, moto: buildMoto, horse: buildHorse };
   const SKIN_BUILD = {};
   function register(id, fn) { SKIN_BUILD[id] = fn; }
+  // v27 EPSILON EVOLUTION: 레벨 파츠 — evo(스킨 id, (parts, G, lv) => …) 가 레벨에 맞는 파츠만 붙이고 바꾼다 (05_models_vskin_evo.js · 지오메트리는 레벨 묶음마다 한 번만)
+  const EVO_BUILD = {};
+  function evo(id, fn) { EVO_BUILD[id] = fn; }
   const KEYS = ['paint', 'matte', 'glass', 'sglass', 'lamp', 'tail', 'coat', 'chrome', 'gloss', 'glow', 'metal'];
   function geos(type, skin) {
     const key = skin && SKIN_BUILD[skin] ? skin : type;
@@ -288,8 +291,8 @@ const VehModels = (() => {
   const matOf = (k) => { const M = mats(); return k === 'glow' ? glowMat() : M[k]; };
   const SHADOW_K = { paint: 1, matte: 1, coat: 1, chrome: 1, gloss: 1, metal: 1 };
 
-  // 차량 1대 인스턴스 (지오메트리 공유). skin: 스킨 id(없으면 기본 모양)
-  function instance(type, skin) {
+  // 차량 1대 인스턴스 (지오메트리 공유). skin: 스킨 id(없으면 기본 모양) · lv: v27 업그레이드 레벨 (0 = 원래 모습)
+  function instance(type, skin, lv = 0) {
     const M = mats(), G = geos(type, skin), B = G.raw, root = new THREE.Group(), body = new THREE.Group(); root.add(body);
     const parts = { root, body, wheels: [], steerPivots: [], meshes: [], skin: skin && SKIN_BUILD[skin] ? skin : null };
     const add = (parent, g, m, shadow) => { const x = mesh(g, m, shadow); if (x) { parent.add(x); parts.meshes.push(x); } return x; };
@@ -331,6 +334,8 @@ const VehModels = (() => {
       });
     }
     parts.wr = B.wr || 0.33;
+    parts.evoLv = 0;
+    if (lv > 0 && parts.skin && EVO_BUILD[parts.skin]) { try { EVO_BUILD[parts.skin](parts, G, lv | 0); parts.evoLv = lv | 0; } catch (e) { console.warn(e); } }
     return parts;
   }
   // v23 탄 사람이 멀리 그려지는 차량: 사람처럼 안개 상한(Body.charFog) — 차는 안개에 묻히고 탄 사람만 떠서 달리지 않게 (11_game.js vehShow)
@@ -351,10 +356,10 @@ const VehModels = (() => {
     const M = mats(); fogCap(parts, false);   // 원래 재질로 비교 (탄 사람을 아직 그리면 11_game.js 가 다음 프레임에 잔해 재질의 짝으로)
     for (const m of parts.meshes) {
       if (m.material === M.glass || m.material === M.sglass || m.material === M.lamp || m.material === M.tail || m.material === GLOWM || m.userData.fx) m.visible = false;
-      else if (m.material === M.paint || m.material === M.coat || m.material === M.chrome || m.material === M.gloss || m.material === M.metal) m.material = M.wreck;
+      else if (m.material === M.paint || m.material === M.coat || m.material === M.chrome || m.material === M.gloss || m.material === M.metal || m.userData.evoPaint) m.material = M.wreck;
     }
   }
   function setShadows(parts, on) { if (parts.shadowOn === on) return; parts.shadowOn = on; for (const m of parts.meshes) { const mt = m.userData.m0 || m.material; if (mt !== mats().glass && mt !== mats().sglass && mt !== GLOWM && !m.userData.fx) m.castShadow = on; } }
-  return { instance, wreck, setShadows, fogCap, capMats, mats, register, has: (id) => !!SKIN_BUILD[id],
+  return { instance, wreck, setShadows, fogCap, capMats, mats, register, evo, hasEvo: (id) => !!EVO_BUILD[id], has: (id) => !!SKIN_BUILD[id],
     kit: { VB, mtx, arch, side, tube, ball, wheelGeo, SEAT_C, TRIM, CHROME, buildHorse } };
 })();

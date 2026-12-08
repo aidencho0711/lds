@@ -1188,6 +1188,17 @@ const Audio = (() => {
         for (const [d, f] of [[0.7, 1568], [0.85, 2093], [1.0, 3136]]) tone(out, t + d, 0.6, 'triangle', f, f, 0.05);
         noise(out, t + 0.6, 0.9, 'highpass', 5000, 0.6, 0.04); tone(out, t + 0.9, 1.4, 'sine', 70, 110, 0.1); return;
       }
+      // v27 EPSILON EVOLUTION: L4 = 충전되는 낮은 울림 → 에너지 스윕 → 회전 블립 · L5 = 금빛 아르페지오 → 깊은 충전 → 블립 세 번 → 넓은 화음
+      if (kind === 'aurelion4' || kind === 'aurelion5') {
+        const L5 = kind === 'aurelion5';
+        if (L5) for (let i = 0; i < 5; i++) { const f = [784, 988, 1175, 1568, 1976][i]; tone(out, t + i * 0.07, 0.5, 'sine', f, f, 0.045); tone(out, t + i * 0.07, 0.3, 'triangle', f * 2, f * 2, 0.012); }
+        const d0 = L5 ? 0.35 : 0;
+        tone(out, t + d0, 0.7, 'sine', 48, 96, 0.22); tone(out, t + d0, 0.7, 'sawtooth', 300, 1400, 0.035); noise(out, t + d0 + 0.2, 0.5, 'bandpass', 2400, 1.4, 0.06);
+        for (const d of L5 ? [0.85, 1.15, 1.45] : [0.75, 1.1]) { tone(out, t + d0 + d - 0.3, 0.3, 'sawtooth', 120, 820, 0.15); tone(out, t + d0 + d - 0.3, 0.3, 'square', 60, 410, 0.07); noise(out, t + d0 + d - 0.06, 0.08, 'bandpass', 1900, 3, 0.22); }
+        tone(out, t + d0 + 1.25, 1.3, 'sawtooth', 165, 240, 0.07); tone(out, t + d0 + 1.25, 1.3, 'sine', 330, 360, 0.04);
+        if (L5) for (const [d, f] of [[1.9, 523], [1.9, 659], [1.9, 784], [1.95, 1047]]) tone(out, t + d, 1.4, 'triangle', f, f, 0.03);
+        return;
+      }
       if (kind === 'aurelion') {
         tone(out, t, 0.12, 'square', 2200, 2900, 0.05); noise(out, t + 0.1, 0.25, 'highpass', 3000, 0.7, 0.08);
         for (const d of [0.35, 0.75]) { tone(out, t + d, 0.32, 'sawtooth', 110, 760, 0.16); tone(out, t + d, 0.32, 'square', 55, 380, 0.08); noise(out, t + d + 0.25, 0.08, 'bandpass', 1800, 3, 0.25); }
@@ -1206,6 +1217,18 @@ const Audio = (() => {
       tone(out, t + 0.32, 0.42, 'sawtooth', 150, 250, 0.06); noise(out, t + 0.32, 0.42, 'bandpass', 900, 2, 0.1);
       tone(out, t + 0.74, 0.14, 'sine', 72, 38, 0.55); noise(out, t + 0.74, 0.2, 'lowpass', 520, 0.8, 0.35);
       tone(out, t + 0.8, 1.4, 'sawtooth', 52, 132, 0.15); tone(out, t + 0.8, 1.4, 'square', 26, 66, 0.08); tone(out, t + 0.86, 1.1, 'sine', 900, 2600, 0.025);
+    },
+    // v27 EPSILON EVOLUTION LAB 소리: open 열기 · tick 고르기 · deny 부족 · charge(2) 빛이 모임 · scan 스캔 · part 파츠 공개 · level 새 레벨 · final 최종 화음
+    evo(k) {
+      if (!ctx) return; const t = ctx.currentTime, o = sfxBus;
+      if (k === 'tick') { tone(o, t, 0.06, 'sine', 1760, 1980, 0.05); return; }
+      if (k === 'open') { tone(o, t, 0.25, 'sine', 523, 784, 0.05); tone(o, t + 0.08, 0.35, 'sine', 1047, 1047, 0.035); noise(o, t, 0.3, 'highpass', 4000, 0.7, 0.03); return; }
+      if (k === 'deny') { tone(o, t, 0.12, 'square', 220, 180, 0.05); tone(o, t + 0.12, 0.14, 'square', 180, 150, 0.05); return; }
+      if (k === 'charge' || k === 'charge2') { const L = k === 'charge2' ? 3.2 : 2.0; tone(o, t, L, 'sawtooth', 70, 280, 0.05); tone(o, t, L, 'sine', 140, 560, 0.06); noise(o, t, L, 'bandpass', 1200, 0.8, 0.04); return; }
+      if (k === 'scan') { tone(o, t, 1.2, 'sine', 900, 2400, 0.04); noise(o, t, 1.2, 'highpass', 6000, 0.6, 0.03); return; }
+      if (k === 'part') { tone(o, t, 0.16, 'triangle', 2093, 2637, 0.05); tone(o, t, 0.1, 'sine', 4186, 4186, 0.015); return; }
+      if (k === 'level') { tone(o, t, 0.25, 'sine', 70, 40, 0.5); noise(o, t, 0.4, 'lowpass', 600, 0.8, 0.25); for (const f of [523, 659, 784, 1047]) tone(o, t + 0.05, 1.6, 'triangle', f, f, 0.035); return; }
+      if (k === 'final') { tone(o, t, 0.4, 'sine', 55, 30, 0.6); noise(o, t, 0.6, 'lowpass', 500, 0.8, 0.3); for (const [d, f] of [[0, 392], [0, 523], [0, 659], [0.25, 784], [0.5, 1047], [0.75, 1319]]) tone(o, t + d, 2.4, 'triangle', f, f, 0.03); return; }
     },
     vehDoor(animal) {
       if (!ctx) return; const t = ctx.currentTime;
