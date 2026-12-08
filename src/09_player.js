@@ -388,7 +388,7 @@ function updateViewModel(dt, p, adsE) {
     if (swap || !VM.base) GunSkin.draw(VM.gun, 0.45, p);
     VM.base = base;
   }
-  const m = VM.gun.userData.meta; ANIM_VM = true; const A = weaponAnim(p, m); ANIM_VM = false;
+  const m = VM.gun.userData.meta; ANIM_VM = true; const A = weaponAnim(p, m); if (p.rl) GunSkin.rlMo(VM.gun, A); ANIM_VM = false;
   applyParts(VM.gun, A);
   // 장전 중: 총을 조금 들고 더 기울여 손동작이 보이게 — 왼손 장전은 왼쪽 옆면·탄창 우물, 오른손 장전(볼트·클립·장전구)은 오른쪽 옆면 쪽으로 (권총은 절반, 불펍은 그대로)
   const rw = A.rw * (1 - adsE) * (m.pistol ? 0.5 : 1);

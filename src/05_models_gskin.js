@@ -1813,6 +1813,8 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
   }
   // ----- 1인칭 자세 (09_player.js 가 살펴보기 기울이기 다음에 부름) -----
   //  tilt: 총과 손이 같이 달린 묶음 · A: 손 자리(총 기준) · insU/insE: 살펴보기 진행·세기 (09_player.js 의 기본 살펴보기 자세는 빼고 전용 자세로)
+  // v28.7 UPGRADE 초월·피날레 장전: 손·탄창·기울기를 고침 (weaponAnim 바로 뒤 · 1인칭 09_player.js · 3인칭 04_motion.js)
+  function rlMo(g, A) { const I = g && g.userData.skin; if (I && I.upgX && I.upgX.lv >= 6 && typeof GunUpg !== 'undefined') GunUpg.rlMo(I, A, g.userData.meta); }
   function vmMo(g, tilt, A, insU, insE) {
     tilt.position.set(0, 0, 0);
     const I = g.userData.skin; if (!I || !(I.d.mo || I.d.upg)) return;
@@ -2011,5 +2013,5 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
   const short = (gun) => (ITEMS[gun] ? ITEMS[gun].name.replace(/(\s[가-힣]+)+$/, '') : gun);
   const name = (id) => { const d = GSKINS[id]; return d ? `${short(d.gun)} · ${d.name}` : ''; };
   const tracerCol = (g) => { const I = g && g.userData.skin; return I && I.d.fx ? I.d.fx.tr : 0; };
-  return { apply, dress, shot, draw, holster, update, reload, inspect, inspectStop, vmMo, name, short, tracerCol, texOf, PRISM, fx: { pool, emit }, PAT2, GLOW, scan, sceneOf, shown, isVM, get time() { return TIME.value; }, _active: ACTIVE, _pools: POOLS, _idle: IDLE };
+  return { apply, dress, shot, draw, holster, update, reload, inspect, inspectStop, vmMo, rlMo, name, short, tracerCol, texOf, PRISM, fx: { pool, emit }, PAT2, GLOW, scan, sceneOf, shown, isVM, get time() { return TIME.value; }, _active: ACTIVE, _pools: POOLS, _idle: IDLE };
 })();
