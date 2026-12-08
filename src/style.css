@@ -1678,6 +1678,9 @@ body.touch .pg span { font-size: 0.7rem; }
 .acc-row.sub { border-color: rgba(170, 140, 255, 0.55); }
 .acc-row.banned { border-color: rgba(214, 74, 58, 0.55); background: rgba(60, 18, 14, 0.45); }
 .acc-banb { margin-left: 8px; padding: 1px 6px; border-radius: 3px; font-size: 0.72rem; background: rgba(214, 74, 58, 0.22); color: #f2917f; white-space: nowrap; }
+.acc-role { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px; border: 1px dashed rgba(150, 190, 255, 0.4); border-radius: 5px; }
+.acc-role.on { border-style: solid; background: rgba(150, 190, 255, 0.06); }
+.acc-role .acc-meta { flex: 1 1 220px; }
 .acc-ban { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px dashed rgba(214, 74, 58, 0.45); border-radius: 5px; }
 .acc-banned { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.82rem; color: #f2917f; }
 .acc-banrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

@@ -114,6 +114,7 @@ const Social = (() => {
       if (G.state === 'lobby') HUD.lobbyNote(msg); else HUD.toast(msg, 'info');
     } else if (m.k === 'rsvx') rsvIn.delete(m.from.uid);
     else if (m.k === 'rn') Cloud.refreshName();   // 운영자가 내 아이디를 바꿈 (10_dev.js) — 서버에서 다시 읽어 확인만
+    else if (m.k === 'role') Cloud.recheckRole();   // v28.1 개발자가 나를 부개발자로 지정·회수함 (10_dev.js) — 서버에 다시 물어 확인만
     else if (m.k === 'ban') Cloud.checkBan();     // v23 운영자가 내 계정을 밴함 (10_dev.js) — 서버에서 내 프로필을 다시 읽어 확인만 (밴이면 로그아웃 + 안내)
     else if (m.k === 'nt') Net.onLobby(m);        // v23 경기 이어하기: 나갔다 돌아온 사람과 방장 사이 신호 (10_net.js)
   }

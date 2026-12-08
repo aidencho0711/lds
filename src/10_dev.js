@@ -149,6 +149,7 @@ const Dev = (() => {
     invalid: '아이디는 2~10자, 한글·영문·숫자·밑줄(_)만 쓸 수 있습니다', taken: '이미 사용 중인 아이디입니다', same: '지금 아이디와 같습니다', reserved: "'개발자'·'부개발자'는 그 관리자 계정만 쓸 수 있습니다",
     devonly: '골드 탄피 지급은 개발자만 할 수 있습니다' };
   const SUB_RES = { admin: '부개발자는 개발자·다른 부개발자 계정을 바꿀 수 없습니다' };   // v23 초기화·베타 테스터·아이디 변경
+  const ROLE_RES = { devonly: '부개발자 지정·회수는 개발자만 할 수 있습니다', self: '자기 계정의 역할은 바꿀 수 없습니다', admin: '개발자 계정의 역할은 바꿀 수 없습니다', same: '이미 그 상태입니다 (목록을 새로 읽었습니다)', banned: '정지 중인 계정은 부개발자로 지정할 수 없습니다 (밴 해제 후)' };   // v28.1
   const BAN_RES = { self: '자기 계정은 밴할 수 없습니다', admin: '개발자 계정은 밴할 수 없습니다 (부개발자는 다른 부개발자도 · 밴 해제도 개발자만)', amount: '밴 기간이 올바르지 않습니다 (1분 ~ 3650일)' };
   // 계정 목록: v23 admin_accounts(역할·밴 포함) → 없으면(옛 서버) admin_list
   async function accLoad() {
@@ -208,6 +209,21 @@ const Dev = (() => {
   const BAN_UNIT = { m: ['분', 1], h: ['시간', 60], d: ['일', 1440] };
   //  기간(1~999 + 분·시간·일) · 사유(선택, 60자) → admin_ban (두 번 눌러야 실행) · 밴 중이면 상태와 '밴 해제'
   //  밴하면 그 사람이 접속 중일 때 로비 채널로 알림(ban) → 그 기기가 서버에서 다시 읽어 확인하고 로그아웃 + 안내 창 (10_cloud.js checkBan)
+  // v28.1 부개발자 지정·회수 (개발자만 · 서버 admin_set_role): 두 번 눌러야 실행
+  //  바꾸면 그 사람이 접속 중일 때 로비 채널로 알림(role) → 그 기기가 서버에 다시 물어 개발자 도구를 켜거나 끔 (10_cloud.js recheckRole)
+  function roleRow(u, x) {
+    const isS = roleOf(u, x) === 'sub', k = 'role' + u.id, box = h('div', 'acc-role' + (isS ? ' on' : ''));
+    box.appendChild(h('span', 'acc-meta', isS ? '☆ 부개발자 — 계정 관리·관전·밴을 쓸 수 있음 (골드 탄피 지급 · 다른 관리자 계정 변경은 안 됨)' : '일반 계정 — 부개발자로 지정하면 개발자 도구(계정 관리·관전·밴)를 쓸 수 있습니다'));
+    const go = h('button', 'btn sm ' + (isS ? 'danger' : 'amber'), ACC.sure === k ? (isS ? '정말 회수?' : '정말 지정?') : isS ? '부개발자 회수' : '부개발자로 지정'); go.type = 'button'; go.disabled = ACC.busy;
+    go.onclick = () => {
+      if (ACC.sure !== k) { ACC.sure = k; clearTimeout(ACC.sureT); ACC.sureT = setTimeout(() => { ACC.sure = ''; renderAcc(); }, 3000); renderAcc(); return; }
+      ACC.sure = ''; clearTimeout(ACC.sureT);
+      const id = u.id, nm = u.username;
+      accDo('admin_set_role', { p_id: id, p_sub: !isS }, isS ? `${nm}님의 부개발자 권한을 회수했습니다 — 관리 기능은 바로 막힙니다 (접속 중이면 바로 알림)` : `${nm}님을 부개발자로 지정했습니다 — 접속 중이면 바로, 아니면 다음 로그인부터 개발자 도구`, ROLE_RES)
+        .then((r) => { if (r === 'ok' || r === 'same') { Cloud.staffForget(id); if (r === 'ok') Social.send(id, 'role', {}); } });
+    };
+    box.appendChild(go); return box;
+  }
   function banRow(u, x) {
     const box = h('div', 'acc-ban'), k = 'ban' + u.id, B = ACC.ban[u.id] || (ACC.ban[u.id] = { n: 1, unit: 'd', why: '' });
     const until = banUntil(x.banned_until !== undefined ? x.banned_until : u.banned_until), why0 = x.ban_reason || u.ban_reason || '';
@@ -298,6 +314,7 @@ const Dev = (() => {
         box.appendChild(renameRow(u));
       } else box.appendChild(h('div', 'dev-note', `${roleOf(u, x) === 'dev' ? '개발자' : '부개발자'} 계정 — 부개발자는 바꿀 수 없습니다 (보기만)`));
       if (canBan(u, x)) box.appendChild(banRow(u, x));
+      if (!sub() && u.id !== Cloud.uid && roleOf(u, x) !== 'dev') box.appendChild(roleRow(u, x));   // v28.1 부개발자 지정·회수 (개발자만)
     }
     // 레벨 막대
     const lvb = h('div', 'acc-dlv'); lvb.appendChild(h('b', '', `Lv ${L.lv}`));
@@ -462,7 +479,7 @@ const Dev = (() => {
     // 계정 관리 (서버)
     const as = h('div', 'dev-sec'); as.appendChild(h('div', 'dev-h', '계정 관리'));
     as.appendChild(h('div', 'dev-note', sub() ? '모든 계정 목록 · 기록 초기화(전적·레벨·재화·스킨·랭크) · 아이디 변경 · 계정 밴(분·시간·일) · 계정 삭제(되돌릴 수 없음). 부개발자는 골드 탄피를 줄 수 없고, 개발자·다른 부개발자 계정은 바꿀 수 없습니다'
-      : '모든 계정 목록 · 골드 탄피 지급·회수(개수 직접 입력) · 기록 초기화(전적·레벨·재화·스킨·랭크) · 아이디 변경 · 계정 밴(분·시간·일) · 계정 삭제(되돌릴 수 없음). 서버 함수 supabase/admin.sql 필요'));
+      : '모든 계정 목록 · 골드 탄피 지급·회수(개수 직접 입력) · 기록 초기화(전적·레벨·재화·스킨·랭크) · 아이디 변경 · 계정 밴(분·시간·일) · 부개발자 지정·회수 · 계정 삭제(되돌릴 수 없음). 서버 함수 supabase/admin.sql 필요'));
     const acc = h('div', 'acc-box'); acc.id = 'devAcc'; as.appendChild(acc); box.appendChild(as);
     renderAcc(); if (ACC.list === null && !ACC.busy && !ACC.err) accLoad();
     box.appendChild(msg);

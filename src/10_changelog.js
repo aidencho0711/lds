@@ -4,6 +4,11 @@
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v28.1', d: '2026-12-09', t: '부개발자 지정 · 회수', items: [
+    '개발자가 계정 관리 → 계정 상세에서 다른 계정을 부개발자로 지정하거나 회수할 수 있습니다 (두 번 눌러 실행 · 개발자만)',
+    '지정된 사람이 접속 중이면 바로 개발자 도구가 켜지고, 회수하면 바로 꺼집니다 — 접속 중이 아니면 다음 로그인부터',
+    '회수하면 관리 기능은 서버에서 즉시 막힙니다 · 개발자 계정과 정지 중인 계정은 지정할 수 없습니다 · 지정·회수 기록은 서버에 남습니다',
+  ] },
   { v: 'v28', d: '2026-12-08', t: 'UPGRADE 총기 스킨 — ION SOVEREIGN · PRISM VEIL · NIGHTFALL PROTOCOL · UPGRADE LAB', items: [
     'UPGRADE 등급에 총기 스킨 3종이 생겼습니다 — M416 ION SOVEREIGN · AUG PRISM VEIL · VK9 NIGHTFALL PROTOCOL (엡실론과는 별개 등급)',
     '스킨 하나가 LEVEL 0 INITIAL → 1 ENHANCED → 2 AWAKENED → 3 ASCENDED → 4 OVERDRIVE → 5 ABSOLUTE 로 진화합니다 — 단계마다 총에 붙는 장갑·크리스털·코어·패널이 실제로 늘어납니다',

@@ -390,6 +390,28 @@ const Cloud = (() => {
     try { const { data, error } = await sb.rpc('admin_role'); if (!error) return data === 'sub' ? 'sub' : 'dev'; } catch (e) { /* */ }
     return 'dev';
   }
+  // ---------- v28.1 내 역할이 바뀜 (개발자가 부개발자로 지정·회수 — admin.sql admin_set_role) ----------
+  //  개발자가 바꾸면 로비 채널 알림(role) → 서버에 다시 물어 확인만 (누구나 보낼 수 있으므로 · 3초에 한 번) → 개발자 도구 버튼·창 · 안내
+  //  알림을 못 받아도(접속 안 함) 다음 로그인 때 checkAdmin/checkRole 로 맞춰지고, 회수된 계정의 관리 함수는 서버가 바로 거부한다
+  //  확실한 답만 쓴다 (서버가 오류를 내면 지금 상태 그대로 — 아무나 보낼 수 있는 알림 + 순간 끊김으로 도구가 꺼지거나 잘못 켜지지 않게)
+  //  3초 안에 또 오면 버리지 않고 3초 뒤에 한 번 더 확인 (지정 직후 회수 같은 연속 변경)
+  let roleAt = 0, roleT = null;
+  async function recheckRole() {
+    if (!sb || !user) return;
+    const wait = 3000 - (Date.now() - roleAt); if (wait > 0) { if (!roleT) roleT = setTimeout(() => { roleT = null; recheckRole(); }, wait + 50); return; }
+    roleAt = Date.now();
+    const uid = user.id; let ad, rl = null;
+    try { const r = await sb.rpc('is_admin'); if (r.error || typeof r.data !== 'boolean') return; ad = r.data; } catch (e) { return; }
+    if (ad) { try { const r = await sb.rpc('admin_role'); if (r.error || !['dev', 'sub'].includes(r.data)) return; rl = r.data; } catch (e) { return; } }
+    if (!user || user.id !== uid || (ad === admin && rl === role)) return;
+    const was = admin ? role || 'dev' : '';
+    admin = ad; role = rl; STAFF.delete(uid);
+    if (ad) { Dev.onLogin(); HUD.lobbyNote(rl === 'sub' ? '부개발자로 지정되었습니다 — 로비 오른쪽 위 개발자 도구를 쓸 수 있습니다' : '관리자 역할이 바뀌었습니다'); }
+    else { Dev.refresh(); HUD.lobbyNote(was === 'sub' ? '부개발자 권한이 회수되었습니다' : '관리자 권한이 회수되었습니다'); }
+    refreshUi();
+  }
+  // 역할을 바꾼 계정은 기억해 둔 답을 버리고 다시 묻는다 (10_dev.js 지정·회수)
+  const staffForget = (uid) => { STAFF.delete(uid); };
   // ---------- v23 다른 계정이 관리자(개발자·부개발자)인가 ----------
   //  파티 로비에서 개발자 전용 입장 연출과 관리자가 단 칭호를 '그 계정이 정말 관리자일 때만' 보여 주려고 다른 기기가 확인한다 (10_partyfx.js · 10_ranking.js)
   //  서버 staff_roles(supabase/admin.sql)에 계정 고유번호를 물어 { 고유번호: 'dev' | 'sub' } 를 받아 10분 동안 기억 (관리자가 아니면 '')
@@ -571,7 +593,7 @@ const Cloud = (() => {
     $('banOk').addEventListener('click', () => { Audio.ui(); $('banPanel').hidden = true; });
     render();
   }
-  return { init, setup, signUp, signIn, signOut, pushNow, pull, open, close, rename, refreshName, checkBan, changePassword, checkId, idEmail, client: () => sb, sdk: loadSdk, msgOf, staffRole, staffKnown, staffAsk, get uid() { return user && user.id; },
+  return { init, setup, signUp, signIn, signOut, pushNow, pull, open, close, rename, refreshName, checkBan, recheckRole, staffForget, changePassword, checkId, idEmail, client: () => sb, sdk: loadSdk, msgOf, staffRole, staffKnown, staffAsk, get uid() { return user && user.id; },
     get enabled() { return enabled; }, get user() { return user; }, get name() { return name; }, get admin() { return admin; }, get role() { return role; }, get status() { return status; }, get lastError() { return lastErr; } };
 })();
 // 게임 속 내 이름: 로그인했으면 아이디, 아니면 '나'
