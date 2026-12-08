@@ -31,7 +31,7 @@ begin
     -- 초기화: 둘 중 작은 쪽(least 는 null 을 건너뛰므로 null 을 따로) · 그 밖: 서버 값 · 서버에 없으면 새 값은 1 까지만(새로 얻음 0 · 기본 1) · 새 값도 없으면 없음
     lv := case when rst then (case when nlv is null or olv is null then null else least(nlv, olv) end)
                when olv is not null then olv when nlv is null then null else least(nlv, 1) end;
-    if lv is null then nl := nl - k; else nl := jsonb_set(nl, array[k], to_jsonb(greatest(0, least(5, lv)))); end if;
+    if lv is null then nl := nl - k; else nl := jsonb_set(nl, array[k], to_jsonb(greatest(0, least(7, lv)))); end if;
   end loop;
   if nl = '{}'::jsonb and jsonb_typeof(new.stats -> 'evo') is distinct from 'object' then return new; end if;
   if jsonb_typeof(new.stats -> 'evo') is distinct from 'object' then new.stats := jsonb_set(new.stats, '{evo}', '{}'::jsonb); end if;
@@ -46,7 +46,7 @@ exception when others then
   exception when others then null;
   end;
   return new;
-end; $;
+end; $$;
 
 drop trigger if exists player_data_upg_guard on public.player_data;
 create trigger player_data_upg_guard before insert or update of stats on public.player_data
