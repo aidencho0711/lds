@@ -86,22 +86,35 @@ const GOLD_EV = {
 //    (단계는 하나 — 무료·플러스가 같이 오른다. 플러스를 나중에 사도 이미 지난 단계의 플러스 보상이 한꺼번에 들어온다)
 //  · 단계는 패스 경험치로 오른다: 상자 뽑기 · 배틀로얄 한 판 완료 · 처치 · 10위 안 · 우승 · 판수 누적(5판마다) · 데스매치
 //  · 단계가 오르면 그 단계 보상이 바로 들어온다(받기 버튼 없음). 저장: STATS.eco.bp = { s 시즌, xp, m 판수, lv 무료 지급 단계, lp 플러스 지급 단계, plus }
-const BP = { season: 1, name: 'SEASON 1 · FIRST DROP', max: 50, per: 100, plusCost: 20000,
+const BP = { season: 2, name: 'SEASON 2 · AFTERGLOW', theme: '잔광 — 해가 진 뒤 하늘에 남은 빛', max: 50, per: 100, plusCost: 20000,
   xp: { pull: 10, play: 20, kill: 5, killMax: 20, top10: 15, win: 60, every: 5, everyXp: 50, dm: 8, dmKill: 1, dmWin: 12 } };
-const BP_TITLES = { bp_run: '선발대', bp_plus: '패스 플러스', bp_s1: '시즌 1 정복자' };
-// 단계별 보상.  k: gold·coin·gcoin = 재화 · box = 그 상자를 무료로 n번 열기 · title = 함께 주는 프로필 칭호(플러스 칭호는 테두리도)
+//  칭호: 시즌 1 것(선발대 · 시즌 1 정복자)은 이미 얻은 사람에게 그대로 남는다 · 패스 플러스는 시즌마다 다시 들어와도 같은 칭호
+const BP_TITLES = { bp_run: '선발대', bp_plus: '패스 플러스', bp_s1: '시즌 1 정복자', bp_run2: '잔광 주자', bp_s2: '시즌 2 정복자' };
+//  v29 시즌 2 패스 한정 스킨 — box 'bp2' (상자·교환소·랭크 보상에 없음 · 이 패스에서만). 단계 → 스킨 id
+const BP_SKINS = {
+  free: { 10: 'smoke_bp2_dusk', 25: 'knife_bp2_dusk', 30: 'aid_bp2_dusk', 40: 's2_mg3_ember' },
+  plus: { 5: 'frag_bp2_dusk', 10: 's2_s1897_dusk', 15: 'drink_bp2_dusk', 20: 's2_asm_horizon', 30: 's2_mini14_lantern', 35: 'pan_bp2_lantern', 40: 's2_m249_afterglow', 50: 's2_beryl_afterglow' },
+};
+const bpLimited = (d) => !!d && d.box === 'bp2';   // 패스 한정 스킨인가 (GSKINS · Body.SKINS 항목)
+// 단계 보상 하나를 스킨 보상으로 (스킨이 아직 없으면 — 빌드가 빠졌을 때 — 골드 탄피로)
+function bpSkin(id, fb) {
+  if (typeof GSKINS !== 'undefined' && GSKINS[id]) return { k: 'gskin', id, rar: GSKINS[id].rar };
+  if (Body.SKINS[id]) return { k: 'skin', id, rar: Body.SKINS[id].rar };
+  return fb;
+}
+// 단계별 보상.  k: gold·coin·gcoin = 재화 · box = 그 상자를 무료로 n번 열기 · skin·gskin = 패스 한정 스킨 · title = 함께 주는 프로필 칭호(플러스 칭호는 테두리도)
 function bpReward(lv, plus) {
-  const t = Math.floor(lv / 10);
+  const t = Math.floor(lv / 10), sk = BP_SKINS[plus ? 'plus' : 'free'][lv];
   if (!plus) {
-    if (lv === 50) return { k: 'gcoin', n: 50, title: 'bp_run' };
-    if (lv % 10 === 0) return lv === 10 ? { k: 'box', box: 'g1', n: 1 } : lv === 30 ? { k: 'box', box: 'g2', n: 1 } : { k: 'gcoin', n: lv === 20 ? 10 : 15 };
-    if (lv % 5 === 0) return lv % 10 === 5 && lv !== 15 && lv !== 35 ? { k: 'coin', n: 3 } : { k: 'gold', n: 200 };
+    if (sk) return bpSkin(sk, { k: 'gold', n: 300 });
+    if (lv === 50) return { k: 'gcoin', n: 50, title: 'bp_run2' };
+    if (lv % 10 === 0) return lv === 20 ? { k: 'box', box: 'g1', n: 1 } : { k: 'gcoin', n: 15 };
+    if (lv % 5 === 0) return lv === 5 || lv === 45 ? { k: 'coin', n: 3 } : lv === 35 ? { k: 'box', box: 'g2', n: 1 } : { k: 'gold', n: 200 };
     return { k: 'gold', n: 40 + t * 10 };
   }
   if (lv === 1) return { k: 'gold', n: 500, title: 'bp_plus' };
-  if (lv === 50) return { k: 'gcoin', n: 1000, title: 'bp_s1' };   // 엡실론 스킨 1종을 교환소에서 바꿀 수 있는 양 (교환가 1,000)
-  if (lv % 10 === 0) return lv === 20 ? { k: 'box', box: 'eps', n: 1 } : lv === 40 ? { k: 'box', box: 'eps', n: 2 } : { k: 'gcoin', n: lv === 10 ? 30 : 50 };
-  if (lv % 5 === 0) return lv === 5 ? { k: 'box', box: 'g1', n: 2 } : lv === 25 ? { k: 'box', box: 'g2', n: 2 } : lv === 45 ? { k: 'box', box: 'eps', n: 1 } : { k: 'gcoin', n: lv === 15 ? 15 : 20 };
+  if (sk) { const R = bpSkin(sk, { k: 'gcoin', n: 50 }); if (lv === 50) R.title = 'bp_s2'; return R; }
+  if (lv % 5 === 0) return lv === 25 ? { k: 'box', box: 'eps', n: 1 } : lv === 45 ? { k: 'box', box: 'eps', n: 2 } : { k: 'gcoin', n: 20 };
   return { k: 'gold', n: 200 + t * 20 };
 }
 const Eco = (() => {
@@ -469,7 +482,9 @@ const Eco = (() => {
     const b = bpS(), e = E(), lv = bpLvOf(b.xp), got = [];
     const one = (L, plus) => {
       const R = bpReward(L, plus), o = { lv: L, plus, k: R.k, n: R.n, box: R.box, title: R.title };
-      if (R.k === 'box') { o.res = []; for (let i = 0; i < R.n; i++) o.res.push(give(draw(R.box))); } else give(R);
+      if (R.k === 'box') { o.res = []; for (let i = 0; i < R.n; i++) o.res.push(give(draw(R.box))); }
+      else if (R.k === 'skin' || R.k === 'gskin') { o.id = R.id; o.rar = R.rar; o.res = [give(R)]; }   // v29 패스 한정 스킨 (중복이면 give 가 되돌려 줌)
+      else give(R);
       if (R.title && !e.bpt.includes(R.title)) e.bpt.push(R.title);
       got.push(o);
     };
@@ -499,6 +514,7 @@ const Eco = (() => {
     return { got };
   }
   function bpTake() { const n = bpNews; bpNews = []; return n; }
+  const bpPeek = () => bpNews.slice();   // v29: 뽑기 결과 화면이 '패스 보상이 이어서 열린다'고 알릴 때 (가져가지 않음)
   const bpTitle = (id) => (E().bpt || []).includes(id);
   // 데스매치 한 판 끝 (10_dm.js)
   function bpDm(kills, win) { const X = BP.xp; bpLast = bpAdd(X.dm + Math.min(X.killMax, kills || 0) * X.dmKill + (win ? X.dmWin : 0)); return bpLast; }
@@ -511,8 +527,8 @@ const Eco = (() => {
     const R = mulberry32(h), got = [];
     const pool = (rars) => {
       const out = [];
-      for (const id of Object.keys(Body.SKINS)) { const d = Body.SKINS[id]; if (rars.includes(d.rar) && !/_basic$/.test(id) && !owns(id)) out.push({ k: 'skin', id, rar: d.rar }); }
-      for (const id of Object.keys(GSKINS)) { const d = GSKINS[id]; if (rars.includes(d.rar) && !d.tester && !ownsGun(id)) out.push({ k: 'gskin', id, rar: d.rar }); }
+      for (const id of Object.keys(Body.SKINS)) { const d = Body.SKINS[id]; if (rars.includes(d.rar) && !/_basic$/.test(id) && !bpLimited(d) && !owns(id)) out.push({ k: 'skin', id, rar: d.rar }); }
+      for (const id of Object.keys(GSKINS)) { const d = GSKINS[id]; if (rars.includes(d.rar) && !d.tester && !bpLimited(d) && !ownsGun(id)) out.push({ k: 'gskin', id, rar: d.rar }); }
       for (const id of Object.keys(VSKINS)) { const d = VSKINS[id]; if (rars.includes(d.rar) && !ownsVeh(id)) out.push({ k: 'vskin', id, rar: d.rar }); }
       return out;
     };
@@ -534,6 +550,6 @@ const Eco = (() => {
   function devAdd(kind, n) { const e = E(); if (kind === 'gold') e.gold += n; else if (kind === 'coin') e.coin += n; else if (kind === 'gcoin') e.gcoin += n; else if (kind === 'bp') bpAdd(n, true); changed('dev'); }
   function devAttend() { E().att.last = ''; changed('dev'); }
   function devQuests() { const e = E(), q = e.q; for (const id of q.ids) q.p[QUESTS[id].key] = QUESTS[id].goal; for (const id in WEEKLY) q.wp[WEEKLY[id].key] = WEEKLY[id].goal; changed('dev'); }
-  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, forgeInfo, exchange, exchangeGun, gunPrice, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, equipVeh, glook, glookRaw, equipGun, showGun, mergeStats, changed,
+  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, forgeInfo, exchange, exchangeGun, gunPrice, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpPeek, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, equipVeh, glook, glookRaw, equipGun, showGun, mergeStats, changed,
     on: (f) => listeners.push(f), get gold() { return E().gold; }, get coin() { return E().coin; }, get gcoin() { return E().gcoin; }, DEV };
 })();

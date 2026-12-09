@@ -197,3 +197,46 @@ MSHAPE.obsidian = { melee: 'knife', tip: 0.29, trail: 0xb49cff, build(g, K, S) {
   for (const z of [-0.04, 0.004]) { const r = CY(0.0142, 0.0142, 0.0024, 9, 'z'); r.scale(0.92, 1.08, 1); put(g, r, an2, 0, Y, z); }
   put(g, lathe([[0, -0.084], [0.0062, -0.0815], [0.0098, -0.076], [0.0112, -0.069]], 9, 'z'), an2, 0, Y, 0);
 } };
+
+// ---------- 시즌 패스 2 · 잔광 (AFTERGLOW) ----------
+// 노을 칼(레어 · 패스): 등이 끝으로 완만히 떨어지는 날 · 짙은 남보라 쇠 몸통 + 밝게 간 날 띠 · 그 사이를 물결치며 지나는 담금질 선이
+//  뿌리의 금빛 → 주황 → 장밋빛 → 끝의 보랏빛으로 저무는 빛 (정점 색 그러데이션 — 스스로 빛남) · 날 뿌리 양면에 그 선 위로 반쯤 떠오른 금빛 해 상감
+//  · 얇은 금 가드 + 남색 받침 · 남색·보라 끈을 엇갈려 감은 손잡이 · 끝에 햇살 여덟 줄기의 작은 금빛 해(가운데 빛나는 알)
+MSHAPE.dusk = { melee: 'knife', tip: 0.285, trail: 0xff8a3d, build(g, K, S) {
+  const { put, M, PF, CY, SPH, lathe, glow } = K, PI = Math.PI;
+  const st = M('metal', 0x383052), ed = M('metal', 0xeedccd), au = M('brass', 0xe2ad55), au2 = M('metal', 0xffd27a), w1 = M('cloth', 0x1b1530), w2 = M('cloth', 0x55307f), dk = M('polymer', 0x15111f), Y = -0.006;
+  const band = (E, o, w, a = 1, b = 0) => { const L = [], R = [], n = E.length; E.forEach((p, i) => { const s = E[Math.max(0, i - 1)], e = E[Math.min(n - 1, i + 1)], dz = e[0] - s[0], dy = e[1] - s[1], d = Math.hypot(dz, dy) || 1, k = w * (i === 0 ? a : i === n - 1 ? b : 1); L.push([p[0] + dy / d * o, p[1] - dz / d * o]); R.push([p[0] - dy / d * k, p[1] + dz / d * k]); }); return L.concat(R.reverse()); };
+  // 정점 색을 z(손잡이 → 끝)를 따라 여러 색으로 (빛 재질은 정점 색을 그대로 씀 — put 이 단색으로 칠한 뒤에 덮어씀)
+  const grad = (geo, z0, z1, cols) => { const p = geo.attributes.position, c = geo.attributes.color, C = cols.map((h) => new THREE.Color(h)), t = new THREE.Color(); for (let i = 0; i < p.count; i++) { const u = clamp((p.getZ(i) - z0) / (z1 - z0), 0, 1) * (C.length - 1), k = Math.min(C.length - 2, Math.floor(u)); t.copy(C[k]).lerp(C[k + 1], u - k); c.setXYZ(i, t.r, t.g, t.b); } return geo; };
+  // 날: 등(뒤 → 끝) + 날(끝 → 초) + 초 홈 · 밝은 날 띠
+  const E = [[0.088, -0.031], [0.11, -0.034], [0.16, -0.0345], [0.21, -0.0315], [0.245, -0.0245], [0.268, -0.0145], [0.285, -0.004]];
+  put(g, PF([[0.07, 0.0115], [0.18, 0.0122], [0.232, 0.0082], [0.262, 0.0025]].concat(E.slice().reverse(), [[0.083, -0.0262], [0.078, -0.0262], [0.0755, -0.0298], [0.07, -0.0298]]), 0.0036, 0.0006), st);
+  put(g, PF(band(E, 0.0004, 0.0066), 0.0042, 0.0003), ed);
+  // 담금질 선: 날 선을 따라 촘촘히 다시 찍은 길을 안쪽으로 물결치게 띄운 가는 띠 (끝으로 갈수록 날 선에 붙음)
+  const P = []; for (let i = 0; i < E.length - 1; i++) for (let j = 0; j < 4; j++) { const t = j / 4; P.push([E[i][0] + (E[i + 1][0] - E[i][0]) * t, E[i][1] + (E[i + 1][1] - E[i][1]) * t]); }
+  P.push(E[E.length - 1]);
+  const HL = [], HR = [], n = P.length;
+  P.forEach((p, i) => {
+    if (i === n - 1) return;
+    const s = P[Math.max(0, i - 1)], e = P[i + 1], dz = e[0] - s[0], dy = e[1] - s[1], d = Math.hypot(dz, dy) || 1, u = i / (n - 2);
+    const k = (0.0128 + 0.0026 * Math.sin(u * PI * 6.5)) * (1 - Math.pow(u, 2.2) * 0.62), w = 0.0012 * (1 - u * 0.4);
+    HL.push([p[0] - dy / d * (k - w), p[1] + dz / d * (k - w)]); HR.push([p[0] - dy / d * (k + w), p[1] + dz / d * (k + w)]);
+  });
+  const hm = PF(HL.concat(HR.reverse()), 0.0044, 0); put(g, hm, glow(0xffffff)); grad(hm, 0.09, 0.275, [0xffd27a, 0xff8a3d, 0xe0457b, 0x9a5ad8]);
+  // 날 뿌리 양면: 담금질 선 위에 반쯤 떠오른 금빛 해 (반원) + 아래 짧은 금 수평선
+  for (const s of [-1, 1]) {
+    const h = new THREE.CircleGeometry(0.0072, 10, 0, PI); h.rotateY(s * PI / 2); put(g, h, au2, s * 0.00232, -0.0148, 0.1);
+    const ln = new THREE.PlaneGeometry(0.022, 0.0011); ln.rotateY(s * PI / 2); put(g, ln, au, s * 0.00234, -0.0154, 0.1);
+  }
+  // 얇은 금 가드(위아래 끝 둥긂) + 남색 받침
+  put(g, PF([[0.0702, 0.0158], [0.0677, 0.017], [0.0652, 0.0158], [0.0652, -0.0345], [0.0677, -0.0357], [0.0702, -0.0345]], 0.015, 0.0012), au);
+  put(g, CY(0.0128, 0.0124, 0.006, 10, 'z'), dk, 0, Y, 0.0622);
+  // 손잡이: 속대(위아래로 조금 눌림) + 남색·보라 끈 9 줄을 번갈아 기울여 감음
+  const h = lathe([[0.0106, -0.064], [0.0118, -0.056], [0.0121, -0.02], [0.0116, 0.02], [0.0118, 0.05], [0.0112, 0.058]], 10, 'z'); h.scale(0.92, 1.08, 1); put(g, h, dk, 0, Y, 0);
+  for (let i = 0; i < 9; i++) { const r = lathe([[0.0119, -0.0056], [0.0136, 0], [0.0119, 0.0056]], 8, 'z'); r.scale(0.92, 1.08, 1); put(g, r, i % 2 ? w2 : w1, 0, Y, -0.05 + i * 0.0124, i % 2 ? 0.2 : -0.2, 0, 0); }
+  // 끝: 금 목 + 작은 해 (원판 · 햇살 8 줄기 · 가운데 빛나는 알)
+  put(g, CY(0.0118, 0.0128, 0.007, 10, 'z'), au, 0, Y, -0.0665);
+  put(g, CY(0.0138, 0.0138, 0.0042, 16, 'z'), au2, 0, Y, -0.0722);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + PI / 8, r = new THREE.ConeGeometry(0.0024, 0.0048, 3); r.scale(1, 1, 0.45); r.rotateZ(-PI / 2); r.rotateZ(a); put(g, r, au2, Math.cos(a) * 0.0156, Y + Math.sin(a) * 0.0156, -0.0722); }
+  const gm = SPH(0.0058, 10, 6); gm.scale(1, 1, 0.45); put(g, gm, glow(0xffc070), 0, Y, -0.0748);
+} };

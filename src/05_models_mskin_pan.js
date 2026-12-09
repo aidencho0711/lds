@@ -179,3 +179,80 @@ MSHAPE.hearth = { melee: 'pan', tip: 0.42, trail: 0xff8a3a, lit0: 0.5, build(g, 
   // 세기가 1.1 을 넘으면(툭 튕기기·불기·휘두르기) 불씨가 세기를 따라 높이 떠올랐다 내려앉음
   MeleeSkin.KIT.mv(m, 0, hop * 0.009 * clamp(lit, 0, 1.2) + Math.max(0, lit - 1.05) * 0.12 * (1 + 0.25 * i), 0, 0, 0, 0, 1);
 } };
+
+// ---------- 시즌 패스 2 · 잔광 (AFTERGLOW) ----------
+// 등불 팬(슈퍼레어 · 패스): 두드려 편 구리 팬 — 때리는 바닥(-y)이 지는 해: 망치 자국 진 구리 하늘 · 수평선에 반쯤 잠긴 금빛 해와 햇살 9 줄기
+//  · 해 아래를 가로지르는 빛나는 수평선 띠(놋쇠 두 입술 사이 홈에 박힘) · 그 아래(손잡이 쪽) 남보라 법랑 바다와 물비늘
+//  · 요리하는 면(+y)은 남색 법랑 밤하늘에 금빛 별 · 금빛 테 · 손잡이 = 등불: 쥐는 곳 바로 앞에 놋쇠 살 넷이 감싼 호박빛 유리 등 · 뒤 끝의 거는 고리
+//  live: 해 안쪽 반원('lantern:sun')·수평선 띠('lantern:band')는 동작표 lit 로 — 0.3 장밋빛 → 0.9 주황 → 1.4 금빛으로 달아오름 · 물비늘('lantern:sea')은 띠를 따라 일렁임
+//        등('lantern:lamp')은 촛불처럼 일렁이고 lit 로 밝아짐 · 별('lantern:star')은 저마다 반짝임
+MSHAPE.lantern = { melee: 'pan', tip: 0.41, trail: 0xff8a3d, lit0: 0.7, build(g, K, S) {
+  const { put, M, BX, CY, TOR, SPH, PF, lathe, slab, rod, glow } = K, PI = Math.PI;
+  const cu = M('brass', 0xbc6c3e), cuD = M('brass', 0xa65c36), cuL = M('brass', 0xc9794a), au = M('brass', 0xffd27a), au2 = M('brass', 0xe0a850), en = M('anod', 0x1b1530), sea = M('anod', 0x2e2050), dk = M('wood', 0x2a1f38), c = 0.266, HY = 0.003;
+  const BAND = glow(0xffffff, 'lantern:band'), SEA = glow(0xffffff, 'lantern:sea'), LAMP = glow(0xff9a40, 'lantern:glass', true), FLM = glow(0xffe0a0, 'lantern:lamp'), STAR = glow(0xffe0a0, 'lantern:star'), SUN = glow(0xffffff, 'lantern:sun');
+  // 몸통: 구리 바깥(바닥 y -0.026) · 금빛 테 · 남색 법랑 안쪽
+  put(g, lathe([[0, -0.026], [0.118, -0.026], [0.126, -0.021], [0.141, 0.012]], 24), cu, 0, 0, c);
+  put(g, lathe([[0.141, 0.012], [0.139, 0.017], [0.136, 0.015]], 24), au, 0, 0, c);
+  put(g, lathe([[0.136, 0.015], [0.123, -0.013], [0.113, -0.017], [0, -0.017]], 24), en, 0, 0, c);
+  // 밤하늘 별 (안쪽 바닥 위 · 납작한 팔면체 = 위에서 보면 네 갈래 별)
+  [[0.02, 0.05, 1], [-0.055, 0.03, 0.7], [0.07, -0.02, 0.8], [-0.03, -0.06, 0.6], [0.035, -0.075, 0.7], [-0.085, -0.02, 0.55], [0.0, 0.0, 0.5], [0.06, 0.07, 0.6]].forEach(([x, z, s]) => {
+    const o = new THREE.OctahedronGeometry(0.0052 * s, 0); o.scale(1, 0.35, 1); put(g, o, STAR, x, -0.0163, c + z, 0, x * 40, 0);
+  });
+  // ----- 바닥(때리는 면 · -y): 지는 해 -----
+  const zh = -0.03, R0 = 0.1165, Yb = -0.026;   // 수평선 자리(팬 가운데 기준 z) · 바닥 판 반지름 · 바닥 면 높이
+  // 바다: 수평선 아래(손잡이 쪽) 원 조각 — 남보라 법랑
+  const sp = [], a0 = Math.asin(-zh / R0); for (let i = 0; i <= 14; i++) { const a = PI + a0 + (PI - 2 * a0) * i / 14; sp.push([Math.cos(a) * R0, c + Math.sin(a) * R0]); }
+  put(g, slab(sp, 0.0014, 0.0003), sea, 0, Yb - 0.0006, 0);
+  // 물비늘: 수평선에서 멀어질수록 짧아지는 빛 조각 줄 (가운데가 끊김)
+  [[-0.04, 0.07], [-0.054, 0.052], [-0.068, 0.036], [-0.082, 0.02]].forEach(([dz, hw], r) => {
+    const gp = 0.008 + r * 0.004; for (const s of [-1, 1]) put(g, BX(hw - gp, 0.0008, 0.0022 - r * 0.0003), SEA, s * (gp + hw) / 2, Yb - 0.0016, c + dz);
+  });
+  // 수평선 홈: 놋쇠 두 입술 사이에 빛나는 띠 (띠가 입술보다 조금 안으로 → 박힌 듯)
+  for (const dz of [-0.0056, 0.0056]) put(g, BX(2 * Math.sqrt(R0 * R0 - (zh + dz) * (zh + dz)) - 0.004, 0.0026, 0.0017), au2, 0, Yb - 0.0013, c + zh + dz);
+  put(g, BX(2 * Math.sqrt(R0 * R0 - zh * zh) - 0.006, 0.0016, 0.0082), BAND, 0, Yb - 0.0011, c + zh);
+  // 해: 수평선 바로 위 반원(금) + 안쪽에 스스로 빛나는 반원 (도드라짐 · lit 로 구릿빛 → 금빛으로 달아오름)
+  const sz = zh + 0.008, semi = (r, n) => { const o = []; for (let i = 0; i <= n; i++) { const a = PI * i / n; o.push([Math.cos(a) * r, c + sz + Math.sin(a) * r]); } return o; };
+  put(g, slab(semi(0.046, 16), 0.0026, 0.0005), au2, 0, Yb - 0.0011, 0);
+  put(g, slab(semi(0.032, 12), 0.0012, 0.0003), SUN, 0, Yb - 0.0028, 0);
+  // 햇살 9 줄기 (해 둘레에서 바깥으로 · 길고 짧게 번갈아)
+  for (let i = 0; i < 9; i++) { const a = (i + 1) / 10 * PI, r0 = 0.054, r1 = i % 2 ? 0.088 : 0.104, L = r1 - r0, rm = (r0 + r1) / 2; put(g, BX(0.0034, 0.0014, L), au, Math.cos(a) * rm, Yb - 0.0008, c + sz + Math.sin(a) * rm, 0, Math.atan2(Math.cos(a), Math.sin(a)), 0); }
+  // 망치 자국: 구리 하늘에 엇갈린 육각 면 (밝고 어두운 구리 두 빛 — 정해진 순서로)
+  let fi = 0;
+  for (let row = 0; row < 8; row++) for (let col = -6; col <= 6; col++) {
+    const x = col * 0.0185 + (row % 2) * 0.00925, z = sz + 0.006 + row * 0.016;
+    if (Math.hypot(x, z) > 0.108 || Math.hypot(x, z - sz) < 0.051) continue;
+    const f = new THREE.CircleGeometry(0.0088, 6); f.rotateX(PI / 2); put(g, f, (fi * 7 + row) % 3 ? cuD : cuL, x, Yb - 0.00025, c + z, 0, (fi++ * 0.9) % 1, 0);
+  }
+  // ----- 손잡이: 등불 -----
+  // 쥐는 곳(남보라 옻칠 나무) + 놋쇠 띠
+  put(g, lathe([[0.0104, -0.088], [0.0116, -0.08], [0.0121, -0.04], [0.0117, 0.0], [0.0121, 0.04], [0.0114, 0.063]], 10, 'z'), dk, 0, HY, 0);
+  for (const z of [-0.074, 0.054]) put(g, CY(0.0128, 0.0128, 0.0055, 10, 'z'), au2, 0, HY, z);
+  // 등: 아래 갓 → 호박빛 유리 + 안의 불꽃 → 놋쇠 살 넷 → 위 갓 → 목(앞끝은 벽 속)
+  put(g, CY(0.0142, 0.0124, 0.0065, 10, 'z'), au2, 0, HY, 0.0665);
+  put(g, CY(0.0098, 0.0098, 0.028, 10, 'z', true), LAMP, 0, HY, 0.0835);
+  const fl = SPH(0.0052, 8, 6); fl.scale(1, 1, 1.9); put(g, fl, FLM, 0, HY, 0.083);
+  for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; rod(g, au, [Math.cos(a) * 0.0122, HY + Math.sin(a) * 0.0122, 0.069], [Math.cos(a) * 0.0122, HY + Math.sin(a) * 0.0122, 0.0985], 0.0017, 0.0017, 5); }
+  put(g, CY(0.0124, 0.0145, 0.0065, 10, 'z'), au2, 0, HY, 0.1008);
+  put(g, PF([[0.103, -0.006], [0.136, -0.006], [0.128, 0.012], [0.103, 0.012]], 0.022), cu);
+  // 뒤 끝: 놋쇠 갓 + 거는 고리
+  put(g, lathe([[0.0118, -0.0875], [0.0124, -0.093], [0.0086, -0.1], [0.004, -0.103]], 10, 'z'), au2, 0, HY, 0);
+  put(g, TOR(0.0082, 0.0021, 5, 12), au2, 0, HY, -0.1115, 0, PI / 2, 0);
+}, live(m, k, lit, t) {
+  const C = m.material.color, h = clamp(lit, 0, 1.5);
+  if (k === 'lantern:band' || k === 'lantern:sea') {
+    // 수평선: 낮으면 장밋빛 → 주황 → 금빛으로 달아오름 · 밝기도 함께 · 물비늘은 띠보다 어둡게 일렁임
+    const q = clamp((h - 0.3) / 0.6, 0, 1), r = clamp((h - 0.9) / 0.5, 0, 1), b = (0.35 + 0.65 * Math.min(1, h)) * (0.92 + 0.08 * Math.sin(t * 2.1));
+    let R = 0.88 + 0.12 * q, Gc = 0.27 + 0.27 * q + 0.36 * r, B = 0.48 - 0.24 * q + 0.32 * r;
+    if (k === 'lantern:sea') { const w = 0.55 + 0.25 * Math.sin(t * 3.3) + 0.2 * Math.sin(t * 7.7 + 1.3); R *= w; Gc *= w; B *= w; }
+    C.setRGB(R * b, Gc * b, B * b); return;
+  }
+  if (k === 'lantern:sun') { const q = clamp((h - 0.5) / 0.9, 0, 1), b = 0.55 + 0.45 * q; C.setRGB(b, b * (0.5 + 0.38 * q), b * (0.22 + 0.33 * q)); return; }
+  if (k === 'lantern:lamp' || k === 'lantern:glass') {
+    // 등: 촛불처럼 일렁임 (세기가 낮으면 꺼질 듯 · 높으면 밝게) — 불꽃은 조금씩 흔들림, 유리는 더하기 빛으로 은은히
+    const f = 0.78 + 0.12 * Math.sin(t * 11) + 0.08 * Math.sin(t * 23.7 + 1) + 0.05 * Math.sin(t * 3.1), e = clamp((0.15 + 0.85 * Math.min(1.25, h)) * f, 0.05, 1.3);
+    if (k === 'lantern:glass') { C.setScalar(e * 0.75); return; }
+    C.setScalar(e); MeleeSkin.KIT.mv(m, Math.sin(t * 7.3) * 0.0007, Math.sin(t * 9.1) * 0.0007, 0); return;
+  }
+  // 별: 정점 자리마다 다르게 반짝이도록 메시 전체를 느리게 (별 여럿이 한 메시) — 세기가 높으면 조금 더 밝게
+  C.setScalar(0.55 + 0.25 * Math.sin(t * 2.7) + 0.2 * Math.sin(t * 5.3 + 2) + 0.15 * Math.max(0, h - 0.7));
+} };

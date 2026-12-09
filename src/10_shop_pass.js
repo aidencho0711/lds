@@ -4,6 +4,7 @@
 //  · 위: 시즌 이름 · 지금 단계 · 경험치 막대 · 배틀패스 플러스 구매(골드 탄피)
 //  · 가운데: 1~50단계 보상 두 줄(기본 · PLUS)을 옆으로 넘겨 봄 — 지난 단계는 '받음', 플러스를 안 샀으면 자물쇠
 //  · 아래: 단계 올리는 방법(경험치 표)
+//  · v29 시즌 2: 패스 한정 스킨 진열(위 띠) · 보상 칸에 스킨 그림 · 상자·스킨 보상은 로비에서 상자 여는 장면으로 (뽑기 도중이면 결과 창을 닫은 뒤)
 // ============================================================
 const Pass = (() => {
   const $ = (id) => document.getElementById(id);
@@ -16,7 +17,8 @@ const Pass = (() => {
   // 보상 한 칸: 그림 + 양 (+ 칭호)
   function cellHtml(R) {
     let ico, txt;
-    if (R.k === 'box') { ico = `<span class="bp-box" style="--c:${BOXES[R.box].accent}"><i></i></span>`; txt = `${BOXES[R.box].name}<small>무료 ${R.n}회</small>`; }
+    if (R.k === 'skin' || R.k === 'gskin') { const o = { k: R.k, id: R.id }, rc = RARITY[R.rar] || RARITY[3]; ico = `<span class="bp-sk" style="--rc:${rc.color}">${Shop.itemIcon(o)}</span>`; txt = `${Shop.itemName(o)}<small class="bp-limt">패스 한정 · ${rc.name}</small>`; }
+    else if (R.k === 'box') { ico = `<span class="bp-box" style="--c:${BOXES[R.box].accent}"><i></i></span>`; txt = `${BOXES[R.box].name}<small>무료 ${R.n}회</small>`; }
     else { ico = R.k === 'coin' ? Shop.coinIco() : R.k === 'gcoin' ? Shop.gcoinIco() : Shop.goldIco(); txt = `${fmt(R.n)}<small>${R.k === 'coin' ? '차량 코인' : R.k === 'gcoin' ? '총기 코인' : GOLD_NAME}</small>`; }
     return `<span class="bp-ico">${ico}</span><b>${txt}</b>` + (R.title ? `<em>${RIBBON}${BP_TITLES[R.title]}</em>` : '');
   }
@@ -44,13 +46,29 @@ const Pass = (() => {
       buy.appendChild(b);
     }
     head.append(lvBox, bar, buy);
+    // ----- v29 패스 한정 스킨 진열: 누르면 그 단계로 넘김 -----
+    const lim = $('bpLim');
+    if (lim) {
+      const L = []; for (const line of ['free', 'plus']) for (const [lv, id] of Object.entries(BP_SKINS[line])) { const R = bpReward(+lv, line === 'plus'); if (R.k === 'skin' || R.k === 'gskin') L.push({ lv: +lv, plus: line === 'plus', R }); }
+      L.sort((a, b) => b.R.rar - a.R.rar || b.lv - a.lv);
+      lim.innerHTML = `<div class="bp-lim-h"><b>시즌 2 패스 한정</b><small>상자·교환소에 없는 ${L.length}종 — 이번 시즌 패스에서만</small></div>`;
+      const row = h('div', 'bp-lim-row'); lim.appendChild(row);
+      for (const x of L) {
+        const o = { k: x.R.k, id: x.R.id }, rc = RARITY[x.R.rar], own = x.R.k === 'gskin' ? Eco.ownsGun(x.R.id) : Eco.owns(x.R.id);
+        const c = h('button', 'bp-lim-c' + (own ? ' own' : '') + (x.R.rar >= 5 ? ' top' : ''), `<span class="bp-sk">${Shop.itemIcon(o)}</span><b>${Shop.itemName(o)}</b><small style="color:${rc.color}">${rc.name}</small><em>${x.plus ? 'PLUS ' : '기본 '}${x.lv}단계${own ? ' · 보유' : ''}</em>`);
+        c.type = 'button'; c.style.setProperty('--rc', rc.color); c.title = Shop.itemName(o) + ' — ' + (x.plus ? '플러스' : '기본') + ' ' + x.lv + '단계 보상';
+        c.addEventListener('click', () => { click(); const sc = document.querySelector('#bpTrack .bp-scroll'), col = sc && sc.children[x.lv - 1]; if (col) { sc.scrollTo({ left: Math.max(0, col.offsetLeft - sc.clientWidth * 0.35), behavior: 'smooth' }); col.classList.remove('flash'); void col.offsetWidth; col.classList.add('flash'); } });
+        row.appendChild(c);
+      }
+    }
     // ----- 가운데: 보상 두 줄 -----
     const tr = $('bpTrack'), old = tr.querySelector('.bp-scroll'), keep = old ? old.scrollLeft : -1; tr.innerHTML = '';
     tr.appendChild(h('div', 'bp-col bp-col-head', `<span class="bp-n"></span><span class="bp-cell free"><b>기본</b><small>모두에게</small></span><span class="bp-cell plus"><b>PLUS</b><small>${I.plus ? '사용 중' : '잠김'}</small></span>`));
     const sc = h('div', 'bp-scroll'); tr.appendChild(sc);
     for (let lv = 1; lv <= I.max; lv++) {
       const F = bpReward(lv, false), P = bpReward(lv, true), got = lv <= I.lv;
-      const col = h('div', 'bp-col' + (got ? ' got' : lv === I.lv + 1 ? ' next' : '') + (lv % 10 === 0 || lv === 1 ? ' big' : lv % 5 === 0 ? ' mid' : ''));
+      const sk = /skin$/.test(F.k) || /skin$/.test(P.k);   // v29 이 단계에 패스 한정 스킨
+      const col = h('div', 'bp-col' + (got ? ' got' : lv === I.lv + 1 ? ' next' : '') + (lv % 10 === 0 || lv === 1 ? ' big' : lv % 5 === 0 ? ' mid' : '') + (sk ? ' lim' : ''));
       col.innerHTML = `<span class="bp-n">${lv}</span><span class="bp-cell free${got ? ' got' : ''}">${cellHtml(F)}${got ? '<i class="bp-ok">받음</i>' : ''}</span>`
         + `<span class="bp-cell plus${got && I.plus ? ' got' : ''}${I.plus ? '' : ' lock'}">${cellHtml(P)}${I.plus ? (got ? '<i class="bp-ok">받음</i>' : '') : LOCK}</span>`;
       sc.appendChild(col);
@@ -61,23 +79,31 @@ const Pass = (() => {
     $('bpHow').innerHTML = `<h4>단계 올리는 방법 <small>${I.per} 경험치마다 1단계 · 보상은 단계가 오르는 순간 바로 들어옵니다</small></h4><div class="bp-how-grid">`
       + [['상자 뽑기 1회', X.pull], ['배틀로얄 한 판 완료', X.play], [`처치 1명 (한 판 ${X.killMax}명까지)`, X.kill], ['10위 안에 들기', X.top10], ['우승', X.win], [`${X.every}판 플레이할 때마다`, X.everyXp], [`데스매치 한 판 (처치 +${X.dmKill} · 승리 +${X.dmWin})`, X.dm]].map(([n, v]) => `<span><i>${n}</i><b>+${v}</b></span>`).join('') + '</div>';
   }
-  // 방금 들어온 단계 보상을 한 줄로 알림 (로비에서만 — 경기에서 오른 단계는 로비로 돌아왔을 때). 알렸으면 true
+  // 방금 들어온 단계 보상 알림 (로비에서만 — 경기에서 오른 단계는 로비로 돌아왔을 때). 알렸으면 true
+  //  v29: 상자·패스 한정 스킨 보상은 상자 여는 장면 → 결과 카드 ('배틀패스 보상') · 재화·칭호는 한 줄 알림
+  //   뽑기 결과 창이나 컷신이 떠 있으면 기다렸다가 (결과 창이 '패스 보상이 이어서 열린다'고 알림 → 닫으면 여기로)
   function notify() {
-    if (G.state !== 'lobby') return false;
+    if (G.state !== 'lobby' || Shop.busy()) return false;
     const N = Eco.bpTake(); if (!N.length) return false;
     let gold = 0, coin = 0, gcoin = 0; const etc = [];
-    const add = (o) => {
+    for (const o of N) {
       if (o.k === 'gold') gold += o.n; else if (o.k === 'coin') coin += o.n; else if (o.k === 'gcoin') gcoin += o.n;
-      else { etc.push(Shop.itemName(o) + (o.dup ? '(중복)' : '')); gold += o.refund || 0; gcoin += o.refundGC || 0; coin += o.refundCoin || 0; }
-    };
-    for (const o of N) { if (o.k === 'box') (o.res || []).forEach(add); else add(o); if (o.title) etc.push(`칭호 「${BP_TITLES[o.title]}」`); }
-    const lv = Math.max(...N.map((o) => o.lv));
-    HUD.lobbyNote(`배틀패스 ${lv}단계 보상 — ` + [gold && `${GOLD_NAME} +${fmt(gold)}`, coin && `${COIN_NAME} +${coin}`, gcoin && `${GCOIN_NAME} +${gcoin}`, ...etc.slice(0, 4), etc.length > 4 && `외 ${etc.length - 4}개`].filter(Boolean).join(' · '));
+      if (o.title) etc.push(`칭호 「${BP_TITLES[o.title]}」`);
+    }
+    const big = N.filter((o) => o.res && o.res.length), lv = Math.max(...N.map((o) => o.lv));
+    if (big.length) {
+      const res = big.flatMap((o) => o.res), best = Math.max(...res.map((x) => x.rar || 0)), lvs = big.map((o) => o.lv), lo = Math.min(...lvs), hi = Math.max(...lvs);
+      const sk = big.find((o) => o.k === 'skin' || o.k === 'gskin'), bx = big.filter((o) => o.k === 'box').sort((a, b) => (b.box === 'eps') - (a.box === 'eps'))[0];
+      Shop.passReveal({ res, best }, `배틀패스 ${lo === hi ? hi : lo + '~' + hi}단계 보상` + (sk ? ' · 패스 한정 스킨' : bx ? ` · ${BOXES[bx.box].name}` : ''), sk ? 'bp' : bx.box);
+    }
+    const line = [gold && `${GOLD_NAME} +${fmt(gold)}`, coin && `${COIN_NAME} +${coin}`, gcoin && `${GCOIN_NAME} +${gcoin}`, ...etc].filter(Boolean);
+    if (line.length) HUD.lobbyNote(`배틀패스 ${lv}단계 보상 — ` + line.join(' · '));
+    else if (!big.length) HUD.lobbyNote(`배틀패스 ${lv}단계 달성`);
     return true;
   }
   const shown = () => { const P = document.querySelector('[data-pane=pass]'); return !!P && !P.hidden && !$('lobby').hidden; };
   function setup() {
-    Eco.on(() => { if (G.state !== 'lobby') return; notify(); if (shown()) render(); });
+    Eco.on(() => { if (G.state !== 'lobby') return; setTimeout(notify, 0); if (shown()) render(); });   // v29 한 박자 뒤: 뽑기라면 결과 창·컷신이 먼저 뜨고, 패스 보상은 그 뒤에
     setInterval(() => { if (G.state === 'lobby') notify(); }, 1500);   // 경기에서 오른 단계는 로비로 돌아온 뒤 알림
   }
   return { render, notify, setup };

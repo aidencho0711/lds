@@ -7,6 +7,7 @@
 //  · 로비 3D: 고른 상자·차량을 가운데 받침대에 올려 천천히 돌려 보여 준다 (Lobby.show)
 // ============================================================
 const Shop = (() => {
+  let passOpen = false;   // v29 지금 결과 창이 배틀패스 보상인가
   let tab = 'gacha', selBox = 'g1', selVeh = 'sedan_gt_red', selGun = 'g1_m416_magma', exSub = 'gun', armed = null, armT = null, lastPull = null;
   const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -33,6 +34,24 @@ const Shop = (() => {
     return { root, base, lid, seam, seamMat, lidY };
   }
   const CRATE = {
+    // v29 배틀패스 보상 상자 (패스 한정 스킨이 나올 때 — 상점에는 없음): 남색 보관함 · 옆면 노을 띠 · 금빛 지평선 · 뚜껑 위 반쪽 해와 햇살
+    bp: {
+      base(g, { A, BX, RB, M }) {
+        const nt = M('anod', 0x1b1530), dk = M('rubber', 0x120d20), au = M('brass', 0xffc35a), gl = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+        A(g, RB(1.0, 0.6, 0.7, 0.04), nt, 0, 0.31, 0); A(g, BX(1.03, 0.05, 0.73), dk, 0, 0.025, 0);
+        [0xff8a3d, 0xe0457b, 0x6b3fa0].forEach((c, i) => A(g, BX(1.012, 0.07, 0.712), new THREE.MeshBasicMaterial({ color: c }), 0, 0.1 + i * 0.075, 0));
+        A(g, BX(1.016, 0.012, 0.716), gl, 0, 0.3, 0);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) A(g, BX(0.06, 0.62, 0.06), au, sx * 0.48, 0.31, sz * 0.33);
+        A(g, BX(0.16, 0.1, 0.03), au, 0, 0.52, 0.36);
+      },
+      lid(g, { A, BX, RB, CY, M }) {
+        const nt = M('anod', 0x231b3e), au = M('brass', 0xffc35a), sun = new THREE.MeshBasicMaterial({ color: 0xffb45a }), ray = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+        A(g, RB(1.03, 0.1, 0.73, 0.04), nt, 0, 0.05, 0); A(g, BX(1.04, 0.02, 0.74), au, 0, 0.005, 0);
+        A(g, new THREE.CylinderGeometry(0.16, 0.16, 0.02, 24, 1, false, Math.PI / 2, Math.PI), sun, 0, 0.11, 0.06);
+        for (let i = 0; i < 7; i++) { const a = (i + 1) / 8 * Math.PI; A(g, BX(0.018, 0.012, 0.09), ray, Math.cos(a) * 0.24, 0.11, 0.06 - Math.sin(a) * 0.24, 0, a + Math.PI / 2, 0); }
+        A(g, BX(0.62, 0.014, 0.012), ray, 0, 0.112, 0.062);
+      },
+    },
     // 아스널(총기): 올리브 하드 총 케이스 + 검정 고무 범퍼 + 황동 걸쇠 4개 + 주황 띠 + 뚜껑 위 볼록 줄·육각 황동 엠블럼
     g1: {
       dim: { lidY: 0.4, sw: 1.56, sd: 0.6 },
@@ -332,7 +351,9 @@ const Shop = (() => {
     if (o.k === 'gskin') return GunSkin.name(o.id);
     return Body.SKINS[o.id].name;
   }
-  function itemSub(o) {
+  // v29 패스 한정 스킨이면 뒤에 붙임
+  function itemSub(o) { const d = o.k === 'gskin' ? GSKINS[o.id] : o.k === 'skin' ? Body.SKINS[o.id] : null; return itemSub0(o) + (bpLimited(d) ? ' · 시즌 2 패스 한정' : ''); }
+  function itemSub0(o) {
     if (o.k === 'gold' || o.k === 'coin' || o.k === 'gcoin') return '재화';
     if (o.k === 'evo') return Evo.isCur(o.id) ? '업그레이드 재화' : '업그레이드 재료';
     if (o.k === 'gskin') { const S = GSKINS[o.id], cls = ITEMS[S.gun].name.replace(GunSkin.short(S.gun), '').trim() || ITEMS[S.gun].name; if (S.rar === 9) return `UPGRADE 총기 스킨 · ${cls} · LEVEL 0 부터 공방소에서 LEVEL ${UPG_MAX} 까지`; return `총기 스킨 · ${cls}` + (S.xm ? ' · 대기·살펴보기·사격·처치 효과·킬 로그' : S.fx ? ' · 사격·교체 효과' + (S.parts ? ' · 부속품' : '') : S.lite ? ' · 약한 사격·맞힘 효과' : '') + (S.mo ? ' · 전용 꺼내기·살펴보기·재장전 동작' : S.insp ? ' · 살펴보기 효과' : '') + (S.gun === 'pzf' ? ' · 로켓·폭발 모양' : ''); }
@@ -453,15 +474,20 @@ const Shop = (() => {
     reveal(r, `교환소 · ${GunSkin.name(id)}`, S.box);
   }
   // 결과: 초희귀 이상이면 컷신 → 카드
-  function reveal(r, title, box) {
+  //  v29 opt.pass: 배틀패스 단계 보상으로 열리는 것 (머리말 '배틀패스 보상' · 다시 뽑기 없음)
+  function reveal(r, title, box, opt) {
+    passOpen = !!(opt && opt.pass); if (passOpen) lastPull = null;
     render(); renderMissions(); badge();
     const top = r.res.reduce((m, x) => (x.rar > m.rar ? x : m), r.res[0]);
     const show = () => showResults(r, title);
-    if (r.best >= 3) Cutscene.play(box, r.best, top, show); else show();
+    if (r.best >= 3 || passOpen) Cutscene.play(box, Math.max(3, r.best), top, show); else show();   // v29 패스 보상은 늘 상자 여는 장면부터
   }
   function showResults(r, title) {
     const P = $('gachaRes'), grid = $('gresGrid'); grid.innerHTML = '';
-    $('gresTitle').textContent = title;
+    $('gresTitle').textContent = title; $('gresKicker').textContent = passOpen ? '배틀패스 보상' : '획득'; $('gachaRes').classList.toggle('bp', passOpen);
+    // v29 뽑기로 패스 경험치가 차서 단계가 올랐으면: 그 보상이 패스에서 나온 것임을 알리고, 이 창을 닫으면 이어서 연다
+    const bpN = passOpen ? [] : Eco.bpPeek(), bpB = $('gresBp');
+    if (bpN.length) { const lv = Math.max(...bpN.map((o) => o.lv)), big = bpN.filter((o) => o.res && o.res.length).length; bpB.innerHTML = `<b>배틀패스 ${lv}단계 달성!</b><span>방금 뽑기로 패스 경험치가 차서 단계 보상이 들어왔습니다${big ? ' — 이 창을 닫으면 <i>패스 보상 상자</i>가 이어서 열립니다' : ' — 이 창을 닫으면 알려 드립니다'}</span>`; bpB.hidden = false; } else bpB.hidden = true;
     grid.classList.toggle('one', r.res.length === 1);
     r.res.forEach((o, i) => {
       const R = rarOf(o.rar), c = h('div', 'gr-card r' + o.rar); c.style.setProperty('--rc', R.color); c.style.animationDelay = (i * 0.07) + 's';
@@ -573,9 +599,9 @@ const Shop = (() => {
     document.querySelectorAll('#shopTabs button').forEach((b) => b.addEventListener('click', () => { click(); tab = b.dataset.st; armed = null; render(); onTab('shop'); }));
     $('oddsClose').addEventListener('click', () => { click(); $('oddsPanel').hidden = true; });
     $('oddsPanel').addEventListener('click', (e) => { if (e.target === $('oddsPanel')) $('oddsPanel').hidden = true; });
-    $('gresOk').addEventListener('click', () => { click(); $('gachaRes').hidden = true; });
+    $('gresOk').addEventListener('click', () => { click(); $('gachaRes').hidden = true; setTimeout(() => Pass.notify(), 60); });   // v29 이어서 패스 보상
     $('gresAgain').addEventListener('click', () => { $('gachaRes').hidden = true; if (lastPull) buy(lastPull.box, lastPull.n); });
-    $('gresWh').addEventListener('click', () => { click(); $('gachaRes').hidden = true; if (whGo) HUD.whOpen(whGo.cat, whGo.gun, whGo.skin); else HUD.goTab('custom'); });
+    $('gresWh').addEventListener('click', () => { click(); $('gachaRes').hidden = true; setTimeout(() => Pass.notify(), 60); if (whGo) HUD.whOpen(whGo.cat, whGo.gun, whGo.skin); else HUD.goTab('custom'); });
     $('csSkip').addEventListener('click', (e) => { e.stopPropagation(); Cutscene.skip(); });
     $('csLayer').addEventListener('click', () => Cutscene.skip());
     Eco.on(() => { wallet($('shopWallet')); wallet($('misWallet')); badge(); if (!$('lobby').hidden) { const P = document.querySelector('[data-pane=mission]'); if (P && !P.hidden) renderMissions(); } });
@@ -586,7 +612,10 @@ const Shop = (() => {
   }
   // 경기가 시작되면 상점 창·컷신을 닫는다 (파티 방장이 시작하는 경우 등)
   function closeAll() { if (Cutscene.active) Cutscene.skip(); for (const id of ['gachaRes', 'oddsPanel']) { const e = $(id); if (e) e.hidden = true; } armed = null; }
-  return { render, renderMissions, setup, onTab, closeAll, crate, crateThumb, vehThumb, vehBaseThumb, gunThumb, gunImgEl, gearImgEl, gearImg, meleeThumb, meleeThumbCached, meleeImgEl, meleeImg, itemImgEl, itemImg, itemThumb, itemPerk, pump, itemIcon, itemName, skinSvg, wallet, openOdds, badge, goldIco, coinIco, gcoinIco, curHtml, get sel() { return { tab, box: selBox, veh: selVeh, gun: selGun, ex: exSub }; } };
+  // v29 배틀패스 보상 열기 (10_shop_pass.js): 결과 창이나 컷신이 떠 있으면 false
+  const busy = () => Cutscene.active || !$('gachaRes').hidden;
+  function passReveal(r, title, box) { if (busy()) return false; reveal(r, title, box, { pass: true }); return true; }
+  return { passReveal, busy, render, renderMissions, setup, onTab, closeAll, crate, crateThumb, vehThumb, vehBaseThumb, gunThumb, gunImgEl, gearImgEl, gearImg, meleeThumb, meleeThumbCached, meleeImgEl, meleeImg, itemImgEl, itemImg, itemThumb, itemPerk, pump, itemIcon, itemName, skinSvg, wallet, openOdds, badge, goldIco, coinIco, gcoinIco, curHtml, get sel() { return { tab, box: selBox, veh: selVeh, gun: selGun, ex: exSub }; } };
 })();
 
 // ============================================================
@@ -947,7 +976,7 @@ const Cutscene = (() => {
     if (S.gun) { S.gun.visible = true; S.gunT = 0; S.gun.position.set(0, S.crate.lidY - 0.1, 0); if (!silent) GunSkin.draw(S.gun.userData.gun, 0.9, null); }
     resetParticles(true); S.pm.opacity = 1;
     $('csFlash').className = 'cs-flash on';
-    const R = rarOf(tier); $('csRar').textContent = R.name; $('csRar').style.color = R.color; $('csName').textContent = item ? Shop.itemName(item) : '';
+    const R = rarOf(item && item.rar < 3 ? item.rar : tier); $('csRar').textContent = R.name;   /* v29 패스 보상 상자에서 낮은 등급이 나와도 그 등급 이름 */ $('csRar').style.color = R.color; $('csName').textContent = item ? Shop.itemName(item) : '';
     $('csText').className = 'cs-text on r' + tier;
     if (!silent) Audio.gacha && Audio.gacha('open', tier);
   }

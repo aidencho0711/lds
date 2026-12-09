@@ -170,6 +170,9 @@ const RARITY = [
     mach_sup_crescent: { slot: 'm_machete', box: 'sup', rar: 4, name: '사막 반월도', desc: '반달처럼 넓게 휜 날 · 놋쇠 가드 · 모래 바람 자국', shape: 'crescent' },
     crow_ss_storm: { slot: 'm_crowbar', box: 'ss', rar: 5, name: '뇌격 쇠지레', desc: '구리 피뢰 코일 · 두 갈래 전극 사이로 튀는 번개 (폭풍선)', shape: 'stormbar' },
     pan_ss_hearth: { slot: 'm_pan', box: 'ss', rar: 5, name: '화덕 팬', desc: '숯처럼 갈라져 빛나는 바닥 · 가죽 감은 손잡이 · 바닥 위 불씨 (불씨 공방)', shape: 'hearth' },
+    // 시즌 패스 2 · 잔광(AFTERGLOW) 전용 — 상자 'bp2' 는 BOXES 에 없어 어느 상자에서도 나오지 않음 (패스 보상으로만 지급)
+    knife_bp2_dusk: { slot: 'm_knife', box: 'bp2', rar: 3, name: '노을 칼', desc: '금빛에서 보랏빛으로 저무는 담금질 선 · 남보라 끈 손잡이 · 작은 금빛 해 머리 (잔광)', shape: 'dusk' },
+    pan_bp2_lantern: { slot: 'm_pan', box: 'bp2', rar: 4, name: '등불 팬', desc: '지는 해를 두드려 새긴 구리 바닥 · 빛나는 수평선 띠 · 등불 손잡이 (잔광)', shape: 'lantern' },
   };
   // 기본 옷도 레어도(기본)를 갖는다
   for (const k of ['top_basic', 'bottom_basic', 'shoes_basic', 'chute_basic']) Body.SKINS[k].rar = 0;

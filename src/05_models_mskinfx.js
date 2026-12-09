@@ -25,8 +25,8 @@ const MeleeFx = (() => {
     stormbar: { kind: 'm-storm', c: 0x9fd8ff, c2: 0xf0faff, lc: 0xa8dcff, snd: 'spark' },
     hearth: { kind: 'm-hearth', c: 0xff7a22, c2: 0xffe0b0, lc: 0xff8a3a, snd: 'ember' },
   };
-  // 슈퍼레어 모양 → [효과 색, 소리] (표에 없는 모양은 레어도 색 · 맑은 소리)
-  const LITE = { icicle: [0x9fe8ff, 'frost'], waffle: [0xff7a4a, 'ember'], ginger: [0xffb070, 'frontier'], fireaxe: [0xff4a32, 'ember'], warhammer: [0xe0b450, 'chaos'], crescent: [0xe8c27a, 'frontier'] };
+  // 슈퍼레어 모양 → [효과 색, 소리, (둘째 불티 색)] (표에 없는 모양은 레어도 색 · 맑은 소리) · 등불 팬(잔광) = 주황 고리·빛 + 장밋빛 섞인 불티
+  const LITE = { icicle: [0x9fe8ff, 'frost'], waffle: [0xff7a4a, 'ember'], ginger: [0xffb070, 'frontier'], fireaxe: [0xff4a32, 'ember'], warhammer: [0xe0b450, 'chaos'], crescent: [0xe8c27a, 'frontier'], lantern: [0xff8a3d, 'ember', 0xe0457b] };
   // 나비 나이프 손잡이 빛깔(파랑 · 보라 · 자홍 · 금 — 05_models_mskin_knife.js)을 밝게 + 하늘색
   const IRI = [0x5a8cff, 0x9b6bff, 0xff5ad8, 0xffc85a, 0x6ae8ff];
   const isMelee = (id) => !!id && !!ITEMS[id] && ITEMS[id].type === 'melee';
@@ -405,10 +405,10 @@ const MeleeFx = (() => {
     }
   }
   // 슈퍼레어(약한 효과): 스킨 색 작은 바닥 고리 + 빛 + 조각 몇 개 — 휘장·조명 없음
-  function lite(t, col, gp, cp, k, ks, kg) {
+  function lite(t, col, gp, cp, k, ks, kg, col2) {
     const e = fx(0.6), P = K().pool(), E = K().E;
     const rg = take(e, K().tex.ring(), col, true, 4), gl = take(e, K().tex.glow(), col, true, 7);
-    for (let i = 0; i < 14; i++) { const a = Math.random() * TAU; E(P, cp, Math.cos(a) * rnd(0.4, 1.3), rnd(0.8, 2.6), Math.sin(a) * rnd(0.4, 1.3), i % 3 ? col : 0xffffff, rnd(0.04, 0.07) * k, rnd(0.35, 0.6), { g: -4, drag: 1.5, so: 0.7 }); }
+    for (let i = 0; i < 14; i++) { const a = Math.random() * TAU; E(P, cp, Math.cos(a) * rnd(0.4, 1.3), rnd(0.8, 2.6), Math.sin(a) * rnd(0.4, 1.3), i % 3 ? (col2 && i % 3 === 2 ? col2 : col) : 0xffffff, rnd(0.04, 0.07) * k, rnd(0.35, 0.6), { g: -4, drag: 1.5, so: 0.7 }); }
     go(e, (e, T) => {
       if (rg) { flat(rg, gp, 0.05); rg.scale.setScalar(2 * 1.4 * kg * (0.1 + 0.9 * easeOut(T / 0.5, 2.4))); rg.material.opacity = 1 - T / 0.6; }
       if (gl) { bill(gl, cp); gl.scale.setScalar(1.4 * ks * (0.4 + 0.6 * easeOut(T / 0.1))); gl.material.opacity = 0.85 * fade(T, 0.03, 0.05, 0.22); }
@@ -434,7 +434,7 @@ const MeleeFx = (() => {
     if (low) cp.y = Math.max(cp.y, gp.y + 0.75);
     // 큰 판 배율: 카메라가 4.8m(3인칭 근접 처치) 이상이면 1, 가까울수록 작게(1인칭 ≈ 1.5m → 0.45) · 바닥 판은 반만 줄임
     const kd = clamp(cp.distanceTo(G.camera.position) / 4.8, 0.45, 1), ks = kd * (low ? 0.85 : 1), kg = 0.5 + 0.5 * kd, k = farK(cp, 25, 2.5);
-    if (th) FXS[S.shape](t, th, gp, cp, k, ks, kg); else lite(t, L ? L[0] : rarOf(S.rar).hex, gp, cp, k, ks, kg);
+    if (th) FXS[S.shape](t, th, gp, cp, k, ks, kg); else lite(t, L ? L[0] : rarOf(S.rar).hex, gp, cp, k, ks, kg, L && L[2]);
     if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('kill', th ? th.snd : L ? L[1] : 'frontier', by.isPlayer ? null : cp, !!by.isPlayer, !th);
   }
   return { init, update, dispose, kill, hit, ofKill, info, tier, perk, THEME, LITE, _live: LIVE, _free: FREE };

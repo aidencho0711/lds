@@ -1721,6 +1721,11 @@ body.touch .pg span { font-size: 0.7rem; }
 #skinKill.k-chaos::after { border-style: dashed; box-shadow: 0 0 18px #ff4a12, inset 0 0 14px #ff6a1e; animation: skKillRing 1.5s ease-out forwards, pfPulse 0.25s steps(2) infinite; }
 #skinKill.k-frontier::after { border-color: #f2d590; box-shadow: 0 0 14px #f2d590, 0 0 0 5px rgba(242, 213, 144, 0.25), inset 0 0 10px #fff0c0; }
 #skinKill.k-frontier b { color: #fff6dc; text-shadow: 0 0 10px #f2d590, 0 1px 2px #000; }
+/* v29 패스 시즌 2 AFTERGLOW(dusk): 지는 해 — 금빛 가운데 · 장미 · 보랏빛 번짐 + 가로 금빛 지평선 + 금 → 장미 → 보라 테 */
+#skinKill.k-dusk::before { background: linear-gradient(180deg, transparent 49%, rgba(255, 220, 150, 0.95) 50%, transparent 52.5%), radial-gradient(circle at 50% 54%, rgba(255, 240, 200, 0.75) 0%, rgba(255, 138, 61, 0.5) 22%, rgba(224, 69, 123, 0.36) 40%, rgba(107, 63, 160, 0.22) 58%, transparent 68%); }
+#skinKill.k-dusk::after { border-color: #ffd27a; box-shadow: 0 0 14px #ff8a3d, 0 0 26px rgba(224, 69, 123, 0.7), 0 0 0 5px rgba(154, 107, 255, 0.22), inset 0 0 12px #ffb070; }
+#skinKill.k-dusk b { color: #fff1d6; text-shadow: 0 0 10px #ff8a3d, 0 0 18px #e0457b, 0 1px 2px #000; }
+#skinKill.k-dusk small { color: #ffd27a; }
 /* v20 엡실론 (EPSILON — THE ABSOLUTE): 금빛·보라 무지갯결 테두리 · ε 배지 · 획득 컷신 글자 */
 @keyframes epsEdge { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
 @keyframes epsGlow { 0%, 100% { box-shadow: 0 0 10px rgba(192, 132, 252, 0.35), 0 0 0 1px rgba(255, 215, 120, 0.5) inset; } 50% { box-shadow: 0 0 22px rgba(192, 132, 252, 0.7), 0 0 0 1px rgba(255, 230, 160, 0.9) inset; } }
@@ -1811,6 +1816,42 @@ body.touch .pg span { font-size: 0.7rem; }
 .ttl-bp_plus::before { content: '＋'; color: #fff3c4; font-weight: 900; }
 .ttl-bp_s1 { background: linear-gradient(90deg, rgba(60, 20, 90, 0), #5a2aa8 14%, #d9a441 50%, #5a2aa8 86%, rgba(60, 20, 90, 0)); border-color: rgba(255, 230, 150, 0.9); }
 .ttl-bp_s1::before { content: '★'; color: #fff3c4; }
+/* v29 시즌 2 AFTERGLOW — 패스 한정 스킨 진열 · 보상 칸 스킨 그림 · 결과 창 패스 띠 · 칭호·테두리 */
+.bp-lim { margin: 6px 0 2px; padding: 6px 8px 8px; border-radius: 7px; border: 1px solid rgba(255, 138, 61, 0.45); background: linear-gradient(180deg, rgba(27, 21, 48, 0.85), rgba(107, 63, 160, 0.35) 55%, rgba(224, 69, 123, 0.28) 82%, rgba(255, 138, 61, 0.3)); box-shadow: inset 0 -2px 0 rgba(255, 210, 122, 0.55); }
+.bp-lim-h { display: flex; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+.bp-lim-h b { font-size: 0.8rem; letter-spacing: 0.06em; color: #ffd27a; text-shadow: 0 0 8px rgba(255, 138, 61, 0.7); }
+.bp-lim-h small { font-size: 0.62rem; color: #f3d9e6; opacity: 0.85; }
+.bp-lim-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+.bp-lim-c { flex: 0 0 auto; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px 4px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--rc) 60%, transparent); background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--rc) 22%, transparent), rgba(10, 8, 20, 0.7) 70%); color: #fff; cursor: pointer; font: inherit; }
+.bp-lim-c.top { border-width: 2px; box-shadow: 0 0 12px color-mix(in srgb, var(--rc) 55%, transparent); animation: bpLimGlow 1.6s ease-in-out infinite alternate; }
+.bp-lim-c b { font-size: 0.64rem; line-height: 1.1; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.bp-lim-c small { font-size: 0.55rem; font-weight: 700; }
+.bp-lim-c em { font-style: normal; font-size: 0.55rem; color: #ffd27a; }
+.bp-lim-c.own { opacity: 0.6; }
+.bp-sk { display: grid; place-items: center; width: 60px; height: 34px; }
+.bp-sk { overflow: hidden; }
+.bp-sk > img, .bp-sk > svg, .bp-sk > canvas, .bp-sk > span { width: 100%; height: 100%; object-fit: contain; display: block; }
+.bp-lim-c .bp-sk { width: 70px; height: 46px; }
+.bp-cell .bp-sk { width: 54px; height: 30px; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--rc) 70%, transparent)); }
+.bp-limt { color: #ffb45a !important; font-weight: 700 !important; }
+.bp-col.lim .bp-n { color: #ffd27a; text-shadow: 0 0 6px rgba(255, 138, 61, 0.9); }
+.bp-col.lim .bp-cell { border-color: rgba(255, 138, 61, 0.8); background: linear-gradient(175deg, rgba(107, 63, 160, 0.3), rgba(224, 69, 123, 0.16) 60%, rgba(255, 138, 61, 0.22)); }
+.bp-col.flash .bp-cell { animation: bpFlash 0.9s ease-out 2; }
+@keyframes bpFlash { 0%, 100% { box-shadow: none; } 40% { box-shadow: 0 0 0 2px #ffd27a, 0 0 18px rgba(255, 138, 61, 0.9); } }
+@keyframes bpLimGlow { from { box-shadow: 0 0 8px color-mix(in srgb, var(--rc) 40%, transparent); } to { box-shadow: 0 0 18px color-mix(in srgb, var(--rc) 80%, transparent); } }
+.gres-bp { margin: 4px 0 8px; padding: 7px 10px; border-radius: 7px; border: 1px solid rgba(255, 210, 122, 0.8); background: linear-gradient(90deg, rgba(107, 63, 160, 0.55), rgba(224, 69, 123, 0.45), rgba(255, 138, 61, 0.45)); display: flex; flex-direction: column; gap: 2px; animation: grIn 0.42s cubic-bezier(.2, 1.4, .4, 1) both; }
+.gres-bp b { color: #fff2d0; font-size: 0.92rem; letter-spacing: 0.04em; }
+.gres-bp span { font-size: 0.72rem; color: #fde6ef; }
+.gres-bp i { font-style: normal; color: #ffd27a; font-weight: 700; }
+#gachaRes.bp .gres-box { border-color: rgba(255, 138, 61, 0.75); box-shadow: 0 0 40px rgba(224, 69, 123, 0.35), inset 0 -3px 0 rgba(255, 210, 122, 0.5); }
+#gachaRes.bp #gresKicker { color: #ffb45a; }
+.fr-bp_s2 { --rg: conic-gradient(from 90deg, #ffd27a, #ff8a3d, #e0457b, #6b3fa0, #1b1530, #6b3fa0, #e0457b, #ff8a3d, #ffd27a); --w: calc(var(--s) * 0.11); --gl: rgba(255, 138, 61, 0.75); }
+.fr-bp_s2 .pf-ring { animation: pfSpin 5s linear infinite; }
+.fr-bp_s2::after { animation: pfPulse 2.6s ease-in-out infinite; }
+.ttl-bp_run2 { background: linear-gradient(90deg, rgba(90, 30, 60, 0), #8a3a5a 14%, #e0773d 50%, #8a3a5a 86%, rgba(90, 30, 60, 0)); border-color: rgba(255, 180, 90, 0.75); }
+.ttl-bp_run2::before { content: '◒'; color: #ffd27a; }
+.ttl-bp_s2 { background: linear-gradient(90deg, rgba(27, 21, 48, 0), #4a2a7a 12%, #e0457b 38%, #ff8a3d 62%, #4a2a7a 88%, rgba(27, 21, 48, 0)); border-color: rgba(255, 210, 122, 0.9); }
+.ttl-bp_s2::before { content: '☀'; color: #fff2d0; }
 @media (max-height: 520px), (max-width: 860px) {
   .lb-left.tab-pass { width: min(600px, 64vw); }
   .pass-pane { gap: 6px; }

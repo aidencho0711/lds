@@ -93,7 +93,43 @@ const ItemFx = (() => {
     const n = B.n || 10, r = B.r || 2.2;
     for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd(-0.2, 0.2), d = r * rnd(0.6, 1); FX.puff(p.x + Math.cos(a) * d, p.y + rnd(0.1, 0.5), p.z + Math.sin(a) * d, i % 2 ? B.c : (B.c2 || B.c), rnd(0.25, 0.45), rnd(0.35, 0.7), 2.2, rnd(0.2, 1.2)); }
     if (B.flash && FX.flashBurst) FX.flashBurst(p.x, p.y + 0.3, p.z, B.flash, 0.5);
+    if (B.sun || B.ring || B.rays || B.stars) bigBurst(p, B);   // v29
     if (B.scorch) { let x = p.x, z = p.z, a = Math.random() * TAU; for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) { a += rnd(-0.9, 0.9); x += Math.cos(a) * 0.32; z += Math.sin(a) * 0.32; FX.puff(x, groundAt(x, z, p.y + 0.5) + 0.05, z, B.scorch, 0.22, 2.2, 0.3, 0); if (j === 4) { x = p.x; z = p.z; a = i * 1.6 + Math.random(); } } }   // 바닥에 번개 모양 그을음 (2초)
+  }
+  // ---------- v29 던질 때 · 터질 때 큰 효과 (시즌 2 패스 투척 스킨 — 모양 표의 toss · burst.sun · burst.ring · burst.stars) ----------
+  //  모두 장식만 (피해·범위·연막 가림 그대로). 땅 효과는 몇 개의 평면(가산 혼합)을 잠깐 띄웠다가 지움 — 한꺼번에 GFX_MAX 개까지
+  // 던지는 순간: 손을 떠나는 자리(1인칭이면 조금 앞)에 스킨 색 불똥 고리 · 작은 번쩍임 · 짧은 반짝 소리
+  function toss(p) {
+    const D = p.skin && ItemSkin.shapeOf(p.skin), T = D && D.toss; if (!T || !G.camera) return;
+    if (Math.hypot(p.x - G.camera.position.x, p.z - G.camera.position.z) > 60) return;
+    const sp = Math.hypot(p.vx, p.vy, p.vz) || 1, fx = p.vx / sp, fy = p.vy / sp, fz = p.vz / sp, f = p.owner && p.owner.isPlayer ? 0.55 : 0.12, n = T.n || 10;
+    const x = p.x + fx * f, y = p.y + fy * f, z = p.z + fz * f;
+    for (let i = 0; i < n; i++) { const a = i / n * TAU, c = T.c[i % T.c.length]; FX.puff(x + Math.cos(a) * 0.16, y + Math.sin(a) * 0.16, z - Math.cos(a) * 0.05, c, rnd(0.05, 0.09), rnd(0.25, 0.42), 1.8, rnd(-0.2, 0.6)); }
+    if (T.flash && FX.flashBurst) FX.flashBurst(x, y, z, T.flash, 0.22);
+    if (Audio.duskFx) Audio.duskFx('toss', p.owner && p.owner.isPlayer ? null : { x: p.x, y: p.y, z: p.z });
+  }
+  const GFX = [], GFX_MAX = 36; let gGeo = null;
+  const gMat = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });   // 보통 섞기 — 밝은 땅(콘크리트·모래)에서도 노을 색이 하얗게 날아가지 않게
+  function gAdd(geo, c, x, y, z, life, fn) {
+    if (!G.scene || GFX.length >= GFX_MAX) return null;
+    const m = new THREE.Mesh(geo, gMat(c)); m.position.set(x, y, z); m.renderOrder = 3; G.scene.add(m);
+    const e = { m, t: 0, life, fn }; GFX.push(e); fn(m, 0); return e;
+  }
+  //  B.sun = { c 해 원반 색, c2 테두리, r 반지름, life } · B.rays = { c, n, len } · B.ring = { c, c2, r, life } · B.stars = { c, n, h }
+  function bigBurst(p, B) {
+    if (!gGeo) { gGeo = { disc: new THREE.CircleGeometry(1, 40), ring: new THREE.RingGeometry(0.86, 1, 56), ray: new THREE.PlaneGeometry(0.16, 1) }; gGeo.disc.rotateX(-Math.PI / 2); gGeo.ring.rotateX(-Math.PI / 2); gGeo.ray.rotateX(-Math.PI / 2); gGeo.ray.translate(0, 0, -0.5); }
+    const y = groundAt(p.x, p.z, p.y + 0.5) + 0.05, ease = (k) => 1 - Math.pow(1 - Math.min(1, k), 3);
+    if (B.sun) { const S = B.sun, c0 = new THREE.Color(S.c), c1 = new THREE.Color(S.c2);
+      gAdd(gGeo.disc, S.c, p.x, y + 0.01, p.z, S.life, (m, k) => { m.scale.setScalar(S.r * (0.25 + 0.75 * ease(k * 3))); m.material.opacity = 0.62 * (k < 0.1 ? k / 0.1 : 1 - (k - 0.1) / 0.9); m.material.color.copy(c0).lerp(c1, k); }); }
+    if (B.rays) { const R = B.rays, n = R.n || 8, c0 = new THREE.Color(R.c), c1 = new THREE.Color(R.c2 || R.c);
+      for (let i = 0; i < n; i++) { const a = i / n * TAU + 0.2; gAdd(gGeo.ray, R.c, p.x, y + 0.015, p.z, R.life || 1.3, (m, k) => { m.rotation.y = a; const L = R.len * ease(k * 2.2); m.scale.set(1 + (1 - k) * 1.5, 1, Math.max(0.01, L)); m.material.opacity = 0.85 * (1 - k) * (1 - k); m.material.color.copy(c0).lerp(c1, k); }); } }
+    if (B.ring) { const R = B.ring, c0 = new THREE.Color(R.c), c1 = new THREE.Color(R.c2 || R.c);
+      for (let j = 0; j < (R.n || 1); j++) gAdd(gGeo.ring, R.c, p.x, y + 0.02 + j * 0.005, p.z, R.life + j * 0.25, (m, k) => { const kk = Math.max(0, k - j * 0.12) / (1 - j * 0.12); m.scale.setScalar(Math.max(0.01, R.r * (0.15 + 0.85 * ease(kk)))); m.material.opacity = (kk > 0 ? 0.9 : 0) * (1 - kk); m.material.color.copy(c0).lerp(c1, kk); }); }
+    if (B.stars) { const S = B.stars; for (let i = 0; i < S.n; i++) { const a = rnd(0, TAU), d = rnd(0.3, S.r || 2.2); FX.puff(p.x + Math.cos(a) * d, y + rnd(0.3, S.h || 1.6), p.z + Math.sin(a) * d, S.c[i % S.c.length], rnd(0.05, 0.1), rnd(1.0, 1.8), 0.6, rnd(0.25, 0.7)); } }
+    if (Audio.duskFx) Audio.duskFx('burst', { x: p.x, y: p.y, z: p.z });
+  }
+  function gUpdate(dt) {
+    for (let i = GFX.length - 1; i >= 0; i--) { const e = GFX[i]; e.t += dt; const k = e.t / e.life; if (k >= 1 || !e.m.parent) { if (e.m.parent) e.m.parent.remove(e.m); e.m.material.dispose(); GFX.splice(i, 1); continue; } e.fn(e.m, k); }
   }
   // 회복 완료 (09_player.js 회복이 끝난 순간 · 내 캐릭터는 화면 가장자리 맥박, 다른 사람은 몸 둘레 불똥)
   function healDone(c, id) {
@@ -123,8 +159,9 @@ const ItemFx = (() => {
     }
   }
   function update(dt) {
+    if (GFX.length) gUpdate(dt);
     if (!pool) return;
     for (const s of pool) if (s.visible) { const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } const k = 1 - u.life / u.max; s.scale.setScalar(u.s0 * (1 + k * u.grow)); s.material.opacity = 1 - k * k; s.position.addScaledVector(u.v, dt); }
   }
-  return { proj, burst, healDone, vmSpark, update };
+  return { proj, burst, toss, healDone, vmSpark, update };
 })();

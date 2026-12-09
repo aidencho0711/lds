@@ -264,6 +264,12 @@ const SkinFx = (() => {
 
   // ---------- 맞힘 ----------
   const HIT = {
+    // AFTERGLOW(v29): 흰 금빛 점 섬광 + 맞은 자리 둘레로 금빛 고리 알갱이 + 장미·보랏빛 잔광이 천천히 떠오름
+    dusk(P, p, d, fx, k, s) {
+      E(P, p, 0, 0, 0, 0xfff0c8, 0.38 * k, 0.08, { grow: 0.9, so: 0.35 }); E(P, p, 0, 0.05, 0, fx.c, 0.2 * k, 0.4, { grow: 0.6, so: 0.75 });
+      for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; E(P, p, Math.cos(a) * 1.6 * s - d.x * 0.5, rnd(-0.2, 0.4) * s, Math.sin(a) * 1.6 * s - d.z * 0.5, i % 2 ? 0xffd27a : 0xffb070, rnd(0.03, 0.05) * k, rnd(0.2, 0.32), { drag: 6, so: 0.7 }); }
+      for (let i = 0; i < 5; i++) E(P, p, rnd(-0.3, 0.3), rnd(0.5, 1.2) * s, rnd(-0.3, 0.3), Math.random() < 0.5 ? 0xe0457b : 0x9a6bff, rnd(0.04, 0.07) * k, rnd(0.6, 1), { drag: 1.5, grow: -0.3, so: 0.8 });
+    },
     ember(P, p, d, fx, k, s) {
       E(P, p, 0, 0, 0, fx.c2, 0.45 * k, 0.1, { grow: 0.8, so: 0.35 }); E(P, p, 0, 0.05, 0, fx.c, 0.16 * k, 0.5, { so: 0.8 });
       for (let i = 0; i < 9; i++) E(P, p, -d.x * 1.4 + rnd(-1.1, 1.1) * s, rnd(1.2, 3.6) * s, -d.z * 1.4 + rnd(-1.1, 1.1) * s, Math.random() < 0.6 ? fx.c : fx.c2, rnd(0.035, 0.07) * k, rnd(0.35, 0.7), { g: -7, drag: 1, so: 0.8 });
@@ -328,8 +334,9 @@ const SkinFx = (() => {
     for (let i = 0; i < 4; i++) { _v.set(rnd(-1, 1), rnd(-0.2, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(1, 2.4) * s); E(P, p, _v.x, _v.y, _v.z, pick(fx), rnd(0.02, 0.035) * k, rnd(0.15, 0.3), { sq, drag: 5, g: fx.kind === 'ember' ? -4 : 0, so: 0.7 }); }
   }
   // 몸에 남는 효과: 초당 개수 · 한 번에 하나씩
-  const RATE = { ember: 50, flame: 44, spark: 36, glitch: 44, frost: 40, void: 40, prism: 46, zero: 40, chaos: 48, frontier: 36, nuke: 52 };
+  const RATE = { dusk: 34, ember: 50, flame: 44, spark: 36, glitch: 44, frost: 40, void: 40, prism: 46, zero: 40, chaos: 48, frontier: 36, nuke: 52 };
   const BODYFX = {
+    dusk(P, p, fx, k) { const c = Math.random(); E(P, p, rnd(-0.06, 0.06), rnd(0.15, 0.5), rnd(-0.06, 0.06), c < 0.45 ? 0xffb070 : c < 0.75 ? 0xe0457b : 0x9a6bff, rnd(0.06, 0.11) * k, rnd(0.7, 1.1), { grow: -0.4, drag: 1, so: 0.8 }); },   // AFTERGLOW: 몸에서 따뜻한 잔광이 천천히 떠오르며 보랏빛으로 식음
     nuke(P, p, fx, k) { E(P, p, rnd(-0.1, 0.1), rnd(0.25, 0.85), rnd(-0.1, 0.1), Math.random() < 0.75 ? fx.c : fx.c2, rnd(0.08, 0.14) * k, rnd(0.5, 0.9), { sq: Math.random() < 0.4, grow: -0.3, drag: 1.2, g: 0.5, so: 0.75 }); },   // 핵폭탄: 몸에서 초록 방사능 가루가 피어오름
     ember(P, p, fx, k) { E(P, p, rnd(-0.12, 0.12), rnd(0.15, 0.9), rnd(-0.12, 0.12), Math.random() < 0.6 ? fx.c : fx.c2, rnd(0.1, 0.17) * k, rnd(0.4, 0.8), { g: 0.6, drag: 1.5, so: 0.85 }); },
     flame(P, p, fx, k) { E(P, p, rnd(-0.08, 0.08), rnd(0.4, 1.1), rnd(-0.08, 0.08), Math.random() < 0.3 ? 0xffd27a : fx.c, rnd(0.18, 0.28) * k, rnd(0.2, 0.36), { grow: 1.2, drag: 1.5, so: 0.8 }); },
@@ -927,6 +934,33 @@ const SkinFx = (() => {
     for (let i = 0; i < 40; i++) { _v.set(rnd(-1, 1), rnd(0, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(1, 4)); E(P, cp, _v.x, _v.y + 1, _v.z, pick(fx), rnd(0.05, 0.09) * k, rnd(0.4, 0.9), { g: -9, drag: 0.8, so: 0.8 }); }
     delayed(0.35, () => { for (let i = 0; i < 14; i++) { _a.set(gp.x + rnd(-0.9, 0.9), gp.y + 0.1, gp.z + rnd(-0.9, 0.9)); E(P, _a, rnd(-0.15, 0.15), rnd(0.5, 1.1), rnd(-0.15, 0.15), 0xe8e4de, rnd(0.3, 0.55) * k, rnd(1, 1.6), { grow: 1.4, drag: 1, so: 0.35 }); } });
     add(null, 1.6, () => { if (Math.random() < 0.45) { _a.set(gp.x + rnd(-0.8, 0.8), gp.y + 0.12, gp.z + rnd(-0.8, 0.8)); E(P, _a, rnd(-0.2, 0.2), rnd(0.6, 1.4), rnd(-0.2, 0.2), Math.random() < 0.5 ? fx.c : fx.c2, rnd(0.04, 0.07) * k, rnd(0.6, 1), { g: 0.3, so: 0.7 }); } });
+    body(t, fx, 2.2, true);
+  };
+  // AFTERGLOW(패스 시즌 2 · Beryl): 쓰러진 자리에 해가 진다 — 가슴 높이에서 커다란 해가 천천히 땅으로 가라앉으며(땅에 가려 반쯤 잠김) 금 → 장미 → 보랏빛으로 식고
+  //  바닥에 노을 문양(가운데 금빛 해 · 부채꼴 햇살 · 장미 · 보랏빛 가장자리)이 천천히 돌며 번짐 · 주황 → 장미 → 보라 고리가 차례로 퍼짐 · 땅에서 하늘로 햇살 여섯 줄기
+  //  · 잔광 알갱이가 떠오르다 마지막에 머리 위로 별이 몇 개 반짝 (불기둥·폭발 없이 조용하고 따뜻하게)
+  const duskTex = () => ctex('dusk', 256, 256, (g) => {
+    halo(g, 128, [[0, 'rgba(255,240,200,0.95)'], [0.16, 'rgba(255,200,110,0.8)'], [0.34, 'rgba(255,138,61,0.5)'], [0.56, 'rgba(224,69,123,0.32)'], [0.8, 'rgba(107,63,160,0.18)'], [1, 'rgba(60,30,110,0)']]);
+    g.save(); g.translate(128, 128); for (let i = 0; i < 24; i++) { g.rotate(TAU / 24); const L2 = i % 2 ? 84 : 118, r = g.createLinearGradient(0, 0, 0, -L2); r.addColorStop(0, 'rgba(255,220,150,0.7)'); r.addColorStop(0.5, 'rgba(255,140,90,0.3)'); r.addColorStop(1, 'rgba(160,90,220,0)'); g.fillStyle = r; g.beginPath(); g.moveTo(-(i % 2 ? 3 : 5), -30); g.lineTo(0, -L2); g.lineTo(i % 2 ? 3 : 5, -30); g.closePath(); g.fill(); } g.restore();
+    g.strokeStyle = 'rgba(255,214,140,0.7)'; g.lineWidth = 2.4; g.beginPath(); g.arc(128, 128, 30, 0, TAU); g.stroke(); g.lineWidth = 1.2; g.strokeStyle = 'rgba(224,69,123,0.6)'; g.beginPath(); g.arc(128, 128, 62, 0, TAU); g.stroke(); g.strokeStyle = 'rgba(154,107,255,0.45)'; g.beginPath(); g.arc(128, 128, 96, 0, TAU); g.stroke();
+  });
+  const sunTex = () => ctex('dusksun', 128, 128, (g) => {
+    let r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,200,130,0.55)'); r.addColorStop(0.5, 'rgba(255,120,80,0.18)'); r.addColorStop(1, 'rgba(255,80,80,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+    r = g.createRadialGradient(58, 56, 2, 64, 64, 30); r.addColorStop(0, '#fffbe8'); r.addColorStop(0.6, '#ffdc98'); r.addColorStop(0.93, '#ffa860'); r.addColorStop(1, 'rgba(255,140,80,0)'); g.fillStyle = r; g.beginPath(); g.arc(64, 64, 30, 0, TAU); g.fill();
+  });
+  KILL.dusk = function (t, fx, gp, cp, k) {
+    const P = pool(), C0 = new THREE.Color(0xffffff), C1 = new THREE.Color(0xff7a50), C2 = new THREE.Color(0x9a6bff), y0 = cp.y + 0.35, y1 = gp.y - 0.25;
+    glow(cp, 0xffd0a0, 3.0, 0.3); light(cp, 0xff6a40, 5, 1.0);
+    card(_a.set(cp.x, y0, cp.z), sunTex(), 0xffffff, 2.4, (m, u) => {
+      const d = 1 - Math.pow(1 - Math.min(1, u / 0.8), 2); m.position.y = lerp(y0, y1, d); m.scale.setScalar(lerp(1.9, 1.3, d) * Math.min(1, 0.4 + u * 8));
+      m.material.color.copy(C0).lerp(C1, Math.min(1, d * 1.4)); if (d > 0.7) m.material.color.lerp(C2, (d - 0.7) / 0.3 * 0.6); m.material.opacity = Math.min(1, u * 10) * (u < 0.75 ? 1 : 1 - (u - 0.75) / 0.25);
+    });
+    spinDecal(gp, duskTex(), 5.0, 3.4, 0xd88a78, 0.22, 0.18);
+    ring(gp, 0xff7a3d, 4.4, 0.8); ring(gp, 0xe0457b, 3.4, 0.95, null, 0.18); ring(gp, 0x9a6bff, 2.6, 1.1, null, 0.36);
+    const a0 = Math.random() * TAU; for (let i = 0; i < 6; i++) { const a = a0 + i * TAU / 6, b = new THREE.Vector3(gp.x + Math.cos(a) * 1.6, gp.y + rnd(3.2, 4.4), gp.z + Math.sin(a) * 1.6); beam(_b.set(gp.x, gp.y + 0.1, gp.z), b, i % 2 ? 0xffb070 : 0xffd27a, 0.16, 0.9, 0.08 + i * 0.03); }
+    for (let i = 0; i < 36; i++) { const a = Math.random() * TAU, o = rnd(1.5, 4); E(P, cp, Math.cos(a) * o, rnd(0.5, 2.5), Math.sin(a) * o, Math.random() < 0.5 ? 0xffd27a : 0xffb070, rnd(0.05, 0.08) * k, rnd(0.3, 0.55), { drag: 4, so: 0.6 }); }
+    add(null, 2.2, (e, u) => { if (Math.random() < 0.6 * (1 - u * 0.6)) { _a.set(gp.x + rnd(-1.2, 1.2), gp.y + rnd(0.1, 0.8), gp.z + rnd(-1.2, 1.2)); const c = Math.random(); E(P, _a, rnd(-0.1, 0.1), rnd(0.4, 0.9), rnd(-0.1, 0.1), c < 0.4 ? 0xffb070 : c < 0.75 ? 0xe0457b : 0x9a6bff, rnd(0.06, 0.1) * k, rnd(0.9, 1.4), { grow: -0.4, drag: 0.8, so: 0.8 }); } });
+    delayed(1.0, () => { for (let i = 0; i < 9; i++) { _a.set(gp.x + rnd(-1.6, 1.6), gp.y + rnd(2.2, 3.6), gp.z + rnd(-1.6, 1.6)); E(P, _a, 0, 0, 0, Math.random() < 0.7 ? 0xffffff : 0xcab8ff, rnd(0.05, 0.09) * k, rnd(0.6, 1.1), { grow: -0.5, so: 0.5 }); } });
     body(t, fx, 2.2, true);
   };
   // 슈퍼레어(약한 효과): 작은 빛 + 바닥 고리 하나 + 위로 흩어지는 조각 몇 개 — 휘장·빛 기둥·바닥 자국·조명 없음

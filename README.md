@@ -2513,3 +2513,15 @@ UPGRADE 등급(v27 의 차량 AURELION GT 와 같은 등급 · 엡실론과 별�
 - **UPGRADE LAB** (`10_upglab.js`) — 다음 단계 비용을 전부(아이콘 · 가진 양/필요 양 · 모자라면 붉게) · 미보유 안내에 공방 금고. 공방소 설명·재료 설명에도 공방 금고
 - **검증** (헤드리스 Chrome · `t=shop` · `t=csx`) — 확률 합 100% · 39번 뒤 1회 → 가지지 않은 UPGRADE 스킨 · 보증 0 · 골드 −500 · 공방 토큰 +5 · LEVEL 0 · 다 가진 상태 10회(중복 → 재료) · 없는 상태 10회(결과 카드·재료 합계) · 세 총 연출 화면(문양·고리·눈금·엠블럼·공개). 헤드리스는 한 프레임이 길어 총의 빛 띠 꺼내기(프레임당 0.05초까지)가 늦게 끝나 보임 → 시험에서는 앞당겨 확인
 - **남은 것** — 휴대폰 실기기 확인 · 서버 `upg_level_up` 새 SQL 적용 여부는 아래 보고 참고 · 가격·확률은 한곳(`FORGE_P` · `UPG_COST`)에서 조정
+
+## v29 — 배틀패스 시즌 2 「AFTERGLOW · 잔광」 · 패스 한정 스킨 12종 (2026-12-10)
+
+- **시즌 교체** (`10_eco.js` `BP`) — `season: 2` · 이름 `SEASON 2 · AFTERGLOW`. 저장된 `STATS.eco.bp.s` 가 다르면 단계·경험치가 0 부터 (얻은 칭호 `bpt` 는 그대로). 칭호 추가 `bp_run2` 잔광 주자(기본 50) · `bp_s2` 시즌 2 정복자(PLUS 50 · 테두리 `ORN.bp_s2` 노을 띠 세 겹 + 지평선의 해 · `10_ui_profile.js`). 시즌 1 칭호는 「시즌 종료」로 표시
+- **패스 한정 스킨** — `box: 'bp2'` (BOXES 에 없음 → 상자 풀·교환소에 안 나옴). `bpLimited(d)` 로 랭크 보상(`grantTop`)·봇 옷·총(`07_bot_skin.js`)에서도 뺌. 보상 자리는 `BP_SKINS` (기본 10 연막 · 25 칼 · 30 구급상자 · 40 MG3 / PLUS 5 세열 · 10 S1897 · 15 드링크 · 20 ASM · 30 Mini14 · 35 팬 · 40 M249 · 50 Beryl). `bpSkin` 은 스킨이 없으면 재화로 대신. 중복이면 `give` 가 골드 탄피로 되돌림. 상점 설명 끝에 「시즌 2 패스 한정」
+  - 총 6종 (`05_models_gskin.js` `s2_*` · 부속품 세트 `05_models_gparts.js` · 처치 효과 `05_models_gskinfx.js` `dusk` · 소리 `01_audio.js`) — 울트라레어 AFTERGLOW(Beryl) 는 `mo: 1` · `fx.kind 'dusk'`: 셰이더 `uRise`(이 높이 아래만 빛남 → 꺼내기 차오름 · 살펴보기 해넘이/해돋이 · 재장전 새 탄창) · 휘장 `#skinKill.k-dusk`. 슈퍼레어 M249 `sunband` · Mini14 `lantern` 살펴보기
+  - 근접 2종 (`04_skins.js` · `MSHAPE.dusk`(칼) · `MSHAPE.lantern`(팬, `live` 빛) · 동작표 `09_player_mskin_s2.js` · 약한 처치 효과 `MeleeFx.LITE.lantern`)
+  - 투척·회복 4종 (`04_skins_s2.js` · 모양 `05_models_iskin_s2.js` `f_dusk · s_dusk · d_dusk · a_dusk`, 노을 띠 `S2_SKY`)
+- **투척 스킨 던질 때 · 터질 때 효과** (`05_models_iskin.js` `ItemFx`) — 모양 표에 `toss`(던지는 순간 불똥 고리 · 번쩍 · `Audio.duskFx('toss')`, `06_combat.js throwItem` · `10_net.js remoteThrow`) · `burst.sun / rays / ring / stars`(땅 평면 몇 장을 잠깐 띄움 — 보통 섞기라 밝은 땅에서도 색이 남음 · 한꺼번에 36 장까지 · `ItemFx.update` 에서 지움 · `Audio.duskFx('burst')`). 피해·범위·연막은 그대로
+- **패스 보상 여는 장면** (`10_shop_pass.js notify` · `10_shop.js passReveal`) — 상자·스킨 보상은 `Cutscene` → 결과 카드(머리말 「배틀패스 보상」, 다시 뽑기 없음). 스킨이면 패스 보상 상자 `CRATE.bp`(상점에는 없음), 상자면 그 상자. 등급이 낮아도 상자 여는 장면부터 (`csRar` 는 실제 등급 이름). 뽑기 결과 창·컷신이 떠 있으면(`Shop.busy`) 기다림 — 뽑기로 단계가 오르면 결과 창에 `#gresBp` 「배틀패스 N단계 달성!」 띠, 닫으면 이어서 엶 (`Eco.bpPeek`). 경기에서 오른 단계는 로비로 돌아와서
+- **패스 화면** — 위에 한정 스킨 진열 `#bpLim` (등급순 · 보유 표시 · 누르면 그 단계로 넘기고 반짝) · 보상 칸에 스킨 그림 · 한정 단계 기둥은 노을색
+- **남은 것** — 휴대폰 실기기 확인 · AFTERGLOW 썸네일이 상점 크기에서 조금 어두움 · 1인칭 AFTERGLOW 살펴보기에서 개머리판 끝이 화면 밖으로

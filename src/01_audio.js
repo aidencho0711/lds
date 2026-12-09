@@ -918,6 +918,12 @@ const Audio = (() => {
       }
     },
     pin(pos, own = true) { if (!ctx) return; if (!playBuf('pin', own ? null : pos, own ? 0.6 : 0.5, { own, range: 20, ref: 3 })) { const t = ctx.currentTime; tone(sfxBus, t, 0.04, 'square', 2400, 2400, 0.06); } },
+    // v29 시즌 2 패스 투척 스킨: 던질 때 = 높은 종소리 세 번 + 바람 · 터질 때 = 내려앉는 노을 화음 + 낮은 울림 (폭발음은 기본 그대로, 그 위에 얹음)
+    duskFx(kind, pos) {
+      if (!ctx) return; const B = kind === 'burst', out = spatial(pos, B ? 0.42 : 0.26, B ? 140 : 40); if (!out) return; const t = ctx.currentTime;
+      if (!B) { [1318, 1760, 2093].forEach((f, i) => tone(out, t + i * 0.045, 0.38, 'sine', f, f * 1.01, 0.1)); noise(out, t, 0.22, 'highpass', 5200, 0.8, 0.05); }
+      else { [784, 659, 587, 494, 392].forEach((f, i) => tone(out, t + 0.12 + i * 0.09, 1.5, 'triangle', f, f * 0.98, 0.07)); tone(out, t + 0.05, 1.3, 'sine', 196, 165, 0.1); noise(out, t + 0.1, 1.2, 'bandpass', 2600, 1.4, 0.035); }
+    },
     spoon(pos, own = true) { if (!ctx) return; playBuf('spoon', own ? null : pos, own ? 0.55 : 0.5, { own, range: 25, ref: 3 }); },
     nadeBounce(pos) { if (!ctx || !throttle('nb', 0.06)) return; playBuf('nadeBounce', pos, 0.6, { range: 40, ref: 5, send: 0.1 }); },
     // 회복: phase 'start'(아이템별) / 'done'
@@ -1014,6 +1020,24 @@ const Audio = (() => {
       if (kind === 'xsanta' && ph === 'kill') { if (throttle('xsk', 0.3) && voice(1)) { for (let i = 0; i < 9; i++) { const f = [2093, 2349, 2637, 3136, 2637, 2349, 2093, 2637, 3136][i]; tone(out, t + i * 0.06, 0.3, 'sine', f, f, 0.06); tone(out, t + i * 0.06, 0.16, 'sine', f * 2.76, f * 2.76, 0.02); } tone(out, t, 0.5, 'sine', 110, 55, 0.2); } return; }
       // v26 모션 스킨: 뇌운 사수(storm) = 전기 지직·천둥 · 용광 심장(molten) = 슬라이드 철컥·화르륵·쇳물 치익 · 오로라 렌즈·고요한 호수 = 살펴보기 소리
       //  mohit = 뇌운 사수 살펴보기에서 탄창을 탁 칠 때 · moblow = 용광 심장 살펴보기에서 총구를 불 때. 그 밖의 단계는 가까운 기존 소리(spark · ember)를 그대로
+      // v29 패스 시즌 2 AFTERGLOW: dusk(Beryl) = 따뜻한 종소리와 낮은 저녁 바람 · sunband(M249) · lantern(Mini14) = 살펴보기 소리
+      //  moset = 살펴보기에서 해가 질 때(낮게 '동') · mosun = 다시 해가 뜰 때(오르는 종소리). 사격·맞힘·넣기는 ember 소리를 그대로
+      if (kind === 'dusk' || kind === 'sunband' || kind === 'lantern') {
+        const D = kind === 'dusk';
+        if (D && ph === 'kill' && throttle('mokdusk', 0.3) && voice(1)) { tone(out, t, 1.4, 'sine', 92, 42, 0.18); noise(out, t, 1.1, 'lowpass', 320, 0.7, 0.2); [1318, 1047, 880, 659].forEach((f, i) => { tone(out, t + 0.08 + i * 0.13, 1.6, 'sine', f, f * 0.997, 0.045); tone(out, t + 0.08 + i * 0.13, 0.5, 'sine', f * 2.76, f * 2.76, 0.012); }); tone(out, t + 0.6, 1.8, 'triangle', 330, 294, 0.03); return; }   // 낮은 둥 + 내려가는 종 화음 (해가 짐)
+        if (D && ph === 'draw' && throttle('moddusk', 0.3) && voice(0.6)) { noise(out, t, 0.7, 'lowpass', 600, 0.6, 0.09); tone(out, t + 0.05, 0.8, 'sine', 196, 294, 0.06); [587, 740, 880, 1175].forEach((f, i) => tone(out, t + 0.32 + i * 0.07, 0.9, 'sine', f, f * 1.003, 0.035)); return; }   // 바람이 일고 오르는 종소리 (빛이 차오름)
+        if (D && ph === 'reload' && throttle('mordusk', 0.2) && voice(0.4)) { noise(out, t, 0.04, 'bandpass', 2400, 1, 0.12); tone(out, t + 0.02, 0.7, 'sine', 784, 784, 0.045); tone(out, t + 0.1, 0.9, 'sine', 1175, 1175, 0.04); tone(out, t + 0.02, 0.3, 'sine', 784 * 2.76, 784 * 2.76, 0.01); return; }   // 맞물림 + 두 음 종소리 (해돋이)
+        if (D && ph === 'moset' && voice(0.5)) { tone(out, t, 1.1, 'sine', 262, 258, 0.07); tone(out, t, 0.6, 'sine', 523, 520, 0.03); noise(out, t, 0.8, 'lowpass', 400, 0.6, 0.06); return; }
+        if (D && ph === 'mosun' && voice(0.5)) { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(out, t + i * 0.05, 0.9, 'sine', f, f * 1.003, 0.035)); return; }
+        if (ph === 'inspect' && throttle('moi' + kind, 0.3) && voice(0.4)) {
+          if (D) { tone(out, t, 1.3, 'triangle', 392, 330, 0.03); tone(out, t, 1.3, 'sine', 587, 494, 0.022); noise(out, t + 0.2, 1.2, 'lowpass', 380, 0.6, 0.05); }   // 내려앉는 저녁 화음 (해넘이)
+          else if (kind === 'sunband') { tone(out, t, 1.7, 'sine', 440, 880, 0.028); tone(out, t, 1.7, 'sine', 660, 1320, 0.012); [0.5, 1.1].forEach((d, i) => tone(out, t + d, 0.8, 'sine', 1319 + i * 249, 1319 + i * 249, 0.025)); }   // 띠를 따라 오르는 빛 소리
+          else { tone(out, t, 1.8, 'triangle', 220, 220, 0.025); tone(out, t, 1.8, 'sine', 330, 331, 0.018); [[0.3, 1047], [0.8, 1319], [1.3, 1568]].forEach(([d, f]) => { tone(out, t + d, 0.9, 'sine', f, f, 0.03); tone(out, t + d, 0.3, 'sine', f * 2.76, f * 2.76, 0.008); }); }   // 따뜻한 바탕 + 등불이 오를 때마다 작은 방울
+          return;
+        }
+        if (ph === 'reload' || ph === 'inspect' || ph === 'moset' || ph === 'mosun' || ph === 'mohit' || ph === 'moblow') return;
+        kind = 'ember';
+      }
       const MO_SND = { storm: 'spark', molten: 'ember', aurora: 'frost', lake: 'frost' };
       if (MO_SND[kind]) {
         const st = kind === 'storm';

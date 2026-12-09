@@ -69,7 +69,8 @@ const Prof = (() => {
     { id: 'beta', name: '베타 테스터', kind: 'title', title: 'beta', desc: '칭호 「베타 테스터」(개발자 부여)' },
     // 배틀패스 플러스 전용 테두리 2종
     { id: 'bp_plus', name: '패스 플러스', kind: 'title', title: 'bp_plus', desc: '칭호 「패스 플러스」(배틀패스 플러스 1단계)' },
-    { id: 'bp_s1', name: '시즌 1 정복자', kind: 'title', title: 'bp_s1', desc: '칭호 「시즌 1 정복자」(배틀패스 플러스 50단계)' },
+    { id: 'bp_s1', name: '시즌 1 정복자', kind: 'title', title: 'bp_s1', desc: '칭호 「시즌 1 정복자」(시즌 1 배틀패스 플러스 50단계)' },
+    { id: 'bp_s2', name: '시즌 2 정복자', kind: 'title', title: 'bp_s2', desc: '칭호 「시즌 2 정복자」(시즌 2 배틀패스 플러스 50단계)' },
     // 랭킹 1위 (10_ranking.js) — 1위를 빼앗기면 회수
     { id: 'champ_lv', name: '정점의 베테랑', kind: 'title', title: 'champ_lv', desc: '레벨 랭킹 1위 (빼앗기면 회수)' },
     { id: 'champ_tier', name: '랭크 챔피언', kind: 'title', title: 'champ_tier', desc: '랭크 티어 랭킹 1위 (빼앗기면 회수)' },
@@ -103,6 +104,11 @@ const Prof = (() => {
   // 배틀패스: 패스 플러스 = 위의 금빛 ＋ 명판과 양옆 화살 무늬 · 시즌 1 정복자 = 월계수와 별
   ORN.bp_plus = `<path d="M22 -12h20l4 8-4 8H22l-4-8z" fill="#ffd36b" stroke="#6b4a08" stroke-width="1.2"/><path d="M32 -9v10M27 -4h10" stroke="#3a2504" stroke-width="2.4" stroke-linecap="round"/><path d="M-6 22l6 4-6 4zM-6 34l6 4-6 4zM70 22l-6 4 6 4zM70 34l-6 4 6 4z" fill="#ffb347"/>`;
   ORN.bp_s1 = [-1, 1].map((s) => [0, 1, 2, 3, 4].map((i) => { const a = Math.PI / 2 + s * (0.5 + i * 0.36), x = 32 + Math.cos(a) * 36, y = 32 + Math.sin(a) * 36; return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="6" ry="2.6" transform="rotate(${(a * 180 / Math.PI + s * 55).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="#ffe08a" stroke="#8a5a08" stroke-width=".8"/>`; }).join('')).join('') + `<path d="M32 -14l3.4 7.4 8 .9-6 5.4 1.7 7.9-7.1-4.1-7.1 4.1 1.7-7.9-6-5.4 8-.9z" fill="#fff3c4" stroke="#b07a10" stroke-width="1.1"/>`;
+  // v29 시즌 2 정복자: 아래로 노을 띠 세 겹(주황 · 장밋빛 · 보라) · 위에 지평선에 반쯤 걸린 금빛 해와 햇살 일곱 · 양옆 첫 별
+  ORN.bp_s2 = ['#ff8a3d', '#e0457b', '#6b3fa0'].map((c, i) => { const r = 35 + i * 3.4; return `<path d="M${(32 - r).toFixed(1)} 32A${r} ${r} 0 0 0 ${(32 + r).toFixed(1)} 32" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" opacity="${(1 - i * 0.15).toFixed(2)}"/>`; }).join('')
+    + Array.from({ length: 7 }, (_, i) => { const a = Math.PI + (i + 1) / 8 * Math.PI, x = 32 + Math.cos(a) * 12, y = -6 + Math.sin(a) * 12, x2 = 32 + Math.cos(a) * 19, y2 = -6 + Math.sin(a) * 19; return `<path d="M${x.toFixed(1)} ${y.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="#ffd27a" stroke-width="2" stroke-linecap="round"/>`; }).join('')
+    + `<path d="M22 -6a10 10 0 0 1 20 0z" fill="#ffb45a" stroke="#7a3a08" stroke-width="1"/><path d="M14 -6h36" stroke="#fff2d0" stroke-width="1.6" stroke-linecap="round"/>`
+    + [[-4, 12], [68, 12], [-7, 26], [71, 26]].map(([x, y], i) => `<path d="M${x} ${y - 3.2}l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1z" fill="${i < 2 ? '#fff2d0' : '#ffd27a'}"/>`).join('');
   // 랭킹 1위: 정점의 베테랑 = 위의 '1' 메달 + 양옆 월계수(초록·금) · 랭크 챔피언 = 보석 박힌 왕관 + 양옆 날개 + 아래 '1ST' 띠 · 하드코어 패왕 = 휘어 오른 두 뿔 + 붉은 '1' 보석 + 아래 가시
   const laurel = (col, edge) => [-1, 1].map((s) => [0, 1, 2, 3, 4, 5].map((i) => { const a = Math.PI / 2 + s * (0.42 + i * 0.3), x = 32 + Math.cos(a) * 37, y = 32 + Math.sin(a) * 37; return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="6.4" ry="2.8" transform="rotate(${(a * 180 / Math.PI + s * 62).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${col}" stroke="${edge}" stroke-width=".8"/>`; }).join('')).join('');
   const medal1 = (cy, fill, edge, txt) => `<circle cx="32" cy="${cy}" r="9.5" fill="${fill}" stroke="${edge}" stroke-width="1.6"/><circle cx="32" cy="${cy}" r="7" fill="none" stroke="#fff" stroke-width=".7" opacity=".7"/><text x="32" y="${cy + 4.2}" text-anchor="middle" font-family="Saira Condensed,Arial Narrow,Arial,sans-serif" font-weight="900" font-size="12" fill="${txt}">1</text>`;
@@ -224,9 +230,11 @@ const Prof = (() => {
     ...[2, 3, 4].map((t) => ({ id: 'hc_' + HC_TIERS[t].id, name: HC_TIERS[t].name, desc: `하드코어 랭크 ${HC_TIERS[t].name} 도달`, prog: () => hcPeakT() >= 0 ? `최고 ${HC_TIERS[hcPeakT()].name}` : Rank.hcOk() ? '하드코어 기록 없음' : '하드코어 잠김 (일반 랭크 다이아 4 필요)', ok: () => hcPeakT() >= t, fr: 'hc_' + HC_TIERS[t].id, hc: t })),
     { id: 'beta', name: '베타 테스터', desc: '개발자가 부여한 베타 테스터 (사진·테두리·테스터 등급 총 스킨 함께)', prog: () => '개발자에게 부여받아야 함', ok: () => Eco.isBeta(), fr: 'beta' },
     // 배틀패스 (10_eco.js): 무료 줄 끝 = 선발대 · 플러스 1단계 = 패스 플러스(테두리) · 플러스 줄 끝 = 시즌 1 정복자(테두리)
-    { id: 'bp_run', name: BP_TITLES.bp_run, desc: '배틀패스 시즌 1 — 50단계 달성', prog: () => `${Eco.bpInfo().lv} / ${BP.max}단계`, ok: () => Eco.bpTitle('bp_run') },
+    { id: 'bp_run', name: BP_TITLES.bp_run, desc: '배틀패스 시즌 1 — 50단계 달성 (시즌 종료)', prog: () => '시즌 1 종료 — 더 얻을 수 없음', ok: () => Eco.bpTitle('bp_run') },
+    { id: 'bp_run2', name: BP_TITLES.bp_run2, desc: '배틀패스 시즌 2 AFTERGLOW — 50단계 달성', prog: () => `${Eco.bpInfo().lv} / ${BP.max}단계`, ok: () => Eco.bpTitle('bp_run2') },
     { id: 'bp_plus', name: BP_TITLES.bp_plus, desc: '배틀패스 플러스 구매 (테두리 함께)', prog: () => '배틀패스 플러스 필요', ok: () => Eco.bpTitle('bp_plus'), fr: 'bp_plus' },
-    { id: 'bp_s1', name: BP_TITLES.bp_s1, desc: '배틀패스 플러스로 시즌 1 — 50단계 달성 (테두리 함께)', prog: () => `${Eco.bpInfo().lv} / ${BP.max}단계`, ok: () => Eco.bpTitle('bp_s1'), fr: 'bp_s1' },
+    { id: 'bp_s1', name: BP_TITLES.bp_s1, desc: '배틀패스 플러스로 시즌 1 — 50단계 달성 (테두리 함께 · 시즌 종료)', prog: () => '시즌 1 종료 — 더 얻을 수 없음', ok: () => Eco.bpTitle('bp_s1'), fr: 'bp_s1' },
+    { id: 'bp_s2', name: BP_TITLES.bp_s2, desc: '배틀패스 플러스로 시즌 2 AFTERGLOW — 50단계 달성 (테두리 함께)', prog: () => `${Eco.bpInfo().lv} / ${BP.max}단계`, ok: () => Eco.bpTitle('bp_s2'), fr: 'bp_s2' },
     // 콜라보 이벤트 (10_event.js): THE BACKROOMS 탈출 1회 · 12가지 모두 → 이벤트 창에서 받기 (계정마다 한 번)
     // v25 콜라보 이벤트 (10_event_lw.js): LOW WATER CHAPTER 01 완료 → 이벤트 창에서 받기 (계정마다 한 번)
     { id: 'lw_entry', name: LW_EVENT.title, desc: 'LOW WATER 생존 이벤트 — LOW WATER 에서 CHAPTER 01 — ENTRY 완료 (로비 상단 이벤트)', prog: () => EvLW.prog(), ok: () => !!(STATS.eco && STATS.eco.lwx) },

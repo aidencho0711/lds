@@ -1007,7 +1007,7 @@ function throwItem(c, type, origin, dir, power, fuse) {
   if (c.inv.take(type, 1) <= 0) return false;
   const pr = { type, owner: c, x: origin.x, y: origin.y, z: origin.z, vx: dir.x * power, vy: dir.y * power + 3.2, vz: dir.z * power, t: 0, fuse: fuse !== undefined ? fuse : FUSE[type], skin: ItemSkin.ofChar(c, type) };
   pr.mesh = FX.grenadeMesh(type, pr.skin);   // v26 던진 사람의 투척 무기 스킨 모양 (꼬리 · 터질 때 장식 — 피해·범위는 그대로)
-  PROJ.push(pr);
+  PROJ.push(pr); if (pr.skin) ItemFx.toss(pr);   // v29 던질 때 효과 (스킨에 toss 가 있으면)
   if (G.net) Net.sendThrow(c, pr);
   if (!c.isPlayer && G.player && Math.hypot(c.pos.x - G.player.pos.x, c.pos.z - G.player.pos.z) < 25) Audio.spoon(c.pos, false);
   return pr;

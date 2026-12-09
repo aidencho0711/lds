@@ -26,8 +26,8 @@ const BotSkin = (() => {
   function lists() {
     if (OUT) return;
     OUT = {};
-    for (const id in Body.SKINS) { const s = Body.SKINS[id]; (OUT[s.slot] || (OUT[s.slot] = [])).push({ id, rar: s.rar || 0 }); }
-    GUN = {}; for (const id in GSKINS) { const s = GSKINS[id]; if ((s.rar || 0) >= 6) continue; (GUN[s.gun] || (GUN[s.gun] = [])).push({ id, rar: s.rar || 1 }); }
+    for (const id in Body.SKINS) { const s = Body.SKINS[id]; if (bpLimited(s)) continue; (OUT[s.slot] || (OUT[s.slot] = [])).push({ id, rar: s.rar || 0 }); }
+    GUN = {}; for (const id in GSKINS) { const s = GSKINS[id]; if ((s.rar || 0) >= 6 || bpLimited(s)) continue;   /* v29 패스 한정 스킨은 봇이 안 씀 */ (GUN[s.gun] || (GUN[s.gun] = [])).push({ id, rar: s.rar || 1 }); }
     VEH = {}; for (const id in VSKINS) { const s = VSKINS[id]; (VEH[s.veh] || (VEH[s.veh] = [])).push({ id, rar: s.rar || 3 }); }
   }
   // 옷 묶음 한 벌 (상의·하의·신발·장갑). 묶음 안에서는 등급을 비슷하게 맞춘다 (한 번 뽑은 등급 ± 1)

@@ -1758,6 +1758,11 @@ body.touch .pg span { font-size: 0.7rem; }
 #skinKill.k-chaos::after { border-style: dashed; box-shadow: 0 0 18px #ff4a12, inset 0 0 14px #ff6a1e; animation: skKillRing 1.5s ease-out forwards, pfPulse 0.25s steps(2) infinite; }
 #skinKill.k-frontier::after { border-color: #f2d590; box-shadow: 0 0 14px #f2d590, 0 0 0 5px rgba(242, 213, 144, 0.25), inset 0 0 10px #fff0c0; }
 #skinKill.k-frontier b { color: #fff6dc; text-shadow: 0 0 10px #f2d590, 0 1px 2px #000; }
+/* v29 패스 시즌 2 AFTERGLOW(dusk): 지는 해 — 금빛 가운데 · 장미 · 보랏빛 번짐 + 가로 금빛 지평선 + 금 → 장미 → 보라 테 */
+#skinKill.k-dusk::before { background: linear-gradient(180deg, transparent 49%, rgba(255, 220, 150, 0.95) 50%, transparent 52.5%), radial-gradient(circle at 50% 54%, rgba(255, 240, 200, 0.75) 0%, rgba(255, 138, 61, 0.5) 22%, rgba(224, 69, 123, 0.36) 40%, rgba(107, 63, 160, 0.22) 58%, transparent 68%); }
+#skinKill.k-dusk::after { border-color: #ffd27a; box-shadow: 0 0 14px #ff8a3d, 0 0 26px rgba(224, 69, 123, 0.7), 0 0 0 5px rgba(154, 107, 255, 0.22), inset 0 0 12px #ffb070; }
+#skinKill.k-dusk b { color: #fff1d6; text-shadow: 0 0 10px #ff8a3d, 0 0 18px #e0457b, 0 1px 2px #000; }
+#skinKill.k-dusk small { color: #ffd27a; }
 /* v20 엡실론 (EPSILON — THE ABSOLUTE): 금빛·보라 무지갯결 테두리 · ε 배지 · 획득 컷신 글자 */
 @keyframes epsEdge { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
 @keyframes epsGlow { 0%, 100% { box-shadow: 0 0 10px rgba(192, 132, 252, 0.35), 0 0 0 1px rgba(255, 215, 120, 0.5) inset; } 50% { box-shadow: 0 0 22px rgba(192, 132, 252, 0.7), 0 0 0 1px rgba(255, 230, 160, 0.9) inset; } }
@@ -1848,6 +1853,42 @@ body.touch .pg span { font-size: 0.7rem; }
 .ttl-bp_plus::before { content: '＋'; color: #fff3c4; font-weight: 900; }
 .ttl-bp_s1 { background: linear-gradient(90deg, rgba(60, 20, 90, 0), #5a2aa8 14%, #d9a441 50%, #5a2aa8 86%, rgba(60, 20, 90, 0)); border-color: rgba(255, 230, 150, 0.9); }
 .ttl-bp_s1::before { content: '★'; color: #fff3c4; }
+/* v29 시즌 2 AFTERGLOW — 패스 한정 스킨 진열 · 보상 칸 스킨 그림 · 결과 창 패스 띠 · 칭호·테두리 */
+.bp-lim { margin: 6px 0 2px; padding: 6px 8px 8px; border-radius: 7px; border: 1px solid rgba(255, 138, 61, 0.45); background: linear-gradient(180deg, rgba(27, 21, 48, 0.85), rgba(107, 63, 160, 0.35) 55%, rgba(224, 69, 123, 0.28) 82%, rgba(255, 138, 61, 0.3)); box-shadow: inset 0 -2px 0 rgba(255, 210, 122, 0.55); }
+.bp-lim-h { display: flex; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+.bp-lim-h b { font-size: 0.8rem; letter-spacing: 0.06em; color: #ffd27a; text-shadow: 0 0 8px rgba(255, 138, 61, 0.7); }
+.bp-lim-h small { font-size: 0.62rem; color: #f3d9e6; opacity: 0.85; }
+.bp-lim-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+.bp-lim-c { flex: 0 0 auto; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px 4px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--rc) 60%, transparent); background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--rc) 22%, transparent), rgba(10, 8, 20, 0.7) 70%); color: #fff; cursor: pointer; font: inherit; }
+.bp-lim-c.top { border-width: 2px; box-shadow: 0 0 12px color-mix(in srgb, var(--rc) 55%, transparent); animation: bpLimGlow 1.6s ease-in-out infinite alternate; }
+.bp-lim-c b { font-size: 0.64rem; line-height: 1.1; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.bp-lim-c small { font-size: 0.55rem; font-weight: 700; }
+.bp-lim-c em { font-style: normal; font-size: 0.55rem; color: #ffd27a; }
+.bp-lim-c.own { opacity: 0.6; }
+.bp-sk { display: grid; place-items: center; width: 60px; height: 34px; }
+.bp-sk { overflow: hidden; }
+.bp-sk > img, .bp-sk > svg, .bp-sk > canvas, .bp-sk > span { width: 100%; height: 100%; object-fit: contain; display: block; }
+.bp-lim-c .bp-sk { width: 70px; height: 46px; }
+.bp-cell .bp-sk { width: 54px; height: 30px; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--rc) 70%, transparent)); }
+.bp-limt { color: #ffb45a !important; font-weight: 700 !important; }
+.bp-col.lim .bp-n { color: #ffd27a; text-shadow: 0 0 6px rgba(255, 138, 61, 0.9); }
+.bp-col.lim .bp-cell { border-color: rgba(255, 138, 61, 0.8); background: linear-gradient(175deg, rgba(107, 63, 160, 0.3), rgba(224, 69, 123, 0.16) 60%, rgba(255, 138, 61, 0.22)); }
+.bp-col.flash .bp-cell { animation: bpFlash 0.9s ease-out 2; }
+@keyframes bpFlash { 0%, 100% { box-shadow: none; } 40% { box-shadow: 0 0 0 2px #ffd27a, 0 0 18px rgba(255, 138, 61, 0.9); } }
+@keyframes bpLimGlow { from { box-shadow: 0 0 8px color-mix(in srgb, var(--rc) 40%, transparent); } to { box-shadow: 0 0 18px color-mix(in srgb, var(--rc) 80%, transparent); } }
+.gres-bp { margin: 4px 0 8px; padding: 7px 10px; border-radius: 7px; border: 1px solid rgba(255, 210, 122, 0.8); background: linear-gradient(90deg, rgba(107, 63, 160, 0.55), rgba(224, 69, 123, 0.45), rgba(255, 138, 61, 0.45)); display: flex; flex-direction: column; gap: 2px; animation: grIn 0.42s cubic-bezier(.2, 1.4, .4, 1) both; }
+.gres-bp b { color: #fff2d0; font-size: 0.92rem; letter-spacing: 0.04em; }
+.gres-bp span { font-size: 0.72rem; color: #fde6ef; }
+.gres-bp i { font-style: normal; color: #ffd27a; font-weight: 700; }
+#gachaRes.bp .gres-box { border-color: rgba(255, 138, 61, 0.75); box-shadow: 0 0 40px rgba(224, 69, 123, 0.35), inset 0 -3px 0 rgba(255, 210, 122, 0.5); }
+#gachaRes.bp #gresKicker { color: #ffb45a; }
+.fr-bp_s2 { --rg: conic-gradient(from 90deg, #ffd27a, #ff8a3d, #e0457b, #6b3fa0, #1b1530, #6b3fa0, #e0457b, #ff8a3d, #ffd27a); --w: calc(var(--s) * 0.11); --gl: rgba(255, 138, 61, 0.75); }
+.fr-bp_s2 .pf-ring { animation: pfSpin 5s linear infinite; }
+.fr-bp_s2::after { animation: pfPulse 2.6s ease-in-out infinite; }
+.ttl-bp_run2 { background: linear-gradient(90deg, rgba(90, 30, 60, 0), #8a3a5a 14%, #e0773d 50%, #8a3a5a 86%, rgba(90, 30, 60, 0)); border-color: rgba(255, 180, 90, 0.75); }
+.ttl-bp_run2::before { content: '◒'; color: #ffd27a; }
+.ttl-bp_s2 { background: linear-gradient(90deg, rgba(27, 21, 48, 0), #4a2a7a 12%, #e0457b 38%, #ff8a3d 62%, #4a2a7a 88%, rgba(27, 21, 48, 0)); border-color: rgba(255, 210, 122, 0.9); }
+.ttl-bp_s2::before { content: '☀'; color: #fff2d0; }
 @media (max-height: 520px), (max-width: 860px) {
   .lb-left.tab-pass { width: min(600px, 64vw); }
   .pass-pane { gap: 6px; }
@@ -3169,7 +3210,7 @@ body.upg-on #lobby { visibility: hidden; }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v28.9</div>
+    <div class="bs-ver">v29</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -3570,6 +3611,7 @@ body.upg-on #lobby { visibility: hidden; }
         <div class="pane panel-pane pass-pane" data-pane="pass" hidden>
           <div class="shop-top"><span class="eyebrow" id="bpSeason">배틀패스</span><div class="wallet" id="passWallet"></div></div>
           <div class="bp-head" id="bpHead"></div>
+          <div class="bp-lim" id="bpLim"></div>
           <div class="bp-track" id="bpTrack"></div>
           <div class="bp-how" id="bpHow"></div>
           <p class="micro">배틀패스는 모두에게 기본으로 주어집니다. 배틀패스 플러스는 골드 탄피로 사며, 같은 단계의 플러스 보상이 함께 열립니다(이미 지난 단계 보상도 바로 받음). 상자 보상은 그 상자의 확률대로 나옵니다.</p>
@@ -3967,6 +4009,7 @@ body.upg-on #lobby { visibility: hidden; }
   <section id="gachaRes" class="overlay gres" hidden>
     <div class="gres-box">
       <div class="gres-head"><span class="eyebrow" id="gresKicker">획득</span><b id="gresTitle"></b></div>
+      <div class="gres-bp" id="gresBp" hidden></div>
       <div class="gres-grid" id="gresGrid"></div>
       <div class="gres-foot"><span class="micro" id="gresNote"></span><div class="row"><button class="btn" type="button" id="gresWh">창고에서 입기</button><button class="btn" type="button" id="gresAgain">한 번 더</button><button class="btn amber" type="button" id="gresOk">확인</button></div></div>
     </div>
@@ -5355,6 +5398,12 @@ const Audio = (() => {
       }
     },
     pin(pos, own = true) { if (!ctx) return; if (!playBuf('pin', own ? null : pos, own ? 0.6 : 0.5, { own, range: 20, ref: 3 })) { const t = ctx.currentTime; tone(sfxBus, t, 0.04, 'square', 2400, 2400, 0.06); } },
+    // v29 시즌 2 패스 투척 스킨: 던질 때 = 높은 종소리 세 번 + 바람 · 터질 때 = 내려앉는 노을 화음 + 낮은 울림 (폭발음은 기본 그대로, 그 위에 얹음)
+    duskFx(kind, pos) {
+      if (!ctx) return; const B = kind === 'burst', out = spatial(pos, B ? 0.42 : 0.26, B ? 140 : 40); if (!out) return; const t = ctx.currentTime;
+      if (!B) { [1318, 1760, 2093].forEach((f, i) => tone(out, t + i * 0.045, 0.38, 'sine', f, f * 1.01, 0.1)); noise(out, t, 0.22, 'highpass', 5200, 0.8, 0.05); }
+      else { [784, 659, 587, 494, 392].forEach((f, i) => tone(out, t + 0.12 + i * 0.09, 1.5, 'triangle', f, f * 0.98, 0.07)); tone(out, t + 0.05, 1.3, 'sine', 196, 165, 0.1); noise(out, t + 0.1, 1.2, 'bandpass', 2600, 1.4, 0.035); }
+    },
     spoon(pos, own = true) { if (!ctx) return; playBuf('spoon', own ? null : pos, own ? 0.55 : 0.5, { own, range: 25, ref: 3 }); },
     nadeBounce(pos) { if (!ctx || !throttle('nb', 0.06)) return; playBuf('nadeBounce', pos, 0.6, { range: 40, ref: 5, send: 0.1 }); },
     // 회복: phase 'start'(아이템별) / 'done'
@@ -5451,6 +5500,24 @@ const Audio = (() => {
       if (kind === 'xsanta' && ph === 'kill') { if (throttle('xsk', 0.3) && voice(1)) { for (let i = 0; i < 9; i++) { const f = [2093, 2349, 2637, 3136, 2637, 2349, 2093, 2637, 3136][i]; tone(out, t + i * 0.06, 0.3, 'sine', f, f, 0.06); tone(out, t + i * 0.06, 0.16, 'sine', f * 2.76, f * 2.76, 0.02); } tone(out, t, 0.5, 'sine', 110, 55, 0.2); } return; }
       // v26 모션 스킨: 뇌운 사수(storm) = 전기 지직·천둥 · 용광 심장(molten) = 슬라이드 철컥·화르륵·쇳물 치익 · 오로라 렌즈·고요한 호수 = 살펴보기 소리
       //  mohit = 뇌운 사수 살펴보기에서 탄창을 탁 칠 때 · moblow = 용광 심장 살펴보기에서 총구를 불 때. 그 밖의 단계는 가까운 기존 소리(spark · ember)를 그대로
+      // v29 패스 시즌 2 AFTERGLOW: dusk(Beryl) = 따뜻한 종소리와 낮은 저녁 바람 · sunband(M249) · lantern(Mini14) = 살펴보기 소리
+      //  moset = 살펴보기에서 해가 질 때(낮게 '동') · mosun = 다시 해가 뜰 때(오르는 종소리). 사격·맞힘·넣기는 ember 소리를 그대로
+      if (kind === 'dusk' || kind === 'sunband' || kind === 'lantern') {
+        const D = kind === 'dusk';
+        if (D && ph === 'kill' && throttle('mokdusk', 0.3) && voice(1)) { tone(out, t, 1.4, 'sine', 92, 42, 0.18); noise(out, t, 1.1, 'lowpass', 320, 0.7, 0.2); [1318, 1047, 880, 659].forEach((f, i) => { tone(out, t + 0.08 + i * 0.13, 1.6, 'sine', f, f * 0.997, 0.045); tone(out, t + 0.08 + i * 0.13, 0.5, 'sine', f * 2.76, f * 2.76, 0.012); }); tone(out, t + 0.6, 1.8, 'triangle', 330, 294, 0.03); return; }   // 낮은 둥 + 내려가는 종 화음 (해가 짐)
+        if (D && ph === 'draw' && throttle('moddusk', 0.3) && voice(0.6)) { noise(out, t, 0.7, 'lowpass', 600, 0.6, 0.09); tone(out, t + 0.05, 0.8, 'sine', 196, 294, 0.06); [587, 740, 880, 1175].forEach((f, i) => tone(out, t + 0.32 + i * 0.07, 0.9, 'sine', f, f * 1.003, 0.035)); return; }   // 바람이 일고 오르는 종소리 (빛이 차오름)
+        if (D && ph === 'reload' && throttle('mordusk', 0.2) && voice(0.4)) { noise(out, t, 0.04, 'bandpass', 2400, 1, 0.12); tone(out, t + 0.02, 0.7, 'sine', 784, 784, 0.045); tone(out, t + 0.1, 0.9, 'sine', 1175, 1175, 0.04); tone(out, t + 0.02, 0.3, 'sine', 784 * 2.76, 784 * 2.76, 0.01); return; }   // 맞물림 + 두 음 종소리 (해돋이)
+        if (D && ph === 'moset' && voice(0.5)) { tone(out, t, 1.1, 'sine', 262, 258, 0.07); tone(out, t, 0.6, 'sine', 523, 520, 0.03); noise(out, t, 0.8, 'lowpass', 400, 0.6, 0.06); return; }
+        if (D && ph === 'mosun' && voice(0.5)) { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(out, t + i * 0.05, 0.9, 'sine', f, f * 1.003, 0.035)); return; }
+        if (ph === 'inspect' && throttle('moi' + kind, 0.3) && voice(0.4)) {
+          if (D) { tone(out, t, 1.3, 'triangle', 392, 330, 0.03); tone(out, t, 1.3, 'sine', 587, 494, 0.022); noise(out, t + 0.2, 1.2, 'lowpass', 380, 0.6, 0.05); }   // 내려앉는 저녁 화음 (해넘이)
+          else if (kind === 'sunband') { tone(out, t, 1.7, 'sine', 440, 880, 0.028); tone(out, t, 1.7, 'sine', 660, 1320, 0.012); [0.5, 1.1].forEach((d, i) => tone(out, t + d, 0.8, 'sine', 1319 + i * 249, 1319 + i * 249, 0.025)); }   // 띠를 따라 오르는 빛 소리
+          else { tone(out, t, 1.8, 'triangle', 220, 220, 0.025); tone(out, t, 1.8, 'sine', 330, 331, 0.018); [[0.3, 1047], [0.8, 1319], [1.3, 1568]].forEach(([d, f]) => { tone(out, t + d, 0.9, 'sine', f, f, 0.03); tone(out, t + d, 0.3, 'sine', f * 2.76, f * 2.76, 0.008); }); }   // 따뜻한 바탕 + 등불이 오를 때마다 작은 방울
+          return;
+        }
+        if (ph === 'reload' || ph === 'inspect' || ph === 'moset' || ph === 'mosun' || ph === 'mohit' || ph === 'moblow') return;
+        kind = 'ember';
+      }
       const MO_SND = { storm: 'spark', molten: 'ember', aurora: 'frost', lake: 'frost' };
       if (MO_SND[kind]) {
         const st = kind === 'storm';
@@ -12190,6 +12257,9 @@ const RARITY = [
     mach_sup_crescent: { slot: 'm_machete', box: 'sup', rar: 4, name: '사막 반월도', desc: '반달처럼 넓게 휜 날 · 놋쇠 가드 · 모래 바람 자국', shape: 'crescent' },
     crow_ss_storm: { slot: 'm_crowbar', box: 'ss', rar: 5, name: '뇌격 쇠지레', desc: '구리 피뢰 코일 · 두 갈래 전극 사이로 튀는 번개 (폭풍선)', shape: 'stormbar' },
     pan_ss_hearth: { slot: 'm_pan', box: 'ss', rar: 5, name: '화덕 팬', desc: '숯처럼 갈라져 빛나는 바닥 · 가죽 감은 손잡이 · 바닥 위 불씨 (불씨 공방)', shape: 'hearth' },
+    // 시즌 패스 2 · 잔광(AFTERGLOW) 전용 — 상자 'bp2' 는 BOXES 에 없어 어느 상자에서도 나오지 않음 (패스 보상으로만 지급)
+    knife_bp2_dusk: { slot: 'm_knife', box: 'bp2', rar: 3, name: '노을 칼', desc: '금빛에서 보랏빛으로 저무는 담금질 선 · 남보라 끈 손잡이 · 작은 금빛 해 머리 (잔광)', shape: 'dusk' },
+    pan_bp2_lantern: { slot: 'm_pan', box: 'bp2', rar: 4, name: '등불 팬', desc: '지는 해를 두드려 새긴 구리 바닥 · 빛나는 수평선 띠 · 등불 손잡이 (잔광)', shape: 'lantern' },
   };
   // 기본 옷도 레어도(기본)를 갖는다
   for (const k of ['top_basic', 'bottom_basic', 'shoes_basic', 'chute_basic']) Body.SKINS[k].rar = 0;
@@ -12234,6 +12304,19 @@ Object.assign(Body.SKINS, {
   drink_ss_ember: { slot: 'h_drink', box: 'ss', rar: 4, name: '용광 원액', desc: '무쇠 보온병 · 주황 빛 띠 · 진열대 살펴보기', shape: 'd_ember' },
   pills_sup_week: { slot: 'h_pills', box: 'sup', rar: 1, name: '알약 케이스', desc: '요일 칸이 나뉜 약통', shape: 'p_week' },
   pills_sup_safe: { slot: 'h_pills', box: 'sup', rar: 4, name: '금고형 약통', desc: '다이얼을 돌려 여는 작은 금고 · 진열대 살펴보기', shape: 'p_safe' },
+});
+
+// ---------- 04_skins_s2.js ----------
+// ============================================================
+// 04_skins_s2.js — v29 배틀패스 시즌 2 「AFTERGLOW · 잔광」 투척·회복 스킨 (패스 전용 — box 'bp2' 는 상자·교환소에 없다)
+//  · 모양은 05_models_iskin_s2.js · 보상 자리는 10_eco.js bpReward
+//  · 패스 한정 총기 스킨(GSKINS · box 'bp2')과 근접 무기 스킨(Body.SKINS · box 'bp2')은 각자 파일에
+// ============================================================
+Object.assign(Body.SKINS, {
+  frag_bp2_dusk: { slot: 't_frag', box: 'bp2', rar: 3, name: '석양 구슬', desc: '남색 구슬 아래로 차오르는 노을 띠 · 금빛 지평선 고리 · 주황 꼬리', shape: 'f_dusk' },
+  smoke_bp2_dusk: { slot: 't_smoke', box: 'bp2', rar: 3, name: '보랏빛 저녁', desc: '주황 지평선에서 남색 밤으로 · 금빛 반쪽 해 · 장밋빛 보라 연기', shape: 's_dusk' },
+  drink_bp2_dusk: { slot: 'h_drink', box: 'bp2', rar: 3, name: '노을 에이드', desc: '노을 띠 캔 · 지평선에 걸린 해 · 주황 회복 빛', shape: 'd_dusk' },
+  aid_bp2_dusk: { slot: 'h_firstaid', box: 'bp2', rar: 3, name: '저녁 왕진 가방', desc: '남색 가죽 가방 · 노을 띠 · 금빛 해 십자 · 장밋빛 회복 빛', shape: 'a_dusk' },
 });
 
 // ---------- 05_items.js ----------
@@ -14692,6 +14775,7 @@ const GunParts = (() => {
   const TO = (R, r, rs = 6, ts = 18) => new THREE.TorusGeometry(R, r, rs, ts);
   const SPH_ = (r) => new THREE.SphereGeometry(r, 10, 6, 0, TAU, 0, Math.PI / 2);   // 반구 (방울 윗부분)
   const HP = Math.PI / 2;
+  const i12 = (a) => Math.round(a / (Math.PI / 6) - 0.5) % 3 === 0;   // AFTERGLOW 메달 햇살: 셋에 하나 길게
   // 고리 조각(부채꼴 띠): 총열을 감는 면(xy)에 반지름 r0~r1, 각 a0~a1, 두께 d (v21 방사능 표지 · 경고 띠)
   const SECT = (r0, r1, a0, a1, d) => {
     const s = new THREE.Shape();
@@ -15022,6 +15106,56 @@ const GunParts = (() => {
       { at: 'LR', z: 0.47, core: true, build(B) { B.add(CY(0.014, 0.016, 0.005, 14), 3, 0, 0.0025, 0); for (let i = 0; i < 4; i++) B.add(TO(0.0122, 0.0016, 5, 18), 4, 0, 0.006 + i * 0.0028, 0, HP, 0, 0, 1, 1, 1, 0xb8653a); B.add(IC(0.0098, 1), 7, 0, 0.0145, 0, 0, 0, 0, 1, 0.8, 1); around(5, 0, (a, c, s) => B.add(BX(0.0014, 0.012, 0.0014), 3, c * 0.0108, 0.014, s * 0.0108)); } },
       { at: 'top', z: 0.62, build(B) { B.add(BX(0.0042, 0.0026, 0.15), 3, 0, 0.0013, 0); B.add(BX(0.0018, 0.0016, 0.14), 7, 0, 0.0031, 0); for (const z of [-0.06, -0.02, 0.02, 0.06]) B.add(BX(0.009, 0.004, 0.005), 4, 0, 0.002, z, 0, 0, 0, 1, 1, 1, 0xb8653a); } },
     ],
+    // ---------- 패스 시즌 2 AFTERGLOW (v29) ----------
+    //  옆(LR) 부속품은 양쪽이 위아래로 뒤집혀 붙으므로(L: 로컬 +x = 아래 · R: 로컬 +x = 위) 위아래가 대칭인 모양만 씀 — 해 원반 가운데를 지평선 띠가 가로지름
+    // 황혼 사냥꾼(S1897): 총구의 황동 띠(가운데 노을빛 줄) · 몸통 양옆 황동 타원 판(가운데 빛나는 해 · 가로 지평선 · 햇살 여덟) · 개머리판 위 황동 상감 띠
+    duskhunt: [
+      { at: 'ring', mz: -0.03, build(B, r) { B.add(TO(r + 0.0035, 0.0024, 6, 20), 4, 0, 0, -0.004, 0, 0, 0, 1, 1, 1, 0xc9a24a); B.add(TO(r + 0.0035, 0.0024, 6, 20), 4, 0, 0, 0.004, 0, 0, 0, 1, 1, 1, 0xc9a24a); B.add(TO(r + 0.0042, 0.0009, 4, 22), 7, 0, 0, 0); } },
+      { at: 'LR', z: 0.46, build(B) { B.add(CY(0.0105, 0.0105, 0.0022, 22), 4, 0, 0.0011, 0, 0, 0, 0, 0.8, 1, 1.45, 0xc9a24a); B.add(TO(0.0102, 0.0008, 4, 28), 4, 0, 0.0024, 0, HP, 0, 0, 0.8, 1.45, 1, 0x8a6a2a); B.add(CY(0.0036, 0.0036, 0.0018, 16), 7, 0, 0.0026, 0); B.add(BX(0.0011, 0.0012, 0.024), 7, 0, 0.0026, 0); around(8, Math.PI / 8, (a, c, s) => B.add(BX(0.0007, 0.0008, 0.0034), 7, c * 0.0058, 0.0027, s * 0.0058 * 1.3, 0, -a + HP, 0)); } },
+      { at: 'top', z: 0.13, build(B) { B.add(BX(0.006, 0.0016, 0.1), 4, 0, 0.0008, 0, 0, 0, 0, 1, 1, 1, 0xc9a24a); B.add(BX(0.0022, 0.0012, 0.09), 7, 0, 0.0017, 0); for (const z of [-0.046, 0.046]) B.add(OC(0.0026), 4, 0, 0.0018, z, 0, 0, 0, 1, 0.6, 1.4, 0xc9a24a); } },
+    ],
+    // 저녁 연기(MG3): 총열 덮개를 감은 달군 쇠 띠 둘(가운데 불씨 줄) · 총구의 그을린 띠와 연기 빠지는 짧은 지느러미 · 몸통 양옆 방열 지느러미(사이 불씨 빛)
+    smoke: [
+      ...[-0.13, -0.26].map((mz) => ({ at: 'ring', mz, build(B, r) { B.add(TO(r + 0.006, 0.0032, 6, 20), 0, 0, 0, -0.005); B.add(TO(r + 0.006, 0.0032, 6, 20), 0, 0, 0, 0.005); B.add(TO(r + 0.0075, 0.0014, 4, 22), 7, 0, 0, 0); } })),
+      { at: 'ring', mz: -0.02, build(B, r) { B.add(TO(r + 0.004, 0.003, 6, 18), 0, 0, 0, 0); around(6, 0, (a, c, s, rz) => B.add(BX(0.0016, 0.006, 0.014), 0, c * (r + 0.007), s * (r + 0.007), -0.006, 0, 0, rz + HP)); B.add(TO(r + 0.0058, 0.0009, 4, 22), 7, 0, 0, 0.004); } },
+      { at: 'LR', z: 0.55, build(B) { for (const z of [-0.024, -0.012, 0, 0.012, 0.024]) B.add(BX(0.022, 0.0055, 0.0022), 0, 0, 0.0027, z); B.add(BX(0.018, 0.0016, 0.05), 7, 0, 0.0012, 0); } },
+    ],
+    // 지평선(ASM): 총구의 금 테(가운데 빛 줄) · 몸통 양옆 지는 해 메달(남보라 바탕 · 빛나는 해 · 금빛 지평선 띠) · 총열 덮개 가는 금빛 띠
+    skyline: [
+      { at: 'ring', mz: -0.02, build(B, r) { B.add(TO(r + 0.004, 0.0022, 6, 20), 3, 0, 0, 0); B.add(TO(r + 0.0058, 0.0008, 4, 22), 7, 0, 0, -0.004); } },
+      { at: 'LR', z: 0.47, build(B) { B.add(CY(0.0115, 0.0115, 0.0024, 22), 3, 0, 0.0012, 0); B.add(CY(0.0095, 0.0095, 0.0026, 22), 0, 0, 0.0014, 0); B.add(CY(0.0045, 0.0045, 0.0018, 18), 7, 0, 0.0028, 0); B.add(BX(0.0012, 0.0012, 0.019), 7, 0, 0.003, 0); B.add(TO(0.0108, 0.0009, 4, 28), 3, 0, 0.0026, 0, HP, 0, 0); } },
+      { at: 'ring', mz: -0.16, build(B, r) { B.add(TO(r + 0.0022, 0.0011, 4, 22), 7, 0, 0, 0); } },
+    ],
+    // 잔광 행진(M249): 총구 쪽 금 테 두 겹(사이 해 띠) · 총열 덮개를 감은 행진 띠 셋(빛 띠가 지나가며 차례로 빛남) · 몸통 양옆 가로로 긴 지평선 판(금 테 · 가운데 빛나는 띠 · 해 원반)
+    march: [
+      { at: 'ring', mz: -0.025, build(B, r) { B.add(TO(r + 0.004, 0.0024, 6, 20), 3, 0, 0, -0.006); B.add(TO(r + 0.004, 0.0024, 6, 20), 3, 0, 0, 0.006); B.add(TO(r + 0.006, 0.0012, 4, 22), 7, 0, 0, 0); } },
+      ...[-0.12, -0.19, -0.26].map((mz) => ({ at: 'ring', mz, build(B, r) { B.add(TO(r + 0.003, 0.0013, 4, 22), 7, 0, 0, 0); } })),
+      { at: 'LR', z: 0.5, build(B) { B.add(BX(0.014, 0.0022, 0.07), 0, 0, 0.0011, 0); B.add(BX(0.0156, 0.0016, 0.0016), 3, 0, 0.0016, 0.0352); B.add(BX(0.0156, 0.0016, 0.0016), 3, 0, 0.0016, -0.0352); B.add(BX(0.0016, 0.0016, 0.0716), 3, 0.0072, 0.0016, 0); B.add(BX(0.0016, 0.0016, 0.0716), 3, -0.0072, 0.0016, 0); B.add(BX(0.0014, 0.0012, 0.064), 7, 0, 0.0026, 0); B.add(CY(0.0042, 0.0042, 0.0016, 16), 7, 0, 0.0026, 0.012); } },
+    ],
+    // 등불 사수(Mini14): 총구의 황동 띠와 빛 줄 · 왼쪽 몸통에 매단 작은 종이 등불(황동 고리 · 짧은 사슬 · 빛나는 등 몸 · 위아래 황동 마개 · 술) · 오른쪽 등불 창 메달
+    lantern: [
+      { at: 'ring', mz: -0.025, build(B, r) { B.add(TO(r + 0.0035, 0.0024, 6, 20), 4, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0xb88a4a); B.add(TO(r + 0.0052, 0.0009, 4, 22), 7, 0, 0, 0.004); } },
+      { at: 'L', z: 0.6, core: true, build(B) {
+        B.add(TO(0.0028, 0.0008, 4, 12), 4, 0, 0.0018, 0, 0, HP, 0, 1, 1, 1, 0xc9a24a);
+        for (let i = 0; i < 3; i++) B.add(TO(0.0014, 0.00045, 3, 8), 4, 0.004 + i * 0.0024, 0.0022, 0, 0, i % 2 ? HP : 0, 0, 1, 1, 1, 0xc9a24a);
+        B.add(CY(0.0055, 0.0055, 0.0094, 12), 7, 0.0155, 0.0062, 0, 0, 0, HP, 1, 1, 1); B.add(CY(0.0036, 0.0058, 0.0024, 12), 4, 0.0098, 0.0062, 0, 0, 0, HP, 1, 1, 1, 0x2a1a10); B.add(CY(0.0058, 0.0036, 0.0024, 12), 4, 0.0212, 0.0062, 0, 0, 0, HP, 1, 1, 1, 0x2a1a10);
+        for (const x of [0.0128, 0.0155, 0.0182]) B.add(TO(0.0058, 0.0004, 3, 16), 6, x, 0.0062, 0, 0, HP, 0, 1, 1, 1, 0x8a2a3a);
+        B.add(CY(0.0006, 0.0012, 0.006, 5), 6, 0.0252, 0.0062, 0, 0, 0, HP, 1, 1, 1, 0xe0457b);
+      } },
+      { at: 'R', z: 0.6, build(B) { B.add(CY(0.0085, 0.0085, 0.0024, 20), 4, 0, 0.0012, 0, 0, 0, 0, 1, 1, 1, 0xb88a4a); B.add(CY(0.0064, 0.0064, 0.0026, 20), 7, 0, 0.0016, 0); for (const k of [0, 1]) B.add(BX(0.0011, 0.0008, 0.0134), 4, 0, 0.0031, 0, 0, k * HP, 0, 1, 1, 1, 0x2a1a10); B.add(TO(0.0074, 0.0008, 4, 24), 4, 0, 0.0028, 0, HP, 0, 0, 1, 1, 1, 0xc9a24a); } },
+    ],
+    // AFTERGLOW(Beryl): 총구의 해 왕관(금 테 · 바깥으로 뻗은 긴·짧은 햇살 열둘 · 안쪽 빛 고리) · 몸통 양옆 지는 해 메달(코어: 금 테 둘 · 빛나는 해 · 가로 지평선 · 햇살) ·
+    //  총열 덮개를 감은 금빛 지평선 띠 둘 · 개머리판 위 노을 지느러미 셋(가운데 빛 줄)
+    dusk: [
+      { at: 'ring', mz: -0.012, build(B, r) { B.add(TO(r + 0.0045, 0.0026, 6, 24), 3, 0, 0, 0); B.add(TO(r + 0.003, 0.0012, 4, 24), 7, 0, 0, 0.004); around(12, 0, (a, c, s, rz) => { const L = Math.round(a / (TAU / 12)) % 2 === 0 ? 0.0105 : 0.0062; B.add(CO(0.0016, L, 4), 3, c * (r + 0.0062 + L / 2), s * (r + 0.0062 + L / 2), -0.001, 0, 0, rz, 1, 1, 0.5); B.add(OC(0.0011), 7, c * (r + 0.0066 + L), s * (r + 0.0066 + L), -0.001); }); } },
+      { at: 'LR', z: 0.42, core: true, build(B) {
+        B.add(CY(0.0138, 0.0138, 0.0024, 26), 3, 0, 0.0012, 0); B.add(CY(0.0116, 0.0116, 0.0028, 26), 0, 0, 0.0014, 0); B.add(TO(0.0128, 0.0008, 4, 32), 7, 0, 0.0026, 0, HP, 0, 0);
+        B.add(CY(0.0052, 0.0052, 0.0022, 20), 7, 0, 0.003, 0); B.add(BX(0.0012, 0.0014, 0.0228), 7, 0, 0.0032, 0); B.add(TO(0.0068, 0.0006, 3, 24), 3, 0, 0.0034, 0, HP, 0, 0);
+        around(12, Math.PI / 12, (a, c, s) => B.add(BX(0.0007, 0.0009, i12(a) ? 0.0034 : 0.002), 7, c * (i12(a) ? 0.0093 : 0.0087), 0.0031, s * (i12(a) ? 0.0093 : 0.0087), 0, -a + HP, 0));
+      } },
+      ...[-0.17, -0.25].map((mz) => ({ at: 'ring', mz, build(B, r) { B.add(TO(r + 0.003, 0.0016, 4, 22), 3, 0, 0, -0.003); B.add(TO(r + 0.0036, 0.0011, 4, 22), 7, 0, 0, 0.0015); } })),
+      { at: 'top', z: 0.12, build(B) { for (const [z, h] of [[-0.022, 0.006], [0, 0.009], [0.022, 0.006]]) { B.add(BX(0.0026, h, 0.012), 3, 0, h / 2, z, 0.35, 0, 0); B.add(BX(0.0028, h * 0.7, 0.0018), 7, 0, h * 0.4, z + 0.002, 0.35, 0, 0); } } },
+    ],
     // 용광 심장(Deagle, 불씨 공방): 몸체 앞 양옆 쇠창살 속에서 끓는 용광 심장 · 왼쪽 방아쇠 위 작은 풀무(나무판 · 가죽 주름 · 황동 주둥이) · 총구 테에 맺혀 늘어진 쇳물 방울 둘
     forge: [
       { at: 'LR', z: 0.62, core: true, build(B) { B.add(CY(0.011, 0.012, 0.003, 14), 0, 0, 0.0015, 0); B.add(IC(0.0072, 1), 7, 0, 0.004, 0, 0, 0, 0, 1, 0.55, 1); for (const x of [-0.0045, 0, 0.0045]) B.add(BX(0.0013, 0.0016, 0.019), 3, x, 0.0072, 0); B.add(TO(0.0108, 0.0013, 4, 20), 3, 0, 0.003, 0, HP, 0, 0); } },
@@ -15235,7 +15369,7 @@ const GunParts = (() => {
     return (ANCH[key] = out);
   }
   // 옆·위 부속품 배율 (세트마다)
-  const SIZE = { rustplate: 1.5, jazz: 1.4, aurora: 1.5, lake: 1.5, storm: 1.6, forge: 1.25, nuke: 1.7, xsanta: 1.8, horizon: 1.7, xtree: 1.8, xcandy: 1.8, xwhite: 1.9, magma: 2.1, dragon: 2.0, plasma: 1.8, glitch: 2.0, frost: 2.3, void: 2.1, proto: 2.0, zero: 1.6, chaos: 1.9, frontier: 1.7, celestial: 1.0, divine: 1.7, infernal: 1.8, void2: 1.8, seraph: 2.0, apocalypse: 1.9, dynasty: 1.7, omega: 1.7 };
+  const SIZE = { duskhunt: 1.3, smoke: 1.35, skyline: 1.45, march: 1.4, lantern: 1.5, dusk: 1.7, rustplate: 1.5, jazz: 1.4, aurora: 1.5, lake: 1.5, storm: 1.6, forge: 1.25, nuke: 1.7, xsanta: 1.8, horizon: 1.7, xtree: 1.8, xcandy: 1.8, xwhite: 1.9, magma: 2.1, dragon: 2.0, plasma: 1.8, glitch: 2.0, frost: 2.3, void: 2.1, proto: 2.0, zero: 1.6, chaos: 1.9, frontier: 1.7, celestial: 1.0, divine: 1.7, infernal: 1.8, void2: 1.8, seraph: 2.0, apocalypse: 1.9, dynasty: 1.7, omega: 1.7 };
   // 지오메트리는 (세트 · 부속품 · 반지름)마다 한 번
   const GEO = {};
   function geoOf(set, a) {
@@ -15521,6 +15655,39 @@ const GSKINS = (() => {
       parts: 'forge', en: 0xff7a22, enK: 2.6, enAnim: 8,
       deco: [{ kind: 'text', side: 'LR', z: 0.62, dy: 0.012, text: 'EMBERWORKS', style: 'engrave', col: '#ff9a4a', w: 0.06 }],
       desc: '검게 그을린 무쇠 총몸의 주황 균열 · 쇠창살 속에서 끓는 용광 심장과 작은 풀무 · 꺼내며 슬라이드를 당기면 균열을 따라 불이 퍼짐 · 살펴보다 총구를 후 불면 연기와 불씨 · 빠지는 빈 탄창이 빨갛게 달아 있음 · 처치하면 쇳물이 튐', lore: '식지 않는 심장으로 두드려 만든 총.' },
+    // ---------- 패스 시즌 2 "AFTERGLOW · 잔광" 한정 총 스킨 6종 (v29) ----------
+    //  box 'bp2' = BOXES 에 없는 상자 → 어떤 상자·교환소에도 나오지 않음 (패스 보상으로만) · pass: 2 = 시즌 2 패스 한정 표시용
+    //  주제: 지평선 너머로 해가 지며 따뜻한 빛이 보랏빛 밤으로 바뀌는 순간 — 주황 #ff8a3d · 장미 #e0457b · 보라 #6b3fa0 · 남보라 #1b1530 · 금 #ffd27a · 불씨 #ff5a2a
+    //  희귀(3) = 무늬 + 바뀐 부품 몇 개 + 약한 빛 · 슈퍼레어(4) = 전용 빛 애니메이션 + 살펴보기 효과(insp) · 울트라레어(5) = mo 전용 모션 전부 (fx.kind 'dusk')
+    //  texS: 무늬 텍스처 크기 (희귀도 기본 256 대신) · 게임 성능(피해·연사·반동·장전 시간·탄창)은 그대로 — 보이는 것만 바뀜
+    // 황혼 사냥꾼(S1897): 짙은 호두나무 개머리판이 손잡이 쪽 금빛 → 장미 → 개머리 끝 보랏빛으로 물듦 · 짙은 자두빛 총몸 · 옆의 황동 해 문양 상감 · 총열 황동 띠
+    s2_s1897_dusk: { gun: 's1897', box: 'bp2', pass: 2, rar: 3, name: '황혼 사냥꾼', pat: 'duskwood', texS: 512, pal: ['#2a170e', '#4a2a17', '#ffd27a', '#ff8a3d', '#e0457b', '#6b3fa0', '#24163a'], sc: 1.0, env: 0.9, body: { c: 0x221a1f, mr: [0.85, 0.34] }, furn: { p: 1, mr: [0, 0.4] }, steel: { c: 0xc9a24a, mr: [1, 0.26] },
+      glow: { pat: 'duskwood', c: 0xff9a4a, k: 0.35, anim: 1 }, glowMask: [0, 1, 0], parts: 'duskhunt', en: 0xffb060, enK: 1.1, enAnim: 1 },
+    // 저녁 연기(MG3): 그을음 낀 숯빛 총몸에 달군 쇠처럼 주황 열선 띠(가운데 금빛 · 가장자리 보랏빛 템퍼 색) · 띠를 따라 열기가 총구 쪽으로 흐름 · 총열 방열 고리
+    s2_mg3_ember: { gun: 'mg3', box: 'bp2', pass: 2, rar: 3, name: '저녁 연기', pat: 'emberband', texS: 512, pal: ['#1c1a19', '#2f2a27', '#ff5a2a', '#ff8a3d', '#ffd27a', '#6b3fa0', '#3a3532'], sc: 2.0, env: 0.7, body: { p: 1, mr: [0.55, 0.6] }, furn: { c: 0x231e1c, mr: [0.1, 0.7] }, steel: { c: 0x1b1817, mr: [0.85, 0.42] },
+      glow: { pat: 'emberband', c: 0xff6a2a, k: 1.0, anim: 2 }, glowMask: [1, 0, 0], parts: 'smoke', en: 0xff7a32, enK: 1.2, enAnim: 1 },
+    // 지평선(ASM Abakan): 총몸 위쪽은 주황 → 장미 → 보라 → 남보라로 저무는 하늘, 아래쪽은 노을이 비친 어두운 물 · 그 사이에 가는 금빛 지평선 · 총구 금테 · 옆의 지는 해 메달
+    s2_asm_horizon: { gun: 'asm', box: 'bp2', pass: 2, rar: 3, name: '지평선', pat: 'skyline', texS: 512, pal: ['#120e22', '#1b1530', '#6b3fa0', '#e0457b', '#ff8a3d', '#ffd27a', '#2a1838'], sc: 2.2, env: 0.85, body: { p: 1, mr: [0.5, 0.34] }, furn: { p: 1, mr: [0.3, 0.4] }, steel: { c: 0x2a2238, mr: [0.9, 0.3] },
+      glow: { pat: 'skyline', c: 0xffc06a, k: 1.0, anim: 1 }, glowMask: [1, 1, 0], parts: 'skyline', en: 0xffc06a, enK: 1.2, enAnim: 1 },
+    // 잔광 행진(M249 · 슈퍼레어): 보랏빛 저녁 하늘에 길게 누운 구름 · 구름 아랫단이 금빛으로 물듦 · 마지막 햇빛 띠가 개머리판에서 총구로 행진하듯 지나가며 장미·보랏빛 잔광을 남김
+    //  살펴보기 = 빛나는 지평선 띠가 총을 따라 천천히 지나가고, 지나간 자리에서 잔광 입자가 피어올라 보랏빛으로 사라짐
+    s2_m249_afterglow: { gun: 'm249', box: 'bp2', pass: 2, rar: 4, name: '잔광 행진', insp: 'sunband', pat: 'marchglow', pal: ['#1a1330', '#33204f', '#e0457b', '#ff8a3d', '#ffd27a', '#6b3fa0'], sc: 2.6, env: 0.9, body: { p: 1, mr: [0.5, 0.3] }, furn: { p: 1, mr: [0.3, 0.36] }, steel: { c: 0xd9a95a, mr: [1, 0.22] },
+      glow: { pat: 'marchglow', c: 0xffb45a, k: 1.6, anim: 23 }, glowMask: [1, 1, 0], lite: { kind: 'sunband', hit: 'ember', c: 0xff8a3d, c2: 0xffd27a, lite: 1 }, parts: 'march', en: 0xffb45a, enK: 1.6, enAnim: 1,
+      desc: '보랏빛 저녁 하늘에 금빛 테를 두른 구름 · 마지막 햇빛 띠가 총을 따라 행진하며 잔광을 남김 · 살펴보면 빛나는 지평선 띠가 지나가고 잔광이 피어오름' },
+    // 등불 사수(Mini14 · 슈퍼레어): 남보라 칠기 위에 금박 조각과 따뜻한 종이 등불 무늬(등불마다 따로 일렁임) · 청동 총열 · 옆에 매단 작은 등불 장식
+    //  살펴보기 = 등불이 숨 쉬듯 크게 밝아지고, 총 둘레에서 따뜻한 빛 알갱이와 작은 등불 빛이 천천히 떠오름
+    s2_mini14_lantern: { gun: 'mini14', box: 'bp2', pass: 2, rar: 4, name: '등불 사수', insp: 'lantern', pat: 'lantern', pal: ['#17112b', '#2b1d47', '#ff8a3d', '#ffd27a', '#e0457b', '#6b3fa0'], sc: 3.0, env: 1.0, body: { p: 1, mr: [0.45, 0.28] }, furn: { p: 1, mr: [0.25, 0.22] }, steel: { c: 0xb88a4a, mr: [1, 0.28] },
+      glow: { pat: 'lantern', c: 0xffa44a, k: 1.7, anim: 24 }, glowMask: [1, 1, 0], lite: { kind: 'lantern', hit: 'ember', c: 0xffa44a, c2: 0xffe2a0, lite: 1 }, parts: 'lantern', en: 0xffb060, enK: 1.8, enAnim: 1,
+      desc: '남보라 칠기 위의 금박과 따뜻한 종이 등불 무늬가 하나하나 일렁임 · 청동 총열과 옆에 매단 작은 등불 · 살펴보면 등불이 숨 쉬듯 밝아지며 빛 알갱이가 떠오름' },
+    // ☀ AFTERGLOW(Beryl M762 · 울트라레어 · 패스 시즌 2 최종 보상): 총몸 전체가 해 지는 바다 — 지평선에 반쯤 걸린 해와 부채꼴 햇살, 금빛 테 구름, 물에 비친 빛기둥, 위쪽의 첫 별
+    //  빛은 높이에 따라 금 → 장미 → 보라로, 해가 지고 다시 뜨듯 천천히 숨 쉼 · 총구의 해 왕관(햇살 가시) · 옆의 지는 해 메달 · 총열 덮개의 금빛 지평선 띠
+    //  꺼내기 = 꺼진(밤) 총이 올라오며 아래에서 위로 빛이 차오름(거꾸로 가는 해넘이) → 끝에서 해 왕관이 번쩍 · 살펴보기 = 총을 들어 옆면을 보이면 총 뒤로 해가 지고(빛이 위에서 아래로 가라앉음) 별이 반짝이다가 다시 해가 뜸
+    //  재장전 = 빠지는 헌 탄창이 금빛 → 보랏빛으로 식으며 떨어지고, 새 탄창이 맞물리면 탄창 우물에서 해돋이 고리 · 처치 = 쓰러진 자리에 지는 해 원반과 햇살이 바닥에 눕고 보랏빛으로 사그라듦 · 별이 뜸
+    s2_beryl_afterglow: { gun: 'beryl', box: 'bp2', pass: 2, rar: 5, mo: 1, name: 'AFTERGLOW', pat: 'afterglow', pal: ['#0f0b1e', '#1b1530', '#6b3fa0', '#e0457b', '#ff8a3d', '#ffd27a', '#2a1a3e'], sc: 2.0, env: 0.95, body: { p: 1, mr: [0.6, 0.28] }, furn: { p: 1, mr: [0.45, 0.3] }, steel: { c: 0xe8b860, mr: [1, 0.2] },
+      glow: { pat: 'afterglow', c: 0xffb060, k: 2.3, anim: 25 }, glowMask: [1, 1, 0], fx: { kind: 'dusk', c: 0xff8a3d, c2: 0xffd27a, tr: 0xffa04a, pal: [0xff8a3d, 0xffd27a, 0xe0457b, 0xffb070, 0x9a6bff], shot: 'dusk', hit: 'dusk' },
+      parts: 'dusk', en: 0xffc070, enK: 2.4, enAnim: 1,
+      deco: [{ kind: 'text', side: 'LR', z: 0.7, dy: -0.006, text: 'AFTERGLOW', style: 'neon', col: '#ffb070', w: 0.07 }],
+      desc: '총몸 전체가 해 지는 바다 — 지평선에 걸린 해와 햇살 · 금빛 테 구름 · 물에 비친 빛기둥 · 빛이 높이에 따라 금 → 장미 → 보랏빛으로 숨 쉼 · 꺼내면 아래에서 위로 빛이 차오름 · 살펴보면 총 뒤로 해가 졌다가 다시 뜸 · 새 탄창을 끼우면 해돋이 고리 · 처치하면 바닥에 지는 해가 눕고 별이 뜸', lore: '해는 져도 빛은 한동안 남는다.' },
   };
   return S;
 })();
@@ -16267,6 +16434,168 @@ const GunSkin = (() => {
       return { alb: a, glow: g };
     },
   });
+  // ---------- 패스 시즌 2 AFTERGLOW 무늬 (v29) ----------
+  //  CanvasTexture 는 위아래를 뒤집어 올리므로 캔버스 위쪽 = 총의 높은 곳 (옆면 삼평면 투영 p.zy: 가로 = 총 길이, 세로 = 높이)
+  //  지평선 무늬(skyline · afterglow)는 총의 총열 높이쯤에 지평선이 오도록 캔버스 안 자리를 고름 (h = 지평선 위 높이, 무늬 한 장 단위)
+  const ramp = (st, t) => { if (t <= st[0][0]) return st[0][1]; for (let i = 1; i < st.length; i++) if (t <= st[i][0]) { const a = st[i - 1], b = st[i], k = (t - a[0]) / (b[0] - a[0]); return [lerp(a[1][0], b[1][0], k), lerp(a[1][1], b[1][1], k), lerp(a[1][2], b[1][2], k)]; } return st[st.length - 1][1]; };
+  const RS = (arr) => arr.map(([t, h]) => [t, rgb(h)]);
+  const wrapH = (h) => (h > 0.5 ? h - 1 : h <= -0.5 ? h + 1 : h);
+  Object.assign(PAT2, {
+    // 황혼 사냥꾼: 짙은 호두나무 결(옹이 없이 길게 흐르는 결 · 잔 기공) + 개머리판 자리(몸체 z −0.455 ~ −0.06 → u 0.545 ~ 0.94)만 노을빛으로 물듦
+    //  개머리 끝 보라 → 장미 → 주황 → 손잡이 쪽 금빛 → 다시 호두나무 (결은 물든 곳에도 그대로) · 빛 지도 = 물든 정도(주황·금빛 쪽이 밝음)
+    duskwood(S, pal, rng) {
+      const a = cv(S), g = cv(S), c = a.getContext('2d'), gc = g.getContext('2d'), A = c.createImageData(S, S), Gd = gc.createImageData(S, S), C = pal.map(rgb);
+      const n1 = vnoise(rng, 3), n2 = vnoise(rng, 8), n3 = vnoise(rng, 64), n4 = vnoise(rng, 20);
+      const SUN = [[0.44, C[6]], [0.52, C[5]], [0.64, C[4]], [0.76, C[3]], [0.87, C[2]], [0.95, C[1]]];
+      const wOf = (u) => (u < 0.44 || u > 0.98 ? 0 : u < 0.52 ? ss3(0.44, 0.52, u) : u < 0.88 ? 1 : 1 - ss3(0.88, 0.98, u));
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const u = x / S, v = y / S, warp = n1(u * 3, v * 3) * 5 + n2(u * 8, v * 8) * 1.4, gr = Math.pow(0.5 + 0.5 * Math.sin(v * TAU * 26 + warp), 3), fine = Math.pow(0.5 + 0.5 * Math.sin(v * TAU * 90 + warp * 2.2), 6), pore = n3(u * 64, v * 64);
+        const base = [], w = wOf(u), sc2 = ramp(SUN, u), br = (1 - gr * 0.55) * (1 - fine * 0.18) * (pore > 0.82 ? 0.7 : 1), sh = 0.85 + 0.3 * n4(u * 20, v * 20);
+        const i4 = (y * S + x) * 4;
+        for (let ch = 0; ch < 3; ch++) { const wd = lerp(C[0][ch], C[1][ch], 0.3 + 0.6 * n2(u * 8, v * 8)) * br * sh; base[ch] = lerp(wd, sc2[ch] * (0.35 + 0.45 * br) * sh, w * 0.72); A.data[i4 + ch] = base[ch]; }
+        A.data[i4 + 3] = 255; const gl = clamp(w * (0.3 + 0.7 * ss3(0.6, 0.86, u)) * (0.55 + 0.45 * br), 0, 1) * 255; Gd.data[i4] = Gd.data[i4 + 1] = Gd.data[i4 + 2] = gl; Gd.data[i4 + 3] = 255;
+      }
+      c.putImageData(A, 0, 0); gc.putImageData(Gd, 0, 0);
+      // 니스 광택 (가로 결을 따라 옅은 빛줄)
+      const gr = c.createLinearGradient(0, 0, 0, S); gr.addColorStop(0, 'rgba(255,230,200,0.06)'); gr.addColorStop(0.5, 'rgba(255,230,200,0)'); gr.addColorStop(1, 'rgba(255,230,200,0.06)'); c.fillStyle = gr; c.fillRect(0, 0, S, S);
+      return { alb: a, glow: g };
+    },
+    // 저녁 연기: 그을음 낀 숯빛 쇠(얼룩 · 비스듬히 번진 연기 자국) + 무늬 한 장에 두 줄 달군 쇠 띠 — 가운데 금빛 → 주황 → 불씨 빨강 → 청동 → 보랏빛 템퍼 색 → 숯빛
+    //  빛 지도 = 띠 가운데(뜨거운 곳)와 작은 불티 점
+    emberband(S, pal, rng) {
+      const a = cv(S), g = cv(S), c = a.getContext('2d'), gc = g.getContext('2d'), A = c.createImageData(S, S), Gd = gc.createImageData(S, S), C = pal.map(rgb);
+      const n1 = vnoise(rng, 4), n2 = vnoise(rng, 16), n3 = vnoise(rng, 64), nw = vnoise(rng, 2);
+      const HEAT = [[0, C[4]], [0.016, C[3]], [0.034, C[2]], [0.056, rgb('#5a1a10')], [0.074, rgb('#6a4628')], [0.094, C[5]], [0.118, rgb('#2a2433')]];
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const u = x / S, v = y / S, f = n1(u * 4, v * 4) * 0.55 + n2(u * 16, v * 16) * 0.3 + n3(u * 64, v * 64) * 0.15;
+        const sm = Math.pow(1 - Math.abs(Math.sin((v + nw(u * 2, v * 2) * 0.4) * TAU * 3 + u * TAU)), 7) * (0.4 + 0.6 * n1(u * 4 + 2, v * 4));
+        const jit = (n2(u * 16 + 3, v * 16) - 0.5) * 0.014, d = Math.min(Math.abs(wrapD(u - 0.2 + jit)), Math.abs(wrapD(u - 0.7 + jit)));
+        const hc = ramp(HEAT, d), hw = ss3(0.13, 0.1, d), i4 = (y * S + x) * 4;
+        for (let ch = 0; ch < 3; ch++) { let q = lerp(C[0][ch], C[1][ch], f); q = lerp(q, C[6][ch], sm * 0.45); q = lerp(q, hc[ch] * (0.85 + 0.3 * f), hw); A.data[i4 + ch] = q; }
+        A.data[i4 + 3] = 255; Gd.data[i4] = Gd.data[i4 + 1] = Gd.data[i4 + 2] = clamp(Math.pow(ss3(0.06, 0, d), 1.6) * (0.8 + 0.2 * f), 0, 1) * 255; Gd.data[i4 + 3] = 255;
+      }
+      c.putImageData(A, 0, 0); gc.putImageData(Gd, 0, 0);
+      for (let i = 0; i < 70; i++) { const x = rng() * S, y = rng() * S, r = (0.6 + rng() * 1.1) * S / 512; c.fillStyle = rng() < 0.5 ? '#ffb04a' : '#ff6a2a'; gc.fillStyle = '#ffffff'; c.fillRect(x, y, r, r); gc.fillRect(x, y, r, r); }
+      return { alb: a, glow: g };
+    },
+    // 지평선: 총열 높이쯤(ASM y ≈ 0.03)에 가는 금빛 지평선 · 위로 금 → 주황 → 산호 → 장미 → 보라 → 남보라 하늘(옅은 구름 결) · 아래로 노을이 비친 어두운 물(짧은 가로 반사 · 깊을수록 어두움)
+    //  손잡이·탄창 쪽 깊은 곳은 남보라 밤 + 별 · 빛 지도 = 지평선 · 지평선 바로 위 하늘 · 반사 · 별
+    skyline(S, pal, rng) {
+      const a = cv(S), g = cv(S), c = a.getContext('2d'), gc = g.getContext('2d'), A = c.createImageData(S, S), Gd = gc.createImageData(S, S), C = pal.map(rgb);
+      const n1 = vnoise(rng, 4), nr = vnoise(rng, 40), nc = vnoise(rng, 6), HZ = 1 - ((0.03 * 2.2) % 1);
+      const SKY = RS([[0, '#ffe6a8'], [0.01, pal[5]], [0.03, pal[4]], [0.05, '#f0603f'], [0.075, pal[3]], [0.11, pal[2]], [0.17, '#2c1d50'], [0.3, pal[1]], [0.5, pal[0]]]);
+      const SEA = RS([[0, '#4a2340'], [0.04, pal[6]], [0.14, pal[1]], [0.5, pal[0]]]);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const u = x / S, h = wrapH(HZ - y / S), i4 = (y * S + x) * 4; let col, gl = 0;
+        if (h >= 0) { col = ramp(SKY, h); const cl = ss3(0.55, 0.8, nc(u * 6, h * 30)) * ss3(0.02, 0.05, h) * ss3(0.16, 0.1, h); col = col.map((q, ch) => lerp(q, [255, 150, 130][ch], cl * 0.22)); gl = ss3(0.05, 0, h) * 0.4; }
+        else { const dh = -h; col = ramp(SEA, dh); const r = ss3(0.62, 0.86, nr(u * 40, dh * 10 + n1(u * 4, 0.3) * 0.6)) * ss3(0.1, 0.0, dh), rc = dh < 0.03 ? C[4] : C[3]; col = col.map((q, ch) => lerp(q, rc[ch], r * 0.7)); gl = r * 0.5; }
+        const hl = ss3(2.6 / S, 0.5 / S, Math.abs(h)); col = col.map((q, ch) => lerp(q, [255, 232, 170][ch], hl)); gl = Math.max(gl, hl);
+        for (let ch = 0; ch < 3; ch++) A.data[i4 + ch] = col[ch];
+        A.data[i4 + 3] = 255; Gd.data[i4] = Gd.data[i4 + 1] = Gd.data[i4 + 2] = clamp(gl, 0, 1) * 255; Gd.data[i4 + 3] = 255;
+      }
+      c.putImageData(A, 0, 0); gc.putImageData(Gd, 0, 0);
+      for (let i = 0; i < 90; i++) { const x = rng() * S, hh = 0.26 + rng() * 0.48, y = ((HZ - (hh > 0.5 ? hh - 1 : hh)) % 1 + 1) % 1 * S, r = (0.6 + rng() * 1.3) * S / 512, b = 0.35 + rng() * 0.65; c.fillStyle = `rgba(235,225,255,${b})`; gc.fillStyle = `rgba(255,255,255,${b * 0.7})`; c.fillRect(x, y, r, r); gc.fillRect(x, y, r, r); }
+      return { alb: a, glow: g };
+    },
+    // 잔광 행진: 남보라 → 보랏빛 저녁 하늘(위아래로 이어지게 숨 쉬는 그러데이션) + 길게 누운 구름 일곱(몸은 보라·장미, 아랫단은 해를 받아 주황·금빛 테) + 구름 사이 옅은 별
+    //  빛 지도 = 구름 아랫단 테(밝음) · 구름 몸(옅음) · 별
+    marchglow(S, pal, rng) {
+      const a = cv(S), g = cv(S), c = a.getContext('2d'), gc = g.getContext('2d'), A = c.createImageData(S, S), Gd = gc.createImageData(S, S), C = pal.map(rgb);
+      const n1 = vnoise(rng, 4), n2 = vnoise(rng, 16), nb = vnoise(rng, 10), CL = [];
+      for (let k = 0; k < 7; k++) CL.push({ u: rng(), v: (k + 0.2 + rng() * 0.6) / 7, L: 0.4 + rng() * 0.5, th: 0.014 + rng() * 0.02, ph: rng() * TAU, am: 0.006 + rng() * 0.012 });
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const u = x / S, v = y / S, i4 = (y * S + x) * 4, sky = 0.5 + 0.5 * Math.cos(v * TAU + n1(u * 4, v * 4) * 1.6);
+        let col = [lerp(C[0][0], C[1][0], sky), lerp(C[0][1], C[1][1], sky), lerp(C[0][2], C[1][2], sky)], body = 0, rim = 0, tint = 0;
+        for (const q of CL) {
+          const du = Math.abs(wrapD(u - q.u)); if (du > q.L / 2) continue;
+          const al = ss3(q.L / 2, q.L * 0.28, du) * (0.6 + 0.4 * nb(u * 10, v * 10)), dv = wrapD(v - q.v - Math.sin(u * TAU * 2 + q.ph) * q.am), th = q.th * (0.7 + 0.5 * nb(u * 10 + 4, q.v * 10));
+          const b = Math.exp(-(dv / th) * (dv / th)) * al, r = Math.exp(-(((dv - th * 0.9) / (th * 0.32)) ** 2)) * al;
+          if (b > body) { body = b; tint = q.v; } rim = Math.max(rim, r);
+        }
+        const bc = [lerp(C[5][0], C[2][0], 0.35 + 0.5 * n2(u * 16, v * 16)), lerp(C[5][1], C[2][1], 0.35 + 0.5 * n2(u * 16, v * 16)), lerp(C[5][2], C[2][2], 0.35 + 0.5 * n2(u * 16, v * 16))];
+        const rc = rim > 0.5 ? C[4] : C[3];
+        for (let ch = 0; ch < 3; ch++) { let qv = lerp(col[ch], bc[ch], Math.min(1, body * 1.15)); qv = lerp(qv, rc[ch], Math.min(1, rim * 1.25)); A.data[i4 + ch] = qv; }
+        A.data[i4 + 3] = 255; Gd.data[i4] = Gd.data[i4 + 1] = Gd.data[i4 + 2] = clamp(rim * 1.05 + body * 0.18, 0, 1) * 255; Gd.data[i4 + 3] = 255;
+      }
+      c.putImageData(A, 0, 0); gc.putImageData(Gd, 0, 0);
+      for (let i = 0; i < 70; i++) { const x = rng() * S, y = rng() * S, r = (0.7 + rng() * 1.2) * S / 512, b = 0.3 + rng() * 0.5; c.fillStyle = `rgba(240,230,255,${b})`; gc.fillStyle = `rgba(255,255,255,${b * 0.6})`; c.fillRect(x, y, r, r); gc.fillRect(x, y, r, r); }
+      return { alb: a, glow: g };
+    },
+    // 등불 사수: 남보라 칠기(옅은 얼룩 · 세로 광택) + 금박 조각 + 종이 등불 아홉(둥근 몸 · 가로 살 · 위아래 검은 마개 · 금 끈 · 술) + 둘레 따뜻한 빛 번짐
+    //  빛 지도 = 등불 몸(밝음) · 빛 번짐(옅음) · 금박(아주 옅음)
+    lantern(S, pal, rng) {
+      const a = cv(S), g = cv(S), c = a.getContext('2d'), gc = g.getContext('2d'), A = c.createImageData(S, S), C = pal.map(rgb), lw = S / 256;
+      const n1 = vnoise(rng, 4), n2 = vnoise(rng, 16);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S, v = y / S, f = n1(u * 4, v * 4) * 0.7 + n2(u * 16, v * 16) * 0.3, sh = 0.92 + 0.12 * Math.pow(0.5 + 0.5 * Math.sin(u * TAU * 2 + f * 2), 6), i4 = (y * S + x) * 4; for (let ch = 0; ch < 3; ch++) A.data[i4 + ch] = lerp(C[0][ch], C[1][ch], f) * sh; A.data[i4 + 3] = 255; }
+      c.putImageData(A, 0, 0); gc.fillStyle = '#000'; gc.fillRect(0, 0, S, S);
+      // 금박 조각
+      for (let i = 0; i < 220; i++) { const x = rng() * S, y = rng() * S, r = (0.8 + rng() * 2.6) * lw, al = 0.35 + rng() * 0.55, rot = rng() * TAU; WE(S, x, y, r * 2, (dx, dy) => { for (const [ctx, col, k] of [[c, `rgba(255,${190 + ((rng() * 40) | 0)},110,${al})`, 1], [gc, `rgba(255,255,255,${al * 0.18})`, 1]]) { ctx.save(); ctx.translate(x + dx, y + dy); ctx.rotate(rot); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-r * k, -r * 0.4); ctx.lineTo(r * 0.3, -r * 0.7); ctx.lineTo(r, r * 0.2); ctx.lineTo(-r * 0.2, r * 0.6); ctx.closePath(); ctx.fill(); ctx.restore(); } }); }
+      // 등불 (겹치지 않게 자리를 고름)
+      const L = []; for (let t = 0; t < 200 && L.length < 9; t++) { const x = rng() * S, y = rng() * S, r = S * (0.032 + rng() * 0.024); if (L.every((o) => Math.hypot(wrapD((o.x - x) / S), wrapD((o.y - y) / S)) * S > (o.r + r) * 2.6)) L.push({ x, y, r }); }
+      for (const { x, y, r } of L) WE(S, x, y, r * 3.4, (dx, dy) => {
+        const X = x + dx, Y = y + dy, w = r * 0.82, hgt = r * 1.05;
+        for (const [ctx, k] of [[c, 1], [gc, 0]]) {
+          const hg = ctx.createRadialGradient(X, Y, r * 0.3, X, Y, r * 3.2); hg.addColorStop(0, k ? 'rgba(255,150,70,0.42)' : 'rgba(255,255,255,0.32)'); hg.addColorStop(0.45, k ? 'rgba(224,69,123,0.14)' : 'rgba(255,255,255,0.1)'); hg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = hg; ctx.fillRect(X - r * 3.3, Y - r * 3.3, r * 6.6, r * 6.6); ctx.restore();
+          ctx.strokeStyle = k ? 'rgba(255,214,140,0.6)' : 'rgba(255,255,255,0.12)'; ctx.lineWidth = 0.8 * lw; ctx.beginPath(); ctx.moveTo(X, Y - hgt - r * 0.2); ctx.lineTo(X, Y - hgt - r * 0.95); ctx.stroke();
+          const bg = ctx.createRadialGradient(X - w * 0.2, Y - hgt * 0.15, r * 0.1, X, Y, hgt); bg.addColorStop(0, k ? '#fff0c0' : '#ffffff'); bg.addColorStop(0.55, k ? '#ffa44a' : '#e6e6e6'); bg.addColorStop(1, k ? '#e0457b' : '#9a9a9a');
+          ctx.fillStyle = bg; ctx.beginPath(); ctx.ellipse(X, Y, w, hgt, 0, 0, TAU); ctx.fill();
+          ctx.strokeStyle = k ? 'rgba(140,40,40,0.45)' : 'rgba(0,0,0,0.35)'; ctx.lineWidth = 0.9 * lw; for (const t of [-0.55, -0.2, 0.15, 0.5]) { const yy = Y + t * hgt, ww = w * Math.sqrt(Math.max(0, 1 - t * t)); ctx.beginPath(); ctx.moveTo(X - ww, yy); ctx.quadraticCurveTo(X, yy + hgt * 0.1, X + ww, yy); ctx.stroke(); }
+          ctx.fillStyle = k ? '#120c20' : '#000'; ctx.fillRect(X - w * 0.45, Y - hgt - r * 0.18, w * 0.9, r * 0.22); ctx.fillRect(X - w * 0.45, Y + hgt - r * 0.04, w * 0.9, r * 0.22);
+          if (k) { ctx.fillStyle = 'rgba(255,214,122,0.85)'; ctx.fillRect(X - w * 0.45, Y - hgt + r * 0.02, w * 0.9, 0.7 * lw); ctx.fillRect(X - w * 0.45, Y + hgt - r * 0.06, w * 0.9, 0.7 * lw); ctx.strokeStyle = 'rgba(255,150,80,0.7)'; ctx.lineWidth = 1.1 * lw; ctx.beginPath(); ctx.moveTo(X, Y + hgt + r * 0.18); ctx.lineTo(X, Y + hgt + r * 0.6); ctx.stroke(); }
+        }
+      });
+      return { alb: a, glow: g };
+    },
+    // AFTERGLOW: 해 지는 바다 한 장면 — 총열 높이쯤(Beryl y ≈ 0.028)에 금빛 지평선, 리시버 옆(z ≈ 0)에 반쯤 걸린 해(흰 금빛 원반 · 둘레 번짐 · 가는 금테 동심원 셋)
+    //  해에서 위로 부채꼴 햇살(번갈아 밝음) · 금 → 주황 → 산호 → 장미 → 보라 → 남보라 하늘 · 해 앞을 지나는 가는 구름(아랫단 금빛 테)
+    //  아래는 노을이 비친 물(해 아래로 끊긴 빛기둥 · 지평선 가까이 장미빛 잔물결) · 손잡이·탄창의 깊은 곳은 남보라 밤 + 별(몇 개는 십자 반짝임)
+    //  빛 지도 = 해 · 지평선 · 햇살 · 구름 테 · 빛기둥 · 별
+    afterglow(S, pal, rng) {
+      const a = cv(S), g = cv(S), c = a.getContext('2d'), gc = g.getContext('2d'), A = c.createImageData(S, S), Gd = gc.createImageData(S, S), C = pal.map(rgb);
+      const n1 = vnoise(rng, 4), nr = vnoise(rng, 48), nb = vnoise(rng, 10), nc = vnoise(rng, 6), HZ = 1 - ((0.028 * 2.0) % 1), US = 0.0, HS = -0.008, R = 0.068, CL = [];
+      const SKY = RS([[0, '#fff0c8'], [0.008, pal[5]], [0.026, pal[4]], [0.05, '#f2604a'], [0.08, pal[3]], [0.13, '#a33f8e'], [0.19, pal[2]], [0.29, '#2a1a50'], [0.4, pal[1]], [0.5, pal[0]]]);
+      const SEA = RS([[0, '#5a2a46'], [0.03, '#3e1c4a'], [0.1, pal[6]], [0.24, pal[1]], [0.5, pal[0]]]);
+      for (let k = 0; k < 6; k++) CL.push({ u: rng(), h: 0.035 + k * 0.03 + rng() * 0.02, L: 0.25 + rng() * 0.35, th: 0.005 + rng() * 0.006, ph: rng() * TAU });
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const u = x / S, h = wrapH(HZ - y / S), i4 = (y * S + x) * 4, du = wrapD(u - US); let col, gl = 0;
+        if (h >= 0) {
+          col = ramp(SKY, h);
+          const dx = du, dy = h - HS, dist = Math.hypot(dx, dy), th = Math.atan2(dy, dx);
+          if (dist > R) {
+            // 햇살: 위쪽 반원을 18 갈래로 · 번갈아 밝음 · 멀어질수록 옅음 · 금테 동심원 셋
+            const ray = Math.pow(0.5 + 0.5 * Math.cos(th * 18), 5) * Math.exp(-(dist - R) / 0.22) * ss3(R, R * 1.25, dist);
+            col = col.map((q, ch) => lerp(q, [255, 214, 150][ch], ray * 0.3)); gl = Math.max(gl, ray * 0.32);
+            const halo = Math.exp(-(dist - R) / 0.035); col = col.map((q, ch) => lerp(q, [255, 196, 110][ch], halo * 0.55)); gl = Math.max(gl, halo * 0.55);
+            for (const rr of [1.45, 1.95, 2.6]) { const ring = ss3(1.6 / S, 0.3 / S, Math.abs(dist - R * rr)); col = col.map((q, ch) => lerp(q, [255, 220, 150][ch], ring * 0.55)); gl = Math.max(gl, ring * 0.6); }
+          } else { const t = dist / R; col = [lerp(255, 255, t), lerp(246, 196, t * t), lerp(214, 96, t * t)]; gl = 1; }
+          // 구름 (해 앞을 지나감)
+          let body = 0, rim = 0;
+          for (const q of CL) { const cu = Math.abs(wrapD(u - q.u)); if (cu > q.L / 2) continue; const al = ss3(q.L / 2, q.L * 0.25, cu) * (0.6 + 0.4 * nb(u * 10, h * 10)), dv = h - q.h - Math.sin(u * TAU * 2 + q.ph) * 0.006, t2 = q.th * (0.7 + 0.6 * nb(u * 10 + 3, q.h * 10)); body = Math.max(body, Math.exp(-((dv / t2) ** 2)) * al); rim = Math.max(rim, Math.exp(-(((dv + t2 * 0.85) / (t2 * 0.35)) ** 2)) * al); }
+          const bc = h < 0.09 ? [196, 70, 110] : [110, 60, 150];
+          col = col.map((q, ch) => lerp(lerp(q, bc[ch], Math.min(1, body * 0.9)), [255, 200, 120][ch], Math.min(1, rim))); gl = Math.max(gl * (1 - body * 0.6), rim * 0.85);
+          const cl = ss3(0.6, 0.82, nc(u * 6, h * 26)) * ss3(0.15, 0.25, h); col = col.map((q, ch) => lerp(q, [150, 80, 170][ch], cl * 0.3));
+        } else {
+          const dh = -h; col = ramp(SEA, dh);
+          const colW = R * 1.1 * (1 - dh / 0.22) * (0.75 + 0.5 * nr(u * 48 + 7, dh * 6)), dash = ss3(0.5, 0.78, nr(u * 48, dh * 14 + n1(u * 4, 0.2) * 0.8));
+          const pillar = Math.abs(du) < colW ? dash * ss3(0.22, 0.0, dh) * ss3(colW, colW * 0.4, Math.abs(du)) : 0, rip = ss3(0.66, 0.88, nr(u * 40 + 3, dh * 18)) * ss3(0.07, 0, dh) * 0.6;
+          const pc = dh < 0.05 ? [255, 214, 140] : [255, 138, 61];
+          col = col.map((q, ch) => lerp(lerp(q, pc[ch], pillar * 0.85), [224, 69, 123][ch], rip * 0.6)); gl = Math.max(pillar * 0.75, rip * 0.45);
+        }
+        const hl = ss3(2.4 / S, 0.4 / S, Math.abs(h)); col = col.map((q, ch) => lerp(q, [255, 236, 180][ch], hl)); gl = Math.max(gl, hl);
+        for (let ch = 0; ch < 3; ch++) A.data[i4 + ch] = col[ch];
+        A.data[i4 + 3] = 255; Gd.data[i4] = Gd.data[i4 + 1] = Gd.data[i4 + 2] = clamp(gl, 0, 1) * 255; Gd.data[i4 + 3] = 255;
+      }
+      c.putImageData(A, 0, 0); gc.putImageData(Gd, 0, 0);
+      // 별: 깊은 곳(지평선에서 먼 곳) · 몇 개는 십자 반짝임
+      for (let i = 0; i < 110; i++) {
+        const x = rng() * S, hh = 0.3 + rng() * 0.4, y = ((HZ - (hh > 0.5 ? hh - 1 : hh)) % 1 + 1) % 1 * S, r = (0.7 + rng() * 1.4) * S / 512, b = 0.4 + rng() * 0.6;
+        c.fillStyle = `rgba(240,232,255,${b})`; gc.fillStyle = `rgba(255,255,255,${b * 0.8})`; c.fillRect(x, y, r, r); gc.fillRect(x, y, r, r);
+        if (rng() < 0.12) { const L2 = r * 4; for (const [ctx, col] of [[c, 'rgba(255,236,200,0.7)'], [gc, 'rgba(255,255,255,0.7)']]) { ctx.fillStyle = col; ctx.fillRect(x - L2 + r / 2, y + r * 0.3, L2 * 2, r * 0.4); ctx.fillRect(x + r * 0.3, y - L2 + r / 2, r * 0.4, L2 * 2); } }
+      }
+      return { alb: a, glow: g };
+    },
+  });
   // 빛 지도만 (흰 선 = 빛남)
   const GLOW = {
     lines(gc, S) { gc.fillStyle = '#fff'; const h = Math.max(1, S / 160); for (const y of [0.3, 0.7]) gc.fillRect(0, S * y, S, h); for (let x = 0; x < S; x += S / 8) gc.fillRect(x, S * 0.3, S / 64, S * 0.4 * 0.08); },
@@ -16311,7 +16640,7 @@ const GunSkin = (() => {
   // 스킨 하나의 텍스처(무늬·빛) — 처음 쓸 때 한 번 만든다
   function texOf(id) {
     if (TEX[id]) return TEX[id];
-    const d = GSKINS[id], S = d.rar >= 4 ? 512 : 256, seed = [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 17), out = { pat: null, glow: null };
+    const d = GSKINS[id], S = d.texS || (d.rar >= 4 ? 512 : 256), seed = [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 17), out = { pat: null, glow: null };
     if (d.pat && PAT2[d.pat]) { const r = PAT2[d.pat](d.pat === 'lava' || d.pat === 'fracture' || d.pat === 'infernal' || d.pat === 'rift' || d.pat === 'forge' ? 256 : S, d.pal, mulberry32(seed)); out.pat = toTex(r.alb); if (d.glow && d.glow.pat === d.pat) out.glow = toTex(r.glow); }
     else if (d.pat && PAT[d.pat]) { const c = cv(S); PAT[d.pat](c.getContext('2d'), S, d.pal || [], mulberry32(seed)); out.pat = toTex(c); }
     if (d.glow && !out.glow) {
@@ -16336,7 +16665,7 @@ uniform vec4 uMR; uniform vec2 uSteelMR;
 uniform sampler2D uHeadPat; uniform float uHeadSc; uniform vec3 uHeadCol; uniform float uHeadMode; uniform vec2 uHeadMR; uniform float uHeadGlow;
 uniform vec3 uGlowCol; uniform float uGlowAmt; uniform float uGlowAnim; uniform vec3 uGlowMask; uniform float uScanOn; uniform float uScanZ; uniform vec3 uScanCol;
 uniform float uTime; uniform float uFlash; uniform float uSweepOn; uniform float uSweepZ; uniform vec3 uFxCol;
-uniform vec3 uEnCol; uniform float uEnAmt; uniform float uEnAnim; uniform float uDeploy;
+uniform vec3 uEnCol; uniform float uEnAmt; uniform float uEnAnim; uniform float uDeploy; uniform float uRise;
 vec3 gsTriS(sampler2D t, vec3 p, vec3 n, float s) {
   vec3 w = abs(n); w = w * w; w = w * w; w /= (w.x + w.y + w.z + 1e-5);
   return texture2D(t, p.zy * s).rgb * w.x + texture2D(t, p.zx * s).rgb * w.y + texture2D(t, p.xy * s).rgb * w.z;
@@ -16376,7 +16705,14 @@ vec3 gsHue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) -
 	if (uGlowAmt > 0.0 && gsGM > 0.0) {
 		vec3 gsG3 = gsTri(uGlow, vOP, gsNrm); float gsG = gsG3.r;
 		float gsA = 1.0; vec3 gsGC = uGlowCol;
-		if (uGlowAnim > 16.5) {	// UPGRADE 등급(05_models_gupg.js): 17·20 ION SOVEREIGN · 18·21 PRISM VEIL · 19·22 NIGHTFALL PROTOCOL (앞 = AWAKENED~ASCENDED, 뒤 = OVERDRIVE~ABSOLUTE)
+		if (uGlowAnim > 22.5) {	// 패스 시즌 2 AFTERGLOW (v29): 23 잔광 행진 · 24 등불 사수 · 25 AFTERGLOW
+			if (uGlowAnim > 24.5) { float gsY = vOP.y, gsW = 0.5 + 0.5 * sin(uTime * 0.9 - vOP.z * 7.0), gsC = 0.5 + 0.5 * sin(uTime * 0.33 + vOP.z * 1.5);
+				gsGC = mix(vec3(1.0, 0.78, 0.42), vec3(1.0, 0.42, 0.5), smoothstep(0.03, 0.07, gsY)); gsGC = mix(gsGC, vec3(0.62, 0.36, 1.0), smoothstep(0.065, 0.1, gsY) * 0.8 + 0.2 * gsC * smoothstep(0.0, 0.06, gsY));
+				gsA = (0.6 + 0.4 * gsW) * (0.85 + 0.25 * gsC) * smoothstep(uRise + 0.006, uRise - 0.006, gsY); }	// 해가 지고 다시 뜨듯 천천히 숨 쉼 · 높을수록 장미 → 보랏빛 · uRise 아래만 빛남 (꺼내기·살펴보기·재장전의 해넘이·해돋이)
+			else if (uGlowAnim > 23.5) { float gsH = gsHash(floor(vOP * 26.0)), gsF = 0.5 + 0.5 * sin(uTime * (2.0 + gsH * 2.4) + gsH * 6.283), gsJ = gsHash(vec3(floor(uTime * 8.0 + gsH * 5.0), gsH, 3.0)); gsA = 0.5 + 0.38 * gsF + 0.2 * gsJ; gsGC = mix(uGlowCol, vec3(1.0, 0.84, 0.5), 0.4 * gsF); }	// 등불: 하나하나 다른 박자로 일렁임 (등불 사수)
+			else { float gsZ = vOP.z * 0.9, gsP = fract(uTime * 0.24) * 1.6 - 0.55, gsD = gsP - gsZ, gsT = gsD > 0.0 ? exp(-gsD * 5.0) : smoothstep(-0.05, 0.0, gsD); gsA = 0.32 + 1.1 * gsT; gsGC = mix(mix(vec3(1.0, 0.8, 0.45), vec3(1.0, 0.4, 0.52), smoothstep(0.0, 0.22, gsD)), vec3(0.6, 0.36, 1.0), smoothstep(0.22, 0.6, gsD)); }	// 마지막 햇빛 띠가 개머리판 → 총구로 행진, 지나간 자리에 장미·보랏빛 잔광 (잔광 행진)
+		}
+		else if (uGlowAnim > 16.5) {	// UPGRADE 등급(05_models_gupg.js): 17·20 ION SOVEREIGN · 18·21 PRISM VEIL · 19·22 NIGHTFALL PROTOCOL (앞 = AWAKENED~ASCENDED, 뒤 = OVERDRIVE~ABSOLUTE)
 			if (uGlowAnim > 21.5) { float gsW = 0.5 + 0.5 * sin(uTime * 2.6 - vOP.z * 26.0), gsV = 0.5 + 0.5 * sin(uTime * 0.9 + vOP.z * 7.0); gsA = 0.62 + 0.38 * gsW * gsW + 0.12 * gsV; gsGC = mix(uGlowCol, vec3(0.62, 0.18, 1.0), 0.32 * (1.0 - gsW) * gsV); }	// 붉은 에너지가 끊김 없이 안정적으로 흐름 · 가장자리에 보랏빛
 			else if (uGlowAnim > 20.5) { float gsP = clamp((vOP.z + 0.45) / 0.95, 0.0, 1.0), gsB = smoothstep(0.09, 0.0, abs(fract(uTime * 0.32) - gsP)) + 0.6 * smoothstep(0.06, 0.0, abs(fract(uTime * 0.32 + 0.5) - gsP)), gsH = fract(dot(gsNrm, vec3(0.31, 0.53, 0.71)) * 0.9 + vOP.z * 1.6 + uTime * 0.06), gsK = gsHash(floor(vOP * 90.0)); gsGC = mix(uGlowCol, gsHue(gsH) * 0.7 + 0.35, 0.55); gsA = 0.45 + 0.9 * gsB + 0.5 * step(0.985, fract(gsK + uTime * 0.21)); }	// 프리즘에 빛이 흐름(두 줄기) · 오팔 무지개 · 반짝임
 			else if (uGlowAnim > 19.5) { float gsD = abs(vOP.z - 0.02), gsW = fract(uTime * 0.7 - gsD * 2.6), gsW2 = fract(uTime * 0.7 - gsD * 2.6 + 0.5); gsA = 0.55 + 0.75 * smoothstep(0.0, 0.05, gsW) * smoothstep(0.3, 0.05, gsW) + 0.35 * smoothstep(0.0, 0.05, gsW2) * smoothstep(0.3, 0.05, gsW2); gsGC = mix(uGlowCol, vec3(0.9, 1.0, 1.0), 0.55 * exp(-gsD * 18.0)); }	// 코어에서 바깥으로 회로가 연달아 점등 · 코어 가까이는 흰빛
@@ -16402,6 +16738,8 @@ vec3 gsHue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) -
 		else if (uGlowAnim > 0.5) gsA = 0.72 + 0.28 * sin(uTime * 2.4 + vOP.z * 3.0);
 		totalEmissiveRadiance += gsGC * gsG * uGlowAmt * gsGM * (gsA + uFlash * 1.8);
 	}
+	// AFTERGLOW(v29): 해넘이·해돋이 앞머리 — uRise 높이에 가로로 지나가는 금빛 선 + 바로 아래 따뜻한 빛 (평소엔 uRise = 9 라 안 보임)
+	if (uGlowAnim > 24.5 && uGlowAnim < 25.5 && uRise < 1.0) totalEmissiveRadiance += vec3(1.0, 0.74, 0.4) * (smoothstep(0.009, 0.0, abs(vOP.y - uRise)) * 2.2 + smoothstep(0.05, 0.0, uRise - vOP.y) * step(vOP.y, uRise) * 0.35);
 	totalEmissiveRadiance += (uGlowAnim > 3.5 && uGlowAnim < 4.5 ? gsHue(fract(vOP.z * 3.0 + uTime * 0.6)) : uFxCol) * gsEdge * 2.6;
 	// 스캔 띠 (테스터: 재장전·살펴보기 때 총을 따라 지나가는 빛)
 	if (uScanOn > 0.5) totalEmissiveRadiance += uScanCol * smoothstep(0.035, 0.0, abs(vGZ - uScanZ)) * 3.2;
@@ -16461,7 +16799,7 @@ vec3 gsHue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) -
   // 만들어진 총(그룹)에 스킨을 입힌다
   function apply(g, id) {
     const d = GSKINS[id]; if (!d || d.gun !== g.userData.id) return g;
-    const U = Object.assign({ uTime: TIME, uFlash: { value: 0 }, uSweepOn: { value: 0 }, uSweepZ: { value: 0 }, uScanOn: { value: 0 }, uScanZ: { value: 0 }, uScanCol: { value: new THREE.Color(0x3ff5ff) }, uGunInv: { value: new THREE.Matrix4() }, uFxCol: { value: new THREE.Color(d.fx ? d.fx.c : rarOf(d.rar).hex) }, uDeploy: { value: 0 } }, staticU(id));
+    const U = Object.assign({ uTime: TIME, uFlash: { value: 0 }, uSweepOn: { value: 0 }, uSweepZ: { value: 0 }, uScanOn: { value: 0 }, uScanZ: { value: 0 }, uScanCol: { value: new THREE.Color(0x3ff5ff) }, uGunInv: { value: new THREE.Matrix4() }, uFxCol: { value: new THREE.Color(d.fx ? d.fx.c : rarOf(d.rar).hex) }, uDeploy: { value: 0 }, uRise: { value: 9 } }, staticU(id));
     if (d.mo) U.uGlowAmt = { value: U.uGlowAmt.value };   // v26 울트라레어: 꺼낼 때 빛이 번지는 연출을 총마다 따로
     const I = { g, id, d, U, flash: 0, sweep: null, dep: null, parts: null, frm: -1, z0: -0.4, z1: 0.6 }, mats = {};
     const upAtt = d.upg && d.upg.lv >= UPG_ATT;   // v28.8 UPGRADE 승천부터 부속품·조준경도 같은 재질 (유리·렌즈·고무는 그대로)
@@ -16652,6 +16990,15 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
     for (let i = 0; i < 4; i++) { const sp = 1 + Math.random() * 2; emit(P, _p, _d.x * sp + (Math.random() - 0.5) * 0.8, _d.y * sp + 0.3 + Math.random() * 0.5, _d.z * sp + (Math.random() - 0.5) * 0.8, pick(fx), (0.006 + Math.random() * 0.005) * k, 0.3 + Math.random() * 0.25, { g: -1.2, drag: 2 }); }
   };
   // LAST FRONTIER: 금빛 작은 섬광 + 천천히 흩어지는 별 반짝임
+  // AFTERGLOW(v29): 따뜻한 흰 금빛 섬광 + 총구 둘레로 해 왕관처럼 금빛 점 여덟이 퍼짐 + 장미·보랏빛 잔광 몇 개가 천천히 떠오르며 사라짐
+  SHOT.dusk = function (P, k, fx) {
+    emit(P, _p, 0, 0, 0, 0xfff0c8, 0.16 * k, 0.05, { grow: 1.2 });
+    emit(P, _p, _d.x * 0.5, _d.y * 0.5, _d.z * 0.5, fx.c, 0.14 * k, 0.12, { grow: 1.6, drag: 4 });
+    _u.set(0, 1, 0); if (Math.abs(_d.y) > 0.9) _u.set(1, 0, 0); _r.crossVectors(_d, _u).normalize(); _u.crossVectors(_r, _d).normalize();
+    const a0 = Math.random() * TAU;
+    for (let i = 0; i < 8; i++) { const a = a0 + i * TAU / 8, ca = Math.cos(a), sa = Math.sin(a); emit(P, _p, (_r.x * ca + _u.x * sa) * 1.2 + _d.x * 0.8, (_r.y * ca + _u.y * sa) * 1.2 + _d.y * 0.8, (_r.z * ca + _u.z * sa) * 1.2 + _d.z * 0.8, i % 2 ? 0xffd27a : 0xffb070, 0.011 * k, 0.16, { drag: 7 }); }
+    for (let i = 0; i < 5; i++) { const sp = 0.6 + Math.random() * 1.2; emit(P, _p, _d.x * sp + (Math.random() - 0.5) * 0.4, _d.y * sp + 0.25 + Math.random() * 0.3, _d.z * sp + (Math.random() - 0.5) * 0.4, Math.random() < 0.5 ? 0xe0457b : 0x9a6bff, (0.007 + Math.random() * 0.005) * k, 0.45 + Math.random() * 0.35, { drag: 2.2, g: 0.3, grow: -0.3 }); }
+  };
   SHOT.frontier = function (P, k, fx) {
     emit(P, _p, 0, 0, 0, 0xfff0c0, 0.12 * k, 0.06, { grow: 1 });
     for (let i = 0; i < 6; i++) { _r.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(0.4 + Math.random() * 0.5); emit(P, _p, _d.x * 1.5 + _r.x, _d.y * 1.5 + _r.y, _d.z * 1.5 + _r.z, pick(fx), (0.005 + Math.random() * 0.004) * k, 0.5 + Math.random() * 0.4, { drag: 3, grow: -0.4 }); }
@@ -16914,6 +17261,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
   //  오로라 렌즈(aurora · 살펴보기만): 총 위로 오로라 커튼이 일렁이고 빛 띠가 천천히 지나감 · 고요한 호수(lake): 총열을 따라 물결 고리 세 번 + 물방울
   //  재장전 시간·사격 등 게임 규칙은 그대로 (보이는 연출만)
   const MO = { drawVM: 0.95, draw: 0.8, slapT: 1.15, blowT: 1.45 };
+  const DUSK_POSE = { ry: 1.1, rx: 0.05, rz: 0.04, px: -0.05, py: 0.045, pz: 0.06 };   // AFTERGLOW 1인칭 살펴보기 자세 (옆면을 보임)
   const MO_RACK = [[0.16, 'fore'], [0.26, 'charge'], [0.28, 'charge'], [0.44, 'chargeBack'], [0.5, 'chargeBack'], [0.66, 'fore']];   // 슬라이드 당기기 손 (06_combat.js 의 손 자리 이름)
   const moS = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   // 짧은 전기 줄기: a → b 사이를 지그재그 점으로 (같은 프레임에 잠깐 보였다 사라짐)
@@ -16938,8 +17286,9 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
     const g = I.g, sc = sceneOf(g), vm = !!sc && isVM(sc);
     I.mod = { t: 0, dur: vm ? MO.drawVM : MO.draw, vm, rel: false, tr: 0 }; ACTIVE.add(I);
     if (I.d.fx.kind === 'molten') I.U.uGlowAmt.value = I.d.glow.k * 0.1;   // 식은 쇳덩이로 나타남
+    else if (I.d.fx.kind === 'dusk') { I.rise = null; I.U.uRise.value = -0.24; }   // AFTERGLOW: 꺼진(밤) 총으로 나타나 빛이 아래에서 위로 차오름
   }
-  function moDrawEnd(I) { I.mod = null; I.U.uGlowAmt.value = I.d.glow.k; }
+  function moDrawEnd(I) { I.mod = null; I.U.uGlowAmt.value = I.d.glow.k; if (I.d.fx.kind === 'dusk' && !I.rise) I.U.uRise.value = 9; }
   function moDrawUpdate(I, dt) {
     const s = I.mod, g = I.g, sc = sceneOf(g); s.t += dt; if (!sc) { moDrawEnd(I); return; }
     const u = s.t / s.dur, kind = I.d.fx.kind, fx = I.d.fx, K = I.d.glow.k, vis = shown(g), k = s.vm ? 1 : 2.4, P = pool(sc), m = g.userData.meta;
@@ -16976,7 +17325,34 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
         if (vis && I.scan && Math.random() < dt * 70) { const a = Math.random() * TAU, r = 0.02 + Math.random() * 0.02; _p.set(Math.cos(a) * r, m.boreY - 0.01 + Math.sin(a) * r * 1.4, I.U.uScanZ.value); g.localToWorld(_p); emit(P, _p, (Math.random() - 0.5) * 0.06, 0.08 + Math.random() * 0.1, (Math.random() - 0.5) * 0.06, pick(fx), (0.003 + Math.random() * 0.003) * k, 0.35 + Math.random() * 0.3, { g: 0.2, drag: 1 }); }
       }
     }
+    else if (kind === 'dusk') {
+      // 빛 띠로 나타나는 동안은 꺼진 밤 · r0 부터 탄창 끝(아래) → 덮개(위)로 빛이 차오름(앞머리 금빛 선 = 셰이더 uRise) — 앞머리에서 금빛 알갱이가 떠올라 장미·보랏빛으로 식음
+      //  → 다 차면 해 왕관이 번쩍: 총구 둘레로 금빛 고리 + 흰 섬광 + 금빛 스캔
+      const r0 = s.vm ? 0.34 : 0.3, r1 = s.vm ? 0.86 : 0.8, f = clamp((u - r0) / (r1 - r0), 0, 1), y = lerp(-0.24, 0.13, moS(f));
+      if (!I.rise) I.U.uRise.value = u < r1 ? y : 9;
+      if (vis && f > 0 && f < 1) duskFront(I, g, y, dt, k, P, 90);
+      if (!s.rel && u >= r1) { s.rel = true; I.flash = Math.max(I.flash, 0.9); I.U.uDeploy.value = 1; I.coreT = 0.35; scan(I, 0.32, 0xffd27a); if (vis) duskCrown(I, g, m, k, P, s.vm ? 1 : 1.5); }
+    }
     if (u >= 1) moDrawEnd(I);
+  }
+  // AFTERGLOW: 해넘이·해돋이 앞머리(높이 y)에서 알갱이 — 위로 떠오르며(up > 0) 또는 아래로 흘러내리며(up < 0) 금빛 → 장미·보랏빛
+  function duskFront(I, g, y, dt, k, P, rate, up = 1) {
+    if (Math.random() > dt * rate) return;
+    _p.set((Math.random() - 0.5) * 0.06, y, lerp(I.z0, I.z1, 0.08 + Math.random() * 0.84)); g.localToWorld(_p); const c = Math.random();
+    emit(P, _p, (Math.random() - 0.5) * 0.03, up * (0.05 + Math.random() * 0.07), (Math.random() - 0.5) * 0.03, c < 0.5 ? 0xffd27a : c < 0.75 ? 0xff8a3d : c < 0.92 ? 0xe0457b : 0x9a6bff, (0.0035 + Math.random() * 0.003) * k, 0.5 + Math.random() * 0.4, { grow: -0.4, drag: 1.2 });
+  }
+  // AFTERGLOW: 총구의 해 왕관이 번쩍 — 흰 금빛 섬광 + 총열 둘레로 퍼지는 금빛 고리(긴 살 · 짧은 살 번갈아)
+  function duskCrown(I, g, m, k, P, sp0) {
+    _q.set(0, m.boreY, m.muzzleZ - 0.02); g.localToWorld(_q); emit(P, _q, 0, 0, 0, 0xfff0c8, 0.05 * k, 0.2, { grow: 1.6 });
+    _r.set(0, 0, 1).transformDirection(g.matrixWorld); _u.set(0, 1, 0).transformDirection(g.matrixWorld); _d.crossVectors(_r, _u).normalize();
+    for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, ca = Math.cos(a), sa = Math.sin(a), sp = (i % 2 ? 0.35 : 0.6) * sp0; emit(P, _q, (_d.x * ca + _u.x * sa) * sp, (_d.y * ca + _u.y * sa) * sp, (_d.z * ca + _u.z * sa) * sp, i % 3 ? pick(I.d.fx) : 0xffffff, (0.004 + Math.random() * 0.003) * k, 0.3 + Math.random() * 0.2, { drag: 3.5 }); }
+  }
+  // AFTERGLOW: 해돋이(uRise from → to) — 재장전에서 새 탄창이 맞물릴 때. 앞머리에서 금빛 알갱이
+  function riseUpdate(I, dt) {
+    const r = I.rise, g = I.g, sc = sceneOf(g); r.t += dt; const f = clamp(r.t / r.dur, 0, 1), y = lerp(r.from, r.to, moS(f));
+    I.U.uRise.value = f < 1 ? y : 9;
+    if (sc && shown(g) && f < 1) duskFront(I, g, y, dt, isVM(sc) ? 1 : 2.4, pool(sc), 70);
+    if (f >= 1) I.rise = null;
   }
   // ----- 대기 -----
   function moMote(I, g, vm, m, k, P, col, kind) {
@@ -16989,6 +17365,13 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
       I.moteT = (vm ? 0.1 : 0.2) * (0.5 + Math.random());
       if (Math.random() < 0.45) { _p.set((Math.random() - 0.5) * 0.008, m.boreY - 0.012, m.muzzleZ - 0.005); g.localToWorld(_p); emit(P, _p, 0, -0.02, 0, Math.random() < 0.5 ? 0xffc04a : col, (0.004 + Math.random() * 0.002) * k, 0.45, { g: -1.6, so: 0.5 }); }   // 총구 끝에서 쇳물 방울
       else { moBodyPt(I, g, m, 0.2, 0.95, 0.025, _p); emit(P, _p, (Math.random() - 0.5) * 0.03, 0.05 + Math.random() * 0.06, (Math.random() - 0.5) * 0.03, col, (0.003 + Math.random() * 0.003) * k, 0.5 + Math.random() * 0.4, { g: 0.15, grow: -0.4 }); }
+    } else if (kind === 'dusk') {
+      // AFTERGLOW: 총몸에서 따뜻한 잔광 알갱이가 천천히 떠오름(몇 개는 보랏빛으로 더 높이) · 가끔 옆의 해 메달이 반짝
+      I.moteT = (vm ? 0.09 : 0.18) * (0.6 + Math.random() * 0.8);
+      const core = Math.random() < 0.14 && I.parts && I.parts.find((p) => p.core);
+      if (core) { core.outer.getWorldPosition(_p); emit(P, _p, 0, 0.01, 0, 0xfff0c8, (0.006 + Math.random() * 0.003) * k, 0.25, { grow: 0.8 }); return; }
+      moBodyPt(I, g, m, 0.35, 0.95, 0.026, _p); const hi = Math.random() < 0.3;
+      emit(P, _p, (Math.random() - 0.5) * 0.02, 0.03 + Math.random() * 0.04 + (hi ? 0.03 : 0), (Math.random() - 0.5) * 0.02, hi ? 0x9a6bff : Math.random() < 0.5 ? 0xffb070 : 0xe0457b, (0.003 + Math.random() * 0.0028) * k, 0.8 + Math.random() * 0.5, { grow: -0.45, drag: 0.6 });
     }
   }
   // ----- 재장전 (06_combat.js 의 GunSkin.reload: start · mag(ev = magIn …) · done) -----
@@ -17004,23 +17387,42 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
     } else if (kind === 'molten') {
       if (phase === 'start') { hotOverlay(I); I.hot = { t: 0, k: 0, c }; I.coreT = 0.35; ACTIVE.add(I); snd = true; }
       else if (phase === 'mag') { magPt(I, g, 0.02, _q); for (let i = 0; i < 10; i++) { _r.set(Math.random() - 0.5, Math.random() * 0.5, Math.random() - 0.5).normalize().multiplyScalar(0.2 + Math.random() * 0.3); emit(P, _q, _r.x, _r.y, _r.z, pick(fx), (0.003 + Math.random() * 0.003) * k, 0.3, { drag: 3, g: -0.5 }); } I.coreT = 0.35; ACTIVE.add(I); }
+    } else if (kind === 'dusk') {
+      // AFTERGLOW: 시작 = 헌 탄창에 노을빛 덧그림 준비(떨어지는 동안 금빛 → 보랏빛으로 식음, moHotUpdate) · 새 탄창이 맞물림 = 탄창 우물에서 해돋이
+      //  (금빛 고리가 총 둘레 수평으로 퍼짐 + 위로 솟는 햇살 알갱이 + 아래에서 위로 빛이 다시 차오름 + 금빛 스캔)
+      if (phase === 'start') { hotOverlay(I, 0xffb060); I.hot = { t: 0, k: 0, c }; I.coreT = 0.35; ACTIVE.add(I); }
+      else if (phase === 'mag' && ev !== 'magFree') {
+        const mp = m.magPos || [0, -0.006, 0.12]; _q.set(mp[0], mp[1] - 0.012, mp[2]); g.localToWorld(_q);
+        emit(P, _q, 0, 0, 0, 0xfff0c8, 0.045 * k, 0.18, { grow: 1.6 });
+        for (let i = 0; i < 28; i++) { const a = i / 28 * TAU; _r.set(Math.cos(a), 0, Math.sin(a)).transformDirection(g.matrixWorld).multiplyScalar((i % 2 ? 0.3 : 0.5) * (vm ? 1 : 1.6)); emit(P, _q, _r.x, _r.y, _r.z, i % 4 ? pick(fx) : 0xffffff, (0.004 + Math.random() * 0.003) * k, 0.32 + Math.random() * 0.15, { drag: 3 }); }
+        for (let i = 0; i < 10; i++) { _r.set((Math.random() - 0.5) * 0.3, 1, (Math.random() - 0.5) * 0.3).transformDirection(g.matrixWorld).multiplyScalar(0.3 + Math.random() * 0.4); emit(P, _q, _r.x, _r.y, _r.z, Math.random() < 0.5 ? 0xffd27a : 0xffb070, (0.0035 + Math.random() * 0.003) * k, 0.4 + Math.random() * 0.3, { drag: 2.5 }); }
+        I.flash = Math.max(I.flash, 0.8); I.U.uDeploy.value = 1; I.coreT = 0.35; I.rise = { t: 0, dur: 0.5, from: -0.24, to: 0.13 }; I.U.uRise.value = -0.24; scan(I, 0.42, 0xffd27a, true); snd = true;
+      }
     }
     if (snd && typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('reload', kind, c && !own(c) ? c.pos : null, own(c));
   }
   // 빨갛게 달아오른 탄창: 탄창 부품 위에 더하기 혼합으로 주황빛을 한 겹 (처음 재장전할 때 한 번만 만들고 다시 씀)
-  function hotOverlay(I) {
+  function hotOverlay(I, col = 0xff4a12) {
     if (I.hotMs) return;
     const mg = I.g.userData.parts && I.g.userData.parts.mag; I.hotMs = [];
     if (!mg) return;
-    I.hotMat = new THREE.MeshBasicMaterial({ color: 0xff4a12, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    I.hotMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
     const ms = []; mg.traverse((o) => { if (o.isMesh) ms.push(o); });
     for (const o of ms) { const h = new THREE.Mesh(o.geometry, I.hotMat); h.scale.setScalar(1.03); h.visible = false; h.userData.noSkin = true; h.renderOrder = 2; o.add(h); I.hotMs.push(h); }
   }
   function moHotUpdate(I, dt) {
     const h = I.hot, g = I.g, rl = h.c && h.c.rl, sc = sceneOf(g); h.t += dt;
-    const f = rl && rl.tl ? rl.t / rl.total : 1, on = !!sc && !!rl && !!rl.tl && f < rl.tl.hide[0];
+    const f = rl && rl.tl ? rl.t / rl.total : 1, dusk = I.d.fx.kind === 'dusk', d0 = dusk && rl && rl.tl ? (rl.tl.drop ? rl.tl.drop[0] - 0.03 : rl.tl.hide[0] - 0.1) : 0;
+    const on = !!sc && !!rl && !!rl.tl && f < rl.tl.hide[0] && (!dusk || f > d0);   // AFTERGLOW: 헌 탄창이 떨어지는 동안만
     h.k = on ? Math.min(1, h.k + dt * 7) : Math.max(0, h.k - dt * 5);
-    if (I.hotMat) { I.hotMat.opacity = h.k * (0.8 + 0.2 * Math.sin(h.t * 27)); for (const o of I.hotMs) o.visible = h.k > 0.01; }
+    if (I.hotMat) { I.hotMat.opacity = h.k * (dusk ? 0.85 : 0.8 + 0.2 * Math.sin(h.t * 27)); for (const o of I.hotMs) o.visible = h.k > 0.01; }
+    if (dusk) {
+      // 금빛 → 장미 → 보랏빛으로 식으며 떨어짐 + 아래로 잔광 알갱이
+      const q = on ? clamp((f - d0) / Math.max(0.01, rl.tl.hide[0] - d0), 0, 1) : 1; if (I.hotMat) I.hotMat.color.setHex(q < 0.5 ? 0xffb060 : 0xe0457b).lerp(_col.setHex(q < 0.5 ? 0xe0457b : 0x7a4ad0), (q % 0.5) * 2);
+      if (on && shown(g) && Math.random() < dt * 60) { const k = isVM(sc) ? 1 : 2.4; magPt(I, g, magBot(I) * 0.5, _p); emit(pool(sc), _p, (Math.random() - 0.5) * 0.04, -0.02, (Math.random() - 0.5) * 0.04, q < 0.5 ? 0xffb070 : Math.random() < 0.5 ? 0xe0457b : 0x9a6bff, (0.004 + Math.random() * 0.003) * k, 0.5, { grow: -0.4, drag: 1 }); }
+      if (!on && h.k <= 0 && (!rl || f >= rl.tl.hide[0])) { I.hot = null; if (I.hotMs) for (const o of I.hotMs) o.visible = false; }
+      return;
+    }
     if (on && shown(g) && rl.tl.out && f > rl.tl.out[0] - 0.06 && Math.random() < dt * 70) {
       // 빠지는 탄창 아래로 쇳물이 떨어지고 김이 오름
       const vm = isVM(sc), k = vm ? 1 : 2.4, P = pool(sc); magPt(I, g, magBot(I) * 0.5, _p);
@@ -17035,6 +17437,8 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
     if (kind === 'aurora') { scan(I, s.dur * 0.85, 0x9affd8, true); s.scan = true; }
     else if (kind === 'lake') { scan(I, s.dur * 0.6, 0xbff8ff, true); s.scan = true; }
     else if (kind === 'molten') I.coreT = 0;
+    else if (kind === 'sunband') { scan(I, s.dur * 0.8, 0xffc070, true); s.scan = true; }
+    else if (kind === 'dusk') { s.sun = duskSun(I.g); s.set = s.dawn = false; s.stars = 0; }
   }
   function moInsp(I, s, g, u, dt, vm, k, P, m, kind) {
     const fx = I.d.fx || I.d.lite, vis = shown(g), env = Math.sin(clamp(u, 0, 1) * Math.PI);
@@ -17085,7 +17489,54 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
         if (vis) for (let i = 0; i < 36; i++) { const a = i / 36 * TAU; _p.set(Math.cos(a) * 0.025, m.boreY + Math.sin(a) * 0.025, z); g.localToWorld(_p); _r.set(Math.cos(a), Math.sin(a), 0.25).transformDirection(g.matrixWorld).multiplyScalar(vm ? 0.18 : 0.3); emit(P, _p, _r.x, _r.y, _r.z, i % 4 ? pick(fx) : 0xffffff, (0.006 + Math.random() * 0.003) * k, 0.6, { drag: 2.2, grow: -0.3 }); }
       }
       if (vis && Math.random() < dt * 9 * env) { moBodyPt(I, g, m, 0.3, 1, 0.012, _p); _p.y -= 0.03 * (vm ? 1 : 2); emit(P, _p, 0, -0.02, 0, Math.random() < 0.5 ? 0xe6fffb : pick(fx), (0.0035 + Math.random() * 0.002) * k, 0.6, { g: -1.4 }); }
+    } else if (kind === 'sunband') {
+      // 잔광 행진: 빛나는 지평선 띠(스캔)가 총을 따라 지나감 — 띠 둘레로 금빛 고리 알갱이 · 지나간 자리에서 잔광 알갱이가 피어올라 주황 → 장미 → 보랏빛으로 식음
+      I.U.uFlash.value = Math.max(I.U.uFlash.value, 0.22 * env);
+      if (vis && I.scan) {
+        const z = I.U.uScanZ.value;
+        if (Math.random() < dt * 110) { const a = Math.random() * TAU, r = 0.03 + Math.random() * 0.014; _p.set(Math.cos(a) * r, m.boreY + Math.sin(a) * r * 1.5, z); g.localToWorld(_p); emit(P, _p, 0, 0.005, 0, Math.random() < 0.5 ? 0xffd27a : 0xffb070, (0.0045 + Math.random() * 0.003) * k, 0.2, { grow: -0.3 }); }
+        if (Math.random() < dt * 55) { _p.set((Math.random() - 0.5) * 0.05, m.boreY + (Math.random() - 0.3) * 0.05, z - 0.02 - Math.random() * 0.08); g.localToWorld(_p); const c2 = Math.random(); emit(P, _p, (Math.random() - 0.5) * 0.015, 0.04 + Math.random() * 0.05, (Math.random() - 0.5) * 0.015, c2 < 0.4 ? 0xff8a3d : c2 < 0.75 ? 0xe0457b : 0x9a6bff, (0.004 + Math.random() * 0.003) * k, 0.9 + Math.random() * 0.5, { grow: -0.4, drag: 0.8 }); }
+      }
+    } else if (kind === 'lantern') {
+      // 등불 사수: 등불이 숨 쉬듯 밝아짐(옆의 등불 장식 · 몸체 빛) + 총 둘레에서 따뜻한 빛 알갱이가 천천히 떠오름 + 큰 등불 빛 셋이 차례로 떠올라 멀어짐
+      const br = env * (0.65 + 0.35 * Math.sin(s.t * 5.2));
+      I.U.uDeploy.value = 1.2 * br; I.U.uFlash.value = Math.max(I.U.uFlash.value, 0.28 * br);
+      if (vis && Math.random() < dt * 34 * env) { moBodyPt(I, g, m, 0.05, 1, 0.035, _p); emit(P, _p, (Math.random() - 0.5) * 0.02, 0.025 + Math.random() * 0.03, (Math.random() - 0.5) * 0.02, Math.random() < 0.6 ? 0xffb060 : Math.random() < 0.5 ? 0xffe2a0 : 0xe0457b, (0.0035 + Math.random() * 0.003) * k, 1.1 + Math.random() * 0.6, { grow: -0.3, drag: 0.5 }); }
+      const LT = [0.18, 0.42, 0.66];
+      if (s.rip < 3 && u >= LT[s.rip]) { const f = 0.25 + s.rip * 0.25; s.rip++; if (vis) { moBodyPt(I, g, m, f, f + 0.1, 0.02, _p); emit(P, _p, (Math.random() - 0.5) * 0.02, 0.05, (Math.random() - 0.5) * 0.02, 0xff9a40, 0.022 * k, 1.4, { grow: -0.35, drag: 0.3, a: 0.9 }); emit(P, _p, 0, 0.05, 0, 0xfff0c0, 0.009 * k, 1.4, { grow: -0.35, drag: 0.3 }); } }
+    } else if (kind === 'dusk') {
+      // AFTERGLOW 살펴보기 (2.3초): 0~0.35 총 위로 해가 떠 있음 → 0.35~1.25 해넘이 — 해가 총 뒤로 가라앉고(총몸이 지평선) 빛이 위에서 아래로 꺼져 감, 앞머리에서 금빛이 흘러내림
+      //  → 1.25 마지막 빛(총 위로 금빛이 번쩍 튐) → 1.3~1.65 밤: 둘레에 별이 반짝 → 1.65~2.05 해돋이: 아래에서 위로 다시 빛이 차오름 → 해 왕관 번쩍
+      const t = s.t, T1 = 0.35, T2 = 1.25, T3 = 1.65, T4 = 2.05, zc = lerp(I.z0, I.z1, 0.47);
+      if (s.sun) {
+        const sk = clamp(t / 0.25, 0, 1) * (1 - clamp((t - T2) / 0.08, 0, 1)), sd = moS((t - T1) / (T2 - T1)), sun = s.sun, base = m.boreY;
+        sun.position.set(0, base + lerp(0.095, -0.035, sd), zc); sun.scale.setScalar(0.13 * (0.7 + 0.3 * sk)); sun.material.opacity = sk; sun.visible = sk > 0.01;
+        sun.material.color.setRGB(1, lerp(0.95, 0.55, sd), lerp(0.85, 0.55, sd));
+        I.U.uDeploy.value = Math.max(I.U.uDeploy.value, 0.9 * sk * (1 - sd));
+      }
+      if (t < T1) I.U.uRise.value = 9;
+      else if (t < T2) { const y = lerp(0.13, -0.24, moS((t - T1) / (T2 - T1))); I.U.uRise.value = y; if (vis) duskFront(I, g, y, dt, k, P, 70, -0.6); }
+      else if (t < T3) I.U.uRise.value = -0.24;
+      else if (t < T4) { const y = lerp(-0.24, 0.13, moS((t - T3) / (T4 - T3))); I.U.uRise.value = y; if (vis) duskFront(I, g, y, dt, k, P, 90); }
+      else I.U.uRise.value = 9;
+      if (!s.set && t >= T2) {
+        s.set = true; I.flash = Math.max(I.flash, 0.6); ACTIVE.add(I);
+        if (vis) { _q.set(0, m.boreY + 0.06, zc); g.localToWorld(_q); emit(P, _q, 0, 0, 0, 0xfff0c8, 0.04 * k, 0.16, { grow: 1.4 }); for (let i = 0; i < 18; i++) { _r.set((Math.random() - 0.5) * 1.4, 0.6 + Math.random() * 0.6, (Math.random() - 0.5) * 1.4).transformDirection(g.matrixWorld).multiplyScalar(0.12 + Math.random() * 0.2); emit(P, _q, _r.x, _r.y, _r.z, Math.random() < 0.6 ? 0xffd27a : 0xe0457b, (0.0035 + Math.random() * 0.003) * k, 0.5 + Math.random() * 0.3, { drag: 2 }); } }
+        if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('moset', kind, s.c && !own(s.c) ? s.c.pos : null, own(s.c));
+      }
+      if (vis && t > T2 && t < T4 + 0.1 && Math.random() < dt * 22) { _p.set((Math.random() - 0.5) * 0.16, m.boreY + 0.02 + Math.random() * 0.1, lerp(I.z0, I.z1, Math.random())); g.localToWorld(_p); emit(P, _p, 0, 0, 0, Math.random() < 0.7 ? 0xffffff : 0xcab8ff, (0.0025 + Math.random() * 0.0025) * k, 0.35 + Math.random() * 0.35, { grow: -0.6 }); }   // 별
+      if (!s.dawn && t >= T4) { s.dawn = true; I.flash = Math.max(I.flash, 0.9); I.U.uDeploy.value = 1; I.coreT = 0.35; ACTIVE.add(I); if (vis) duskCrown(I, g, m, k, P, vm ? 1 : 1.5); if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('mosun', kind, s.c && !own(s.c) ? s.c.pos : null, own(s.c)); }
     }
+  }
+  // AFTERGLOW 살펴보기의 해: 총(그룹)에 붙인 빛 원반(늘 카메라를 봄) — 깊이 검사를 하므로 총몸 뒤로 가라앉으면 가려짐(총이 지평선)
+  let SUN_TEX = null;
+  function duskSun(g) {
+    if (!SUN_TEX) { const c = cv(128), x = c.getContext('2d'); let r = x.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,180,100,0.5)'); r.addColorStop(0.5, 'rgba(255,120,70,0.16)'); r.addColorStop(1, 'rgba(255,90,60,0)'); x.fillStyle = r; x.fillRect(0, 0, 128, 128);
+      x.save(); x.translate(64, 64); x.fillStyle = 'rgba(255,214,140,0.18)'; for (let i = 0; i < 14; i++) { x.rotate(TAU / 14); x.beginPath(); x.moveTo(-3, 0); x.lineTo(0, -62); x.lineTo(3, 0); x.closePath(); x.fill(); } x.restore();
+      r = x.createRadialGradient(60, 58, 2, 64, 64, 27); r.addColorStop(0, '#fffbe8'); r.addColorStop(0.55, '#ffe0a0'); r.addColorStop(0.92, '#ffb060'); r.addColorStop(1, 'rgba(255,150,80,0)'); x.fillStyle = r; x.beginPath(); x.arc(64, 64, 27, 0, TAU); x.fill();
+      SUN_TEX = new THREE.CanvasTexture(c); }
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: SUN_TEX, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    sp.userData.noSkin = true; sp.renderOrder = 3; sp.visible = false; g.add(sp); return sp;
   }
   // ----- 1인칭 자세 (09_player.js 가 살펴보기 기울이기 다음에 부름) -----
   //  tilt: 총과 손이 같이 달린 묶음 · A: 손 자리(총 기준) · insU/insE: 살펴보기 진행·세기 (09_player.js 의 기본 살펴보기 자세는 빼고 전용 자세로)
@@ -17099,6 +17550,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
     if (s && s.vm) {
       const u = clamp(s.t / s.dur, 0, 1);
       if (kind === 'storm') { const e = 1 - Math.pow(1 - u, 3); tilt.position.y -= 0.06 * (1 - e); tilt.rotation.z += 0.9 * (1 - e) * (1 - e); tilt.rotation.x -= 0.2 * Math.sin(u * Math.PI); }   // 아래에서 굴러 올라옴
+      else if (kind === 'dusk') { const e = 1 - Math.pow(1 - u, 2.4); tilt.position.y -= 0.07 * (1 - e); tilt.rotation.x += 0.3 * (1 - e) * (1 - e); tilt.rotation.z -= 0.22 * (1 - e); }   // AFTERGLOW: 떠오르는 해처럼 아래에서 천천히 올라옴
       else if (kind === 'molten') {
         // 왼손으로 슬라이드를 잡아 뒤로 당겼다(0.28~0.44) 놓음(0.52) · 그동안 총을 살짝 비틀어 옆면을 보임
         const sk = u < 0.28 ? 0 : u < 0.44 ? moS((u - 0.28) / 0.16) : u < 0.5 ? 1 : Math.max(0, 1 - (u - 0.5) / 0.03), P = g.userData.parts;
@@ -17128,6 +17580,10 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
       tilt.rotation.y += (0.85 * turn) * insE; tilt.rotation.z += 0.4 * Math.sin(clamp((t - 0.15) / 1.0, 0, 1) * TAU) * insE;
       tilt.rotation.x += -1.25 * up * insE; tilt.rotation.z -= 0.25 * up * insE; tilt.position.x += 0.1 * up * insE; tilt.position.y += 0.02 * up * insE; tilt.position.z += 0.02 * up * insE;
       const b = t - MO.blowT; if (b > 0 && b < 0.4) tilt.position.z += 0.006 * Math.sin(b / 0.4 * Math.PI);
+    } else if (kind === 'dusk') {
+      // AFTERGLOW: 총을 눈높이로 들어 옆면을 보이고 그대로 멈춤(해가 총 뒤로 짐) → 해가 뜰 때 살짝 들썩 → 내림
+      tilt.rotation.y += DUSK_POSE.ry * insE; tilt.rotation.x += DUSK_POSE.rx * insE; tilt.rotation.z += DUSK_POSE.rz * insE; tilt.position.x += DUSK_POSE.px * insE; tilt.position.y += DUSK_POSE.py * insE; tilt.position.z += DUSK_POSE.pz * insE;
+      const b = t - 1.65; if (b > 0 && b < 0.6) { const j = Math.sin(b / 0.6 * Math.PI); tilt.position.y += 0.012 * j; tilt.rotation.x -= 0.05 * j; }
     }
   }
   // ---------- 테스터: 재장전 · 살펴보기 ----------
@@ -17175,6 +17631,8 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
     if (I.insp.kit && I.parts) for (const p of I.parts) if (!p.spin) p.inner.position.set(0, 0, 0);
     if (I.insp.xm && typeof GunDeco !== 'undefined') GunDeco.xmasDispose(I.insp.xm);
     if (I.insp.mo && I.scan) { I.scan = null; I.U.uScanOn.value = 0; }
+    if (I.insp.sun) { I.g.remove(I.insp.sun); I.insp.sun.material.dispose(); }
+    if (I.insp.mo && I.U.uRise && !I.rise && !I.mod) I.U.uRise.value = 9;
     if (I.insp.upg && typeof GunUpg !== 'undefined') GunUpg.inspStop(I);
     I.spinBoost = 1; I.wingHold = 0;
     I.U.uDeploy.value = 0; I.U.uFlash.value = Math.max(0, I.flash || 0); I.insp = null;
@@ -17269,7 +17727,8 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
       if (I.insp) inspUpdate(I, dt);
       if (I.mod) moDrawUpdate(I, dt);
       if (I.hot) moHotUpdate(I, dt);
-      if (!I.sweep && !I.dep && !I.spin && !I.scan && !I.insp && !I.mod && !I.hot && !(I.coreT > 0) && I.flash <= 0) ACTIVE.delete(I);
+      if (I.rise) riseUpdate(I, dt);
+      if (!I.sweep && !I.dep && !I.spin && !I.scan && !I.insp && !I.mod && !I.hot && !I.rise && !(I.coreT > 0) && I.flash <= 0) ACTIVE.delete(I);
     }
     idleUpdate(dt);
     adsFold(dt);
@@ -17280,7 +17739,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
   //  지운 뒤에는 o.userData.gsMats 의 재질을 버린다 (06_combat.js)
   function dress(o, id) {
     const d = GSKINS[id]; if (!d || !o) return o;
-    const U = Object.assign({ uTime: TIME, uFlash: { value: 0 }, uSweepOn: { value: 0 }, uSweepZ: { value: 0 }, uScanOn: { value: 0 }, uScanZ: { value: 0 }, uScanCol: { value: new THREE.Color(0) }, uGunInv: { value: new THREE.Matrix4() }, uFxCol: { value: new THREE.Color(d.fx ? d.fx.c : rarOf(d.rar).hex) }, uDeploy: { value: 0 } }, staticU(id)), mats = {};
+    const U = Object.assign({ uTime: TIME, uFlash: { value: 0 }, uSweepOn: { value: 0 }, uSweepZ: { value: 0 }, uScanOn: { value: 0 }, uScanZ: { value: 0 }, uScanCol: { value: new THREE.Color(0) }, uGunInv: { value: new THREE.Matrix4() }, uFxCol: { value: new THREE.Color(d.fx ? d.fx.c : rarOf(d.rar).hex) }, uDeploy: { value: 0 }, uRise: { value: 9 } }, staticU(id)), mats = {};
     o.traverse((m) => { if (!m.isMesh || !m.material || !m.material.userData) return; const k = m.material.userData.clsKey; if (k === 'cls:metal' || k === 'cls:matte' || k === 'cls:diel') m.material = mats[k] || (mats[k] = makeMat(m.material, U, d)); });
     o.userData.gsMats = Object.values(mats);
     return o;
@@ -17559,6 +18018,12 @@ const SkinFx = (() => {
 
   // ---------- 맞힘 ----------
   const HIT = {
+    // AFTERGLOW(v29): 흰 금빛 점 섬광 + 맞은 자리 둘레로 금빛 고리 알갱이 + 장미·보랏빛 잔광이 천천히 떠오름
+    dusk(P, p, d, fx, k, s) {
+      E(P, p, 0, 0, 0, 0xfff0c8, 0.38 * k, 0.08, { grow: 0.9, so: 0.35 }); E(P, p, 0, 0.05, 0, fx.c, 0.2 * k, 0.4, { grow: 0.6, so: 0.75 });
+      for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; E(P, p, Math.cos(a) * 1.6 * s - d.x * 0.5, rnd(-0.2, 0.4) * s, Math.sin(a) * 1.6 * s - d.z * 0.5, i % 2 ? 0xffd27a : 0xffb070, rnd(0.03, 0.05) * k, rnd(0.2, 0.32), { drag: 6, so: 0.7 }); }
+      for (let i = 0; i < 5; i++) E(P, p, rnd(-0.3, 0.3), rnd(0.5, 1.2) * s, rnd(-0.3, 0.3), Math.random() < 0.5 ? 0xe0457b : 0x9a6bff, rnd(0.04, 0.07) * k, rnd(0.6, 1), { drag: 1.5, grow: -0.3, so: 0.8 });
+    },
     ember(P, p, d, fx, k, s) {
       E(P, p, 0, 0, 0, fx.c2, 0.45 * k, 0.1, { grow: 0.8, so: 0.35 }); E(P, p, 0, 0.05, 0, fx.c, 0.16 * k, 0.5, { so: 0.8 });
       for (let i = 0; i < 9; i++) E(P, p, -d.x * 1.4 + rnd(-1.1, 1.1) * s, rnd(1.2, 3.6) * s, -d.z * 1.4 + rnd(-1.1, 1.1) * s, Math.random() < 0.6 ? fx.c : fx.c2, rnd(0.035, 0.07) * k, rnd(0.35, 0.7), { g: -7, drag: 1, so: 0.8 });
@@ -17623,8 +18088,9 @@ const SkinFx = (() => {
     for (let i = 0; i < 4; i++) { _v.set(rnd(-1, 1), rnd(-0.2, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(1, 2.4) * s); E(P, p, _v.x, _v.y, _v.z, pick(fx), rnd(0.02, 0.035) * k, rnd(0.15, 0.3), { sq, drag: 5, g: fx.kind === 'ember' ? -4 : 0, so: 0.7 }); }
   }
   // 몸에 남는 효과: 초당 개수 · 한 번에 하나씩
-  const RATE = { ember: 50, flame: 44, spark: 36, glitch: 44, frost: 40, void: 40, prism: 46, zero: 40, chaos: 48, frontier: 36, nuke: 52 };
+  const RATE = { dusk: 34, ember: 50, flame: 44, spark: 36, glitch: 44, frost: 40, void: 40, prism: 46, zero: 40, chaos: 48, frontier: 36, nuke: 52 };
   const BODYFX = {
+    dusk(P, p, fx, k) { const c = Math.random(); E(P, p, rnd(-0.06, 0.06), rnd(0.15, 0.5), rnd(-0.06, 0.06), c < 0.45 ? 0xffb070 : c < 0.75 ? 0xe0457b : 0x9a6bff, rnd(0.06, 0.11) * k, rnd(0.7, 1.1), { grow: -0.4, drag: 1, so: 0.8 }); },   // AFTERGLOW: 몸에서 따뜻한 잔광이 천천히 떠오르며 보랏빛으로 식음
     nuke(P, p, fx, k) { E(P, p, rnd(-0.1, 0.1), rnd(0.25, 0.85), rnd(-0.1, 0.1), Math.random() < 0.75 ? fx.c : fx.c2, rnd(0.08, 0.14) * k, rnd(0.5, 0.9), { sq: Math.random() < 0.4, grow: -0.3, drag: 1.2, g: 0.5, so: 0.75 }); },   // 핵폭탄: 몸에서 초록 방사능 가루가 피어오름
     ember(P, p, fx, k) { E(P, p, rnd(-0.12, 0.12), rnd(0.15, 0.9), rnd(-0.12, 0.12), Math.random() < 0.6 ? fx.c : fx.c2, rnd(0.1, 0.17) * k, rnd(0.4, 0.8), { g: 0.6, drag: 1.5, so: 0.85 }); },
     flame(P, p, fx, k) { E(P, p, rnd(-0.08, 0.08), rnd(0.4, 1.1), rnd(-0.08, 0.08), Math.random() < 0.3 ? 0xffd27a : fx.c, rnd(0.18, 0.28) * k, rnd(0.2, 0.36), { grow: 1.2, drag: 1.5, so: 0.8 }); },
@@ -18222,6 +18688,33 @@ const SkinFx = (() => {
     for (let i = 0; i < 40; i++) { _v.set(rnd(-1, 1), rnd(0, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(1, 4)); E(P, cp, _v.x, _v.y + 1, _v.z, pick(fx), rnd(0.05, 0.09) * k, rnd(0.4, 0.9), { g: -9, drag: 0.8, so: 0.8 }); }
     delayed(0.35, () => { for (let i = 0; i < 14; i++) { _a.set(gp.x + rnd(-0.9, 0.9), gp.y + 0.1, gp.z + rnd(-0.9, 0.9)); E(P, _a, rnd(-0.15, 0.15), rnd(0.5, 1.1), rnd(-0.15, 0.15), 0xe8e4de, rnd(0.3, 0.55) * k, rnd(1, 1.6), { grow: 1.4, drag: 1, so: 0.35 }); } });
     add(null, 1.6, () => { if (Math.random() < 0.45) { _a.set(gp.x + rnd(-0.8, 0.8), gp.y + 0.12, gp.z + rnd(-0.8, 0.8)); E(P, _a, rnd(-0.2, 0.2), rnd(0.6, 1.4), rnd(-0.2, 0.2), Math.random() < 0.5 ? fx.c : fx.c2, rnd(0.04, 0.07) * k, rnd(0.6, 1), { g: 0.3, so: 0.7 }); } });
+    body(t, fx, 2.2, true);
+  };
+  // AFTERGLOW(패스 시즌 2 · Beryl): 쓰러진 자리에 해가 진다 — 가슴 높이에서 커다란 해가 천천히 땅으로 가라앉으며(땅에 가려 반쯤 잠김) 금 → 장미 → 보랏빛으로 식고
+  //  바닥에 노을 문양(가운데 금빛 해 · 부채꼴 햇살 · 장미 · 보랏빛 가장자리)이 천천히 돌며 번짐 · 주황 → 장미 → 보라 고리가 차례로 퍼짐 · 땅에서 하늘로 햇살 여섯 줄기
+  //  · 잔광 알갱이가 떠오르다 마지막에 머리 위로 별이 몇 개 반짝 (불기둥·폭발 없이 조용하고 따뜻하게)
+  const duskTex = () => ctex('dusk', 256, 256, (g) => {
+    halo(g, 128, [[0, 'rgba(255,240,200,0.95)'], [0.16, 'rgba(255,200,110,0.8)'], [0.34, 'rgba(255,138,61,0.5)'], [0.56, 'rgba(224,69,123,0.32)'], [0.8, 'rgba(107,63,160,0.18)'], [1, 'rgba(60,30,110,0)']]);
+    g.save(); g.translate(128, 128); for (let i = 0; i < 24; i++) { g.rotate(TAU / 24); const L2 = i % 2 ? 84 : 118, r = g.createLinearGradient(0, 0, 0, -L2); r.addColorStop(0, 'rgba(255,220,150,0.7)'); r.addColorStop(0.5, 'rgba(255,140,90,0.3)'); r.addColorStop(1, 'rgba(160,90,220,0)'); g.fillStyle = r; g.beginPath(); g.moveTo(-(i % 2 ? 3 : 5), -30); g.lineTo(0, -L2); g.lineTo(i % 2 ? 3 : 5, -30); g.closePath(); g.fill(); } g.restore();
+    g.strokeStyle = 'rgba(255,214,140,0.7)'; g.lineWidth = 2.4; g.beginPath(); g.arc(128, 128, 30, 0, TAU); g.stroke(); g.lineWidth = 1.2; g.strokeStyle = 'rgba(224,69,123,0.6)'; g.beginPath(); g.arc(128, 128, 62, 0, TAU); g.stroke(); g.strokeStyle = 'rgba(154,107,255,0.45)'; g.beginPath(); g.arc(128, 128, 96, 0, TAU); g.stroke();
+  });
+  const sunTex = () => ctex('dusksun', 128, 128, (g) => {
+    let r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,200,130,0.55)'); r.addColorStop(0.5, 'rgba(255,120,80,0.18)'); r.addColorStop(1, 'rgba(255,80,80,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+    r = g.createRadialGradient(58, 56, 2, 64, 64, 30); r.addColorStop(0, '#fffbe8'); r.addColorStop(0.6, '#ffdc98'); r.addColorStop(0.93, '#ffa860'); r.addColorStop(1, 'rgba(255,140,80,0)'); g.fillStyle = r; g.beginPath(); g.arc(64, 64, 30, 0, TAU); g.fill();
+  });
+  KILL.dusk = function (t, fx, gp, cp, k) {
+    const P = pool(), C0 = new THREE.Color(0xffffff), C1 = new THREE.Color(0xff7a50), C2 = new THREE.Color(0x9a6bff), y0 = cp.y + 0.35, y1 = gp.y - 0.25;
+    glow(cp, 0xffd0a0, 3.0, 0.3); light(cp, 0xff6a40, 5, 1.0);
+    card(_a.set(cp.x, y0, cp.z), sunTex(), 0xffffff, 2.4, (m, u) => {
+      const d = 1 - Math.pow(1 - Math.min(1, u / 0.8), 2); m.position.y = lerp(y0, y1, d); m.scale.setScalar(lerp(1.9, 1.3, d) * Math.min(1, 0.4 + u * 8));
+      m.material.color.copy(C0).lerp(C1, Math.min(1, d * 1.4)); if (d > 0.7) m.material.color.lerp(C2, (d - 0.7) / 0.3 * 0.6); m.material.opacity = Math.min(1, u * 10) * (u < 0.75 ? 1 : 1 - (u - 0.75) / 0.25);
+    });
+    spinDecal(gp, duskTex(), 5.0, 3.4, 0xd88a78, 0.22, 0.18);
+    ring(gp, 0xff7a3d, 4.4, 0.8); ring(gp, 0xe0457b, 3.4, 0.95, null, 0.18); ring(gp, 0x9a6bff, 2.6, 1.1, null, 0.36);
+    const a0 = Math.random() * TAU; for (let i = 0; i < 6; i++) { const a = a0 + i * TAU / 6, b = new THREE.Vector3(gp.x + Math.cos(a) * 1.6, gp.y + rnd(3.2, 4.4), gp.z + Math.sin(a) * 1.6); beam(_b.set(gp.x, gp.y + 0.1, gp.z), b, i % 2 ? 0xffb070 : 0xffd27a, 0.16, 0.9, 0.08 + i * 0.03); }
+    for (let i = 0; i < 36; i++) { const a = Math.random() * TAU, o = rnd(1.5, 4); E(P, cp, Math.cos(a) * o, rnd(0.5, 2.5), Math.sin(a) * o, Math.random() < 0.5 ? 0xffd27a : 0xffb070, rnd(0.05, 0.08) * k, rnd(0.3, 0.55), { drag: 4, so: 0.6 }); }
+    add(null, 2.2, (e, u) => { if (Math.random() < 0.6 * (1 - u * 0.6)) { _a.set(gp.x + rnd(-1.2, 1.2), gp.y + rnd(0.1, 0.8), gp.z + rnd(-1.2, 1.2)); const c = Math.random(); E(P, _a, rnd(-0.1, 0.1), rnd(0.4, 0.9), rnd(-0.1, 0.1), c < 0.4 ? 0xffb070 : c < 0.75 ? 0xe0457b : 0x9a6bff, rnd(0.06, 0.1) * k, rnd(0.9, 1.4), { grow: -0.4, drag: 0.8, so: 0.8 }); } });
+    delayed(1.0, () => { for (let i = 0; i < 9; i++) { _a.set(gp.x + rnd(-1.6, 1.6), gp.y + rnd(2.2, 3.6), gp.z + rnd(-1.6, 1.6)); E(P, _a, 0, 0, 0, Math.random() < 0.7 ? 0xffffff : 0xcab8ff, rnd(0.05, 0.09) * k, rnd(0.6, 1.1), { grow: -0.5, so: 0.5 }); } });
     body(t, fx, 2.2, true);
   };
   // 슈퍼레어(약한 효과): 작은 빛 + 바닥 고리 하나 + 위로 흩어지는 조각 몇 개 — 휘장·빛 기둥·바닥 자국·조명 없음
@@ -21389,7 +21882,43 @@ const ItemFx = (() => {
     const n = B.n || 10, r = B.r || 2.2;
     for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd(-0.2, 0.2), d = r * rnd(0.6, 1); FX.puff(p.x + Math.cos(a) * d, p.y + rnd(0.1, 0.5), p.z + Math.sin(a) * d, i % 2 ? B.c : (B.c2 || B.c), rnd(0.25, 0.45), rnd(0.35, 0.7), 2.2, rnd(0.2, 1.2)); }
     if (B.flash && FX.flashBurst) FX.flashBurst(p.x, p.y + 0.3, p.z, B.flash, 0.5);
+    if (B.sun || B.ring || B.rays || B.stars) bigBurst(p, B);   // v29
     if (B.scorch) { let x = p.x, z = p.z, a = Math.random() * TAU; for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) { a += rnd(-0.9, 0.9); x += Math.cos(a) * 0.32; z += Math.sin(a) * 0.32; FX.puff(x, groundAt(x, z, p.y + 0.5) + 0.05, z, B.scorch, 0.22, 2.2, 0.3, 0); if (j === 4) { x = p.x; z = p.z; a = i * 1.6 + Math.random(); } } }   // 바닥에 번개 모양 그을음 (2초)
+  }
+  // ---------- v29 던질 때 · 터질 때 큰 효과 (시즌 2 패스 투척 스킨 — 모양 표의 toss · burst.sun · burst.ring · burst.stars) ----------
+  //  모두 장식만 (피해·범위·연막 가림 그대로). 땅 효과는 몇 개의 평면(가산 혼합)을 잠깐 띄웠다가 지움 — 한꺼번에 GFX_MAX 개까지
+  // 던지는 순간: 손을 떠나는 자리(1인칭이면 조금 앞)에 스킨 색 불똥 고리 · 작은 번쩍임 · 짧은 반짝 소리
+  function toss(p) {
+    const D = p.skin && ItemSkin.shapeOf(p.skin), T = D && D.toss; if (!T || !G.camera) return;
+    if (Math.hypot(p.x - G.camera.position.x, p.z - G.camera.position.z) > 60) return;
+    const sp = Math.hypot(p.vx, p.vy, p.vz) || 1, fx = p.vx / sp, fy = p.vy / sp, fz = p.vz / sp, f = p.owner && p.owner.isPlayer ? 0.55 : 0.12, n = T.n || 10;
+    const x = p.x + fx * f, y = p.y + fy * f, z = p.z + fz * f;
+    for (let i = 0; i < n; i++) { const a = i / n * TAU, c = T.c[i % T.c.length]; FX.puff(x + Math.cos(a) * 0.16, y + Math.sin(a) * 0.16, z - Math.cos(a) * 0.05, c, rnd(0.05, 0.09), rnd(0.25, 0.42), 1.8, rnd(-0.2, 0.6)); }
+    if (T.flash && FX.flashBurst) FX.flashBurst(x, y, z, T.flash, 0.22);
+    if (Audio.duskFx) Audio.duskFx('toss', p.owner && p.owner.isPlayer ? null : { x: p.x, y: p.y, z: p.z });
+  }
+  const GFX = [], GFX_MAX = 36; let gGeo = null;
+  const gMat = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });   // 보통 섞기 — 밝은 땅(콘크리트·모래)에서도 노을 색이 하얗게 날아가지 않게
+  function gAdd(geo, c, x, y, z, life, fn) {
+    if (!G.scene || GFX.length >= GFX_MAX) return null;
+    const m = new THREE.Mesh(geo, gMat(c)); m.position.set(x, y, z); m.renderOrder = 3; G.scene.add(m);
+    const e = { m, t: 0, life, fn }; GFX.push(e); fn(m, 0); return e;
+  }
+  //  B.sun = { c 해 원반 색, c2 테두리, r 반지름, life } · B.rays = { c, n, len } · B.ring = { c, c2, r, life } · B.stars = { c, n, h }
+  function bigBurst(p, B) {
+    if (!gGeo) { gGeo = { disc: new THREE.CircleGeometry(1, 40), ring: new THREE.RingGeometry(0.86, 1, 56), ray: new THREE.PlaneGeometry(0.16, 1) }; gGeo.disc.rotateX(-Math.PI / 2); gGeo.ring.rotateX(-Math.PI / 2); gGeo.ray.rotateX(-Math.PI / 2); gGeo.ray.translate(0, 0, -0.5); }
+    const y = groundAt(p.x, p.z, p.y + 0.5) + 0.05, ease = (k) => 1 - Math.pow(1 - Math.min(1, k), 3);
+    if (B.sun) { const S = B.sun, c0 = new THREE.Color(S.c), c1 = new THREE.Color(S.c2);
+      gAdd(gGeo.disc, S.c, p.x, y + 0.01, p.z, S.life, (m, k) => { m.scale.setScalar(S.r * (0.25 + 0.75 * ease(k * 3))); m.material.opacity = 0.62 * (k < 0.1 ? k / 0.1 : 1 - (k - 0.1) / 0.9); m.material.color.copy(c0).lerp(c1, k); }); }
+    if (B.rays) { const R = B.rays, n = R.n || 8, c0 = new THREE.Color(R.c), c1 = new THREE.Color(R.c2 || R.c);
+      for (let i = 0; i < n; i++) { const a = i / n * TAU + 0.2; gAdd(gGeo.ray, R.c, p.x, y + 0.015, p.z, R.life || 1.3, (m, k) => { m.rotation.y = a; const L = R.len * ease(k * 2.2); m.scale.set(1 + (1 - k) * 1.5, 1, Math.max(0.01, L)); m.material.opacity = 0.85 * (1 - k) * (1 - k); m.material.color.copy(c0).lerp(c1, k); }); } }
+    if (B.ring) { const R = B.ring, c0 = new THREE.Color(R.c), c1 = new THREE.Color(R.c2 || R.c);
+      for (let j = 0; j < (R.n || 1); j++) gAdd(gGeo.ring, R.c, p.x, y + 0.02 + j * 0.005, p.z, R.life + j * 0.25, (m, k) => { const kk = Math.max(0, k - j * 0.12) / (1 - j * 0.12); m.scale.setScalar(Math.max(0.01, R.r * (0.15 + 0.85 * ease(kk)))); m.material.opacity = (kk > 0 ? 0.9 : 0) * (1 - kk); m.material.color.copy(c0).lerp(c1, kk); }); }
+    if (B.stars) { const S = B.stars; for (let i = 0; i < S.n; i++) { const a = rnd(0, TAU), d = rnd(0.3, S.r || 2.2); FX.puff(p.x + Math.cos(a) * d, y + rnd(0.3, S.h || 1.6), p.z + Math.sin(a) * d, S.c[i % S.c.length], rnd(0.05, 0.1), rnd(1.0, 1.8), 0.6, rnd(0.25, 0.7)); } }
+    if (Audio.duskFx) Audio.duskFx('burst', { x: p.x, y: p.y, z: p.z });
+  }
+  function gUpdate(dt) {
+    for (let i = GFX.length - 1; i >= 0; i--) { const e = GFX[i]; e.t += dt; const k = e.t / e.life; if (k >= 1 || !e.m.parent) { if (e.m.parent) e.m.parent.remove(e.m); e.m.material.dispose(); GFX.splice(i, 1); continue; } e.fn(e.m, k); }
   }
   // 회복 완료 (09_player.js 회복이 끝난 순간 · 내 캐릭터는 화면 가장자리 맥박, 다른 사람은 몸 둘레 불똥)
   function healDone(c, id) {
@@ -21419,10 +21948,11 @@ const ItemFx = (() => {
     }
   }
   function update(dt) {
+    if (GFX.length) gUpdate(dt);
     if (!pool) return;
     for (const s of pool) if (s.visible) { const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } const k = 1 - u.life / u.max; s.scale.setScalar(u.s0 * (1 + k * u.grow)); s.material.opacity = 1 - k * k; s.position.addScaledVector(u.v, dt); }
   }
-  return { proj, burst, healDone, vmSpark, update };
+  return { proj, burst, toss, healDone, vmSpark, update };
 })();
 
 // ---------- 05_models_iskin_heal.js ----------
@@ -21610,6 +22140,82 @@ ISHAPE.p_safe = { item: 'pills', parts: {
     for (let i = 0; i < 10; i++) put(g, BX(0.0008, 0.0028, 0.001), M('polymer', 0x111111), Math.sin(i / 10 * TAU) * 0.0095, Math.cos(i / 10 * TAU) * 0.0095, 0.0027, 0, 0, -i / 10 * TAU);
   } },
   glowP: { at: [0, 0.03, 0.01], ch: 2, mode: 'show', build(g, K) { K.put(g, K.SPH(0.016, 10, 8), K.glow(0xfff2c0)); } },
+} };
+
+// ---------- 05_models_iskin_s2.js ----------
+// ============================================================
+// 05_models_iskin_s2.js — v29 배틀패스 시즌 2 「AFTERGLOW · 잔광」 투척·회복 스킨 모양 4종 (패스 전용 · 04_skins_s2.js)
+//  · 해가 지평선 아래로 넘어간 뒤의 하늘: 주황 → 장밋빛 → 보라 → 남색 띠 · 금빛 해 원반 · 가는 지평선 빛줄
+//  · v29 두 투척 스킨(초희귀)은 던질 때(toss — 손을 떠나는 자리에 노을 불똥 고리 · 반짝 소리)와 터질 때(burst — 땅에 지는 해 원반 · 햇살 · 퍼지는 노을 고리 · 떠오르는 첫 별 · 화음) 효과가 있다 (05_models_iskin.js ItemFx)
+//  · 좌표·크기는 기본 모델과 같다 (05_models_iskin_throw.js / _heal.js 머리말) — 모양·색·꼬리·터질 때 장식·회복 효과 색만
+// ============================================================
+const S2_SKY = [0xffb45a, 0xff8a3d, 0xe0457b, 0x9a3f9a, 0x6b3fa0, 0x2c2150];   // 위 → 아래가 아니라 지평선(밝음) → 밤(어두움)
+// 세로 원통에 노을 띠를 쌓는다 (y0 아래 → y1 위로 갈수록 밤) — r 반지름, n 띠 수
+function s2Bands(g, K, r, y0, y1, seg, rev) {
+  const { put, M, CY } = K, n = S2_SKY.length, h = (y1 - y0) / n;
+  for (let i = 0; i < n; i++) put(g, CY(r, r, h * 1.01, seg, 'y', true), M('polymer', S2_SKY[rev ? n - 1 - i : i]), 0, y0 + h * (i + 0.5), 0);
+}
+
+// ---------- 세열 수류탄: 석양 구슬 ----------
+//  남색 구슬 아래쪽에 노을 띠가 차오름 · 가운데 금빛 지평선 고리 · 신관 위에 작은 해 원반
+ISHAPE.f_dusk = { item: 'frag', trail: [0xff8a3d, 0xe0457b, 0xffb45a], spark: 0xffd27a, tail: 0.075,
+  toss: { c: [0xffd27a, 0xff8a3d, 0xe0457b], n: 12, flash: 0xffb45a },
+  // 터질 때: 땅에 지는 해(금빛 → 장밋빛 → 보라로 식음) · 햇살 열 줄 · 노을 고리 두 겹 · 떠오르는 첫 별
+  burst: { c: 0xff8a3d, c2: 0xffd27a, n: 14, r: 2.4, flash: 0xffb45a, sun: { c: 0xffc35a, c2: 0x6b3fa0, r: 2.6, life: 1.6 }, rays: { c: 0xffd27a, c2: 0xe0457b, n: 10, len: 4.2, life: 1.3 }, ring: { c: 0xff8a3d, c2: 0x6b3fa0, r: 5.5, life: 1.1, n: 2 }, stars: { c: [0xfff2d0, 0xffd27a], n: 10, r: 3, h: 2.2 } }, build(g, K) {
+  const { put, M, SPH, TOR, glow } = K, nt = M('polymer', 0x1b1530), au = M('brass', 0xffc35a);
+  const s = SPH(0.0296, 20, 16); s.scale(1, 1.15, 1); put(g, s, nt, 0, 0.035, 0);
+  // 아래 반구를 덮는 띠: 지평선(가운데)이 가장 밝고 바닥으로 갈수록 보라
+  for (let i = 0; i < 5; i++) {
+    const y = 0.034 - i * 0.0062, r = Math.sqrt(Math.max(0, 1 - Math.pow((y - 0.035) / 0.034, 2))) * 0.0302;
+    if (r > 0.008) put(g, TOR(r, 0.0031, 6, 24), M('polymer', S2_SKY[Math.min(5, i + 1)]), 0, y, 0, Math.PI / 2, 0, 0);
+  }
+  put(g, TOR(0.0306, 0.0016, 6, 28), glow(0xffd27a), 0, 0.0365, 0, Math.PI / 2, 0, 0);   // 지평선 빛줄
+  for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.4, y = 0.05 + (i % 3) * 0.007, rr = Math.sqrt(Math.max(0, 1 - Math.pow((y - 0.035) / 0.034, 2))) * 0.0303; put(g, SPH(0.0016, 6, 4), glow(0xfff2d0), Math.cos(a) * rr, y, Math.sin(a) * rr); }   // 첫 별
+  isFuse(g, K, 0.075, 0.033, [M('gunmetal', 0x2a2238), au, au]);
+  put(g, K.CY(0.0085, 0.0085, 0.002, 16, 'z'), glow(0xffa24a), 0, 0.075, 0.0115);   // 해 원반(신관 앞)
+} };
+
+// ---------- 연막탄: 보랏빛 저녁 ----------
+//  아래는 주황 지평선, 위로 갈수록 남색 밤 · 금빛 반쪽 해 문양 · 장밋빛이 도는 보라 연기
+ISHAPE.s_dusk = { item: 'smoke', smoke: 0xd8bfd8, trail: [0xe0457b, 0x6b3fa0, 0xff8a3d], spark: 0xffd27a, tail: 0.06,
+  toss: { c: [0xe0457b, 0x9a3f9a, 0xffd27a], n: 10, flash: 0xe0457b },
+  // 터질 때: 연기 둘레로 퍼지는 금빛 지평선 고리 · 장밋빛 불티 · 연기 속에서 천천히 떠오르는 별 (연기 짙기·크기·시간은 그대로)
+  burst: { c: 0xe0457b, c2: 0xffb45a, n: 10, r: 2.0, ring: { c: 0xffd27a, c2: 0x6b3fa0, r: 6.5, life: 1.6, n: 3 }, stars: { c: [0xfff2d0, 0xffd27a, 0xe8b8ff], n: 14, r: 3.2, h: 2.8 } }, build(g, K) {
+  const { put, M, CY, TOR, glow } = K, nt = M('polymer', 0x1b1530), au = M('brass', 0xffc35a);
+  s2Bands(g, K, 0.03, 0.006, 0.104, 20);
+  for (const y of [0.004, 0.106]) put(g, CY(0.0308, 0.0308, 0.008, 20, 'y'), nt, 0, y, 0);
+  put(g, TOR(0.0306, 0.0013, 6, 28), glow(0xffd27a), 0, 0.0225, 0, Math.PI / 2, 0, 0);
+  // 반쪽 해: 앞면에 붙은 반원판 + 햇살 다섯
+  const sun = new THREE.CylinderGeometry(0.012, 0.012, 0.002, 20, 1, false, Math.PI / 2, Math.PI); sun.rotateX(Math.PI / 2); put(g, sun, glow(0xffb45a), 0, 0.0235, 0.0305);
+  for (let i = 0; i < 5; i++) { const a = 0.35 + i * 0.6; put(g, K.BX(0.0018, 0.008, 0.0015), au, Math.cos(a) * 0.018, 0.0235 + Math.sin(a) * 0.018, 0.0306, 0, 0, a - Math.PI / 2); }
+  put(g, CY(0.012, 0.012, 0.02, 12, 'y'), M('gunmetal', 0x2a2238), 0, 0.12, 0);
+  put(g, K.BX(0.014, 0.08, 0.005), au, 0, 0.08, 0.032);
+  put(g, TOR(0.011, 0.0018, 6, 16), au, 0.018, 0.125, 0, 0, Math.PI / 2, 0);
+} };
+
+// ---------- 에너지 드링크: 노을 에이드 ----------
+//  노을 띠 캔 · 지평선에 빛줄 · 금빛 뚜껑 · 회복 완료 = 주황 빛
+ISHAPE.d_dusk = { item: 'drink', heal: 0xff9a4a, build(g, K) {
+  const { put, M, CY, RB, TOR, glow } = K, al = M('alu', 0xd9c7b0), au = M('brass', 0xffc35a);
+  s2Bands(g, K, 0.033, 0.007, 0.117, 24, true);
+  put(g, CY(0.03, 0.033, 0.008, 24, 'y'), au, 0, 0.121, 0); put(g, CY(0.033, 0.03, 0.006, 24, 'y'), al, 0, 0.004, 0);
+  put(g, RB(0.012, 0.002, 0.022, 0.004, 0.0008), al, 0, 0.1255, 0.006);
+  put(g, TOR(0.0334, 0.0012, 6, 30), glow(0xffd27a), 0, 0.044, 0, Math.PI / 2, 0, 0);
+  put(g, CY(0.011, 0.011, 0.0015, 20, 'z'), glow(0xffd27a), 0, 0.05, 0.0334);   // 지평선에 걸린 해
+} };
+
+// ---------- 구급상자: 저녁 왕진 가방 ----------
+//  남색 가죽 왕진 가방 · 주황→보라 띠 · 금빛 해 문양 십자 · 놋쇠 걸쇠와 손잡이 · 회복 완료 = 장밋빛
+ISHAPE.a_dusk = { item: 'firstaid', heal: 0xff7aa0, build(g, K) {
+  const { put, M, RB, BX, CY, TOR, glow } = K, nt = M('cloth', 0x1f1836), dk = M('cloth', 0x140f24), au = M('brass', 0xffc35a);
+  put(g, RB(0.24, 0.1, 0.17, 0.035, 0.02), nt, 0, 0.05, 0);
+  put(g, RB(0.244, 0.008, 0.174, 0.03, 0.003), dk, 0, 0.05, 0);
+  for (let i = 0; i < 4; i++) put(g, BX(0.241, 0.0075, 0.171), M('cloth', S2_SKY[i + 1]), 0, 0.0125 + i * 0.0075, 0);   // 아래 노을 띠
+  put(g, BX(0.242, 0.0016, 0.172), glow(0xffd27a), 0, 0.0425, 0);
+  put(g, CY(0.026, 0.026, 0.003, 24, 'y'), au, 0, 0.1015, 0.015); put(g, CY(0.021, 0.021, 0.0035, 24, 'y'), glow(0xffa24a), 0, 0.1022, 0.015);
+  put(g, BX(0.03, 0.004, 0.009), M('polymer', 0xfff2d0), 0, 0.104, 0.015); put(g, BX(0.009, 0.004, 0.03), M('polymer', 0xfff2d0), 0, 0.104, 0.015);
+  put(g, TOR(0.03, 0.004, 6, 14, Math.PI), au, 0, 0.1, -0.055);
+  for (const x of [-0.07, 0.07]) put(g, BX(0.02, 0.022, 0.006), au, x, 0.078, 0.087);
 } };
 
 // ---------- 05_models_iskin_throw.js ----------
@@ -22365,6 +22971,49 @@ MSHAPE.obsidian = { melee: 'knife', tip: 0.29, trail: 0xb49cff, build(g, K, S) {
   put(g, lathe([[0, -0.084], [0.0062, -0.0815], [0.0098, -0.076], [0.0112, -0.069]], 9, 'z'), an2, 0, Y, 0);
 } };
 
+// ---------- 시즌 패스 2 · 잔광 (AFTERGLOW) ----------
+// 노을 칼(레어 · 패스): 등이 끝으로 완만히 떨어지는 날 · 짙은 남보라 쇠 몸통 + 밝게 간 날 띠 · 그 사이를 물결치며 지나는 담금질 선이
+//  뿌리의 금빛 → 주황 → 장밋빛 → 끝의 보랏빛으로 저무는 빛 (정점 색 그러데이션 — 스스로 빛남) · 날 뿌리 양면에 그 선 위로 반쯤 떠오른 금빛 해 상감
+//  · 얇은 금 가드 + 남색 받침 · 남색·보라 끈을 엇갈려 감은 손잡이 · 끝에 햇살 여덟 줄기의 작은 금빛 해(가운데 빛나는 알)
+MSHAPE.dusk = { melee: 'knife', tip: 0.285, trail: 0xff8a3d, build(g, K, S) {
+  const { put, M, PF, CY, SPH, lathe, glow } = K, PI = Math.PI;
+  const st = M('metal', 0x383052), ed = M('metal', 0xeedccd), au = M('brass', 0xe2ad55), au2 = M('metal', 0xffd27a), w1 = M('cloth', 0x1b1530), w2 = M('cloth', 0x55307f), dk = M('polymer', 0x15111f), Y = -0.006;
+  const band = (E, o, w, a = 1, b = 0) => { const L = [], R = [], n = E.length; E.forEach((p, i) => { const s = E[Math.max(0, i - 1)], e = E[Math.min(n - 1, i + 1)], dz = e[0] - s[0], dy = e[1] - s[1], d = Math.hypot(dz, dy) || 1, k = w * (i === 0 ? a : i === n - 1 ? b : 1); L.push([p[0] + dy / d * o, p[1] - dz / d * o]); R.push([p[0] - dy / d * k, p[1] + dz / d * k]); }); return L.concat(R.reverse()); };
+  // 정점 색을 z(손잡이 → 끝)를 따라 여러 색으로 (빛 재질은 정점 색을 그대로 씀 — put 이 단색으로 칠한 뒤에 덮어씀)
+  const grad = (geo, z0, z1, cols) => { const p = geo.attributes.position, c = geo.attributes.color, C = cols.map((h) => new THREE.Color(h)), t = new THREE.Color(); for (let i = 0; i < p.count; i++) { const u = clamp((p.getZ(i) - z0) / (z1 - z0), 0, 1) * (C.length - 1), k = Math.min(C.length - 2, Math.floor(u)); t.copy(C[k]).lerp(C[k + 1], u - k); c.setXYZ(i, t.r, t.g, t.b); } return geo; };
+  // 날: 등(뒤 → 끝) + 날(끝 → 초) + 초 홈 · 밝은 날 띠
+  const E = [[0.088, -0.031], [0.11, -0.034], [0.16, -0.0345], [0.21, -0.0315], [0.245, -0.0245], [0.268, -0.0145], [0.285, -0.004]];
+  put(g, PF([[0.07, 0.0115], [0.18, 0.0122], [0.232, 0.0082], [0.262, 0.0025]].concat(E.slice().reverse(), [[0.083, -0.0262], [0.078, -0.0262], [0.0755, -0.0298], [0.07, -0.0298]]), 0.0036, 0.0006), st);
+  put(g, PF(band(E, 0.0004, 0.0066), 0.0042, 0.0003), ed);
+  // 담금질 선: 날 선을 따라 촘촘히 다시 찍은 길을 안쪽으로 물결치게 띄운 가는 띠 (끝으로 갈수록 날 선에 붙음)
+  const P = []; for (let i = 0; i < E.length - 1; i++) for (let j = 0; j < 4; j++) { const t = j / 4; P.push([E[i][0] + (E[i + 1][0] - E[i][0]) * t, E[i][1] + (E[i + 1][1] - E[i][1]) * t]); }
+  P.push(E[E.length - 1]);
+  const HL = [], HR = [], n = P.length;
+  P.forEach((p, i) => {
+    if (i === n - 1) return;
+    const s = P[Math.max(0, i - 1)], e = P[i + 1], dz = e[0] - s[0], dy = e[1] - s[1], d = Math.hypot(dz, dy) || 1, u = i / (n - 2);
+    const k = (0.0128 + 0.0026 * Math.sin(u * PI * 6.5)) * (1 - Math.pow(u, 2.2) * 0.62), w = 0.0012 * (1 - u * 0.4);
+    HL.push([p[0] - dy / d * (k - w), p[1] + dz / d * (k - w)]); HR.push([p[0] - dy / d * (k + w), p[1] + dz / d * (k + w)]);
+  });
+  const hm = PF(HL.concat(HR.reverse()), 0.0044, 0); put(g, hm, glow(0xffffff)); grad(hm, 0.09, 0.275, [0xffd27a, 0xff8a3d, 0xe0457b, 0x9a5ad8]);
+  // 날 뿌리 양면: 담금질 선 위에 반쯤 떠오른 금빛 해 (반원) + 아래 짧은 금 수평선
+  for (const s of [-1, 1]) {
+    const h = new THREE.CircleGeometry(0.0072, 10, 0, PI); h.rotateY(s * PI / 2); put(g, h, au2, s * 0.00232, -0.0148, 0.1);
+    const ln = new THREE.PlaneGeometry(0.022, 0.0011); ln.rotateY(s * PI / 2); put(g, ln, au, s * 0.00234, -0.0154, 0.1);
+  }
+  // 얇은 금 가드(위아래 끝 둥긂) + 남색 받침
+  put(g, PF([[0.0702, 0.0158], [0.0677, 0.017], [0.0652, 0.0158], [0.0652, -0.0345], [0.0677, -0.0357], [0.0702, -0.0345]], 0.015, 0.0012), au);
+  put(g, CY(0.0128, 0.0124, 0.006, 10, 'z'), dk, 0, Y, 0.0622);
+  // 손잡이: 속대(위아래로 조금 눌림) + 남색·보라 끈 9 줄을 번갈아 기울여 감음
+  const h = lathe([[0.0106, -0.064], [0.0118, -0.056], [0.0121, -0.02], [0.0116, 0.02], [0.0118, 0.05], [0.0112, 0.058]], 10, 'z'); h.scale(0.92, 1.08, 1); put(g, h, dk, 0, Y, 0);
+  for (let i = 0; i < 9; i++) { const r = lathe([[0.0119, -0.0056], [0.0136, 0], [0.0119, 0.0056]], 8, 'z'); r.scale(0.92, 1.08, 1); put(g, r, i % 2 ? w2 : w1, 0, Y, -0.05 + i * 0.0124, i % 2 ? 0.2 : -0.2, 0, 0); }
+  // 끝: 금 목 + 작은 해 (원판 · 햇살 8 줄기 · 가운데 빛나는 알)
+  put(g, CY(0.0118, 0.0128, 0.007, 10, 'z'), au, 0, Y, -0.0665);
+  put(g, CY(0.0138, 0.0138, 0.0042, 16, 'z'), au2, 0, Y, -0.0722);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + PI / 8, r = new THREE.ConeGeometry(0.0024, 0.0048, 3); r.scale(1, 1, 0.45); r.rotateZ(-PI / 2); r.rotateZ(a); put(g, r, au2, Math.cos(a) * 0.0156, Y + Math.sin(a) * 0.0156, -0.0722); }
+  const gm = SPH(0.0058, 10, 6); gm.scale(1, 1, 0.45); put(g, gm, glow(0xffc070), 0, Y, -0.0748);
+} };
+
 // ---------- 05_models_mskin_machete.js ----------
 // ============================================================
 // 05_models_mskin_machete.js — v23 마체테 스킨 모양 4종: 쿠크리 · 톱날 정글도 · 네온 블레이드 · 서리 결정 검 + v26 대나무 칼(bamboo) · 사막 반월도(crescent)
@@ -22718,6 +23367,83 @@ MSHAPE.hearth = { melee: 'pan', tip: 0.42, trail: 0xff8a3a, lit0: 0.5, build(g, 
   MeleeSkin.KIT.mv(m, 0, hop * 0.009 * clamp(lit, 0, 1.2) + Math.max(0, lit - 1.05) * 0.12 * (1 + 0.25 * i), 0, 0, 0, 0, 1);
 } };
 
+// ---------- 시즌 패스 2 · 잔광 (AFTERGLOW) ----------
+// 등불 팬(슈퍼레어 · 패스): 두드려 편 구리 팬 — 때리는 바닥(-y)이 지는 해: 망치 자국 진 구리 하늘 · 수평선에 반쯤 잠긴 금빛 해와 햇살 9 줄기
+//  · 해 아래를 가로지르는 빛나는 수평선 띠(놋쇠 두 입술 사이 홈에 박힘) · 그 아래(손잡이 쪽) 남보라 법랑 바다와 물비늘
+//  · 요리하는 면(+y)은 남색 법랑 밤하늘에 금빛 별 · 금빛 테 · 손잡이 = 등불: 쥐는 곳 바로 앞에 놋쇠 살 넷이 감싼 호박빛 유리 등 · 뒤 끝의 거는 고리
+//  live: 해 안쪽 반원('lantern:sun')·수평선 띠('lantern:band')는 동작표 lit 로 — 0.3 장밋빛 → 0.9 주황 → 1.4 금빛으로 달아오름 · 물비늘('lantern:sea')은 띠를 따라 일렁임
+//        등('lantern:lamp')은 촛불처럼 일렁이고 lit 로 밝아짐 · 별('lantern:star')은 저마다 반짝임
+MSHAPE.lantern = { melee: 'pan', tip: 0.41, trail: 0xff8a3d, lit0: 0.7, build(g, K, S) {
+  const { put, M, BX, CY, TOR, SPH, PF, lathe, slab, rod, glow } = K, PI = Math.PI;
+  const cu = M('brass', 0xbc6c3e), cuD = M('brass', 0xa65c36), cuL = M('brass', 0xc9794a), au = M('brass', 0xffd27a), au2 = M('brass', 0xe0a850), en = M('anod', 0x1b1530), sea = M('anod', 0x2e2050), dk = M('wood', 0x2a1f38), c = 0.266, HY = 0.003;
+  const BAND = glow(0xffffff, 'lantern:band'), SEA = glow(0xffffff, 'lantern:sea'), LAMP = glow(0xff9a40, 'lantern:glass', true), FLM = glow(0xffe0a0, 'lantern:lamp'), STAR = glow(0xffe0a0, 'lantern:star'), SUN = glow(0xffffff, 'lantern:sun');
+  // 몸통: 구리 바깥(바닥 y -0.026) · 금빛 테 · 남색 법랑 안쪽
+  put(g, lathe([[0, -0.026], [0.118, -0.026], [0.126, -0.021], [0.141, 0.012]], 24), cu, 0, 0, c);
+  put(g, lathe([[0.141, 0.012], [0.139, 0.017], [0.136, 0.015]], 24), au, 0, 0, c);
+  put(g, lathe([[0.136, 0.015], [0.123, -0.013], [0.113, -0.017], [0, -0.017]], 24), en, 0, 0, c);
+  // 밤하늘 별 (안쪽 바닥 위 · 납작한 팔면체 = 위에서 보면 네 갈래 별)
+  [[0.02, 0.05, 1], [-0.055, 0.03, 0.7], [0.07, -0.02, 0.8], [-0.03, -0.06, 0.6], [0.035, -0.075, 0.7], [-0.085, -0.02, 0.55], [0.0, 0.0, 0.5], [0.06, 0.07, 0.6]].forEach(([x, z, s]) => {
+    const o = new THREE.OctahedronGeometry(0.0052 * s, 0); o.scale(1, 0.35, 1); put(g, o, STAR, x, -0.0163, c + z, 0, x * 40, 0);
+  });
+  // ----- 바닥(때리는 면 · -y): 지는 해 -----
+  const zh = -0.03, R0 = 0.1165, Yb = -0.026;   // 수평선 자리(팬 가운데 기준 z) · 바닥 판 반지름 · 바닥 면 높이
+  // 바다: 수평선 아래(손잡이 쪽) 원 조각 — 남보라 법랑
+  const sp = [], a0 = Math.asin(-zh / R0); for (let i = 0; i <= 14; i++) { const a = PI + a0 + (PI - 2 * a0) * i / 14; sp.push([Math.cos(a) * R0, c + Math.sin(a) * R0]); }
+  put(g, slab(sp, 0.0014, 0.0003), sea, 0, Yb - 0.0006, 0);
+  // 물비늘: 수평선에서 멀어질수록 짧아지는 빛 조각 줄 (가운데가 끊김)
+  [[-0.04, 0.07], [-0.054, 0.052], [-0.068, 0.036], [-0.082, 0.02]].forEach(([dz, hw], r) => {
+    const gp = 0.008 + r * 0.004; for (const s of [-1, 1]) put(g, BX(hw - gp, 0.0008, 0.0022 - r * 0.0003), SEA, s * (gp + hw) / 2, Yb - 0.0016, c + dz);
+  });
+  // 수평선 홈: 놋쇠 두 입술 사이에 빛나는 띠 (띠가 입술보다 조금 안으로 → 박힌 듯)
+  for (const dz of [-0.0056, 0.0056]) put(g, BX(2 * Math.sqrt(R0 * R0 - (zh + dz) * (zh + dz)) - 0.004, 0.0026, 0.0017), au2, 0, Yb - 0.0013, c + zh + dz);
+  put(g, BX(2 * Math.sqrt(R0 * R0 - zh * zh) - 0.006, 0.0016, 0.0082), BAND, 0, Yb - 0.0011, c + zh);
+  // 해: 수평선 바로 위 반원(금) + 안쪽에 스스로 빛나는 반원 (도드라짐 · lit 로 구릿빛 → 금빛으로 달아오름)
+  const sz = zh + 0.008, semi = (r, n) => { const o = []; for (let i = 0; i <= n; i++) { const a = PI * i / n; o.push([Math.cos(a) * r, c + sz + Math.sin(a) * r]); } return o; };
+  put(g, slab(semi(0.046, 16), 0.0026, 0.0005), au2, 0, Yb - 0.0011, 0);
+  put(g, slab(semi(0.032, 12), 0.0012, 0.0003), SUN, 0, Yb - 0.0028, 0);
+  // 햇살 9 줄기 (해 둘레에서 바깥으로 · 길고 짧게 번갈아)
+  for (let i = 0; i < 9; i++) { const a = (i + 1) / 10 * PI, r0 = 0.054, r1 = i % 2 ? 0.088 : 0.104, L = r1 - r0, rm = (r0 + r1) / 2; put(g, BX(0.0034, 0.0014, L), au, Math.cos(a) * rm, Yb - 0.0008, c + sz + Math.sin(a) * rm, 0, Math.atan2(Math.cos(a), Math.sin(a)), 0); }
+  // 망치 자국: 구리 하늘에 엇갈린 육각 면 (밝고 어두운 구리 두 빛 — 정해진 순서로)
+  let fi = 0;
+  for (let row = 0; row < 8; row++) for (let col = -6; col <= 6; col++) {
+    const x = col * 0.0185 + (row % 2) * 0.00925, z = sz + 0.006 + row * 0.016;
+    if (Math.hypot(x, z) > 0.108 || Math.hypot(x, z - sz) < 0.051) continue;
+    const f = new THREE.CircleGeometry(0.0088, 6); f.rotateX(PI / 2); put(g, f, (fi * 7 + row) % 3 ? cuD : cuL, x, Yb - 0.00025, c + z, 0, (fi++ * 0.9) % 1, 0);
+  }
+  // ----- 손잡이: 등불 -----
+  // 쥐는 곳(남보라 옻칠 나무) + 놋쇠 띠
+  put(g, lathe([[0.0104, -0.088], [0.0116, -0.08], [0.0121, -0.04], [0.0117, 0.0], [0.0121, 0.04], [0.0114, 0.063]], 10, 'z'), dk, 0, HY, 0);
+  for (const z of [-0.074, 0.054]) put(g, CY(0.0128, 0.0128, 0.0055, 10, 'z'), au2, 0, HY, z);
+  // 등: 아래 갓 → 호박빛 유리 + 안의 불꽃 → 놋쇠 살 넷 → 위 갓 → 목(앞끝은 벽 속)
+  put(g, CY(0.0142, 0.0124, 0.0065, 10, 'z'), au2, 0, HY, 0.0665);
+  put(g, CY(0.0098, 0.0098, 0.028, 10, 'z', true), LAMP, 0, HY, 0.0835);
+  const fl = SPH(0.0052, 8, 6); fl.scale(1, 1, 1.9); put(g, fl, FLM, 0, HY, 0.083);
+  for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; rod(g, au, [Math.cos(a) * 0.0122, HY + Math.sin(a) * 0.0122, 0.069], [Math.cos(a) * 0.0122, HY + Math.sin(a) * 0.0122, 0.0985], 0.0017, 0.0017, 5); }
+  put(g, CY(0.0124, 0.0145, 0.0065, 10, 'z'), au2, 0, HY, 0.1008);
+  put(g, PF([[0.103, -0.006], [0.136, -0.006], [0.128, 0.012], [0.103, 0.012]], 0.022), cu);
+  // 뒤 끝: 놋쇠 갓 + 거는 고리
+  put(g, lathe([[0.0118, -0.0875], [0.0124, -0.093], [0.0086, -0.1], [0.004, -0.103]], 10, 'z'), au2, 0, HY, 0);
+  put(g, TOR(0.0082, 0.0021, 5, 12), au2, 0, HY, -0.1115, 0, PI / 2, 0);
+}, live(m, k, lit, t) {
+  const C = m.material.color, h = clamp(lit, 0, 1.5);
+  if (k === 'lantern:band' || k === 'lantern:sea') {
+    // 수평선: 낮으면 장밋빛 → 주황 → 금빛으로 달아오름 · 밝기도 함께 · 물비늘은 띠보다 어둡게 일렁임
+    const q = clamp((h - 0.3) / 0.6, 0, 1), r = clamp((h - 0.9) / 0.5, 0, 1), b = (0.35 + 0.65 * Math.min(1, h)) * (0.92 + 0.08 * Math.sin(t * 2.1));
+    let R = 0.88 + 0.12 * q, Gc = 0.27 + 0.27 * q + 0.36 * r, B = 0.48 - 0.24 * q + 0.32 * r;
+    if (k === 'lantern:sea') { const w = 0.55 + 0.25 * Math.sin(t * 3.3) + 0.2 * Math.sin(t * 7.7 + 1.3); R *= w; Gc *= w; B *= w; }
+    C.setRGB(R * b, Gc * b, B * b); return;
+  }
+  if (k === 'lantern:sun') { const q = clamp((h - 0.5) / 0.9, 0, 1), b = 0.55 + 0.45 * q; C.setRGB(b, b * (0.5 + 0.38 * q), b * (0.22 + 0.33 * q)); return; }
+  if (k === 'lantern:lamp' || k === 'lantern:glass') {
+    // 등: 촛불처럼 일렁임 (세기가 낮으면 꺼질 듯 · 높으면 밝게) — 불꽃은 조금씩 흔들림, 유리는 더하기 빛으로 은은히
+    const f = 0.78 + 0.12 * Math.sin(t * 11) + 0.08 * Math.sin(t * 23.7 + 1) + 0.05 * Math.sin(t * 3.1), e = clamp((0.15 + 0.85 * Math.min(1.25, h)) * f, 0.05, 1.3);
+    if (k === 'lantern:glass') { C.setScalar(e * 0.75); return; }
+    C.setScalar(e); MeleeSkin.KIT.mv(m, Math.sin(t * 7.3) * 0.0007, Math.sin(t * 9.1) * 0.0007, 0); return;
+  }
+  // 별: 정점 자리마다 다르게 반짝이도록 메시 전체를 느리게 (별 여럿이 한 메시) — 세기가 높으면 조금 더 밝게
+  C.setScalar(0.55 + 0.25 * Math.sin(t * 2.7) + 0.2 * Math.sin(t * 5.3 + 2) + 0.15 * Math.max(0, h - 0.7));
+} };
+
 // ---------- 05_models_mskinfx.js ----------
 // ============================================================
 // 05_models_mskinfx.js — v23 근접 무기 스킨: 처치 효과 · 킬 로그 정보
@@ -22746,8 +23472,8 @@ const MeleeFx = (() => {
     stormbar: { kind: 'm-storm', c: 0x9fd8ff, c2: 0xf0faff, lc: 0xa8dcff, snd: 'spark' },
     hearth: { kind: 'm-hearth', c: 0xff7a22, c2: 0xffe0b0, lc: 0xff8a3a, snd: 'ember' },
   };
-  // 슈퍼레어 모양 → [효과 색, 소리] (표에 없는 모양은 레어도 색 · 맑은 소리)
-  const LITE = { icicle: [0x9fe8ff, 'frost'], waffle: [0xff7a4a, 'ember'], ginger: [0xffb070, 'frontier'], fireaxe: [0xff4a32, 'ember'], warhammer: [0xe0b450, 'chaos'], crescent: [0xe8c27a, 'frontier'] };
+  // 슈퍼레어 모양 → [효과 색, 소리, (둘째 불티 색)] (표에 없는 모양은 레어도 색 · 맑은 소리) · 등불 팬(잔광) = 주황 고리·빛 + 장밋빛 섞인 불티
+  const LITE = { icicle: [0x9fe8ff, 'frost'], waffle: [0xff7a4a, 'ember'], ginger: [0xffb070, 'frontier'], fireaxe: [0xff4a32, 'ember'], warhammer: [0xe0b450, 'chaos'], crescent: [0xe8c27a, 'frontier'], lantern: [0xff8a3d, 'ember', 0xe0457b] };
   // 나비 나이프 손잡이 빛깔(파랑 · 보라 · 자홍 · 금 — 05_models_mskin_knife.js)을 밝게 + 하늘색
   const IRI = [0x5a8cff, 0x9b6bff, 0xff5ad8, 0xffc85a, 0x6ae8ff];
   const isMelee = (id) => !!id && !!ITEMS[id] && ITEMS[id].type === 'melee';
@@ -23126,10 +23852,10 @@ const MeleeFx = (() => {
     }
   }
   // 슈퍼레어(약한 효과): 스킨 색 작은 바닥 고리 + 빛 + 조각 몇 개 — 휘장·조명 없음
-  function lite(t, col, gp, cp, k, ks, kg) {
+  function lite(t, col, gp, cp, k, ks, kg, col2) {
     const e = fx(0.6), P = K().pool(), E = K().E;
     const rg = take(e, K().tex.ring(), col, true, 4), gl = take(e, K().tex.glow(), col, true, 7);
-    for (let i = 0; i < 14; i++) { const a = Math.random() * TAU; E(P, cp, Math.cos(a) * rnd(0.4, 1.3), rnd(0.8, 2.6), Math.sin(a) * rnd(0.4, 1.3), i % 3 ? col : 0xffffff, rnd(0.04, 0.07) * k, rnd(0.35, 0.6), { g: -4, drag: 1.5, so: 0.7 }); }
+    for (let i = 0; i < 14; i++) { const a = Math.random() * TAU; E(P, cp, Math.cos(a) * rnd(0.4, 1.3), rnd(0.8, 2.6), Math.sin(a) * rnd(0.4, 1.3), i % 3 ? (col2 && i % 3 === 2 ? col2 : col) : 0xffffff, rnd(0.04, 0.07) * k, rnd(0.35, 0.6), { g: -4, drag: 1.5, so: 0.7 }); }
     go(e, (e, T) => {
       if (rg) { flat(rg, gp, 0.05); rg.scale.setScalar(2 * 1.4 * kg * (0.1 + 0.9 * easeOut(T / 0.5, 2.4))); rg.material.opacity = 1 - T / 0.6; }
       if (gl) { bill(gl, cp); gl.scale.setScalar(1.4 * ks * (0.4 + 0.6 * easeOut(T / 0.1))); gl.material.opacity = 0.85 * fade(T, 0.03, 0.05, 0.22); }
@@ -23155,7 +23881,7 @@ const MeleeFx = (() => {
     if (low) cp.y = Math.max(cp.y, gp.y + 0.75);
     // 큰 판 배율: 카메라가 4.8m(3인칭 근접 처치) 이상이면 1, 가까울수록 작게(1인칭 ≈ 1.5m → 0.45) · 바닥 판은 반만 줄임
     const kd = clamp(cp.distanceTo(G.camera.position) / 4.8, 0.45, 1), ks = kd * (low ? 0.85 : 1), kg = 0.5 + 0.5 * kd, k = farK(cp, 25, 2.5);
-    if (th) FXS[S.shape](t, th, gp, cp, k, ks, kg); else lite(t, L ? L[0] : rarOf(S.rar).hex, gp, cp, k, ks, kg);
+    if (th) FXS[S.shape](t, th, gp, cp, k, ks, kg); else lite(t, L ? L[0] : rarOf(S.rar).hex, gp, cp, k, ks, kg, L && L[2]);
     if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('kill', th ? th.snd : L ? L[1] : 'frontier', by.isPlayer ? null : cp, !!by.isPlayer, !th);
   }
   return { init, update, dispose, kill, hit, ofKill, info, tier, perk, THEME, LITE, _live: LIVE, _free: FREE };
@@ -26396,7 +27122,7 @@ function throwItem(c, type, origin, dir, power, fuse) {
   if (c.inv.take(type, 1) <= 0) return false;
   const pr = { type, owner: c, x: origin.x, y: origin.y, z: origin.z, vx: dir.x * power, vy: dir.y * power + 3.2, vz: dir.z * power, t: 0, fuse: fuse !== undefined ? fuse : FUSE[type], skin: ItemSkin.ofChar(c, type) };
   pr.mesh = FX.grenadeMesh(type, pr.skin);   // v26 던진 사람의 투척 무기 스킨 모양 (꼬리 · 터질 때 장식 — 피해·범위는 그대로)
-  PROJ.push(pr);
+  PROJ.push(pr); if (pr.skin) ItemFx.toss(pr);   // v29 던질 때 효과 (스킨에 toss 가 있으면)
   if (G.net) Net.sendThrow(c, pr);
   if (!c.isPlayer && G.player && Math.hypot(c.pos.x - G.player.pos.x, c.pos.z - G.player.pos.z) < 25) Audio.spoon(c.pos, false);
   return pr;
@@ -28242,8 +28968,8 @@ const BotSkin = (() => {
   function lists() {
     if (OUT) return;
     OUT = {};
-    for (const id in Body.SKINS) { const s = Body.SKINS[id]; (OUT[s.slot] || (OUT[s.slot] = [])).push({ id, rar: s.rar || 0 }); }
-    GUN = {}; for (const id in GSKINS) { const s = GSKINS[id]; if ((s.rar || 0) >= 6) continue; (GUN[s.gun] || (GUN[s.gun] = [])).push({ id, rar: s.rar || 1 }); }
+    for (const id in Body.SKINS) { const s = Body.SKINS[id]; if (bpLimited(s)) continue; (OUT[s.slot] || (OUT[s.slot] = [])).push({ id, rar: s.rar || 0 }); }
+    GUN = {}; for (const id in GSKINS) { const s = GSKINS[id]; if ((s.rar || 0) >= 6 || bpLimited(s)) continue;   /* v29 패스 한정 스킨은 봇이 안 씀 */ (GUN[s.gun] || (GUN[s.gun] = [])).push({ id, rar: s.rar || 1 }); }
     VEH = {}; for (const id in VSKINS) { const s = VSKINS[id]; (VEH[s.veh] || (VEH[s.veh] = [])).push({ id, rar: s.rar || 3 }); }
   }
   // 옷 묶음 한 벌 (상의·하의·신발·장갑). 묶음 안에서는 등급을 비슷하게 맞춘다 (한 번 뽑은 등급 ± 1)
@@ -33896,6 +34622,113 @@ const KAnim = (() => {
   });
 })();
 
+// ---------- 09_player_mskin_s2.js ----------
+// ============================================================
+// 09_player_mskin_s2.js — 시즌 패스 2 · 잔광(AFTERGLOW) 근접 무기 스킨 2종 전용 동작 (동작표 형식은 09_player_mskin.js 머리말)
+//  · 노을 칼(dusk · 레어 · knife_bp2_dusk) · 등불 팬(lantern · 슈퍼레어 · pan_bp2_lantern) — 둘 다 패스 보상 전용(상자 'bp2')
+//  · 맞히는 시간·거리·피해·쿨타임은 기본 무기 그대로 (틀이 지킴) — 휘두르기 줄은 맞히는 구간(칼 u 0.24~0.43 · 팬 0.34~0.51)에 가장 빠르게 지나가고 K(1) 로 끝남
+//  · 축은 무기마다 같은 파일(09_player_mskin_knife2 · pan)의 머리말과 같다
+//  · 등불 팬은 lit(05_models_mskin.js live)로 수평선 띠·등불을 이끈다: 0.1 = 꺼진 등 · 0.75 = 대기 · 1 넘으면 띠가 주황 → 금빛으로 달아오름
+// ============================================================
+(() => {
+  const { K, def } = KAnim, PI = Math.PI, P2 = PI * 2;
+  const fTh = (t) => [1.72, 1.62, 1.58, 1.42, t];
+  // 손 안에서 넘길 때(검지·엄지로 집음) · 느슨하게 받음
+  const HP = [0.35, 0.25, 1.35, 1.2, 0.85], LO = [1.05, 0.9, 1.35, 1.2, 0.85];
+
+  // ---------- 노을 칼(레어): 해 질 녘의 칼 — 낮고 길게 가로 긋고, 되베기는 아래에서 비스듬히 솟음 · 날을 눕혀 기울이면 빛이 금빛 뿌리에서 보랏빛 끝으로 저묾 ----------
+  def('dusk', {
+    ghost: 3.0,
+    // 대기: 기본 흔들림 · 가끔 ① 손가락을 풀었다 고쳐 쥠 ② 손목을 눕혀 담금질 선에 빛을 한 번 받음
+    idle: { amp: 1, speed: 0.95, every: [4, 8], fid: [
+      { dur: 0.7, S: [[0.5, 'dkGrip']], K: [K(0), K(0.3, [0, -0.004, 0], [0.05, 0, 0], [-0.4, -0.35, -0.3, -0.25, -0.35]), K(0.55, [0, 0.002, 0], [-0.02, 0, 0], [0.06, 0.05, 0.05, 0.04, 0.05]), K(1)] },
+      { dur: 1.1, S: [[0.3, 'dkShine']], K: [K(0), K(0.3, [0, 0.003, 0], [0.06, 0.06, 0.4]), K(0.6, [0, 0.003, 0], [0.08, 0.06, 0.44]), K(0.82, null, [0, 0, 0.05]), K(1)] },
+    ] },
+    // 꺼내기: 아래에서 날 옆면을 보이며 올라와 → 해가 지듯 칼끝을 앞으로 천천히 숙였다(맑은 울림) → 세움
+    equip: { dur: 0.65, S: [[0, 'dkDraw'], [0.4, 'dkShine']], K: [K(0, [0.03, -0.36, -0.04], [0.45, 0.15, 0.3]), K(0.28, [0.012, 0.004, 0.006], [0.0, 0.18, 0.75]), K(0.42, [0.008, 0.006, 0.004], [0.08, 0.16, 0.82]), K(0.56, [0.004, 0.0, 0.002], [0.22, 0.06, 0.35]), K(0.74, [0, -0.004, 0], [-0.03, 0, -0.02]), K(0.88, [0, 0.002, 0], [0.01, 0, 0.01]), K(1)] },
+    attack: [
+      // 수평선 긋기: 오른쪽으로 날을 눕혀 감았다가 가슴 높이에서 오른쪽 → 왼쪽으로 길게 가로 그음 → 왼쪽에서 손목을 풀며 돌아옴
+      { roll: 0.03, kick: 1, K: [K(0), K(0.1, [0.024, 0.0, -0.012], [0.0, -0.3, 0.6]), K(0.2, [0.05, 0.004, -0.02], [0.1, -0.55, 1.1]), K(0.25, [0.052, 0.004, -0.02], [0.12, -0.58, 1.15]), K(0.31, [0.012, 0.0, 0.05], [0.2, -0.1, 1.2]), K(0.37, [-0.05, -0.008, 0.08], [0.3, 0.5, 1.2]), K(0.43, [-0.09, -0.018, 0.07], [0.35, 0.85, 1.15]), K(0.55, [-0.07, -0.014, 0.045], [0.25, 0.6, 0.8]), K(0.75, [-0.004, -0.003, 0.004], [0.02, 0.03, 0.05]), K(0.88, [0.002, 0.002, 0], [-0.01, -0.01, 0]), K(1)] },
+      // 저녁놀 올려 베기: 왼쪽 아래로 낮게 당겼다가 날을 뒤집어 오른쪽 위로 비스듬히 솟구쳐 벰 → 위에서 툭 멈춰 내려옴
+      { roll: -0.03, kick: -1, K: [K(0), K(0.1, [-0.02, -0.024, 0], [0.2, 0.35, -0.5]), K(0.2, [-0.045, -0.04, 0.005], [0.35, 0.7, -1.1]), K(0.25, [-0.047, -0.041, 0.005], [0.36, 0.72, -1.15]), K(0.31, [-0.02, -0.006, 0.045], [0.05, 0.45, -1.2]), K(0.37, [0.02, 0.04, 0.065], [-0.3, 0.1, -1.25]), K(0.43, [0.05, 0.065, 0.045], [-0.5, -0.45, -0.85]), K(0.52, [0.055, 0.066, 0.025], [-0.55, -0.6, -0.5]), K(0.66, [0.03, 0.036, 0.01], [-0.3, -0.35, -0.15]), K(0.82, [-0.004, -0.005, 0], [0.05, 0.03, 0.02]), K(0.92, [0, 0.002, 0], [-0.02, -0.01, 0]), K(1)] },
+    ],
+    inspect: [
+      // 잔광 비추기: 날 옆면을 화면 쪽으로 눕혀 들고 → 해가 지듯 칼끝을 천천히 숙이면 빛이 금빛 뿌리에서 보랏빛 끝까지 흘러감 → 다시 들어 한 번 더 → 제자리
+      { dur: 1.7, gl: [[0.2, 0.42], [0.56, 0.74]], S: [[0.08, 'dkTurn'], [0.22, 'dkShine'], [0.56, 'dkShine'], [0.88, 'dkGrip']], K: [K(0), K(0.1, [0.006, 0.012, 0.008], [-0.1, 0.1, 0.8]), K(0.22, [0.008, 0.018, 0.01], [-0.22, 0.15, 0.92]), K(0.42, [0.008, 0.012, 0.012], [0.12, 0.15, 0.95]), K(0.5, [0.008, 0.012, 0.012], [0.14, 0.14, 0.95]), K(0.58, [0.008, 0.018, 0.01], [-0.18, 0.14, 0.92]), K(0.74, [0.008, 0.014, 0.012], [0.1, 0.12, 0.92]), K(0.86, [0, -0.004, 0], [0.04, 0, -0.03]), K(0.95, [0, 0.002, 0], [-0.01, 0, 0.01]), K(1)] },
+      // 해 넘기기: 손 안에서 칼끝을 앞으로 한 바퀴 넘겨(해가 넘어가듯) 받고 → 길이 축으로 한 바퀴 굴려 양면의 노을 빛을 차례로 보이고 → 탁 쥠
+      { dur: 1.55, S: [[0.12, 'dkFlip'], [0.36, 'dkCatch'], [0.5, 'dkTurn'], [0.7, 'dkShine'], [0.88, 'dkCatch']], K: [K(0), K(0.08, [0, 0.004, 0], [0.1, 0, 0.05], [1.5, 1.4, 1.45, 1.3, 0.9]), K(0.15, [0, 0.016, 0.006], [-0.1, 0, 0.1], HP, null, [PI * 0.6, 0, 0]), K(0.23, [0, 0.02, 0.008], [-0.15, 0, 0.1], HP, null, [PI * 1.3, 0, 0]), K(0.31, [0, 0.012, 0.004], [-0.05, 0, 0.08], LO, null, [P2 - 0.1, 0, 0]), K(0.37, [0, -0.008, 0], [0.08, 0, 0.05], null, null, [P2 + 0.05, 0, 0]), K(0.44, [0.004, 0.004, 0], [0, 0.05, 0.4], null, null, [P2, 0, 0]),
+        K(0.54, [0.006, 0.01, 0.004], [-0.05, 0.08, 0.55], LO, null, [P2, 0, PI * 0.7]), K(0.64, [0.006, 0.012, 0.004], [-0.06, 0.08, 0.6], LO, null, [P2, 0, PI * 1.15]), K(0.74, [0.006, 0.012, 0.004], [-0.06, 0.08, 0.6], LO, null, [P2, 0, PI * 1.45]), K(0.84, [0.004, 0.006, 0.002], [-0.02, 0.04, 0.35], LO, null, [P2, 0, P2 - 0.08]), K(0.9, [0, -0.004, 0], [0.03, 0, 0.04], null, null, [P2, 0, P2 + 0.02]), K(1, null, null, null, null, [P2, 0, P2])] },
+    ],
+    swing: ['dkSwing', 'dkSwing2'],
+    snd: {
+      dkDraw: [0.36, [['n', 0, 0.06, 'bandpass', 1500, 1.0, 0.18], ['s', 0.02, 0.22, 2.2, 2000, 4200, 2800, 0.2, 0.3], ['r', 0.16, 3520, 0.22, 0.02, 1.5]]],
+      // dkShine — 저녁 종소리처럼 맑고 따뜻한 두 음(5도 위로 겹침)이 길게 사라짐
+      dkShine: [0.6, [['r', 0, 2640, 0.55, 0.022, 1.5], ['t', 0.02, 0.45, 'sine', 3960, 3955, 0.012], ['n', 0, 0.12, 'bandpass', 6400, 3, 0.02]]],
+      dkTurn: [0.18, [['s', 0, 0.15, 1.5, 1300, 2900, 1600, 0.2, 0.5]]],
+      dkFlip: [0.22, [['s', 0, 0.15, 1.5, 1300, 2900, 1600, 0.24, 0.5], ['r', 0.06, 4400, 0.1, 0.014, 1.5]]],
+      dkCatch: [0.12, [['n', 0, 0.05, 'lowpass', 850, 0.8, 0.38], ['t', 0, 0.06, 'sine', 160, 100, 0.18]]],
+      dkGrip: [0.1, [['n', 0, 0.06, 'bandpass', 900, 1.6, 0.12]]],
+      // dkSwing / dkSwing2 — 가늘고 긴 '쉬익' 위에 희미한 노을 울림
+      dkSwing: [0.34, [['s', 0, 0.26, 2.4, 1400, 5200, 3000, 0.56, 0.35], ['t', 0.08, 0.16, 'sine', 3520, 3300, 0.012]]],
+      dkSwing2: [0.34, [['s', 0, 0.26, 2.6, 1600, 5600, 3400, 0.55, 0.32], ['t', 0.08, 0.16, 'sine', 3960, 3700, 0.012]]],
+    },
+  });
+
+  // ---------- 등불 팬(슈퍼레어): 해 질 녘 등불을 든 사람 — 묵직하게 가로 치고, 지는 해처럼 위에서 반원을 그리며 내려침 · 등불이 늘 일렁임 ----------
+  const FL = [1.3, 1.2, 1.35, 1.2, 0.85];
+  def('lantern', {
+    // 황금 프라이팬처럼 1인칭 기본 손 자리를 1cm 오른쪽으로 — 가만히 있을 때 조준점을 덮지 않게
+    base: { h: [VMK_PAN[1] + 0.01, VMK_PAN[2], VMK_PAN[3]] }, ghost: 0,
+    // 대기: 무겁게 · 가끔 ① 손목을 기울여 등불을 들여다봄(불꽃이 밝아짐) ② 툭 튕겨 무게를 느끼면 팬이 '웅' 울림
+    idle: { amp: 0.85, speed: 0.85, every: [4.5, 8.5], lit: 0.75, fid: [
+      { dur: 1.4, S: [[0.15, 'lnCreak']], lit: [[0, 0.75], [0.3, 1.0], [0.7, 1.0], [1, 0.75]], K: [K(0), K(0.3, [0.006, 0.002, 0], [0.1, -0.06, -0.14]), K(0.7, [0.006, 0.002, 0], [0.11, -0.07, -0.15]), K(1)] },
+      { dur: 0.9, S: [[0.3, 'lnHum']], lit: [[0, 0.75], [0.3, 1.05], [1, 0.75]], K: [K(0), K(0.2, [0.003, -0.008, 0], [0.05, 0, 0]), K(0.32, [0.006, 0.002, 0], [-0.025, 0, 0]), K(0.5, [0.003, -0.002, 0], [0.015, 0, 0]), K(1)] },
+    ] },
+    // 꺼내기: 꺼진 등을 든 채 올라오며 손잡이 축으로 한 바퀴 돌려 잡는 순간 '틱' 불이 붙어 등불과 수평선 띠가 확 밝아짐 → 무게로 한 번 출렁
+    equip: { dur: 0.8, S: [[0, 'lnGrab'], [0.16, 'lnTwirl'], [0.42, 'lnStrike']], lit: [[0, 0.05], [0.4, 0.1], [0.46, 0.9], [0.58, 1.25], [0.85, 0.75]],
+      K: [K(0, [0.05, -0.34, -0.03], [0.4, 0.1, 0.1]), K(0.18, [0.02, -0.1, -0.01], [0.2, 0.05, 0.05], FL, null, [0, 0, 0.6]), K(0.32, [0.02, 0.006, 0.004], [-0.04, 0, 0], FL, null, [0, 0, P2 - 0.4]), K(0.42, [0.012, 0.01, 0], [-0.06, 0, 0], null, null, [0, 0, P2 + 0.05]), K(0.54, [0.002, -0.01, 0.002], [0.07, 0, 0], null, null, [0, 0, P2]), K(0.72, [0, 0.003, 0], [-0.015, 0, 0], null, null, [0, 0, P2]), K(1, null, null, null, null, [0, 0, P2])] },
+    attack: [
+      // 노을 가로 치기: 오른쪽 허리 높이로 감아 바닥(지는 해)을 앞세우고 → 가슴 높이를 오른쪽 → 왼쪽으로 가로질러 치고(띠가 달아오름) → 왼쪽 아래로 흘렀다 돌아옴
+      { roll: 0.03, kick: 1, lit: [[0, 0.75], [0.36, 1.0], [0.46, 1.3], [0.7, 1.0], [1, 0.75]], K: [K(0), K(0.1, [0.03, 0.004, 0], [0.02, -0.25, -0.18]), K(0.24, [0.06, -0.022, 0.012], [0.1, -0.45, -0.45]), K(0.32, [0.066, -0.026, 0.014], [0.12, -0.5, -0.5]), K(0.38, [0.04, -0.026, 0.055], [0.15, -0.1, -0.6]), K(0.44, [-0.01, -0.026, 0.095], [0.2, 0.55, -0.55]), K(0.5, [-0.07, -0.032, 0.075], [0.25, 1.0, -0.45]), K(0.58, [-0.09, -0.038, 0.052], [0.28, 1.1, -0.4]), K(0.7, [-0.05, -0.025, 0.02], [0.2, 0.6, -0.22]), K(0.84, [0.004, -0.008, 0], [0.04, 0.06, 0]), K(0.94, [0, 0.003, 0], [-0.015, 0, 0]), K(1)] },
+      // 해 넘어가기: 왼쪽 아래로 끌어당겨 멈췄다가 오른쪽 위로 크게 쳐 올림(해가 반원을 그리듯) → 위에서 잠깐 걸렸다 툭 내려앉음
+      { roll: -0.05, kick: -1, lit: [[0, 0.75], [0.36, 1.05], [0.5, 1.35], [0.72, 1.0], [1, 0.75]], K: [K(0), K(0.12, [-0.02, -0.035, 0.01], [0.06, 0.3, 0.08]), K(0.26, [-0.075, 0.025, 0.0], [0.04, 0.75, 0.26]), K(0.32, [-0.085, 0.03, 0.0], [0.05, 0.8, 0.28]), K(0.38, [-0.05, 0.06, 0.08], [0, 0.4, 0.1]), K(0.44, [0.03, 0.075, 0.14], [-0.1, -0.2, -0.28]), K(0.5, [0.085, 0.07, 0.1], [-0.2, -0.5, -0.34]), K(0.6, [0.095, 0.06, 0.075], [-0.22, -0.55, -0.38]), K(0.72, [0.055, 0.02, 0.02], [-0.1, -0.38, -0.28]), K(0.86, [0, -0.014, 0], [0.06, 0.02, 0.02]), K(0.95, [0, 0.003, 0], [-0.015, 0, 0]), K(1)] },
+    ],
+    inspect: [
+      // 등불 돌리기: 손목을 비스듬히 기울여 손잡이 축으로 두 바퀴 — 처음엔 빠르게, 나중엔 천천히(돌 때마다 구리 바닥과 금빛 테가 빛을 받아 번쩍 · 띠가 달아오름)
+      //  → 밤하늘 쪽(안쪽 별)이 앞을 보도록 멈춰 잠깐 보이고 → 제자리 (끝 = 두 바퀴)
+      { dur: 1.9, gl: [[0.3, 0.42], [0.62, 0.74]], S: [[0.1, 'lnTwirl'], [0.3, 'lnTwirl'], [0.58, 'lnHum'], [0.86, 'lnTick']], lit: [[0, 0.75], [0.2, 0.95], [0.42, 1.3], [0.62, 1.15], [1, 0.75]],
+        K: [K(0), K(0.1, [0, 0.008, 0], [0.12, -0.16, -0.06]), K(0.2, [0, 0.012, 0], [0.18, -0.25, -0.1], FL, null, [0, 0, 1.4]), K(0.34, [0, 0.014, 0], [0.18, 0, 0.01], FL, null, [0, 0, P2 + 1.6]), K(0.48, [0, 0.014, 0], [0.15, 0.25, 0.1], FL, null, [0, 0, 2 * P2 - 0.25]),
+          K(0.56, [0, 0.012, 0], [0.12, 0.2, 0.08], null, null, [0, 0, 2 * P2 + 0.06]), K(0.66, [0.004, 0.012, 0], [0.28, 0.1, 0.04], null, null, [0, 0, 2 * P2]), K(0.76, [0.004, 0.012, 0], [0.3, 0.08, 0.04], null, null, [0, 0, 2 * P2]), K(0.88, [0, -0.004, 0], [0.02, -0.02, 0], null, null, [0, 0, 2 * P2]), K(0.95, null, null, null, null, [0, 0, 2 * P2 + 0.02]), K(1, null, null, null, null, [0, 0, 2 * P2])] },
+      // 노을 두드리기: 손 안에서 굴려 지는 해(바닥)를 보이고 → 엄지로 테를 두 번 톡톡 칠 때마다 수평선 띠가 한 단계씩 더 따뜻하게(주황 → 금빛) 달아오름 →
+      //  천천히 기울여 빛을 흘려 보이고 → 띠가 잦아들며 되굴려 쥠
+      { dur: 2.0, gl: [[0.6, 0.72]], S: [[0.08, 'lnRoll'], [0.34, 'lnTap'], [0.48, 'lnTap'], [0.5, 'lnWarm'], [0.8, 'lnRoll'], [0.88, 'lnTick']], lit: [[0, 0.75], [0.33, 0.8], [0.36, 1.05], [0.47, 1.05], [0.5, 1.45], [0.7, 1.4], [0.84, 0.95], [1, 0.75]],
+        K: [K(0), K(0.1, [0.004, 0.006, 0], [0.05, 0, 0], FL, null, [0, 0, 0.5]), K(0.22, [0.008, 0.01, 0], [0.08, -0.1, 0.05], FL, null, [0, 0, 2.6]), K(0.28, [0.008, 0.012, 0], [0.06, -0.12, 0.06], null, null, [0, 0, PI]),
+          K(0.31, [0.008, 0.012, 0], [0.06, -0.12, 0.06], fTh(0.2), null, [0, 0, PI]), K(0.34, [0.008, 0.01, 0], [0.07, -0.12, 0.06], fTh(1.05), null, [0, 0, PI]), K(0.41, [0.008, 0.012, 0], [0.06, -0.12, 0.06], fTh(0.2), null, [0, 0, PI]), K(0.48, [0.008, 0.01, 0], [0.07, -0.12, 0.06], fTh(1.05), null, [0, 0, PI]),
+          K(0.56, [0.008, 0.013, 0], [0.04, -0.06, 0.04], null, null, [0, 0, PI]), K(0.68, [0.008, 0.01, 0], [0.06, 0.08, -0.04], null, null, [0, 0, PI]), K(0.78, [0.006, 0.006, 0], [0.06, 0, 0], FL, null, [0, 0, PI + 1.2]), K(0.86, [0, -0.008, 0], [0.06, 0, 0], null, null, [0, 0, P2 + 0.04]), K(0.94, [0, 0.002, 0], [-0.01, 0, 0], null, null, [0, 0, P2]), K(1, null, null, null, null, [0, 0, P2])] },
+    ],
+    // 넣기: 등불을 후 불어 끄고(띠가 잦아듦) 아래로 빠짐
+    unequip: { dur: 0.4, S: [[0, 'lnPuff']], lit: [[0, 0.75], [0.35, 0.2], [1, 0.05]], K: [K(0), K(0.3, [0.004, 0.004, 0], [-0.05, 0, 0]), K(1, [0.05, -0.34, -0.06], [0.7, 0, 0.25])] },
+    swing: ['lnSwingA', 'lnSwingB'],
+    snd: {
+      lnGrab: [0.2, [['t', 0, 0.07, 'sine', 140, 100, 0.26], ['n', 0, 0.05, 'lowpass', 900, 0.8, 0.2], ['r', 0.01, 1960, 0.16, 0.02, 1.5]]],
+      lnTwirl: [0.4, [['s', 0, 0.34, 1.8, 700, 1700, 900, 0.22, 0.5], ['r', 0.12, 1760, 0.2, 0.025, 1.5]]],
+      // lnStrike — 부싯돌 '틱' + 불이 붙어 '화' 하고 피어남 / lnPuff — 후 불어 끔
+      lnStrike: [0.5, [['n', 0, 0.008, 'highpass', 5200, 0.8, 0.22], ['n', 0.015, 0.35, 'lowpass', 520, 0.7, 0.16], ['t', 0.02, 0.4, 'sine', 330, 335, 0.03]]],
+      lnPuff: [0.35, [['n', 0, 0.22, 'bandpass', 1100, 0.6, 0.14], ['n', 0.05, 0.18, 'lowpass', 400, 0.7, 0.08]]],
+      // 구리 팬 울림: lnHum 낮고 따뜻한 '웅' · lnTap 엄지로 테를 친 '통' · lnWarm 달아오르는 소리(따뜻한 화음이 부풂) · lnTick 작게 '팅'
+      lnHum: [0.8, [['r', 0, 880, 0.7, 0.04, 1.5], ['r', 0.01, 1320, 0.5, 0.02, 1.33]]],
+      lnTap: [0.5, [['n', 0, 0.006, 'highpass', 4000, 0.8, 0.1], ['r', 0, 1760, 0.4, 0.04, 1.5], ['t', 0, 0.06, 'sine', 220, 180, 0.08]]],
+      lnWarm: [0.9, [['s', 0, 0.8, 0.8, 300, 700, 400, 0.12, 0.4], ['t', 0.05, 0.7, 'sine', 523, 527, 0.02], ['t', 0.1, 0.65, 'sine', 784, 788, 0.014]]],
+      lnTick: [0.16, [['n', 0, 0.006, 'highpass', 5000, 0.8, 0.06], ['r', 0, 2640, 0.12, 0.022, 1.45]]],
+      lnRoll: [0.24, [['n', 0, 0.14, 'bandpass', 800, 0.9, 0.1], ['r', 0.05, 1980, 0.15, 0.022, 1.5]]],
+      lnCreak: [0.3, [['n', 0, 0.25, 'bandpass', 1900, 6, 0.04], ['r', 0.02, 1320, 0.2, 0.012, 1.5]]],
+      // lnSwingA/B — 묵직한 바람 + 낮은 구리 울림이 따라옴
+      lnSwingA: [0.6, [['s', 0.12, 0.34, 1.2, 260, 860, 320, 0.6, 0.45], ['r', 0.3, 660, 0.3, 0.02, 1.5]]],
+      lnSwingB: [0.6, [['s', 0.13, 0.32, 1.2, 240, 820, 300, 0.6, 0.45], ['r', 0.3, 590, 0.3, 0.02, 1.5]]],
+    },
+  });
+})();
+
 // ---------- 09_player_mskin_v26.js ----------
 // ============================================================
 // 09_player_mskin_v26.js — v26 근접 무기 스킨 6종 전용 동작 (동작표 형식은 09_player_mskin.js 머리말)
@@ -35049,6 +35882,18 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v29', d: '2026-12-10', t: '배틀패스 시즌 2 「AFTERGLOW · 잔광」 · 패스 한정 스킨 12종', items: [
+    '배틀패스 시즌 2 시작 — 해가 진 뒤 하늘에 남은 빛 테마. 단계·경험치는 새로 시작합니다 (시즌 1 칭호·테두리는 그대로 남음)',
+    '패스에서만 얻는 한정 스킨 12종 — 상자·교환소·랭크 보상·봇에게 나오지 않습니다 (기본 줄 4종 · PLUS 줄 8종). 패스 화면 위에 진열 — 누르면 그 단계로 넘어감',
+    '총 6종: 황혼 사냥꾼(S1897) · 저녁 연기(MG3) · 지평선(ASM) · 잔광 행진(M249 · 살펴보기) · 등불 사수(Mini14 · 살펴보기) · AFTERGLOW(Beryl · 울트라레어 · PLUS 50단계)',
+    'AFTERGLOW: 꺼내면 빛이 아래에서 차오르고, 살펴보기하면 총 뒤로 해가 졌다가 다시 뜸 · 재장전 때 헌 탄창이 노을빛으로 식으며 떨어지고 새 탄창에서 해가 뜸 · 처치하면 쓰러진 자리에 해가 짐 · 전용 휘장·소리',
+    '근접 무기 2종: 노을 칼(빛나는 담금질 선 · 전용 동작) · 등불 팬(바닥에 지는 해 · 등불 손잡이 · 두드릴 때마다 달아오르는 수평선 · 약한 처치 효과)',
+    '투척·회복 4종: 석양 구슬(세열) · 보랏빛 저녁(연막) · 노을 에이드(드링크) · 저녁 왕진 가방(구급상자)',
+    '석양 구슬 · 보랏빛 저녁: 던질 때 손끝에서 노을 불똥 고리와 반짝 소리 · 터질 때 땅에 지는 해와 햇살 · 퍼지는 노을 고리 · 떠오르는 별 (피해·범위·연막은 그대로)',
+    '패스 상자·스킨 보상은 이제 상자 여는 장면으로 열립니다 — 경기에서 단계가 오르면 로비로 돌아와서, 상자 뽑기로 단계가 오르면 결과 창에 「배틀패스 N단계 달성!」이 뜨고 닫으면 이어서 열림',
+    '새 칭호: 잔광 주자(50단계) · 시즌 2 정복자(PLUS 50단계 — 노을 테두리)',
+    '모든 스킨은 겉모습만 바뀝니다 (피해·연사·반동·장전·사거리 그대로)',
+  ] },
   { v: 'v28.9', d: '2026-12-10', t: '공방 금고 — UPGRADE 총기 스킨을 뽑는 상자 · 업그레이드 비용', items: [
     '상점 › 뽑기 맨 앞에 공방 금고(1회 골드 탄피 500 · 10회 5,000): UPGRADE 총기 스킨 3종(ION SOVEREIGN · PRISM VEIL · NIGHTFALL PROTOCOL) 각 0.5% · 나머지는 에보 코어와 업그레이드 재료 (확률 버튼에 전부 공개)',
     '보증: UPGRADE 스킨 없이 40번째가 되면 그 한 번은 반드시 UPGRADE 스킨 — 가지지 않은 스킨이 먼저 나옴 · 상자 카드에 보증까지 남은 횟수',
@@ -37721,22 +38566,35 @@ const GOLD_EV = {
 //    (단계는 하나 — 무료·플러스가 같이 오른다. 플러스를 나중에 사도 이미 지난 단계의 플러스 보상이 한꺼번에 들어온다)
 //  · 단계는 패스 경험치로 오른다: 상자 뽑기 · 배틀로얄 한 판 완료 · 처치 · 10위 안 · 우승 · 판수 누적(5판마다) · 데스매치
 //  · 단계가 오르면 그 단계 보상이 바로 들어온다(받기 버튼 없음). 저장: STATS.eco.bp = { s 시즌, xp, m 판수, lv 무료 지급 단계, lp 플러스 지급 단계, plus }
-const BP = { season: 1, name: 'SEASON 1 · FIRST DROP', max: 50, per: 100, plusCost: 20000,
+const BP = { season: 2, name: 'SEASON 2 · AFTERGLOW', theme: '잔광 — 해가 진 뒤 하늘에 남은 빛', max: 50, per: 100, plusCost: 20000,
   xp: { pull: 10, play: 20, kill: 5, killMax: 20, top10: 15, win: 60, every: 5, everyXp: 50, dm: 8, dmKill: 1, dmWin: 12 } };
-const BP_TITLES = { bp_run: '선발대', bp_plus: '패스 플러스', bp_s1: '시즌 1 정복자' };
-// 단계별 보상.  k: gold·coin·gcoin = 재화 · box = 그 상자를 무료로 n번 열기 · title = 함께 주는 프로필 칭호(플러스 칭호는 테두리도)
+//  칭호: 시즌 1 것(선발대 · 시즌 1 정복자)은 이미 얻은 사람에게 그대로 남는다 · 패스 플러스는 시즌마다 다시 들어와도 같은 칭호
+const BP_TITLES = { bp_run: '선발대', bp_plus: '패스 플러스', bp_s1: '시즌 1 정복자', bp_run2: '잔광 주자', bp_s2: '시즌 2 정복자' };
+//  v29 시즌 2 패스 한정 스킨 — box 'bp2' (상자·교환소·랭크 보상에 없음 · 이 패스에서만). 단계 → 스킨 id
+const BP_SKINS = {
+  free: { 10: 'smoke_bp2_dusk', 25: 'knife_bp2_dusk', 30: 'aid_bp2_dusk', 40: 's2_mg3_ember' },
+  plus: { 5: 'frag_bp2_dusk', 10: 's2_s1897_dusk', 15: 'drink_bp2_dusk', 20: 's2_asm_horizon', 30: 's2_mini14_lantern', 35: 'pan_bp2_lantern', 40: 's2_m249_afterglow', 50: 's2_beryl_afterglow' },
+};
+const bpLimited = (d) => !!d && d.box === 'bp2';   // 패스 한정 스킨인가 (GSKINS · Body.SKINS 항목)
+// 단계 보상 하나를 스킨 보상으로 (스킨이 아직 없으면 — 빌드가 빠졌을 때 — 골드 탄피로)
+function bpSkin(id, fb) {
+  if (typeof GSKINS !== 'undefined' && GSKINS[id]) return { k: 'gskin', id, rar: GSKINS[id].rar };
+  if (Body.SKINS[id]) return { k: 'skin', id, rar: Body.SKINS[id].rar };
+  return fb;
+}
+// 단계별 보상.  k: gold·coin·gcoin = 재화 · box = 그 상자를 무료로 n번 열기 · skin·gskin = 패스 한정 스킨 · title = 함께 주는 프로필 칭호(플러스 칭호는 테두리도)
 function bpReward(lv, plus) {
-  const t = Math.floor(lv / 10);
+  const t = Math.floor(lv / 10), sk = BP_SKINS[plus ? 'plus' : 'free'][lv];
   if (!plus) {
-    if (lv === 50) return { k: 'gcoin', n: 50, title: 'bp_run' };
-    if (lv % 10 === 0) return lv === 10 ? { k: 'box', box: 'g1', n: 1 } : lv === 30 ? { k: 'box', box: 'g2', n: 1 } : { k: 'gcoin', n: lv === 20 ? 10 : 15 };
-    if (lv % 5 === 0) return lv % 10 === 5 && lv !== 15 && lv !== 35 ? { k: 'coin', n: 3 } : { k: 'gold', n: 200 };
+    if (sk) return bpSkin(sk, { k: 'gold', n: 300 });
+    if (lv === 50) return { k: 'gcoin', n: 50, title: 'bp_run2' };
+    if (lv % 10 === 0) return lv === 20 ? { k: 'box', box: 'g1', n: 1 } : { k: 'gcoin', n: 15 };
+    if (lv % 5 === 0) return lv === 5 || lv === 45 ? { k: 'coin', n: 3 } : lv === 35 ? { k: 'box', box: 'g2', n: 1 } : { k: 'gold', n: 200 };
     return { k: 'gold', n: 40 + t * 10 };
   }
   if (lv === 1) return { k: 'gold', n: 500, title: 'bp_plus' };
-  if (lv === 50) return { k: 'gcoin', n: 1000, title: 'bp_s1' };   // 엡실론 스킨 1종을 교환소에서 바꿀 수 있는 양 (교환가 1,000)
-  if (lv % 10 === 0) return lv === 20 ? { k: 'box', box: 'eps', n: 1 } : lv === 40 ? { k: 'box', box: 'eps', n: 2 } : { k: 'gcoin', n: lv === 10 ? 30 : 50 };
-  if (lv % 5 === 0) return lv === 5 ? { k: 'box', box: 'g1', n: 2 } : lv === 25 ? { k: 'box', box: 'g2', n: 2 } : lv === 45 ? { k: 'box', box: 'eps', n: 1 } : { k: 'gcoin', n: lv === 15 ? 15 : 20 };
+  if (sk) { const R = bpSkin(sk, { k: 'gcoin', n: 50 }); if (lv === 50) R.title = 'bp_s2'; return R; }
+  if (lv % 5 === 0) return lv === 25 ? { k: 'box', box: 'eps', n: 1 } : lv === 45 ? { k: 'box', box: 'eps', n: 2 } : { k: 'gcoin', n: 20 };
   return { k: 'gold', n: 200 + t * 20 };
 }
 const Eco = (() => {
@@ -38104,7 +38962,9 @@ const Eco = (() => {
     const b = bpS(), e = E(), lv = bpLvOf(b.xp), got = [];
     const one = (L, plus) => {
       const R = bpReward(L, plus), o = { lv: L, plus, k: R.k, n: R.n, box: R.box, title: R.title };
-      if (R.k === 'box') { o.res = []; for (let i = 0; i < R.n; i++) o.res.push(give(draw(R.box))); } else give(R);
+      if (R.k === 'box') { o.res = []; for (let i = 0; i < R.n; i++) o.res.push(give(draw(R.box))); }
+      else if (R.k === 'skin' || R.k === 'gskin') { o.id = R.id; o.rar = R.rar; o.res = [give(R)]; }   // v29 패스 한정 스킨 (중복이면 give 가 되돌려 줌)
+      else give(R);
       if (R.title && !e.bpt.includes(R.title)) e.bpt.push(R.title);
       got.push(o);
     };
@@ -38134,6 +38994,7 @@ const Eco = (() => {
     return { got };
   }
   function bpTake() { const n = bpNews; bpNews = []; return n; }
+  const bpPeek = () => bpNews.slice();   // v29: 뽑기 결과 화면이 '패스 보상이 이어서 열린다'고 알릴 때 (가져가지 않음)
   const bpTitle = (id) => (E().bpt || []).includes(id);
   // 데스매치 한 판 끝 (10_dm.js)
   function bpDm(kills, win) { const X = BP.xp; bpLast = bpAdd(X.dm + Math.min(X.killMax, kills || 0) * X.dmKill + (win ? X.dmWin : 0)); return bpLast; }
@@ -38146,8 +39007,8 @@ const Eco = (() => {
     const R = mulberry32(h), got = [];
     const pool = (rars) => {
       const out = [];
-      for (const id of Object.keys(Body.SKINS)) { const d = Body.SKINS[id]; if (rars.includes(d.rar) && !/_basic$/.test(id) && !owns(id)) out.push({ k: 'skin', id, rar: d.rar }); }
-      for (const id of Object.keys(GSKINS)) { const d = GSKINS[id]; if (rars.includes(d.rar) && !d.tester && !ownsGun(id)) out.push({ k: 'gskin', id, rar: d.rar }); }
+      for (const id of Object.keys(Body.SKINS)) { const d = Body.SKINS[id]; if (rars.includes(d.rar) && !/_basic$/.test(id) && !bpLimited(d) && !owns(id)) out.push({ k: 'skin', id, rar: d.rar }); }
+      for (const id of Object.keys(GSKINS)) { const d = GSKINS[id]; if (rars.includes(d.rar) && !d.tester && !bpLimited(d) && !ownsGun(id)) out.push({ k: 'gskin', id, rar: d.rar }); }
       for (const id of Object.keys(VSKINS)) { const d = VSKINS[id]; if (rars.includes(d.rar) && !ownsVeh(id)) out.push({ k: 'vskin', id, rar: d.rar }); }
       return out;
     };
@@ -38169,7 +39030,7 @@ const Eco = (() => {
   function devAdd(kind, n) { const e = E(); if (kind === 'gold') e.gold += n; else if (kind === 'coin') e.coin += n; else if (kind === 'gcoin') e.gcoin += n; else if (kind === 'bp') bpAdd(n, true); changed('dev'); }
   function devAttend() { E().att.last = ''; changed('dev'); }
   function devQuests() { const e = E(), q = e.q; for (const id of q.ids) q.p[QUESTS[id].key] = QUESTS[id].goal; for (const id in WEEKLY) q.wp[WEEKLY[id].key] = WEEKLY[id].goal; changed('dev'); }
-  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, forgeInfo, exchange, exchangeGun, gunPrice, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, equipVeh, glook, glookRaw, equipGun, showGun, mergeStats, changed,
+  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, forgeInfo, exchange, exchangeGun, gunPrice, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpPeek, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, equipVeh, glook, glookRaw, equipGun, showGun, mergeStats, changed,
     on: (f) => listeners.push(f), get gold() { return E().gold; }, get coin() { return E().coin; }, get gcoin() { return E().gcoin; }, DEV };
 })();
 
@@ -42759,7 +43620,7 @@ const Net = (() => {
   function remoteThrow(e) {
     const c = charById(e.c); if (!c || !G.scene) return;
     const pr = { type: e.t, owner: c, x: e.p[0], y: e.p[1], z: e.p[2], vx: e.v[0], vy: e.v[1], vz: e.v[2], t: 0, fuse: e.f, skin: ItemSkin.ofChar(c, e.t), remote: true }; pr.mesh = FX.grenadeMesh(e.t, pr.skin);   // v26 던진 사람의 스킨 모양
-    PROJ.push(pr); c.throwAnim = THROW_ANIM - THROW_REL;   // 손을 떠나는 순간부터 (v22 던지는 동작)
+    PROJ.push(pr); if (pr.skin) ItemFx.toss(pr); c.throwAnim = THROW_ANIM - THROW_REL;   // 손을 떠나는 순간부터 (v22 던지는 동작)
     if (G.player && Math.hypot(c.pos.x - G.player.pos.x, c.pos.z - G.player.pos.z) < 25) Audio.spoon(c.pos, false);
   }
 
@@ -47450,6 +48311,7 @@ const Resume = (() => {
 //  · 로비 3D: 고른 상자·차량을 가운데 받침대에 올려 천천히 돌려 보여 준다 (Lobby.show)
 // ============================================================
 const Shop = (() => {
+  let passOpen = false;   // v29 지금 결과 창이 배틀패스 보상인가
   let tab = 'gacha', selBox = 'g1', selVeh = 'sedan_gt_red', selGun = 'g1_m416_magma', exSub = 'gun', armed = null, armT = null, lastPull = null;
   const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -47476,6 +48338,24 @@ const Shop = (() => {
     return { root, base, lid, seam, seamMat, lidY };
   }
   const CRATE = {
+    // v29 배틀패스 보상 상자 (패스 한정 스킨이 나올 때 — 상점에는 없음): 남색 보관함 · 옆면 노을 띠 · 금빛 지평선 · 뚜껑 위 반쪽 해와 햇살
+    bp: {
+      base(g, { A, BX, RB, M }) {
+        const nt = M('anod', 0x1b1530), dk = M('rubber', 0x120d20), au = M('brass', 0xffc35a), gl = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+        A(g, RB(1.0, 0.6, 0.7, 0.04), nt, 0, 0.31, 0); A(g, BX(1.03, 0.05, 0.73), dk, 0, 0.025, 0);
+        [0xff8a3d, 0xe0457b, 0x6b3fa0].forEach((c, i) => A(g, BX(1.012, 0.07, 0.712), new THREE.MeshBasicMaterial({ color: c }), 0, 0.1 + i * 0.075, 0));
+        A(g, BX(1.016, 0.012, 0.716), gl, 0, 0.3, 0);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) A(g, BX(0.06, 0.62, 0.06), au, sx * 0.48, 0.31, sz * 0.33);
+        A(g, BX(0.16, 0.1, 0.03), au, 0, 0.52, 0.36);
+      },
+      lid(g, { A, BX, RB, CY, M }) {
+        const nt = M('anod', 0x231b3e), au = M('brass', 0xffc35a), sun = new THREE.MeshBasicMaterial({ color: 0xffb45a }), ray = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+        A(g, RB(1.03, 0.1, 0.73, 0.04), nt, 0, 0.05, 0); A(g, BX(1.04, 0.02, 0.74), au, 0, 0.005, 0);
+        A(g, new THREE.CylinderGeometry(0.16, 0.16, 0.02, 24, 1, false, Math.PI / 2, Math.PI), sun, 0, 0.11, 0.06);
+        for (let i = 0; i < 7; i++) { const a = (i + 1) / 8 * Math.PI; A(g, BX(0.018, 0.012, 0.09), ray, Math.cos(a) * 0.24, 0.11, 0.06 - Math.sin(a) * 0.24, 0, a + Math.PI / 2, 0); }
+        A(g, BX(0.62, 0.014, 0.012), ray, 0, 0.112, 0.062);
+      },
+    },
     // 아스널(총기): 올리브 하드 총 케이스 + 검정 고무 범퍼 + 황동 걸쇠 4개 + 주황 띠 + 뚜껑 위 볼록 줄·육각 황동 엠블럼
     g1: {
       dim: { lidY: 0.4, sw: 1.56, sd: 0.6 },
@@ -47775,7 +48655,9 @@ const Shop = (() => {
     if (o.k === 'gskin') return GunSkin.name(o.id);
     return Body.SKINS[o.id].name;
   }
-  function itemSub(o) {
+  // v29 패스 한정 스킨이면 뒤에 붙임
+  function itemSub(o) { const d = o.k === 'gskin' ? GSKINS[o.id] : o.k === 'skin' ? Body.SKINS[o.id] : null; return itemSub0(o) + (bpLimited(d) ? ' · 시즌 2 패스 한정' : ''); }
+  function itemSub0(o) {
     if (o.k === 'gold' || o.k === 'coin' || o.k === 'gcoin') return '재화';
     if (o.k === 'evo') return Evo.isCur(o.id) ? '업그레이드 재화' : '업그레이드 재료';
     if (o.k === 'gskin') { const S = GSKINS[o.id], cls = ITEMS[S.gun].name.replace(GunSkin.short(S.gun), '').trim() || ITEMS[S.gun].name; if (S.rar === 9) return `UPGRADE 총기 스킨 · ${cls} · LEVEL 0 부터 공방소에서 LEVEL ${UPG_MAX} 까지`; return `총기 스킨 · ${cls}` + (S.xm ? ' · 대기·살펴보기·사격·처치 효과·킬 로그' : S.fx ? ' · 사격·교체 효과' + (S.parts ? ' · 부속품' : '') : S.lite ? ' · 약한 사격·맞힘 효과' : '') + (S.mo ? ' · 전용 꺼내기·살펴보기·재장전 동작' : S.insp ? ' · 살펴보기 효과' : '') + (S.gun === 'pzf' ? ' · 로켓·폭발 모양' : ''); }
@@ -47896,15 +48778,20 @@ const Shop = (() => {
     reveal(r, `교환소 · ${GunSkin.name(id)}`, S.box);
   }
   // 결과: 초희귀 이상이면 컷신 → 카드
-  function reveal(r, title, box) {
+  //  v29 opt.pass: 배틀패스 단계 보상으로 열리는 것 (머리말 '배틀패스 보상' · 다시 뽑기 없음)
+  function reveal(r, title, box, opt) {
+    passOpen = !!(opt && opt.pass); if (passOpen) lastPull = null;
     render(); renderMissions(); badge();
     const top = r.res.reduce((m, x) => (x.rar > m.rar ? x : m), r.res[0]);
     const show = () => showResults(r, title);
-    if (r.best >= 3) Cutscene.play(box, r.best, top, show); else show();
+    if (r.best >= 3 || passOpen) Cutscene.play(box, Math.max(3, r.best), top, show); else show();   // v29 패스 보상은 늘 상자 여는 장면부터
   }
   function showResults(r, title) {
     const P = $('gachaRes'), grid = $('gresGrid'); grid.innerHTML = '';
-    $('gresTitle').textContent = title;
+    $('gresTitle').textContent = title; $('gresKicker').textContent = passOpen ? '배틀패스 보상' : '획득'; $('gachaRes').classList.toggle('bp', passOpen);
+    // v29 뽑기로 패스 경험치가 차서 단계가 올랐으면: 그 보상이 패스에서 나온 것임을 알리고, 이 창을 닫으면 이어서 연다
+    const bpN = passOpen ? [] : Eco.bpPeek(), bpB = $('gresBp');
+    if (bpN.length) { const lv = Math.max(...bpN.map((o) => o.lv)), big = bpN.filter((o) => o.res && o.res.length).length; bpB.innerHTML = `<b>배틀패스 ${lv}단계 달성!</b><span>방금 뽑기로 패스 경험치가 차서 단계 보상이 들어왔습니다${big ? ' — 이 창을 닫으면 <i>패스 보상 상자</i>가 이어서 열립니다' : ' — 이 창을 닫으면 알려 드립니다'}</span>`; bpB.hidden = false; } else bpB.hidden = true;
     grid.classList.toggle('one', r.res.length === 1);
     r.res.forEach((o, i) => {
       const R = rarOf(o.rar), c = h('div', 'gr-card r' + o.rar); c.style.setProperty('--rc', R.color); c.style.animationDelay = (i * 0.07) + 's';
@@ -48016,9 +48903,9 @@ const Shop = (() => {
     document.querySelectorAll('#shopTabs button').forEach((b) => b.addEventListener('click', () => { click(); tab = b.dataset.st; armed = null; render(); onTab('shop'); }));
     $('oddsClose').addEventListener('click', () => { click(); $('oddsPanel').hidden = true; });
     $('oddsPanel').addEventListener('click', (e) => { if (e.target === $('oddsPanel')) $('oddsPanel').hidden = true; });
-    $('gresOk').addEventListener('click', () => { click(); $('gachaRes').hidden = true; });
+    $('gresOk').addEventListener('click', () => { click(); $('gachaRes').hidden = true; setTimeout(() => Pass.notify(), 60); });   // v29 이어서 패스 보상
     $('gresAgain').addEventListener('click', () => { $('gachaRes').hidden = true; if (lastPull) buy(lastPull.box, lastPull.n); });
-    $('gresWh').addEventListener('click', () => { click(); $('gachaRes').hidden = true; if (whGo) HUD.whOpen(whGo.cat, whGo.gun, whGo.skin); else HUD.goTab('custom'); });
+    $('gresWh').addEventListener('click', () => { click(); $('gachaRes').hidden = true; setTimeout(() => Pass.notify(), 60); if (whGo) HUD.whOpen(whGo.cat, whGo.gun, whGo.skin); else HUD.goTab('custom'); });
     $('csSkip').addEventListener('click', (e) => { e.stopPropagation(); Cutscene.skip(); });
     $('csLayer').addEventListener('click', () => Cutscene.skip());
     Eco.on(() => { wallet($('shopWallet')); wallet($('misWallet')); badge(); if (!$('lobby').hidden) { const P = document.querySelector('[data-pane=mission]'); if (P && !P.hidden) renderMissions(); } });
@@ -48029,7 +48916,10 @@ const Shop = (() => {
   }
   // 경기가 시작되면 상점 창·컷신을 닫는다 (파티 방장이 시작하는 경우 등)
   function closeAll() { if (Cutscene.active) Cutscene.skip(); for (const id of ['gachaRes', 'oddsPanel']) { const e = $(id); if (e) e.hidden = true; } armed = null; }
-  return { render, renderMissions, setup, onTab, closeAll, crate, crateThumb, vehThumb, vehBaseThumb, gunThumb, gunImgEl, gearImgEl, gearImg, meleeThumb, meleeThumbCached, meleeImgEl, meleeImg, itemImgEl, itemImg, itemThumb, itemPerk, pump, itemIcon, itemName, skinSvg, wallet, openOdds, badge, goldIco, coinIco, gcoinIco, curHtml, get sel() { return { tab, box: selBox, veh: selVeh, gun: selGun, ex: exSub }; } };
+  // v29 배틀패스 보상 열기 (10_shop_pass.js): 결과 창이나 컷신이 떠 있으면 false
+  const busy = () => Cutscene.active || !$('gachaRes').hidden;
+  function passReveal(r, title, box) { if (busy()) return false; reveal(r, title, box, { pass: true }); return true; }
+  return { passReveal, busy, render, renderMissions, setup, onTab, closeAll, crate, crateThumb, vehThumb, vehBaseThumb, gunThumb, gunImgEl, gearImgEl, gearImg, meleeThumb, meleeThumbCached, meleeImgEl, meleeImg, itemImgEl, itemImg, itemThumb, itemPerk, pump, itemIcon, itemName, skinSvg, wallet, openOdds, badge, goldIco, coinIco, gcoinIco, curHtml, get sel() { return { tab, box: selBox, veh: selVeh, gun: selGun, ex: exSub }; } };
 })();
 
 // ============================================================
@@ -48390,7 +49280,7 @@ const Cutscene = (() => {
     if (S.gun) { S.gun.visible = true; S.gunT = 0; S.gun.position.set(0, S.crate.lidY - 0.1, 0); if (!silent) GunSkin.draw(S.gun.userData.gun, 0.9, null); }
     resetParticles(true); S.pm.opacity = 1;
     $('csFlash').className = 'cs-flash on';
-    const R = rarOf(tier); $('csRar').textContent = R.name; $('csRar').style.color = R.color; $('csName').textContent = item ? Shop.itemName(item) : '';
+    const R = rarOf(item && item.rar < 3 ? item.rar : tier); $('csRar').textContent = R.name;   /* v29 패스 보상 상자에서 낮은 등급이 나와도 그 등급 이름 */ $('csRar').style.color = R.color; $('csName').textContent = item ? Shop.itemName(item) : '';
     $('csText').className = 'cs-text on r' + tier;
     if (!silent) Audio.gacha && Audio.gacha('open', tier);
   }
@@ -48455,6 +49345,7 @@ const Cutscene = (() => {
 //  · 위: 시즌 이름 · 지금 단계 · 경험치 막대 · 배틀패스 플러스 구매(골드 탄피)
 //  · 가운데: 1~50단계 보상 두 줄(기본 · PLUS)을 옆으로 넘겨 봄 — 지난 단계는 '받음', 플러스를 안 샀으면 자물쇠
 //  · 아래: 단계 올리는 방법(경험치 표)
+//  · v29 시즌 2: 패스 한정 스킨 진열(위 띠) · 보상 칸에 스킨 그림 · 상자·스킨 보상은 로비에서 상자 여는 장면으로 (뽑기 도중이면 결과 창을 닫은 뒤)
 // ============================================================
 const Pass = (() => {
   const $ = (id) => document.getElementById(id);
@@ -48467,7 +49358,8 @@ const Pass = (() => {
   // 보상 한 칸: 그림 + 양 (+ 칭호)
   function cellHtml(R) {
     let ico, txt;
-    if (R.k === 'box') { ico = `<span class="bp-box" style="--c:${BOXES[R.box].accent}"><i></i></span>`; txt = `${BOXES[R.box].name}<small>무료 ${R.n}회</small>`; }
+    if (R.k === 'skin' || R.k === 'gskin') { const o = { k: R.k, id: R.id }, rc = RARITY[R.rar] || RARITY[3]; ico = `<span class="bp-sk" style="--rc:${rc.color}">${Shop.itemIcon(o)}</span>`; txt = `${Shop.itemName(o)}<small class="bp-limt">패스 한정 · ${rc.name}</small>`; }
+    else if (R.k === 'box') { ico = `<span class="bp-box" style="--c:${BOXES[R.box].accent}"><i></i></span>`; txt = `${BOXES[R.box].name}<small>무료 ${R.n}회</small>`; }
     else { ico = R.k === 'coin' ? Shop.coinIco() : R.k === 'gcoin' ? Shop.gcoinIco() : Shop.goldIco(); txt = `${fmt(R.n)}<small>${R.k === 'coin' ? '차량 코인' : R.k === 'gcoin' ? '총기 코인' : GOLD_NAME}</small>`; }
     return `<span class="bp-ico">${ico}</span><b>${txt}</b>` + (R.title ? `<em>${RIBBON}${BP_TITLES[R.title]}</em>` : '');
   }
@@ -48495,13 +49387,29 @@ const Pass = (() => {
       buy.appendChild(b);
     }
     head.append(lvBox, bar, buy);
+    // ----- v29 패스 한정 스킨 진열: 누르면 그 단계로 넘김 -----
+    const lim = $('bpLim');
+    if (lim) {
+      const L = []; for (const line of ['free', 'plus']) for (const [lv, id] of Object.entries(BP_SKINS[line])) { const R = bpReward(+lv, line === 'plus'); if (R.k === 'skin' || R.k === 'gskin') L.push({ lv: +lv, plus: line === 'plus', R }); }
+      L.sort((a, b) => b.R.rar - a.R.rar || b.lv - a.lv);
+      lim.innerHTML = `<div class="bp-lim-h"><b>시즌 2 패스 한정</b><small>상자·교환소에 없는 ${L.length}종 — 이번 시즌 패스에서만</small></div>`;
+      const row = h('div', 'bp-lim-row'); lim.appendChild(row);
+      for (const x of L) {
+        const o = { k: x.R.k, id: x.R.id }, rc = RARITY[x.R.rar], own = x.R.k === 'gskin' ? Eco.ownsGun(x.R.id) : Eco.owns(x.R.id);
+        const c = h('button', 'bp-lim-c' + (own ? ' own' : '') + (x.R.rar >= 5 ? ' top' : ''), `<span class="bp-sk">${Shop.itemIcon(o)}</span><b>${Shop.itemName(o)}</b><small style="color:${rc.color}">${rc.name}</small><em>${x.plus ? 'PLUS ' : '기본 '}${x.lv}단계${own ? ' · 보유' : ''}</em>`);
+        c.type = 'button'; c.style.setProperty('--rc', rc.color); c.title = Shop.itemName(o) + ' — ' + (x.plus ? '플러스' : '기본') + ' ' + x.lv + '단계 보상';
+        c.addEventListener('click', () => { click(); const sc = document.querySelector('#bpTrack .bp-scroll'), col = sc && sc.children[x.lv - 1]; if (col) { sc.scrollTo({ left: Math.max(0, col.offsetLeft - sc.clientWidth * 0.35), behavior: 'smooth' }); col.classList.remove('flash'); void col.offsetWidth; col.classList.add('flash'); } });
+        row.appendChild(c);
+      }
+    }
     // ----- 가운데: 보상 두 줄 -----
     const tr = $('bpTrack'), old = tr.querySelector('.bp-scroll'), keep = old ? old.scrollLeft : -1; tr.innerHTML = '';
     tr.appendChild(h('div', 'bp-col bp-col-head', `<span class="bp-n"></span><span class="bp-cell free"><b>기본</b><small>모두에게</small></span><span class="bp-cell plus"><b>PLUS</b><small>${I.plus ? '사용 중' : '잠김'}</small></span>`));
     const sc = h('div', 'bp-scroll'); tr.appendChild(sc);
     for (let lv = 1; lv <= I.max; lv++) {
       const F = bpReward(lv, false), P = bpReward(lv, true), got = lv <= I.lv;
-      const col = h('div', 'bp-col' + (got ? ' got' : lv === I.lv + 1 ? ' next' : '') + (lv % 10 === 0 || lv === 1 ? ' big' : lv % 5 === 0 ? ' mid' : ''));
+      const sk = /skin$/.test(F.k) || /skin$/.test(P.k);   // v29 이 단계에 패스 한정 스킨
+      const col = h('div', 'bp-col' + (got ? ' got' : lv === I.lv + 1 ? ' next' : '') + (lv % 10 === 0 || lv === 1 ? ' big' : lv % 5 === 0 ? ' mid' : '') + (sk ? ' lim' : ''));
       col.innerHTML = `<span class="bp-n">${lv}</span><span class="bp-cell free${got ? ' got' : ''}">${cellHtml(F)}${got ? '<i class="bp-ok">받음</i>' : ''}</span>`
         + `<span class="bp-cell plus${got && I.plus ? ' got' : ''}${I.plus ? '' : ' lock'}">${cellHtml(P)}${I.plus ? (got ? '<i class="bp-ok">받음</i>' : '') : LOCK}</span>`;
       sc.appendChild(col);
@@ -48512,23 +49420,31 @@ const Pass = (() => {
     $('bpHow').innerHTML = `<h4>단계 올리는 방법 <small>${I.per} 경험치마다 1단계 · 보상은 단계가 오르는 순간 바로 들어옵니다</small></h4><div class="bp-how-grid">`
       + [['상자 뽑기 1회', X.pull], ['배틀로얄 한 판 완료', X.play], [`처치 1명 (한 판 ${X.killMax}명까지)`, X.kill], ['10위 안에 들기', X.top10], ['우승', X.win], [`${X.every}판 플레이할 때마다`, X.everyXp], [`데스매치 한 판 (처치 +${X.dmKill} · 승리 +${X.dmWin})`, X.dm]].map(([n, v]) => `<span><i>${n}</i><b>+${v}</b></span>`).join('') + '</div>';
   }
-  // 방금 들어온 단계 보상을 한 줄로 알림 (로비에서만 — 경기에서 오른 단계는 로비로 돌아왔을 때). 알렸으면 true
+  // 방금 들어온 단계 보상 알림 (로비에서만 — 경기에서 오른 단계는 로비로 돌아왔을 때). 알렸으면 true
+  //  v29: 상자·패스 한정 스킨 보상은 상자 여는 장면 → 결과 카드 ('배틀패스 보상') · 재화·칭호는 한 줄 알림
+  //   뽑기 결과 창이나 컷신이 떠 있으면 기다렸다가 (결과 창이 '패스 보상이 이어서 열린다'고 알림 → 닫으면 여기로)
   function notify() {
-    if (G.state !== 'lobby') return false;
+    if (G.state !== 'lobby' || Shop.busy()) return false;
     const N = Eco.bpTake(); if (!N.length) return false;
     let gold = 0, coin = 0, gcoin = 0; const etc = [];
-    const add = (o) => {
+    for (const o of N) {
       if (o.k === 'gold') gold += o.n; else if (o.k === 'coin') coin += o.n; else if (o.k === 'gcoin') gcoin += o.n;
-      else { etc.push(Shop.itemName(o) + (o.dup ? '(중복)' : '')); gold += o.refund || 0; gcoin += o.refundGC || 0; coin += o.refundCoin || 0; }
-    };
-    for (const o of N) { if (o.k === 'box') (o.res || []).forEach(add); else add(o); if (o.title) etc.push(`칭호 「${BP_TITLES[o.title]}」`); }
-    const lv = Math.max(...N.map((o) => o.lv));
-    HUD.lobbyNote(`배틀패스 ${lv}단계 보상 — ` + [gold && `${GOLD_NAME} +${fmt(gold)}`, coin && `${COIN_NAME} +${coin}`, gcoin && `${GCOIN_NAME} +${gcoin}`, ...etc.slice(0, 4), etc.length > 4 && `외 ${etc.length - 4}개`].filter(Boolean).join(' · '));
+      if (o.title) etc.push(`칭호 「${BP_TITLES[o.title]}」`);
+    }
+    const big = N.filter((o) => o.res && o.res.length), lv = Math.max(...N.map((o) => o.lv));
+    if (big.length) {
+      const res = big.flatMap((o) => o.res), best = Math.max(...res.map((x) => x.rar || 0)), lvs = big.map((o) => o.lv), lo = Math.min(...lvs), hi = Math.max(...lvs);
+      const sk = big.find((o) => o.k === 'skin' || o.k === 'gskin'), bx = big.filter((o) => o.k === 'box').sort((a, b) => (b.box === 'eps') - (a.box === 'eps'))[0];
+      Shop.passReveal({ res, best }, `배틀패스 ${lo === hi ? hi : lo + '~' + hi}단계 보상` + (sk ? ' · 패스 한정 스킨' : bx ? ` · ${BOXES[bx.box].name}` : ''), sk ? 'bp' : bx.box);
+    }
+    const line = [gold && `${GOLD_NAME} +${fmt(gold)}`, coin && `${COIN_NAME} +${coin}`, gcoin && `${GCOIN_NAME} +${gcoin}`, ...etc].filter(Boolean);
+    if (line.length) HUD.lobbyNote(`배틀패스 ${lv}단계 보상 — ` + line.join(' · '));
+    else if (!big.length) HUD.lobbyNote(`배틀패스 ${lv}단계 달성`);
     return true;
   }
   const shown = () => { const P = document.querySelector('[data-pane=pass]'); return !!P && !P.hidden && !$('lobby').hidden; };
   function setup() {
-    Eco.on(() => { if (G.state !== 'lobby') return; notify(); if (shown()) render(); });
+    Eco.on(() => { if (G.state !== 'lobby') return; setTimeout(notify, 0); if (shown()) render(); });   // v29 한 박자 뒤: 뽑기라면 결과 창·컷신이 먼저 뜨고, 패스 보상은 그 뒤에
     setInterval(() => { if (G.state === 'lobby') notify(); }, 1500);   // 경기에서 오른 단계는 로비로 돌아온 뒤 알림
   }
   return { render, notify, setup };
@@ -49815,7 +50731,8 @@ const Prof = (() => {
     { id: 'beta', name: '베타 테스터', kind: 'title', title: 'beta', desc: '칭호 「베타 테스터」(개발자 부여)' },
     // 배틀패스 플러스 전용 테두리 2종
     { id: 'bp_plus', name: '패스 플러스', kind: 'title', title: 'bp_plus', desc: '칭호 「패스 플러스」(배틀패스 플러스 1단계)' },
-    { id: 'bp_s1', name: '시즌 1 정복자', kind: 'title', title: 'bp_s1', desc: '칭호 「시즌 1 정복자」(배틀패스 플러스 50단계)' },
+    { id: 'bp_s1', name: '시즌 1 정복자', kind: 'title', title: 'bp_s1', desc: '칭호 「시즌 1 정복자」(시즌 1 배틀패스 플러스 50단계)' },
+    { id: 'bp_s2', name: '시즌 2 정복자', kind: 'title', title: 'bp_s2', desc: '칭호 「시즌 2 정복자」(시즌 2 배틀패스 플러스 50단계)' },
     // 랭킹 1위 (10_ranking.js) — 1위를 빼앗기면 회수
     { id: 'champ_lv', name: '정점의 베테랑', kind: 'title', title: 'champ_lv', desc: '레벨 랭킹 1위 (빼앗기면 회수)' },
     { id: 'champ_tier', name: '랭크 챔피언', kind: 'title', title: 'champ_tier', desc: '랭크 티어 랭킹 1위 (빼앗기면 회수)' },
@@ -49849,6 +50766,11 @@ const Prof = (() => {
   // 배틀패스: 패스 플러스 = 위의 금빛 ＋ 명판과 양옆 화살 무늬 · 시즌 1 정복자 = 월계수와 별
   ORN.bp_plus = `<path d="M22 -12h20l4 8-4 8H22l-4-8z" fill="#ffd36b" stroke="#6b4a08" stroke-width="1.2"/><path d="M32 -9v10M27 -4h10" stroke="#3a2504" stroke-width="2.4" stroke-linecap="round"/><path d="M-6 22l6 4-6 4zM-6 34l6 4-6 4zM70 22l-6 4 6 4zM70 34l-6 4 6 4z" fill="#ffb347"/>`;
   ORN.bp_s1 = [-1, 1].map((s) => [0, 1, 2, 3, 4].map((i) => { const a = Math.PI / 2 + s * (0.5 + i * 0.36), x = 32 + Math.cos(a) * 36, y = 32 + Math.sin(a) * 36; return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="6" ry="2.6" transform="rotate(${(a * 180 / Math.PI + s * 55).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="#ffe08a" stroke="#8a5a08" stroke-width=".8"/>`; }).join('')).join('') + `<path d="M32 -14l3.4 7.4 8 .9-6 5.4 1.7 7.9-7.1-4.1-7.1 4.1 1.7-7.9-6-5.4 8-.9z" fill="#fff3c4" stroke="#b07a10" stroke-width="1.1"/>`;
+  // v29 시즌 2 정복자: 아래로 노을 띠 세 겹(주황 · 장밋빛 · 보라) · 위에 지평선에 반쯤 걸린 금빛 해와 햇살 일곱 · 양옆 첫 별
+  ORN.bp_s2 = ['#ff8a3d', '#e0457b', '#6b3fa0'].map((c, i) => { const r = 35 + i * 3.4; return `<path d="M${(32 - r).toFixed(1)} 32A${r} ${r} 0 0 0 ${(32 + r).toFixed(1)} 32" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" opacity="${(1 - i * 0.15).toFixed(2)}"/>`; }).join('')
+    + Array.from({ length: 7 }, (_, i) => { const a = Math.PI + (i + 1) / 8 * Math.PI, x = 32 + Math.cos(a) * 12, y = -6 + Math.sin(a) * 12, x2 = 32 + Math.cos(a) * 19, y2 = -6 + Math.sin(a) * 19; return `<path d="M${x.toFixed(1)} ${y.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="#ffd27a" stroke-width="2" stroke-linecap="round"/>`; }).join('')
+    + `<path d="M22 -6a10 10 0 0 1 20 0z" fill="#ffb45a" stroke="#7a3a08" stroke-width="1"/><path d="M14 -6h36" stroke="#fff2d0" stroke-width="1.6" stroke-linecap="round"/>`
+    + [[-4, 12], [68, 12], [-7, 26], [71, 26]].map(([x, y], i) => `<path d="M${x} ${y - 3.2}l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1z" fill="${i < 2 ? '#fff2d0' : '#ffd27a'}"/>`).join('');
   // 랭킹 1위: 정점의 베테랑 = 위의 '1' 메달 + 양옆 월계수(초록·금) · 랭크 챔피언 = 보석 박힌 왕관 + 양옆 날개 + 아래 '1ST' 띠 · 하드코어 패왕 = 휘어 오른 두 뿔 + 붉은 '1' 보석 + 아래 가시
   const laurel = (col, edge) => [-1, 1].map((s) => [0, 1, 2, 3, 4, 5].map((i) => { const a = Math.PI / 2 + s * (0.42 + i * 0.3), x = 32 + Math.cos(a) * 37, y = 32 + Math.sin(a) * 37; return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="6.4" ry="2.8" transform="rotate(${(a * 180 / Math.PI + s * 62).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${col}" stroke="${edge}" stroke-width=".8"/>`; }).join('')).join('');
   const medal1 = (cy, fill, edge, txt) => `<circle cx="32" cy="${cy}" r="9.5" fill="${fill}" stroke="${edge}" stroke-width="1.6"/><circle cx="32" cy="${cy}" r="7" fill="none" stroke="#fff" stroke-width=".7" opacity=".7"/><text x="32" y="${cy + 4.2}" text-anchor="middle" font-family="Saira Condensed,Arial Narrow,Arial,sans-serif" font-weight="900" font-size="12" fill="${txt}">1</text>`;
@@ -49970,9 +50892,11 @@ const Prof = (() => {
     ...[2, 3, 4].map((t) => ({ id: 'hc_' + HC_TIERS[t].id, name: HC_TIERS[t].name, desc: `하드코어 랭크 ${HC_TIERS[t].name} 도달`, prog: () => hcPeakT() >= 0 ? `최고 ${HC_TIERS[hcPeakT()].name}` : Rank.hcOk() ? '하드코어 기록 없음' : '하드코어 잠김 (일반 랭크 다이아 4 필요)', ok: () => hcPeakT() >= t, fr: 'hc_' + HC_TIERS[t].id, hc: t })),
     { id: 'beta', name: '베타 테스터', desc: '개발자가 부여한 베타 테스터 (사진·테두리·테스터 등급 총 스킨 함께)', prog: () => '개발자에게 부여받아야 함', ok: () => Eco.isBeta(), fr: 'beta' },
     // 배틀패스 (10_eco.js): 무료 줄 끝 = 선발대 · 플러스 1단계 = 패스 플러스(테두리) · 플러스 줄 끝 = 시즌 1 정복자(테두리)
-    { id: 'bp_run', name: BP_TITLES.bp_run, desc: '배틀패스 시즌 1 — 50단계 달성', prog: () => `${Eco.bpInfo().lv} / ${BP.max}단계`, ok: () => Eco.bpTitle('bp_run') },
+    { id: 'bp_run', name: BP_TITLES.bp_run, desc: '배틀패스 시즌 1 — 50단계 달성 (시즌 종료)', prog: () => '시즌 1 종료 — 더 얻을 수 없음', ok: () => Eco.bpTitle('bp_run') },
+    { id: 'bp_run2', name: BP_TITLES.bp_run2, desc: '배틀패스 시즌 2 AFTERGLOW — 50단계 달성', prog: () => `${Eco.bpInfo().lv} / ${BP.max}단계`, ok: () => Eco.bpTitle('bp_run2') },
     { id: 'bp_plus', name: BP_TITLES.bp_plus, desc: '배틀패스 플러스 구매 (테두리 함께)', prog: () => '배틀패스 플러스 필요', ok: () => Eco.bpTitle('bp_plus'), fr: 'bp_plus' },
-    { id: 'bp_s1', name: BP_TITLES.bp_s1, desc: '배틀패스 플러스로 시즌 1 — 50단계 달성 (테두리 함께)', prog: () => `${Eco.bpInfo().lv} / ${BP.max}단계`, ok: () => Eco.bpTitle('bp_s1'), fr: 'bp_s1' },
+    { id: 'bp_s1', name: BP_TITLES.bp_s1, desc: '배틀패스 플러스로 시즌 1 — 50단계 달성 (테두리 함께 · 시즌 종료)', prog: () => '시즌 1 종료 — 더 얻을 수 없음', ok: () => Eco.bpTitle('bp_s1'), fr: 'bp_s1' },
+    { id: 'bp_s2', name: BP_TITLES.bp_s2, desc: '배틀패스 플러스로 시즌 2 AFTERGLOW — 50단계 달성 (테두리 함께)', prog: () => `${Eco.bpInfo().lv} / ${BP.max}단계`, ok: () => Eco.bpTitle('bp_s2'), fr: 'bp_s2' },
     // 콜라보 이벤트 (10_event.js): THE BACKROOMS 탈출 1회 · 12가지 모두 → 이벤트 창에서 받기 (계정마다 한 번)
     // v25 콜라보 이벤트 (10_event_lw.js): LOW WATER CHAPTER 01 완료 → 이벤트 창에서 받기 (계정마다 한 번)
     { id: 'lw_entry', name: LW_EVENT.title, desc: 'LOW WATER 생존 이벤트 — LOW WATER 에서 CHAPTER 01 — ENTRY 완료 (로비 상단 이벤트)', prog: () => EvLW.prog(), ok: () => !!(STATS.eco && STATS.eco.lwx) },
