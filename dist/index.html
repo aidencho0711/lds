@@ -2947,6 +2947,7 @@ body.upg-on #lobby { visibility: hidden; }
 .upg-lab .ul-nh { font-size: 0.58rem; letter-spacing: 0.16em; color: #8d98a3; }
 .upg-lab .ul-nn { font: 800 0.9rem 'Saira Condensed', sans-serif; letter-spacing: 0.1em; color: #fff; margin-top: 2px; }
 .upg-lab .ul-cost { margin-top: 4px; font: 700 0.85rem 'Saira Condensed', sans-serif; letter-spacing: 0.06em; color: #f0dcae; }
+.upg-lab .ul-cost .ul-ci { display: flex; align-items: center; gap: 5px; font-size: 0.78rem; line-height: 1.35; } .upg-lab .ul-ci i { flex: 1; font-style: normal; color: #d9cfb8; } .upg-lab .ul-ci b { color: #fff2cf; font-weight: 700; } .upg-lab .ul-ci.miss b { color: #ff8c8c; }
 .upg-lab .ul-why { font-size: 0.6rem; color: #8d98a3; margin-top: 2px; }
 .upg-lab .ul-use { margin-top: 12px; width: 100%; padding: 8px; font: 800 0.8rem 'IBM Plex Sans KR', sans-serif; color: #071014; background: linear-gradient(90deg, #ffffff, var(--acc)); border: 0; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); cursor: pointer; }
 .upg-lab .ul-bot { position: absolute; left: 12px; right: 12px; bottom: 10px; padding-bottom: env(safe-area-inset-bottom); height: 72px; display: flex; align-items: center; gap: 10px; padding-left: 12px; padding-right: 12px; background: linear-gradient(180deg, rgba(16, 19, 24, 0.92), rgba(8, 10, 13, 0.95)); border: 1px solid rgba(255, 255, 255, 0.08); border-top: 2px solid color-mix(in srgb, var(--acc) 55%, transparent); }
@@ -2998,6 +2999,21 @@ body.upg-on #lobby { visibility: hidden; }
   .upg-lab .ul-prog { gap: 2px; }
   .upg-lab .ul-lore { display: none; }
 }
+
+/* v28.9 공방 금고 — UPGRADE 총기 스킨 상자 카드 · 보증 횟수 · 결과 카드(r9) · 획득 컷신(.upg) */
+.gc-card.forge { position: relative; overflow: hidden; border: 2px solid transparent; background: linear-gradient(150deg, rgba(40, 30, 16, 0.92), rgba(12, 14, 18, 0.94)) padding-box, linear-gradient(90deg, #d8dee4, #e6cf9a, #8a7444, #e6cf9a, #d8dee4) border-box; background-size: 100% 100%, 300% 100%; animation: upgEdge 5s linear infinite; }
+.gc-card.forge::before { content: '⏶'; position: absolute; right: 8px; top: 4px; font-size: 1rem; color: rgba(230, 207, 154, 0.7); pointer-events: none; text-shadow: 0 0 8px rgba(230, 207, 154, 0.6); }
+.gc-card.forge .gc-txt b { background: linear-gradient(90deg, #fff6df, #e6cf9a, #dfe4ea); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.gc-pity { font-style: normal; font-weight: 800; color: #ffe2a0; white-space: nowrap; }
+.gr-card.r9 { border: 2px solid transparent; background: linear-gradient(160deg, rgba(42, 32, 16, 0.96), rgba(10, 12, 16, 0.96)) padding-box, linear-gradient(90deg, #d8dee4, #e6cf9a, #fff6df, #e6cf9a, #d8dee4) border-box; background-size: 100% 100%, 300% 100%; animation: grIn 0.42s cubic-bezier(.2, 1.4, .4, 1) both, upgEdge 3s linear infinite; box-shadow: 0 0 18px rgba(230, 207, 154, 0.45); }
+.gr-card.r9 .gr-rar { background: linear-gradient(90deg, #fff6df, #e6cf9a, #dfe4ea); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: 0.18em; }
+.gres-evo { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.gres-evo .evo-ico { vertical-align: -2px; }
+.cs-layer.upg::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(230, 207, 154, 0) 32%, rgba(40, 28, 10, 0.5) 74%, rgba(0, 0, 0, 0.86)); }
+.cs-text.upg span { letter-spacing: 0.34em; background: linear-gradient(90deg, #dfe4ea, #fff6df 30%, #e6cf9a 55%, #ffffff 75%, #dfe4ea); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 0 14px rgba(230, 207, 154, 0.8)); animation: epsEdge 3s linear infinite; }
+.cs-text.upg span::before { content: '⏶ '; }
+.cs-text.upg b { color: #fff6df; letter-spacing: 0.08em; text-shadow: 0 0 12px rgba(230, 207, 154, 0.9), 0 2px 6px #000; }
+@media (prefers-reduced-motion: reduce) { .gc-card.forge, .gr-card.r9, .cs-text.upg span { animation: none; } }
 </style>
 <div id="app">
   <!-- v23 게임 로고 — 기호(symbol)만 여기 한 곳에 정의하고 첫 화면·로딩·로비·앱 아이콘이 <svg><use href="#ldr-…"/></svg> 로 쓴다 (글자도 패스라 웹 글꼴 없이 똑같이 그려짐)
@@ -3153,7 +3169,7 @@ body.upg-on #lobby { visibility: hidden; }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v28.8</div>
+    <div class="bs-ver">v28.9</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -35033,6 +35049,15 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v28.9', d: '2026-12-10', t: '공방 금고 — UPGRADE 총기 스킨을 뽑는 상자 · 업그레이드 비용', items: [
+    '상점 › 뽑기 맨 앞에 공방 금고(1회 골드 탄피 500 · 10회 5,000): UPGRADE 총기 스킨 3종(ION SOVEREIGN · PRISM VEIL · NIGHTFALL PROTOCOL) 각 0.5% · 나머지는 에보 코어와 업그레이드 재료 (확률 버튼에 전부 공개)',
+    '보증: UPGRADE 스킨 없이 40번째가 되면 그 한 번은 반드시 UPGRADE 스킨 — 가지지 않은 스킨이 먼저 나옴 · 상자 카드에 보증까지 남은 횟수',
+    '이미 가진 UPGRADE 스킨이 나오면 엡실론 프리즘 3 · 에보 코어 300 으로 바꿔 줌',
+    'UPGRADE 스킨이 나오면 전용 연출: 금고가 금빛 육각 문양 속으로 가라앉고 · 그 스킨 색의 단조 고리에 LEVEL 0~7 눈금이 하나씩 켜지며 총이 나타남 · 엠블럼과 UPGRADE',
+    '이제 누구나 UPGRADE 스킨을 올릴 수 있습니다 (예전: 개발자만) — LEVEL 1~7 비용을 에보 코어와 재료로 정함 (모두 합치면 에보 코어 10,650 · 엡실론 프리즘 13 · 플럭스 코일 80 · 일반 재료 176)',
+    'UPGRADE LAB 다음 단계 칸에 필요한 재료 전부와 가진 양 — 모자란 것은 붉게 · 얻은 스킨은 LEVEL 0 부터',
+    '단계는 겉모습·연출·소리만 바꿉니다 (피해·반동·연사 그대로)',
+  ] },
   { v: 'v28.8', d: '2026-12-09', t: 'UPGRADE 스킨 부속품·조준경 외장 (LEVEL 3 · 5)', items: [
     'UPGRADE 총기 스킨이 LEVEL 3(승천)부터 부속품까지 꾸밉니다 — 조준경 6종(레드닷·홀로·2·3·4·6배) · 보정기 · 수직 손잡이 · 대용량 탄창',
     'LEVEL 3: 부속품이 총과 같은 도장으로 바뀌고 총마다 다른 외장이 붙음 — ION 매트 블랙 옆 장갑 · 육각 렌즈 고리 · 육각 총구 고리 / PRISM 거울 은판 · 옆면을 따라 자라는 크리스털 · 렌즈 둘레 결정 · 총구 프리즘 가시 / NIGHTFALL 한쪽에만 뻗은 칼날 · 렌즈 둘레 이빨 · 총구 크라운 · 손잡이 끝 송곳',
@@ -37622,6 +37647,8 @@ const DM = (() => {
 const GOLD_NAME = '골드 탄피', COIN_NAME = '차량 교환 코인', GCOIN_NAME = '총기 교환 코인';
 // 상점 진열 순서 = 이 순서 (총기 상자 → 옷 상자 → 차량)
 const BOXES = {
+  // v28.9 공방 금고: UPGRADE 총기 스킨 3종(rar 9) + EPSILON EVOLUTION 재화·재료 (확률은 FORGE_P · 보증은 FORGE_PITY). gun 은 붙이지 않음(총기 교환 코인·교환소와 무관)
+  forge: { name: '공방 금고', theme: 'UPGRADE 총기 스킨 3종 · 에보 코어 · 업그레이드 재료', cost: 500, accent: '#e6cf9a', hex: 0x8a6d2e, isNew: true, forge: true },
   // v26 폭풍과 불씨: 두 테마 라인(⚡ 폭풍선 · 🔥 불씨 공방) — 투척 무기·회복 아이템·총기·근접 무기 스킨을 섞음 (확률은 SS_P)
   ss: { name: '폭풍과 불씨 상자', theme: '폭풍선·불씨 공방 투척 무기·회복 아이템·총기·근접 무기 스킨', cost: 300, accent: '#ff9a4a', hex: 0x35507a, isNew: true, mix: true },
   // v20 크리스마스: 겨울 테마 옷·총기·차량 스킨 + EXCLUSIVE (확률은 XMAS_P)
@@ -37649,6 +37676,11 @@ const GSKIN_PRICE = { 1: 10, 3: 25, 4: 50, 5: 120, 7: 1000 };   // 교환소 가
 const EPS_COINS = [[5, 40], [10, 20], [20, 8], [40, 2]];        // 엡실론 금고 코인 [개수, %] (합 70%)
 const EPS_VEH_P = 0.1;                                          // 엡실론 금고: 엡실론 차량 한 종의 확률(%) — 4종(IMPERIAL X-01 · AURELION GT · TITAN VANGUARD · SOVEREIGN ECLIPSE)
 const EPS_TIER_P = { 3: 16.3, 4: 9, 5: 3.4, 7: 0.9 };              // 엡실론 금고 스킨 레어도별 합(%) — 엡실론 9종이 0.9% 를 똑같이 나눔(각 0.1% · v21 EVENT HORIZON 추가, 초희귀 16.4 → 16.3) · 나머지는 아스널·네온 상자 스킨
+// v28.9 공방 금고: UPGRADE 스킨 하나마다 upg% (3종 1.5%) + 재화·재료 [id, 개수, 표시 등급, %] (합 100%)
+//  · 보증: UPGRADE 스킨 없이 FORGE_PITY 번째가 되면 그 한 번은 반드시 UPGRADE 스킨(가지지 않은 것 먼저) — 횟수는 STATS.eco.fp (UPGRADE 스킨이 나오면 0)
+//  · 이미 가진 UPGRADE 스킨이 나오면 FORGE_DUP(재료)로 바꿔 줌. 나온 스킨은 LEVEL 0 부터 (공방소 › UPGRADE LAB 에서 재료로 올림 — 10_evo_gun.js 비용)
+const FORGE_P = { upg: 0.5, rows: [['prism', 1, 5, 4.5], ['prism', 2, 5, 1], ['flux', 2, 4, 11], ['flux', 4, 4, 4], ['evc', 150, 3, 14], ['evc', 400, 3, 4], ['evc', 60, 2, 24], ['alloy', 4, 2, 12], ['carbon', 4, 2, 12], ['photon', 4, 2, 12]] };
+const FORGE_PITY = 40, FORGE_DUP = [{ id: 'prism', n: 3 }, { id: 'evc', n: 300 }];
 const ATTEND = [{ gold: 50 }, { gold: 50 }, { gold: 100 }, { gold: 50 }, { gold: 100 }, { coin: 3 }, { gold: 300 }];
 const WELCOME_GOLD = 1000;
 // 미션: key = 경기에서 세는 값. 일일 미션은 날마다 4개(겹치는 key 없이), 주간 미션은 4개 고정
@@ -37747,7 +37779,11 @@ const Eco = (() => {
   function pool(box) {
     if (POOLS[box]) return POOLS[box];
     const out = [];
-    if (box === 'veh') {
+    if (box === 'forge') {
+      // v28.9 공방 금고: UPGRADE 총기 스킨 3종(각 0.5%) + 에보 코어·재료 (k 'evo' = EPSILON EVOLUTION 지갑으로)
+      for (const id of UPGM.IDS) out.push({ k: 'gskin', id, rar: 9, p: FORGE_P.upg });
+      for (const [id, n, rar, p] of FORGE_P.rows) out.push({ k: 'evo', id, n, rar, p });
+    } else if (box === 'veh') {
       for (const [n, p] of VEH_COINS) out.push({ k: 'coin', n, rar: 2, p });
       for (const r of [3, 4, 5]) { const ids = Object.keys(VSKINS).filter((id) => VSKINS[id].rar === r && !VSKINS[id].box); for (const id of ids) out.push({ k: 'vskin', id, rar: r, p: VEH_SKIN_P[r] / ids.length }); }   // 크리스마스 차량은 크리스마스 상자에서만
     } else if (box === 'eps') {
@@ -37798,27 +37834,38 @@ const Eco = (() => {
   // 보상 지급(뽑기·교환 공통) → 결과 카드 정보
   function give(x) {
     const e = E(), o = { k: x.k, id: x.id, n: x.n, rar: x.rar };
+    if (x.pity) o.pity = true;
     if (x.k === 'gold') e.gold += x.n;
+    else if (x.k === 'evo') { if (typeof Evo !== 'undefined') Evo.add(x.id, x.n, true); }   // v28.9 공방 금고: 에보 코어·재료
     else if (x.k === 'coin') e.coin += x.n;
     else if (x.k === 'skin') { if (owns(x.id)) { o.dup = true; o.refund = DUP_GOLD[x.rar] || 10; e.gold += o.refund; } else { STATS.skins.push(x.id); o.isNew = true; } }
     else if (x.k === 'vskin') { if (ownsVeh(x.id)) { o.dup = true; o.refundCoin = Math.ceil(VSKINS[x.id].price / 2); e.coin += o.refundCoin; } else { STATS.vskins.push(x.id); o.isNew = true; if (typeof Evo !== 'undefined') Evo.acquired(x.id); } }
     else if (x.k === 'gcoin') e.gcoin += x.n;
     else if (x.k === 'gskin') {
       // 중복: 총기 상자 스킨은 교환가 절반을 총기 코인으로, 옷 상자 스킨은 옷처럼 골드 탄피로
-      if (ownsGun(x.id)) { o.dup = true; if (gunBox(GSKINS[x.id].box)) { o.refundGC = Math.ceil(GSKIN_PRICE[x.rar] / 2); e.gcoin += o.refundGC; } else { o.refund = DUP_GOLD[x.rar] || 10; e.gold += o.refund; } }
+      if (ownsGun(x.id)) { o.dup = true; if (GSKINS[x.id].rar === 9) { o.refundEvo = FORGE_DUP.map((c) => ({ id: c.id, n: c.n })); if (typeof Evo !== 'undefined') for (const c of FORGE_DUP) Evo.add(c.id, c.n, true); } else if (gunBox(GSKINS[x.id].box)) { o.refundGC = Math.ceil(GSKIN_PRICE[x.rar] / 2); e.gcoin += o.refundGC; } else { o.refund = DUP_GOLD[x.rar] || 10; e.gold += o.refund; } }
       else { STATS.gskins.push(x.id); o.isNew = true; if (typeof Evo !== 'undefined') Evo.acquired(x.id); }   // v27 업그레이드 스킨: 새로 얻으면 Level 0
     }
     return o;
   }
+  // v28.9 공방 금고 한 번: 보통 확률 → UPGRADE 스킨 없이 FORGE_PITY 번째면 UPGRADE 스킨(가지지 않은 것 먼저 · 다 가졌으면 아무거나 → 중복 재료)
+  function forgeDraw() {
+    const e = E(); let x = draw('forge');
+    e.fp = (e.fp | 0) + 1;
+    if (x.rar !== 9 && e.fp >= FORGE_PITY) { const ids = UPGM.IDS.filter((id) => !ownsGun(id)), L = ids.length ? ids : UPGM.IDS; x = { k: 'gskin', id: L[Math.floor(Math.random() * L.length)], rar: 9, pity: true }; }
+    if (x.rar === 9) e.fp = 0;
+    return x;
+  }
+  const forgeInfo = () => ({ left: Math.max(1, FORGE_PITY - (E().fp | 0)), pity: FORGE_PITY, n: E().fp | 0 });
   function pull(box, n = 1) {
     const B = BOXES[box], e = E(); if (!B) return { err: '없는 상자입니다' };
     const cost = B.cost * n;
     if (e.gold < cost) return { err: `${GOLD_NAME}이(가) 부족합니다 (필요 ${cost.toLocaleString()} · 보유 ${e.gold.toLocaleString()})` };
     e.gold -= cost;
-    const res = []; for (let i = 0; i < n; i++) res.push(give(draw(box)));
+    const res = []; for (let i = 0; i < n; i++) res.push(give(box === 'forge' ? forgeDraw() : draw(box)));
     e.pulls[box] = (e.pulls[box] || 0) + n;
     if (box !== 'veh') questAdd('pull', n, true);
-    if (typeof Evo !== 'undefined') Evo.onPull(box, n, cost);   // v27 EPSILON EVOLUTION: 골드 탄피 100마다 공방 토큰 1 · 엡실론 금고는 가끔 플럭스 코일
+    if (typeof Evo !== 'undefined') { Evo.onPull(box, n, cost); if (box === 'forge') Evo.changed('pull'); }   // v27 EPSILON EVOLUTION: 골드 탄피 100마다 공방 토큰 1 · 엡실론 금고는 가끔 플럭스 코일 · v28.9 공방 금고 재료는 공방소 화면도 새로
     bpAdd(BP.xp.pull * n, true);   // 배틀패스: 상자를 뽑을 때마다 경험치
     changed('pull');
     return { res, cost, best: res.reduce((m, x) => Math.max(m, x.rar), 0) };
@@ -38014,6 +38061,8 @@ const Eco = (() => {
       e.coin = Math.max(0, Se && Le ? (base ? delta(Be.coin, le.coin, se.coin) : Math.max(le.coin || 0, se.coin || 0)) : (le.coin !== undefined ? le.coin : se.coin || 0));
       e.gcoin = Math.max(0, Se && Le ? (base ? delta(Be.gcoin, le.gcoin, se.gcoin) : Math.max(le.gcoin || 0, se.gcoin || 0)) : (le.gcoin !== undefined ? le.gcoin : se.gcoin || 0));
       const pulls = {}; for (const k of new Set([...Object.keys(le.pulls || {}), ...Object.keys(se.pulls || {})])) pulls[k] = Math.max((le.pulls || {})[k] || 0, (se.pulls || {})[k] || 0); e.pulls = pulls;
+      // v28.9 공방 금고 보증 횟수: 바뀐 양만 (UPGRADE 스킨이 나와 0 이 된 것도 그대로 전해지게) · 0 ~ FORGE_PITY-1
+      { const fb = Be.fp | 0, fl = le.fp | 0, fs = se.fp | 0, f = Se && Le ? (base ? fs + (fl - fb) : Math.max(fl, fs)) : (Le ? fl : fs); e.fp = clamp(f, 0, FORGE_PITY - 1); }
       const la = le.att || { last: '', n: 0 }, sa = se.att || { last: '', n: 0 }; e.att = { last: la.last > sa.last ? la.last : sa.last, n: Math.max(la.n || 0, sa.n || 0) };
       const lq = le.q, sq = se.q;
       if (lq && sq) {
@@ -38120,7 +38169,7 @@ const Eco = (() => {
   function devAdd(kind, n) { const e = E(); if (kind === 'gold') e.gold += n; else if (kind === 'coin') e.coin += n; else if (kind === 'gcoin') e.gcoin += n; else if (kind === 'bp') bpAdd(n, true); changed('dev'); }
   function devAttend() { E().att.last = ''; changed('dev'); }
   function devQuests() { const e = E(), q = e.q; for (const id of q.ids) q.p[QUESTS[id].key] = QUESTS[id].goal; for (const id in WEEKLY) q.wp[WEEKLY[id].key] = WEEKLY[id].goal; changed('dev'); }
-  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, exchange, exchangeGun, gunPrice, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, equipVeh, glook, glookRaw, equipGun, showGun, mergeStats, changed,
+  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, forgeInfo, exchange, exchangeGun, gunPrice, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, equipVeh, glook, glookRaw, equipGun, showGun, mergeStats, changed,
     on: (f) => listeners.push(f), get gold() { return E().gold; }, get coin() { return E().coin; }, get gcoin() { return E().gcoin; }, DEV };
 })();
 
@@ -38670,16 +38719,16 @@ const EvLW = (() => {
 // ============================================================
 // 재화 (기존 골드 탄피 · 차량/총기 교환 코인은 그대로)
 const EVO_CUR = {
-  evc: { name: '에보 코어', en: 'EVO CORE', col: '#ffd98a', desc: '업그레이드에 드는 기본 재화 — 배틀로얄 경기 · 미션 · 출석 · 공방 교환소(골드 탄피)' },
+  evc: { name: '에보 코어', en: 'EVO CORE', col: '#ffd98a', desc: '업그레이드에 드는 기본 재화 — 배틀로얄 경기 · 미션 · 출석 · 공방 교환소(골드 탄피) · 공방 금고' },
   wst: { name: '공방 토큰', en: 'FORGE TOKEN', col: '#9fd6ff', desc: '상자를 뽑을 때(골드 탄피 100마다 1개) · 공방 교환소에서 재료로 바꿈' },
 };
 // 업그레이드 재료 (총기 쪽에서 더 필요하면 여기에 추가)
 const EVO_MAT = {
-  alloy: { name: '리퀴드 합금', en: 'LIQUID ALLOY', col: '#cfd5de', desc: '차체·휠·도장 — 경기 보상 · 주간 미션 · 공방 교환소' },
-  carbon: { name: '카본 위브', en: 'CARBON WEAVE', col: '#7d8794', desc: '카본 패널·에어로 파츠 — 경기 보상 · 일일 미션 보너스 · 공방 교환소' },
-  photon: { name: '포톤 렌즈', en: 'PHOTON LENS', col: '#a8ecff', desc: '헤드라이트·LED·발광 — 경기 보상 · 주간 미션 · 공방 교환소' },
-  flux: { name: '플럭스 코일', en: 'FLUX COIL', col: '#ffb45a', desc: '에너지 연출 — 경기 보상 · 활약 보너스 · 보급 상자 · 오늘 첫 판 · 우승 · 공방 보급품 · 합성 · 엡실론 금고 · 출석 7일째' },
-  prism: { name: '엡실론 프리즘', en: 'EPSILON PRISM', col: '#d9a8ff', desc: '최종 단계 핵심 — 출석 7일째 · 우승 · 보급 상자(드묾) · 주간 공방 보급품 · 공방 교환소(주 2개) · 합성(주 2개)' },
+  alloy: { name: '리퀴드 합금', en: 'LIQUID ALLOY', col: '#cfd5de', desc: '차체·휠·도장 — 경기 보상 · 주간 미션 · 공방 교환소 · 공방 금고' },
+  carbon: { name: '카본 위브', en: 'CARBON WEAVE', col: '#7d8794', desc: '카본 패널·에어로 파츠 — 경기 보상 · 일일 미션 보너스 · 공방 교환소 · 공방 금고' },
+  photon: { name: '포톤 렌즈', en: 'PHOTON LENS', col: '#a8ecff', desc: '헤드라이트·LED·발광 — 경기 보상 · 주간 미션 · 공방 교환소 · 공방 금고' },
+  flux: { name: '플럭스 코일', en: 'FLUX COIL', col: '#ffb45a', desc: '에너지 연출 — 경기 보상 · 활약 보너스 · 보급 상자 · 오늘 첫 판 · 우승 · 공방 보급품 · 합성 · 엡실론 금고 · 출석 7일째 · 공방 금고' },
+  prism: { name: '엡실론 프리즘', en: 'EPSILON PRISM', col: '#d9a8ff', desc: '최종 단계 핵심 — 출석 7일째 · 우승 · 보급 상자(드묾) · 주간 공방 보급품 · 공방 교환소(주 2개) · 합성(주 2개) · 공방 금고' },
 };
 // 재화·재료 아이콘 (SVG 안쪽)
 const EVO_ICO = {
@@ -38888,22 +38937,33 @@ const Evo = (() => {
 // 10_evo_gun.js — v28 UPGRADE 총기 스킨을 EPSILON EVOLUTION 공통 코어(10_evo.js)에 등록
 //  · 단계(레벨)는 공통 코어 하나에 — STATS.evo.lv[기본 id] (차량 AURELION GT 와 같은 저장 · 같은 합치기)
 //  · 고른 외형 단계는 총기 쪽(10_upg.js STATS.upg[id].sel)에 따로 저장 · 외형·연출은 05_models_gupg*.js
-//  · 비용: 아직 가격을 정하지 않았으므로 levels[L].cost 를 비워 둔다 → Evo.canUpgrade 가 '업그레이드 재화 준비 중'(tbd)으로 막음
-//    가격이 정해지면 cost: [{ id: 'evc', n }, { id: 'photon', n } …] 만 채우면 된다 (공방소 · UPGRADE LAB 이 그대로 씀)
+//  · 비용(v28.9): UPG_COST[L] = L-1 → L 로 올리는 재화·재료 (세 총 같음 · 차량 AURELION GT 의 5단계 비용을 7단계로 늘린 크기)
+//    모두 합치면 에보 코어 10,650 · 엡실론 프리즘 13 · 플럭스 코일 80 · 리퀴드 합금 66 · 카본 위브 48 · 포톤 렌즈 62
+//    재화는 이 기기 지갑(STATS.evo.w)에서 냄 — 서버 upg_level_up 은 보유·한 단계씩만 확인 (supabase/upgrade.sql)
+//  · 얻는 곳(v28.9): 상점 › 공방 금고 (10_eco.js FORGE_P · 40번 보증)
 //  · 공방소(창고) 카드는 EVOLUTION LAB 대신 총기 전용 UPGRADE LAB(10_upglab.js)을 연다 — 어댑터 lab()
 // ============================================================
+const UPG_COST = [null,
+  [{ id: 'evc', n: 200 }, { id: 'alloy', n: 8 }, { id: 'photon', n: 6 }],
+  [{ id: 'evc', n: 450 }, { id: 'carbon', n: 12 }, { id: 'photon', n: 10 }],
+  [{ id: 'evc', n: 800 }, { id: 'alloy', n: 16 }, { id: 'carbon', n: 12 }, { id: 'flux', n: 4 }],
+  [{ id: 'evc', n: 1200 }, { id: 'photon', n: 18 }, { id: 'flux', n: 10 }, { id: 'prism', n: 1 }],
+  [{ id: 'evc', n: 1800 }, { id: 'alloy', n: 22 }, { id: 'flux', n: 16 }, { id: 'prism', n: 2 }],
+  [{ id: 'evc', n: 2600 }, { id: 'carbon', n: 24 }, { id: 'flux', n: 22 }, { id: 'prism', n: 4 }],
+  [{ id: 'evc', n: 3600 }, { id: 'photon', n: 28 }, { id: 'alloy', n: 20 }, { id: 'flux', n: 28 }, { id: 'prism', n: 6 }],
+];
 (() => {
   for (const id of UPGM.IDS) {
     const S = UPGM.SK[id];
     Evo.define(id, { kind: 'gun', name: S.name, rar: 9, max: UPG_MAX, tag: S.ko,
-      levels: UPG_LV.map((L, i) => ({ code: 'L' + i, name: L.k, sub: S.lv[i].t, parts: [], fx: S.lv[i].fx || [], anim: [] })) });
+      levels: UPG_LV.map((L, i) => ({ code: 'L' + i, name: L.k, sub: S.lv[i].t, parts: [], fx: S.lv[i].fx || [], anim: [], cost: i ? UPG_COST[i] || null : [] })) });
   }
   Evo.kind('gun', {
     owns: (id) => Eco.ownsGun(id),
     equipped: (id) => { const S = GSKINS[id]; return !!S && Eco.glookRaw()[S.gun] === id; },
     equip: (id) => Eco.equipGun(GSKINS[id].gun, id),
     thumb: (id) => { try { return Shop.gunThumb(GSKINS[id].gun, typeof Upg !== 'undefined' ? Upg.vis(id) : id) || ''; } catch (e) { return ''; } },
-    where: () => '아직 얻는 곳이 없습니다 (준비 중)',
+    where: () => `상점 › 공방 금고 (스킨마다 ${FORGE_P.upg}% · ${FORGE_PITY}번 안에 반드시 하나)`,
     lab: (id) => UpgLab.open(id), labName: 'UPGRADE LAB',
   });
 })();
@@ -39280,8 +39340,8 @@ const EvoLab = (() => {
     ex.appendChild(row); box.appendChild(ex);
     const E = EVO_EARN;
     const M = E.match, P = M.perf;
-    box.appendChild(el('p', 'micro evo-how', `얻는 방법 — 에보 코어: 배틀로얄 한 판 ${M.evc}+ (처치 ${M.kill}씩 · 10위 안 +${M.top10} · 우승 +${M.win} · 오늘 첫 판 +${M.first.evc}) · 일일 미션 보상마다 +${E.claim.daily} · 일일 보너스 +${E.claim.bonus} · 주간 미션 +${E.claim.weekly} · 출석 +${E.attend.evc} · 공방 보급품. ` +
-      `재료: 경기가 끝날 때 무작위(하루 ${M.matDay}판까지 · ${Math.round(M.matP * 100)}%로 일반 재료 ${M.matN[0]}~${M.matN[1]}개) · 오늘 첫 판(플럭스 ${M.first.flux} · 일반 ${M.first.common}) · 활약 보너스(${P.kills}킬 플럭스 · 헤드샷 ${P.heads}번 포톤 · 피해 ${P.dmg} 합금 · ${Math.round(P.surv / 60)}분 생존 카본 · 3위 안 플럭스) · 보급 상자를 열면 플럭스(가끔 프리즘) · 골드 주머니마다 공방 토큰 · 우승하면 플럭스 코일 · 공방 보급품(매일·매주 무료) · 재료 합성 · 주간 미션 · 일일 보너스(카본) · 출석 7일째(플럭스·프리즘) · 엡실론 금고(플럭스). 공방 토큰: 상자를 뽑을 때 ${GOLD_NAME} ${E.pull.per}마다 1개 · 골드 주머니 · 주간 보급품 · ${GOLD_NAME} ${E.shop.wstGold}로 교환. ` +
+    box.appendChild(el('p', 'micro evo-how', `얻는 방법 — UPGRADE 총기 스킨: 상점 › 공방 금고(1회 ${GOLD_NAME} ${BOXES.forge.cost} · 스킨마다 ${FORGE_P.upg}% · ${FORGE_PITY}번 안에 반드시 하나 · 얻으면 LEVEL 0 부터 · 이미 가진 스킨은 재료로). 에보 코어: 배틀로얄 한 판 ${M.evc}+ (처치 ${M.kill}씩 · 10위 안 +${M.top10} · 우승 +${M.win} · 오늘 첫 판 +${M.first.evc}) · 일일 미션 보상마다 +${E.claim.daily} · 일일 보너스 +${E.claim.bonus} · 주간 미션 +${E.claim.weekly} · 출석 +${E.attend.evc} · 공방 보급품. ` +
+      `재료: 경기가 끝날 때 무작위(하루 ${M.matDay}판까지 · ${Math.round(M.matP * 100)}%로 일반 재료 ${M.matN[0]}~${M.matN[1]}개) · 오늘 첫 판(플럭스 ${M.first.flux} · 일반 ${M.first.common}) · 활약 보너스(${P.kills}킬 플럭스 · 헤드샷 ${P.heads}번 포톤 · 피해 ${P.dmg} 합금 · ${Math.round(P.surv / 60)}분 생존 카본 · 3위 안 플럭스) · 보급 상자를 열면 플럭스(가끔 프리즘) · 골드 주머니마다 공방 토큰 · 우승하면 플럭스 코일 · 공방 보급품(매일·매주 무료) · 재료 합성 · 주간 미션 · 일일 보너스(카본) · 출석 7일째(플럭스·프리즘) · 엡실론 금고(플럭스) · 공방 금고(에보 코어·모든 재료). 공방 토큰: 상자를 뽑을 때 ${GOLD_NAME} ${E.pull.per}마다 1개 · 골드 주머니 · 주간 보급품 · ${GOLD_NAME} ${E.shop.wstGold}로 교환. ` +
       `업그레이드는 겉모습과 연출만 바꾸며 속도·가속·체력·충돌·조향은 그대로입니다. 스킨을 이미 가지고 있던 계정은 LEVEL 1 에서 시작합니다.`));
     grid.appendChild(box);
   }
@@ -40621,6 +40681,7 @@ ${S.lore || ''}`;
   // 소식 카드: 6초마다 바뀜, 누르면 해당 화면으로
   let newsI = 0, newsT = null, rankBanner = null;
   const NEWS = [
+    { tag: 'v28.9 공방 금고', title: `UPGRADE 총기 스킨 3종(ION SOVEREIGN · PRISM VEIL · NIGHTFALL PROTOCOL)을 뽑는 공방 금고 — ${FORGE_PITY}번 안에 반드시 하나 · 얻은 스킨은 재료로 LEVEL ${UPG_MAX} 까지 (상점)`, img: () => { try { return Shop.crateThumb('forge'); } catch (e) { return LOBBY_ART.vehicles; } }, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=gacha]'); if (b) b.click(); } },
     { tag: 'v23 랭크 개편', title: '이터널 위 상위 티어 4종 — 노바 · 셀레스티얼 · 이클립스 · 제니스 · 승급전 · 티어 승급 컷신 · 전용 칭호와 테두리 (티어표 보기)', img: () => rankBanner, act: () => G.ui('ranks') },
     { tag: '콜라보 이벤트', title: `LOW WATER 생존 이벤트 — 수력발전소 공포 게임 LOW WATER 에서 CHAPTER 01 을 끝내면 골드 탄피 ${LW_EVENT.gold.toLocaleString()} + 칭호 ‘${LW_EVENT.title}’ (계정마다 1번)`, img: () => EvLW.banner(), act: () => EvBR.open() },
     { tag: '새 이벤트', title: `백룸 완전 탈출 — THE BACKROOMS 를 12가지 방법으로 모두 탈출하면 골드 탄피 ${BR_EVENT.gold12.toLocaleString()} + 칭호·테두리 ‘${BR_EVENT.title12}’ + 사진 ‘Level 0’ (계정마다 1번)`, img: () => EvBR.banner('all'), act: () => EvBR.open() },
@@ -47470,6 +47531,51 @@ const Shop = (() => {
         for (const sx of [-1, 1]) A(g, BX(0.5, 0.01, 0.012), vi, sx * 0.5, 0.102, 0);
       },
     },
+    // v28.9 공방 금고(UPGRADE): 흑연빛 단조 금고 + 금빛 받침·마름모 모서리 기둥 · 양 끝 단조로 통풍구(주황 빛 틈) · 앞뒤 LEVEL 0~7 눈금(어두운 청동 → 흰 금)
+    //  앞면 육각 자물쇠 판 + 흰 프리즘 보석(PRISM VEIL) · 뚜껑 가운데 육각 금판과 겹 갈매기(⏶ UPGRADE) · 왼쪽 시안 육각 결정(ION SOVEREIGN) · 오른쪽 붉은 칼날 결정(NIGHTFALL)
+    forge: {
+      dim: { lidY: 0.42, sw: 1.6, sd: 0.66 },
+      base(g, { A, BX, RB, CY, M }) {
+        const gr = M('gunmetal', 0x1b1e23), gd = M('brass', 0xd9c08a), st = M('metal', 0x8d949c), heat = new THREE.MeshBasicMaterial({ color: 0xff9a3a }), wl = new THREE.MeshBasicMaterial({ color: 0xfff1cf });
+        const vc = new THREE.MeshBasicMaterial({ vertexColors: true }), tint = (geo, hex) => { const n = geo.attributes.position.count, a = new Float32Array(n * 3), cc = new THREE.Color(hex); for (let i = 0; i < n; i++) { a[i * 3] = cc.r; a[i * 3 + 1] = cc.g; a[i * 3 + 2] = cc.b; } geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo; };
+        A(g, RB(1.5, 0.38, 0.6, 0.04), gr, 0, 0.21, 0);
+        A(g, RB(1.58, 0.045, 0.66, 0.015), gd, 0, 0.022, 0);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) A(g, BX(0.07, 0.4, 0.07), gd, sx * 0.735, 0.22, sz * 0.285, 0, Math.PI / 4, 0);
+        for (const sz of [-1, 1]) { A(g, BX(1.36, 0.016, 0.008), gd, 0, 0.385, sz * 0.302); A(g, BX(1.36, 0.007, 0.006), wl, 0, 0.371, sz * 0.304); }
+        for (const sx of [-1, 1]) { A(g, BX(0.012, 0.2, 0.36), st, sx * 0.752, 0.22, 0); for (const y of [0.15, 0.22, 0.29]) A(g, BX(0.006, 0.022, 0.3), heat, sx * 0.759, y, 0); }
+        const LV = [0x3e3020, 0x5e482a, 0x806438, 0xa2824a, 0xc4a25e, 0xe0c07a, 0xf2dba0, 0xfff7e2];
+        for (const sz of [-1, 1]) {
+          A(g, BX(0.62, 0.05, 0.012), M('polymer', 0x0b0c0e), 0, 0.1, sz * 0.302);
+          LV.forEach((hx, i) => A(g, tint(BX(0.058, 0.026, 0.008), hx), vc, -0.245 + i * 0.07, 0.1, sz * 0.309));
+          A(g, CY(0.075, 0.075, 0.016, 6, 'z'), gd, 0, 0.25, sz * 0.305, 0, 0, Math.PI / 6);
+          A(g, CY(0.056, 0.056, 0.02, 6, 'z'), gr, 0, 0.25, sz * 0.307, 0, 0, Math.PI / 6);
+        }
+        const oc = new THREE.OctahedronGeometry(0.044, 0); oc.scale(0.78, 1.15, 0.5);
+        A(g, oc, new THREE.MeshBasicMaterial({ color: 0xeefcff }), 0, 0.25, 0.322);
+        for (const s of [-1, 1]) A(g, BX(0.05, 0.006, 0.006), new THREE.MeshBasicMaterial({ color: 0x9fe8ff }), s * 0.085, 0.25, 0.316);
+      },
+      lid(g, { A, BX, RB, CY, M }) {
+        const gr = M('gunmetal', 0x20242a), gd = M('brass', 0xd9c08a), st = M('metal', 0xb9c0c8), dk = M('gunmetal', 0x121417), wl = new THREE.MeshBasicMaterial({ color: 0xfff1cf });
+        A(g, RB(1.55, 0.1, 0.64, 0.04), gr, 0, 0.05, 0);
+        A(g, RB(1.57, 0.02, 0.66, 0.01), gd, 0, 0.006, 0);
+        for (const sz of [-1, 1]) A(g, BX(1.18, 0.01, 0.026), gd, 0, 0.101, sz * 0.25);
+        // 가운데: 육각 금판 + 겹 갈매기(⏶)
+        A(g, CY(0.17, 0.18, 0.03, 6, 'y'), gd, 0, 0.11, 0);
+        A(g, CY(0.142, 0.142, 0.034, 6, 'y'), dk, 0, 0.112, 0);
+        const a = 0.72, L = 0.13;
+        for (const z0 of [-0.075, -0.005]) for (const s of [-1, 1]) A(g, BX(L, 0.012, 0.022), wl, s * L / 2 * Math.cos(a), 0.132, z0 + L / 2 * Math.sin(a), 0, s < 0 ? a : -a, 0);
+        // 왼쪽: ION 시안 육각 결정 (강철 받침)
+        A(g, CY(0.07, 0.078, 0.03, 6, 'y'), st, -0.52, 0.112, 0);
+        A(g, CY(0.04, 0.048, 0.1, 6, 'y'), new THREE.MeshBasicMaterial({ color: 0x5ef0ff }), -0.52, 0.175, 0);
+        A(g, CY(0.001, 0.04, 0.045, 6, 'y'), new THREE.MeshBasicMaterial({ color: 0xc8fbff }), -0.52, 0.247, 0);
+        for (let i = 0; i < 3; i++) { const t = i / 3 * Math.PI * 2 + 0.5; A(g, BX(0.012, 0.05, 0.03), st, -0.52 + Math.cos(t) * 0.062, 0.145, Math.sin(t) * 0.062, 0, -t, 0); }
+        // 오른쪽: NIGHTFALL 붉은 칼날 결정 둘 (검은 이빨 받침)
+        A(g, CY(0.07, 0.078, 0.03, 6, 'y'), dk, 0.52, 0.112, 0);
+        for (let i = 0; i < 5; i++) { const t = i / 5 * Math.PI * 2; A(g, CY(0.001, 0.014, 0.04, 4, 'y'), dk, 0.52 + Math.cos(t) * 0.066, 0.145, Math.sin(t) * 0.066); }
+        const b1 = new THREE.OctahedronGeometry(0.05, 0); b1.scale(0.34, 1.9, 0.7); A(g, b1, new THREE.MeshBasicMaterial({ color: 0xff2a3a }), 0.52, 0.2, 0, 0, 0.3, -0.28);
+        const b2 = new THREE.OctahedronGeometry(0.03, 0); b2.scale(0.34, 1.7, 0.7); A(g, b2, new THREE.MeshBasicMaterial({ color: 0x9a3cff }), 0.565, 0.16, 0.02, 0, 0.3, 0.42);
+      },
+    },
     // 배틀로얄: 올리브 탄약 상자 + 철 띠 + 주황 줄 + 마름모 표식 + 걸쇠
     br: {
       base(g, { A, BX, RB, M }) {
@@ -47652,6 +47758,7 @@ const Shop = (() => {
     if (o.k === 'gold') return goldIco();
     if (o.k === 'coin') return coinIco();
     if (o.k === 'gcoin') return gcoinIco();
+    if (o.k === 'evo') return Evo.ico(o.id, 40);   // v28.9 공방 금고: 에보 코어·재료
     if (o.k === 'gskin') return gunImg(GSKINS[o.id].gun, o.id);
     if (o.k === 'vskin') { const src = vehThumb(o.id); return src ? `<img src="${src}" alt="">` : coinIco(); }
     const S = Body.SKINS[o.id]; if (S && (S.slot === 'helmet' || S.slot === 'pack')) return gearImg(S.slot, o.id);   // v23 헬멧·가방: 3D 썸네일
@@ -47663,13 +47770,15 @@ const Shop = (() => {
     if (o.k === 'gold') return `${GOLD_NAME} ×${fmt(o.n)}`;
     if (o.k === 'coin') return `${COIN_NAME} ×${o.n}`;
     if (o.k === 'gcoin') return `${GCOIN_NAME} ×${o.n}`;
+    if (o.k === 'evo') return `${Evo.info(o.id).name} ×${fmt(o.n)}`;
     if (o.k === 'vskin') return VSKINS[o.id].name;
     if (o.k === 'gskin') return GunSkin.name(o.id);
     return Body.SKINS[o.id].name;
   }
   function itemSub(o) {
     if (o.k === 'gold' || o.k === 'coin' || o.k === 'gcoin') return '재화';
-    if (o.k === 'gskin') { const S = GSKINS[o.id], cls = ITEMS[S.gun].name.replace(GunSkin.short(S.gun), '').trim() || ITEMS[S.gun].name; return `총기 스킨 · ${cls}` + (S.xm ? ' · 대기·살펴보기·사격·처치 효과·킬 로그' : S.fx ? ' · 사격·교체 효과' + (S.parts ? ' · 부속품' : '') : S.lite ? ' · 약한 사격·맞힘 효과' : '') + (S.mo ? ' · 전용 꺼내기·살펴보기·재장전 동작' : S.insp ? ' · 살펴보기 효과' : '') + (S.gun === 'pzf' ? ' · 로켓·폭발 모양' : ''); }
+    if (o.k === 'evo') return Evo.isCur(o.id) ? '업그레이드 재화' : '업그레이드 재료';
+    if (o.k === 'gskin') { const S = GSKINS[o.id], cls = ITEMS[S.gun].name.replace(GunSkin.short(S.gun), '').trim() || ITEMS[S.gun].name; if (S.rar === 9) return `UPGRADE 총기 스킨 · ${cls} · LEVEL 0 부터 공방소에서 LEVEL ${UPG_MAX} 까지`; return `총기 스킨 · ${cls}` + (S.xm ? ' · 대기·살펴보기·사격·처치 효과·킬 로그' : S.fx ? ' · 사격·교체 효과' + (S.parts ? ' · 부속품' : '') : S.lite ? ' · 약한 사격·맞힘 효과' : '') + (S.mo ? ' · 전용 꺼내기·살펴보기·재장전 동작' : S.insp ? ' · 살펴보기 효과' : '') + (S.gun === 'pzf' ? ' · 로켓·폭발 모양' : ''); }
     if (o.k === 'vskin') { const V = VSKINS[o.id]; return `${VEH_SKIN_TYPES[V.veh]} 스킨 · ${VCLS_NAME[V.cls]}` + (V.rar === 8 ? ' · 움직이는 썰매·빛나는 코' : ''); }
     // v23 근접 무기: 울트라레어 = 처치 효과 · 킬 로그 · 슈퍼레어 = 약한 처치 효과 (05_models_mskinfx.js)
     const SK = Body.SKINS[o.id], mp = meleeOfSlot(SK.slot) && typeof MeleeFx !== 'undefined' ? MeleeFx.perk(o.id) : '' || (itemOfSlot(SK.slot) ? itemPerk(o.id) : '');
@@ -47686,10 +47795,11 @@ const Shop = (() => {
     if (tab === 'gacha') {
       const grid = h('div', 'gc-grid');
       for (const [k, B] of Object.entries(BOXES)) {
-        const card = h('div', 'gc-card' + (k === selBox ? ' on' : '') + (k === 'veh' ? ' veh' : '') + (B.gun ? ' gun' : '') + (B.xmas ? ' xmas' : '')); card.style.setProperty('--acc', B.accent); card.tabIndex = 0; card.dataset.box = k;
+        const card = h('div', 'gc-card' + (k === selBox ? ' on' : '') + (k === 'veh' ? ' veh' : '') + (B.gun ? ' gun' : '') + (B.xmas ? ' xmas' : '') + (B.forge ? ' forge' : '')); card.style.setProperty('--acc', B.accent); card.tabIndex = 0; card.dataset.box = k;
         const P = Eco.pool(k), n = k === 'veh' ? Object.keys(VSKINS).length : P.filter((x) => x.k === (B.gun ? 'gskin' : 'skin')).length, gn = B.gun ? 0 : P.filter((x) => x.k === 'gskin').length;
         const xn = B.xmas ? P.filter((x) => x.rar === 8).length : 0;
-        const sub = k === 'veh' ? `차량 교환 코인(높은 확률) · 차량 스킨 ${n}종` : B.gun ? `총기 교환 코인 70% · ${B.theme} ${n}종` : B.mix ? `투척·회복 ${P.filter((x) => x.k === 'skin' && /^[th]_/.test(Body.SKINS[x.id].slot)).length}종 · 근접 ${P.filter((x) => x.k === 'skin' && /^m_/.test(Body.SKINS[x.id].slot)).length}종 · 총기 ${gn}종 · 울트라레어 6% · ${GOLD_NAME}` : B.xmas ? `옷 ${n}종 · 총기 ${gn}종 · 차량 ${P.filter((x) => x.k === 'vskin').length}종 · EXCLUSIVE ${xn}종(2%) · ${GOLD_NAME}` : `${B.theme} ${n}종 · 총기 스킨 ${gn}종 · ${GOLD_NAME}`;
+        const fI = B.forge ? Eco.forgeInfo() : null;
+        const sub = B.forge ? `UPGRADE 총기 스킨 ${P.filter((x) => x.rar === 9).length}종(각 ${FORGE_P.upg}%) · 에보 코어·재료 · <em class="gc-pity">보증까지 ${fI.left}번</em>` : k === 'veh' ? `차량 교환 코인(높은 확률) · 차량 스킨 ${n}종` : B.gun ? `총기 교환 코인 70% · ${B.theme} ${n}종` : B.mix ? `투척·회복 ${P.filter((x) => x.k === 'skin' && /^[th]_/.test(Body.SKINS[x.id].slot)).length}종 · 근접 ${P.filter((x) => x.k === 'skin' && /^m_/.test(Body.SKINS[x.id].slot)).length}종 · 총기 ${gn}종 · 울트라레어 6% · ${GOLD_NAME}` : B.xmas ? `옷 ${n}종 · 총기 ${gn}종 · 차량 ${P.filter((x) => x.k === 'vskin').length}종 · EXCLUSIVE ${xn}종(2%) · ${GOLD_NAME}` : `${B.theme} ${n}종 · 총기 스킨 ${gn}종 · ${GOLD_NAME}`;
         card.innerHTML = `<span class="gc-img"><img src="${crateThumb(k)}" alt=""></span><span class="gc-txt"><b>${B.name}${B.isNew && !(Eco.E().pulls[k] > 0) ? '<em class="gc-new">NEW</em>' : ''}</b><span>${sub}</span></span>`;
         const odds = h('button', 'gc-odds', '확률'); odds.type = 'button'; odds.addEventListener('click', (e) => { e.stopPropagation(); click(); openOdds(k); }); card.appendChild(odds);
         const btns = h('span', 'gc-btns');
@@ -47703,7 +47813,7 @@ const Shop = (() => {
         grid.appendChild(card);
       }
       body.appendChild(grid);
-      $('shopFoot').textContent = `폭풍과 불씨 상자는 1회 300(투척 무기·회복 아이템·총기·근접 무기 스킨 — 울트라레어는 모든 동작 전용), 크리스마스 상자는 1회 300(EXCLUSIVE 2%), 총기 상자·차량 뽑기는 1회 200, 옷 상자는 1회 100 ${GOLD_NAME}. 총기 상자는 70% 확률로 총기 교환 코인, 나머지는 총기 스킨이 나오고 울트라레어 스킨은 쏠 때와 총을 바꿀 때 효과가 있습니다. 근접 무기 스킨은 모양이 바뀌고, 울트라레어는 처치 효과·킬 로그, 슈퍼레어는 약한 처치 효과가 있습니다. 이미 가진 것이 나오면 일부를 돌려받습니다.`;
+      $('shopFoot').textContent = `공방 금고는 1회 ${BOXES.forge.cost}(UPGRADE 총기 스킨 3종 각 ${FORGE_P.upg}% · ${FORGE_PITY}번 안에 반드시 하나 · 나머지는 에보 코어와 업그레이드 재료 — 얻은 스킨은 창고 › 공방소에서 LEVEL ${UPG_MAX} 까지 올립니다). 폭풍과 불씨 상자는 1회 300(투척 무기·회복 아이템·총기·근접 무기 스킨 — 울트라레어는 모든 동작 전용), 크리스마스 상자는 1회 300(EXCLUSIVE 2%), 총기 상자·차량 뽑기는 1회 200, 옷 상자는 1회 100 ${GOLD_NAME}. 총기 상자는 70% 확률로 총기 교환 코인, 나머지는 총기 스킨이 나오고 울트라레어 스킨은 쏠 때와 총을 바꿀 때 효과가 있습니다. 근접 무기 스킨은 모양이 바뀌고, 울트라레어는 처치 효과·킬 로그, 슈퍼레어는 약한 처치 효과가 있습니다. 이미 가진 것이 나오면 일부를 돌려받습니다.`;
     } else {
       // 교환소: 총기 / 차량
       const subt = h('div', 'ex-subtabs');
@@ -47799,11 +47909,13 @@ const Shop = (() => {
     r.res.forEach((o, i) => {
       const R = rarOf(o.rar), c = h('div', 'gr-card r' + o.rar); c.style.setProperty('--rc', R.color); c.style.animationDelay = (i * 0.07) + 's';
       c.innerHTML = `<span class="gr-ico">${itemIcon(o)}</span><span class="gr-rar">${R.name}</span><b class="gr-name">${esc(itemName(o))}</b><span class="gr-sub">${esc(itemSub(o))}</span>` +
-        (o.isNew ? '<em class="gr-tag new">NEW</em>' : o.dup ? `<em class="gr-tag dup">중복 → ${o.refund ? GOLD_NAME + ' +' + o.refund : o.refundGC ? '총기 코인 +' + o.refundGC : '차량 코인 +' + o.refundCoin}</em>` : '');
+        (o.isNew ? `<em class="gr-tag new">${o.pity ? 'NEW · 보증' : 'NEW'}</em>` : o.dup ? `<em class="gr-tag dup">중복 → ${o.refundEvo ? o.refundEvo.map((x) => Evo.info(x.id).name + ' +' + fmt(x.n)).join(' · ') : o.refund ? GOLD_NAME + ' +' + o.refund : o.refundGC ? '총기 코인 +' + o.refundGC : '차량 코인 +' + o.refundCoin}</em>` : '');
       grid.appendChild(c);
     });
     const gotG = r.res.reduce((a, o) => a + (o.k === 'gold' ? o.n : 0) + (o.refund || 0), 0), gotC = r.res.reduce((a, o) => a + (o.k === 'coin' ? o.n : 0) + (o.refundCoin || 0), 0), gotGC = r.res.reduce((a, o) => a + (o.k === 'gcoin' ? o.n : 0) + (o.refundGC || 0), 0);
-    $('gresNote').innerHTML = (r.cost ? `사용 ${curHtml('gold', r.cost)} · ` : '') + (gotG ? `받은 ${GOLD_NAME} ${curHtml('gold', gotG)} · ` : '') + (gotC ? `받은 차량 코인 ${curHtml('coin', gotC)} · ` : '') + (gotGC ? `받은 총기 코인 ${curHtml('gcoin', gotGC)} · ` : '') + `남은 ${curHtml('gold', Eco.gold)} ${curHtml('coin', Eco.coin)} ${curHtml('gcoin', Eco.gcoin)}`;
+    const gotE = {}; for (const o of r.res) { if (o.k === 'evo') gotE[o.id] = (gotE[o.id] || 0) + o.n; for (const x of o.refundEvo || []) gotE[x.id] = (gotE[x.id] || 0) + x.n; }   // v28.9 공방 금고 재화·재료
+    const evoTxt = Object.keys(gotE).map((k) => `<span class="gres-evo">${Evo.ico(k, 14)}${esc(Evo.info(k).name)} +${fmt(gotE[k])}</span>`).join(' ');
+    $('gresNote').innerHTML = (evoTxt ? `받은 재료 ${evoTxt} · ` : '') + (r.cost ? `사용 ${curHtml('gold', r.cost)} · ` : '') + (gotG ? `받은 ${GOLD_NAME} ${curHtml('gold', gotG)} · ` : '') + (gotC ? `받은 차량 코인 ${curHtml('coin', gotC)} · ` : '') + (gotGC ? `받은 총기 코인 ${curHtml('gcoin', gotGC)} · ` : '') + `남은 ${curHtml('gold', Eco.gold)} ${curHtml('coin', Eco.coin)} ${curHtml('gcoin', Eco.gcoin)}`;
     // 새로 얻은 것이 있으면 창고로: 총기 스킨이면 창고 → 총기(그 총)로 바로
     const nw = r.res.filter((o) => o.isNew && (o.k === 'skin' || o.k === 'vskin' || o.k === 'gskin')), ng = nw.find((o) => o.k === 'gskin');
     const ns = nw.filter((o) => o.k === 'skin'), nm = ns.filter((o) => meleeOfSlot(Body.SKINS[o.id].slot) || itemOfSlot(Body.SKINS[o.id].slot));   // v23 새로 얻은 옷이 모두 근접 무기 스킨이면 창고 → 근접 무기(그 무기)로
@@ -47816,7 +47928,7 @@ const Shop = (() => {
   function openOdds(box) {
     const B = BOXES[box], P = Eco.pool(box), grid = $('oddsGrid'); grid.innerHTML = '';
     $('oddsTitle').textContent = `${B.name} 확률`;
-    $('oddsNote').textContent = `1회 ${fmt(B.cost)} ${GOLD_NAME}. 한 번 뽑을 때마다 아래 확률로 하나가 나옵니다(10회는 10번 각각). 합계 100%.`;
+    $('oddsNote').textContent = `1회 ${fmt(B.cost)} ${GOLD_NAME}. 한 번 뽑을 때마다 아래 확률로 하나가 나옵니다(10회는 10번 각각). 합계 100%.` + (B.forge ? ` 보증: UPGRADE 스킨이 나오지 않고 ${FORGE_PITY}번째가 되면 그 한 번은 반드시 UPGRADE 스킨(가지지 않은 것 먼저) — 지금 ${Eco.forgeInfo().left}번 남음. 이미 가진 UPGRADE 스킨이 나오면 대신 ${FORGE_DUP.map((x) => Evo.info(x.id).name + ' ' + fmt(x.n)).join(' · ')} 을 줍니다. 얻은 스킨은 LEVEL 0 부터 시작합니다.` : '');
     for (let r = RARITY.length - 1; r >= 0; r--) {
       const rows = P.filter((x) => x.rar === r); if (!rows.length) continue;
       const R = rarOf(r), sum = rows.reduce((a, x) => a + x.p, 0), sec = h('div', 'od-sec'); sec.style.setProperty('--rc', R.color);
@@ -48035,6 +48147,104 @@ const Cutscene = (() => {
     S.pts.geometry.attributes.position.needsUpdate = true;
     if (t >= D) finish();
   }
+  // ---------- v28.9 UPGRADE 총기 스킨 획득 연출 (7초, 눌러서 건너뛰기) — 공방 금고 ----------
+  //  ① 단조로: 공방 금고가 열리지 않고 금빛 육각 문양 속으로 가라앉음 · 바닥에서 불티가 솟음
+  //  ② 단조 고리: 총 뒤에 세로 육각 고리(그 스킨의 빛 색)가 돌며 커지고 · 총이 어둠 속에서 돌며 나타남 · 고리 아래 LEVEL 0~7 눈금이 하나씩 켜짐
+  //  ③ 각인: 그 스킨의 엠블럼 + UPGRADE · 이름 · LEVEL 0  ④ 최종 공개: 번쩍임 · 빛기둥 · 불티 폭발 · 그 스킨의 살펴보기 효과
+  const UPG_D = 7.0, UP = { show: 1.1, pips: 1.55, mark: 3.7, reveal: 4.8 };
+  function sigilTex() {   // 바닥 문양: 겹 육각 · 바퀴살 · 바깥 원과 눈금
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), C = 256;
+    const hex = (r, a0 = 0) => { g.beginPath(); for (let i = 0; i < 6; i++) { const a = a0 + i * Math.PI / 3; g.lineTo(C + Math.cos(a) * r, C + Math.sin(a) * r); } g.closePath(); };
+    g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.arc(C, C, 244, 0, TAU); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(C, C, 226, 0, TAU); g.stroke();
+    for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, r0 = i % 6 ? 230 : 212; g.lineWidth = i % 6 ? 2 : 5; g.beginPath(); g.moveTo(C + Math.cos(a) * r0, C + Math.sin(a) * r0); g.lineTo(C + Math.cos(a) * 244, C + Math.sin(a) * 244); g.stroke(); }
+    g.lineWidth = 5; hex(190, Math.PI / 6); g.stroke(); g.lineWidth = 3; hex(150); g.stroke(); hex(96, Math.PI / 6); g.stroke();
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g.beginPath(); g.moveTo(C + Math.cos(a) * 96, C + Math.sin(a) * 96); g.lineTo(C + Math.cos(a) * 150, C + Math.sin(a) * 150); g.stroke(); }
+    return new THREE.CanvasTexture(c);
+  }
+  // 단조 고리: 두꺼운 육각 테 + 바깥 원 + 아래쪽 호의 LEVEL 0~7 눈금(n 개 켜짐)
+  function forgeRing(cv, n) {
+    const g = cv.getContext('2d'), C = 256; g.clearRect(0, 0, 512, 512);
+    const hex = (r) => { g.beginPath(); for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i * Math.PI / 3; g.lineTo(C + Math.cos(a) * r, C + Math.sin(a) * r); } g.closePath(); };
+    g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 14; hex(200); g.stroke(); g.lineWidth = 3; hex(176); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 3; g.beginPath(); g.arc(C, C, 236, -Math.PI * 0.95, -Math.PI * 0.05); g.stroke();
+    for (let i = 0; i <= UPG_MAX; i++) {
+      const a = Math.PI * (0.78 - i / UPG_MAX * 0.56), x = C + Math.cos(a) * 232, y = C + Math.sin(a) * 232, on = i < n;
+      g.fillStyle = on ? '#ffffff' : 'rgba(255,255,255,0.18)'; g.beginPath(); g.moveTo(x, y - 13); g.lineTo(x + 9, y); g.lineTo(x, y + 13); g.lineTo(x - 9, y); g.closePath(); g.fill();
+    }
+  }
+  function upgSetup(top) {
+    const sk = UPGM.SK[top.id], col = sk ? sk.acc : 0xe6cf9a;
+    if (!S.upg) {
+      const grp = new THREE.Group(), add = (map, color) => new THREE.MeshBasicMaterial({ map, color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+      const sigil = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), add(sigilTex(), 0xe6cf9a)); sigil.rotation.x = -Math.PI / 2; sigil.position.y = 0.02; grp.add(sigil);
+      const cv = document.createElement('canvas'); cv.width = cv.height = 512; const rt = new THREE.CanvasTexture(cv);
+      const ring = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3), add(rt, 0xffffff)); ring.position.set(0, 1.25, -0.55); grp.add(ring);
+      const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), add(texDot(), 0xffffff)); halo.position.set(0, 1.25, -0.62); grp.add(halo);
+      const emb = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false })); emb.position.set(-0.98, 1.55, 0.1); grp.add(emb);
+      S.sc.add(grp); S.upg = { grp, sigil, ring, halo, emb, cv, rt };
+    }
+    const E = S.upg; E.grp.visible = true; E.col = col; E.base = top.id; E.burst = false; E.drawn = false; E.marked = false; E.pip = -1;
+    forgeRing(E.cv, 0); E.rt.needsUpdate = true;
+    E.ring.material.color.setHex(col); E.halo.material.color.setHex(col); E.ring.material.opacity = 0; E.halo.material.opacity = 0; E.sigil.material.opacity = 0; E.ring.scale.setScalar(0.001);
+    E.emb.material.map = UPGM.emblemTex(top.id, 2); E.emb.material.needsUpdate = true; E.emb.material.opacity = 0; E.emb.scale.setScalar(0.001);
+    S.ring.visible = false; S.pm.color.setHex(0xffc870); setCol(0xe6cf9a); S.pm.color.setHex(0xffc870);
+    $('csLayer').classList.add('upg');
+    Audio.gacha && Audio.gacha('start', 5);
+  }
+  function upgMark() {
+    const E = S.upg, d = GSKINS[item.id]; E.marked = true;
+    $('csRar').textContent = 'UPGRADE'; $('csRar').style.color = ''; $('csName').textContent = `${GunSkin.name(item.id)} · LEVEL 0 → ${UPG_MAX}`;
+    $('csText').className = 'cs-text on r9 upg';
+    if (typeof Audio !== 'undefined' && Audio.skinFx && d && d.fx) Audio.skinFx('draw', d.fx.kind, null, true);
+  }
+  function upgReveal(silent) {
+    const E = S.upg; opened = true; E.burst = true;
+    if (!E.marked) upgMark();
+    if (E.pip < UPG_MAX + 1) { E.pip = UPG_MAX + 1; forgeRing(E.cv, E.pip); E.rt.needsUpdate = true; }
+    if (S.gun && !S.gun.visible) { S.gun.visible = true; S.gun.position.set(0, 1.25, 0); }
+    if (S.crate) S.crate.root.visible = false;
+    resetParticles(true); for (let i = 0; i < S.N; i++) { S.pos[i * 3] = 0; S.pos[i * 3 + 1] = 1.25; S.pos[i * 3 + 2] = 0; }
+    S.pm.color.setHex(E.col); S.pm.opacity = 1; $('csFlash').className = 'cs-flash on';
+    if (!silent) { Audio.gacha && Audio.gacha('open', 5); if (S.gun) GunSkin.inspect(S.gun.userData.gun, null, 0.2); }
+  }
+  function upgUpdate(dt) {
+    const E = S.upg, cam = S.cam, g = S.gun, C = S.crate;
+    const app = smoothstep01(clamp(t / UP.show, 0, 1)), dolly = smoothstep01(clamp((t - UP.show) / 2.2, 0, 1)), back = smoothstep01(clamp((t - UP.reveal) / 1.2, 0, 1));
+    cam.position.set(lerp(1.4, Math.sin(t * 0.25) * 0.15, dolly), lerp(lerp(2.6, 1.9, app), 1.32, dolly), lerp(lerp(4.6, 3.6, app), lerp(2.55, 3.05, back), dolly)); cam.lookAt(0, lerp(0.45, 1.25, dolly), 0);
+    // ① 단조로: 금고가 문양 속으로 가라앉음 (뚜껑 틈 금빛)
+    if (C && C.root.visible) { const sk = smoothstep01(clamp((t - 0.35) / 1.3, 0, 1)); C.root.position.y = -0.75 * sk; C.root.rotation.y = t * 0.5; C.seamMat.opacity = Math.min(1, t * 1.6) * (1 - sk * 0.6); if (sk >= 1) C.root.visible = false; }
+    E.sigil.material.opacity = Math.min(0.85, t * 0.9) * (1 - back * 0.4); E.sigil.rotation.z = t * 0.18;
+    // ② 단조 고리 + 총
+    const rg = smoothstep01(clamp((t - UP.show + 0.3) / 1.2, 0, 1));
+    E.ring.scale.setScalar(0.001 + rg * (1 + back * 0.08)); E.ring.material.opacity = rg * 0.9; E.ring.rotation.z = Math.sin(t * 0.7) * 0.08;
+    E.halo.scale.setScalar(0.5 + 2.4 * rg + 1.2 * back); E.halo.material.opacity = 0.35 * rg;
+    if (g) {
+      if (t >= UP.show && !E.drawn) { E.drawn = true; g.visible = true; GunSkin.draw(g.userData.gun, 1.1, null); }
+      g.position.set(0, 1.25 + Math.sin(t * 1.4) * 0.025, 0); g.rotation.set(0.08, Math.PI / 2 + 0.35 + (t - UP.reveal) * 0.45, 0);   // 총구 쪽부터 나와 공개 때 옆모습
+    }
+    // LEVEL 0~7 눈금이 하나씩 (UP.pips → UP.mark)
+    if (!opened) { const want = clamp(Math.floor((t - UP.pips) / ((UP.mark - UP.pips) / (UPG_MAX + 1))) + 1, 0, UPG_MAX + 1); if (want !== E.pip && want > 0) { E.pip = want; forgeRing(E.cv, want); E.rt.needsUpdate = true; Audio.gacha && Audio.gacha('tick', Math.min(5, 1 + (want >> 1))); } }
+    S.key.intensity = 1.8 * smoothstep01(clamp((t - UP.show) / 1.8, 0, 1)); S.glow.color.setHex(E.col); S.glow.intensity = 1.4 * rg + 2 * back;
+    // ③ 각인
+    if (t >= UP.mark && !E.marked) upgMark();
+    const mk = smoothstep01(clamp((t - UP.mark) / 0.6, 0, 1)); E.emb.material.opacity = mk; E.emb.scale.set(0.62 * mk + 0.001, 0.62 * mk + 0.001, 1); E.emb.rotation.y = 0.35 + Math.sin(t * 1.2) * 0.12;
+    // ④ 최종 공개
+    if (t >= UP.reveal && !opened) upgReveal(false);
+    if (opened) {
+      const u = t - UP.reveal; S.pillar.position.y = 1.25; S.pillar.scale.y = Math.max(0.01, Math.min(1, u * 3)); S.pillarM.opacity = Math.min(0.24, u * 1.5) * (0.85 + 0.15 * Math.sin(u * 20)); S.pillarM.color.setHex(E.col);
+      if (u > 0.25 && $('csFlash').className === 'cs-flash on') $('csFlash').className = 'cs-flash';
+      S.pm.opacity = Math.max(0, 1 - u * 0.5);
+    } else S.pm.opacity = Math.min(0.8, t * 0.5);
+    // 불티: 공개 전에는 바닥에서 솟아오름, 공개 때 사방으로
+    const P = S.pos, V = S.vel;
+    for (let i = 0; i < S.N; i++) {
+      const j = i * 3;
+      if (opened) { V[j + 1] -= 1.2 * dt; P[j] += V[j] * dt * 0.8; P[j + 1] += V[j + 1] * dt * 0.5; P[j + 2] += V[j + 2] * dt * 0.8; }
+      else { P[j + 1] += V[j + 1] * dt * 1.1; P[j] *= 1 - dt * 0.15; P[j + 2] *= 1 - dt * 0.15; if (P[j + 1] > 2.6) { const a = Math.random() * TAU, r = 0.5 + Math.random() * 1.1; P[j] = Math.cos(a) * r; P[j + 1] = 0; P[j + 2] = Math.sin(a) * r; } }
+    }
+    S.pts.geometry.attributes.position.needsUpdate = true;
+    if (t >= D) finish();
+  }
   // ---------- 엡실론 차량 획득 연출 (8.8초, 눌러서 건너뛰기) ----------
   //  ① 화면이 어두워지며 바닥에 거대한 금색 원형 문양 ② 사방에서 금속 파편이 모여 차량의 윤곽을 만듦 ③ 헤드램프가 켜지며 차량 전체 공개(시동음)
   //  ④ 카메라가 앞 → 옆 → 뒤로 ⑤ 화면 가운데 EPSILON ⑥ 마지막으로 이름(IMPERIAL X-01)과 엠블럼
@@ -48147,23 +48357,26 @@ const Cutscene = (() => {
       pv.visible = false; pv.userData.gun = g; S.sc.add(pv); S.gun = pv;
     }
     S.epsMode = !!(top && top.k === 'gskin' && GSKINS[top.id] && GSKINS[top.id].rar === 7);   // 엡실론: 전용 획득 연출
+    S.upgMode = !!(top && top.k === 'gskin' && GSKINS[top.id] && GSKINS[top.id].rar === 9 && typeof UPGM !== 'undefined' && UPGM.SK[top.id]);   // v28.9 UPGRADE 총기 스킨: 공방 금고 전용 연출
     S.vepsMode = !!(top && top.k === 'vskin' && VSKINS[top.id] && (VSKINS[top.id].rar === 7 || VSKINS[top.id].eps));   // v27: UPGRADE 로 바뀐 엡실론 차량(AURELION)도   // 엡실론 차량: 차량 전용 획득 연출
-    tier = S.epsMode || S.vepsMode ? 7 : best === 8 ? 8 : clamp(best, 3, 5); D = S.vepsMode ? VEPS_D : S.epsMode ? EPS_D : DUR[tier]; t = 0; t0 = last = performance.now(); cb = done; opened = false; item = top;
+    tier = S.upgMode ? 9 : S.epsMode || S.vepsMode ? 7 : best === 8 ? 8 : clamp(best, 3, 5); D = S.upgMode ? UPG_D : S.vepsMode ? VEPS_D : S.epsMode ? EPS_D : DUR[tier]; t = 0; t0 = last = performance.now(); cb = done; opened = false; item = top;
     // 빛 단계: 레어(파랑)부터 결과 등급까지 (EXCLUSIVE 는 울트라레어 다음 금빛 — 테스터·엡실론 색은 건너뜀)
-    steps = []; for (let r = 2; r <= tier; r++) if (tier !== 8 || r <= 5 || r === 8) steps.push(r); stepI = 0; setCol(colOf(2));
+    steps = []; for (let r = 2; r <= Math.min(tier, 8); r++) if (tier !== 8 || r <= 5 || r === 8) steps.push(r); stepI = 0; setCol(colOf(2));
     S.ringM.opacity = 0; S.pillarM.opacity = 0; S.pillar.scale.y = 0.01; S.raysM.opacity = 0; S.pm.opacity = 0; S.glow.intensity = 0;
     resetParticles(false);
     if (S.epsMode) epsSetup(top);   // 색 초기화(setCol) 뒤에 엡실론 색으로
+    if (S.upgMode) upgSetup(top);
     if (S.vepsMode) vepsSetup(top);
     active = true;
     $('csLayer').hidden = false; $('csText').className = 'cs-text'; $('csFlash').className = 'cs-flash';
     $('csRar').textContent = ''; $('csName').textContent = '';
     $('lobby').classList.add('cs-hide');
-    Audio.gacha && Audio.gacha('start', tier);
+    if (!S.upgMode) Audio.gacha && Audio.gacha('start', tier);
   }
   function finish() {
     if (!active) return; active = false;
-    $('csLayer').hidden = true; $('lobby').classList.remove('cs-hide'); $('csLayer').classList.remove('eps');
+    $('csLayer').hidden = true; $('lobby').classList.remove('cs-hide'); $('csLayer').classList.remove('eps', 'upg');
+    if (S.upg) { S.upg.grp.visible = false; S.ring.visible = true; if (S.crate) { S.crate.root.visible = true; S.crate.root.position.y = 0; S.crate.root.rotation.y = 0; } S.key.intensity = 1.6; }
     if (S.eps) { S.eps.grp.visible = false; S.floor.visible = true; S.ring.visible = true; if (S.crate) S.crate.root.visible = true; S.key.intensity = 1.6; }
     if (S.veps) { S.veps.grp.visible = false; if (S.car) { S.sc.remove(S.car.root); S.car = null; } if (S.fogSave) { S.sc.fog.near = S.fogSave[0]; S.sc.fog.far = S.fogSave[1]; S.fogSave = null; } S.ring.visible = true; if (S.crate) S.crate.root.visible = true; S.key.intensity = 1.6; }
     const f = cb; cb = null; if (f) f();
@@ -48173,6 +48386,7 @@ const Cutscene = (() => {
     opened = true; setCol(colOf(tier));
     if (S.vepsMode) { vepsReveal(silent); return; }
     if (S.epsMode) { epsReveal(silent); return; }
+    if (S.upgMode) { upgReveal(silent); return; }
     if (S.gun) { S.gun.visible = true; S.gunT = 0; S.gun.position.set(0, S.crate.lidY - 0.1, 0); if (!silent) GunSkin.draw(S.gun.userData.gun, 0.9, null); }
     resetParticles(true); S.pm.opacity = 1;
     $('csFlash').className = 'cs-flash on';
@@ -48186,6 +48400,7 @@ const Cutscene = (() => {
     const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now; t = (now - t0) / 1000;
     if (S.vepsMode) { vepsUpdate(dt); return; }
     if (S.epsMode) { epsUpdate(dt); return; }
+    if (S.upgMode) { upgUpdate(dt); return; }
     const C = S.crate, cam = S.cam, tOpen = D - 1.35;
     // 카메라: 멀리 위에서 → 상자 앞으로
     const k = smoothstep01(clamp(t / 1.1, 0, 1)), sh = !opened ? clamp((t - 0.5) / Math.max(0.1, tOpen - 0.5), 0, 1) : 0;
@@ -49953,8 +50168,8 @@ const Prof = (() => {
 //  · 총기 쪽 저장: STATS.upg = { [기본 id]: { sel 고른 외형 단계, s 고른 시각, lv · u(열린 단계 비트) · max(최대 단계 도달) = 저장할 때의 단계 사본(표시·기록용) } }
 //    보유는 STATS.gskins(기본 id) — 희귀도(rar 9)와 단계는 따로. 서버 player_data.stats 에 함께 저장돼 다시 접속해도 그대로
 //  · 검증: 고른 외형 ≤ 현재 단계 · 보유하지 않은 스킨은 단계 0 · 서버 쪽은 supabase/upgrade.sql (stats.evo.lv 의 총기 단계는 upg_level_up 함수로만 바뀜)
-//  · 비용: { currencyId, amount, nextLevel, canUpgrade, upgradeCallback } — 가격은 정하지 않았다(10_evo_gun.js levels[].cost 가 비어 있음 → Evo.canUpgrade tbd)
-//    가격이 생기면 Evo 재화·재료로 내고 올림. 그 전에는 개발 환경(개발자 계정 · localhost)에서만 무료
+//  · 비용: { currencyId, amount, cost(전체 목록), nextLevel, canUpgrade, upgradeCallback } — v28.9 가격 10_evo_gun.js UPG_COST (Evo 재화·재료로 냄)
+//    개발 환경(개발자 계정 · localhost)은 재료가 모자라도 무료 · 얻는 곳은 상점 › 공방 금고 (10_eco.js FORGE_P)
 //  · 미리 보기(LOCKED 단계 외형 보기)는 UPGRADE LAB 화면 상태만 바꾸고 저장 값은 건드리지 않는다 (10_upglab.js)
 // ============================================================
 const Upg = (() => {
@@ -50015,12 +50230,16 @@ const Upg = (() => {
       // 로그인 중이면 서버 함수로 (supabase/upgrade.sql 이 깔린 서버는 stats.evo.lv 의 총기 단계를 이 함수로만 올림). 함수가 없으면 기기 기록만
       const sb = typeof Cloud !== 'undefined' && Cloud.uid && Cloud.client && Cloud.client();
       if (sb) {
+        // v28.9 공방 금고에서 방금 얻은 스킨·재료가 서버에 먼저 있도록 한 번 저장 (서버가 보유를 확인함)
+        try { if (Cloud.pushNow) await Cloud.pushNow(); } catch (e) { /* 저장 실패여도 서버가 판단 */ }
+        { const c2 = cost(b); if (!c2.canUpgrade || level(b) !== from) return { ok: false, why: c2.canUpgrade ? '다른 기기 기록과 합쳤습니다 — 다시 눌러 주세요' : c2.why }; }   // 저장하며 다른 기기 기록과 합쳐졌으면 다시 확인
         // 함수가 없을 때(PGRST202 — SQL 미적용)만 기기 기록으로 · 그 밖의 오류·오프라인은 올리지 않음(서버와 단계가 어긋나지 않게)
         //  'sync:<n>' = 서버 단계가 기기와 다름 → 기기 단계를 서버 값으로 맞춤
         let r0; try { r0 = await sb.rpc('upg_level_up', { p_skin: b, p_to: next }); } catch (e) { return { ok: false, why: '서버에 연결하지 못함' }; }
         const { data, error } = r0 || {};
         if (error && !/PGRST202|could not find|does not exist/i.test(String(error.code) + ' ' + String(error.message))) return { ok: false, why: '서버가 거절함' };
         if (!error && typeof data === 'string' && data.startsWith('sync:')) { const n = clamp(int(data.slice(5)), 0, MAX); Evo.S().lv[b] = n; Evo.changed('sync'); return { ok: false, why: `서버 단계(LEVEL ${n})로 맞췄습니다 — 다시 눌러 주세요` }; }
+        if (!error && data === '보유하지 않은 스킨') return { ok: false, why: '서버에 아직 저장되지 않았습니다 — 잠시 뒤 다시 눌러 주세요' };
         if (!error && data && data !== 'ok') return { ok: false, why: String(data) };
       }
       // 단계: 공통 코어에 (가격이 있으면 Evo 재화·재료를 내고, 개발 환경 무료는 바로 지정)
@@ -50239,7 +50458,7 @@ const UpgLab = (() => {
     $q('.ul-cur b').textContent = own ? `LEVEL ${L} · ${UPG_LV[L].k}` : '미보유';
     const pg = $q('.ul-prog'); pg.innerHTML = '';
     for (let i = 0; i <= UPG_MAX; i++) { const d = h('div', 'ul-pr' + (own && i <= L ? ' done' : '') + (i === V ? ' view' : '') + (own && i === sel ? ' sel' : '')); d.innerHTML = `<i>${i}</i><span>${UPG_LV[i].k}</span>`; pg.appendChild(d); }
-    $q('.ul-own').textContent = own ? (Upg.isMax(st.base) ? '최대 단계 도달 · 모든 외형 열림' : `업그레이드 가능 · ${L + 1}/${Upg.MAX + 1} 단계 열림`) : '아직 보유하지 않은 스킨 — 모든 단계를 미리 볼 수 있습니다';
+    $q('.ul-own').textContent = own ? (Upg.isMax(st.base) ? '최대 단계 도달 · 모든 외형 열림' : `업그레이드 가능 · ${L + 1}/${Upg.MAX + 1} 단계 열림`) : `아직 보유하지 않은 스킨 — 상점 › 공방 금고에서 얻을 수 있습니다 (${FORGE_PITY}번 안에 반드시 하나) · 모든 단계를 미리 볼 수 있습니다`;
     $q('.ul-lore').textContent = s.lore;
     $q('.ul-vk').textContent = `LEVEL ${V}`; $q('.ul-vn').textContent = `${UPG_LV[V].k} · ${UPG_LV[V].n}`;
     $q('.ul-vs').textContent = lockd ? 'LOCKED' : V === sel ? '사용 중인 외형' : '열린 외형'; $q('.ul-vs').className = 'ul-vs' + (lockd ? ' lock' : V === sel ? ' on' : '');
@@ -50247,7 +50466,9 @@ const UpgLab = (() => {
     const fx = $q('.ul-fx'); fx.innerHTML = ''; for (const f of s.lv[V].fx) fx.appendChild(h('li', '', f));
     const c = Upg.cost(st.base);
     $q('.ul-nn').textContent = c.nextLevel ? `LEVEL ${c.nextLevel} · ${UPG_LV[c.nextLevel].k}` : '최대 단계';
-    $q('.ul-cost').textContent = !own ? '보유 후 업그레이드' : !c.nextLevel ? '—' : c.currencyId ? `${c.currencyName} ${c.amount ?? '?'}` : c.free ? '무료 (개발 환경)' : '비용 미정';
+    // v28.9 비용 전체(보유/필요) — 모자란 것은 붉게 · 개발 환경은 모자라도 무료
+    const cl = own && c.nextLevel && typeof Evo !== 'undefined' ? Evo.costOf(st.base, c.nextLevel) : [];
+    $q('.ul-cost').innerHTML = !own ? '상점 › 공방 금고에서 얻은 뒤 업그레이드' : !c.nextLevel ? '—' : cl.length ? cl.map((x) => `<span class="ul-ci${Evo.bal(x.id) < x.n ? ' miss' : ''}">${Evo.ico(x.id, 15)}<i>${Evo.info(x.id).name}</i><b>${Evo.bal(x.id).toLocaleString()} / ${x.n.toLocaleString()}</b></span>`).join('') : c.free ? '무료 (개발 환경)' : '비용 미정';
     $q('.ul-why').textContent = c.why || '';
     const use = $q('.ul-use'); use.hidden = lockd || (V === sel && Eco.glookRaw()[s.gun] === st.base); use.textContent = V === sel ? '이 스킨 장착' : `LEVEL ${V} 외형 사용`;
     const upb = $q('.ul-up'); upb.disabled = !c.canUpgrade || !!st.anim; upb.querySelector('small').textContent = c.nextLevel ? (c.canUpgrade ? `LEVEL ${c.nextLevel} 로` : c.why) : '최대 단계';

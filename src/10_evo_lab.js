@@ -369,8 +369,8 @@ const EvoLab = (() => {
     ex.appendChild(row); box.appendChild(ex);
     const E = EVO_EARN;
     const M = E.match, P = M.perf;
-    box.appendChild(el('p', 'micro evo-how', `얻는 방법 — 에보 코어: 배틀로얄 한 판 ${M.evc}+ (처치 ${M.kill}씩 · 10위 안 +${M.top10} · 우승 +${M.win} · 오늘 첫 판 +${M.first.evc}) · 일일 미션 보상마다 +${E.claim.daily} · 일일 보너스 +${E.claim.bonus} · 주간 미션 +${E.claim.weekly} · 출석 +${E.attend.evc} · 공방 보급품. ` +
-      `재료: 경기가 끝날 때 무작위(하루 ${M.matDay}판까지 · ${Math.round(M.matP * 100)}%로 일반 재료 ${M.matN[0]}~${M.matN[1]}개) · 오늘 첫 판(플럭스 ${M.first.flux} · 일반 ${M.first.common}) · 활약 보너스(${P.kills}킬 플럭스 · 헤드샷 ${P.heads}번 포톤 · 피해 ${P.dmg} 합금 · ${Math.round(P.surv / 60)}분 생존 카본 · 3위 안 플럭스) · 보급 상자를 열면 플럭스(가끔 프리즘) · 골드 주머니마다 공방 토큰 · 우승하면 플럭스 코일 · 공방 보급품(매일·매주 무료) · 재료 합성 · 주간 미션 · 일일 보너스(카본) · 출석 7일째(플럭스·프리즘) · 엡실론 금고(플럭스). 공방 토큰: 상자를 뽑을 때 ${GOLD_NAME} ${E.pull.per}마다 1개 · 골드 주머니 · 주간 보급품 · ${GOLD_NAME} ${E.shop.wstGold}로 교환. ` +
+    box.appendChild(el('p', 'micro evo-how', `얻는 방법 — UPGRADE 총기 스킨: 상점 › 공방 금고(1회 ${GOLD_NAME} ${BOXES.forge.cost} · 스킨마다 ${FORGE_P.upg}% · ${FORGE_PITY}번 안에 반드시 하나 · 얻으면 LEVEL 0 부터 · 이미 가진 스킨은 재료로). 에보 코어: 배틀로얄 한 판 ${M.evc}+ (처치 ${M.kill}씩 · 10위 안 +${M.top10} · 우승 +${M.win} · 오늘 첫 판 +${M.first.evc}) · 일일 미션 보상마다 +${E.claim.daily} · 일일 보너스 +${E.claim.bonus} · 주간 미션 +${E.claim.weekly} · 출석 +${E.attend.evc} · 공방 보급품. ` +
+      `재료: 경기가 끝날 때 무작위(하루 ${M.matDay}판까지 · ${Math.round(M.matP * 100)}%로 일반 재료 ${M.matN[0]}~${M.matN[1]}개) · 오늘 첫 판(플럭스 ${M.first.flux} · 일반 ${M.first.common}) · 활약 보너스(${P.kills}킬 플럭스 · 헤드샷 ${P.heads}번 포톤 · 피해 ${P.dmg} 합금 · ${Math.round(P.surv / 60)}분 생존 카본 · 3위 안 플럭스) · 보급 상자를 열면 플럭스(가끔 프리즘) · 골드 주머니마다 공방 토큰 · 우승하면 플럭스 코일 · 공방 보급품(매일·매주 무료) · 재료 합성 · 주간 미션 · 일일 보너스(카본) · 출석 7일째(플럭스·프리즘) · 엡실론 금고(플럭스) · 공방 금고(에보 코어·모든 재료). 공방 토큰: 상자를 뽑을 때 ${GOLD_NAME} ${E.pull.per}마다 1개 · 골드 주머니 · 주간 보급품 · ${GOLD_NAME} ${E.shop.wstGold}로 교환. ` +
       `업그레이드는 겉모습과 연출만 바꾸며 속도·가속·체력·충돌·조향은 그대로입니다. 스킨을 이미 가지고 있던 계정은 LEVEL 1 에서 시작합니다.`));
     grid.appendChild(box);
   }

@@ -12,16 +12,16 @@
 // ============================================================
 // 재화 (기존 골드 탄피 · 차량/총기 교환 코인은 그대로)
 const EVO_CUR = {
-  evc: { name: '에보 코어', en: 'EVO CORE', col: '#ffd98a', desc: '업그레이드에 드는 기본 재화 — 배틀로얄 경기 · 미션 · 출석 · 공방 교환소(골드 탄피)' },
+  evc: { name: '에보 코어', en: 'EVO CORE', col: '#ffd98a', desc: '업그레이드에 드는 기본 재화 — 배틀로얄 경기 · 미션 · 출석 · 공방 교환소(골드 탄피) · 공방 금고' },
   wst: { name: '공방 토큰', en: 'FORGE TOKEN', col: '#9fd6ff', desc: '상자를 뽑을 때(골드 탄피 100마다 1개) · 공방 교환소에서 재료로 바꿈' },
 };
 // 업그레이드 재료 (총기 쪽에서 더 필요하면 여기에 추가)
 const EVO_MAT = {
-  alloy: { name: '리퀴드 합금', en: 'LIQUID ALLOY', col: '#cfd5de', desc: '차체·휠·도장 — 경기 보상 · 주간 미션 · 공방 교환소' },
-  carbon: { name: '카본 위브', en: 'CARBON WEAVE', col: '#7d8794', desc: '카본 패널·에어로 파츠 — 경기 보상 · 일일 미션 보너스 · 공방 교환소' },
-  photon: { name: '포톤 렌즈', en: 'PHOTON LENS', col: '#a8ecff', desc: '헤드라이트·LED·발광 — 경기 보상 · 주간 미션 · 공방 교환소' },
-  flux: { name: '플럭스 코일', en: 'FLUX COIL', col: '#ffb45a', desc: '에너지 연출 — 경기 보상 · 활약 보너스 · 보급 상자 · 오늘 첫 판 · 우승 · 공방 보급품 · 합성 · 엡실론 금고 · 출석 7일째' },
-  prism: { name: '엡실론 프리즘', en: 'EPSILON PRISM', col: '#d9a8ff', desc: '최종 단계 핵심 — 출석 7일째 · 우승 · 보급 상자(드묾) · 주간 공방 보급품 · 공방 교환소(주 2개) · 합성(주 2개)' },
+  alloy: { name: '리퀴드 합금', en: 'LIQUID ALLOY', col: '#cfd5de', desc: '차체·휠·도장 — 경기 보상 · 주간 미션 · 공방 교환소 · 공방 금고' },
+  carbon: { name: '카본 위브', en: 'CARBON WEAVE', col: '#7d8794', desc: '카본 패널·에어로 파츠 — 경기 보상 · 일일 미션 보너스 · 공방 교환소 · 공방 금고' },
+  photon: { name: '포톤 렌즈', en: 'PHOTON LENS', col: '#a8ecff', desc: '헤드라이트·LED·발광 — 경기 보상 · 주간 미션 · 공방 교환소 · 공방 금고' },
+  flux: { name: '플럭스 코일', en: 'FLUX COIL', col: '#ffb45a', desc: '에너지 연출 — 경기 보상 · 활약 보너스 · 보급 상자 · 오늘 첫 판 · 우승 · 공방 보급품 · 합성 · 엡실론 금고 · 출석 7일째 · 공방 금고' },
+  prism: { name: '엡실론 프리즘', en: 'EPSILON PRISM', col: '#d9a8ff', desc: '최종 단계 핵심 — 출석 7일째 · 우승 · 보급 상자(드묾) · 주간 공방 보급품 · 공방 교환소(주 2개) · 합성(주 2개) · 공방 금고' },
 };
 // 재화·재료 아이콘 (SVG 안쪽)
 const EVO_ICO = {

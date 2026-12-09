@@ -1255,6 +1255,7 @@ ${S.lore || ''}`;
   // 소식 카드: 6초마다 바뀜, 누르면 해당 화면으로
   let newsI = 0, newsT = null, rankBanner = null;
   const NEWS = [
+    { tag: 'v28.9 공방 금고', title: `UPGRADE 총기 스킨 3종(ION SOVEREIGN · PRISM VEIL · NIGHTFALL PROTOCOL)을 뽑는 공방 금고 — ${FORGE_PITY}번 안에 반드시 하나 · 얻은 스킨은 재료로 LEVEL ${UPG_MAX} 까지 (상점)`, img: () => { try { return Shop.crateThumb('forge'); } catch (e) { return LOBBY_ART.vehicles; } }, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=gacha]'); if (b) b.click(); } },
     { tag: 'v23 랭크 개편', title: '이터널 위 상위 티어 4종 — 노바 · 셀레스티얼 · 이클립스 · 제니스 · 승급전 · 티어 승급 컷신 · 전용 칭호와 테두리 (티어표 보기)', img: () => rankBanner, act: () => G.ui('ranks') },
     { tag: '콜라보 이벤트', title: `LOW WATER 생존 이벤트 — 수력발전소 공포 게임 LOW WATER 에서 CHAPTER 01 을 끝내면 골드 탄피 ${LW_EVENT.gold.toLocaleString()} + 칭호 ‘${LW_EVENT.title}’ (계정마다 1번)`, img: () => EvLW.banner(), act: () => EvBR.open() },
     { tag: '새 이벤트', title: `백룸 완전 탈출 — THE BACKROOMS 를 12가지 방법으로 모두 탈출하면 골드 탄피 ${BR_EVENT.gold12.toLocaleString()} + 칭호·테두리 ‘${BR_EVENT.title12}’ + 사진 ‘Level 0’ (계정마다 1번)`, img: () => EvBR.banner('all'), act: () => EvBR.open() },

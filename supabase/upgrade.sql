@@ -5,7 +5,9 @@
 --  · 게임은 stats 를 통째로 저장하므로, 총기 3종의 단계를 바꾸는 쓰기는 upg_level_up() 함수 안에서만 통과시키고
 --    그 밖의 저장에서는 서버에 있던 단계를 그대로 둔다 → 다른 기기·옛 버전 게임이 낮은 값이나 evo 없는 stats 를 저장해도 내려가거나 지워지지 않음
 --  · 관리자 초기화(admin_reset — stats.reset 표식이 바뀜)일 때만 낮아질 수 있음 (새 값과 예전 값 중 작은 쪽, 없으면 지움)
---  · 재화 가격이 아직 없으므로 upg_level_up 은 개발자(admins.role = 'dev')만 — 가격이 생기면 이 함수에서 stats.evo.w 를 검사·차감
+--  · v28.9 가격이 생김(10_evo_gun.js UPG_COST) → upg_level_up 은 스킨을 가진 모든 계정 (예전: 개발자만)
+--    재화·재료(stats.evo.w)는 게임이 기기에서 내고 저장한다 — 여기서 빼면 여러 기기 합치기(바뀐 양만 더함)에서 두 번 빠질 수 있어 서버는 차감하지 않음
+--    (게임 재화는 상자·재료 모두 기기에서 뽑힘 · 진짜 돈 결제 없음) · 게임은 부르기 전에 기록을 한 번 저장해 서버가 보유를 알게 함
 --  · 차량(AURELION GT 등) 단계와 재화·재료(stats.evo.w)는 건드리지 않음
 --  · 안전: 트리거 안에서 예상 못 한 오류가 나면 저장 자체는 그대로 통과 (기록을 잃지 않게)
 --  다시 실행해도 됨 (create or replace · drop trigger if exists)
@@ -53,7 +55,7 @@ create trigger player_data_upg_guard before insert or update of stats on public.
   for each row execute function public.upg_guard();
 
 -- 한 단계 올리기: 'ok' 또는 거절 사유 (게임 10_upg.js upgrade)
---  지금은 개발자만 · 보유(stats.gskins 에 기본 id)와 현재 단계 + 1 만 허용
+--  보유(stats.gskins 에 기본 id)와 현재 단계 + 1 만 허용 (v28.9 부터 모든 계정)
 create or replace function public.upg_level_up(p_skin text, p_to int) returns text
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -62,7 +64,6 @@ begin
   if auth.uid() is null then return '로그인이 필요함'; end if;
   if p_skin is null or p_to is null then return '잘못된 요청'; end if;
   if not (p_skin = any (public.upg_guns())) then return '업그레이드 총기 스킨이 아님'; end if;
-  if coalesce((select role from public.admins where id = auth.uid()), '') <> 'dev' then return '업그레이드 재화 준비 중'; end if;
   select stats into st from public.player_data where user_id = auth.uid() for update;
   if st is null then st := '{}'::jsonb; end if;
   if not coalesce((st -> 'gskins') ? p_skin, false) then return '보유하지 않은 스킨'; end if;

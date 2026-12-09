@@ -4,8 +4,8 @@
 //  · 총기 쪽 저장: STATS.upg = { [기본 id]: { sel 고른 외형 단계, s 고른 시각, lv · u(열린 단계 비트) · max(최대 단계 도달) = 저장할 때의 단계 사본(표시·기록용) } }
 //    보유는 STATS.gskins(기본 id) — 희귀도(rar 9)와 단계는 따로. 서버 player_data.stats 에 함께 저장돼 다시 접속해도 그대로
 //  · 검증: 고른 외형 ≤ 현재 단계 · 보유하지 않은 스킨은 단계 0 · 서버 쪽은 supabase/upgrade.sql (stats.evo.lv 의 총기 단계는 upg_level_up 함수로만 바뀜)
-//  · 비용: { currencyId, amount, nextLevel, canUpgrade, upgradeCallback } — 가격은 정하지 않았다(10_evo_gun.js levels[].cost 가 비어 있음 → Evo.canUpgrade tbd)
-//    가격이 생기면 Evo 재화·재료로 내고 올림. 그 전에는 개발 환경(개발자 계정 · localhost)에서만 무료
+//  · 비용: { currencyId, amount, cost(전체 목록), nextLevel, canUpgrade, upgradeCallback } — v28.9 가격 10_evo_gun.js UPG_COST (Evo 재화·재료로 냄)
+//    개발 환경(개발자 계정 · localhost)은 재료가 모자라도 무료 · 얻는 곳은 상점 › 공방 금고 (10_eco.js FORGE_P)
 //  · 미리 보기(LOCKED 단계 외형 보기)는 UPGRADE LAB 화면 상태만 바꾸고 저장 값은 건드리지 않는다 (10_upglab.js)
 // ============================================================
 const Upg = (() => {
@@ -66,12 +66,16 @@ const Upg = (() => {
       // 로그인 중이면 서버 함수로 (supabase/upgrade.sql 이 깔린 서버는 stats.evo.lv 의 총기 단계를 이 함수로만 올림). 함수가 없으면 기기 기록만
       const sb = typeof Cloud !== 'undefined' && Cloud.uid && Cloud.client && Cloud.client();
       if (sb) {
+        // v28.9 공방 금고에서 방금 얻은 스킨·재료가 서버에 먼저 있도록 한 번 저장 (서버가 보유를 확인함)
+        try { if (Cloud.pushNow) await Cloud.pushNow(); } catch (e) { /* 저장 실패여도 서버가 판단 */ }
+        { const c2 = cost(b); if (!c2.canUpgrade || level(b) !== from) return { ok: false, why: c2.canUpgrade ? '다른 기기 기록과 합쳤습니다 — 다시 눌러 주세요' : c2.why }; }   // 저장하며 다른 기기 기록과 합쳐졌으면 다시 확인
         // 함수가 없을 때(PGRST202 — SQL 미적용)만 기기 기록으로 · 그 밖의 오류·오프라인은 올리지 않음(서버와 단계가 어긋나지 않게)
         //  'sync:<n>' = 서버 단계가 기기와 다름 → 기기 단계를 서버 값으로 맞춤
         let r0; try { r0 = await sb.rpc('upg_level_up', { p_skin: b, p_to: next }); } catch (e) { return { ok: false, why: '서버에 연결하지 못함' }; }
         const { data, error } = r0 || {};
         if (error && !/PGRST202|could not find|does not exist/i.test(String(error.code) + ' ' + String(error.message))) return { ok: false, why: '서버가 거절함' };
         if (!error && typeof data === 'string' && data.startsWith('sync:')) { const n = clamp(int(data.slice(5)), 0, MAX); Evo.S().lv[b] = n; Evo.changed('sync'); return { ok: false, why: `서버 단계(LEVEL ${n})로 맞췄습니다 — 다시 눌러 주세요` }; }
+        if (!error && data === '보유하지 않은 스킨') return { ok: false, why: '서버에 아직 저장되지 않았습니다 — 잠시 뒤 다시 눌러 주세요' };
         if (!error && data && data !== 'ok') return { ok: false, why: String(data) };
       }
       // 단계: 공통 코어에 (가격이 있으면 Evo 재화·재료를 내고, 개발 환경 무료는 바로 지정)

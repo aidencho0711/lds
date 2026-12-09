@@ -12,6 +12,8 @@
 const GOLD_NAME = '골드 탄피', COIN_NAME = '차량 교환 코인', GCOIN_NAME = '총기 교환 코인';
 // 상점 진열 순서 = 이 순서 (총기 상자 → 옷 상자 → 차량)
 const BOXES = {
+  // v28.9 공방 금고: UPGRADE 총기 스킨 3종(rar 9) + EPSILON EVOLUTION 재화·재료 (확률은 FORGE_P · 보증은 FORGE_PITY). gun 은 붙이지 않음(총기 교환 코인·교환소와 무관)
+  forge: { name: '공방 금고', theme: 'UPGRADE 총기 스킨 3종 · 에보 코어 · 업그레이드 재료', cost: 500, accent: '#e6cf9a', hex: 0x8a6d2e, isNew: true, forge: true },
   // v26 폭풍과 불씨: 두 테마 라인(⚡ 폭풍선 · 🔥 불씨 공방) — 투척 무기·회복 아이템·총기·근접 무기 스킨을 섞음 (확률은 SS_P)
   ss: { name: '폭풍과 불씨 상자', theme: '폭풍선·불씨 공방 투척 무기·회복 아이템·총기·근접 무기 스킨', cost: 300, accent: '#ff9a4a', hex: 0x35507a, isNew: true, mix: true },
   // v20 크리스마스: 겨울 테마 옷·총기·차량 스킨 + EXCLUSIVE (확률은 XMAS_P)
@@ -39,6 +41,11 @@ const GSKIN_PRICE = { 1: 10, 3: 25, 4: 50, 5: 120, 7: 1000 };   // 교환소 가
 const EPS_COINS = [[5, 40], [10, 20], [20, 8], [40, 2]];        // 엡실론 금고 코인 [개수, %] (합 70%)
 const EPS_VEH_P = 0.1;                                          // 엡실론 금고: 엡실론 차량 한 종의 확률(%) — 4종(IMPERIAL X-01 · AURELION GT · TITAN VANGUARD · SOVEREIGN ECLIPSE)
 const EPS_TIER_P = { 3: 16.3, 4: 9, 5: 3.4, 7: 0.9 };              // 엡실론 금고 스킨 레어도별 합(%) — 엡실론 9종이 0.9% 를 똑같이 나눔(각 0.1% · v21 EVENT HORIZON 추가, 초희귀 16.4 → 16.3) · 나머지는 아스널·네온 상자 스킨
+// v28.9 공방 금고: UPGRADE 스킨 하나마다 upg% (3종 1.5%) + 재화·재료 [id, 개수, 표시 등급, %] (합 100%)
+//  · 보증: UPGRADE 스킨 없이 FORGE_PITY 번째가 되면 그 한 번은 반드시 UPGRADE 스킨(가지지 않은 것 먼저) — 횟수는 STATS.eco.fp (UPGRADE 스킨이 나오면 0)
+//  · 이미 가진 UPGRADE 스킨이 나오면 FORGE_DUP(재료)로 바꿔 줌. 나온 스킨은 LEVEL 0 부터 (공방소 › UPGRADE LAB 에서 재료로 올림 — 10_evo_gun.js 비용)
+const FORGE_P = { upg: 0.5, rows: [['prism', 1, 5, 4.5], ['prism', 2, 5, 1], ['flux', 2, 4, 11], ['flux', 4, 4, 4], ['evc', 150, 3, 14], ['evc', 400, 3, 4], ['evc', 60, 2, 24], ['alloy', 4, 2, 12], ['carbon', 4, 2, 12], ['photon', 4, 2, 12]] };
+const FORGE_PITY = 40, FORGE_DUP = [{ id: 'prism', n: 3 }, { id: 'evc', n: 300 }];
 const ATTEND = [{ gold: 50 }, { gold: 50 }, { gold: 100 }, { gold: 50 }, { gold: 100 }, { coin: 3 }, { gold: 300 }];
 const WELCOME_GOLD = 1000;
 // 미션: key = 경기에서 세는 값. 일일 미션은 날마다 4개(겹치는 key 없이), 주간 미션은 4개 고정
@@ -137,7 +144,11 @@ const Eco = (() => {
   function pool(box) {
     if (POOLS[box]) return POOLS[box];
     const out = [];
-    if (box === 'veh') {
+    if (box === 'forge') {
+      // v28.9 공방 금고: UPGRADE 총기 스킨 3종(각 0.5%) + 에보 코어·재료 (k 'evo' = EPSILON EVOLUTION 지갑으로)
+      for (const id of UPGM.IDS) out.push({ k: 'gskin', id, rar: 9, p: FORGE_P.upg });
+      for (const [id, n, rar, p] of FORGE_P.rows) out.push({ k: 'evo', id, n, rar, p });
+    } else if (box === 'veh') {
       for (const [n, p] of VEH_COINS) out.push({ k: 'coin', n, rar: 2, p });
       for (const r of [3, 4, 5]) { const ids = Object.keys(VSKINS).filter((id) => VSKINS[id].rar === r && !VSKINS[id].box); for (const id of ids) out.push({ k: 'vskin', id, rar: r, p: VEH_SKIN_P[r] / ids.length }); }   // 크리스마스 차량은 크리스마스 상자에서만
     } else if (box === 'eps') {
@@ -188,27 +199,38 @@ const Eco = (() => {
   // 보상 지급(뽑기·교환 공통) → 결과 카드 정보
   function give(x) {
     const e = E(), o = { k: x.k, id: x.id, n: x.n, rar: x.rar };
+    if (x.pity) o.pity = true;
     if (x.k === 'gold') e.gold += x.n;
+    else if (x.k === 'evo') { if (typeof Evo !== 'undefined') Evo.add(x.id, x.n, true); }   // v28.9 공방 금고: 에보 코어·재료
     else if (x.k === 'coin') e.coin += x.n;
     else if (x.k === 'skin') { if (owns(x.id)) { o.dup = true; o.refund = DUP_GOLD[x.rar] || 10; e.gold += o.refund; } else { STATS.skins.push(x.id); o.isNew = true; } }
     else if (x.k === 'vskin') { if (ownsVeh(x.id)) { o.dup = true; o.refundCoin = Math.ceil(VSKINS[x.id].price / 2); e.coin += o.refundCoin; } else { STATS.vskins.push(x.id); o.isNew = true; if (typeof Evo !== 'undefined') Evo.acquired(x.id); } }
     else if (x.k === 'gcoin') e.gcoin += x.n;
     else if (x.k === 'gskin') {
       // 중복: 총기 상자 스킨은 교환가 절반을 총기 코인으로, 옷 상자 스킨은 옷처럼 골드 탄피로
-      if (ownsGun(x.id)) { o.dup = true; if (gunBox(GSKINS[x.id].box)) { o.refundGC = Math.ceil(GSKIN_PRICE[x.rar] / 2); e.gcoin += o.refundGC; } else { o.refund = DUP_GOLD[x.rar] || 10; e.gold += o.refund; } }
+      if (ownsGun(x.id)) { o.dup = true; if (GSKINS[x.id].rar === 9) { o.refundEvo = FORGE_DUP.map((c) => ({ id: c.id, n: c.n })); if (typeof Evo !== 'undefined') for (const c of FORGE_DUP) Evo.add(c.id, c.n, true); } else if (gunBox(GSKINS[x.id].box)) { o.refundGC = Math.ceil(GSKIN_PRICE[x.rar] / 2); e.gcoin += o.refundGC; } else { o.refund = DUP_GOLD[x.rar] || 10; e.gold += o.refund; } }
       else { STATS.gskins.push(x.id); o.isNew = true; if (typeof Evo !== 'undefined') Evo.acquired(x.id); }   // v27 업그레이드 스킨: 새로 얻으면 Level 0
     }
     return o;
   }
+  // v28.9 공방 금고 한 번: 보통 확률 → UPGRADE 스킨 없이 FORGE_PITY 번째면 UPGRADE 스킨(가지지 않은 것 먼저 · 다 가졌으면 아무거나 → 중복 재료)
+  function forgeDraw() {
+    const e = E(); let x = draw('forge');
+    e.fp = (e.fp | 0) + 1;
+    if (x.rar !== 9 && e.fp >= FORGE_PITY) { const ids = UPGM.IDS.filter((id) => !ownsGun(id)), L = ids.length ? ids : UPGM.IDS; x = { k: 'gskin', id: L[Math.floor(Math.random() * L.length)], rar: 9, pity: true }; }
+    if (x.rar === 9) e.fp = 0;
+    return x;
+  }
+  const forgeInfo = () => ({ left: Math.max(1, FORGE_PITY - (E().fp | 0)), pity: FORGE_PITY, n: E().fp | 0 });
   function pull(box, n = 1) {
     const B = BOXES[box], e = E(); if (!B) return { err: '없는 상자입니다' };
     const cost = B.cost * n;
     if (e.gold < cost) return { err: `${GOLD_NAME}이(가) 부족합니다 (필요 ${cost.toLocaleString()} · 보유 ${e.gold.toLocaleString()})` };
     e.gold -= cost;
-    const res = []; for (let i = 0; i < n; i++) res.push(give(draw(box)));
+    const res = []; for (let i = 0; i < n; i++) res.push(give(box === 'forge' ? forgeDraw() : draw(box)));
     e.pulls[box] = (e.pulls[box] || 0) + n;
     if (box !== 'veh') questAdd('pull', n, true);
-    if (typeof Evo !== 'undefined') Evo.onPull(box, n, cost);   // v27 EPSILON EVOLUTION: 골드 탄피 100마다 공방 토큰 1 · 엡실론 금고는 가끔 플럭스 코일
+    if (typeof Evo !== 'undefined') { Evo.onPull(box, n, cost); if (box === 'forge') Evo.changed('pull'); }   // v27 EPSILON EVOLUTION: 골드 탄피 100마다 공방 토큰 1 · 엡실론 금고는 가끔 플럭스 코일 · v28.9 공방 금고 재료는 공방소 화면도 새로
     bpAdd(BP.xp.pull * n, true);   // 배틀패스: 상자를 뽑을 때마다 경험치
     changed('pull');
     return { res, cost, best: res.reduce((m, x) => Math.max(m, x.rar), 0) };
@@ -404,6 +426,8 @@ const Eco = (() => {
       e.coin = Math.max(0, Se && Le ? (base ? delta(Be.coin, le.coin, se.coin) : Math.max(le.coin || 0, se.coin || 0)) : (le.coin !== undefined ? le.coin : se.coin || 0));
       e.gcoin = Math.max(0, Se && Le ? (base ? delta(Be.gcoin, le.gcoin, se.gcoin) : Math.max(le.gcoin || 0, se.gcoin || 0)) : (le.gcoin !== undefined ? le.gcoin : se.gcoin || 0));
       const pulls = {}; for (const k of new Set([...Object.keys(le.pulls || {}), ...Object.keys(se.pulls || {})])) pulls[k] = Math.max((le.pulls || {})[k] || 0, (se.pulls || {})[k] || 0); e.pulls = pulls;
+      // v28.9 공방 금고 보증 횟수: 바뀐 양만 (UPGRADE 스킨이 나와 0 이 된 것도 그대로 전해지게) · 0 ~ FORGE_PITY-1
+      { const fb = Be.fp | 0, fl = le.fp | 0, fs = se.fp | 0, f = Se && Le ? (base ? fs + (fl - fb) : Math.max(fl, fs)) : (Le ? fl : fs); e.fp = clamp(f, 0, FORGE_PITY - 1); }
       const la = le.att || { last: '', n: 0 }, sa = se.att || { last: '', n: 0 }; e.att = { last: la.last > sa.last ? la.last : sa.last, n: Math.max(la.n || 0, sa.n || 0) };
       const lq = le.q, sq = se.q;
       if (lq && sq) {
@@ -510,6 +534,6 @@ const Eco = (() => {
   function devAdd(kind, n) { const e = E(); if (kind === 'gold') e.gold += n; else if (kind === 'coin') e.coin += n; else if (kind === 'gcoin') e.gcoin += n; else if (kind === 'bp') bpAdd(n, true); changed('dev'); }
   function devAttend() { E().att.last = ''; changed('dev'); }
   function devQuests() { const e = E(), q = e.q; for (const id of q.ids) q.p[QUESTS[id].key] = QUESTS[id].goal; for (const id in WEEKLY) q.wp[WEEKLY[id].key] = WEEKLY[id].goal; changed('dev'); }
-  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, exchange, exchangeGun, gunPrice, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, equipVeh, glook, glookRaw, equipGun, showGun, mergeStats, changed,
+  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, forgeInfo, exchange, exchangeGun, gunPrice, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, equipVeh, glook, glookRaw, equipGun, showGun, mergeStats, changed,
     on: (f) => listeners.push(f), get gold() { return E().gold; }, get coin() { return E().coin; }, get gcoin() { return E().gcoin; }, DEV };
 })();

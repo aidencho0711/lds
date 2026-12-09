@@ -187,7 +187,7 @@ const UpgLab = (() => {
     $q('.ul-cur b').textContent = own ? `LEVEL ${L} · ${UPG_LV[L].k}` : '미보유';
     const pg = $q('.ul-prog'); pg.innerHTML = '';
     for (let i = 0; i <= UPG_MAX; i++) { const d = h('div', 'ul-pr' + (own && i <= L ? ' done' : '') + (i === V ? ' view' : '') + (own && i === sel ? ' sel' : '')); d.innerHTML = `<i>${i}</i><span>${UPG_LV[i].k}</span>`; pg.appendChild(d); }
-    $q('.ul-own').textContent = own ? (Upg.isMax(st.base) ? '최대 단계 도달 · 모든 외형 열림' : `업그레이드 가능 · ${L + 1}/${Upg.MAX + 1} 단계 열림`) : '아직 보유하지 않은 스킨 — 모든 단계를 미리 볼 수 있습니다';
+    $q('.ul-own').textContent = own ? (Upg.isMax(st.base) ? '최대 단계 도달 · 모든 외형 열림' : `업그레이드 가능 · ${L + 1}/${Upg.MAX + 1} 단계 열림`) : `아직 보유하지 않은 스킨 — 상점 › 공방 금고에서 얻을 수 있습니다 (${FORGE_PITY}번 안에 반드시 하나) · 모든 단계를 미리 볼 수 있습니다`;
     $q('.ul-lore').textContent = s.lore;
     $q('.ul-vk').textContent = `LEVEL ${V}`; $q('.ul-vn').textContent = `${UPG_LV[V].k} · ${UPG_LV[V].n}`;
     $q('.ul-vs').textContent = lockd ? 'LOCKED' : V === sel ? '사용 중인 외형' : '열린 외형'; $q('.ul-vs').className = 'ul-vs' + (lockd ? ' lock' : V === sel ? ' on' : '');
@@ -195,7 +195,9 @@ const UpgLab = (() => {
     const fx = $q('.ul-fx'); fx.innerHTML = ''; for (const f of s.lv[V].fx) fx.appendChild(h('li', '', f));
     const c = Upg.cost(st.base);
     $q('.ul-nn').textContent = c.nextLevel ? `LEVEL ${c.nextLevel} · ${UPG_LV[c.nextLevel].k}` : '최대 단계';
-    $q('.ul-cost').textContent = !own ? '보유 후 업그레이드' : !c.nextLevel ? '—' : c.currencyId ? `${c.currencyName} ${c.amount ?? '?'}` : c.free ? '무료 (개발 환경)' : '비용 미정';
+    // v28.9 비용 전체(보유/필요) — 모자란 것은 붉게 · 개발 환경은 모자라도 무료
+    const cl = own && c.nextLevel && typeof Evo !== 'undefined' ? Evo.costOf(st.base, c.nextLevel) : [];
+    $q('.ul-cost').innerHTML = !own ? '상점 › 공방 금고에서 얻은 뒤 업그레이드' : !c.nextLevel ? '—' : cl.length ? cl.map((x) => `<span class="ul-ci${Evo.bal(x.id) < x.n ? ' miss' : ''}">${Evo.ico(x.id, 15)}<i>${Evo.info(x.id).name}</i><b>${Evo.bal(x.id).toLocaleString()} / ${x.n.toLocaleString()}</b></span>`).join('') : c.free ? '무료 (개발 환경)' : '비용 미정';
     $q('.ul-why').textContent = c.why || '';
     const use = $q('.ul-use'); use.hidden = lockd || (V === sel && Eco.glookRaw()[s.gun] === st.base); use.textContent = V === sel ? '이 스킨 장착' : `LEVEL ${V} 외형 사용`;
     const upb = $q('.ul-up'); upb.disabled = !c.canUpgrade || !!st.anim; upb.querySelector('small').textContent = c.nextLevel ? (c.canUpgrade ? `LEVEL ${c.nextLevel} 로` : c.why) : '최대 단계';
