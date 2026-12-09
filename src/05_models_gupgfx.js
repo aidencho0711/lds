@@ -132,6 +132,7 @@ void main() {
       const hold = new THREE.Group(); hold.name = 'gupgMag'; if (ext) hold.scale.y = S.gun === 'aug' ? 1.32 : S.gun === 'vk9' ? 1.33 : 1.3; mg.add(hold);
       mk(P.mag, pm, hold); mk(P.magLit, X.L, hold); mk(P.magCrys, X.C, hold, 4);
     }
+    if (lv >= UPG_ATT) attAtt(I, X, g, pm, mk, mg, ext);   // v28.8 부속품·조준경 외장
     // 돌아가는 부품
     for (const s of P.spin) {
       const outer = new THREE.Group(), inner = new THREE.Group(); outer.position.fromArray(s.pos); outer.add(inner); g.add(outer);
@@ -152,6 +153,34 @@ void main() {
       sp.position.fromArray(P.halo.pos); sp.scale.setScalar(P.halo.r); sp.userData.noSkin = true; sp.renderOrder = 6; g.add(sp); X.halo = sp; X.haloR = P.halo.r;
       (I.deco || (I.deco = [])).push({ mesh: sp, kind: 'upghalo', zg: P.halo.pos[2] });
     }
+  }
+
+  // ---------- 부속품·조준경 외장 (v28.8 · 모양은 05_models_gupg.js attParts) ----------
+  //  조준경·보정기·수직 손잡이 묶음(buildGun 의 userData.att)에 붙여 같이 움직임 · 대용량 탄창은 탄창 부품에 붙여 장전 때 같이 (초월 장전의 탄창 크기도 따라감)
+  function attAtt(I, X, g, pm, mk, mg, ext) {
+    const put = (A, host) => { if (!A) return; mk(A.body, pm, host); mk(A.lit, X.L, host); if (A.crys) mk(A.crys, X.C || (X.C = crysMat(I, X)), host, 4); };
+    const hosts = []; g.traverse((o) => { const t = o.userData.att; if (t && t !== 'rail' && o !== g) hosts.push(o); });
+    for (const o of hosts) put(UPGM.attParts(X.base, X.lv, o.userData.att, o.userData.att === 'scope' ? o.userData.sc : null), o);
+    // 조준경 속 형광 막대(4배율의 주황 광섬유)는 스킨 빛 색으로
+    for (const o of hosts) if (o.userData.att === 'scope') o.traverse((m) => { if (m.isMesh && m.material === Models.CLS.glow) m.material = ATTG[X.kind] || (ATTG[X.kind] = new THREE.MeshBasicMaterial({ color: X.kind === 'night' ? 0xff1a2e : X.sk.acc, toneMapped: false })); });
+    if (mg && ext) { const f = magFloor(X, mg); if (f) { const h = new THREE.Group(); h.name = 'gupgAtt'; h.position.fromArray(f.p); h.rotation.x = f.rx; mg.add(h); put(UPGM.attParts(X.base, X.lv, 'ext', f.dim), h); } }
+  }
+  const ATTG = {};
+  // 대용량 탄창 바닥 자리: 탄창(외장 포함)의 보이는 정점에서 바닥 근처 기울기 → 기울인 틀에서 바닥 면의 가운데·폭·깊이 (스킨·단계마다 한 번)
+  const MFL = {};
+  function magFloor(X, mg) {
+    const key = X.base + '|' + X.lv; if (key in MFL) return MFL[key];
+    mg.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(mg.matrixWorld).invert(), m = new THREE.Matrix4(), v = new THREE.Vector3(), P = [];
+    mg.traverseVisible((o) => { if (!o.isMesh || !o.geometry || o.name === 'gupgAtt') return; m.multiplyMatrices(inv, o.matrixWorld); const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(m); P.push(v.x, v.y, v.z); } });
+    if (P.length < 9) return (MFL[key] = null);
+    let y0 = 1e9; for (let i = 1; i < P.length; i += 3) y0 = Math.min(y0, P[i]);
+    const cen = (lo, hi) => { let n = 0, y = 0, z = 0; for (let i = 0; i < P.length; i += 3) if (P[i + 1] >= lo && P[i + 1] <= hi) { n++; y += P[i + 1]; z += P[i + 2]; } return n ? [y / n, z / n] : null; };
+    const lo = cen(y0, y0 + 0.006), up = cen(y0 + 0.022, y0 + 0.032), rx = lo && up ? Math.atan2(-(lo[1] - up[1]), -(lo[0] - up[0])) : 0, c = Math.cos(rx), s = Math.sin(rx);
+    // 기울인 틀(탄창 축 = +y)로 돌려서 바닥 면을 찾음
+    let by = 1e9; const Q = []; for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1] * c + P[i + 2] * s, z = -P[i + 1] * s + P[i + 2] * c; Q.push(x, y, z); by = Math.min(by, y); }
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < Q.length; i += 3) if (Q[i + 1] < by + 0.003) { x0 = Math.min(x0, Q[i]); x1 = Math.max(x1, Q[i]); z0 = Math.min(z0, Q[i + 2]); z1 = Math.max(z1, Q[i + 2]); }
+    const qy = by, qz = (z0 + z1) / 2, q = (n) => Math.round(n * 1000) / 1000;
+    return (MFL[key] = { p: [(x0 + x1) / 2, qy * c - qz * s, qy * s + qz * c], rx, dim: [q(Math.max(0.012, x1 - x0)), q(Math.max(0.02, z1 - z0))] });
   }
 
   // ---------- 매 프레임 (보이는 동안) ----------

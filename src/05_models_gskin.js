@@ -1189,8 +1189,9 @@ vec3 gsHue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) -
     const U = Object.assign({ uTime: TIME, uFlash: { value: 0 }, uSweepOn: { value: 0 }, uSweepZ: { value: 0 }, uScanOn: { value: 0 }, uScanZ: { value: 0 }, uScanCol: { value: new THREE.Color(0x3ff5ff) }, uGunInv: { value: new THREE.Matrix4() }, uFxCol: { value: new THREE.Color(d.fx ? d.fx.c : rarOf(d.rar).hex) }, uDeploy: { value: 0 } }, staticU(id));
     if (d.mo) U.uGlowAmt = { value: U.uGlowAmt.value };   // v26 울트라레어: 꺼낼 때 빛이 번지는 연출을 총마다 따로
     const I = { g, id, d, U, flash: 0, sweep: null, dep: null, parts: null, frm: -1, z0: -0.4, z1: 0.6 }, mats = {};
+    const upAtt = d.upg && d.upg.lv >= UPG_ATT;   // v28.8 UPGRADE 승천부터 부속품·조준경도 같은 재질 (유리·렌즈·고무는 그대로)
     const walk = (o) => {
-      if (o.userData.noSkin) return;
+      if (o.userData.noSkin && !(upAtt && o.userData.att)) return;
       if (o.isMesh && o.material && o.material.userData) {
         const k = o.material.userData.clsKey;
         if (k === 'cls:metal' || k === 'cls:matte' || k === 'cls:diel') { o.material = mats[k] || (mats[k] = makeMat(o.material, U, d)); o.userData.gsInst = I; o.onBeforeRender = beforeRender; }

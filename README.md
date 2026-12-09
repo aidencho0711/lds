@@ -75,7 +75,7 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 | 10_evo.js | **v27** EPSILON EVOLUTION 공통 코어 (`Evo`): 재화 `EVO_CUR`(에보 코어 · 공방 토큰) · 재료 `EVO_MAT` 5종 · 얻는 곳 `EVO_EARN` · 진행(`STATS.evo`) · 비용 확인/지불 · 업그레이드 · 기기 사이 병합 · 종류 어댑터(`Evo.kind`) |
 | 10_evo_lab.js | **v27** EPSILON EVOLUTION LAB (`EvoLab`): 3D 전시 무대 · 단계/비용 패널 · 성공 연출 · L5 컷신 · 창고 › 공방소 탭(`renderTab`) |
 | 05_models_gupg.js | **v28** UPGRADE 총기 스킨 데이터(`UPGM`): ION SOVEREIGN(M416) · PRISM VEIL(AUG) · NIGHTFALL PROTOCOL(VK9) — 단계(L0~L7, v28.6 에 BEYOND · FINALE)별 GSKINS 항목(`<id>` · `<id>_l1`~`_l7`) · 초월 무늬 겹(`BEYOND`) · 무늬(`PAT2.upg_<kind><lv>`) · 엠블럼 · 단계별 외장 형상(`BUILD`) |
-| 05_models_gupgfx.js | **v28** UPGRADE 스킨 실행부(`GunUpg`): 외장 붙이기 · 빛 셰이더(`litMat`)·크리스털 셰이더(`crysMat`) · 대기/꺼내기/사격/재장전/살펴보기 연출 · 1인칭 자세(L4+, v28.6 자세 열쇠 `POSE`) · 처치 효과 · 시체 상자 테마 · v28.6 초월 입자(`beyondMote`) · 피날레 꺼내기/넣기(`finIn`/`finWake`/`finOut`/`holUpd`) · v28.7 단계별 장전(`rlUpd`/`rlFx` · 초월부터 손·탄창·기울기 `rlMo` · 1인칭 자세 `RLP`/`rlPose`) |
+| 05_models_gupgfx.js | **v28** UPGRADE 스킨 실행부(`GunUpg`): 외장 붙이기 · 빛 셰이더(`litMat`)·크리스털 셰이더(`crysMat`) · 대기/꺼내기/사격/재장전/살펴보기 연출 · 1인칭 자세(L4+, v28.6 자세 열쇠 `POSE`) · 처치 효과 · 시체 상자 테마 · v28.6 초월 입자(`beyondMote`) · 피날레 꺼내기/넣기(`finIn`/`finWake`/`finOut`/`holUpd`) · v28.7 단계별 장전(`rlUpd`/`rlFx` · 초월부터 손·탄창·기울기 `rlMo` · 1인칭 자세 `RLP`/`rlPose`) · v28.8 부속품 외장 붙이기(`attAtt` · 대용량 탄창 바닥 `magFloor`) |
 | 05_models_gupgx.js | **v28** UPGRADE 시체 상자(`UpgCrate`): 상자 key 끝 '.i3' 같은 테마로 ION 캡슐 · PRISM 크리스털 함 · NIGHTFALL 장갑 상자 — 단계별 모양 · 등장 효과 · 지속 입자 · 완성 연출 |
 | 10_evo_gun.js | **v28** 총기 3종을 공통 코어에 등록(`Evo.define` kind 'gun' · 단계 이름·설명 · 비용 비움) + 어댑터(보유·장착·썸네일 · 공방소 → UPGRADE LAB) |
 | 10_upg.js | **v28** UPGRADE 총기 진행(`Upg`): 단계는 `Evo.lv` · 고른 외형 `STATS.upg` · 외형 선택 · 비용 연결부(`cost()` → currencyId · amount · nextLevel · canUpgrade · upgradeCallback) · 서버 함수 `upg_level_up` |
@@ -2486,3 +2486,16 @@ UPGRADE 등급(v27 의 차량 AURELION GT 와 같은 등급 · 엡실론과 별�
 - **소리** — 시작 · 새 탄창 `upgFx('reload')`(단계별 겹) · L7 파동/광륜 순간에 `upgFx('inspect')`
 - **검증** (헤드리스 Chrome · `t=rlx`) — 세 총 × L0/L7: 장전 시간 · 프레임 수 · 끝난 뒤 탄(42) · 장전 중 조준 막힘 / 끝난 뒤 조준 · 장전 후 사격 · 장전 중 넣기 → 다시 꺼내기 · 다른 총으로 바꿨다 돌아오기 · 장전 중 단계 바꾸기 — L0 과 L7 이 모두 같고 탄창 크기·자세가 1·0 으로 돌아옴, 예외 없음. 세 총 L4~L7 1인칭 연속 화면 · 3인칭(뒤에서) L7
 - **남은 것** — 휴대폰 실기기에서 입자 양 · 프레임 확인 · 3인칭은 뒤에서 본 화면만(옆에서 가까이 찍지 않음) · 볼트·산탄 장전은 이 세 총에 없어 다루지 않음
+
+## v28.8 — UPGRADE 스킨 부속품·조준경 외장 (LEVEL 3 · 5) (2026-12-09)
+
+- **단계** — `UPG_ATT = 3`(승천): 부속품이 스킨 재질 + 외장 · `UPG_ATT_LIT = 5`(완성): 외장의 홈(승천·과부하 때는 어두운 홈)에 빛 셰이더(LIGHT 무리 1·2·4·5 — 꺼내기·살펴보기 순서 `uSeq` 를 같이 탐). LEVEL 0~2 는 예전처럼 부속품에 스킨을 입히지 않음
+- **도장** — `buildGun`(`05_models.js`)이 조준경·보정기·수직 손잡이·조준경 받침 묶음에 `userData.att`(scope/muzzle/grip/rail · 조준경은 `sc` = 종류)를 닮. `GunSkin.apply` 는 `noSkin` 이어도 UPGRADE 승천 이상이면 그 묶음까지 같은 재질로(유리·렌즈·고무 kd 5 는 그대로). 4배율의 주황 광섬유(`CLS.glow`)는 스킨 빛 색 재질로 바꿈
+- **외장 모양** (`05_models_gupg.js` `attParts(base, lv, type, sub)` → body·lit·crys, 종류·빛 유무·부속품마다 한 번 만들어 공유) — 조준경 자리표 `ASC`: 관형(레드닷·2배·6배)은 관 둘레 판(`ARCG`, 옆 손잡이·링을 피한 각·구간), 상자형(홀로·3배·4배)은 옆판, 대물렌즈 둘레 고리. 위(조준선)에는 아무것도 붙이지 않음
+  - ION: 매트 블랙 옆 장갑 + 가운데 홈 · 육각 렌즈 고리 + 빛 고리 · 보정기 앞뒤 육각 고리·옆판 · 손잡이 위 육각 띠·육각 바닥·앞 홈 · 탄창 바닥판 + 띠
+  - PRISM: 거울 은판 + 옆면에서 앞으로 비스듬히 자라는 결정 2~3개(`crow`) · 렌즈 둘레 결정 여섯 · 보정기 은 띠 둘 + 프리즘 가시 다섯(위는 비움 — 가늠쇠 자리) · 손잡이 결정 끝 · 탄창 크리스털 바닥
+  - NIGHTFALL: 왼쪽(1인칭에서 보이는 쪽)에만 가로 칼날 + 붉은 홈 · 오른쪽은 작은 판(비대칭) · 렌즈 둘레 이빨 여섯 · 보정기 칼날·크라운 이빨 · 손잡이 송곳 바닥 · 탄창 가시 바닥판
+- **붙이기** (`05_models_gupgfx.js` `attAtt`) — 부속품 묶음의 자식으로 붙여 같이 움직임. 대용량 탄창은 `magFloor`: 탄창(외장 포함, 보이는 것만)의 정점에서 바닥 근처 기울기를 재고 기울인 틀에서 바닥 면 가운데·폭·깊이를 구해 탄창 부품에 붙임 → 장전 때 탄창과 같이 움직이고 초월 장전의 탄창 크기(`rlMo`)도 따라감
+- **UPGRADE LAB** (`10_upglab.js`) — [부속품] 버튼: `LAB_ATT`(4배율·보정기·수직 손잡이·대용량 탄창, AUG 는 손잡이 자리 없음)를 단 총으로 바꿔 놓음 · 단계 설명(`lv[3]`·`lv[5]`)에 부속품 줄
+- **검증** (헤드리스 Chrome) — 세 총 × L2/L3/L5/L7 LAB · 부속품 가까이(레드닷·홀로·4배·6배, 보정기, 손잡이, 대용량 탄창) · 1인칭 허리·레드닷/홀로 조준(조준 화면 가림 없음) · L7 장전 중 탄창 사라짐/재생 · 3인칭 — 예외 없음
+- **남은 것** — 휴대폰 실기기 확인 · 2배·3배 조준경은 가까이 찍지 않음(같은 규칙의 관형·상자형) · UPGRADE 스킨을 얻는 경로(상자·보상)는 아직 없음(개발 환경 지급만)

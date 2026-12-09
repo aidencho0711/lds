@@ -64,11 +64,12 @@ const UpgLab = (() => {
     el.dataset.k = s.kind; el.style.setProperty('--acc', s.css); el.style.setProperty('--acc2', s.css2); el.style.setProperty('--floor', L.floor);
   }
   // ---------- 총 놓기 ----------
+  const LAB_ATT = { scope: 'x4', muzzle: 'comp', grip: 'grip', mag: 'extmag' };   // 부속품 보기: 4배율 · 보정기 · 수직 손잡이(AUG 는 자리가 없어 빠짐) · 대용량 탄창
   function place(slot, id, fx) {
     const pv = S.pivots[slot];
     if (S.guns[slot]) { const old = S.guns[slot]; GunSkin.inspectStop(old.userData.gun); if (fx) GunSkin.holster(old.userData.gun, 0.28); pv.remove(old); }   // 넣기: 장면에 남겨 빛 띠로 사라지게
     S.guns[slot] = null; S.ids[slot] = id; if (!id) return;
-    const gun = buildGunMesh(GSKINS[id].gun, {}, id), bb = new THREE.Box3().setFromObject(gun), c = bb.getCenter(new THREE.Vector3());
+    const gun = buildGunMesh(GSKINS[id].gun, st.att ? LAB_ATT : {}, id), bb = new THREE.Box3().setFromObject(gun), c = bb.getCenter(new THREE.Vector3());
     // 총 길이를 1.35m 로 맞춤 (총마다 크기가 달라도 화면 가운데에 같은 크기로)
     gun.position.sub(c); const w = new THREE.Group(); w.add(gun); w.userData.gun = gun; w.userData.len = bb.max.z - bb.min.z; w.scale.setScalar(1.35 / Math.max(0.3, w.userData.len)); pv.add(w); S.guns[slot] = w;
     if (fx) GunSkin.draw(gun, 0.75, null, true);
@@ -132,7 +133,7 @@ const UpgLab = (() => {
   <p class="ul-lore"></p>
 </aside>
 <div class="ul-stage"><div class="ul-lock">LOCKED<small>잠긴 단계 미리 보기 · 저장 값은 바뀌지 않음</small></div><div class="ul-cmpl"><span class="a"></span><span class="b"></span></div>
-  <div class="ul-ang"><button type="button" data-a="L">왼쪽</button><button type="button" data-a="R">오른쪽</button><button type="button" data-a="T">위</button><button type="button" data-a="F">정면</button><button type="button" data-a="I">살펴보기</button><button type="button" data-a="C" class="ul-cmp">단계 비교</button></div>
+  <div class="ul-ang"><button type="button" data-a="L">왼쪽</button><button type="button" data-a="R">오른쪽</button><button type="button" data-a="T">위</button><button type="button" data-a="F">정면</button><button type="button" data-a="I">살펴보기</button><button type="button" data-a="C" class="ul-cmp">단계 비교</button><button type="button" data-a="A" class="ul-attb">부속품</button></div>
   <div class="ul-hint">끌어서 돌리기 · 휠/두 손가락 확대</div></div>
 <aside class="ul-right">
   <div class="ul-vh"><span class="ul-vk"></span><b class="ul-vn"></b><em class="ul-vs"></em></div>
@@ -166,6 +167,7 @@ const UpgLab = (() => {
     st.idle = 0;
     if (a === 'I') { for (const w of S.guns) if (w) GunSkin.inspect(w.userData.gun, null, 0); return; }
     if (a === 'C') { st.cmp = !st.cmp; showView(true); return; }
+    if (a === 'A') { st.att = !st.att; S.ids[0] = S.ids[1] = '-'; showView(true); return; }   // v28.8 부속품 달고 보기 (승천부터 부속품·조준경 외장)
     const T = { L: [Math.PI / 2, 0.08, 1], R: [-Math.PI / 2, 0.08, 1], T: [Math.PI / 2, 1.25, 1.05], F: [0.3, 0.1, 0.75] }[a];
     st.taz = st.az + (((T[0] - st.az) % TAU) + TAU * 1.5) % TAU - Math.PI; st.tel = T[1]; st.tdist = T[2];
   }
@@ -203,7 +205,7 @@ const UpgLab = (() => {
     const pips = $q('.ul-pips'); pips.innerHTML = '';
     for (let i = 0; i <= UPG_MAX; i++) { const b = h('button', 'ul-pip' + (i === V ? ' on' : '') + (own && i <= L ? ' open' : ' lock')); b.type = 'button'; b.innerHTML = `<b>${i}</b><small>${UPG_LV[i].k}</small>`; b.addEventListener('click', () => setView(i)); pips.appendChild(b); }
     el.classList.toggle('locked', lockd);
-    $q('.ul-cmp').classList.toggle('on', st.cmp);
+    $q('.ul-cmp').classList.toggle('on', st.cmp); $q('.ul-attb').classList.toggle('on', !!st.att);
     const two = st.cmp && S.ids[1]; el.classList.toggle('cmp', !!two);
     if (two) { $q('.ul-cmpl .a').textContent = `보는 단계 · LEVEL ${V}`; $q('.ul-cmpl .b').textContent = `현재 단계 · LEVEL ${L}`; }
   }

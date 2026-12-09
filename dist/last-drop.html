@@ -3121,7 +3121,7 @@ body.upg-on #lobby { visibility: hidden; }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v28.7</div>
+    <div class="bs-ver">v28.8</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -13077,6 +13077,7 @@ const Models = (() => {
   };
 
   // skin: 총기 스킨 id (05_models_gskin.js). 조준경·보정기·손잡이·조준경 받침은 스킨을 입히지 않는다(noSkin)
+  //  · v28.8 UPGRADE 승천(LEVEL 3)부터는 입힘 — 부속품 묶음에 userData.att(scope/muzzle/grip/rail)를 달아 둠 (05_models_gskin.js apply · 05_models_gupgfx.js attAtt)
   function buildGun(id, att, skin) {
     att = att || {};
     const D = GUNS[id], meta = Object.assign({}, D.meta), g = new THREE.Group(), parts = {};
@@ -13099,8 +13100,8 @@ const Models = (() => {
     const host = meta.scopeOnCover && parts.cover ? parts.cover : (!meta.scopeFixed && parts.slide) || g, hp = host === g ? [0, 0, 0] : host.position.toArray();
     if (D.rear) g.add(att.scope ? cluster('grf:' + id, D.rearFolded) : cluster('gr:' + id, D.rear));
     if (att.scope && SC[att.scope]) {
-      if (meta.railOnScope) { const [z0, z1, y] = meta.railOnScope; const rm = cluster('rail:' + id, (gg) => (D.mount || ((g2) => rail(g2, z0, z1, y, 0.018, M('anod', 0x1e2022))))(gg)); rm.userData.noSkin = true; g.add(rm); }
-      const S = SC[att.scope], s = cluster('sc:' + att.scope, S.build); s.userData.noSkin = true; s.name = 'scope';
+      if (meta.railOnScope) { const [z0, z1, y] = meta.railOnScope; const rm = cluster('rail:' + id, (gg) => (D.mount || ((g2) => rail(g2, z0, z1, y, 0.018, M('anod', 0x1e2022))))(gg)); rm.userData.noSkin = true; rm.userData.att = 'rail'; g.add(rm); }
+      const S = SC[att.scope], s = cluster('sc:' + att.scope, S.build); s.userData.noSkin = true; s.userData.att = 'scope'; s.userData.sc = att.scope; s.name = 'scope';
       s.position.set(-hp[0], meta.railY - hp[1], meta.scopeZ - hp[2]); host.add(s);
       meta.sightY = meta.railY + S.eyeY; meta.sightRearZ = meta.scopeZ - S.len / 2; meta.relief = S.relief;
     } else if (meta.fixedScope && SC[meta.fixedScope]) {
@@ -13109,8 +13110,8 @@ const Models = (() => {
       meta.sightY = meta.railY + S.eyeY; meta.sightRearZ = meta.scopeZ - S.len / 2; meta.relief = S.relief;
     } else { meta.sightY = meta.ironY; meta.sightRearZ = meta.ironRearZ; meta.relief = meta.ironRelief || (meta.pistol ? 0.4 : 0.3); }
     if (D.front) g.add(att.scope && D.frontFolded ? cluster('gff:' + id, D.frontFolded) : cluster('gf:' + id, D.front));
-    if (att.muzzle) { const m = cluster('at:comp', ATT.comp); m.userData.noSkin = true; m.position.set(0, meta.boreY, meta.muzzleZ); g.add(m); meta.muzzleZ += 0.05; }
-    if (att.grip && meta.vgripPos) { const m = cluster('at:grip', ATT.grip); m.userData.noSkin = true; m.position.fromArray(meta.vgripPos); g.add(m); meta.forePos = meta.vgripHand; meta.vfore = true; }
+    if (att.muzzle) { const m = cluster('at:comp', ATT.comp); m.userData.noSkin = true; m.userData.att = 'muzzle'; m.position.set(0, meta.boreY, meta.muzzleZ); g.add(m); meta.muzzleZ += 0.05; }
+    if (att.grip && meta.vgripPos) { const m = cluster('at:grip', ATT.grip); m.userData.noSkin = true; m.userData.att = 'grip'; m.position.fromArray(meta.vgripPos); g.add(m); meta.forePos = meta.vgripHand; meta.vfore = true; }
     g.userData = { id, meta, parts, att };
     if (skin && typeof GunSkin !== 'undefined') GunSkin.apply(g, skin);
     return g;
@@ -16415,8 +16416,9 @@ vec3 gsHue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) -
     const U = Object.assign({ uTime: TIME, uFlash: { value: 0 }, uSweepOn: { value: 0 }, uSweepZ: { value: 0 }, uScanOn: { value: 0 }, uScanZ: { value: 0 }, uScanCol: { value: new THREE.Color(0x3ff5ff) }, uGunInv: { value: new THREE.Matrix4() }, uFxCol: { value: new THREE.Color(d.fx ? d.fx.c : rarOf(d.rar).hex) }, uDeploy: { value: 0 } }, staticU(id));
     if (d.mo) U.uGlowAmt = { value: U.uGlowAmt.value };   // v26 울트라레어: 꺼낼 때 빛이 번지는 연출을 총마다 따로
     const I = { g, id, d, U, flash: 0, sweep: null, dep: null, parts: null, frm: -1, z0: -0.4, z1: 0.6 }, mats = {};
+    const upAtt = d.upg && d.upg.lv >= UPG_ATT;   // v28.8 UPGRADE 승천부터 부속품·조준경도 같은 재질 (유리·렌즈·고무는 그대로)
     const walk = (o) => {
-      if (o.userData.noSkin) return;
+      if (o.userData.noSkin && !(upAtt && o.userData.att)) return;
       if (o.isMesh && o.material && o.material.userData) {
         const k = o.material.userData.clsKey;
         if (k === 'cls:metal' || k === 'cls:matte' || k === 'cls:diel') { o.material = mats[k] || (mats[k] = makeMat(o.material, U, d)); o.userData.gsInst = I; o.onBeforeRender = beforeRender; }
@@ -19406,6 +19408,7 @@ const SkinFx = (() => {
 //    탄창 외장은 탄창 부품(parts.mag)에 붙여 재장전 때 같이 움직이고, 확장 탄창이면 길이에 맞춰 늘림
 //  · 재질: 몸체 외장 = 그 총의 스킨 재질(무늬·금속감이 같고 꺼내기·넣기 빛 띠에 같이 나타나고 사라짐)
 //          발광부 = 단계·총마다 다르게 켜지는 빛 셰이더 하나(LIGHT) · 크리스털 = 반투명 프리즘 셰이더(CRYS, AUG)
+//  · v28.8 부속품·조준경 외장: 승천(UPG_ATT)부터 부속품도 스킨 재질 + 총마다 다른 외장(attParts · 조준경 자리표 ASC) · 완성(UPG_ATT_LIT)부터 그 홈에 빛
 //  · 성능(피해·연사·반동·탄속·사거리·탄창·장전 시간·조준·판정)은 손대지 않는다 — 외형·효과만
 // ============================================================
 const UPG_LV = [
@@ -19414,6 +19417,7 @@ const UPG_LV = [
   { k: 'BEYOND', n: '초월' }, { k: 'FINALE', n: '피날레' },   // v28.6: 초월 = 전용 총성 + 새 외형 · 피날레 = 최종 외형 + 꺼내기·넣기 전용 효과(3인칭 포함)
 ];
 const UPG_MAX = UPG_LV.length - 1;
+const UPG_ATT = 3, UPG_ATT_LIT = 5;   // v28.8 부속품·조준경 외장(승천부터) · 그 홈에 빛(완성부터) — 05_models_gskin.js apply · 05_models_gupgfx.js attAtt
 const UPGM = (() => {
   // ---------- 스킨 정의 ----------
   //  acc: 대표 빛 색 · acc2: 두 번째 빛 색 · lab: LAB 배경·조명 · fx: 효과 색 묶음 · lv[n]: 그 단계에서 새로 생기는 것(LAB 오른쪽 설명)
@@ -19618,6 +19622,8 @@ const UPGM = (() => {
   const patOf = (kind, lv) => { const base = PATS[kind](lv); return lv < 6 ? base : (S, pal, rng) => { const r = base(S, pal, rng); BEYOND[kind](r.alb.getContext('2d'), r.glow.getContext('2d'), S, rng, lv); return r; }; };
   for (const id of IDS) for (let lv = 0; lv <= UPG_MAX; lv++) GunSkin.PAT2['upg_' + SK[id].kind + lv] = patOf(SK[id].kind, lv);
 
+  // v28.8 부속품·조준경 외장(승천부터) · 그 홈의 빛(완성부터) — LAB 오른쪽 설명 · 스킨 설명에도
+  for (const k in SK) { const a = SK[k].lv[UPG_ATT], b = SK[k].lv[UPG_ATT_LIT]; a.t += ' · 부속품(조준경·보정기·수직 손잡이·대용량 탄창)도 같은 도장 + 전용 외장'; a.fx.push('부속품·조준경 외장'); b.t += ' · 부속품 외장에 빛'; b.fx.push('부속품 발광'); }
   // ---------- GSKINS 등록: 기본 id = LEVEL 0 · _l1~_l5 = 단계 외형 ----------
   //  box 'upg': 상자·교환소·봇 목록에 나오지 않음(rar 9 도 그 목록들에 없음). 성능은 일반 총과 같음
   const GLOWA = { ion: [17, 17, 20, 20, 20, 20], prism: [18, 18, 21, 21, 21, 21], night: [19, 19, 19, 22, 22, 22] };   // LEVEL 2~5 빛 움직임 (셰이더 05_models_gskin.js)
@@ -19986,6 +19992,138 @@ const UPGM = (() => {
       return { body: B.done(), mag: M.done(), lit: L.done(), magLit: ML.done(), spin, flaps, halo: { pos: [X + (lv >= 6 ? 0.012 : 0.006), cy, cz], r: lv >= 7 ? 0.085 : lv >= 5 ? 0.07 : lv >= 3 ? 0.045 : 0.035 } };
     },
   };
+  // ---------- 부속품·조준경 외장 (v28.8) ----------
+  //  승천(UPG_ATT = LEVEL 3)부터 부속품도 그 총의 스킨 재질(05_models_gskin.js apply)에 + 총마다 다른 외장 · 완성(UPG_ATT_LIT = LEVEL 5)부터 외장의 홈에 빛
+  //  자리는 부속품 자기 공간 — 조준경: 레일 윗면이 원점 · 보정기: 총구가 원점(+z 앞, 몸통 r 0.0145 · 윗면에 구멍) · 수직 손잡이: 레일 아랫면이 원점(−y 아래, 손은 y −0.025~−0.075)
+  //    대용량 탄창: 탄창 바닥 면 가운데(+y 탄창 안 · sub = [폭, 깊이]) — 05_models_gupgfx.js magFloor 가 실제 탄창(외장 포함)에서 잼
+  //  조준경 표: arc = 관 둘레 판 { yc 관 중심 높이, r 관 반지름, zs 구간들(손잡이·링을 피함), a [아래 각, 위 각] (+x 쪽, −x 는 거울) } · pl = 상자형 옆판 [x 바깥 면, y0, y1, z0, z1]
+  //    ring = 대물렌즈 둘레 [z, R, yc]. 조준선(관 안·위)은 비워 둠 — 위에는 아무것도 붙이지 않음
+  const ASC = {
+    reddot: { arc: { yc: 0.031, r: 0.0185, zs: [[-0.029, 0.023]], a: [-1.08, -0.45] }, ring: [0.037, 0.0205, 0.031] },
+    holo: { pl: [[0.0175, 0.024, 0.052, -0.002, 0.04], [0.015, 0.004, 0.016, -0.046, 0.046]] },
+    x2: { arc: { yc: 0.04, r: 0.019, zs: [[-0.036, 0.034]], a: [-1.1, -0.4] }, ring: [0.0625, 0.023, 0.04] },
+    x3: { pl: [[0.018, 0.03, 0.05, -0.04, -0.013], [0.018, 0.03, 0.05, 0.013, 0.03]], ring: [0.0675, 0.022, 0.044] },
+    x4: { pl: [[0.021, 0.024, 0.038, -0.048, 0.05]], ring: [0.089, 0.024, 0.047] },
+    x6: { arc: { yc: 0.052, r: 0.0127, zs: [[-0.048, -0.014], [0.014, 0.048]], a: [-1.2, -0.35] }, ring: [0.154, 0.026, 0.052] },
+  };
+  // 관 둘레 판: 반지름 R0~R1 · 각 a0~a1 (x 축에서 반시계) · 길이 len (z 가운데 0)
+  function ARCG(R0, R1, a0, a1, len, seg = 8) {
+    const s = new THREE.Shape(), P = (R, i) => { const a = a0 + (a1 - a0) * i / seg; return [Math.cos(a) * R, Math.sin(a) * R]; };
+    for (let i = 0; i <= seg; i++) { const [x, y] = P(R1, i); i ? s.lineTo(x, y) : s.moveTo(x, y); }
+    for (let i = seg; i >= 0; i--) { const [x, y] = P(R0, i); s.lineTo(x, y); }
+    const g = new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false, curveSegments: 2 }); g.translate(0, 0, -len / 2); return g;
+  }
+  const _Y = new THREE.Vector3(0, 1, 0);
+  const aim = (geo, d) => geo.applyMatrix4(_m.makeRotationFromQuaternion(_q.setFromUnitVectors(_Y, _p.set(d[0], d[1], d[2]).normalize())));   // 축 y 인 모양을 d 방향으로
+  const chamf = (z0, z1, y0, y1, c) => [[z0, y0 + c], [z0 + c, y0], [z1 - c, y0], [z1, y0 + c], [z1, y1 - c], [z1 - c, y1], [z0 + c, y1], [z0, y1 - c]];
+  const TOY = (R, r, rs = 4, ts = 24) => new THREE.TorusGeometry(R, r, rs, ts).rotateX(Math.PI / 2);   // 손잡이를 감는 고리(축 y)
+  function attBuild(kind, lit, type, sub) {
+    const B = Geo(), L = Geo(true), C = Geo(true), I = kind === 'ion', P = kind === 'prism', N = kind === 'night';
+    const DK = { c: I ? 0x05080b : P ? 0x1c2433 : 0x16050b };   // 빛이 들어갈 홈 (완성 전에는 어두운 홈만)
+    // 빛 줄(완성부터) / 어두운 홈(승천·과부하)
+    const seam = (geo, sq, x, y, z, rx = 0, ry = 0, rz = 0, grp = 1) => { if (lit) L.add(geo, [grp, sq], x, y, z, rx, ry, rz); else B.add(geo, 5, x, y, z, rx, ry, rz, 1, 1, 1, DK); };
+    const bar = (a, b, r, sq, grp = 1) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], n = Math.hypot(d[0], d[1], d[2]), g = new THREE.CylinderGeometry(r, r, n, 4); g.translate(0, n / 2, 0); aim(g, d); seam(g, sq, a[0], a[1], a[2], 0, 0, 0, grp); };
+    // NIGHTFALL 옆 칼날(가로 지느러미): (z, 바깥 x) 윤곽 · 바깥 끝 선은 붉은 홈/빛
+    // PRISM 결정 줄: 옆면(바깥 방향 ox, oy)에서 앞으로 비스듬히 자라는 결정 2~3개 · 완성부터 속에 빛
+    const crow = (x, y, zc, len, ox, oy, sq) => { const n = len > 0.03 ? 3 : 2, d = [ox * 0.62, oy * 0.62 + 0.14, 0.78]; for (let i = 0; i < n; i++) { const z = zc + (i - (n - 1) / 2) * len / n, k = 1 - Math.abs(i - (n - 1) / 2) * 0.25, L0 = Math.min(0.024, len / n * 1.35) * k; C.add(aim(SHARD(0.0037 * k, L0, 0.38, 4), d), [5, sq + i * 0.03], x, y, z); if (lit) L.add(aim(OC(0.001).scale(1, L0 / 0.0032, 1), d), [5, sq + i * 0.03], x, y, z); } };
+    const fin = (x, y, zc, len, sq) => {
+      const h = len / 2, pts = [[-h + 0.003, 0], [h + 0.004, 0], [h - 0.003, 0.0055], [-h + 0.011, 0.0105], [-h - 0.002, 0.004]];
+      B.add(PL(pts, 0.0016).rotateZ(-Math.PI / 2), 0, x, y, zc);
+      bar([x + 0.0055, y + 0.0009, zc + h - 0.003], [x + 0.0105, y + 0.0009, zc - h + 0.011], 0.0006, sq);
+      if (lit) L.add(OC(0.0015), [2, sq], x + 0.0105, y + 0.0012, zc - h + 0.011);
+    };
+    if (type === 'scope') {
+      const D = ASC[sub]; if (!D) return null; const sq = 0.45;
+      if (D.arc) {
+        const { yc, r, zs, a } = D.arc, R0 = r + 0.0002, R1 = r + 0.002;
+        for (const sd of [1, -1]) zs.forEach(([z0, z1], si) => {
+          const a0 = sd > 0 ? a[0] : Math.PI - a[1], a1 = sd > 0 ? a[1] : Math.PI - a[0], am = (a0 + a1) / 2, len = z1 - z0, zc = (z0 + z1) / 2;
+          const lo = sd > 0 ? a0 : a1, up = sd > 0 ? a1 : a0, cx = (ang, R) => Math.cos(ang) * R, cy = (ang, R) => yc + Math.sin(ang) * R;
+          if (N && sd < 0 && si > 0) return;   // NIGHTFALL: 오른쪽은 뒤 판 하나만 (비대칭)
+          B.add(ARCG(R0, R1, a0, a1, len), I || N ? 1 : 3, 0, yc, zc);
+          if (I) seam(BX(0.001, 0.0013, len * 0.82), sq + si * 0.04, cx(am, R1 + 0.0004), cy(am, R1 + 0.0004), zc, 0, 0, am);
+          else if (P) {
+            B.add(CYZ(0.001, len, 6), 3, cx(lo, R1), cy(lo, R1), zc);
+            crow(cx(am, R1 + 0.0016), cy(am, R1 + 0.0016), zc, len, Math.cos(am), Math.sin(am), sq + si * 0.06);
+          } else if (sd > 0 && si === zs.length - 1) fin(cx(up, R1) - 0.0008, cy(up, R1), zc, len, sq);
+          else seam(BX(0.0009, 0.0011, len * 0.6), sq, cx(am, R1 + 0.0004), cy(am, R1 + 0.0004), zc, 0, 0, am);
+        });
+      }
+      if (D.pl) D.pl.forEach(([x, y0, y1, z0, z1], pi) => {
+        const len = z1 - z0, zc = (z0 + z1) / 2, ym = (y0 + y1) / 2, hh = y1 - y0;
+        for (const sd of [1, -1]) {
+          if (N && sd < 0 && pi > 0) continue;
+          const zA = N && sd < 0 ? z0 : z0, zB = N && sd < 0 ? zc : z1;   // NIGHTFALL 오른쪽: 뒤쪽 절반만
+          B.add(PL(chamf(zA, zB, y0, y1, Math.min(0.003, hh * 0.3)), 0.0016), I || N ? 1 : 3, sd * (x + 0.0008), 0, 0);
+          if (I) seam(BX(0.0008, 0.0012, (zB - zA) * 0.8), sq + pi * 0.04, sd * (x + 0.0018), ym, (zA + zB) / 2);
+          else if (P) {
+            B.add(CYZ(0.0009, len, 6), 3, sd * (x + 0.0009), y0 + 0.0009, zc);
+            if (pi === 0) crow(sd * (x + 0.0026), ym, zc, len, sd, 0, sq);
+          } else if (sd > 0 && pi === 0) fin(x + 0.0008, y1 - 0.0008, zc, len, sq);
+          else seam(BX(0.0008, 0.0011, (zB - zA) * 0.6), sq, sd * (x + 0.0018), ym, (zA + zB) / 2);
+        }
+      });
+      if (D.ring) {
+        const [z, R, yc] = D.ring;
+        if (I) { B.add(TOZ(R + 0.0024, 0.0017, 4, 6).rotateZ(Math.PI / 6), 3, 0, yc, z - 0.001); seam(TOZ(R + 0.0024, 0.0008, 4, 24), sq + 0.1, 0, yc, z + 0.0011, 0, 0, 0, 2); }
+        else if (P) { B.add(TOZ(R + 0.0018, 0.0012, 6, 24), 3, 0, yc, z - 0.0008); for (let i = 0; i < 6; i++) { const t = Math.PI / 6 + i * Math.PI / 3; C.add(OC(0.0031).scale(1, 1, 1.9), [5, sq + 0.1 + i * 0.02], Math.cos(t) * (R + 0.0026), yc + Math.sin(t) * (R + 0.0026), z); } if (lit) L.add(TOZ(R + 0.0018, 0.0006, 4, 24), [1, sq + 0.1], 0, yc, z + 0.0004); }
+        else { B.add(TOZ(R + 0.0012, 0.0013, 4, 24), 1, 0, yc, z - 0.0006); for (let i = 0; i < 6; i++) { const t = Math.PI / 6 + i * Math.PI / 3; B.add(CO(0.0018, 0.0055, 4).rotateX(Math.PI / 2), 3, Math.cos(t) * (R + 0.0012), yc + Math.sin(t) * (R + 0.0012), z + 0.0022); } seam(TOZ(R + 0.0012, 0.0007, 4, 24), sq + 0.1, 0, yc, z + 0.0004); }
+      }
+    } else if (type === 'muzzle') {
+      const sq = 0.95;
+      if (I) {
+        B.add(HEXZ(0.0186, 0.008), 1, 0, 0, 0.004); B.add(HEXZ(0.0178, 0.006), 3, 0, 0, 0.047);
+        for (const sd of [1, -1]) { B.add(PL(chamf(0.01, 0.038, -0.008, 0.008, 0.003), 0.0014), 1, sd * 0.0152, 0, 0); seam(BX(0.0008, 0.0011, 0.022), sq, sd * 0.0161, 0, 0.024); }
+        seam(TOZ(0.0168, 0.0008, 4, 24), sq + 0.03, 0, 0, 0.0505, 0, 0, 0, 2);
+      } else if (P) {
+        for (const z of [0.006, 0.044]) B.add(TOZ(0.0153, 0.0014, 6, 24), 3, 0, 0, z);
+        for (const [t, r, h, z] of [[-Math.PI / 2, 0.0034, 0.026, 0.036], [Math.PI / 6, 0.0034, 0.026, 0.036], [Math.PI * 5 / 6, 0.0034, 0.026, 0.036], [-Math.PI * 5 / 6, 0.0024, 0.016, 0.012], [-Math.PI / 6, 0.0024, 0.016, 0.012]]) {   // 총구 프리즘 가시: 앞 셋 · 뒤 아래 둘 (위는 비움 — 가늠쇠 자리)
+          const d = [Math.cos(t) * 0.55, Math.sin(t) * 0.55, 0.84], x = Math.cos(t) * 0.019, y = Math.sin(t) * 0.019;
+          C.add(aim(SHARD(r, h, 0.4, 4), d), [5, sq], x, y, z); if (lit) L.add(aim(OC(0.0011).scale(1, h / 0.004, 1), d), [5, sq], x, y, z);
+        }
+        if (lit) L.add(TOZ(0.0158, 0.0007, 4, 24), [1, sq], 0, 0, 0.0455);
+      } else {
+        B.add(PL([[-0.004, -0.011], [0.062, -0.004], [0.05, 0.002], [0.006, 0.009], [-0.002, 0.004]], 0.0016), 0, 0.0156, 0, 0);
+        bar([0.0165, 0.0021, 0.05], [0.0165, 0.0091, 0.006], 0.0006, sq);
+        for (let i = 0; i < 5; i++) { const t = Math.PI * 0.3 + i * TAU / 5; B.add(CO(0.002, 0.0065, 4).rotateX(Math.PI / 2), 3, Math.cos(t) * 0.0128, Math.sin(t) * 0.0128, 0.0525); }
+        B.add(PL([[0.008, -0.006], [0.03, -0.006], [0.026, 0.004], [0.012, 0.004]], 0.0014), 1, -0.0152, 0, 0);
+        seam(TOZ(0.015, 0.0007, 4, 24), sq + 0.03, 0, 0, 0.0505);
+      }
+    } else if (type === 'grip') {
+      const sq = 0.72;
+      if (I) {
+        B.add(TOY(0.0134, 0.0014, 4, 6), 3, 0, -0.013, 0); B.add(new THREE.CylinderGeometry(0.0168, 0.0155, 0.007, 6), 1, 0, -0.0885, 0);
+        seam(BX(0.0012, 0.044, 0.0009), sq, 0, -0.046, 0.0137); seam(TOY(0.0168, 0.0007, 4, 24), sq + 0.05, 0, -0.0852, 0, 0, 0, 0, 2);
+      } else if (P) {
+        B.add(TOY(0.013, 0.0012, 6, 24), 3, 0, -0.014, 0); B.add(TOY(0.0144, 0.0012, 6, 24), 3, 0, -0.077, 0);
+        C.add(SHARD(0.0075, 0.022, 0.42, 6), [5, sq], 0, -0.094, 0); if (lit) { L.add(OC(0.0025).scale(1, 2.5, 1), [5, sq], 0, -0.094, 0); L.add(TOY(0.0145, 0.0006, 4, 24), [1, sq], 0, -0.0772, 0); }
+      } else {
+        B.add(new THREE.ConeGeometry(0.0155, 0.016, 4).rotateX(Math.PI).rotateY(Math.PI / 4), 1, 0, -0.093, 0);
+        B.add(PL([[-0.012, -0.004], [0.016, -0.004], [0.022, -0.012], [-0.004, -0.016]], 0.0015), 0, 0.0108, 0, 0);
+        seam(TOY(0.0152, 0.0007, 4, 4).rotateY(Math.PI / 4), sq, 0, -0.0855, 0); bar([0.0117, -0.0115, 0.02], [0.0117, -0.0152, -0.002], 0.0006, sq);
+      }
+    } else if (type === 'ext') {
+      const [w, d] = sub, sq = 0.6;
+      if (I) {
+        B.add(BX(w + 0.003, 0.005, d + 0.004), 1, 0, -0.0022, 0); B.add(BX(w + 0.0036, 0.003, d + 0.0036), 3, 0, 0.012, 0);
+        seam(BX(w * 0.7, 0.0012, 0.0008), sq, 0, -0.0022, d / 2 + 0.0021); seam(BX(w + 0.0042, 0.0011, d + 0.0042), sq, 0, 0.012, 0, 0, 0, 0, 4);
+      } else if (P) {
+        B.add(BX(w + 0.003, 0.003, d + 0.003), 3, 0, -0.0015, 0);
+        C.add(OC(0.01).scale((w + 0.002) / 0.02, 0.45, (d + 0.002) / 0.02), [5, sq], 0, -0.006, 0); if (lit) L.add(OC(0.004).scale(w / 0.02 * 1.6, 0.5, d / 0.02 * 1.6), [5, sq], 0, -0.006, 0);
+      } else {
+        B.add(BX(w + 0.003, 0.005, d + 0.004), 1, 0, -0.0022, 0);
+        for (const sd of [1, -1]) B.add(aim(CO(0.0022, 0.009, 4), [0, -0.6, 0.8]), 3, sd * w * 0.36, -0.006, d / 2 - 0.001);
+        seam(BX(w * 0.8, 0.0012, 0.0008), sq, 0, -0.0022, d / 2 + 0.0021);
+      }
+    } else return null;
+    return { body: B.done(), lit: L.done(), crys: C.done() };
+  }
+  const ACACHE = {};
+  function attParts(base, lv, type, sub) {
+    if (lv < UPG_ATT) return null;
+    const kind = SK[base].kind, lit = lv >= UPG_ATT_LIT, k = kind + '|' + (lit ? 1 : 0) + '|' + type + '|' + (Array.isArray(sub) ? sub.map((v) => v.toFixed(3)).join(',') : sub || '');
+    return k in ACACHE ? ACACHE[k] : (ACACHE[k] = attBuild(kind, lit, type, sub));
+  }
   // 만든 지오메트리는 (스킨 · 단계)마다 한 번 (총 인스턴스끼리 공유 — 재질만 인스턴스마다)
   const CACHE = {};
   function parts(id, lv) { const k = id + '|' + lv; return CACHE[k] || (CACHE[k] = BUILD[SK[id].gun](lv)); }
@@ -20028,7 +20166,7 @@ const UPGM = (() => {
   // 엠블럼 자리 (총 공간 · 옆면 바깥을 보는 판)
   const EMB = { m416: { p: [0.0236, -0.012, 0.1], w: 0.03 }, aug: { p: [0.0326, 0.02, 0.03], w: 0.024 }, vk9: { p: [-0.0275, 0.028, 0.06], w: 0.026, side: -1 } };
 
-  return { SK, IDS, vid, baseOf, lvOf, parts, emblemTex, EMB, FONT };
+  return { SK, IDS, vid, baseOf, lvOf, parts, attParts, ASC, emblemTex, EMB, FONT };
 })();
 
 // ---------- 05_models_gupgfx.js ----------
@@ -20166,6 +20304,7 @@ void main() {
       const hold = new THREE.Group(); hold.name = 'gupgMag'; if (ext) hold.scale.y = S.gun === 'aug' ? 1.32 : S.gun === 'vk9' ? 1.33 : 1.3; mg.add(hold);
       mk(P.mag, pm, hold); mk(P.magLit, X.L, hold); mk(P.magCrys, X.C, hold, 4);
     }
+    if (lv >= UPG_ATT) attAtt(I, X, g, pm, mk, mg, ext);   // v28.8 부속품·조준경 외장
     // 돌아가는 부품
     for (const s of P.spin) {
       const outer = new THREE.Group(), inner = new THREE.Group(); outer.position.fromArray(s.pos); outer.add(inner); g.add(outer);
@@ -20186,6 +20325,34 @@ void main() {
       sp.position.fromArray(P.halo.pos); sp.scale.setScalar(P.halo.r); sp.userData.noSkin = true; sp.renderOrder = 6; g.add(sp); X.halo = sp; X.haloR = P.halo.r;
       (I.deco || (I.deco = [])).push({ mesh: sp, kind: 'upghalo', zg: P.halo.pos[2] });
     }
+  }
+
+  // ---------- 부속품·조준경 외장 (v28.8 · 모양은 05_models_gupg.js attParts) ----------
+  //  조준경·보정기·수직 손잡이 묶음(buildGun 의 userData.att)에 붙여 같이 움직임 · 대용량 탄창은 탄창 부품에 붙여 장전 때 같이 (초월 장전의 탄창 크기도 따라감)
+  function attAtt(I, X, g, pm, mk, mg, ext) {
+    const put = (A, host) => { if (!A) return; mk(A.body, pm, host); mk(A.lit, X.L, host); if (A.crys) mk(A.crys, X.C || (X.C = crysMat(I, X)), host, 4); };
+    const hosts = []; g.traverse((o) => { const t = o.userData.att; if (t && t !== 'rail' && o !== g) hosts.push(o); });
+    for (const o of hosts) put(UPGM.attParts(X.base, X.lv, o.userData.att, o.userData.att === 'scope' ? o.userData.sc : null), o);
+    // 조준경 속 형광 막대(4배율의 주황 광섬유)는 스킨 빛 색으로
+    for (const o of hosts) if (o.userData.att === 'scope') o.traverse((m) => { if (m.isMesh && m.material === Models.CLS.glow) m.material = ATTG[X.kind] || (ATTG[X.kind] = new THREE.MeshBasicMaterial({ color: X.kind === 'night' ? 0xff1a2e : X.sk.acc, toneMapped: false })); });
+    if (mg && ext) { const f = magFloor(X, mg); if (f) { const h = new THREE.Group(); h.name = 'gupgAtt'; h.position.fromArray(f.p); h.rotation.x = f.rx; mg.add(h); put(UPGM.attParts(X.base, X.lv, 'ext', f.dim), h); } }
+  }
+  const ATTG = {};
+  // 대용량 탄창 바닥 자리: 탄창(외장 포함)의 보이는 정점에서 바닥 근처 기울기 → 기울인 틀에서 바닥 면의 가운데·폭·깊이 (스킨·단계마다 한 번)
+  const MFL = {};
+  function magFloor(X, mg) {
+    const key = X.base + '|' + X.lv; if (key in MFL) return MFL[key];
+    mg.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(mg.matrixWorld).invert(), m = new THREE.Matrix4(), v = new THREE.Vector3(), P = [];
+    mg.traverseVisible((o) => { if (!o.isMesh || !o.geometry || o.name === 'gupgAtt') return; m.multiplyMatrices(inv, o.matrixWorld); const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(m); P.push(v.x, v.y, v.z); } });
+    if (P.length < 9) return (MFL[key] = null);
+    let y0 = 1e9; for (let i = 1; i < P.length; i += 3) y0 = Math.min(y0, P[i]);
+    const cen = (lo, hi) => { let n = 0, y = 0, z = 0; for (let i = 0; i < P.length; i += 3) if (P[i + 1] >= lo && P[i + 1] <= hi) { n++; y += P[i + 1]; z += P[i + 2]; } return n ? [y / n, z / n] : null; };
+    const lo = cen(y0, y0 + 0.006), up = cen(y0 + 0.022, y0 + 0.032), rx = lo && up ? Math.atan2(-(lo[1] - up[1]), -(lo[0] - up[0])) : 0, c = Math.cos(rx), s = Math.sin(rx);
+    // 기울인 틀(탄창 축 = +y)로 돌려서 바닥 면을 찾음
+    let by = 1e9; const Q = []; for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1] * c + P[i + 2] * s, z = -P[i + 1] * s + P[i + 2] * c; Q.push(x, y, z); by = Math.min(by, y); }
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < Q.length; i += 3) if (Q[i + 1] < by + 0.003) { x0 = Math.min(x0, Q[i]); x1 = Math.max(x1, Q[i]); z0 = Math.min(z0, Q[i + 2]); z1 = Math.max(z1, Q[i + 2]); }
+    const qy = by, qz = (z0 + z1) / 2, q = (n) => Math.round(n * 1000) / 1000;
+    return (MFL[key] = { p: [(x0 + x1) / 2, qy * c - qz * s, qy * s + qz * c], rx, dim: [q(Math.max(0.012, x1 - x0)), q(Math.max(0.02, z1 - z0))] });
   }
 
   // ---------- 매 프레임 (보이는 동안) ----------
@@ -34834,6 +35001,15 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v28.8', d: '2026-12-09', t: 'UPGRADE 스킨 부속품·조준경 외장 (LEVEL 3 · 5)', items: [
+    'UPGRADE 총기 스킨이 LEVEL 3(승천)부터 부속품까지 꾸밉니다 — 조준경 6종(레드닷·홀로·2·3·4·6배) · 보정기 · 수직 손잡이 · 대용량 탄창',
+    'LEVEL 3: 부속품이 총과 같은 도장으로 바뀌고 총마다 다른 외장이 붙음 — ION 매트 블랙 옆 장갑 · 육각 렌즈 고리 · 육각 총구 고리 / PRISM 거울 은판 · 옆면을 따라 자라는 크리스털 · 렌즈 둘레 결정 · 총구 프리즘 가시 / NIGHTFALL 한쪽에만 뻗은 칼날 · 렌즈 둘레 이빨 · 총구 크라운 · 손잡이 끝 송곳',
+    'LEVEL 5(완성): 외장의 홈에 빛이 들어옴 (ION 시안 · PRISM 크리스털 속 빛 · NIGHTFALL 붉은 빛) — 꺼내기·살펴보기 빛 순서도 같이 탐',
+    '대용량 탄창은 바닥에 총마다 다른 받침(ION 띠·바닥판 · PRISM 크리스털 바닥 · NIGHTFALL 가시 바닥판)이 붙고 장전 때 탄창과 같이 움직임',
+    '4배율 조준경의 주황 광섬유도 스킨 빛 색으로 · 조준선(렌즈 안·위)은 비워 두어 조준 화면은 그대로',
+    'UPGRADE LAB 에 [부속품] 버튼 — 4배율·보정기·손잡이·대용량 탄창을 단 모습으로 단계마다 미리 보기',
+    '겉모습만 바뀝니다 (반동·탄창 용량·조준 배율 그대로) · LEVEL 0~2 부속품은 예전 그대로',
+  ] },
   { v: 'v28.7', d: '2026-12-09', t: 'UPGRADE 총기 스킨 전용 장전 연출 (LEVEL 4~7)', items: [
     'UPGRADE 총기 스킨 3종에 총마다 다른 장전 연출이 생겼습니다 — LEVEL 0~3 은 기본 장전 그대로, LEVEL 4 부터 단계마다 달라짐',
     'LEVEL 4: ION 회로가 켜지고 코어가 점점 밝아짐 · PRISM 크리스털이 차례로 빛나고 작은 프리즘 빛 · NIGHTFALL 붉은 코어 점등 + 회로가 마디마다 켜짐',
@@ -49908,11 +50084,12 @@ const UpgLab = (() => {
     el.dataset.k = s.kind; el.style.setProperty('--acc', s.css); el.style.setProperty('--acc2', s.css2); el.style.setProperty('--floor', L.floor);
   }
   // ---------- 총 놓기 ----------
+  const LAB_ATT = { scope: 'x4', muzzle: 'comp', grip: 'grip', mag: 'extmag' };   // 부속품 보기: 4배율 · 보정기 · 수직 손잡이(AUG 는 자리가 없어 빠짐) · 대용량 탄창
   function place(slot, id, fx) {
     const pv = S.pivots[slot];
     if (S.guns[slot]) { const old = S.guns[slot]; GunSkin.inspectStop(old.userData.gun); if (fx) GunSkin.holster(old.userData.gun, 0.28); pv.remove(old); }   // 넣기: 장면에 남겨 빛 띠로 사라지게
     S.guns[slot] = null; S.ids[slot] = id; if (!id) return;
-    const gun = buildGunMesh(GSKINS[id].gun, {}, id), bb = new THREE.Box3().setFromObject(gun), c = bb.getCenter(new THREE.Vector3());
+    const gun = buildGunMesh(GSKINS[id].gun, st.att ? LAB_ATT : {}, id), bb = new THREE.Box3().setFromObject(gun), c = bb.getCenter(new THREE.Vector3());
     // 총 길이를 1.35m 로 맞춤 (총마다 크기가 달라도 화면 가운데에 같은 크기로)
     gun.position.sub(c); const w = new THREE.Group(); w.add(gun); w.userData.gun = gun; w.userData.len = bb.max.z - bb.min.z; w.scale.setScalar(1.35 / Math.max(0.3, w.userData.len)); pv.add(w); S.guns[slot] = w;
     if (fx) GunSkin.draw(gun, 0.75, null, true);
@@ -49976,7 +50153,7 @@ const UpgLab = (() => {
   <p class="ul-lore"></p>
 </aside>
 <div class="ul-stage"><div class="ul-lock">LOCKED<small>잠긴 단계 미리 보기 · 저장 값은 바뀌지 않음</small></div><div class="ul-cmpl"><span class="a"></span><span class="b"></span></div>
-  <div class="ul-ang"><button type="button" data-a="L">왼쪽</button><button type="button" data-a="R">오른쪽</button><button type="button" data-a="T">위</button><button type="button" data-a="F">정면</button><button type="button" data-a="I">살펴보기</button><button type="button" data-a="C" class="ul-cmp">단계 비교</button></div>
+  <div class="ul-ang"><button type="button" data-a="L">왼쪽</button><button type="button" data-a="R">오른쪽</button><button type="button" data-a="T">위</button><button type="button" data-a="F">정면</button><button type="button" data-a="I">살펴보기</button><button type="button" data-a="C" class="ul-cmp">단계 비교</button><button type="button" data-a="A" class="ul-attb">부속품</button></div>
   <div class="ul-hint">끌어서 돌리기 · 휠/두 손가락 확대</div></div>
 <aside class="ul-right">
   <div class="ul-vh"><span class="ul-vk"></span><b class="ul-vn"></b><em class="ul-vs"></em></div>
@@ -50010,6 +50187,7 @@ const UpgLab = (() => {
     st.idle = 0;
     if (a === 'I') { for (const w of S.guns) if (w) GunSkin.inspect(w.userData.gun, null, 0); return; }
     if (a === 'C') { st.cmp = !st.cmp; showView(true); return; }
+    if (a === 'A') { st.att = !st.att; S.ids[0] = S.ids[1] = '-'; showView(true); return; }   // v28.8 부속품 달고 보기 (승천부터 부속품·조준경 외장)
     const T = { L: [Math.PI / 2, 0.08, 1], R: [-Math.PI / 2, 0.08, 1], T: [Math.PI / 2, 1.25, 1.05], F: [0.3, 0.1, 0.75] }[a];
     st.taz = st.az + (((T[0] - st.az) % TAU) + TAU * 1.5) % TAU - Math.PI; st.tel = T[1]; st.tdist = T[2];
   }
@@ -50047,7 +50225,7 @@ const UpgLab = (() => {
     const pips = $q('.ul-pips'); pips.innerHTML = '';
     for (let i = 0; i <= UPG_MAX; i++) { const b = h('button', 'ul-pip' + (i === V ? ' on' : '') + (own && i <= L ? ' open' : ' lock')); b.type = 'button'; b.innerHTML = `<b>${i}</b><small>${UPG_LV[i].k}</small>`; b.addEventListener('click', () => setView(i)); pips.appendChild(b); }
     el.classList.toggle('locked', lockd);
-    $q('.ul-cmp').classList.toggle('on', st.cmp);
+    $q('.ul-cmp').classList.toggle('on', st.cmp); $q('.ul-attb').classList.toggle('on', !!st.att);
     const two = st.cmp && S.ids[1]; el.classList.toggle('cmp', !!two);
     if (two) { $q('.ul-cmpl .a').textContent = `보는 단계 · LEVEL ${V}`; $q('.ul-cmpl .b').textContent = `현재 단계 · LEVEL ${L}`; }
   }
