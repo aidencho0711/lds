@@ -183,23 +183,104 @@ kbd { font-family: var(--f-display); font-size: 0.8em; border: 1px solid var(--l
 .lb-logo svg { display: block; width: clamp(180px, 18vw, 250px); height: calc(clamp(180px, 18vw, 250px) / 4); filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6)); }
 @media (max-height: 520px), (max-width: 860px) { #lobby .lb-brief { display: flex; } #lobby .lb-brief > :not(.lb-logo) { display: none; } .lb-logo { margin: 0; } .lb-logo svg { width: 136px; height: 34px; } }
 /* 전적 · 커스터마이즈 */
-/* 창고 */
-.wh-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.wh-cats { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
-.wh-cats button { appearance: none; border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 4px 10px; font-size: 0.76rem; cursor: pointer; color: var(--dim); }
-.wh-cats button:hover { border-color: var(--line-2); color: var(--sand); }
-.wh-cats button.on { border-color: var(--amber); color: var(--amber); background: rgba(240, 164, 58, 0.08); }
-.wh-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+/* 창고 v29.1: 왼쪽 분류 레일 · 위 작은 탭(고정 · 줄바꿈) · 상태 한 줄 · 목록만 스크롤 · 이름·특별 줄은 자르지 않음 (10_hud.js renderWarehouse) */
+/* 창: 상점처럼 넓게 (PC 600px · 47vw) · 출격 줄은 PC 에서 그대로(340px 폭) · 창 안은 목록만 스크롤 */
+.lb-left.tab-custom { width: min(600px, 47vw); }
+.lb-left.tab-custom .lb-launch { width: min(340px, 100%); }
+.lb-left.tab-custom .panel-pane { flex: 1 1 auto; padding: 12px; overflow: hidden; }
 .lb-left.tab-custom .train-btn, .lb-left.tab-custom .map-card { display: none; }
-.wh-item { position: relative; display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 4px; background: rgba(255, 255, 255, 0.02); cursor: pointer; text-align: left; min-width: 0; }
+.wh-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 92px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 10px; }
+/* 분류 레일 (8묶음 · 이름 아래 보유 수)
+   레일은 자기 높이를 재는 상자(container whrail) — 매칭 칸 · 안내 줄 · 작은 화면으로 짧아지면 단추가 줄어들고, 더 짧으면 '창고' 제목 → 보유 수 순서로 숨김 (아래 @container)
+   그래도 모자라면 얇은 스크롤 막대가 보임 (숨기지 않음) */
+.wh-rail { container: whrail / size; min-height: 0; display: flex; flex-direction: column; gap: 4px; padding: 6px 4px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(226, 214, 184, 0.3) transparent; border: 1px solid var(--line); border-radius: 6px; background: linear-gradient(180deg, rgba(0, 0, 0, 0.36), rgba(0, 0, 0, 0.16)), repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 4px); }
+.wh-rail .eyebrow { padding: 0 5px 3px; }
+.wh-rail button { position: relative; flex: 0 1 clamp(34px, 6.2vh, 44px); appearance: none; display: flex; align-items: center; gap: 7px; min-height: 33px; padding: 3px 4px 3px 9px; border: 0; border-radius: 4px; background: transparent; color: rgba(233, 226, 207, 0.62); text-align: left; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.wh-rail button > svg { flex: none; width: 20px; height: 20px; }
+.wh-rail button > svg:not(.evo-ico) { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.wh-rail b { display: flex; flex-direction: column; font-size: 0.8rem; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.wh-rail b[data-n]::after { content: attr(data-n); font: 600 0.66rem/1.15 var(--f-display); letter-spacing: 0.02em; color: var(--dim); font-variant-numeric: tabular-nums; }
+.wh-rail button:hover { color: var(--sand); background: rgba(255, 255, 255, 0.05); }
+.wh-rail button:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
+.wh-rail button.on { color: #fff3dc; background: linear-gradient(90deg, rgba(240, 164, 58, 0.28), rgba(240, 164, 58, 0.04)); box-shadow: inset 3px 0 0 var(--amber), 0 0 12px rgba(240, 164, 58, 0.12); }
+.wh-rail button.on > svg:not(.evo-ico) { stroke: var(--amber); }
+.wh-rail button.on b[data-n]::after { color: rgba(255, 214, 150, 0.85); }
+.wh-rail button.evo { margin-top: 4px; color: #d9c69a; }
+.wh-rail button.evo::before { content: ''; position: absolute; left: 6px; right: 6px; top: -4px; height: 1px; background: rgba(230, 207, 154, 0.25); }
+.wh-rail button.evo.on { color: #fff4da; background: linear-gradient(90deg, rgba(230, 207, 154, 0.26), rgba(230, 207, 154, 0.04)); box-shadow: inset 3px 0 0 #e6cf9a; }
+.wh-dot { position: absolute; top: 6px; left: 23px; width: 7px; height: 7px; border-radius: 50%; background: #ff4f4f; box-shadow: 0 0 6px rgba(255, 79, 79, 0.85); pointer-events: none; }
+/* 오른쪽: 작은 탭(목록 밖 · 넘치면 줄바꿈) · 상태 한 줄 · 목록 */
+.wh-main { container: whmain / inline-size; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }   /* 폭을 재는 상자 — 좁으면 공방소 지갑 · 업그레이드 카드 배치를 바꿈 (아래 @container whmain) */
+.wh-sub { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 6px; background: rgba(0, 0, 0, 0.3); }
+.wh-sub:empty { display: none; }
+.wh-sub > button { position: relative; flex: 1 0 auto; appearance: none; min-width: 36px; min-height: 30px; padding: 3px 8px; border: 0; border-radius: 4px; background: transparent; color: rgba(233, 226, 207, 0.72); font-size: 0.78rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.wh-sub > button[data-n]::after { content: attr(data-n); margin-left: 5px; font: 600 0.68rem var(--f-display); color: var(--dim); font-variant-numeric: tabular-nums; }
+.wh-sub > button:hover { color: var(--sand); background: rgba(255, 255, 255, 0.06); }
+.wh-sub > button:focus-visible, .wh-lv button:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+.wh-sub > button.on { color: var(--amber-ink); font-weight: 700; background: linear-gradient(180deg, #f7b552, #e0922c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 6px rgba(0, 0, 0, 0.35); }
+.wh-sub > button.on::after { color: rgba(36, 21, 4, 0.72); }
+.wh-sub .wh-dot { top: 4px; left: auto; right: 4px; }
+/* 헬멧·가방 미리 볼 레벨: 슬롯 탭(채운 호박색)과 다른 테두리 단추 */
+.wh-lv { flex: none; display: inline-flex; align-items: center; gap: 3px; margin-left: auto; padding: 0 1px 0 8px; border-left: 1px solid var(--line-2); }
+.wh-lv .wh-subk { padding-right: 3px; font-size: 0.68rem; color: var(--dim); white-space: nowrap; } .wh-lv .wh-subk i { font-style: normal; }
+.wh-lv button { appearance: none; width: 30px; height: 30px; border: 1px solid var(--line-2); border-radius: 4px; background: transparent; color: var(--sand); font: 700 0.86rem var(--f-display); cursor: pointer; }
+.wh-lv button:hover { border-color: var(--amber); }
+.wh-lv button.on { border-color: var(--amber); color: var(--amber); background: rgba(240, 164, 58, 0.14); box-shadow: inset 0 0 0 1px rgba(240, 164, 58, 0.45); }
+.wh-head { flex: none; margin: 0 2px; font-size: 0.74rem; line-height: 1.35; color: var(--dim); }
+.wh-head:empty, .wh-head > span:empty { display: none; }
+.wh-head b { font-weight: 700; color: var(--rc, var(--sand)); }
+/* 목록(이것만 스크롤) · 묶음 · 카드 격자 */
+.wh-grid { position: relative; flex: 1 1 auto; min-height: 0; padding: 3px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(226, 214, 184, 0.3) transparent; }
+.wh-list { --cw: 180px; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cw), 1fr)); gap: 6px; }
+#whGrid[data-k="tile"] .wh-list { --cw: 136px; gap: 7px; }
+.wh-sec + .wh-sec { margin-top: 10px; }
+.wh-upglab { width: 100%; margin-bottom: 8px; }
+#whNote { flex: none; margin: 0 2px; font-size: 0.68rem; }
+.wh-pane.evo .wh-head, .wh-pane.evo #whNote { display: none; }
+/* 묶음 제목 (의상 전체 = 부위 · 누르면 그 부위만 / 총기 = 총) — 자기 묶음 안에서만 위에 붙음 (격자 한 줄에 혼자 있으면 sticky 가 움직이지 못해서 묶음으로 감쌈) */
+.wh-ghead { position: sticky; top: -3px; z-index: 3; box-sizing: border-box; width: 100%; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; margin: 0 0 6px; padding: 7px 9px 6px; border: 0; border-bottom: 1px solid var(--line-2); border-radius: 4px 4px 0 0; background: linear-gradient(180deg, rgb(22, 27, 29) 82%, rgba(22, 27, 29, 0.95)); box-shadow: 0 6px 10px -8px rgba(0, 0, 0, 0.7); color: var(--sand); text-align: left; }
+.wh-ghead::before { content: ''; flex: none; align-self: center; width: 3px; height: 13px; border-radius: 1px; background: var(--amber); }
+.wh-ghead b { font: 700 0.92rem var(--f-display); letter-spacing: 0.03em; color: var(--sand); }
+.wh-ghead small { font-size: 0.7rem; color: var(--dim); }
+.wh-ghead .wh-geq { margin-left: auto; font-size: 0.7rem; font-weight: 700; color: var(--amber); }
+button.wh-ghead { appearance: none; font-family: inherit; cursor: pointer; }
+button.wh-ghead:hover b { color: var(--amber); }
+button.wh-ghead .wh-geq::after { content: ' ›'; color: var(--dim); }
+button.wh-ghead:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
+.wh-empty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 10px; border: 1px dashed var(--line-2); border-radius: 4px; font-size: 0.78rem; color: #b9bfb3; text-align: center; line-height: 1.5; }
+/* 카드 — 가로형(옷 · 헬멧·가방 · 투척·회복: 정사각 그림) */
+.wh-item { --rc: rgba(226, 214, 184, 0.3); position: relative; min-width: 0; min-height: 62px; display: grid; grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: 1fr auto auto auto auto 1fr; column-gap: 10px; padding: 6px 10px 6px 7px; border: 1px solid var(--line); border-radius: 5px; background: linear-gradient(100deg, color-mix(in srgb, var(--rc) 10%, rgba(24, 29, 31, 0.94)), rgba(16, 20, 22, 0.8) 58%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04); color: var(--sand); text-align: left; cursor: pointer; transition: border-color 0.15s; }
+.wh-item.rar::before { content: ''; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 3px; border-radius: 5px 0 0 5px; background: var(--rc); pointer-events: none; }
+.wh-item.tester::before, .wh-item.epsilon::before, .wh-item.exclusive::before, .wh-item.upgrade::before { display: none; }
 .wh-item:hover { border-color: var(--line-2); }
-.wh-item.on { border-color: var(--amber); background: rgba(240, 164, 58, 0.1); }
-.wh-item .wh-ico { grid-row: 1 / 3; width: 40px; height: 40px; border-radius: 3px; background: rgba(0, 0, 0, 0.28); display: grid; place-items: center; }
-.wh-item .wh-ico svg { width: 30px; height: 30px; }
-.wh-item b { font-size: 0.8rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wh-item span { font-size: 0.68rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wh-item.on span { color: var(--amber); }
-.wh-empty { grid-column: 1 / -1; padding: 14px 10px; border: 1px dashed var(--line-2); border-radius: 4px; font-size: 0.76rem; color: var(--dim); text-align: center; line-height: 1.5; }
+.wh-item:active { transform: translateY(1px); }
+.wh-item:focus-visible:not(.on) { outline: 2px dashed var(--line-2); outline-offset: 1px; }
+.wh-item .wh-ico { grid-column: 1; grid-row: 1 / -1; align-self: center; width: 48px; height: 48px; display: grid; place-items: center; overflow: hidden; border-radius: 4px; background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--rc) 32%, transparent), rgba(0, 0, 0, 0.34) 72%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+.wh-item .wh-ico svg { width: 34px; height: 34px; }
+.wh-item .wh-ico img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.wh-item > b { grid-column: 2; grid-row: 2; margin-bottom: 2px; font-size: 0.86rem; font-weight: 700; line-height: 1.22; color: #f3eddc; word-break: keep-all; overflow-wrap: anywhere; }
+.wh-meta { grid-column: 2; grid-row: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; font-size: 0.72rem; font-weight: 700; line-height: 1.3; color: var(--rc); }
+.wh-item:not(.rar) .wh-meta { color: var(--dim); font-weight: 600; }
+.wh-meta em { font-style: normal; }
+.wh-meta .wh-tag { color: var(--dim); font-weight: 600; } .wh-meta .wh-tag::before { content: '· '; }
+.wh-eq { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px 1px 4px; border-radius: 3px; background: var(--amber); color: var(--amber-ink); font-size: 0.66rem; font-weight: 800; letter-spacing: 0.02em; }
+.wh-eq svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.wh-item .wh-perk { grid-column: 2; grid-row: 4; display: block; margin-top: 2px; font-style: normal; font-size: 0.66rem; font-weight: 700; line-height: 1.3; color: var(--rc, var(--dim)); }
+.wh-item > .excl, .wh-item > .wh-foot { grid-column: 2; grid-row: 5; }
+.wh-item .excl { display: block; margin-top: 3px; font-style: normal; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.03em; line-height: 1.3; overflow-wrap: anywhere; }
+/* 레어도 단계: 울트라레어 = 그림 받침 빛 · EXCLUSIVE 옷 = 금빛 테 (움직임 없음) */
+.wh-item.r5 .wh-ico { background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--rc) 50%, transparent), rgba(0, 0, 0, 0.34) 74%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc) 45%, transparent); }
+.wh-item.r8:not(.tile) { border-color: rgba(255, 207, 63, 0.55); box-shadow: 0 0 12px rgba(255, 207, 63, 0.18); }
+/* 세로형 타일 (총기 · 차량 · 근접 무기 — 옆모습 그림): 그림 위 · 이름 · 레어도 · 특별 줄 · LAB 줄 */
+.wh-item.tile { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto auto 1fr; min-height: 0; padding: 6px 7px 8px; background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 10%, rgba(24, 29, 31, 0.94)), rgba(16, 20, 22, 0.8) 62%); }
+.wh-item.tile.rar::before { right: -1px; bottom: auto; width: auto; height: 3px; border-radius: 5px 5px 0 0; }
+.wh-item.tile .wh-ico { grid-row: 1; align-self: start; width: 100%; height: 56px; margin-bottom: 6px; background: radial-gradient(ellipse 70% 60% at 50% 88%, color-mix(in srgb, var(--rc) 38%, transparent), transparent 72%), linear-gradient(180deg, rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.42)); }
+.wh-item.tile.veh .wh-ico { height: 64px; }
+.wh-item.tile > b, .wh-item.tile .wh-meta, .wh-item.tile .wh-perk, .wh-item.tile > .excl, .wh-item.tile > .wh-foot { grid-column: 1; }
+.wh-item.tile > b { font-size: 0.84rem; } .wh-item.tile .wh-meta { font-size: 0.7rem; }
+.wh-foot { display: grid; gap: 4px; margin-top: 3px; } .wh-foot .excl { margin-top: 0; }
+/* 장착 중: 호박색 outline(특별 테두리·빛 위에도 보임) + 호박색 바탕 + 채운 '✓ 장착 중' — 특별 카드의 바탕은 그대로 둠 (타일 규칙보다 뒤에 둘 것) */
+.wh-item.on { outline: 2px solid var(--amber); outline-offset: 1px; background: linear-gradient(100deg, rgba(240, 164, 58, 0.22), rgba(240, 164, 58, 0.05) 60%), rgba(16, 20, 22, 0.86); }
 .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .stat-grid div { display: flex; flex-direction: column; padding: 6px 8px; border-left: 2px solid var(--line-2); }
 .stat-grid span { font-size: 0.7rem; color: var(--dim); }
@@ -785,15 +866,46 @@ body.driving #tb_interact { background: rgba(240,164,58,0.35); }
   .btn.play { padding: 0.4rem 1rem; } .btn.play span { font-size: 1.5rem; } .btn.play small { font-size: 0.64rem; }
   .lb-brief { display: none; }
   .panel-pane { padding: 10px; }
-  .wh-cats { gap: 3px; margin-top: 6px; } .wh-cats button { padding: 2px 8px; font-size: 0.68rem; }
-  .wh-grid { grid-template-columns: 1fr; gap: 4px; margin-top: 6px; }
-  .wh-item { grid-template-columns: 30px 1fr; padding: 5px 7px; } .wh-item .wh-ico { width: 30px; height: 30px; } .wh-item .wh-ico svg { width: 24px; height: 24px; }
+  /* 창고 v29.1 (S26 Ultra 가로 915×412): 창 400px · 레일 72px · 출격 줄은 창고에서만 숨김(상점·미션·패스·랭킹처럼) */
+  .lb-left.tab-custom { width: min(400px, 44vw); } .lb-left.tab-custom .lb-launch { display: none; } .lb-left.tab-custom .panel-pane { padding: 8px; }
+  .wh-body { grid-template-columns: 72px minmax(0, 1fr); gap: 6px; }
+  .wh-rail { gap: 3px; padding: 4px 3px; } .wh-rail .eyebrow { display: none; }
+  .wh-rail button { flex-basis: 35px; min-height: 29px; gap: 5px; padding: 2px 2px 2px 6px; } .wh-rail button > svg { width: 16px; height: 16px; }
+  .wh-rail b { font-size: 0.72rem; } .wh-rail b[data-n]::after { font-size: 0.6rem; }
+  .wh-rail button.evo { margin-top: 3px; } .wh-rail button.evo::before { top: -3px; }
+  .wh-dot { top: 4px; left: 16px; }
+  .wh-main { gap: 5px; }
+  .wh-sub { gap: 2px; padding: 2px; } .wh-sub > button { padding: 2px 6px; font-size: 0.72rem; } .wh-sub > button[data-n]::after { display: none; }
+  .wh-lv { padding-left: 6px; } .wh-lv .wh-subk i { display: none; }
+  .wh-head { font-size: 0.68rem; }
+  .wh-list { gap: 5px; } #whGrid[data-k="tile"] .wh-list { --cw: 120px; gap: 5px; }
+  .wh-item { min-height: 54px; grid-template-columns: 42px minmax(0, 1fr); column-gap: 8px; padding: 5px 8px 5px 6px; } .wh-item .wh-ico { width: 42px; height: 42px; } .wh-item .wh-ico svg { width: 30px; height: 30px; }
+  .wh-item > b { font-size: 0.8rem; } .wh-meta { font-size: 0.68rem; }
+  .wh-item.tile { padding: 5px 6px 7px; } .wh-item.tile .wh-ico { height: 48px; margin-bottom: 4px; } .wh-item.tile.veh .wh-ico { height: 54px; } .wh-item.tile > b { font-size: 0.78rem; } .wh-item.tile .wh-meta { font-size: 0.66rem; }
+  .wh-foot .upg-labbtn { min-height: 30px; }
+  .wh-ghead { padding: 6px 7px 5px; } .wh-ghead b { font-size: 0.84rem; } .wh-ghead small, .wh-ghead .wh-geq { font-size: 0.66rem; }
   #whNote { display: none; }
   .stat-grid { grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 4px; } .stat-grid div { padding: 3px 6px; } .stat-grid b { font-size: 1.05rem; }
   .cfg-grid { grid-template-columns: 1fr 1fr; gap: 0 12px; }
   .map-grid { gap: 6px; } .map-opt .mo-img { aspect-ratio: 16 / 9; } .map-opt b { font-size: 1rem; } .map-opt span { font-size: 0.66rem; }
 }
-@media (max-width: 600px) { .lb-top { grid-template-columns: 1fr auto; } .brand { display: none; } .cfg-grid { grid-template-columns: 1fr; } .map-grid { grid-template-columns: 1fr; } }
+/* 창고: 짧은 화면에서도 레일 8칸이 다 보이게 */
+@media (max-height: 620px) { .wh-rail .eyebrow { display: none; } }
+@media (max-height: 380px) { .wh-rail { gap: 2px; padding: 2px 3px; } .wh-rail button { flex-basis: 30px; min-height: 22px; } .wh-rail button.evo { margin-top: 2px; } .wh-rail button.evo::before { top: -2px; } .wh-rail b[data-n]::after { display: none; } }
+/* v29.1 레일 높이(안쪽)로: 8칸이 단추 최소 높이로도 안 들어가면 먼저 '창고' 제목, 그다음 보유 수 줄을 숨기고 단추를 더 줄임
+   PC — 제목 22.3 + 8칸×33 + 틈 → 323 · 제목 없이 296 · 보유 수 없이 8×27 = 248 / 폰(좁은 화면) — 8칸×29 + 틈 → 256 · 보유 수 없이 8×20 = 184 */
+@media (min-width: 861px) and (min-height: 521px) {
+  @container whrail (max-height: 323px) { .wh-rail .eyebrow { display: none; } }
+  @container whrail (max-height: 296px) { .wh-rail b[data-n]::after { display: none; } .wh-rail button { min-height: 27px; } }
+  @container whrail (max-height: 247px) { .wh-rail button { min-height: 22px; padding-top: 1px; padding-bottom: 1px; } .wh-rail button > svg { width: 18px; height: 18px; } }   /* 8×22 = 208 */
+}
+@media (max-height: 520px), (max-width: 860px) {
+  @container whrail (max-height: 256px) { .wh-rail b[data-n]::after { display: none; } .wh-rail button { min-height: 20px; } }
+  @container whrail (max-height: 183px) { .wh-rail button { min-height: 18px; padding-top: 0; padding-bottom: 0; } .wh-rail button > svg { width: 15px; height: 15px; } }   /* 8×18 = 160~168 */
+}
+@media (max-width: 600px) { .lb-top { grid-template-columns: 1fr auto; } .brand { display: none; } .cfg-grid { grid-template-columns: 1fr; } .map-grid { grid-template-columns: 1fr; }
+  /* 창고 세로 화면: 아이콘만 있는 레일 */
+  .lb-left.tab-custom { width: min(400px, 76vw); } .wh-body { grid-template-columns: 46px minmax(0, 1fr); } .wh-rail b { display: none; } .wh-rail button { justify-content: center; padding: 0; } .wh-dot { left: auto; right: 6px; } }
 
 /* ---------- 팀 (듀오·스쿼드) ---------- */
 #teamPanel { position: absolute; left: calc(12px + var(--sal)); top: 44%; display: flex; flex-direction: column; gap: 3px; width: 168px; transform: scale(var(--hud-s)); transform-origin: left center; z-index: 4; }
@@ -1189,21 +1301,6 @@ body.dm #counters, body.dm #zoneInfo, body.dm #zoneVignette, body.dm #teamPanel 
 .mq.done .mq-btn:not(:disabled) { background: var(--amber); color: var(--amber-ink); border-color: var(--amber); }
 .mq-btn:disabled { opacity: 0.6; cursor: default; }
 .mis-bonus { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; margin-top: 4px; padding: 6px 8px; border: 1px dashed var(--line-2); border-radius: 4px; font-size: 0.76rem; }
-/* 창고: 레어도 · 차량 */
-.wh-item.rar { border-left: 3px solid var(--rc); }
-.wh-item.rar span { color: var(--rc); }
-.wh-item.on.rar span { color: var(--amber); }
-.wh-item .wh-ico img { max-width: 100%; max-height: 100%; }
-.wh-item.veh { grid-template-columns: 64px 1fr; } .wh-item.veh .wh-ico { width: 64px; }
-.wh-item.gun { grid-template-columns: 1fr; grid-template-rows: auto auto auto; row-gap: 2px; } .wh-item.gun .wh-ico { grid-row: auto; width: 100%; height: 46px; } .wh-item.gun .wh-ico img { max-height: 46px; }
-@media (max-height: 520px), (max-width: 860px) { .wh-item.gun { grid-template-columns: 72px 1fr; grid-template-rows: auto auto; } .wh-item.gun .wh-ico { grid-row: 1 / 3; width: 72px; height: 34px; } .wh-item.gun .wh-ico img { max-height: 34px; } }
-/* v23 근접 무기 스킨 카드: 옆모습 그림(2:1)을 총 카드처럼 넓게 */
-.wh-item.mel { grid-template-columns: 1fr; grid-template-rows: auto auto auto; row-gap: 2px; } .wh-item.mel .wh-ico { grid-row: auto; width: 100%; height: 46px; } .wh-item.mel .wh-ico img { max-height: 46px; }
-@media (max-height: 520px), (max-width: 860px) { .wh-item.mel { grid-template-columns: 72px 1fr; grid-template-rows: auto auto; } .wh-item.mel .wh-ico { grid-row: 1 / 3; width: 72px; height: 34px; } .wh-item.mel .wh-ico img { max-height: 34px; } }
-.wh-ghead { grid-column: 1 / -1; margin-top: 4px; font-size: 0.74rem; font-weight: 700; color: var(--sand); letter-spacing: 0.02em; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
-.wh-vtabs { grid-column: 1 / -1; display: flex; gap: 4px; }
-.wh-vtabs button { appearance: none; flex: 1; border: 1px solid var(--line); background: transparent; color: var(--dim); border-radius: 4px; padding: 4px; font-size: 0.74rem; cursor: pointer; }
-.wh-vtabs button.on { border-color: var(--amber); color: var(--amber); }
 /* 컷신 (3D는 캔버스에 그리고 여기는 글자·번쩍임·건너뛰기만) */
 #lobby.cs-hide { visibility: hidden; }
 .cs-layer { position: absolute; inset: 0; z-index: 30; cursor: pointer; }
@@ -1747,8 +1844,8 @@ body.touch .pg span { font-size: 0.7rem; }
 /* v20 테스터(베타 테스터 한정 컬렉션): 창고·무기 칸 전용 테두리 · 육각 β 번호 배지 · EXCLUSIVE 문구 */
 @keyframes betaEdge { 0%, 100% { box-shadow: 0 0 0 1px rgba(63, 245, 255, 0.55) inset, 0 0 10px rgba(63, 245, 255, 0.25); } 50% { box-shadow: 0 0 0 1px rgba(63, 245, 255, 0.95) inset, 0 0 18px rgba(63, 245, 255, 0.5); } }
 .wh-item.gun.tester { position: relative; border: 1px solid rgba(63, 245, 255, 0.6); border-left: 3px solid #3ff5ff; background: linear-gradient(135deg, rgba(10, 30, 36, 0.92), rgba(12, 14, 16, 0.92) 60%); animation: betaEdge 2.6s ease-in-out infinite; }
-.wh-item.gun.tester span { color: #8ffcff; }
-.wh-item.gun.tester .excl { display: block; margin-top: 2px; font-style: normal; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.06em; color: #3ff5ff; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wh-item.gun.tester .wh-meta { color: #8ffcff; }
+.wh-item.gun.tester .excl { color: #3ff5ff; }
 .beta-badge { position: absolute; top: 5px; right: 6px; width: 30px; height: 26px; display: grid; place-items: center; font-style: normal; font-size: 0.56rem; font-weight: 900; color: #e9feff; background: #0b0d0f;
   clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); box-shadow: 0 0 0 2px #3ff5ff inset; text-shadow: 0 0 6px #3ff5ff; letter-spacing: -0.02em; }
 #weaponPanel .wslot.cur { pointer-events: auto; cursor: pointer; }
@@ -1768,8 +1865,8 @@ body.touch .pg span { font-size: 0.7rem; }
 @keyframes epsGlow { 0%, 100% { box-shadow: 0 0 10px rgba(192, 132, 252, 0.35), 0 0 0 1px rgba(255, 215, 120, 0.5) inset; } 50% { box-shadow: 0 0 22px rgba(192, 132, 252, 0.7), 0 0 0 1px rgba(255, 230, 160, 0.9) inset; } }
 .wh-item.gun.epsilon { position: relative; border: 2px solid transparent; background: linear-gradient(135deg, rgba(26, 12, 44, 0.95), rgba(10, 8, 16, 0.95)) padding-box, linear-gradient(90deg, #ffd76a, #c084fc, #7de3ff, #c084fc, #ffd76a) border-box; background-size: 100% 100%, 200% 100%; animation: epsEdge 3s linear infinite, epsGlow 2.4s ease-in-out infinite; }
 .wh-item.gun.epsilon b { background: linear-gradient(90deg, #fff1c4, #e9c2ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.wh-item.gun.epsilon span { color: #d9b8ff; }
-.wh-item.gun.epsilon .excl.eps { display: block; margin-top: 2px; font-style: normal; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.05em; color: #ffd76a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wh-item.gun.epsilon .wh-meta { color: #d9b8ff; }
+.wh-item.gun.epsilon .excl.eps { color: #ffd76a; }
 .eps-badge { position: absolute; top: 5px; right: 6px; width: 30px; height: 28px; display: grid; place-items: center; font-style: normal; font-size: 0.62rem; font-weight: 900; color: #fff3cf; background: radial-gradient(#3a1a66, #0d0618);
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); box-shadow: 0 0 0 2px #e2b84a inset; text-shadow: 0 0 6px #c084fc; }
 #weaponPanel .wslot.epsilon { position: relative; border: 1px solid transparent; background: linear-gradient(var(--panel), var(--panel)) padding-box, linear-gradient(90deg, #ffd76a, #c084fc, #7de3ff, #c084fc, #ffd76a) border-box; background-size: 100% 100%, 200% 100%; animation: epsEdge 3s linear infinite; box-shadow: 0 0 12px rgba(192, 132, 252, 0.35); }
@@ -1949,8 +2046,6 @@ body.touch.teammode .kf.eps:nth-child(n+3) { display: none; }
 /* ---------- v23 근접 무기 스킨: 킬 로그 줄 · 처치 휘장 (05_models_mskinfx.js) ----------
    보통 스킨 = 무기 이름 대신 스킨 이름을 레어도 색으로 · 울트라레어 다섯 종 = 모양마다 꾸민 줄(--sk1 / --sk2) + 문양, 내가 처치하면 조준점 휘장 */
 /* 창고 카드 아래 혜택 한 줄 (울트라레어 = 처치 효과 · 킬 로그 · 슈퍼레어 = 약한 처치 효과) */
-.wh-item .wh-perk { display: block; min-width: 0; font-style: normal; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.02em; color: var(--rc, var(--dim)); opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-height: 520px), (max-width: 860px) { .wh-item.mel .wh-perk { grid-column: 2; } }
 .kf .kf-msk b { color: var(--rc); font-weight: 700; }
 .mku-ico { width: 1.2em; height: 1.2em; vertical-align: -0.24em; flex: 0 0 auto; }
 .kf.mku { position: relative; overflow: hidden; display: flex; align-items: center; gap: 6px; padding: 4px 12px 4px 7px; font-size: 0.82rem; border-left: 3px solid var(--sk1); border-radius: 3px 9px 9px 3px;
@@ -2120,11 +2215,10 @@ body.touch.teammode .kf.mku:nth-child(n+3) { display: none; }
 /* ---------- v20 엡실론 차량 (IMPERIAL X-01): 창고 카드 · 교환소 카드 — 엡실론 총기와 같은 금·보라·하늘 테두리 ---------- */
 .wh-item.veh.epsilon, .ex-card.epsilon { position: relative; border: 2px solid transparent; background: linear-gradient(135deg, rgba(26, 12, 44, 0.95), rgba(10, 8, 16, 0.95)) padding-box, linear-gradient(90deg, #ffd76a, #c084fc, #7de3ff, #c084fc, #ffd76a) border-box; background-size: 100% 100%, 300% 100%; animation: vepsBorder 6s linear infinite; box-shadow: 0 0 14px rgba(192, 132, 252, 0.35); }
 .wh-item.veh.epsilon b, .ex-card.epsilon b { background: linear-gradient(90deg, #fff1c4, #e9c2ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.wh-item.veh.epsilon span, .ex-card.epsilon .ex-rar { color: #d9b8ff; }
-.wh-item.veh.epsilon .excl.eps { display: block; margin-top: 2px; font-style: normal; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.05em; color: #ffd76a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wh-item.veh.epsilon .wh-meta, .ex-card.epsilon .ex-rar { color: #d9b8ff; }
+.wh-item.veh.epsilon .excl.eps { color: #ffd76a; }
 @keyframes vepsBorder { to { background-position: 0 0, 300% 0; } }
 @media (prefers-reduced-motion: reduce) { .wh-item.veh.epsilon, .ex-card.epsilon { animation: none; } }
-.wh-item.veh.epsilon .eps-badge { display: none; }   /* 좁은 차량 카드: 아래 EPSILON 줄로 충분 (이름과 겹침 방지) */
 
 /* ---------- v20 로비 상단 '이벤트' (10_event.js): THE BACKROOMS 탈출 이벤트 ---------- */
 .icon-btn.ev-top { border-color: rgba(232, 212, 96, 0.75); background: linear-gradient(180deg, rgba(232, 212, 96, 0.2), rgba(13, 17, 19, 0.6)); }
@@ -2257,10 +2351,9 @@ body.touch.teammode .kf.mku:nth-child(n+3) { display: none; }
 .gr-card.r8 .gr-rar { background: linear-gradient(90deg, #fff3c4, #ffcf3f, #ff8a8a); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: 0.16em; }
 .wh-item.gun.exclusive, .wh-item.veh.exclusive { position: relative; border: 2px solid transparent; background: linear-gradient(135deg, rgba(56, 10, 14, 0.95), rgba(10, 22, 14, 0.95)) padding-box, linear-gradient(90deg, #ffcf3f, #ff4a5a, #3aff7a, #ff4a5a, #ffcf3f) border-box; background-size: 100% 100%, 300% 100%; animation: xmEdge 5s linear infinite; }
 .wh-item.exclusive b { background: linear-gradient(90deg, #fff3c4, #ffcf3f); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.wh-item.exclusive span { color: #ffb8b8; }
+.wh-item.exclusive .wh-meta { color: #ffb8b8; }
 .xm-badge { position: absolute; top: 4px; right: 5px; font-style: normal; font: 800 0.6rem/1 var(--f-display); color: #2a1004; background: linear-gradient(135deg, #fff3c4, #ffcf3f); padding: 2px 4px; border-radius: 3px; }
-.wh-item.veh.exclusive .xm-badge { display: none; }
-.excl.xm { display: block; margin-top: 2px; font-style: normal; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.05em; color: #ffcf3f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.excl.xm { color: #ffcf3f; }
 #weaponPanel .wslot.exclusive { position: relative; border: 1px solid transparent; background: linear-gradient(var(--panel), var(--panel)) padding-box, linear-gradient(90deg, #ffcf3f, #ff4a5a, #3aff7a, #ff4a5a, #ffcf3f) border-box; background-size: 100% 100%, 300% 100%; animation: xmEdge 4s linear infinite; box-shadow: 0 0 12px rgba(255, 207, 63, 0.3); }
 .kf.eps.xm .kf-tag { background: linear-gradient(135deg, #fff3c4, #ffcf3f 50%, #ff4a5a); color: #2a0a04; }
 #skinKill.eps.xm u { color: #ffe08a; }
@@ -2866,41 +2959,118 @@ body.evo-on #lobby, body.evo-on #lobbyTags { visibility: hidden; }
 }
 @media (max-width: 760px) and (min-height: 521px) { .el-left, .el-right { width: 44%; bottom: auto; max-height: 34%; } .el-right { top: auto; bottom: calc(96px + var(--sab)); left: calc(14px + var(--sal)); right: calc(14px + var(--sar)); width: auto; } .el-tools { max-width: 100%; } .el-bottom { height: auto; flex-wrap: wrap; padding: 8px; } }
 
-/* 공방소 탭 (창고 하위) */
-.evo-tab { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; }
-.evo-wall { display: flex; flex-wrap: wrap; gap: 5px; }
-.evo-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
-.evo-card { position: relative; display: grid; grid-template-columns: 112px 1fr; grid-template-rows: auto auto; gap: 6px 10px; align-items: center; padding: 9px; border-radius: 5px; border: 1px solid transparent; background: linear-gradient(150deg, rgba(36, 34, 30, 0.96), rgba(10, 10, 12, 0.96)) padding-box, linear-gradient(120deg, #e6cf9a, #6c6a66 40%, #c9cfd8 60%, #e6cf9a) border-box; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
-.evo-card.none { filter: saturate(0.4); opacity: 0.85; }
+/* 공방소 탭 (창고 하위 · v29.1 — 10_evo_lab.js wallet · renderTab): 작은 탭 [업그레이드 | 재료 | 얻는 방법] · 지갑(목록 위 고정) */
+.evo-tab { display: flex; flex-direction: column; gap: 10px; padding: 1px; }
+/* 지갑: 재화 3 ┃ 일반 재료 3 ┆ 고급 ┆ 희귀 — 목록 위 고정 · 누르면 이름·등급·쓰임 · 늘어난 칸은 한 번 반짝 */
+.evo-wallet { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 1px repeat(3, minmax(0, 1fr)) 1px minmax(0, 1fr) 1px minmax(0, 1fr); gap: 4px; padding: 4px; border: 1px solid rgba(230, 207, 154, 0.24); border-radius: 6px; background: linear-gradient(180deg, rgba(36, 34, 30, 0.92), rgba(12, 12, 14, 0.92)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.ew-sep { margin: 7px 0; background: rgba(230, 207, 154, 0.14); } .ew-sep.k { background: rgba(230, 207, 154, 0.45); }
+.ew-c { --mc: #e6cf9a; appearance: none; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 2px 3px; border: 1px solid rgba(201, 207, 216, 0.12); border-radius: 4px; background: radial-gradient(circle at 50% 20%, color-mix(in srgb, var(--mc) 20%, transparent), rgba(0, 0, 0, 0.32) 70%); color: inherit; cursor: pointer; }
+.ew-c > svg { flex: none; width: 18px; height: 18px; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--mc) 45%, transparent)); }
+.ew-c b { font: 800 0.92rem/1.05 var(--f-display); letter-spacing: 0.02em; color: #fff4da; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ew-c.cy b { color: var(--mc); }
+.ew-c small { font-size: 0.62rem; line-height: 1.1; color: #b3ac9b; white-space: nowrap; }
+.ew-c.z b { color: #6f6b62; } .ew-c.z > svg { opacity: 0.45; }
+.ew-c:hover { border-color: rgba(230, 207, 154, 0.55); } .ew-c:focus-visible { outline: 2px solid #e6cf9a; outline-offset: 1px; }
+.ew-c.bump { animation: ewBump 0.7s ease-out; }
+@keyframes ewBump { 0% { transform: scale(1.1); box-shadow: 0 0 0 0 rgba(255, 230, 170, 0.9); } 100% { transform: none; box-shadow: 0 0 0 8px rgba(255, 230, 170, 0); } }
+/* 묶음 판: 공방 보급품(하늘색) · 재료 합성 · 공방 교환소 */
+.evo-ex { padding: 8px; border: 1px solid rgba(230, 207, 154, 0.18); border-radius: 6px; background: rgba(14, 14, 16, 0.6); }
+.evo-ex h4 { margin: 0 0 7px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; font: 800 0.86rem var(--f-display); letter-spacing: 0.1em; color: #e6cf9a; }
+.evo-ex h4 small { font: 600 0.7rem var(--f-body); letter-spacing: 0; color: #a39d8f; }
+.evo-ex-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 6px; }
+.evo-exk { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 700; color: #cfc8b6; }
+.evo-exk:not(:first-child) { margin-top: 6px; }
+.evo-exk svg { flex: none; width: 15px; height: 15px; }
+.evo-exk b { margin-left: auto; font: 700 0.76rem var(--f-display); color: #f1ead8; font-variant-numeric: tabular-nums; }
+/* 재료 카드: [받는 것] [이름 ×수 · 작은 줄] [내는 것 접시] — 카드 전체가 단추 */
+.evo-ex-b { --mc: #e6cf9a; appearance: none; min-width: 0; min-height: 52px; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 7px; padding: 6px 6px 6px 7px; border: 1px solid rgba(201, 207, 216, 0.2); border-radius: 5px; background: linear-gradient(180deg, rgba(44, 43, 40, 0.92), rgba(16, 16, 18, 0.92)); color: #e3dccb; text-align: left; cursor: pointer; }
+.evo-ex-b:hover { border-color: #e6cf9a; } .evo-ex-b:active { transform: translateY(1px); } .evo-ex-b:focus-visible { outline: 2px solid #e6cf9a; outline-offset: 1px; }
+.xb-ico { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--mc) 30%, transparent), transparent 70%); }
+.xb-ico svg { width: 26px; height: 26px; }
+.xb-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.xb-txt b { font-size: 0.84rem; font-weight: 700; line-height: 1.2; color: #f6efdc; }
+.xb-txt b em { margin-left: 4px; font: 800 0.88rem var(--f-display); font-style: normal; color: var(--mc); white-space: nowrap; }
+.xb-txt small { font-size: 0.68rem; line-height: 1.35; color: #b0a996; }
+.xb-txt small .no { font-style: normal; font-weight: 700; color: #ff9a8a; }
+.xb-pay { min-width: 56px; display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center; gap: 1px 3px; padding: 4px 7px; border: 1px solid rgba(230, 207, 154, 0.55); border-radius: 4px; background: linear-gradient(180deg, rgba(230, 207, 154, 0.22), rgba(230, 207, 154, 0.06)); }
+.xb-pay svg { width: 14px; height: 14px; }
+.xb-pay b { font: 800 0.92rem/1.1 var(--f-display); color: #fff4da; font-variant-numeric: tabular-nums; }
+.xb-pay i { grid-column: 1 / -1; text-align: center; font-style: normal; font-size: 0.64rem; font-weight: 700; color: #e6cf9a; white-space: nowrap; }
+/* 못 할 때: 모자람 = 빨간 접시(동사 대신 까닭) · 한도 끝/받음 = 회색 접시 + 받는 것 아이콘만 흐리게 (글자는 그대로 읽힘) */
+.evo-ex-b.poor .xb-pay { border-color: rgba(229, 72, 77, 0.6); background: rgba(229, 72, 77, 0.12); } .evo-ex-b.poor .xb-pay b, .evo-ex-b.poor .xb-pay i { color: #ff9a8a; }
+.evo-ex-b.limit .xb-ico, .evo-ex-b.done .xb-ico { filter: grayscale(0.85); opacity: 0.6; }
+.evo-ex-b.limit .xb-pay, .evo-ex-b.done .xb-pay { border-color: rgba(201, 207, 216, 0.22); background: rgba(255, 255, 255, 0.04); }
+.evo-ex-b.limit .xb-pay b, .evo-ex-b.limit .xb-pay i, .evo-ex-b.done .xb-pay b, .evo-ex-b.done .xb-pay i { color: #9b968a; } .evo-ex-b.limit .xb-pay svg { opacity: 0.5; }
+/* 공방 보급품 (무료 · 하늘색) */
+.evo-ex.sup { border-color: rgba(159, 214, 255, 0.3); background: linear-gradient(180deg, rgba(16, 30, 44, 0.62), rgba(14, 14, 16, 0.6)); } .evo-ex.sup h4 { color: #bfe4ff; }
+.evo-ex-b.sup .xb-pay b { font: 700 0.84rem var(--f-body); }
+.evo-ex-b.sup.rdy { border-color: rgba(159, 214, 255, 0.55); box-shadow: 0 0 12px rgba(110, 190, 255, 0.2); }
+.evo-ex-b.sup.rdy .xb-pay { border-color: #cfeaff; background: linear-gradient(180deg, #a9dcff, #5ea8e4); animation: supPulse 2.2s ease-in-out infinite; } .evo-ex-b.sup.rdy .xb-pay b { color: #06223a; }
+.evo-ex-b.done .xs-row { opacity: 0.6; }
+@keyframes supPulse { 0%, 100% { box-shadow: 0 0 8px rgba(110, 190, 255, 0.4); } 50% { box-shadow: 0 0 18px rgba(110, 190, 255, 0.8); } }
+.xs-row { display: flex; flex-wrap: wrap; gap: 3px 8px; }
+.xs-c { display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-weight: 700; white-space: nowrap; color: #d9e6f2; }
+.xs-c svg { width: 13px; height: 13px; }
+.xs-com { display: inline-flex; } .xs-com svg + svg { margin-left: -5px; }
+/* 업그레이드 스킨 카드: 그림 | 정보(등급 · 이름 · 단계 · 다음 단계 비용) | LAB */
+.evo-tip { margin: 0 2px; font-size: 0.7rem; color: #a39d8f; }
+.evo-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
+.evo-card { position: relative; display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 8px 10px 8px 8px; border-radius: 5px; border: 1px solid transparent; background: linear-gradient(150deg, rgba(36, 34, 30, 0.96), rgba(10, 10, 12, 0.96)) padding-box, linear-gradient(120deg, #e6cf9a, #6c6a66 40%, #c9cfd8 60%, #e6cf9a) border-box; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.evo-card.none { filter: saturate(0.45); }
 .evo-card.ready::after { content: 'READY'; position: absolute; top: 6px; right: 8px; font: 800 0.6rem var(--f-display); letter-spacing: 0.2em; color: #1a1408; background: linear-gradient(90deg, #e6cf9a, #fff4da); padding: 1px 6px; border-radius: 2px; }
-.evo-img { grid-row: 1 / 3; width: 112px; height: 72px; border-radius: 3px; background: radial-gradient(ellipse at 50% 70%, rgba(230, 207, 154, 0.22), rgba(0, 0, 0, 0.4)); display: grid; place-items: center; overflow: hidden; cursor: pointer; }
+.evo-img { width: 104px; height: 62px; border-radius: 3px; background: radial-gradient(ellipse at 50% 70%, rgba(230, 207, 154, 0.22), rgba(0, 0, 0, 0.4)); display: grid; place-items: center; overflow: hidden; cursor: pointer; }
 .evo-img img { width: 100%; height: 100%; object-fit: contain; }
 .evo-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.evo-info b { font: 800 1.02rem var(--f-display); letter-spacing: 0.06em; color: #fff4da; }
-.evo-info small { font-size: 0.68rem; color: #b5ae9d; }
-.evo-rar { font: 800 0.62rem var(--f-display); letter-spacing: 0.2em; color: var(--rc, #e6cf9a); }
-.evo-info .el-pips { max-width: 170px; }
+.evo-info > b { font: 800 1.02rem var(--f-display); letter-spacing: 0.06em; color: #fff4da; overflow-wrap: anywhere; }
+.evo-rar { font: 800 0.64rem var(--f-display); letter-spacing: 0.2em; color: var(--rc, #e6cf9a); }
 #whGrid .evo-card .el-pips i { background: rgba(201, 207, 216, 0.14); } #whGrid .evo-card .el-pips i.on { background: linear-gradient(90deg, #9d8450, #e6cf9a); box-shadow: 0 0 6px rgba(230, 207, 154, 0.5); }
-.evo-open { grid-column: 2; justify-self: start; padding: 0.38rem 0.8rem; font-size: 0.78rem; letter-spacing: 0.08em; }
-.evo-ex { padding: 9px; border-radius: 5px; background: rgba(14, 14, 16, 0.6); border: 1px solid rgba(230, 207, 154, 0.18); }
-.evo-ex h4 { margin: 0 0 6px; font: 800 0.86rem var(--f-display); letter-spacing: 0.12em; color: #e6cf9a; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.evo-ex h4 small { font: 600 0.66rem var(--f-body); color: #9b968a; letter-spacing: 0; display: inline-flex; align-items: center; gap: 3px; }
-.evo-ex-row { display: flex; flex-wrap: wrap; gap: 6px; }
-.evo-ex-b { appearance: none; display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; align-items: center; gap: 1px 6px; padding: 6px 9px; border-radius: 4px; border: 1px solid rgba(201, 207, 216, 0.22); background: linear-gradient(180deg, rgba(44, 43, 40, 0.92), rgba(16, 16, 18, 0.92)); color: #e3dccb; cursor: pointer; text-align: left; }
-.evo-ex-b > svg { grid-row: 1 / 3; } .evo-ex-b span { font-size: 0.72rem; } .evo-ex-b b { font: 700 0.74rem var(--f-display); display: inline-flex; align-items: center; gap: 3px; color: #e6cf9a; } .evo-ex-b small { grid-column: 2; font-size: 0.6rem; color: #8f8a7e; }
-.evo-ex-b:hover { border-color: #e6cf9a; } .evo-ex-b.dis { opacity: 0.45; } .evo-ex-b.gold b { color: #ffd76a; }
-/* v28.6 공방 보급품 · 재료 합성 */
-.evo-ex.sup { border-color: rgba(159, 214, 255, 0.28); background: linear-gradient(180deg, rgba(16, 30, 44, 0.62), rgba(14, 14, 16, 0.6)); }
-.evo-ex.sup h4 { color: #bfe4ff; } .evo-ex-b.sup:not(.dis) { border-color: rgba(159, 214, 255, 0.55); box-shadow: 0 0 10px rgba(110, 190, 255, 0.22); } .evo-ex-b.sup:not(.dis) b { color: #9fd6ff; }
-.evo-how { margin: 0; line-height: 1.5; }
-@media (max-height: 520px) { .evo-cards { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); } .evo-card { grid-template-columns: 86px 1fr; padding: 6px; } .evo-img { width: 86px; height: 56px; } .evo-info b { font-size: 0.88rem; } }
+.evo-lvl { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; } .evo-lvl .el-pips { flex: none; width: 96px; } .evo-lvl small { font-size: 0.72rem; color: #c9c2b0; }
+.evo-cost { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 2px; } .evo-cost.note { font-size: 0.68rem; color: #9b968a; }
+.evo-need { appearance: none; display: inline-flex; align-items: center; gap: 3px; min-height: 26px; padding: 0 8px 0 4px; border-radius: 13px; border: 1px solid rgba(201, 207, 216, 0.2); background: rgba(0, 0, 0, 0.35); color: #a9a291; font: 600 0.74rem var(--f-display); font-variant-numeric: tabular-nums; cursor: pointer; }
+.evo-need svg { width: 13px; height: 13px; } .evo-need b { font-weight: 800; color: #eef3e2; }
+.evo-need.no { border-color: rgba(229, 72, 77, 0.55); background: rgba(229, 72, 77, 0.12); } .evo-need.no b { color: #ff9a8a; }
+.evo-need:hover { border-color: #e6cf9a; }
+.evo-open { grid-column: 3; grid-row: 1; justify-self: end; padding: 0.4rem 0.85rem; font-size: 0.78rem; letter-spacing: 0.08em; white-space: nowrap; }
+/* 얻는 방법: 재화·재료별 카드 (◆ 줄 · 수치는 모두 EVO_EARN) */
+.evo-how { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 8px; align-items: start; }
+.evo-how-b { padding: 8px 10px 9px; border: 1px solid rgba(230, 207, 154, 0.18); border-radius: 6px; background: rgba(14, 14, 16, 0.6); }
+.evo-how-b.hl { border-color: #e6cf9a; box-shadow: inset 3px 0 0 #e6cf9a, 0 0 12px rgba(230, 207, 154, 0.2); }
+.evo-how-b h5 { margin: 0 0 6px; display: flex; align-items: center; flex-wrap: wrap; gap: 1px 6px; font: 800 0.86rem var(--f-display); letter-spacing: 0.06em; color: #e6cf9a; }
+.evo-how-b h5 > svg { flex: none; width: 18px; height: 18px; }   /* 바로 아래 아이콘만 (일반 재료의 겹친 작은 아이콘 3개는 제 크기) */
+.evo-how-b h5 small { flex-basis: 100%; font: 600 0.68rem var(--f-body); letter-spacing: 0; color: #9b968a; }
+.evo-how-b ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.evo-how-b li { position: relative; padding-left: 11px; font-size: 0.74rem; line-height: 1.45; color: #ddd6c4; }
+.evo-how-b li::before { content: ''; position: absolute; left: 1px; top: 0.55em; width: 5px; height: 5px; transform: rotate(45deg); background: #e6cf9a; }
+.evo-how-b li b { color: #fff4da; font-variant-numeric: tabular-nums; }
+.evo-how-b.use li { padding-left: 0; } .evo-how-b.use li::before { display: none; }
+.evo-how-b.use li svg { width: 14px; height: 14px; vertical-align: -2px; }
+.evo-how-b.use li i { margin: 0 4px; padding: 0 5px; border-radius: 3px; font-style: normal; font-size: 0.64rem; font-weight: 700; color: #cfd5de; background: rgba(201, 207, 216, 0.12); }
+.evo-how-n { grid-column: 1 / -1; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .evo-ex-b.sup.rdy .xb-pay, .ew-c.bump { animation: none; } }
+@media (max-height: 520px), (max-width: 860px) {
+  .evo-tab { gap: 8px; }
+  .evo-wallet { gap: 2px; padding: 3px; } .ew-sep { margin: 6px 0; } .ew-c { padding: 3px 1px 2px; } .ew-c > svg { width: 15px; height: 15px; } .ew-c b { font-size: 0.76rem; } .ew-c small { font-size: 0.6rem; }
+  .evo-ex { padding: 6px; } .evo-ex-row { gap: 5px; } .evo-ex-b { min-height: 48px; gap: 6px; padding: 5px 5px 5px 6px; } .xb-txt b { font-size: 0.8rem; } .xb-txt small { font-size: 0.66rem; }
+  .evo-open { min-height: 32px; padding: 0.3rem 0.8rem; font-size: 0.72rem; } .evo-info > b { font-size: 0.9rem; } .evo-need { min-height: 28px; }
+  .evo-how-b { padding: 7px 8px 8px; } .evo-how-b li { font-size: 0.7rem; }
+}
+/* v29.1 공방소 배치는 창고 가운데 열(whmain) 폭으로 — 좁은 PC 창(약 1190px 아래) · 작은 폰 · 세로 화면에서도 카드 · 지갑이 옆으로 넘치지 않게
+   업그레이드 카드: 432px 이하면 [그림 | 정보, LAB 단추는 정보 아래] · 232px 이하면 LAB 단추가 카드 폭 전체
+   지갑: 8칸이 한 줄에 다 안 들어가면(PC 글씨 372px · 폰 글씨 262px 이하) 4칸 × 2줄 */
+@container whmain (max-width: 432px) { .evo-card { grid-template-columns: 76px minmax(0, 1fr); padding: 6px; gap: 4px 9px; } .evo-img { grid-row: 1 / 3; width: 76px; height: 46px; } .evo-open { grid-column: 2; grid-row: 2; justify-self: start; } }
+@container whmain (max-width: 232px) { .evo-card { grid-template-columns: minmax(0, 1fr); } .evo-img { grid-row: auto; width: 100%; height: 64px; } .evo-open { grid-column: 1; grid-row: auto; justify-self: stretch; } }   /* 세로 폰: 그림 / 정보 / 단추 */
+@media (min-width: 861px) and (min-height: 521px) { @container whmain (max-width: 372px) { .evo-wallet { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ew-sep { display: none; } } }
+@media (max-height: 520px), (max-width: 860px) {
+  @container whmain (max-width: 262px) { .evo-wallet { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ew-sep { display: none; } }
+  /* 낮은 가로 폰(740×360 등): 칸을 [아이콘 | 수 / 이름] 으로 눕혀 2줄 높이를 줄임 (세로 폰은 칸이 좁아 그대로 세움) */
+  @container whmain (min-width: 225px) and (max-width: 262px) { .ew-c { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 3px; row-gap: 0; } .ew-c > svg { grid-row: 1 / 3; } .ew-c b, .ew-c small { grid-column: 2; justify-self: start; } }
+}
 /* UPGRADE 등급 카드·배지 (창고 차량 · 교환소) */
 .up-badge { position: absolute; top: 5px; right: 6px; display: grid; place-items: center; min-width: 30px; height: 18px; padding: 0 4px; font: 900 0.58rem var(--f-display); font-style: normal; letter-spacing: 0.06em; color: #1a1408; background: linear-gradient(90deg, #b8995a, #f6ead0, #e6cf9a); border-radius: 2px; box-shadow: 0 0 8px rgba(230, 207, 154, 0.45); }
 .wh-item.veh.upgrade, .ex-card.upgrade { position: relative; border: 2px solid transparent; background: linear-gradient(135deg, rgba(34, 32, 28, 0.96), rgba(10, 10, 12, 0.96)) padding-box, linear-gradient(90deg, #e6cf9a, #c9cfd8, #8a7444, #c9cfd8, #e6cf9a) border-box; background-size: 100% 100%, 300% 100%; animation: vepsBorder 7s linear infinite; box-shadow: 0 0 14px rgba(230, 207, 154, 0.3); }
 .wh-item.veh.upgrade b, .ex-card.upgrade b { background: linear-gradient(90deg, #fff6df, #e6cf9a, #dfe4ea); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.wh-item.veh.upgrade span, .ex-card.upgrade .ex-rar { color: #e6cf9a; }
-.wh-item.veh.upgrade .excl.up { display: block; margin-top: 2px; font-style: normal; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.05em; color: #f6ead0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wh-item.veh .up-badge { display: none; }
+.wh-item.veh.upgrade .wh-meta, .ex-card.upgrade .ex-rar { color: #e6cf9a; }
+.wh-item.veh.upgrade .excl.up { color: #f6ead0; }
 .ex-card.upgrade .eps-badge { top: 26px; }
 @media (prefers-reduced-motion: reduce) { .wh-item.veh.upgrade, .ex-card.upgrade { animation: none; } }
 /* ===== v28 UPGRADE 등급(총기) — 등급 색은 차량(v27)과 같은 샴페인 골드: 창고 카드 · 무기 칸 표시 · UPGRADE LAB (10_upglab.js) ===== */
@@ -2909,13 +3079,17 @@ body.evo-on #lobby, body.evo-on #lobbyTags { visibility: hidden; }
 .wh-upglab b { font: 800 0.95rem 'Saira Condensed', sans-serif; letter-spacing: 0.12em; background: linear-gradient(90deg, #fff, #ffc58a, #e4ebf2); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .wh-upglab span { font-size: 0.66rem; color: #b9c2cc; }
 .wh-item.gun.upgrade { position: relative; border: 2px solid transparent; background: linear-gradient(150deg, rgba(30, 20, 12, 0.96), rgba(12, 14, 18, 0.96)) padding-box, linear-gradient(90deg, #d8dee4, #e6cf9a, #d8dee4, #e6cf9a, #d8dee4) border-box; background-size: 100% 100%, 300% 100%; animation: upgEdge 4s linear infinite; }
+/* v29.1 움직임 줄이기: 창고 총기 테스터 · 엡실론 · UPGRADE · 총기/차량 EXCLUSIVE 카드 테두리도 멈춤 (위 규칙들보다 뒤 · 같은 구체성이라 여기서 이김) */
+@media (prefers-reduced-motion: reduce) { .wh-item.gun.tester, .wh-item.gun.epsilon, .wh-item.gun.upgrade, .wh-item.gun.exclusive, .wh-item.veh.exclusive { animation: none; } }
 .wh-item.gun.upgrade b { background: linear-gradient(90deg, #ffffff, #f6ead0); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.wh-item.gun.upgrade .excl.upg { display: block; margin-top: 2px; padding-right: 34px; font-style: normal; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.04em; color: #f0dcae; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wh-item.gun.upgrade .excl.upg { color: #f0dcae; }
 .wh-item.gun.upgrade .excl.upg.max { color: #ffe9a8; text-shadow: 0 0 6px rgba(255, 200, 120, 0.7); }
 @keyframes upgEdge { to { background-position: 0 0, 300% 0; } }
 .upg-badge { position: absolute; top: 5px; right: 6px; min-width: 30px; height: 20px; padding: 0 5px; display: grid; place-items: center; font-style: normal; font: 900 0.62rem 'Saira Condensed', sans-serif; letter-spacing: 0.06em; color: #1a0f04; background: linear-gradient(160deg, #ffe0b8, #e6cf9a 60%, #c9681f); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
-.upg-labbtn { position: absolute; bottom: 6px; right: 6px; padding: 2px 7px; font: 800 0.6rem 'Saira Condensed', sans-serif; letter-spacing: 0.14em; color: #f6ead0; border: 1px solid rgba(230, 207, 154, 0.7); border-radius: 4px; background: rgba(0, 0, 0, 0.55); cursor: pointer; }
-.upg-labbtn:hover { background: rgba(230, 207, 154, 0.25); color: #fff; }
+/* UPGRADE 총기 타일의 LAB 줄 (10_hud.js gcard · 누르면 장착 대신 UPGRADE LAB · 글자를 가리지 않는 진짜 단추) */
+.upg-labbtn { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 26px; padding: 0 8px; border: 1px solid rgba(230, 207, 154, 0.7); border-radius: 4px; background: linear-gradient(180deg, rgba(64, 54, 34, 0.9), rgba(20, 18, 14, 0.92)); color: #f6ead0; font: 800 0.7rem 'Saira Condensed', sans-serif; letter-spacing: 0.12em; cursor: pointer; }
+.upg-labbtn::after { content: '›'; font-size: 0.95rem; letter-spacing: 0; }
+.upg-labbtn:hover { border-color: #fff4da; background: rgba(230, 207, 154, 0.25); color: #fff; }
 .ws-slot.upgrade:not(.cur) { border-color: rgba(230, 207, 154, 0.7); }
 .ws-slot.upgrade.cur .ws-sil { filter: brightness(0) invert(1) drop-shadow(0 0 4px rgba(230, 207, 154, 0.9)); }
 #weaponPanel .wslot.upgrade { position: relative; border: 1px solid transparent; background: linear-gradient(var(--panel), var(--panel)) padding-box, linear-gradient(90deg, #d8dee4, #e6cf9a, #d8dee4) border-box; background-size: 100% 100%, 300% 100%; animation: upgEdge 4s linear infinite; }
@@ -3210,7 +3384,7 @@ body.upg-on #lobby { visibility: hidden; }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v29</div>
+    <div class="bs-ver">v29.1</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -3587,12 +3761,18 @@ body.upg-on #lobby { visibility: hidden; }
           <div id="ladMe"></div>
           <p class="micro" id="ladNote"></p>
         </div>
-        <!-- 창고: 슬롯별 스킨 -->
-        <div class="pane panel-pane" data-pane="custom" hidden>
-          <div class="wh-head"><span class="eyebrow">창고</span><span class="micro" id="whCount"></span></div>
-          <div class="wh-cats" id="whCats"></div>
-          <div class="wh-grid" id="whGrid"></div>
-          <p class="micro mt" id="whNote">장착한 스킨은 가운데 캐릭터에 바로 보이고, 경기와 파티원 화면에도 그대로 나옵니다.</p>
+        <!-- 창고 (v29.1): 왼쪽 분류 레일 · 위 작은 탭(고정) · 상태 한 줄 · 공방소 지갑 · 목록(이것만 스크롤) — 10_hud.js renderWarehouse -->
+        <div class="pane panel-pane wh-pane" data-pane="custom" hidden>
+          <div class="wh-body">
+            <nav class="wh-rail" id="whCats" aria-label="창고 분류"></nav>
+            <div class="wh-main">
+              <div class="wh-sub" id="whSub"></div>
+              <div class="wh-head"><span id="whCount"></span></div>
+              <div class="evo-wallet" id="whWallet" hidden></div>
+              <div class="wh-grid" id="whGrid"></div>
+              <p class="micro" id="whNote">장착하면 바로 오른쪽 화면과 경기 · 파티원 화면에 적용됩니다.</p>
+            </div>
+          </div>
         </div>
         <!-- 상점: 뽑기 4종 · 교환소 -->
         <div class="pane panel-pane shop-pane" data-pane="shop" hidden>
@@ -35882,6 +36062,14 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v29.1', d: '2026-12-10', t: '창고 · 공방소 화면을 보기 편하게', items: [
+    '창고 왼쪽에 분류 레일(의상 · 장비 · 근접 · 투척 · 회복 · 총기 · 차량 · 공방소)과 보유 수 — 작은 탭은 위에 고정되고 목록만 스크롤됩니다',
+    '스킨 이름 · 레어도 · 특별 문구를 자르지 않고 줄을 바꿔 다 보여 줍니다 · 장착한 스킨은 호박색 테두리와 ✓ 장착 중 표시',
+    '의상 전체는 부위별, 총기는 총별 제목 줄로 나눴습니다 (부위 제목을 누르면 그 부위만) · 창이 넓어지고 캐릭터는 남은 화면 가운데에',
+    '공방소: 업그레이드 · 재료 · 얻는 방법 탭 · 에보 코어 · 공방 토큰 · 골드 탄피 · 재료 5종 지갑이 늘 목록 위에',
+    '재료 카드는 받는 것 → 내는 것 순서로 같은 모양 · 못 바꾸면 까닭(토큰 부족 · 오늘 끝 · 이번 주 끝)과 모자란 양을 표시',
+    '얻는 방법을 재화·재료별 카드로 정리(공방 금고 포함) · 업그레이드 비용 칸을 누르면 그 재료를 얻는 방법으로 갑니다',
+  ] },
   { v: 'v29', d: '2026-12-10', t: '배틀패스 시즌 2 「AFTERGLOW · 잔광」 · 패스 한정 스킨 12종', items: [
     '배틀패스 시즌 2 시작 — 해가 진 뒤 하늘에 남은 빛 테마. 단계·경험치는 새로 시작합니다 (시즌 1 칭호·테두리는 그대로 남음)',
     '패스에서만 얻는 한정 스킨 12종 — 상자·교환소·랭크 보상·봇에게 나오지 않습니다 (기본 줄 4종 · PLUS 줄 8종). 패스 화면 위에 진열 — 누르면 그 단계로 넘어감',
@@ -40143,70 +40331,112 @@ const EvoLab = (() => {
   }
   function render(R) { if (!active || !S) return false; R.render(S.sc, S.camera); return true; }
 
-  // ---------- 공방소 (창고 하위 탭) ----------
-  //  업그레이드 스킨 카드(진행 · LAB 열기) · 재화·재료 보유 · 공방 교환소 · 얻는 방법
-  function renderTab(grid) {
-    const box = el('div', 'evo-tab');
-    const all = [...Object.keys(EVO_CUR), ...Object.keys(EVO_MAT)];
-    box.appendChild(el('div', 'evo-wall', all.map((k) => `<span class="el-chip${Evo.isCur(k) ? ' cur' : ''}" title="${txt(Evo.info(k).desc || '')}">${Evo.ico(k, 18)}<i>${txt(Evo.info(k).name)}</i><b>${Evo.bal(k).toLocaleString()}</b></span>`).join('')));
-    const list = el('div', 'evo-cards');
-    for (const d of Evo.defs()) {
-      const k = Evo.kind(d.kind), own = Evo.owns(d.id), L = Evo.lv(d.id), R = rarOf(d.rar || 9), c = own ? Evo.canUpgrade(d.id) : null;
-      const card = el('div', 'evo-card' + (own ? '' : ' none'));
+  // ---------- 공방소 (창고 하위 탭 · v29.1) ----------
+  //  창고(10_hud.js renderWarehouse)가 작은 탭 [업그레이드 | 재료 | 얻는 방법] 과 지갑 자리(#whWallet · 목록 위 고정)를 만들고 wallet · renderTab 을 부름
+  //  재료 카드: [받는 것 아이콘] [이름 ×수 · 등급 · 보유 · 한도 · 모자란 양] [내는 것 · 값 · 할 일 | 못 하는 까닭] — 카드 전체가 단추
+  //  못 해도 누르면 지금처럼 Evo 가 까닭을 토스트로 알려 줌 (disabled 를 쓰지 않음) · 성공하면 토스트 · 소리 · 창고를 다시 그림(목록 위치 그대로)
+  const TIER = { alloy: '일반', carbon: '일반', photon: '일반', flux: '고급', prism: '희귀' };
+  const WALLET = [['evc', '코어'], ['wst', '토큰'], ['gold', '골드'], ['alloy', '합금'], ['carbon', '카본'], ['photon', '포톤'], ['flux', '플럭스'], ['prism', '프리즘']];
+  const GOLD_INFO = { name: GOLD_NAME, col: '#ffd66b', desc: '상자 뽑기 · 배틀패스 플러스 · 공방 교환소에 씀 — 미션 · 출석 · 경기 중 골드 탄피 주머니' };
+  const fmtN = (n) => (n >= 100000 ? Math.floor(n / 10000) + '만' : n >= 10000 ? Math.floor(n / 1000) / 10 + '만' : n.toLocaleString());
+  // 받침이 있으면 '으로' (ㄹ 받침은 '로') — 재화 이름 뒤 조사
+  const ro = (s) => { const c = s.charCodeAt(s.length - 1) - 0xac00; return s + (c >= 0 && c < 11172 && c % 28 && c % 28 !== 8 ? '으로' : '로'); };
+  const goldIco = () => (typeof Shop !== 'undefined' && Shop.goldIco ? Shop.goldIco() : '');
+  // 일반 재료 = 합금 · 카본 · 포톤 아이콘을 겹쳐서 · 보급품 상자(오늘 = 하늘색 · 주간 = 금색) · UPGRADE 육각
+  const comIco = (px) => `<span class="xs-com">${['alloy', 'carbon', 'photon'].map((k) => Evo.ico(k, px)).join('')}</span>`;
+  const crate = (c) => `<svg class="evo-ico" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 8l9-4 9 4v9l-9 4-9-4z" fill="#141c24" stroke="${c}" stroke-width="1.4"/><path d="M3 8l9 4 9-4M12 12v9M7.5 6l9 4" fill="none" stroke="${c}" stroke-width="1.1"/></svg>`;
+  const upgIco = (px) => `<svg class="evo-ico" viewBox="0 0 24 24" width="${px}" height="${px}" aria-hidden="true"><path d="M12 2l8.5 5v10L12 22l-8.5-5V7z" fill="#2a2010" stroke="#e6cf9a" stroke-width="1.5"/><path d="M8 14l4-4.2 4 4.2" fill="none" stroke="#fff4da" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const done = (r, what) => { if (r.err) { HUD.toast(r.err, 'warn'); sfx('deny'); } else { HUD.toast(`${what} — ` + (r.got ? r.got.map((c) => `${Evo.info(c.id).name} +${c.n}`).join(' · ') : `${Evo.info(r.id).name} +${r.n}`), 'ok'); sfx('part'); } HUD.refreshWarehouse && HUD.refreshWarehouse(); };
+  let lastW = null;
+  // 지갑: 재화 3 ┃ 일반 재료 3 ┆ 고급 ┆ 희귀 — 누르면 이름·등급·쓰임 안내 · 같은 화면을 다시 그릴 때(same) 늘어난 칸만 한 번 반짝
+  function wallet(box, same) {
+    const prev = same ? lastW : null; lastW = {}; box.innerHTML = '';
+    WALLET.forEach(([k, short], i) => {
+      if (i === 3 || i === 6 || i === 7) box.appendChild(el('i', 'ew-sep' + (i === 3 ? ' k' : '')));
+      const g = k === 'gold', I = g ? GOLD_INFO : Evo.info(k), n = g ? Eco.gold : Evo.bal(k);
+      const c = el('button', 'ew-c' + (g || Evo.isCur(k) ? ' cy' : '') + (n ? '' : ' z') + (prev && n > (prev[k] || 0) ? ' bump' : ''), `${g ? goldIco() : Evo.ico(k, 18)}<b>${fmtN(n)}</b><small>${short}</small>`);
+      c.type = 'button'; c.style.setProperty('--mc', I.col); c.title = `${I.name} ${n.toLocaleString()}${TIER[k] ? ` · ${TIER[k]} 재료` : ''} — ${I.desc || ''}`;
+      c.addEventListener('click', () => { HUD.lobbyNote(c.title); sfx('tick'); }); box.appendChild(c); lastW[k] = n;
+    });
+  }
+  // 창고 레일·작은 탭의 빨간 점: 받을 공방 보급품이 있음(supply) · 지금 올릴 수 있는 스킨 수(ready)
+  const tabInfo = () => { const U = Evo.supplyInfo(); return { supply: !!(U.day || U.week), ready: Evo.defs().filter((d) => Evo.owns(d.id) && Evo.canUpgrade(d.id).ok).length }; };
+  // 재료 카드 — o = { get, n, pay, price, sub, why: null | ['poor'|'limit', 접시 글, 작은 줄 빨간 글], verb, act }
+  function xcard(o) {
+    const I = Evo.info(o.get), w = o.why, pn = o.pay === 'gold' ? GOLD_NAME : Evo.info(o.pay).name;
+    const b = el('button', 'evo-ex-b' + (w ? ' ' + w[0] : ''), `<span class="xb-ico">${Evo.ico(o.get, 26)}</span><span class="xb-txt"><b>${txt(I.name)}<em>×${o.n.toLocaleString()}</em></b><small>${txt(o.sub)}${w && w[2] ? ` · <i class="no">${txt(w[2])}</i>` : ''}</small></span><span class="xb-pay">${o.pay === 'gold' ? goldIco() : Evo.ico(o.pay, 14)}<b>${o.price.toLocaleString()}</b><i>${w ? w[1] : o.verb}</i></span>`);
+    b.type = 'button'; b.style.setProperty('--mc', I.col); b.title = `${I.name} ×${o.n} ← ${pn} ${o.price.toLocaleString()}${w ? ' · ' + w[1] : ''}`;
+    b.addEventListener('click', o.act); return b;
+  }
+  // 공방 보급품 카드: [상자] [이름 · 나오는 것 칩] [받기 | 받음 · 다시 받는 때]
+  function supCard(k, U) {
+    const ok = U[k], D = U.U[k], day = k === 'day', nm = day ? '오늘의 보급품' : '주간 보급품', col = day ? '#9fd6ff' : '#ffd98a', p = (x) => ` (${Math.round(x * 100)}%)`;
+    const chip = (ic, n, tt) => `<i class="xs-c" title="${tt}">${ic}${n}</i>`;
+    const loot = chip(Evo.ico('evc', 13), D.evc, `${EVO_CUR.evc.name} ${D.evc}`) + chip(comIco(12), D.common, `일반 재료 ${D.common}개 (합금 · 카본 · 포톤 중 무작위)`) + (day ? chip(Evo.ico('flux', 13), 1 + p(D.fluxP), `${EVO_MAT.flux.name} 1개 — 나올 확률`) : chip(Evo.ico('flux', 13), D.flux, `${EVO_MAT.flux.name} ${D.flux}`) + chip(Evo.ico('wst', 13), D.wst, `${EVO_CUR.wst.name} ${D.wst}`) + chip(Evo.ico('prism', 13), 1 + p(D.prismP), `${EVO_MAT.prism.name} 1개 — 나올 확률`));
+    const b = el('button', 'evo-ex-b sup ' + (ok ? 'rdy' : 'done'), `<span class="xb-ico">${crate(col)}</span><span class="xb-txt"><b>${nm}</b><small class="xs-row">${loot}</small></span><span class="xb-pay">${ok ? '<b>받기</b>' : `<b>받음</b><i>${day ? '내일 다시' : '월요일 다시'}</i>`}</span>`);
+    b.type = 'button'; b.style.setProperty('--mc', col); b.title = `${nm} — ${ok ? '지금 받을 수 있음' : day ? '오늘은 받음 · 내일 다시' : '이번 주는 받음 · 월요일에 다시'}`;
+    b.addEventListener('click', () => done(Evo.claimSupply(k), nm)); return b;
+  }
+  // 업그레이드: 올릴 수 있는 것(READY) → 가진 것 → 안 가진 것 (같은 묶음 안은 정의 순서) · 비용 칸을 누르면 얻는 방법의 그 재료로
+  function upView(box, go) {
+    const rank = (d) => (Evo.owns(d.id) ? (Evo.canUpgrade(d.id).ok ? 2 : 1) : 0), defs = Evo.defs().map((d, i) => [d, i, rank(d)]).sort((a, b) => b[2] - a[2] || a[1] - b[1]).map((x) => x[0]);
+    const list = el('div', 'evo-cards'); let tip = false;
+    for (const d of defs) {
+      const k = Evo.kind(d.kind), own = Evo.owns(d.id), L = Evo.lv(d.id), R = rarOf(d.rar || 9), c = own ? Evo.canUpgrade(d.id) : null, mx = own && L >= d.max;
+      const card = el('div', 'evo-card' + (own ? '' : ' none') + (c && c.ok ? ' ready' : ''));
       const src = k && k.thumb ? (() => { try { return k.thumb(d.id); } catch (e) { return ''; } })() : '';
-      card.innerHTML = `<span class="evo-img">${src ? `<img src="${src}" alt="">` : ''}</span><div class="evo-info"><span class="evo-rar" style="--rc:${R.color}">${txt(R.name)} · ${d.kind === 'veh' ? '차량' : '총기'}</span><b>${txt(d.name)}</b>
-        <div class="el-pips">${d.levels.map((_, i) => `<i class="${own && i <= L ? 'on' : ''}"></i>`).join('')}</div>
-        <small>${own ? (L >= d.max ? 'ABSOLUTE · 최종 단계' : `LEVEL ${L} → ${L + 1} ${txt(d.levels[L + 1].name)}${c && c.ok ? ' · 업그레이드 가능' : ''}`) : `미보유 — ${txt(k && k.where ? k.where(d.id) : '')}`}</small></div>
-        <button type="button" class="btn ${own ? 'amber' : 'ghost'} evo-open">${own ? (k && k.labName) || 'EVOLUTION LAB' : '미리보기'}</button>`;
-      if (c && c.ok) card.classList.add('ready');
+      const st = !own ? `미보유 — ${txt(k && k.where ? k.where(d.id) : '')}` : mx ? `${txt(d.levels[d.max].name)} · 최종 단계` : `LEVEL ${L} → ${L + 1} ${txt(d.levels[L + 1].name)}`;
+      const need = (x) => { const hv = Evo.bal(x.id), nm = txt(Evo.info(x.id).name); return `<button type="button" class="evo-need${hv < x.n ? ' no' : ''}" data-k="${x.id}" title="${nm} — 보유 ${hv.toLocaleString()} / 필요 ${x.n.toLocaleString()} · 누르면 얻는 방법">${Evo.ico(x.id, 13)}<b>${hv.toLocaleString()}</b>/${x.n.toLocaleString()}</button>`; };
+      const cost = !own || mx ? '' : c.tbd ? '<span class="evo-cost note">업그레이드 재화 준비 중</span>' : `<span class="evo-cost">${(c.cost || []).map(need).join('')}</span>`;
+      if (own && !mx && !c.tbd && (c.cost || []).length) tip = true;
+      card.innerHTML = `<span class="evo-img">${src ? `<img src="${src}" alt="">` : ''}</span><div class="evo-info"><span class="evo-rar" style="--rc:${R.color}">${txt(R.name)} · ${d.kind === 'veh' ? '차량' : '총기'}</span><b>${txt(d.name)}</b><div class="evo-lvl"><div class="el-pips">${d.levels.map((_, i) => `<i class="${own && i <= L ? 'on' : ''}"></i>`).join('')}</div><small>${st}</small></div>${cost}</div><button type="button" class="btn ${own ? 'amber' : 'ghost'} evo-open">${own ? (k && k.labName) || 'EVOLUTION LAB' : '미리보기'}</button>`;
+      card.querySelectorAll('.evo-need').forEach((b) => b.addEventListener('click', () => go('how', /^(alloy|carbon|photon)$/.test(b.dataset.k) ? 'com' : b.dataset.k)));
       card.querySelector('.evo-open').addEventListener('click', () => { Audio.init && Audio.init(); open(d.id); });
       card.querySelector('.evo-img').addEventListener('click', () => open(d.id));
       list.appendChild(card);
     }
-    if (!Evo.defs().length) list.appendChild(el('div', 'wh-empty', '아직 업그레이드할 수 있는 스킨이 없습니다.'));
+    if (tip) box.appendChild(el('p', 'micro evo-tip', '비용 칸을 누르면 그 재료를 얻는 방법으로 갑니다 · 빨간 칸 = 모자람'));
+    if (!defs.length) list.appendChild(el('div', 'wh-empty', '아직 업그레이드할 수 있는 스킨이 없습니다.'));
     box.appendChild(list);
-    // v28.6 공방 보급품 (하루 한 번 · 한 주 한 번 무료) · 재료 합성
-    const done = (r, what) => { if (r.err) { HUD.toast(r.err, 'warn'); sfx('deny'); } else { HUD.toast(`${what} — ` + (r.got ? r.got.map((c) => `${Evo.info(c.id).name} +${c.n}`).join(' · ') : `${Evo.info(r.id).name} +${r.n}`), 'ok'); sfx('part'); } HUD.refreshWarehouse && HUD.refreshWarehouse(); };
-    { const U = Evo.supplyInfo(), F = Evo.fuseInfo(), sp = el('div', 'evo-ex sup');
-      sp.appendChild(el('h4', '', `공방 보급품 · 재료 합성 <small>매일 · 매주 무료 · 남는 재료를 귀한 재료로</small>`));
-      const r2 = el('div', 'evo-ex-row');
-      const D = U.U.day, W = U.U.week;
-      const bD = el('button', 'evo-ex-b sup', `${Evo.ico('alloy', 20)}<span>오늘의 보급품</span><b>${U.day ? '받기' : '받음'}</b><small>에보 코어 ${D.evc} · 일반 재료 ${D.common} · 플럭스 ${Math.round(D.fluxP * 100)}%</small>`); bD.type = 'button';
-      if (!U.day) bD.classList.add('dis'); bD.addEventListener('click', () => done(Evo.claimSupply('day'), '오늘의 보급품')); r2.appendChild(bD);
-      const bW = el('button', 'evo-ex-b sup', `${Evo.ico('flux', 20)}<span>주간 보급품</span><b>${U.week ? '받기' : '받음'}</b><small>코어 ${W.evc} · 일반 ${W.common} · 플럭스 ${W.flux} · 토큰 ${W.wst} · 프리즘 ${Math.round(W.prismP * 100)}%</small>`); bW.type = 'button';
-      if (!U.week) bW.classList.add('dis'); bW.addEventListener('click', () => done(Evo.claimSupply('week'), '주간 보급품')); r2.appendChild(bW);
-      const bF = el('button', 'evo-ex-b', `${Evo.ico('flux', 20)}<span>합성 · ${txt(EVO_MAT.flux.name)} 1</span><b>${Evo.ico(F.from, 12)} ${F.F.common}</b><small>가장 많은 ${txt(EVO_MAT[F.from].name)}로</small>`); bF.type = 'button';
-      if (!F.flux) bF.classList.add('dis'); bF.addEventListener('click', () => done(Evo.fuse('flux'), '합성')); r2.appendChild(bF);
-      const bP = el('button', 'evo-ex-b', `${Evo.ico('prism', 20)}<span>합성 · ${txt(EVO_MAT.prism.name)} 1</span><b>${Evo.ico('flux', 12)} ${F.F.flux}</b><small>이번 주 ${Math.max(0, F.prismLeft)}개</small>`); bP.type = 'button';
-      if (!F.prism) bP.classList.add('dis'); bP.addEventListener('click', () => done(Evo.fuse('prism'), '합성')); r2.appendChild(bP);
-      sp.appendChild(r2); box.appendChild(sp); }
-    // 공방 교환소
-    const I = Evo.shopInfo(), H = I.H, ex = el('div', 'evo-ex');
-    ex.appendChild(el('h4', '', `공방 교환소 <small>${Evo.ico('wst', 14)} 공방 토큰 → 재료 · ${GOLD_NAME} → 에보 코어</small>`));
-    const row = el('div', 'evo-ex-row');
-    for (const m of Object.keys(EVO_MAT)) {
-      const b = el('button', 'evo-ex-b', `${Evo.ico(m, 20)}<span>${txt(EVO_MAT[m].name)}</span><b>${Evo.ico('wst', 12)} ${H[m]}</b>${m === 'prism' ? `<small>이번 주 ${Math.max(0, I.prismLeft)}개</small>` : ''}`); b.type = 'button';
-      if (Evo.bal('wst') < H[m] || (m === 'prism' && I.prismLeft <= 0)) b.classList.add('dis');
-      b.addEventListener('click', () => { const r = Evo.buyMat(m, 1); if (r.err) { HUD.toast(r.err, 'warn'); sfx('deny'); } else { HUD.toast(`${EVO_MAT[m].name} +1`, 'ok'); sfx('part'); } HUD.refreshWarehouse && HUD.refreshWarehouse(); });
-      row.appendChild(b);
-    }
-    { const b = el('button', 'evo-ex-b gold', `${Evo.ico('evc', 20)}<span>${txt(EVO_CUR.evc.name)} ${H.goldEvc}</span><b>${GOLD_NAME} ${H.goldCost}</b><small>오늘 ${Math.max(0, I.goldLeft)}번</small>`); b.type = 'button';
-      if (I.goldLeft <= 0 || Eco.gold < H.goldCost) b.classList.add('dis');
-      b.addEventListener('click', () => { const r = Evo.buyEvc(); if (r.err) { HUD.toast(r.err, 'warn'); sfx('deny'); } else { HUD.toast(`${EVO_CUR.evc.name} +${r.n}`, 'ok'); sfx('part'); } HUD.refreshWarehouse && HUD.refreshWarehouse(); });
-      row.appendChild(b); }
-    { const b = el('button', 'evo-ex-b gold', `${Evo.ico('wst', 20)}<span>${txt(EVO_CUR.wst.name)} 1</span><b>${GOLD_NAME} ${H.wstGold}</b><small>오늘 ${Math.max(0, H.wstDay - (Evo.S().x.gx | 0))}번</small>`); b.type = 'button';
-      if ((Evo.S().x.gx | 0) >= H.wstDay || Eco.gold < H.wstGold) b.classList.add('dis');
-      b.addEventListener('click', () => done(Evo.buyWst(), '교환'));
-      row.appendChild(b); }
-    ex.appendChild(row); box.appendChild(ex);
-    const E = EVO_EARN;
-    const M = E.match, P = M.perf;
-    box.appendChild(el('p', 'micro evo-how', `얻는 방법 — UPGRADE 총기 스킨: 상점 › 공방 금고(1회 ${GOLD_NAME} ${BOXES.forge.cost} · 스킨마다 ${FORGE_P.upg}% · ${FORGE_PITY}번 안에 반드시 하나 · 얻으면 LEVEL 0 부터 · 이미 가진 스킨은 재료로). 에보 코어: 배틀로얄 한 판 ${M.evc}+ (처치 ${M.kill}씩 · 10위 안 +${M.top10} · 우승 +${M.win} · 오늘 첫 판 +${M.first.evc}) · 일일 미션 보상마다 +${E.claim.daily} · 일일 보너스 +${E.claim.bonus} · 주간 미션 +${E.claim.weekly} · 출석 +${E.attend.evc} · 공방 보급품. ` +
-      `재료: 경기가 끝날 때 무작위(하루 ${M.matDay}판까지 · ${Math.round(M.matP * 100)}%로 일반 재료 ${M.matN[0]}~${M.matN[1]}개) · 오늘 첫 판(플럭스 ${M.first.flux} · 일반 ${M.first.common}) · 활약 보너스(${P.kills}킬 플럭스 · 헤드샷 ${P.heads}번 포톤 · 피해 ${P.dmg} 합금 · ${Math.round(P.surv / 60)}분 생존 카본 · 3위 안 플럭스) · 보급 상자를 열면 플럭스(가끔 프리즘) · 골드 주머니마다 공방 토큰 · 우승하면 플럭스 코일 · 공방 보급품(매일·매주 무료) · 재료 합성 · 주간 미션 · 일일 보너스(카본) · 출석 7일째(플럭스·프리즘) · 엡실론 금고(플럭스) · 공방 금고(에보 코어·모든 재료). 공방 토큰: 상자를 뽑을 때 ${GOLD_NAME} ${E.pull.per}마다 1개 · 골드 주머니 · 주간 보급품 · ${GOLD_NAME} ${E.shop.wstGold}로 교환. ` +
-      `업그레이드는 겉모습과 연출만 바꾸며 속도·가속·체력·충돌·조향은 그대로입니다. 스킨을 이미 가지고 있던 계정은 LEVEL 1 에서 시작합니다.`));
-    grid.appendChild(box);
   }
-  return { open, close, update, render, renderTab, get active() { return active; }, get fx() { return fx; }, get sel() { return sel; }, get obj() { return obj; }, _cam: cam, _st: st, playFx, pick, runInspect, runStart, endView, refresh };
+  // 재료: ① 공방 보급품(무료) → ② 재료 합성(남는 재료) → ③ 공방 교환소(골드 탄피 → 토큰 · 코어 / 토큰 → 재료) — 못 하는 조건은 예전 .dis 와 똑같음
+  function matView(box) {
+    const sec = (cls, t, s) => { const e = el('section', 'evo-ex' + (cls ? ' ' + cls : ''), `<h4>${t}<small>${s}</small></h4>`), r = el('div', 'evo-ex-row'); e.appendChild(r); box.appendChild(e); return r; };
+    { const U = Evo.supplyInfo(), r = sec('sup', '공방 보급품', '매일 · 매주 무료 · (%) = 나올 확률'); r.appendChild(supCard('day', U)); r.appendChild(supCard('week', U)); }
+    { const F = Evo.fuseInfo(), fl = Evo.bal('flux'), hv = Evo.bal(F.from), fn = EVO_MAT[F.from].name, r = sec('', '재료 합성', '남는 재료를 귀한 재료로');
+      r.appendChild(xcard({ get: 'flux', n: 1, pay: F.from, price: F.F.common, sub: `고급 재료 · 보유 ${fl.toLocaleString()} · 가장 많은 ${fn}에서`, why: F.flux ? null : ['poor', '재료 부족', `${fn} ${F.F.common - hv}개 더 필요`], verb: '합성', act: () => done(Evo.fuse('flux'), '합성') }));
+      r.appendChild(xcard({ get: 'prism', n: 1, pay: 'flux', price: F.F.flux, sub: `희귀 재료 · 보유 ${Evo.bal('prism').toLocaleString()} · 이번 주 ${Math.max(0, F.prismLeft)}개 남음`, why: F.prismLeft <= 0 ? ['limit', '이번 주 끝'] : fl < F.F.flux ? ['poor', '플럭스 부족', `${EVO_MAT.flux.name} ${F.F.flux - fl}개 더 필요`] : null, verb: '합성', act: () => done(Evo.fuse('prism'), '합성') })); }
+    { const I = Evo.shopInfo(), H = I.H, gold = Eco.gold, wst = Evo.bal('wst'), wl = Math.max(0, H.wstDay - (Evo.S().x.gx | 0)), r = sec('', '공방 교환소', `${GOLD_NAME} → 공방 토큰 · 에보 코어 / 공방 토큰 → 재료`);
+      r.appendChild(el('div', 'evo-exk', `${goldIco()}<span>${txt(ro(GOLD_NAME))} 교환</span><b>보유 ${gold.toLocaleString()}</b>`));
+      r.appendChild(xcard({ get: 'wst', n: 1, pay: 'gold', price: H.wstGold, sub: `보유 ${wst.toLocaleString()} · 오늘 ${wl}번 남음`, why: wl <= 0 ? ['limit', '오늘 끝'] : gold < H.wstGold ? ['poor', '골드 부족', `${GOLD_NAME} ${(H.wstGold - gold).toLocaleString()} 부족`] : null, verb: '교환', act: () => done(Evo.buyWst(), '교환') }));
+      r.appendChild(xcard({ get: 'evc', n: H.goldEvc, pay: 'gold', price: H.goldCost, sub: `보유 ${Evo.bal('evc').toLocaleString()} · 오늘 ${Math.max(0, I.goldLeft)}번 남음`, why: I.goldLeft <= 0 ? ['limit', '오늘 끝'] : gold < H.goldCost ? ['poor', '골드 부족', `${GOLD_NAME} ${(H.goldCost - gold).toLocaleString()} 부족`] : null, verb: '교환', act: () => { const x = Evo.buyEvc(); if (x.err) { HUD.toast(x.err, 'warn'); sfx('deny'); } else { HUD.toast(`${EVO_CUR.evc.name} +${x.n}`, 'ok'); sfx('part'); } HUD.refreshWarehouse && HUD.refreshWarehouse(); } }));
+      r.appendChild(el('div', 'evo-exk', `${Evo.ico('wst', 15)}<span>${txt(ro(EVO_CUR.wst.name))} 교환</span><b>보유 ${wst.toLocaleString()}</b>`));
+      for (const m of Object.keys(EVO_MAT)) {
+        const pr = m === 'prism', poor = wst < H[m];
+        r.appendChild(xcard({ get: m, n: 1, pay: 'wst', price: H[m], sub: `${TIER[m]} 재료 · 보유 ${Evo.bal(m).toLocaleString()}` + (pr ? ` · 이번 주 ${Math.max(0, I.prismLeft)}개 남음` : ''), why: pr && I.prismLeft <= 0 ? ['limit', '이번 주 끝'] : poor ? ['poor', '토큰 부족', `토큰 ${H[m] - wst}개 더 필요`] : null, verb: '교환', act: () => { const x = Evo.buyMat(m, 1); if (x.err) { HUD.toast(x.err, 'warn'); sfx('deny'); } else { HUD.toast(`${EVO_MAT[m].name} +1`, 'ok'); sfx('part'); } HUD.refreshWarehouse && HUD.refreshWarehouse(); } }));
+      } }
+  }
+  // 얻는 방법: 재화·재료별 카드 (수치는 모두 EVO_EARN · 공방 금고는 FORGE_P) · 업그레이드 비용 칸에서 오면 그 카드를 강조(focus)
+  function howView(box, focus) {
+    const E = EVO_EARN, M = E.match, P = M.perf, U = E.supply, X = E.shop, F = E.fuse, C = E.claim, A = E.attend, pc = (p) => Math.round(p * 100) + '%', B = (v) => `<b>${v}</b>`;
+    // v28.9 공방 금고(상점): 나오는 재화·재료 양 — FORGE_P.rows [id, 수, 등급, 확률%]
+    const fg = typeof FORGE_P !== 'undefined' && typeof BOXES !== 'undefined' && BOXES.forge, fn = (ids) => (fg ? [...new Set(FORGE_P.rows.filter((r) => ids.includes(r[0])).map((r) => r[1]))].sort((a, b) => a - b) : []);
+    const forge = (ids, pre) => { const ns = fn(ids); return ns.length ? [`공방 금고 (${pre || ''}${ns.map((n) => B(n)).join(' · ')})`] : []; };
+    const blk = (k, ic, t, s, li) => `<div class="evo-how-b${k === 'use' ? ' use' : ''}${focus === k ? ' hl' : ''}" data-k="${k}"><h5>${ic}<span>${t}</span><small>${s}</small></h5><ul>${li.map((x) => `<li>${x}</li>`).join('')}</ul></div>`;
+    const cards = [];
+    if (fg) cards.push(blk('upg', upgIco(18), 'UPGRADE 총기 스킨', '업그레이드할 스킨 얻기', [`상점 › 공방 금고 — 1회 ${GOLD_NAME} ${B(BOXES.forge.cost)}`, `스킨마다 ${B(FORGE_P.upg + '%')} · ${B(FORGE_PITY)}번 안에 반드시 하나`, `얻으면 LEVEL 0 부터 · 이미 가진 스킨이 나오면 ${FORGE_DUP.map((x) => `${txt(Evo.info(x.id).name)} ${B(x.n)}`).join(' · ')}`]));
+    cards.push(
+      blk('evc', Evo.ico('evc', 18), txt(EVO_CUR.evc.name), '업그레이드 기본 재화', [`배틀로얄 한 판 ${B('+' + M.evc)} · 처치마다 ${B('+' + M.kill)} (${M.killMax}명까지) · 10위 안 ${B('+' + M.top10)} · 우승 ${B('+' + M.win)}`, `오늘 첫 판 ${B('+' + M.first.evc)} · 출석 ${B('+' + A.evc)}`, `일일 미션 보상마다 ${B('+' + C.daily)} · 일일 보너스 ${B('+' + C.bonus)} · 주간 미션 보상마다 ${B('+' + C.weekly)}`, `공방 보급품 (매일 ${B(U.day.evc)} · 매주 ${B(U.week.evc)}) · ${GOLD_NAME} ${B(X.goldCost)} → ${B(X.goldEvc)} (하루 ${X.goldDay}번)`, ...forge(['evc'])]),
+      blk('wst', Evo.ico('wst', 18), txt(EVO_CUR.wst.name), '재료로 바꾸는 토큰', [`상자를 뽑을 때 ${GOLD_NAME} ${B(E.pull.per)}마다 ${B(1)}개`, `경기 중 골드 탄피 주머니마다 ${B(M.gold.wst)}개 (한 판 ${M.gold.max}개까지)`, `주간 보급품 ${B(U.week.wst)}개 · ${GOLD_NAME} ${B(X.wstGold)} → ${B(1)}개 (하루 ${X.wstDay}번)`]),
+      blk('com', comIco(14), '일반 재료', '리퀴드 합금 · 카본 위브 · 포톤 렌즈', [`배틀로얄이 끝날 때 ${B(pc(M.matP))} 확률로 한 종류 ${B(M.matN[0] + '~' + M.matN[1])}개`, `오늘 첫 판 ${B(M.first.common)}개`, `활약 보너스 — 피해 ${P.dmg} 이상 합금 ${B(P.dmgAlloy)} · 헤드샷 ${P.heads}번 포톤 ${B(P.headPhoton)} · ${Math.round(P.surv / 60)}분 생존 카본 ${B(P.survCarbon)}`, `주간 미션 보상 (합금 또는 포톤 ${B(C.weeklyMat)}) · 일일 보너스 (카본 ${B(C.bonusCarbon)})`, `공방 보급품 (매일 ${B(U.day.common)} · 매주 ${B(U.week.common)}) · 교환소 (토큰 ${B(Math.min(X.alloy, X.carbon, X.photon) + '~' + Math.max(X.alloy, X.carbon, X.photon))})`, ...forge(['alloy', 'carbon', 'photon'], '한 종류 ')]),
+      blk('flux', Evo.ico('flux', 18), txt(EVO_MAT.flux.name), '고급 재료 · 에너지 연출', [`배틀로얄이 끝날 때 ${B(pc(M.fluxP))} 확률로 ${B('1~2')}개 · 오늘 첫 판 ${B(M.first.flux)}`, `${P.kills}킬 ${B('+' + P.killFlux)} · 3위 안 ${B('+' + P.top3Flux)} · 우승 ${B('+' + M.winFlux)}`, `보급 상자를 열 때마다 ${B(M.drop.flux)} (한 판 ${M.drop.max}개까지) · 엡실론 금고 뽑기 ${B(pc(E.pull.epsFluxP))}`, `출석 7일째 ${B(A.d7.flux)} · 주간 보급품 ${B(U.week.flux)} · 오늘의 보급품 ${B(pc(U.day.fluxP))}`, `합성 (일반 재료 ${B(F.common)} → 1) · 교환소 (토큰 ${B(X.flux)})`, ...forge(['flux'])]),
+      blk('prism', Evo.ico('prism', 18), txt(EVO_MAT.prism.name), '희귀 재료 · 최종 단계 핵심', [`우승 ${B(pc(M.winPrismP))} · 배틀로얄 ${B(pc(M.prismP))} · 보급 상자마다 ${B(pc(M.drop.prismP))}`, `출석 7일째 ${B(A.d7.prism)} · 주간 보급품 ${B(pc(U.week.prismP))}`, `합성 (플럭스 ${B(F.flux)} → 1 · 한 주 ${F.prismWeek}개) · 교환소 (토큰 ${B(X.prism)} · 한 주 ${X.prismWeek}개)`, ...forge(['prism'])]),
+      blk('use', '', '재료별 쓰임', '업그레이드 단계마다 드는 재료가 다름', Object.keys(EVO_MAT).map((m) => `${Evo.ico(m, 14)} <b>${txt(EVO_MAT[m].name)}</b><i>${TIER[m]}</i>— ${txt(EVO_MAT[m].desc.split(' — ')[0])}`)));
+    box.appendChild(el('div', 'evo-how', cards.join('') + `<p class="micro evo-how-n">경기에서 받는 재료(무작위 · 활약 · 보급 상자 · 골드 주머니)는 하루 ${M.matDay}판까지입니다. 업그레이드는 겉모습과 연출만 바꾸며 속도·가속·체력·충돌·조향은 그대로입니다. 스킨을 이미 가지고 있던 계정은 LEVEL 1 에서 시작합니다.</p>`));
+  }
+  // tab: 'up' 업그레이드 · 'mat' 재료 · 'how' 얻는 방법 · go(tab, 강조 재료): 창고가 작은 탭을 바꿔 다시 그림 · focus: 얻는 방법에서 강조할 카드
+  function renderTab(grid, tab, go, focus) { const box = el('div', 'evo-tab'); if (tab === 'mat') matView(box); else if (tab === 'how') howView(box, focus); else upView(box, go || (() => {})); grid.appendChild(box); }
+  return { open, close, update, render, renderTab, wallet, tabInfo, get active() { return active; }, get fx() { return fx; }, get sel() { return sel; }, get obj() { return obj; }, _cam: cam, _st: st, playFx, pick, runInspect, runStart, endView, refresh };
 })();
 
 // ---------- 10_evo_veh.js ----------
@@ -41239,29 +41469,87 @@ const HUD = (() => {
   const skinFill = (S) => (S.ico ? `url(#${S.ico})` : hexs(S.color !== undefined ? S.color : (S.colors ? S.colors[0] : 0x888888)));
   let whVeh = 'sedan', whGun = null, whLv = 3, whMel = 'm_knife';   // whLv: 헬멧·가방 탭에서 미리 볼 레벨 · whMel: 근접 무기 탭에서 고른 무기 (v23)
   const whIt = { throw: 't_frag', heal: 'h_bandage' };   // v26 투척·회복 탭에서 고른 아이템
+  // v29.1 레일 묶음마다 마지막으로 본 분류 · 공방소 작은 탭(whEvoPick: 이번에 직접 골랐는지) · 목록 위치 열쇠 · 얻는 방법에서 강조할 재료
+  let whWear = 'all', whGear = 'helmet', whEvo = 'up', whEvoPick = false, whKey = '', whFocus = null;
+  const WH_WEAR = ['hat', 'top', 'bottom', 'shoes', 'gloves', 'chute'];
+  const whGroup = (c) => (c === 'all' || WH_WEAR.includes(c) ? 'wear' : c === 'helmet' || c === 'pack' ? 'gear' : c);
+  // 분류 레일: [묶음, 이름, 풍선 도움말] (공방소는 EvoLab 이 있을 때 맨 끝에)
+  const WH_RAIL = [['wear', '의상', '의상 — 모자 · 상의 · 하의 · 신발 · 장갑 · 낙하산'], ['gear', '장비', '장비 — 헬멧 · 가방 스킨 (경기에서 주운 모든 레벨에 적용)'], ['melee', '근접', '근접 무기 스킨 — 식칼 · 마체테 · 프라이팬 · 쇠지렛대'],
+    ['throw', '투척', '투척 무기 스킨 — 수류탄 · 연막탄 · 화염병 · 섬광탄 …'], ['heal', '회복', '회복 아이템 스킨 — 붕대 · 구급상자 · 의료 키트 · 에너지 드링크 · 진통제'], ['gun', '총기', '총기 스킨'], ['veh', '차량', '차량 스킨']];
+  // 레일 아이콘 (선 그림 · currentColor) — 공방소는 에보 코어(Evo.ico)
+  const WH_SVG = {
+    wear: '<path d="M8 3 3 6l2 4 2-1v12h10V9l2 1 2-4-5-3c-.6 1.5-2.2 2.4-4 2.4S8.6 4.5 8 3z"/>',
+    gear: '<path d="M4 15.5c0-6 3.6-10 8.4-10s8.2 4 8.2 10z"/><path d="M3.4 15.5h17.8v2H3.4zM8 18.8 6.5 22M16.6 18.8l1.5 3.2"/>',
+    melee: '<path d="M4 20l3-3 2 2-3 3zM8.5 15.5 18 4.5c1-1 2.5-.5 2 1L10.5 17.5z"/>',
+    throw: '<circle cx="11" cy="14.5" r="6.5"/><path d="M8.5 8.6V6h5v2.6M13.5 6.4l4-3.1M16.2 9.2l3.1.8"/>',
+    heal: '<rect x="3.5" y="7" width="17" height="13" rx="2"/><path d="M9 7V4.5h6V7M12 10.5v6M9 13.5h6"/>',
+    gun: '<path d="M2 9.5h3l1 1.5h9.5V9.5H21v2.5h-5.5l-1 1.5H11l-1.2 4.5H7.2l1-4.5H6.5L5 15H2z"/>',
+    veh: '<path d="M3 16.5v-3l2.2-4.6c.4-.9 1.2-1.4 2.2-1.4h9.2c1 0 1.8.5 2.2 1.4l2.2 4.6v3zM3 13.5h18"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/>',
+  };
+  // 장착 중 알약 (채운 호박색 + 체크)
+  const EQ_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.4 5 9.1l4.8-6"/></svg>';
+  const eqPill = (t) => { const e = h('em', 'wh-eq'); e.innerHTML = EQ_SVG; e.append(t || '장착 중'); return e; };
   function renderWarehouse() {
-    const eq = Body.normEquip(SETTINGS.look), own = ownedSkins(), cats = $('whCats'), grid = $('whGrid');
-    if (!cats || !grid) return;
-    cats.innerHTML = ''; grid.innerHTML = '';
-    // 근접 무기 4칸은 '근접 무기' 탭 하나로 묶음 (안에서 무기별 작은 탭)
-    for (const [k, n] of [['all', '전체']].concat(Body.SLOTS.filter((s) => !s.melee && !s.item).map((s) => [s.id, s.name]), [['melee', '근접 무기'], ['throw', '투척 무기'], ['heal', '회복 아이템'], ['gun', '총기'], ['veh', '차량']], typeof EvoLab !== 'undefined' ? [['evo', '공방소']] : [])) {
-      const b = h('button', whCat === k ? 'on' : '', n); b.type = 'button';
-      b.addEventListener('click', () => { whCat = k; renderWarehouse(); Audio.init(); Audio.ui(); showcase(); }); cats.appendChild(b);
+    const eq = Body.normEquip(SETTINGS.look), own = ownedSkins(), cats = $('whCats'), grid = $('whGrid'), sub = $('whSub'), cnt = $('whCount'), wal = $('whWallet');
+    if (!cats || !grid || !sub || !cnt) return;
+    const T = typeof EvoLab !== 'undefined' && typeof Evo !== 'undefined' ? EvoLab.tabInfo() : null;
+    if (whCat === 'evo' && !T) whCat = 'all';
+    // 공방소: 작은 탭을 직접 고른 적이 없고 받을 보급품이 있으면 들어올 때 '재료'부터
+    if (whCat === 'evo' && !whEvoPick && T.supply && !whKey.startsWith('evo|')) whEvo = 'mat';   // 다른 분류에서 들어올 때만 (자정·월요일에 보급품이 새로 생겨도 보던 탭 그대로)
+    // 같은 화면을 다시 그리면(장착 · 받기 · 교환 · 파티 갱신) 목록·레일 위치 그대로 · 분류나 작은 탭이 바뀌면 맨 위 (위치는 다 그린 뒤 되돌림)
+    const key = whCat + '|' + (whCat === 'veh' ? whVeh : whCat === 'melee' ? whMel : whCat === 'evo' ? whEvo : whIt[whCat] || ''), same = key === whKey, keep = same ? grid.scrollTop : 0, rs = cats.scrollTop; whKey = key;
+    cats.innerHTML = grid.innerHTML = sub.innerHTML = ''; cnt.textContent = '';
+    // 부위별 보유 수 (레일 · 작은 탭 · 상태 줄)
+    const per = {}; for (const k of own) { const S = Body.SKINS[k]; if (S) per[S.slot] = (per[S.slot] || 0) + 1; }
+    const sum = (f) => Object.keys(per).filter(f).reduce((a, s) => a + per[s], 0);
+    const N = { wear: sum((s) => WH_WEAR.includes(s)), gear: (per.helmet || 0) + (per.pack || 0), melee: sum((s) => /^m_/.test(s)), throw: sum((s) => /^t_/.test(s)), heal: sum((s) => /^h_/.test(s)), gun: Eco.gskinsOwned().length, veh: (STATS.vskins || []).length };
+    const slotIds = (id) => Object.keys(Body.SKINS).filter((k) => Body.SKINS[k].slot === id && own.has(k)).sort((a, b) => (Body.SKINS[b].rar || 0) - (Body.SKINS[a].rar || 0));
+    // 분류 레일: 아이콘 · 이름(글자는 이름만 — 보유 수는 data-n 을 CSS 가 둘째 줄에) · 공방소는 받을 보급품·READY 가 있으면 빨간 점 · 지금 묶음을 다시 누르면 목록 맨 위로
+    const G = whGroup(whCat);
+    cats.appendChild(h('span', 'eyebrow', '창고'));
+    for (const [k, n, tt] of WH_RAIL.concat(T ? [['evo', '공방소', '공방소 — 업그레이드 · 재료 · 교환']] : [])) {
+      const on = G === k, b = h('button', (on ? 'on' : '') + (k === 'evo' ? ' evo' : '')); b.type = 'button'; b.title = tt; if (on) b.setAttribute('aria-current', 'true');
+      b.innerHTML = k === 'evo' ? Evo.ico('evc', 20) : `<svg viewBox="0 0 24 24" aria-hidden="true">${WH_SVG[k]}</svg>`;
+      const t = h('b', '', n); if (N[k] !== undefined) t.dataset.n = N[k]; b.appendChild(t);
+      if (k === 'evo' && (T.supply || T.ready)) b.appendChild(h('i', 'wh-dot'));
+      b.addEventListener('click', () => { Audio.init(); Audio.ui(); if (on) { grid.scrollTop = 0; return; } whCat = k === 'wear' ? whWear : k === 'gear' ? whGear : k; renderWarehouse(); showcase(); });
+      cats.appendChild(b);
     }
+    // 작은 탭 (목록 밖 · 넘치면 줄바꿈): [열쇠, 이름, 보유 수, 빨간 점, 풍선 도움말] — 수는 data-n (글자는 이름만)
+    const subBar = (items, cur, pick, box = sub) => {
+      for (const [k, n, c, dot, tt] of items) {
+        const b = h('button', k === cur ? 'on' : '', n); b.type = 'button'; if (c) b.dataset.n = c; if (tt) b.title = tt; b.setAttribute('aria-pressed', k === cur ? 'true' : 'false');
+        if (dot) b.appendChild(h('i', 'wh-dot'));
+        b.addEventListener('click', () => { if (k === cur) return; pick(k); renderWarehouse(); showcase(); Audio.init(); Audio.ui(); }); box.appendChild(b);
+      }
+    };
+    // 상태 한 줄: '<부위> n종 · 장착 중 <이름(레어도 색)>'
+    const ctx = (t, nm, rc) => { cnt.append(t); if (nm) { const e = h('b', '', nm); if (rc) e.style.setProperty('--rc', rc); cnt.appendChild(e); } };
+    const eqOf = (sl) => { const S = eq[sl.id] && Body.SKINS[eq[sl.id]]; return S ? [S.name, rarOf(S.rar || 0).color] : sl.gear || sl.melee || sl.item ? ['기본 ' + sl.name, null] : [null, null]; };
+    const eqLine = (sl, n) => { const [nm, rc] = eqOf(sl); ctx(`${sl.name} ${n}종 · ` + (nm ? '장착 중 ' : '착용 안 함'), nm, rc); };
+    // 빈 칸: 지금과 같은 안내 + 상점 열기
+    const empty = (msg) => { const e = h('div', 'wh-empty'); e.appendChild(h('span', '', msg)); const s = h('button', 'btn sm', '상점 열기 ›'); s.type = 'button'; s.addEventListener('click', () => { Audio.init(); Audio.ui(); setTab('shop'); }); e.appendChild(s); return e; };
+    // 목록 모양: row = 가로 카드(정사각 그림) · tile = 그림이 위인 타일(옆모습 그림) · evo = 공방소
+    grid.dataset.k = whCat === 'evo' ? 'evo' : whCat === 'gun' || whCat === 'veh' || whCat === 'melee' ? 'tile' : 'row';
+    { const P = grid.closest('.wh-pane'); if (P) P.classList.toggle('evo', whCat === 'evo'); } if (wal) wal.hidden = whCat !== 'evo';
+    const list = (box = grid) => { const l = h('div', 'wh-list'); box.appendChild(l); return l; };
     const card = (slot, id) => {
-      const S = id ? Body.SKINS[id] : null, on = (eq[slot.id] || null) === (id || null), R = S ? rarOf(S.rar || 0) : null;
-      const b = h('button', 'wh-item' + (slot.melee || slot.item ? ' mel' : '') + (on ? ' on' : '') + (S && S.rar ? ' rar' : '')); b.type = 'button';
+      const S = id ? Body.SKINS[id] : null, on = (eq[slot.id] || null) === (id || null), R = S ? rarOf(S.rar || 0) : null, base = slot.gear || slot.melee || slot.item;
+      const b = h('button', 'wh-item' + (slot.melee ? ' tile mel' : '') + (on ? ' on' : '') + (S ? ' rar r' + (S.rar | 0) : '')); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
       if (R) b.style.setProperty('--rc', R.color);
       const ico = h('i', 'wh-ico');
       // v23 헬멧·가방: 그 레벨 모양의 3D 썸네일 · 근접 무기: 그 모양의 옆모습 썸네일 · '없음' 대신 기본 모습
-      const base = slot.gear || slot.melee || slot.item;
       if (slot.gear) ico.appendChild(Shop.gearImgEl(slot.id, id, whLv));
       else if (slot.melee) ico.appendChild(Shop.meleeImgEl(slot.melee, id));
       else if (slot.item) ico.appendChild(Shop.itemImgEl(slot.item, id));   // v26 투척·회복 아이템: 모양 그림
       else ico.innerHTML = `<svg viewBox="0 0 24 24">${S ? SKIN_ICON[slot.id](skinFill(S), S.sole !== undefined ? hexs(S.sole) : S.colors ? hexs(S.colors[1]) : S.color2 !== undefined ? hexs(S.color2) : null) : SKIN_ICON.none()}</svg>`;
       // v23 근접 무기 스킨 혜택: 울트라레어 = 처치 효과·킬 로그 · 슈퍼레어 = 약한 처치 효과 (05_models_mskinfx.js)
       const mt = slot.melee && S && typeof MeleeFx !== 'undefined' ? MeleeFx.tier(id) : 0;
-      b.appendChild(ico); b.appendChild(h('b', '', S ? S.name : base ? '기본 ' + slot.name : slot.name + ' 없음')); b.appendChild(h('span', '', (R ? R.name + ' · ' : '') + slot.name + ' · ' + (on ? '장착 중' : S || base ? '장착하기' : '벗기')));
+      b.appendChild(ico); b.appendChild(h('b', '', S ? S.name : base ? '기본 ' + slot.name : slot.name + ' 없음'));
+      // 둘째 줄: [✓ 장착 중] 레어도(레어도 색) — 부위 이름 · '장착하기' 는 뺌 (작은 탭 · 묶음 제목이 부위를 말해 줌)
+      const meta = h('span', 'wh-meta'); if (on) meta.appendChild(eqPill(S || base ? '장착 중' : '선택됨'));
+      if (S || base) meta.appendChild(h('em', '', R ? R.name : '기본 모습')); else if (!on) meta.appendChild(h('em', '', '벗기'));
+      b.appendChild(meta);
       if (mt) b.appendChild(h('em', 'wh-perk', mt === 2 ? '처치 효과 · 킬 로그' : '약한 처치 효과'));
       const ip = slot.item && S ? Shop.itemPerk(id) : '';   // v26 투척·회복 스킨 혜택: 울트라레어 = 전용 동작 · 슈퍼레어 = 살펴보기
       if (ip) b.appendChild(h('em', 'wh-perk', ip));
@@ -41269,28 +41557,34 @@ const HUD = (() => {
       b.addEventListener('click', () => { if (!on) equipSkin(slot.id, id || null); });
       return b;
     };
-    let n = 0;
-    if (whCat === 'evo') EvoLab.renderTab(grid);   // v27 EPSILON EVOLUTION 공방소 (10_evo_lab.js)
-    else if (whCat === 'gun') {
-      // 총기: 스킨을 가진 총마다 '기본' + 가진 스킨. 장착하면 경기에서 그 총을 들 때 내 스킨, 로비 캐릭터도 그 총을 든다
+    if (whCat === 'evo') {
+      // v27 EPSILON EVOLUTION 공방소 (10_evo_lab.js): 작은 탭 · 지갑(목록 위 고정) · 그 탭 화면
+      subBar([['up', '업그레이드', 0, T.ready > 0], ['mat', '재료', 0, T.supply], ['how', '얻는 방법']], whEvo, (k) => { whEvo = k; whEvoPick = true; });
+      if (wal) EvoLab.wallet(wal, same);
+      EvoLab.renderTab(grid, whEvo, (v, k) => { whEvo = v; whEvoPick = true; whFocus = k || null; renderWarehouse(); Audio.init(); Audio.ui(); }, whFocus);
+    } else if (whCat === 'gun') {
+      // 총기: 스킨을 가진 총마다 묶음(제목 줄 · '기본' + 가진 스킨). 장착하면 경기에서 그 총을 들 때 내 스킨, 로비 캐릭터도 그 총을 든다
       const gl = Eco.glookRaw(), owned = Eco.gskinsOwned(), order = Object.keys(ITEMS);   // 테스터 스킨은 베타 테스터인 동안만 · UPGRADE 는 기본 id 로 비교 (고른 외형 단계는 10_upg.js)
       { const lb = h('button', 'wh-upglab', ''); lb.type = 'button'; lb.innerHTML = '<i>⏶</i><b>UPGRADE LAB</b><span>업그레이드 스킨 진열 · 단계 미리 보기</span>'; lb.addEventListener('click', () => { Audio.init(); Audio.ui(); UpgLab.open(null); }); grid.appendChild(lb); }
       const guns = [...new Set(owned.map((id) => GSKINS[id].gun))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+      ctx(`총기 스킨 ${owned.length}종 · ${guns.length}개 총기 · 총마다 1개 장착`);
       const gcard = (gun, id) => {
         const S = id ? GSKINS[id] : null, on = (gl[gun] || null) === (id || null), R = S ? rarOf(S.rar) : null, up = !!(S && S.upg);
-        const b = h('button', 'wh-item gun' + (on ? ' on' : '') + (S ? ' rar' : '') + (S && S.tester ? ' tester' : '') + (S && S.rar === 7 ? ' epsilon' : '') + (S && S.rar === 8 ? ' exclusive' : '') + (up ? ' upgrade' : '') + (whGun === gun && on ? ' sel' : '')); b.type = 'button'; if (R) b.style.setProperty('--rc', R.color);
+        const b = h('button', 'wh-item tile gun' + (on ? ' on' : '') + (S ? ' rar r' + (S.rar | 0) : '') + (S && S.tester ? ' tester' : '') + (S && S.rar === 7 ? ' epsilon' : '') + (S && S.rar === 8 ? ' exclusive' : '') + (up ? ' upgrade' : '') + (whGun === gun && on ? ' sel' : '')); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (R) b.style.setProperty('--rc', R.color);
         const ico = h('i', 'wh-ico'); ico.appendChild(Shop.gunImgEl(gun, up ? Upg.vis(id) : id));
-        b.appendChild(ico); b.appendChild(h('b', '', S ? S.name : '기본')); b.appendChild(h('span', '', (R ? R.name + ' · ' : '') + (S && S.fx ? '효과 · ' : '') + (on ? '장착 중' : '장착하기')));
+        b.appendChild(ico); b.appendChild(h('b', '', S ? S.name : '기본'));
+        const meta = h('span', 'wh-meta'); if (on) meta.appendChild(eqPill()); meta.appendChild(h('em', '', R ? R.name : '기본 모습')); if (S && S.fx) meta.appendChild(h('em', 'wh-tag', '효과')); b.appendChild(meta);
+        b.title = S ? GunSkin.name(id) + (S.desc ? ' — ' + S.desc : '') : GunSkin.short(gun) + ' 기본';   // 기본 도움말 — 엡실론 · UPGRADE 는 아래에서 자기 것으로 바꿈
         if (S && S.tester) { b.appendChild(h('i', 'beta-badge', 'β' + (S.no || ''))); b.appendChild(h('em', 'excl', 'EXCLUSIVE — NEVER AVAILABLE AGAIN')); }   // 베타 테스터 한정 컬렉션
         if (S && S.rar === 8) { b.appendChild(h('i', 'xm-badge', '✦' + (S.no || ''))); b.appendChild(h('em', 'excl xm', `EXCLUSIVE · 크리스마스 · 소유 #${Eco.serialOf(id)}`)); }   // 크리스마스 EXCLUSIVE
         if (S && S.rar === 7) { b.appendChild(h('i', 'eps-badge', 'ε' + (S.no || ''))); b.appendChild(h('em', 'excl eps', `EPSILON · Ε-${S.no} · 소유 #${Eco.serialOf(id)}`)); b.title = `${GunSkin.name(id)} — EPSILON Ε-${S.no} · 소유 번호 #${Eco.serialOf(id)}
 ${S.lore || ''}
 ${S.desc || ''}`; }   // 엡실론: 컬렉션 번호 + 계정마다 다른 소유 번호
-        b.title = S ? GunSkin.name(id) + (S.desc ? ' — ' + S.desc : '') : GunSkin.short(gun) + ' 기본';
-        if (up) {   // UPGRADE: 단계 · 고른 외형 · 업그레이드 가능/최대 단계 · LAB 열기
-          const lv = Upg.level(id), sel = Upg.selected(id), mx = Upg.isMax(id);
-          b.appendChild(h('i', 'upg-badge', 'LV ' + lv)); b.appendChild(h('em', 'excl upg' + (mx ? ' max' : ''), mx ? `UPGRADE · 최대 단계 · LEVEL ${lv} ${UPG_LV[lv].k}` : `UPGRADE · 업그레이드 가능 · LEVEL ${lv}/${Upg.MAX}` + (sel !== lv ? ` · 외형 LEVEL ${sel}` : '')));
-          const lab = h('span', 'upg-labbtn', 'LAB'); lab.setAttribute('role', 'button'); lab.addEventListener('click', (e) => { e.stopPropagation(); Audio.init(); Audio.ui(); UpgLab.open(id); }); b.appendChild(lab);
+        if (up) {   // UPGRADE: 단계 · 고른 외형 · (지금 올릴 수 있을 때만) 업그레이드 가능 — 아래 LAB 줄은 장착 대신 UPGRADE LAB
+          const lv = Upg.level(id), sel = Upg.selected(id), mx = Upg.isMax(id), can = !mx && typeof Evo !== 'undefined' && Evo.has(id) && Evo.canUpgrade(id).ok;
+          b.appendChild(h('i', 'upg-badge', 'LV ' + lv));
+          const ft = h('div', 'wh-foot'); ft.appendChild(h('em', 'excl upg' + (mx ? ' max' : ''), mx ? `LEVEL ${lv} ${UPG_LV[lv].k} · 최대 단계` : `LEVEL ${lv}/${Upg.MAX}` + (sel !== lv ? ` · 외형 LEVEL ${sel}` : '') + (can ? ' · 업그레이드 가능' : '')));
+          const lab = h('span', 'upg-labbtn', 'UPGRADE LAB'); lab.setAttribute('role', 'button'); lab.addEventListener('click', (e) => { e.stopPropagation(); Audio.init(); Audio.ui(); UpgLab.open(id); }); ft.appendChild(lab); b.appendChild(ft);
           b.title = `${GunSkin.name(id)} — UPGRADE LEVEL ${lv} ${UPG_LV[lv].k}
 ${S.lore || ''}`;
         }
@@ -41298,68 +41592,71 @@ ${S.lore || ''}`;
         return b;
       };
       for (const gun of guns) {
-        grid.appendChild(h('div', 'wh-ghead', GunSkin.short(gun)));
-        grid.appendChild(gcard(gun, null));
-        for (const id of owned.filter((x) => GSKINS[x].gun === gun).sort((a, b) => GSKINS[b].rar - GSKINS[a].rar)) { grid.appendChild(gcard(gun, id)); n++; }
+        const ids = owned.filter((x) => GSKINS[x].gun === gun).sort((a, b) => GSKINS[b].rar - GSKINS[a].rar), sh = GunSkin.short(gun), nm = ITEMS[gun].name, cl = nm.startsWith(sh) ? nm.slice(sh.length).trim() : '';
+        // 총 묶음: 제목(총 이름 · 종류 · 스킨 수 · 장착 중인 스킨)이 묶음 안에서 목록 위에 붙어 있음 · HUD.whOpen 이 data-gun 으로 찾아감
+        const sec = h('section', 'wh-sec'), hd = h('div', 'wh-ghead'); sec.dataset.gun = gun;
+        hd.appendChild(h('b', '', sh)); hd.appendChild(h('small', '', (cl ? cl + ' · ' : '') + ids.length + '종')); hd.appendChild(h('span', 'wh-geq', '장착 · ' + (gl[gun] && GSKINS[gl[gun]] ? GSKINS[gl[gun]].name : '기본')));
+        sec.appendChild(hd); grid.appendChild(sec);
+        const l = list(sec); l.appendChild(gcard(gun, null)); for (const id of ids) l.appendChild(gcard(gun, id));
       }
-      if (!guns.length) grid.appendChild(h('div', 'wh-empty', '아직 가진 총기 스킨이 없습니다. 상점의 아스널·네온 상자, 교환소(총기 교환 코인), 옷 상자(드물게)에서 얻을 수 있습니다.'));
+      if (!guns.length) list().appendChild(empty('아직 가진 총기 스킨이 없습니다. 상점의 아스널·네온 상자, 교환소(총기 교환 코인), 옷 상자(드물게)에서 얻을 수 있습니다.'));
     } else if (whCat === 'veh') {
-      // 차량: 차종별 기본 + 가진 스킨. 장착하면 경기에서 그 차종 운전석에 탈 때 스킨으로 바뀜
-      const vl = Eco.vlook(), tabs = h('div', 'wh-vtabs');
-      for (const [t, nm] of Object.entries(VEH_SKIN_TYPES)) { const b = h('button', whVeh === t ? 'on' : '', nm); b.type = 'button'; b.addEventListener('click', () => { whVeh = t; renderWarehouse(); showcase(); Audio.init(); Audio.ui(); }); tabs.appendChild(b); }
-      grid.appendChild(tabs);
+      // 차량: 차종 작은 탭 → 기본 + 가진 스킨. 장착하면 경기에서 그 차종 운전석에 탈 때 스킨으로 바뀜
+      const vl = Eco.vlook(), vN = (t) => Object.keys(VSKINS).filter((k) => VSKINS[k].veh === t && Eco.ownsVeh(k));
+      subBar(Object.entries(VEH_SKIN_TYPES).map(([t, nm]) => [t, nm, vN(t).length]), whVeh, (t) => { whVeh = t; });
+      const ids = vN(whVeh), cur = vl[whVeh] && VSKINS[vl[whVeh]];
+      ctx(`${VEH_SKIN_TYPES[whVeh]} ${ids.length}종 · 장착 중 `, cur ? cur.name : `기본 ${VEH_SKIN_TYPES[whVeh]}`, cur ? rarOf(cur.rar).color : null);
       const vcard = (id) => {
         const V = id ? VSKINS[id] : null, on = (vl[whVeh] || null) === (id || null), R = V ? rarOf(V.rar) : null;
-        const b = h('button', 'wh-item veh' + (on ? ' on' : '') + (V ? ' rar' : '') + (V && (V.rar === 7 || V.eps) ? ' epsilon' : '') + (V && V.rar === 8 ? ' exclusive' : '')); b.type = 'button'; if (R) b.style.setProperty('--rc', R.color);
+        const b = h('button', 'wh-item tile veh' + (on ? ' on' : '') + (V ? ' rar r' + (V.rar | 0) : '') + (V && (V.rar === 7 || V.eps) ? ' epsilon' : '') + (V && V.rar === 8 ? ' exclusive' : '')); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (R) b.style.setProperty('--rc', R.color);
         const ico = h('i', 'wh-ico'), src = V ? Shop.vehThumb(id) : Shop.vehBaseThumb(whVeh); if (src) { const im = h('img'); im.src = src; im.alt = ''; ico.appendChild(im); }
-        b.appendChild(ico); b.appendChild(h('b', '', V ? V.name : `기본 ${VEH_SKIN_TYPES[whVeh]}`)); b.appendChild(h('span', '', (R ? R.name + ' · ' + VCLS_NAME[V.cls] + ' · ' : '') + (on ? '장착 중' : '장착하기')));
+        b.appendChild(ico); b.appendChild(h('b', '', V ? V.name : `기본 ${VEH_SKIN_TYPES[whVeh]}`));
+        const meta = h('span', 'wh-meta'); if (on) meta.appendChild(eqPill()); meta.appendChild(h('em', '', R ? R.name : '기본 모습')); if (V && VCLS_NAME[V.cls]) meta.appendChild(h('em', 'wh-tag', VCLS_NAME[V.cls])); b.appendChild(meta);
         if (V && V.rar === 8) { b.appendChild(h('i', 'xm-badge', '✦')); b.appendChild(h('em', 'excl xm', `EXCLUSIVE · 크리스마스 · 소유 #${Eco.serialOf(id)}`)); b.title = `${V.name} — ${V.desc || ''}`; }
-        if (V && V.rar === 9 && typeof Evo !== 'undefined' && Evo.has(id)) { const L = Evo.lv(id); b.classList.add('upgrade'); b.appendChild(h('i', 'up-badge', 'LV' + L)); b.appendChild(h('em', 'excl up', `UPGRADE · LEVEL ${L}/${Evo.maxLv(id)}${V.eps ? ` · EP-${V.no} · 소유 #${Eco.serialOf(id)}` : ''}`)); b.title = `${V.name} — ${V.desc || ''} (창고 › 공방소에서 업그레이드)`; }   // v27 업그레이드 스킨
+        if (V && V.rar === 9 && typeof Evo !== 'undefined' && Evo.has(id)) { const L = Evo.lv(id); b.classList.add('upgrade'); b.appendChild(h('i', 'up-badge', 'LV' + L)); b.appendChild(h('em', 'excl up', `LEVEL ${L}/${Evo.maxLv(id)}` + (V.eps ? ` · EP-${V.no} · 소유 #${Eco.serialOf(id)}` : '') + (Evo.canUpgrade(id).ok ? ' · 업그레이드 가능' : ''))); b.title = `${V.name} — ${V.desc || ''} (창고 › 공방소에서 업그레이드)`; }   // v27 업그레이드 스킨
         if (V && V.rar === 7) { b.appendChild(h('i', 'eps-badge', 'ε' + V.no)); b.appendChild(h('em', 'excl eps', `EPSILON · EP-${V.no} · 소유 #${Eco.serialOf(id)}`)); b.title = `${V.name} — ${V.desc || ''}`; }   // 엡실론 차량
         b.addEventListener('click', () => { if (!on) { Eco.equipVeh(whVeh, id); renderWarehouse(); showcase(); Audio.init(); Audio.ui(); } });
         return b;
       };
-      grid.appendChild(vcard(null));
-      const ids = Object.keys(VSKINS).filter((k) => VSKINS[k].veh === whVeh && Eco.ownsVeh(k));
-      for (const id of ids) grid.appendChild(vcard(id));
-      if (!ids.length) grid.appendChild(h('div', 'wh-empty', `아직 가진 ${VEH_SKIN_TYPES[whVeh]} 스킨이 없습니다. 상점의 차량 뽑기나 교환소에서 얻을 수 있습니다.`));
-    } else if (whCat === 'melee') {
-      // v23 근접 무기: 무기별 작은 탭 → '기본' + 가진 스킨 (모양이 바뀜). 장착하면 경기에서 그 무기를 들 때·허리에 찰 때 그 모양
-      const MS = Body.SLOTS.filter((s) => s.melee), tabs = h('div', 'wh-vtabs');
-      if (!MS.some((s) => s.id === whMel)) whMel = MS[0].id;
-      for (const s of MS) { const cnt = Object.keys(Body.SKINS).filter((k) => Body.SKINS[k].slot === s.id && own.has(k)).length, b = h('button', whMel === s.id ? 'on' : '', s.name + (cnt ? ` ${cnt}` : '')); b.type = 'button'; b.addEventListener('click', () => { whMel = s.id; renderWarehouse(); showcase(); Audio.init(); Audio.ui(); }); tabs.appendChild(b); }
-      grid.appendChild(tabs);
-      const slot = MS.find((s) => s.id === whMel), ids = Object.keys(Body.SKINS).filter((k) => Body.SKINS[k].slot === slot.id && own.has(k)).sort((a, b) => (Body.SKINS[b].rar || 0) - (Body.SKINS[a].rar || 0));
-      grid.appendChild(card(slot, null));
-      for (const id of ids) { grid.appendChild(card(slot, id)); n++; }
-      if (!ids.length) grid.appendChild(h('div', 'wh-empty', `아직 가진 ${slot.name} 스킨이 없습니다. 상점의 상자(크리스마스·배틀로얄·스페셜·보급)에서 얻을 수 있습니다.`));
-    } else if (whCat === 'throw' || whCat === 'heal') {
-      // v26 투척 무기·회복 아이템: 아이템별 작은 탭 → '기본' + 가진 스킨 (모양이 바뀜). 장착하면 경기에서 그 아이템을 들 때·던질 때 그 모양
-      const MS = Body.SLOTS.filter((s) => s.grp === whCat), tabs = h('div', 'wh-vtabs');
-      if (!MS.some((s) => s.id === whIt[whCat])) whIt[whCat] = MS[0].id;
-      for (const s of MS) { const cnt = Object.keys(Body.SKINS).filter((k) => Body.SKINS[k].slot === s.id && own.has(k)).length, b = h('button', whIt[whCat] === s.id ? 'on' : '', s.name + (cnt ? ` ${cnt}` : '')); b.type = 'button'; b.addEventListener('click', () => { whIt[whCat] = s.id; renderWarehouse(); showcase(); Audio.init(); Audio.ui(); }); tabs.appendChild(b); }
-      grid.appendChild(tabs);
-      const slot = MS.find((s) => s.id === whIt[whCat]), ids = Object.keys(Body.SKINS).filter((k) => Body.SKINS[k].slot === slot.id && own.has(k)).sort((a, b) => (Body.SKINS[b].rar || 0) - (Body.SKINS[a].rar || 0));
-      grid.appendChild(card(slot, null));
-      for (const id of ids) { grid.appendChild(card(slot, id)); n++; }
-      if (!ids.length) grid.appendChild(h('div', 'wh-empty', `아직 가진 ${slot.name} 스킨이 없습니다. 상점의 상자(폭풍과 불씨·배틀로얄·스페셜·보급)에서 얻을 수 있습니다.`));
-    } else for (const slot of Body.SLOTS) {
-      if (slot.melee || slot.item) continue;   // 근접 무기·투척·회복 아이템은 자기 탭에서만
-      if (whCat !== 'all' && whCat !== slot.id) continue;
-      const ids = Object.keys(Body.SKINS).filter((k) => Body.SKINS[k].slot === slot.id && own.has(k)).sort((a, b) => (Body.SKINS[b].rar || 0) - (Body.SKINS[a].rar || 0));
-      // v23 헬멧·가방 탭: 1·2·3 레벨 중 무엇으로 미리 볼지 (로비 캐릭터도 그 레벨을 씀)
-      if (slot.gear && whCat === slot.id) {
-        const tabs = h('div', 'wh-vtabs');
-        for (const lv of [1, 2, 3]) { const b = h('button', whLv === lv ? 'on' : '', `${lv}레벨`); b.type = 'button'; b.addEventListener('click', () => { whLv = lv; renderWarehouse(); showcase(); Audio.init(); Audio.ui(); }); tabs.appendChild(b); }
-        grid.appendChild(tabs);
+      const l = list(); l.appendChild(vcard(null)); for (const id of ids) l.appendChild(vcard(id));
+      if (!ids.length) l.appendChild(empty(`아직 가진 ${VEH_SKIN_TYPES[whVeh]} 스킨이 없습니다. 상점의 차량 뽑기나 교환소에서 얻을 수 있습니다.`));
+    } else if (whCat === 'melee' || whCat === 'throw' || whCat === 'heal') {
+      // v23 근접 무기 · v26 투척 무기·회복 아이템: 무기·아이템별 작은 탭 → '기본' + 가진 스킨 (모양이 바뀜). 장착하면 경기에서 들 때·던질 때·허리에 찰 때 그 모양
+      const mel = whCat === 'melee', MS = Body.SLOTS.filter((s) => (mel ? s.melee : s.grp === whCat));
+      if (mel && !MS.some((s) => s.id === whMel)) whMel = MS[0].id;
+      if (!mel && !MS.some((s) => s.id === whIt[whCat])) whIt[whCat] = MS[0].id;
+      const slot = MS.find((s) => s.id === (mel ? whMel : whIt[whCat])), ids = slotIds(slot.id);
+      subBar(MS.map((s) => [s.id, s.name, per[s.id] || 0]), slot.id, (k) => { if (mel) whMel = k; else whIt[whCat] = k; });
+      eqLine(slot, ids.length);
+      const l = list(); l.appendChild(card(slot, null)); for (const id of ids) l.appendChild(card(slot, id));
+      if (!ids.length) l.appendChild(empty(`아직 가진 ${slot.name} 스킨이 없습니다. 상점의 상자(${mel ? '크리스마스·배틀로얄·스페셜·보급' : '폭풍과 불씨·배틀로얄·스페셜·보급'})에서 얻을 수 있습니다.`));
+    } else {
+      // 의상(전체 · 부위) · 장비(헬멧 · 가방): 선택 슬롯은 '없음'(장비는 '기본') 카드가 먼저, 그 뒤 레어도 높은 순
+      if (whCat === 'helmet' || whCat === 'pack') {
+        subBar([['helmet', '헬멧', per.helmet || 0], ['pack', '가방', per.pack || 0]], whCat, (k) => { whGear = whCat = k; });
+        // v23 1·2·3 레벨 중 무엇으로 미리 볼지 (로비 캐릭터도 그 레벨) — 슬롯 탭(채운 호박색)과 다른 테두리 단추
+        const lv = h('span', 'wh-lv'), lk = h('span', 'wh-subk'); lk.appendChild(h('i', '', '미리 보기 ')); lk.append('레벨'); lv.appendChild(lk); sub.appendChild(lv);
+        subBar([1, 2, 3].map((l) => [l, String(l), 0, false, `${l}레벨 모양으로 미리 보기`]), whLv, (l) => { whLv = l; }, lv);
+      } else subBar([['all', '전체', N.wear]].concat(WH_WEAR.map((s) => [s, Body.SLOTS.find((x) => x.id === s).name, per[s] || 0])), whCat, (k) => { whWear = whCat = k; });
+      if (whCat === 'all') ctx(`의상 ${N.wear}벌 · 부위 제목을 누르면 그 부위만 봅니다`);
+      for (const slot of Body.SLOTS.filter((s) => (whCat === 'all' ? WH_WEAR.includes(s.id) : s.id === whCat))) {
+        const ids = slotIds(slot.id); let box = grid;
+        if (whCat === 'all') {   // 부위 묶음 제목 (누르면 그 부위만) — 묶음 안에서 목록 위에 붙어 있음
+          const sec = h('section', 'wh-sec'), hd = h('button', 'wh-ghead'); hd.type = 'button'; hd.title = `${slot.name}만 보기`;
+          hd.appendChild(h('b', '', slot.name)); hd.appendChild(h('small', '', `${ids.length}종`)); hd.appendChild(h('span', 'wh-geq', '장착 · ' + (eqOf(slot)[0] || '없음')));
+          hd.addEventListener('click', () => { whWear = whCat = slot.id; renderWarehouse(); showcase(); Audio.init(); Audio.ui(); });
+          sec.appendChild(hd); grid.appendChild(sec); box = sec;
+        } else { eqLine(slot, ids.length); if (slot.gear) cnt.append(' · 모든 레벨에 적용'); }
+        const l = list(box);
+        if (slot.optional) l.appendChild(card(slot, null));
+        for (const id of ids) l.appendChild(card(slot, id));
+        if (whCat === slot.id && !ids.length) l.appendChild(empty(`아직 가진 ${slot.name} 스킨이 없습니다. 상점의 상자(크리스마스·배틀로얄·스페셜·보급)에서 얻을 수 있습니다.`));
       }
-      if (slot.optional) grid.appendChild(card(slot, null));
-      for (const id of ids) { grid.appendChild(card(slot, id)); n++; }
-      if (whCat === slot.id && !ids.length) grid.appendChild(h('div', 'wh-empty', `아직 가진 ${slot.name} 스킨이 없습니다. 상점의 상자(크리스마스·배틀로얄·스페셜·보급)에서 얻을 수 있습니다.`));
     }
-    const gearN = [...own].filter((k) => Body.SKINS[k] && (Body.SKINS[k].slot === 'helmet' || Body.SKINS[k].slot === 'pack')).length, melN = [...own].filter((k) => Body.SKINS[k] && /^m_/.test(Body.SKINS[k].slot)).length;
-    const itN = [...own].filter((k) => Body.SKINS[k] && /^[th]_/.test(Body.SKINS[k].slot)).length;   // v26
-    $('whCount').textContent = `옷 ${own.size - gearN - melN - itN}벌 · 헬멧·가방 스킨 ${gearN}종 · 근접 무기 스킨 ${melN}종 · 투척·회복 스킨 ${itN}종 · 차량 스킨 ${(STATS.vskins || []).length}종 · 총기 스킨 ${Eco.gskinsOwned().length}종`;
+    // 레일·목록 위치 되돌리기 (다 그린 뒤) · 공방소 비용 칸에서 왔으면 얻는 방법의 그 카드를 위로
+    cats.scrollTop = rs; grid.scrollTop = keep;
+    { const ob = cats.querySelector('button.on'); if (ob) { const cr = cats.getBoundingClientRect(), br = ob.getBoundingClientRect(); if (br.top < cr.top || br.bottom > cr.bottom) cats.scrollTop += br.top - cr.top - (cr.height - br.height) / 2; } }   // 레일이 짧아 스크롤되면 고른 칸이 보이게
+    if (whFocus) { const e = grid.querySelector('.evo-how-b.hl'); if (e) grid.scrollTop = Math.max(0, e.offsetTop - 4); whFocus = null; }
   }
   // 창고 3D: 차량 분류면 장착한(없으면 기본) 차량을, 아니면 캐릭터
   function showcase() {
@@ -41708,7 +42005,7 @@ ${S.lore || ''}`;
   }
   // v26 회복 아이템 스킨: 다 쓴 순간 화면 가장자리가 스킨 색으로 한 번 맥박 (06·09 ItemFx.healDone)
   function skinPulse(col) { let d = $('skinPulse'); if (!d) { d = document.createElement('div'); d.id = 'skinPulse'; document.body.appendChild(d); } d.style.setProperty('--sp', '#' + (col >>> 0).toString(16).padStart(6, '0')); d.classList.remove('on'); void d.offsetWidth; d.classList.add('on'); }
-  return { lobbyNote: (m, ms) => showLobbyNote(m, ms), goTab: (t) => setTab(t), news, skinPulse, whOpen: (cat, gun, skin) => { if (/^m_/.test(cat || '')) { whMel = cat; cat = 'melee'; } else if (/^[th]_/.test(cat || '')) { const g = cat[0] === 't' ? 'throw' : 'heal'; whIt[g] = cat; cat = g; } whCat = cat; if (gun) whGun = gun; setTab('custom'); renderWarehouse(); showcase(); if (gun && skin) Lobby.show({ kind: 'gun', gun, skin }); else if (cat === 'melee' && skin) Lobby.show({ kind: 'melee', melee: whMel.slice(2), skin }); }, skinIcon: (slot, c, k) => SKIN_ICON[slot](c, k), renderWarehouse, refreshWarehouse: () => { renderWarehouse(); showcase(); }, quick, closeQuick, spot, renderRanks, modalOpen, toast, damage, flash, hitmarker, killfeed, setLoot, focusItem, update, refreshInventory, renderInventory, openInv, closeInv, openMap, closeMap, skinKill, drawBig, renderSettings, renderLobby, setupLobby, showResult, reset() { MV.z = 1; MV.cx = MV.cz = 0; spotCallT = -99; TeamPing.reset(); document.body.classList.remove('driving', 'riding'); $('teamPanel').dataset.k = ''; $('teamPanel').innerHTML = ''; $('teamTags').innerHTML = ''; document.body.classList.remove('knocked', 'spectating', 'teammode'); $('killfeed').innerHTML = ''; $('toasts').innerHTML = ''; $('dmgRing').innerHTML = ''; closeQuick(); $('fuseHud').hidden = true; flashT = 0; $('flashFx').style.opacity = 0; $('fireVignette').style.opacity = 0; lastLootKey = ''; loot = []; $('lootList').innerHTML = ''; $('weaponPanel').dataset.k = ''; $('gearRow').dataset.k = ''; } };
+  return { lobbyNote: (m, ms) => showLobbyNote(m, ms), goTab: (t) => setTab(t), news, skinPulse, whOpen: (cat, gun, skin) => { if (/^m_/.test(cat || '')) { whMel = cat; cat = 'melee'; } else if (/^[th]_/.test(cat || '')) { const g = cat[0] === 't' ? 'throw' : 'heal'; whIt[g] = cat; cat = g; } if (whGroup(cat) === 'wear') whWear = cat; else if (whGroup(cat) === 'gear') whGear = cat; whCat = cat; if (gun) whGun = gun; setTab('custom'); renderWarehouse(); showcase(); if (gun) { const g = $('whGrid'), s = g && g.querySelector(`.wh-sec[data-gun="${gun}"]`); if (s) g.scrollTop = s.offsetTop; } if (gun && skin) Lobby.show({ kind: 'gun', gun, skin }); else if (cat === 'melee' && skin) Lobby.show({ kind: 'melee', melee: whMel.slice(2), skin }); }, skinIcon: (slot, c, k) => SKIN_ICON[slot](c, k), renderWarehouse, refreshWarehouse: () => { renderWarehouse(); showcase(); }, quick, closeQuick, spot, renderRanks, modalOpen, toast, damage, flash, hitmarker, killfeed, setLoot, focusItem, update, refreshInventory, renderInventory, openInv, closeInv, openMap, closeMap, skinKill, drawBig, renderSettings, renderLobby, setupLobby, showResult, reset() { MV.z = 1; MV.cx = MV.cz = 0; spotCallT = -99; TeamPing.reset(); document.body.classList.remove('driving', 'riding'); $('teamPanel').dataset.k = ''; $('teamPanel').innerHTML = ''; $('teamTags').innerHTML = ''; document.body.classList.remove('knocked', 'spectating', 'teammode'); $('killfeed').innerHTML = ''; $('toasts').innerHTML = ''; $('dmgRing').innerHTML = ''; closeQuick(); $('fuseHud').hidden = true; flashT = 0; $('flashFx').style.opacity = 0; $('fireVignette').style.opacity = 0; lastLootKey = ''; loot = []; $('lootList').innerHTML = ''; $('weaponPanel').dataset.k = ''; $('gearRow').dataset.k = ''; } };
 })();
 
 // ---------- 10_loading.js ----------
@@ -52890,9 +53187,13 @@ const Lobby = {
     for (const m of this.mates) { m.root.visible = this.fk < 0.5; if (m.root.visible) { this.pose(m, t + m.ph, m.baseYaw + Math.sin((t + m.ph) * 0.21) * 0.12); OutfitFx.update(m, dt); } }
     if (typeof PartyFx !== 'undefined') PartyFx.update(dt, this);   // 파티 입장·퇴장 연출: 쉬는 자세 위에 동작을 덮어 쓰고 효과를 진행 (10_partyfx.js)
     // 캐릭터를 화면 가운데에 (왼쪽 패널은 배경 위에 겹친다)
-    const a = t * 0.08, f = smoothstep01(this.fk), hk = smoothstep01(this.hk || 0);
-    this.cam.position.set(lerp(Math.sin(a) * 0.5 + 0.2, lerp(-0.55, -0.3, hk), f), lerp(1.45 + Math.sin(t * 0.3) * 0.05, lerp(1.32, 1.72, hk), f), lerp(4.9 + Math.cos(a) * 0.2, lerp(3.05, 1.6, hk), f));
-    this.cam.lookAt(lerp(0.05, lerp(-0.62, -0.34, hk), f), lerp(1.02, lerp(1.05, 1.64, hk), f), 0);
+    // v29.1 창고: 왼쪽 창 끝과 오른쪽(파티 칸이 보이면 그 왼쪽) 사이 빈 화면의 가운데에 — 창고 창이 넓어져도 (진열품 sc.frac 과 같은 방식)
+    //  창 끝·파티 칸은 0.5초마다 다시 잼 · pxS 로 부드럽게 따라가 탭을 바꾸거나 파티 칸이 생겨도 튀지 않음 · 340px 창이면 예전 구도(가로 약 64%)
+    if (this.focus && !(this.pxT > t)) { const W = Math.max(1, window.innerWidth), P = document.querySelector('.lb-left'), B = document.getElementById('partyBar'), l = P ? P.getBoundingClientRect().right : 0, rr = B && !B.hidden ? B.getBoundingClientRect().left : W; this.px = clamp((l + Math.max(l + 160, rr)) / 2 / W, 0.5, 0.8); this.pxT = t + 0.5; }
+    this.pxS = this.pxS === undefined ? (this.px || 0.64) : lerp(this.pxS, this.px || 0.64, clamp(dt * 4, 0, 1));
+    const a = t * 0.08, f = smoothstep01(this.fk), hk = smoothstep01(this.hk || 0), kx = (2 * this.pxS - 1) * Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect, ob = kx * 3.05, oh = kx * 1.6;
+    this.cam.position.set(lerp(Math.sin(a) * 0.5 + 0.2, lerp(0.07 - ob, 0.04 - oh, hk), f), lerp(1.45 + Math.sin(t * 0.3) * 0.05, lerp(1.32, 1.72, hk), f), lerp(4.9 + Math.cos(a) * 0.2, lerp(3.05, 1.6, hk), f));
+    this.cam.lookAt(lerp(0.05, lerp(-ob, -oh, hk), f), lerp(1.02, lerp(1.05, 1.64, hk), f), 0);
     if (typeof PartyFx !== 'undefined') PartyFx.cam(this.cam, dt);   // 착지 충격 흔들림
   },
 };

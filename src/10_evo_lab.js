@@ -311,68 +311,110 @@ const EvoLab = (() => {
   }
   function render(R) { if (!active || !S) return false; R.render(S.sc, S.camera); return true; }
 
-  // ---------- 공방소 (창고 하위 탭) ----------
-  //  업그레이드 스킨 카드(진행 · LAB 열기) · 재화·재료 보유 · 공방 교환소 · 얻는 방법
-  function renderTab(grid) {
-    const box = el('div', 'evo-tab');
-    const all = [...Object.keys(EVO_CUR), ...Object.keys(EVO_MAT)];
-    box.appendChild(el('div', 'evo-wall', all.map((k) => `<span class="el-chip${Evo.isCur(k) ? ' cur' : ''}" title="${txt(Evo.info(k).desc || '')}">${Evo.ico(k, 18)}<i>${txt(Evo.info(k).name)}</i><b>${Evo.bal(k).toLocaleString()}</b></span>`).join('')));
-    const list = el('div', 'evo-cards');
-    for (const d of Evo.defs()) {
-      const k = Evo.kind(d.kind), own = Evo.owns(d.id), L = Evo.lv(d.id), R = rarOf(d.rar || 9), c = own ? Evo.canUpgrade(d.id) : null;
-      const card = el('div', 'evo-card' + (own ? '' : ' none'));
+  // ---------- 공방소 (창고 하위 탭 · v29.1) ----------
+  //  창고(10_hud.js renderWarehouse)가 작은 탭 [업그레이드 | 재료 | 얻는 방법] 과 지갑 자리(#whWallet · 목록 위 고정)를 만들고 wallet · renderTab 을 부름
+  //  재료 카드: [받는 것 아이콘] [이름 ×수 · 등급 · 보유 · 한도 · 모자란 양] [내는 것 · 값 · 할 일 | 못 하는 까닭] — 카드 전체가 단추
+  //  못 해도 누르면 지금처럼 Evo 가 까닭을 토스트로 알려 줌 (disabled 를 쓰지 않음) · 성공하면 토스트 · 소리 · 창고를 다시 그림(목록 위치 그대로)
+  const TIER = { alloy: '일반', carbon: '일반', photon: '일반', flux: '고급', prism: '희귀' };
+  const WALLET = [['evc', '코어'], ['wst', '토큰'], ['gold', '골드'], ['alloy', '합금'], ['carbon', '카본'], ['photon', '포톤'], ['flux', '플럭스'], ['prism', '프리즘']];
+  const GOLD_INFO = { name: GOLD_NAME, col: '#ffd66b', desc: '상자 뽑기 · 배틀패스 플러스 · 공방 교환소에 씀 — 미션 · 출석 · 경기 중 골드 탄피 주머니' };
+  const fmtN = (n) => (n >= 100000 ? Math.floor(n / 10000) + '만' : n >= 10000 ? Math.floor(n / 1000) / 10 + '만' : n.toLocaleString());
+  // 받침이 있으면 '으로' (ㄹ 받침은 '로') — 재화 이름 뒤 조사
+  const ro = (s) => { const c = s.charCodeAt(s.length - 1) - 0xac00; return s + (c >= 0 && c < 11172 && c % 28 && c % 28 !== 8 ? '으로' : '로'); };
+  const goldIco = () => (typeof Shop !== 'undefined' && Shop.goldIco ? Shop.goldIco() : '');
+  // 일반 재료 = 합금 · 카본 · 포톤 아이콘을 겹쳐서 · 보급품 상자(오늘 = 하늘색 · 주간 = 금색) · UPGRADE 육각
+  const comIco = (px) => `<span class="xs-com">${['alloy', 'carbon', 'photon'].map((k) => Evo.ico(k, px)).join('')}</span>`;
+  const crate = (c) => `<svg class="evo-ico" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 8l9-4 9 4v9l-9 4-9-4z" fill="#141c24" stroke="${c}" stroke-width="1.4"/><path d="M3 8l9 4 9-4M12 12v9M7.5 6l9 4" fill="none" stroke="${c}" stroke-width="1.1"/></svg>`;
+  const upgIco = (px) => `<svg class="evo-ico" viewBox="0 0 24 24" width="${px}" height="${px}" aria-hidden="true"><path d="M12 2l8.5 5v10L12 22l-8.5-5V7z" fill="#2a2010" stroke="#e6cf9a" stroke-width="1.5"/><path d="M8 14l4-4.2 4 4.2" fill="none" stroke="#fff4da" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const done = (r, what) => { if (r.err) { HUD.toast(r.err, 'warn'); sfx('deny'); } else { HUD.toast(`${what} — ` + (r.got ? r.got.map((c) => `${Evo.info(c.id).name} +${c.n}`).join(' · ') : `${Evo.info(r.id).name} +${r.n}`), 'ok'); sfx('part'); } HUD.refreshWarehouse && HUD.refreshWarehouse(); };
+  let lastW = null;
+  // 지갑: 재화 3 ┃ 일반 재료 3 ┆ 고급 ┆ 희귀 — 누르면 이름·등급·쓰임 안내 · 같은 화면을 다시 그릴 때(same) 늘어난 칸만 한 번 반짝
+  function wallet(box, same) {
+    const prev = same ? lastW : null; lastW = {}; box.innerHTML = '';
+    WALLET.forEach(([k, short], i) => {
+      if (i === 3 || i === 6 || i === 7) box.appendChild(el('i', 'ew-sep' + (i === 3 ? ' k' : '')));
+      const g = k === 'gold', I = g ? GOLD_INFO : Evo.info(k), n = g ? Eco.gold : Evo.bal(k);
+      const c = el('button', 'ew-c' + (g || Evo.isCur(k) ? ' cy' : '') + (n ? '' : ' z') + (prev && n > (prev[k] || 0) ? ' bump' : ''), `${g ? goldIco() : Evo.ico(k, 18)}<b>${fmtN(n)}</b><small>${short}</small>`);
+      c.type = 'button'; c.style.setProperty('--mc', I.col); c.title = `${I.name} ${n.toLocaleString()}${TIER[k] ? ` · ${TIER[k]} 재료` : ''} — ${I.desc || ''}`;
+      c.addEventListener('click', () => { HUD.lobbyNote(c.title); sfx('tick'); }); box.appendChild(c); lastW[k] = n;
+    });
+  }
+  // 창고 레일·작은 탭의 빨간 점: 받을 공방 보급품이 있음(supply) · 지금 올릴 수 있는 스킨 수(ready)
+  const tabInfo = () => { const U = Evo.supplyInfo(); return { supply: !!(U.day || U.week), ready: Evo.defs().filter((d) => Evo.owns(d.id) && Evo.canUpgrade(d.id).ok).length }; };
+  // 재료 카드 — o = { get, n, pay, price, sub, why: null | ['poor'|'limit', 접시 글, 작은 줄 빨간 글], verb, act }
+  function xcard(o) {
+    const I = Evo.info(o.get), w = o.why, pn = o.pay === 'gold' ? GOLD_NAME : Evo.info(o.pay).name;
+    const b = el('button', 'evo-ex-b' + (w ? ' ' + w[0] : ''), `<span class="xb-ico">${Evo.ico(o.get, 26)}</span><span class="xb-txt"><b>${txt(I.name)}<em>×${o.n.toLocaleString()}</em></b><small>${txt(o.sub)}${w && w[2] ? ` · <i class="no">${txt(w[2])}</i>` : ''}</small></span><span class="xb-pay">${o.pay === 'gold' ? goldIco() : Evo.ico(o.pay, 14)}<b>${o.price.toLocaleString()}</b><i>${w ? w[1] : o.verb}</i></span>`);
+    b.type = 'button'; b.style.setProperty('--mc', I.col); b.title = `${I.name} ×${o.n} ← ${pn} ${o.price.toLocaleString()}${w ? ' · ' + w[1] : ''}`;
+    b.addEventListener('click', o.act); return b;
+  }
+  // 공방 보급품 카드: [상자] [이름 · 나오는 것 칩] [받기 | 받음 · 다시 받는 때]
+  function supCard(k, U) {
+    const ok = U[k], D = U.U[k], day = k === 'day', nm = day ? '오늘의 보급품' : '주간 보급품', col = day ? '#9fd6ff' : '#ffd98a', p = (x) => ` (${Math.round(x * 100)}%)`;
+    const chip = (ic, n, tt) => `<i class="xs-c" title="${tt}">${ic}${n}</i>`;
+    const loot = chip(Evo.ico('evc', 13), D.evc, `${EVO_CUR.evc.name} ${D.evc}`) + chip(comIco(12), D.common, `일반 재료 ${D.common}개 (합금 · 카본 · 포톤 중 무작위)`) + (day ? chip(Evo.ico('flux', 13), 1 + p(D.fluxP), `${EVO_MAT.flux.name} 1개 — 나올 확률`) : chip(Evo.ico('flux', 13), D.flux, `${EVO_MAT.flux.name} ${D.flux}`) + chip(Evo.ico('wst', 13), D.wst, `${EVO_CUR.wst.name} ${D.wst}`) + chip(Evo.ico('prism', 13), 1 + p(D.prismP), `${EVO_MAT.prism.name} 1개 — 나올 확률`));
+    const b = el('button', 'evo-ex-b sup ' + (ok ? 'rdy' : 'done'), `<span class="xb-ico">${crate(col)}</span><span class="xb-txt"><b>${nm}</b><small class="xs-row">${loot}</small></span><span class="xb-pay">${ok ? '<b>받기</b>' : `<b>받음</b><i>${day ? '내일 다시' : '월요일 다시'}</i>`}</span>`);
+    b.type = 'button'; b.style.setProperty('--mc', col); b.title = `${nm} — ${ok ? '지금 받을 수 있음' : day ? '오늘은 받음 · 내일 다시' : '이번 주는 받음 · 월요일에 다시'}`;
+    b.addEventListener('click', () => done(Evo.claimSupply(k), nm)); return b;
+  }
+  // 업그레이드: 올릴 수 있는 것(READY) → 가진 것 → 안 가진 것 (같은 묶음 안은 정의 순서) · 비용 칸을 누르면 얻는 방법의 그 재료로
+  function upView(box, go) {
+    const rank = (d) => (Evo.owns(d.id) ? (Evo.canUpgrade(d.id).ok ? 2 : 1) : 0), defs = Evo.defs().map((d, i) => [d, i, rank(d)]).sort((a, b) => b[2] - a[2] || a[1] - b[1]).map((x) => x[0]);
+    const list = el('div', 'evo-cards'); let tip = false;
+    for (const d of defs) {
+      const k = Evo.kind(d.kind), own = Evo.owns(d.id), L = Evo.lv(d.id), R = rarOf(d.rar || 9), c = own ? Evo.canUpgrade(d.id) : null, mx = own && L >= d.max;
+      const card = el('div', 'evo-card' + (own ? '' : ' none') + (c && c.ok ? ' ready' : ''));
       const src = k && k.thumb ? (() => { try { return k.thumb(d.id); } catch (e) { return ''; } })() : '';
-      card.innerHTML = `<span class="evo-img">${src ? `<img src="${src}" alt="">` : ''}</span><div class="evo-info"><span class="evo-rar" style="--rc:${R.color}">${txt(R.name)} · ${d.kind === 'veh' ? '차량' : '총기'}</span><b>${txt(d.name)}</b>
-        <div class="el-pips">${d.levels.map((_, i) => `<i class="${own && i <= L ? 'on' : ''}"></i>`).join('')}</div>
-        <small>${own ? (L >= d.max ? 'ABSOLUTE · 최종 단계' : `LEVEL ${L} → ${L + 1} ${txt(d.levels[L + 1].name)}${c && c.ok ? ' · 업그레이드 가능' : ''}`) : `미보유 — ${txt(k && k.where ? k.where(d.id) : '')}`}</small></div>
-        <button type="button" class="btn ${own ? 'amber' : 'ghost'} evo-open">${own ? (k && k.labName) || 'EVOLUTION LAB' : '미리보기'}</button>`;
-      if (c && c.ok) card.classList.add('ready');
+      const st = !own ? `미보유 — ${txt(k && k.where ? k.where(d.id) : '')}` : mx ? `${txt(d.levels[d.max].name)} · 최종 단계` : `LEVEL ${L} → ${L + 1} ${txt(d.levels[L + 1].name)}`;
+      const need = (x) => { const hv = Evo.bal(x.id), nm = txt(Evo.info(x.id).name); return `<button type="button" class="evo-need${hv < x.n ? ' no' : ''}" data-k="${x.id}" title="${nm} — 보유 ${hv.toLocaleString()} / 필요 ${x.n.toLocaleString()} · 누르면 얻는 방법">${Evo.ico(x.id, 13)}<b>${hv.toLocaleString()}</b>/${x.n.toLocaleString()}</button>`; };
+      const cost = !own || mx ? '' : c.tbd ? '<span class="evo-cost note">업그레이드 재화 준비 중</span>' : `<span class="evo-cost">${(c.cost || []).map(need).join('')}</span>`;
+      if (own && !mx && !c.tbd && (c.cost || []).length) tip = true;
+      card.innerHTML = `<span class="evo-img">${src ? `<img src="${src}" alt="">` : ''}</span><div class="evo-info"><span class="evo-rar" style="--rc:${R.color}">${txt(R.name)} · ${d.kind === 'veh' ? '차량' : '총기'}</span><b>${txt(d.name)}</b><div class="evo-lvl"><div class="el-pips">${d.levels.map((_, i) => `<i class="${own && i <= L ? 'on' : ''}"></i>`).join('')}</div><small>${st}</small></div>${cost}</div><button type="button" class="btn ${own ? 'amber' : 'ghost'} evo-open">${own ? (k && k.labName) || 'EVOLUTION LAB' : '미리보기'}</button>`;
+      card.querySelectorAll('.evo-need').forEach((b) => b.addEventListener('click', () => go('how', /^(alloy|carbon|photon)$/.test(b.dataset.k) ? 'com' : b.dataset.k)));
       card.querySelector('.evo-open').addEventListener('click', () => { Audio.init && Audio.init(); open(d.id); });
       card.querySelector('.evo-img').addEventListener('click', () => open(d.id));
       list.appendChild(card);
     }
-    if (!Evo.defs().length) list.appendChild(el('div', 'wh-empty', '아직 업그레이드할 수 있는 스킨이 없습니다.'));
+    if (tip) box.appendChild(el('p', 'micro evo-tip', '비용 칸을 누르면 그 재료를 얻는 방법으로 갑니다 · 빨간 칸 = 모자람'));
+    if (!defs.length) list.appendChild(el('div', 'wh-empty', '아직 업그레이드할 수 있는 스킨이 없습니다.'));
     box.appendChild(list);
-    // v28.6 공방 보급품 (하루 한 번 · 한 주 한 번 무료) · 재료 합성
-    const done = (r, what) => { if (r.err) { HUD.toast(r.err, 'warn'); sfx('deny'); } else { HUD.toast(`${what} — ` + (r.got ? r.got.map((c) => `${Evo.info(c.id).name} +${c.n}`).join(' · ') : `${Evo.info(r.id).name} +${r.n}`), 'ok'); sfx('part'); } HUD.refreshWarehouse && HUD.refreshWarehouse(); };
-    { const U = Evo.supplyInfo(), F = Evo.fuseInfo(), sp = el('div', 'evo-ex sup');
-      sp.appendChild(el('h4', '', `공방 보급품 · 재료 합성 <small>매일 · 매주 무료 · 남는 재료를 귀한 재료로</small>`));
-      const r2 = el('div', 'evo-ex-row');
-      const D = U.U.day, W = U.U.week;
-      const bD = el('button', 'evo-ex-b sup', `${Evo.ico('alloy', 20)}<span>오늘의 보급품</span><b>${U.day ? '받기' : '받음'}</b><small>에보 코어 ${D.evc} · 일반 재료 ${D.common} · 플럭스 ${Math.round(D.fluxP * 100)}%</small>`); bD.type = 'button';
-      if (!U.day) bD.classList.add('dis'); bD.addEventListener('click', () => done(Evo.claimSupply('day'), '오늘의 보급품')); r2.appendChild(bD);
-      const bW = el('button', 'evo-ex-b sup', `${Evo.ico('flux', 20)}<span>주간 보급품</span><b>${U.week ? '받기' : '받음'}</b><small>코어 ${W.evc} · 일반 ${W.common} · 플럭스 ${W.flux} · 토큰 ${W.wst} · 프리즘 ${Math.round(W.prismP * 100)}%</small>`); bW.type = 'button';
-      if (!U.week) bW.classList.add('dis'); bW.addEventListener('click', () => done(Evo.claimSupply('week'), '주간 보급품')); r2.appendChild(bW);
-      const bF = el('button', 'evo-ex-b', `${Evo.ico('flux', 20)}<span>합성 · ${txt(EVO_MAT.flux.name)} 1</span><b>${Evo.ico(F.from, 12)} ${F.F.common}</b><small>가장 많은 ${txt(EVO_MAT[F.from].name)}로</small>`); bF.type = 'button';
-      if (!F.flux) bF.classList.add('dis'); bF.addEventListener('click', () => done(Evo.fuse('flux'), '합성')); r2.appendChild(bF);
-      const bP = el('button', 'evo-ex-b', `${Evo.ico('prism', 20)}<span>합성 · ${txt(EVO_MAT.prism.name)} 1</span><b>${Evo.ico('flux', 12)} ${F.F.flux}</b><small>이번 주 ${Math.max(0, F.prismLeft)}개</small>`); bP.type = 'button';
-      if (!F.prism) bP.classList.add('dis'); bP.addEventListener('click', () => done(Evo.fuse('prism'), '합성')); r2.appendChild(bP);
-      sp.appendChild(r2); box.appendChild(sp); }
-    // 공방 교환소
-    const I = Evo.shopInfo(), H = I.H, ex = el('div', 'evo-ex');
-    ex.appendChild(el('h4', '', `공방 교환소 <small>${Evo.ico('wst', 14)} 공방 토큰 → 재료 · ${GOLD_NAME} → 에보 코어</small>`));
-    const row = el('div', 'evo-ex-row');
-    for (const m of Object.keys(EVO_MAT)) {
-      const b = el('button', 'evo-ex-b', `${Evo.ico(m, 20)}<span>${txt(EVO_MAT[m].name)}</span><b>${Evo.ico('wst', 12)} ${H[m]}</b>${m === 'prism' ? `<small>이번 주 ${Math.max(0, I.prismLeft)}개</small>` : ''}`); b.type = 'button';
-      if (Evo.bal('wst') < H[m] || (m === 'prism' && I.prismLeft <= 0)) b.classList.add('dis');
-      b.addEventListener('click', () => { const r = Evo.buyMat(m, 1); if (r.err) { HUD.toast(r.err, 'warn'); sfx('deny'); } else { HUD.toast(`${EVO_MAT[m].name} +1`, 'ok'); sfx('part'); } HUD.refreshWarehouse && HUD.refreshWarehouse(); });
-      row.appendChild(b);
-    }
-    { const b = el('button', 'evo-ex-b gold', `${Evo.ico('evc', 20)}<span>${txt(EVO_CUR.evc.name)} ${H.goldEvc}</span><b>${GOLD_NAME} ${H.goldCost}</b><small>오늘 ${Math.max(0, I.goldLeft)}번</small>`); b.type = 'button';
-      if (I.goldLeft <= 0 || Eco.gold < H.goldCost) b.classList.add('dis');
-      b.addEventListener('click', () => { const r = Evo.buyEvc(); if (r.err) { HUD.toast(r.err, 'warn'); sfx('deny'); } else { HUD.toast(`${EVO_CUR.evc.name} +${r.n}`, 'ok'); sfx('part'); } HUD.refreshWarehouse && HUD.refreshWarehouse(); });
-      row.appendChild(b); }
-    { const b = el('button', 'evo-ex-b gold', `${Evo.ico('wst', 20)}<span>${txt(EVO_CUR.wst.name)} 1</span><b>${GOLD_NAME} ${H.wstGold}</b><small>오늘 ${Math.max(0, H.wstDay - (Evo.S().x.gx | 0))}번</small>`); b.type = 'button';
-      if ((Evo.S().x.gx | 0) >= H.wstDay || Eco.gold < H.wstGold) b.classList.add('dis');
-      b.addEventListener('click', () => done(Evo.buyWst(), '교환'));
-      row.appendChild(b); }
-    ex.appendChild(row); box.appendChild(ex);
-    const E = EVO_EARN;
-    const M = E.match, P = M.perf;
-    box.appendChild(el('p', 'micro evo-how', `얻는 방법 — UPGRADE 총기 스킨: 상점 › 공방 금고(1회 ${GOLD_NAME} ${BOXES.forge.cost} · 스킨마다 ${FORGE_P.upg}% · ${FORGE_PITY}번 안에 반드시 하나 · 얻으면 LEVEL 0 부터 · 이미 가진 스킨은 재료로). 에보 코어: 배틀로얄 한 판 ${M.evc}+ (처치 ${M.kill}씩 · 10위 안 +${M.top10} · 우승 +${M.win} · 오늘 첫 판 +${M.first.evc}) · 일일 미션 보상마다 +${E.claim.daily} · 일일 보너스 +${E.claim.bonus} · 주간 미션 +${E.claim.weekly} · 출석 +${E.attend.evc} · 공방 보급품. ` +
-      `재료: 경기가 끝날 때 무작위(하루 ${M.matDay}판까지 · ${Math.round(M.matP * 100)}%로 일반 재료 ${M.matN[0]}~${M.matN[1]}개) · 오늘 첫 판(플럭스 ${M.first.flux} · 일반 ${M.first.common}) · 활약 보너스(${P.kills}킬 플럭스 · 헤드샷 ${P.heads}번 포톤 · 피해 ${P.dmg} 합금 · ${Math.round(P.surv / 60)}분 생존 카본 · 3위 안 플럭스) · 보급 상자를 열면 플럭스(가끔 프리즘) · 골드 주머니마다 공방 토큰 · 우승하면 플럭스 코일 · 공방 보급품(매일·매주 무료) · 재료 합성 · 주간 미션 · 일일 보너스(카본) · 출석 7일째(플럭스·프리즘) · 엡실론 금고(플럭스) · 공방 금고(에보 코어·모든 재료). 공방 토큰: 상자를 뽑을 때 ${GOLD_NAME} ${E.pull.per}마다 1개 · 골드 주머니 · 주간 보급품 · ${GOLD_NAME} ${E.shop.wstGold}로 교환. ` +
-      `업그레이드는 겉모습과 연출만 바꾸며 속도·가속·체력·충돌·조향은 그대로입니다. 스킨을 이미 가지고 있던 계정은 LEVEL 1 에서 시작합니다.`));
-    grid.appendChild(box);
   }
-  return { open, close, update, render, renderTab, get active() { return active; }, get fx() { return fx; }, get sel() { return sel; }, get obj() { return obj; }, _cam: cam, _st: st, playFx, pick, runInspect, runStart, endView, refresh };
+  // 재료: ① 공방 보급품(무료) → ② 재료 합성(남는 재료) → ③ 공방 교환소(골드 탄피 → 토큰 · 코어 / 토큰 → 재료) — 못 하는 조건은 예전 .dis 와 똑같음
+  function matView(box) {
+    const sec = (cls, t, s) => { const e = el('section', 'evo-ex' + (cls ? ' ' + cls : ''), `<h4>${t}<small>${s}</small></h4>`), r = el('div', 'evo-ex-row'); e.appendChild(r); box.appendChild(e); return r; };
+    { const U = Evo.supplyInfo(), r = sec('sup', '공방 보급품', '매일 · 매주 무료 · (%) = 나올 확률'); r.appendChild(supCard('day', U)); r.appendChild(supCard('week', U)); }
+    { const F = Evo.fuseInfo(), fl = Evo.bal('flux'), hv = Evo.bal(F.from), fn = EVO_MAT[F.from].name, r = sec('', '재료 합성', '남는 재료를 귀한 재료로');
+      r.appendChild(xcard({ get: 'flux', n: 1, pay: F.from, price: F.F.common, sub: `고급 재료 · 보유 ${fl.toLocaleString()} · 가장 많은 ${fn}에서`, why: F.flux ? null : ['poor', '재료 부족', `${fn} ${F.F.common - hv}개 더 필요`], verb: '합성', act: () => done(Evo.fuse('flux'), '합성') }));
+      r.appendChild(xcard({ get: 'prism', n: 1, pay: 'flux', price: F.F.flux, sub: `희귀 재료 · 보유 ${Evo.bal('prism').toLocaleString()} · 이번 주 ${Math.max(0, F.prismLeft)}개 남음`, why: F.prismLeft <= 0 ? ['limit', '이번 주 끝'] : fl < F.F.flux ? ['poor', '플럭스 부족', `${EVO_MAT.flux.name} ${F.F.flux - fl}개 더 필요`] : null, verb: '합성', act: () => done(Evo.fuse('prism'), '합성') })); }
+    { const I = Evo.shopInfo(), H = I.H, gold = Eco.gold, wst = Evo.bal('wst'), wl = Math.max(0, H.wstDay - (Evo.S().x.gx | 0)), r = sec('', '공방 교환소', `${GOLD_NAME} → 공방 토큰 · 에보 코어 / 공방 토큰 → 재료`);
+      r.appendChild(el('div', 'evo-exk', `${goldIco()}<span>${txt(ro(GOLD_NAME))} 교환</span><b>보유 ${gold.toLocaleString()}</b>`));
+      r.appendChild(xcard({ get: 'wst', n: 1, pay: 'gold', price: H.wstGold, sub: `보유 ${wst.toLocaleString()} · 오늘 ${wl}번 남음`, why: wl <= 0 ? ['limit', '오늘 끝'] : gold < H.wstGold ? ['poor', '골드 부족', `${GOLD_NAME} ${(H.wstGold - gold).toLocaleString()} 부족`] : null, verb: '교환', act: () => done(Evo.buyWst(), '교환') }));
+      r.appendChild(xcard({ get: 'evc', n: H.goldEvc, pay: 'gold', price: H.goldCost, sub: `보유 ${Evo.bal('evc').toLocaleString()} · 오늘 ${Math.max(0, I.goldLeft)}번 남음`, why: I.goldLeft <= 0 ? ['limit', '오늘 끝'] : gold < H.goldCost ? ['poor', '골드 부족', `${GOLD_NAME} ${(H.goldCost - gold).toLocaleString()} 부족`] : null, verb: '교환', act: () => { const x = Evo.buyEvc(); if (x.err) { HUD.toast(x.err, 'warn'); sfx('deny'); } else { HUD.toast(`${EVO_CUR.evc.name} +${x.n}`, 'ok'); sfx('part'); } HUD.refreshWarehouse && HUD.refreshWarehouse(); } }));
+      r.appendChild(el('div', 'evo-exk', `${Evo.ico('wst', 15)}<span>${txt(ro(EVO_CUR.wst.name))} 교환</span><b>보유 ${wst.toLocaleString()}</b>`));
+      for (const m of Object.keys(EVO_MAT)) {
+        const pr = m === 'prism', poor = wst < H[m];
+        r.appendChild(xcard({ get: m, n: 1, pay: 'wst', price: H[m], sub: `${TIER[m]} 재료 · 보유 ${Evo.bal(m).toLocaleString()}` + (pr ? ` · 이번 주 ${Math.max(0, I.prismLeft)}개 남음` : ''), why: pr && I.prismLeft <= 0 ? ['limit', '이번 주 끝'] : poor ? ['poor', '토큰 부족', `토큰 ${H[m] - wst}개 더 필요`] : null, verb: '교환', act: () => { const x = Evo.buyMat(m, 1); if (x.err) { HUD.toast(x.err, 'warn'); sfx('deny'); } else { HUD.toast(`${EVO_MAT[m].name} +1`, 'ok'); sfx('part'); } HUD.refreshWarehouse && HUD.refreshWarehouse(); } }));
+      } }
+  }
+  // 얻는 방법: 재화·재료별 카드 (수치는 모두 EVO_EARN · 공방 금고는 FORGE_P) · 업그레이드 비용 칸에서 오면 그 카드를 강조(focus)
+  function howView(box, focus) {
+    const E = EVO_EARN, M = E.match, P = M.perf, U = E.supply, X = E.shop, F = E.fuse, C = E.claim, A = E.attend, pc = (p) => Math.round(p * 100) + '%', B = (v) => `<b>${v}</b>`;
+    // v28.9 공방 금고(상점): 나오는 재화·재료 양 — FORGE_P.rows [id, 수, 등급, 확률%]
+    const fg = typeof FORGE_P !== 'undefined' && typeof BOXES !== 'undefined' && BOXES.forge, fn = (ids) => (fg ? [...new Set(FORGE_P.rows.filter((r) => ids.includes(r[0])).map((r) => r[1]))].sort((a, b) => a - b) : []);
+    const forge = (ids, pre) => { const ns = fn(ids); return ns.length ? [`공방 금고 (${pre || ''}${ns.map((n) => B(n)).join(' · ')})`] : []; };
+    const blk = (k, ic, t, s, li) => `<div class="evo-how-b${k === 'use' ? ' use' : ''}${focus === k ? ' hl' : ''}" data-k="${k}"><h5>${ic}<span>${t}</span><small>${s}</small></h5><ul>${li.map((x) => `<li>${x}</li>`).join('')}</ul></div>`;
+    const cards = [];
+    if (fg) cards.push(blk('upg', upgIco(18), 'UPGRADE 총기 스킨', '업그레이드할 스킨 얻기', [`상점 › 공방 금고 — 1회 ${GOLD_NAME} ${B(BOXES.forge.cost)}`, `스킨마다 ${B(FORGE_P.upg + '%')} · ${B(FORGE_PITY)}번 안에 반드시 하나`, `얻으면 LEVEL 0 부터 · 이미 가진 스킨이 나오면 ${FORGE_DUP.map((x) => `${txt(Evo.info(x.id).name)} ${B(x.n)}`).join(' · ')}`]));
+    cards.push(
+      blk('evc', Evo.ico('evc', 18), txt(EVO_CUR.evc.name), '업그레이드 기본 재화', [`배틀로얄 한 판 ${B('+' + M.evc)} · 처치마다 ${B('+' + M.kill)} (${M.killMax}명까지) · 10위 안 ${B('+' + M.top10)} · 우승 ${B('+' + M.win)}`, `오늘 첫 판 ${B('+' + M.first.evc)} · 출석 ${B('+' + A.evc)}`, `일일 미션 보상마다 ${B('+' + C.daily)} · 일일 보너스 ${B('+' + C.bonus)} · 주간 미션 보상마다 ${B('+' + C.weekly)}`, `공방 보급품 (매일 ${B(U.day.evc)} · 매주 ${B(U.week.evc)}) · ${GOLD_NAME} ${B(X.goldCost)} → ${B(X.goldEvc)} (하루 ${X.goldDay}번)`, ...forge(['evc'])]),
+      blk('wst', Evo.ico('wst', 18), txt(EVO_CUR.wst.name), '재료로 바꾸는 토큰', [`상자를 뽑을 때 ${GOLD_NAME} ${B(E.pull.per)}마다 ${B(1)}개`, `경기 중 골드 탄피 주머니마다 ${B(M.gold.wst)}개 (한 판 ${M.gold.max}개까지)`, `주간 보급품 ${B(U.week.wst)}개 · ${GOLD_NAME} ${B(X.wstGold)} → ${B(1)}개 (하루 ${X.wstDay}번)`]),
+      blk('com', comIco(14), '일반 재료', '리퀴드 합금 · 카본 위브 · 포톤 렌즈', [`배틀로얄이 끝날 때 ${B(pc(M.matP))} 확률로 한 종류 ${B(M.matN[0] + '~' + M.matN[1])}개`, `오늘 첫 판 ${B(M.first.common)}개`, `활약 보너스 — 피해 ${P.dmg} 이상 합금 ${B(P.dmgAlloy)} · 헤드샷 ${P.heads}번 포톤 ${B(P.headPhoton)} · ${Math.round(P.surv / 60)}분 생존 카본 ${B(P.survCarbon)}`, `주간 미션 보상 (합금 또는 포톤 ${B(C.weeklyMat)}) · 일일 보너스 (카본 ${B(C.bonusCarbon)})`, `공방 보급품 (매일 ${B(U.day.common)} · 매주 ${B(U.week.common)}) · 교환소 (토큰 ${B(Math.min(X.alloy, X.carbon, X.photon) + '~' + Math.max(X.alloy, X.carbon, X.photon))})`, ...forge(['alloy', 'carbon', 'photon'], '한 종류 ')]),
+      blk('flux', Evo.ico('flux', 18), txt(EVO_MAT.flux.name), '고급 재료 · 에너지 연출', [`배틀로얄이 끝날 때 ${B(pc(M.fluxP))} 확률로 ${B('1~2')}개 · 오늘 첫 판 ${B(M.first.flux)}`, `${P.kills}킬 ${B('+' + P.killFlux)} · 3위 안 ${B('+' + P.top3Flux)} · 우승 ${B('+' + M.winFlux)}`, `보급 상자를 열 때마다 ${B(M.drop.flux)} (한 판 ${M.drop.max}개까지) · 엡실론 금고 뽑기 ${B(pc(E.pull.epsFluxP))}`, `출석 7일째 ${B(A.d7.flux)} · 주간 보급품 ${B(U.week.flux)} · 오늘의 보급품 ${B(pc(U.day.fluxP))}`, `합성 (일반 재료 ${B(F.common)} → 1) · 교환소 (토큰 ${B(X.flux)})`, ...forge(['flux'])]),
+      blk('prism', Evo.ico('prism', 18), txt(EVO_MAT.prism.name), '희귀 재료 · 최종 단계 핵심', [`우승 ${B(pc(M.winPrismP))} · 배틀로얄 ${B(pc(M.prismP))} · 보급 상자마다 ${B(pc(M.drop.prismP))}`, `출석 7일째 ${B(A.d7.prism)} · 주간 보급품 ${B(pc(U.week.prismP))}`, `합성 (플럭스 ${B(F.flux)} → 1 · 한 주 ${F.prismWeek}개) · 교환소 (토큰 ${B(X.prism)} · 한 주 ${X.prismWeek}개)`, ...forge(['prism'])]),
+      blk('use', '', '재료별 쓰임', '업그레이드 단계마다 드는 재료가 다름', Object.keys(EVO_MAT).map((m) => `${Evo.ico(m, 14)} <b>${txt(EVO_MAT[m].name)}</b><i>${TIER[m]}</i>— ${txt(EVO_MAT[m].desc.split(' — ')[0])}`)));
+    box.appendChild(el('div', 'evo-how', cards.join('') + `<p class="micro evo-how-n">경기에서 받는 재료(무작위 · 활약 · 보급 상자 · 골드 주머니)는 하루 ${M.matDay}판까지입니다. 업그레이드는 겉모습과 연출만 바꾸며 속도·가속·체력·충돌·조향은 그대로입니다. 스킨을 이미 가지고 있던 계정은 LEVEL 1 에서 시작합니다.</p>`));
+  }
+  // tab: 'up' 업그레이드 · 'mat' 재료 · 'how' 얻는 방법 · go(tab, 강조 재료): 창고가 작은 탭을 바꿔 다시 그림 · focus: 얻는 방법에서 강조할 카드
+  function renderTab(grid, tab, go, focus) { const box = el('div', 'evo-tab'); if (tab === 'mat') matView(box); else if (tab === 'how') howView(box, focus); else upView(box, go || (() => {})); grid.appendChild(box); }
+  return { open, close, update, render, renderTab, wallet, tabInfo, get active() { return active; }, get fx() { return fx; }, get sel() { return sel; }, get obj() { return obj; }, _cam: cam, _st: st, playFx, pick, runInspect, runStart, endView, refresh };
 })();

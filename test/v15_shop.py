@@ -75,8 +75,10 @@ with sync_playwright() as p:
     pg.evaluate("()=>{ const b=[...document.querySelectorAll('.wh-item.veh')].find(x=>x.textContent.includes('펄스')); if (b) b.click(); }"); pg.wait_for_timeout(1500)
     r['vlook'] = pg.evaluate("()=>__LD.Eco.vlook()")
     shot(pg, 'l_wh_veh')
-    pg.evaluate("()=>{ const b=[...document.querySelectorAll('#whCats button')].find(x=>x.textContent==='전체'); b.click(); }"); pg.wait_for_timeout(300)
-    pg.evaluate("()=>{ const b=[...document.querySelectorAll('.wh-item')].find(x=>x.textContent.includes('상의') && !x.classList.contains('on') && x.classList.contains('rar')); if (b) b.click(); }"); pg.wait_for_timeout(1500)
+    # v29.1 창고: 왼쪽 레일 '의상' → 위 작은 탭 '상의' → 안 입은 스킨 하나
+    pg.evaluate("()=>{ const b=[...document.querySelectorAll('#whCats button')].find(x=>x.textContent==='의상'); b.click(); }"); pg.wait_for_timeout(300)
+    pg.evaluate("()=>{ const b=[...document.querySelectorAll('#whSub button')].find(x=>x.textContent==='상의'); b.click(); }"); pg.wait_for_timeout(300)
+    pg.evaluate("()=>{ const b=document.querySelector('#whGrid .wh-item.rar:not(.on)'); if (b) b.click(); }"); pg.wait_for_timeout(1500)
     shot(pg, 'm_wh_cloth')
     # 미션: 출석 받기
     pg.evaluate("()=>document.querySelector('[data-tab=mission]').click()"); pg.wait_for_timeout(800)

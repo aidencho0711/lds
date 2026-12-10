@@ -952,29 +952,87 @@ const HUD = (() => {
   const skinFill = (S) => (S.ico ? `url(#${S.ico})` : hexs(S.color !== undefined ? S.color : (S.colors ? S.colors[0] : 0x888888)));
   let whVeh = 'sedan', whGun = null, whLv = 3, whMel = 'm_knife';   // whLv: 헬멧·가방 탭에서 미리 볼 레벨 · whMel: 근접 무기 탭에서 고른 무기 (v23)
   const whIt = { throw: 't_frag', heal: 'h_bandage' };   // v26 투척·회복 탭에서 고른 아이템
+  // v29.1 레일 묶음마다 마지막으로 본 분류 · 공방소 작은 탭(whEvoPick: 이번에 직접 골랐는지) · 목록 위치 열쇠 · 얻는 방법에서 강조할 재료
+  let whWear = 'all', whGear = 'helmet', whEvo = 'up', whEvoPick = false, whKey = '', whFocus = null;
+  const WH_WEAR = ['hat', 'top', 'bottom', 'shoes', 'gloves', 'chute'];
+  const whGroup = (c) => (c === 'all' || WH_WEAR.includes(c) ? 'wear' : c === 'helmet' || c === 'pack' ? 'gear' : c);
+  // 분류 레일: [묶음, 이름, 풍선 도움말] (공방소는 EvoLab 이 있을 때 맨 끝에)
+  const WH_RAIL = [['wear', '의상', '의상 — 모자 · 상의 · 하의 · 신발 · 장갑 · 낙하산'], ['gear', '장비', '장비 — 헬멧 · 가방 스킨 (경기에서 주운 모든 레벨에 적용)'], ['melee', '근접', '근접 무기 스킨 — 식칼 · 마체테 · 프라이팬 · 쇠지렛대'],
+    ['throw', '투척', '투척 무기 스킨 — 수류탄 · 연막탄 · 화염병 · 섬광탄 …'], ['heal', '회복', '회복 아이템 스킨 — 붕대 · 구급상자 · 의료 키트 · 에너지 드링크 · 진통제'], ['gun', '총기', '총기 스킨'], ['veh', '차량', '차량 스킨']];
+  // 레일 아이콘 (선 그림 · currentColor) — 공방소는 에보 코어(Evo.ico)
+  const WH_SVG = {
+    wear: '<path d="M8 3 3 6l2 4 2-1v12h10V9l2 1 2-4-5-3c-.6 1.5-2.2 2.4-4 2.4S8.6 4.5 8 3z"/>',
+    gear: '<path d="M4 15.5c0-6 3.6-10 8.4-10s8.2 4 8.2 10z"/><path d="M3.4 15.5h17.8v2H3.4zM8 18.8 6.5 22M16.6 18.8l1.5 3.2"/>',
+    melee: '<path d="M4 20l3-3 2 2-3 3zM8.5 15.5 18 4.5c1-1 2.5-.5 2 1L10.5 17.5z"/>',
+    throw: '<circle cx="11" cy="14.5" r="6.5"/><path d="M8.5 8.6V6h5v2.6M13.5 6.4l4-3.1M16.2 9.2l3.1.8"/>',
+    heal: '<rect x="3.5" y="7" width="17" height="13" rx="2"/><path d="M9 7V4.5h6V7M12 10.5v6M9 13.5h6"/>',
+    gun: '<path d="M2 9.5h3l1 1.5h9.5V9.5H21v2.5h-5.5l-1 1.5H11l-1.2 4.5H7.2l1-4.5H6.5L5 15H2z"/>',
+    veh: '<path d="M3 16.5v-3l2.2-4.6c.4-.9 1.2-1.4 2.2-1.4h9.2c1 0 1.8.5 2.2 1.4l2.2 4.6v3zM3 13.5h18"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/>',
+  };
+  // 장착 중 알약 (채운 호박색 + 체크)
+  const EQ_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.4 5 9.1l4.8-6"/></svg>';
+  const eqPill = (t) => { const e = h('em', 'wh-eq'); e.innerHTML = EQ_SVG; e.append(t || '장착 중'); return e; };
   function renderWarehouse() {
-    const eq = Body.normEquip(SETTINGS.look), own = ownedSkins(), cats = $('whCats'), grid = $('whGrid');
-    if (!cats || !grid) return;
-    cats.innerHTML = ''; grid.innerHTML = '';
-    // 근접 무기 4칸은 '근접 무기' 탭 하나로 묶음 (안에서 무기별 작은 탭)
-    for (const [k, n] of [['all', '전체']].concat(Body.SLOTS.filter((s) => !s.melee && !s.item).map((s) => [s.id, s.name]), [['melee', '근접 무기'], ['throw', '투척 무기'], ['heal', '회복 아이템'], ['gun', '총기'], ['veh', '차량']], typeof EvoLab !== 'undefined' ? [['evo', '공방소']] : [])) {
-      const b = h('button', whCat === k ? 'on' : '', n); b.type = 'button';
-      b.addEventListener('click', () => { whCat = k; renderWarehouse(); Audio.init(); Audio.ui(); showcase(); }); cats.appendChild(b);
+    const eq = Body.normEquip(SETTINGS.look), own = ownedSkins(), cats = $('whCats'), grid = $('whGrid'), sub = $('whSub'), cnt = $('whCount'), wal = $('whWallet');
+    if (!cats || !grid || !sub || !cnt) return;
+    const T = typeof EvoLab !== 'undefined' && typeof Evo !== 'undefined' ? EvoLab.tabInfo() : null;
+    if (whCat === 'evo' && !T) whCat = 'all';
+    // 공방소: 작은 탭을 직접 고른 적이 없고 받을 보급품이 있으면 들어올 때 '재료'부터
+    if (whCat === 'evo' && !whEvoPick && T.supply && !whKey.startsWith('evo|')) whEvo = 'mat';   // 다른 분류에서 들어올 때만 (자정·월요일에 보급품이 새로 생겨도 보던 탭 그대로)
+    // 같은 화면을 다시 그리면(장착 · 받기 · 교환 · 파티 갱신) 목록·레일 위치 그대로 · 분류나 작은 탭이 바뀌면 맨 위 (위치는 다 그린 뒤 되돌림)
+    const key = whCat + '|' + (whCat === 'veh' ? whVeh : whCat === 'melee' ? whMel : whCat === 'evo' ? whEvo : whIt[whCat] || ''), same = key === whKey, keep = same ? grid.scrollTop : 0, rs = cats.scrollTop; whKey = key;
+    cats.innerHTML = grid.innerHTML = sub.innerHTML = ''; cnt.textContent = '';
+    // 부위별 보유 수 (레일 · 작은 탭 · 상태 줄)
+    const per = {}; for (const k of own) { const S = Body.SKINS[k]; if (S) per[S.slot] = (per[S.slot] || 0) + 1; }
+    const sum = (f) => Object.keys(per).filter(f).reduce((a, s) => a + per[s], 0);
+    const N = { wear: sum((s) => WH_WEAR.includes(s)), gear: (per.helmet || 0) + (per.pack || 0), melee: sum((s) => /^m_/.test(s)), throw: sum((s) => /^t_/.test(s)), heal: sum((s) => /^h_/.test(s)), gun: Eco.gskinsOwned().length, veh: (STATS.vskins || []).length };
+    const slotIds = (id) => Object.keys(Body.SKINS).filter((k) => Body.SKINS[k].slot === id && own.has(k)).sort((a, b) => (Body.SKINS[b].rar || 0) - (Body.SKINS[a].rar || 0));
+    // 분류 레일: 아이콘 · 이름(글자는 이름만 — 보유 수는 data-n 을 CSS 가 둘째 줄에) · 공방소는 받을 보급품·READY 가 있으면 빨간 점 · 지금 묶음을 다시 누르면 목록 맨 위로
+    const G = whGroup(whCat);
+    cats.appendChild(h('span', 'eyebrow', '창고'));
+    for (const [k, n, tt] of WH_RAIL.concat(T ? [['evo', '공방소', '공방소 — 업그레이드 · 재료 · 교환']] : [])) {
+      const on = G === k, b = h('button', (on ? 'on' : '') + (k === 'evo' ? ' evo' : '')); b.type = 'button'; b.title = tt; if (on) b.setAttribute('aria-current', 'true');
+      b.innerHTML = k === 'evo' ? Evo.ico('evc', 20) : `<svg viewBox="0 0 24 24" aria-hidden="true">${WH_SVG[k]}</svg>`;
+      const t = h('b', '', n); if (N[k] !== undefined) t.dataset.n = N[k]; b.appendChild(t);
+      if (k === 'evo' && (T.supply || T.ready)) b.appendChild(h('i', 'wh-dot'));
+      b.addEventListener('click', () => { Audio.init(); Audio.ui(); if (on) { grid.scrollTop = 0; return; } whCat = k === 'wear' ? whWear : k === 'gear' ? whGear : k; renderWarehouse(); showcase(); });
+      cats.appendChild(b);
     }
+    // 작은 탭 (목록 밖 · 넘치면 줄바꿈): [열쇠, 이름, 보유 수, 빨간 점, 풍선 도움말] — 수는 data-n (글자는 이름만)
+    const subBar = (items, cur, pick, box = sub) => {
+      for (const [k, n, c, dot, tt] of items) {
+        const b = h('button', k === cur ? 'on' : '', n); b.type = 'button'; if (c) b.dataset.n = c; if (tt) b.title = tt; b.setAttribute('aria-pressed', k === cur ? 'true' : 'false');
+        if (dot) b.appendChild(h('i', 'wh-dot'));
+        b.addEventListener('click', () => { if (k === cur) return; pick(k); renderWarehouse(); showcase(); Audio.init(); Audio.ui(); }); box.appendChild(b);
+      }
+    };
+    // 상태 한 줄: '<부위> n종 · 장착 중 <이름(레어도 색)>'
+    const ctx = (t, nm, rc) => { cnt.append(t); if (nm) { const e = h('b', '', nm); if (rc) e.style.setProperty('--rc', rc); cnt.appendChild(e); } };
+    const eqOf = (sl) => { const S = eq[sl.id] && Body.SKINS[eq[sl.id]]; return S ? [S.name, rarOf(S.rar || 0).color] : sl.gear || sl.melee || sl.item ? ['기본 ' + sl.name, null] : [null, null]; };
+    const eqLine = (sl, n) => { const [nm, rc] = eqOf(sl); ctx(`${sl.name} ${n}종 · ` + (nm ? '장착 중 ' : '착용 안 함'), nm, rc); };
+    // 빈 칸: 지금과 같은 안내 + 상점 열기
+    const empty = (msg) => { const e = h('div', 'wh-empty'); e.appendChild(h('span', '', msg)); const s = h('button', 'btn sm', '상점 열기 ›'); s.type = 'button'; s.addEventListener('click', () => { Audio.init(); Audio.ui(); setTab('shop'); }); e.appendChild(s); return e; };
+    // 목록 모양: row = 가로 카드(정사각 그림) · tile = 그림이 위인 타일(옆모습 그림) · evo = 공방소
+    grid.dataset.k = whCat === 'evo' ? 'evo' : whCat === 'gun' || whCat === 'veh' || whCat === 'melee' ? 'tile' : 'row';
+    { const P = grid.closest('.wh-pane'); if (P) P.classList.toggle('evo', whCat === 'evo'); } if (wal) wal.hidden = whCat !== 'evo';
+    const list = (box = grid) => { const l = h('div', 'wh-list'); box.appendChild(l); return l; };
     const card = (slot, id) => {
-      const S = id ? Body.SKINS[id] : null, on = (eq[slot.id] || null) === (id || null), R = S ? rarOf(S.rar || 0) : null;
-      const b = h('button', 'wh-item' + (slot.melee || slot.item ? ' mel' : '') + (on ? ' on' : '') + (S && S.rar ? ' rar' : '')); b.type = 'button';
+      const S = id ? Body.SKINS[id] : null, on = (eq[slot.id] || null) === (id || null), R = S ? rarOf(S.rar || 0) : null, base = slot.gear || slot.melee || slot.item;
+      const b = h('button', 'wh-item' + (slot.melee ? ' tile mel' : '') + (on ? ' on' : '') + (S ? ' rar r' + (S.rar | 0) : '')); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
       if (R) b.style.setProperty('--rc', R.color);
       const ico = h('i', 'wh-ico');
       // v23 헬멧·가방: 그 레벨 모양의 3D 썸네일 · 근접 무기: 그 모양의 옆모습 썸네일 · '없음' 대신 기본 모습
-      const base = slot.gear || slot.melee || slot.item;
       if (slot.gear) ico.appendChild(Shop.gearImgEl(slot.id, id, whLv));
       else if (slot.melee) ico.appendChild(Shop.meleeImgEl(slot.melee, id));
       else if (slot.item) ico.appendChild(Shop.itemImgEl(slot.item, id));   // v26 투척·회복 아이템: 모양 그림
       else ico.innerHTML = `<svg viewBox="0 0 24 24">${S ? SKIN_ICON[slot.id](skinFill(S), S.sole !== undefined ? hexs(S.sole) : S.colors ? hexs(S.colors[1]) : S.color2 !== undefined ? hexs(S.color2) : null) : SKIN_ICON.none()}</svg>`;
       // v23 근접 무기 스킨 혜택: 울트라레어 = 처치 효과·킬 로그 · 슈퍼레어 = 약한 처치 효과 (05_models_mskinfx.js)
       const mt = slot.melee && S && typeof MeleeFx !== 'undefined' ? MeleeFx.tier(id) : 0;
-      b.appendChild(ico); b.appendChild(h('b', '', S ? S.name : base ? '기본 ' + slot.name : slot.name + ' 없음')); b.appendChild(h('span', '', (R ? R.name + ' · ' : '') + slot.name + ' · ' + (on ? '장착 중' : S || base ? '장착하기' : '벗기')));
+      b.appendChild(ico); b.appendChild(h('b', '', S ? S.name : base ? '기본 ' + slot.name : slot.name + ' 없음'));
+      // 둘째 줄: [✓ 장착 중] 레어도(레어도 색) — 부위 이름 · '장착하기' 는 뺌 (작은 탭 · 묶음 제목이 부위를 말해 줌)
+      const meta = h('span', 'wh-meta'); if (on) meta.appendChild(eqPill(S || base ? '장착 중' : '선택됨'));
+      if (S || base) meta.appendChild(h('em', '', R ? R.name : '기본 모습')); else if (!on) meta.appendChild(h('em', '', '벗기'));
+      b.appendChild(meta);
       if (mt) b.appendChild(h('em', 'wh-perk', mt === 2 ? '처치 효과 · 킬 로그' : '약한 처치 효과'));
       const ip = slot.item && S ? Shop.itemPerk(id) : '';   // v26 투척·회복 스킨 혜택: 울트라레어 = 전용 동작 · 슈퍼레어 = 살펴보기
       if (ip) b.appendChild(h('em', 'wh-perk', ip));
@@ -982,28 +1040,34 @@ const HUD = (() => {
       b.addEventListener('click', () => { if (!on) equipSkin(slot.id, id || null); });
       return b;
     };
-    let n = 0;
-    if (whCat === 'evo') EvoLab.renderTab(grid);   // v27 EPSILON EVOLUTION 공방소 (10_evo_lab.js)
-    else if (whCat === 'gun') {
-      // 총기: 스킨을 가진 총마다 '기본' + 가진 스킨. 장착하면 경기에서 그 총을 들 때 내 스킨, 로비 캐릭터도 그 총을 든다
+    if (whCat === 'evo') {
+      // v27 EPSILON EVOLUTION 공방소 (10_evo_lab.js): 작은 탭 · 지갑(목록 위 고정) · 그 탭 화면
+      subBar([['up', '업그레이드', 0, T.ready > 0], ['mat', '재료', 0, T.supply], ['how', '얻는 방법']], whEvo, (k) => { whEvo = k; whEvoPick = true; });
+      if (wal) EvoLab.wallet(wal, same);
+      EvoLab.renderTab(grid, whEvo, (v, k) => { whEvo = v; whEvoPick = true; whFocus = k || null; renderWarehouse(); Audio.init(); Audio.ui(); }, whFocus);
+    } else if (whCat === 'gun') {
+      // 총기: 스킨을 가진 총마다 묶음(제목 줄 · '기본' + 가진 스킨). 장착하면 경기에서 그 총을 들 때 내 스킨, 로비 캐릭터도 그 총을 든다
       const gl = Eco.glookRaw(), owned = Eco.gskinsOwned(), order = Object.keys(ITEMS);   // 테스터 스킨은 베타 테스터인 동안만 · UPGRADE 는 기본 id 로 비교 (고른 외형 단계는 10_upg.js)
       { const lb = h('button', 'wh-upglab', ''); lb.type = 'button'; lb.innerHTML = '<i>⏶</i><b>UPGRADE LAB</b><span>업그레이드 스킨 진열 · 단계 미리 보기</span>'; lb.addEventListener('click', () => { Audio.init(); Audio.ui(); UpgLab.open(null); }); grid.appendChild(lb); }
       const guns = [...new Set(owned.map((id) => GSKINS[id].gun))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+      ctx(`총기 스킨 ${owned.length}종 · ${guns.length}개 총기 · 총마다 1개 장착`);
       const gcard = (gun, id) => {
         const S = id ? GSKINS[id] : null, on = (gl[gun] || null) === (id || null), R = S ? rarOf(S.rar) : null, up = !!(S && S.upg);
-        const b = h('button', 'wh-item gun' + (on ? ' on' : '') + (S ? ' rar' : '') + (S && S.tester ? ' tester' : '') + (S && S.rar === 7 ? ' epsilon' : '') + (S && S.rar === 8 ? ' exclusive' : '') + (up ? ' upgrade' : '') + (whGun === gun && on ? ' sel' : '')); b.type = 'button'; if (R) b.style.setProperty('--rc', R.color);
+        const b = h('button', 'wh-item tile gun' + (on ? ' on' : '') + (S ? ' rar r' + (S.rar | 0) : '') + (S && S.tester ? ' tester' : '') + (S && S.rar === 7 ? ' epsilon' : '') + (S && S.rar === 8 ? ' exclusive' : '') + (up ? ' upgrade' : '') + (whGun === gun && on ? ' sel' : '')); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (R) b.style.setProperty('--rc', R.color);
         const ico = h('i', 'wh-ico'); ico.appendChild(Shop.gunImgEl(gun, up ? Upg.vis(id) : id));
-        b.appendChild(ico); b.appendChild(h('b', '', S ? S.name : '기본')); b.appendChild(h('span', '', (R ? R.name + ' · ' : '') + (S && S.fx ? '효과 · ' : '') + (on ? '장착 중' : '장착하기')));
+        b.appendChild(ico); b.appendChild(h('b', '', S ? S.name : '기본'));
+        const meta = h('span', 'wh-meta'); if (on) meta.appendChild(eqPill()); meta.appendChild(h('em', '', R ? R.name : '기본 모습')); if (S && S.fx) meta.appendChild(h('em', 'wh-tag', '효과')); b.appendChild(meta);
+        b.title = S ? GunSkin.name(id) + (S.desc ? ' — ' + S.desc : '') : GunSkin.short(gun) + ' 기본';   // 기본 도움말 — 엡실론 · UPGRADE 는 아래에서 자기 것으로 바꿈
         if (S && S.tester) { b.appendChild(h('i', 'beta-badge', 'β' + (S.no || ''))); b.appendChild(h('em', 'excl', 'EXCLUSIVE — NEVER AVAILABLE AGAIN')); }   // 베타 테스터 한정 컬렉션
         if (S && S.rar === 8) { b.appendChild(h('i', 'xm-badge', '✦' + (S.no || ''))); b.appendChild(h('em', 'excl xm', `EXCLUSIVE · 크리스마스 · 소유 #${Eco.serialOf(id)}`)); }   // 크리스마스 EXCLUSIVE
         if (S && S.rar === 7) { b.appendChild(h('i', 'eps-badge', 'ε' + (S.no || ''))); b.appendChild(h('em', 'excl eps', `EPSILON · Ε-${S.no} · 소유 #${Eco.serialOf(id)}`)); b.title = `${GunSkin.name(id)} — EPSILON Ε-${S.no} · 소유 번호 #${Eco.serialOf(id)}
 ${S.lore || ''}
 ${S.desc || ''}`; }   // 엡실론: 컬렉션 번호 + 계정마다 다른 소유 번호
-        b.title = S ? GunSkin.name(id) + (S.desc ? ' — ' + S.desc : '') : GunSkin.short(gun) + ' 기본';
-        if (up) {   // UPGRADE: 단계 · 고른 외형 · 업그레이드 가능/최대 단계 · LAB 열기
-          const lv = Upg.level(id), sel = Upg.selected(id), mx = Upg.isMax(id);
-          b.appendChild(h('i', 'upg-badge', 'LV ' + lv)); b.appendChild(h('em', 'excl upg' + (mx ? ' max' : ''), mx ? `UPGRADE · 최대 단계 · LEVEL ${lv} ${UPG_LV[lv].k}` : `UPGRADE · 업그레이드 가능 · LEVEL ${lv}/${Upg.MAX}` + (sel !== lv ? ` · 외형 LEVEL ${sel}` : '')));
-          const lab = h('span', 'upg-labbtn', 'LAB'); lab.setAttribute('role', 'button'); lab.addEventListener('click', (e) => { e.stopPropagation(); Audio.init(); Audio.ui(); UpgLab.open(id); }); b.appendChild(lab);
+        if (up) {   // UPGRADE: 단계 · 고른 외형 · (지금 올릴 수 있을 때만) 업그레이드 가능 — 아래 LAB 줄은 장착 대신 UPGRADE LAB
+          const lv = Upg.level(id), sel = Upg.selected(id), mx = Upg.isMax(id), can = !mx && typeof Evo !== 'undefined' && Evo.has(id) && Evo.canUpgrade(id).ok;
+          b.appendChild(h('i', 'upg-badge', 'LV ' + lv));
+          const ft = h('div', 'wh-foot'); ft.appendChild(h('em', 'excl upg' + (mx ? ' max' : ''), mx ? `LEVEL ${lv} ${UPG_LV[lv].k} · 최대 단계` : `LEVEL ${lv}/${Upg.MAX}` + (sel !== lv ? ` · 외형 LEVEL ${sel}` : '') + (can ? ' · 업그레이드 가능' : '')));
+          const lab = h('span', 'upg-labbtn', 'UPGRADE LAB'); lab.setAttribute('role', 'button'); lab.addEventListener('click', (e) => { e.stopPropagation(); Audio.init(); Audio.ui(); UpgLab.open(id); }); ft.appendChild(lab); b.appendChild(ft);
           b.title = `${GunSkin.name(id)} — UPGRADE LEVEL ${lv} ${UPG_LV[lv].k}
 ${S.lore || ''}`;
         }
@@ -1011,68 +1075,71 @@ ${S.lore || ''}`;
         return b;
       };
       for (const gun of guns) {
-        grid.appendChild(h('div', 'wh-ghead', GunSkin.short(gun)));
-        grid.appendChild(gcard(gun, null));
-        for (const id of owned.filter((x) => GSKINS[x].gun === gun).sort((a, b) => GSKINS[b].rar - GSKINS[a].rar)) { grid.appendChild(gcard(gun, id)); n++; }
+        const ids = owned.filter((x) => GSKINS[x].gun === gun).sort((a, b) => GSKINS[b].rar - GSKINS[a].rar), sh = GunSkin.short(gun), nm = ITEMS[gun].name, cl = nm.startsWith(sh) ? nm.slice(sh.length).trim() : '';
+        // 총 묶음: 제목(총 이름 · 종류 · 스킨 수 · 장착 중인 스킨)이 묶음 안에서 목록 위에 붙어 있음 · HUD.whOpen 이 data-gun 으로 찾아감
+        const sec = h('section', 'wh-sec'), hd = h('div', 'wh-ghead'); sec.dataset.gun = gun;
+        hd.appendChild(h('b', '', sh)); hd.appendChild(h('small', '', (cl ? cl + ' · ' : '') + ids.length + '종')); hd.appendChild(h('span', 'wh-geq', '장착 · ' + (gl[gun] && GSKINS[gl[gun]] ? GSKINS[gl[gun]].name : '기본')));
+        sec.appendChild(hd); grid.appendChild(sec);
+        const l = list(sec); l.appendChild(gcard(gun, null)); for (const id of ids) l.appendChild(gcard(gun, id));
       }
-      if (!guns.length) grid.appendChild(h('div', 'wh-empty', '아직 가진 총기 스킨이 없습니다. 상점의 아스널·네온 상자, 교환소(총기 교환 코인), 옷 상자(드물게)에서 얻을 수 있습니다.'));
+      if (!guns.length) list().appendChild(empty('아직 가진 총기 스킨이 없습니다. 상점의 아스널·네온 상자, 교환소(총기 교환 코인), 옷 상자(드물게)에서 얻을 수 있습니다.'));
     } else if (whCat === 'veh') {
-      // 차량: 차종별 기본 + 가진 스킨. 장착하면 경기에서 그 차종 운전석에 탈 때 스킨으로 바뀜
-      const vl = Eco.vlook(), tabs = h('div', 'wh-vtabs');
-      for (const [t, nm] of Object.entries(VEH_SKIN_TYPES)) { const b = h('button', whVeh === t ? 'on' : '', nm); b.type = 'button'; b.addEventListener('click', () => { whVeh = t; renderWarehouse(); showcase(); Audio.init(); Audio.ui(); }); tabs.appendChild(b); }
-      grid.appendChild(tabs);
+      // 차량: 차종 작은 탭 → 기본 + 가진 스킨. 장착하면 경기에서 그 차종 운전석에 탈 때 스킨으로 바뀜
+      const vl = Eco.vlook(), vN = (t) => Object.keys(VSKINS).filter((k) => VSKINS[k].veh === t && Eco.ownsVeh(k));
+      subBar(Object.entries(VEH_SKIN_TYPES).map(([t, nm]) => [t, nm, vN(t).length]), whVeh, (t) => { whVeh = t; });
+      const ids = vN(whVeh), cur = vl[whVeh] && VSKINS[vl[whVeh]];
+      ctx(`${VEH_SKIN_TYPES[whVeh]} ${ids.length}종 · 장착 중 `, cur ? cur.name : `기본 ${VEH_SKIN_TYPES[whVeh]}`, cur ? rarOf(cur.rar).color : null);
       const vcard = (id) => {
         const V = id ? VSKINS[id] : null, on = (vl[whVeh] || null) === (id || null), R = V ? rarOf(V.rar) : null;
-        const b = h('button', 'wh-item veh' + (on ? ' on' : '') + (V ? ' rar' : '') + (V && (V.rar === 7 || V.eps) ? ' epsilon' : '') + (V && V.rar === 8 ? ' exclusive' : '')); b.type = 'button'; if (R) b.style.setProperty('--rc', R.color);
+        const b = h('button', 'wh-item tile veh' + (on ? ' on' : '') + (V ? ' rar r' + (V.rar | 0) : '') + (V && (V.rar === 7 || V.eps) ? ' epsilon' : '') + (V && V.rar === 8 ? ' exclusive' : '')); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (R) b.style.setProperty('--rc', R.color);
         const ico = h('i', 'wh-ico'), src = V ? Shop.vehThumb(id) : Shop.vehBaseThumb(whVeh); if (src) { const im = h('img'); im.src = src; im.alt = ''; ico.appendChild(im); }
-        b.appendChild(ico); b.appendChild(h('b', '', V ? V.name : `기본 ${VEH_SKIN_TYPES[whVeh]}`)); b.appendChild(h('span', '', (R ? R.name + ' · ' + VCLS_NAME[V.cls] + ' · ' : '') + (on ? '장착 중' : '장착하기')));
+        b.appendChild(ico); b.appendChild(h('b', '', V ? V.name : `기본 ${VEH_SKIN_TYPES[whVeh]}`));
+        const meta = h('span', 'wh-meta'); if (on) meta.appendChild(eqPill()); meta.appendChild(h('em', '', R ? R.name : '기본 모습')); if (V && VCLS_NAME[V.cls]) meta.appendChild(h('em', 'wh-tag', VCLS_NAME[V.cls])); b.appendChild(meta);
         if (V && V.rar === 8) { b.appendChild(h('i', 'xm-badge', '✦')); b.appendChild(h('em', 'excl xm', `EXCLUSIVE · 크리스마스 · 소유 #${Eco.serialOf(id)}`)); b.title = `${V.name} — ${V.desc || ''}`; }
-        if (V && V.rar === 9 && typeof Evo !== 'undefined' && Evo.has(id)) { const L = Evo.lv(id); b.classList.add('upgrade'); b.appendChild(h('i', 'up-badge', 'LV' + L)); b.appendChild(h('em', 'excl up', `UPGRADE · LEVEL ${L}/${Evo.maxLv(id)}${V.eps ? ` · EP-${V.no} · 소유 #${Eco.serialOf(id)}` : ''}`)); b.title = `${V.name} — ${V.desc || ''} (창고 › 공방소에서 업그레이드)`; }   // v27 업그레이드 스킨
+        if (V && V.rar === 9 && typeof Evo !== 'undefined' && Evo.has(id)) { const L = Evo.lv(id); b.classList.add('upgrade'); b.appendChild(h('i', 'up-badge', 'LV' + L)); b.appendChild(h('em', 'excl up', `LEVEL ${L}/${Evo.maxLv(id)}` + (V.eps ? ` · EP-${V.no} · 소유 #${Eco.serialOf(id)}` : '') + (Evo.canUpgrade(id).ok ? ' · 업그레이드 가능' : ''))); b.title = `${V.name} — ${V.desc || ''} (창고 › 공방소에서 업그레이드)`; }   // v27 업그레이드 스킨
         if (V && V.rar === 7) { b.appendChild(h('i', 'eps-badge', 'ε' + V.no)); b.appendChild(h('em', 'excl eps', `EPSILON · EP-${V.no} · 소유 #${Eco.serialOf(id)}`)); b.title = `${V.name} — ${V.desc || ''}`; }   // 엡실론 차량
         b.addEventListener('click', () => { if (!on) { Eco.equipVeh(whVeh, id); renderWarehouse(); showcase(); Audio.init(); Audio.ui(); } });
         return b;
       };
-      grid.appendChild(vcard(null));
-      const ids = Object.keys(VSKINS).filter((k) => VSKINS[k].veh === whVeh && Eco.ownsVeh(k));
-      for (const id of ids) grid.appendChild(vcard(id));
-      if (!ids.length) grid.appendChild(h('div', 'wh-empty', `아직 가진 ${VEH_SKIN_TYPES[whVeh]} 스킨이 없습니다. 상점의 차량 뽑기나 교환소에서 얻을 수 있습니다.`));
-    } else if (whCat === 'melee') {
-      // v23 근접 무기: 무기별 작은 탭 → '기본' + 가진 스킨 (모양이 바뀜). 장착하면 경기에서 그 무기를 들 때·허리에 찰 때 그 모양
-      const MS = Body.SLOTS.filter((s) => s.melee), tabs = h('div', 'wh-vtabs');
-      if (!MS.some((s) => s.id === whMel)) whMel = MS[0].id;
-      for (const s of MS) { const cnt = Object.keys(Body.SKINS).filter((k) => Body.SKINS[k].slot === s.id && own.has(k)).length, b = h('button', whMel === s.id ? 'on' : '', s.name + (cnt ? ` ${cnt}` : '')); b.type = 'button'; b.addEventListener('click', () => { whMel = s.id; renderWarehouse(); showcase(); Audio.init(); Audio.ui(); }); tabs.appendChild(b); }
-      grid.appendChild(tabs);
-      const slot = MS.find((s) => s.id === whMel), ids = Object.keys(Body.SKINS).filter((k) => Body.SKINS[k].slot === slot.id && own.has(k)).sort((a, b) => (Body.SKINS[b].rar || 0) - (Body.SKINS[a].rar || 0));
-      grid.appendChild(card(slot, null));
-      for (const id of ids) { grid.appendChild(card(slot, id)); n++; }
-      if (!ids.length) grid.appendChild(h('div', 'wh-empty', `아직 가진 ${slot.name} 스킨이 없습니다. 상점의 상자(크리스마스·배틀로얄·스페셜·보급)에서 얻을 수 있습니다.`));
-    } else if (whCat === 'throw' || whCat === 'heal') {
-      // v26 투척 무기·회복 아이템: 아이템별 작은 탭 → '기본' + 가진 스킨 (모양이 바뀜). 장착하면 경기에서 그 아이템을 들 때·던질 때 그 모양
-      const MS = Body.SLOTS.filter((s) => s.grp === whCat), tabs = h('div', 'wh-vtabs');
-      if (!MS.some((s) => s.id === whIt[whCat])) whIt[whCat] = MS[0].id;
-      for (const s of MS) { const cnt = Object.keys(Body.SKINS).filter((k) => Body.SKINS[k].slot === s.id && own.has(k)).length, b = h('button', whIt[whCat] === s.id ? 'on' : '', s.name + (cnt ? ` ${cnt}` : '')); b.type = 'button'; b.addEventListener('click', () => { whIt[whCat] = s.id; renderWarehouse(); showcase(); Audio.init(); Audio.ui(); }); tabs.appendChild(b); }
-      grid.appendChild(tabs);
-      const slot = MS.find((s) => s.id === whIt[whCat]), ids = Object.keys(Body.SKINS).filter((k) => Body.SKINS[k].slot === slot.id && own.has(k)).sort((a, b) => (Body.SKINS[b].rar || 0) - (Body.SKINS[a].rar || 0));
-      grid.appendChild(card(slot, null));
-      for (const id of ids) { grid.appendChild(card(slot, id)); n++; }
-      if (!ids.length) grid.appendChild(h('div', 'wh-empty', `아직 가진 ${slot.name} 스킨이 없습니다. 상점의 상자(폭풍과 불씨·배틀로얄·스페셜·보급)에서 얻을 수 있습니다.`));
-    } else for (const slot of Body.SLOTS) {
-      if (slot.melee || slot.item) continue;   // 근접 무기·투척·회복 아이템은 자기 탭에서만
-      if (whCat !== 'all' && whCat !== slot.id) continue;
-      const ids = Object.keys(Body.SKINS).filter((k) => Body.SKINS[k].slot === slot.id && own.has(k)).sort((a, b) => (Body.SKINS[b].rar || 0) - (Body.SKINS[a].rar || 0));
-      // v23 헬멧·가방 탭: 1·2·3 레벨 중 무엇으로 미리 볼지 (로비 캐릭터도 그 레벨을 씀)
-      if (slot.gear && whCat === slot.id) {
-        const tabs = h('div', 'wh-vtabs');
-        for (const lv of [1, 2, 3]) { const b = h('button', whLv === lv ? 'on' : '', `${lv}레벨`); b.type = 'button'; b.addEventListener('click', () => { whLv = lv; renderWarehouse(); showcase(); Audio.init(); Audio.ui(); }); tabs.appendChild(b); }
-        grid.appendChild(tabs);
+      const l = list(); l.appendChild(vcard(null)); for (const id of ids) l.appendChild(vcard(id));
+      if (!ids.length) l.appendChild(empty(`아직 가진 ${VEH_SKIN_TYPES[whVeh]} 스킨이 없습니다. 상점의 차량 뽑기나 교환소에서 얻을 수 있습니다.`));
+    } else if (whCat === 'melee' || whCat === 'throw' || whCat === 'heal') {
+      // v23 근접 무기 · v26 투척 무기·회복 아이템: 무기·아이템별 작은 탭 → '기본' + 가진 스킨 (모양이 바뀜). 장착하면 경기에서 들 때·던질 때·허리에 찰 때 그 모양
+      const mel = whCat === 'melee', MS = Body.SLOTS.filter((s) => (mel ? s.melee : s.grp === whCat));
+      if (mel && !MS.some((s) => s.id === whMel)) whMel = MS[0].id;
+      if (!mel && !MS.some((s) => s.id === whIt[whCat])) whIt[whCat] = MS[0].id;
+      const slot = MS.find((s) => s.id === (mel ? whMel : whIt[whCat])), ids = slotIds(slot.id);
+      subBar(MS.map((s) => [s.id, s.name, per[s.id] || 0]), slot.id, (k) => { if (mel) whMel = k; else whIt[whCat] = k; });
+      eqLine(slot, ids.length);
+      const l = list(); l.appendChild(card(slot, null)); for (const id of ids) l.appendChild(card(slot, id));
+      if (!ids.length) l.appendChild(empty(`아직 가진 ${slot.name} 스킨이 없습니다. 상점의 상자(${mel ? '크리스마스·배틀로얄·스페셜·보급' : '폭풍과 불씨·배틀로얄·스페셜·보급'})에서 얻을 수 있습니다.`));
+    } else {
+      // 의상(전체 · 부위) · 장비(헬멧 · 가방): 선택 슬롯은 '없음'(장비는 '기본') 카드가 먼저, 그 뒤 레어도 높은 순
+      if (whCat === 'helmet' || whCat === 'pack') {
+        subBar([['helmet', '헬멧', per.helmet || 0], ['pack', '가방', per.pack || 0]], whCat, (k) => { whGear = whCat = k; });
+        // v23 1·2·3 레벨 중 무엇으로 미리 볼지 (로비 캐릭터도 그 레벨) — 슬롯 탭(채운 호박색)과 다른 테두리 단추
+        const lv = h('span', 'wh-lv'), lk = h('span', 'wh-subk'); lk.appendChild(h('i', '', '미리 보기 ')); lk.append('레벨'); lv.appendChild(lk); sub.appendChild(lv);
+        subBar([1, 2, 3].map((l) => [l, String(l), 0, false, `${l}레벨 모양으로 미리 보기`]), whLv, (l) => { whLv = l; }, lv);
+      } else subBar([['all', '전체', N.wear]].concat(WH_WEAR.map((s) => [s, Body.SLOTS.find((x) => x.id === s).name, per[s] || 0])), whCat, (k) => { whWear = whCat = k; });
+      if (whCat === 'all') ctx(`의상 ${N.wear}벌 · 부위 제목을 누르면 그 부위만 봅니다`);
+      for (const slot of Body.SLOTS.filter((s) => (whCat === 'all' ? WH_WEAR.includes(s.id) : s.id === whCat))) {
+        const ids = slotIds(slot.id); let box = grid;
+        if (whCat === 'all') {   // 부위 묶음 제목 (누르면 그 부위만) — 묶음 안에서 목록 위에 붙어 있음
+          const sec = h('section', 'wh-sec'), hd = h('button', 'wh-ghead'); hd.type = 'button'; hd.title = `${slot.name}만 보기`;
+          hd.appendChild(h('b', '', slot.name)); hd.appendChild(h('small', '', `${ids.length}종`)); hd.appendChild(h('span', 'wh-geq', '장착 · ' + (eqOf(slot)[0] || '없음')));
+          hd.addEventListener('click', () => { whWear = whCat = slot.id; renderWarehouse(); showcase(); Audio.init(); Audio.ui(); });
+          sec.appendChild(hd); grid.appendChild(sec); box = sec;
+        } else { eqLine(slot, ids.length); if (slot.gear) cnt.append(' · 모든 레벨에 적용'); }
+        const l = list(box);
+        if (slot.optional) l.appendChild(card(slot, null));
+        for (const id of ids) l.appendChild(card(slot, id));
+        if (whCat === slot.id && !ids.length) l.appendChild(empty(`아직 가진 ${slot.name} 스킨이 없습니다. 상점의 상자(크리스마스·배틀로얄·스페셜·보급)에서 얻을 수 있습니다.`));
       }
-      if (slot.optional) grid.appendChild(card(slot, null));
-      for (const id of ids) { grid.appendChild(card(slot, id)); n++; }
-      if (whCat === slot.id && !ids.length) grid.appendChild(h('div', 'wh-empty', `아직 가진 ${slot.name} 스킨이 없습니다. 상점의 상자(크리스마스·배틀로얄·스페셜·보급)에서 얻을 수 있습니다.`));
     }
-    const gearN = [...own].filter((k) => Body.SKINS[k] && (Body.SKINS[k].slot === 'helmet' || Body.SKINS[k].slot === 'pack')).length, melN = [...own].filter((k) => Body.SKINS[k] && /^m_/.test(Body.SKINS[k].slot)).length;
-    const itN = [...own].filter((k) => Body.SKINS[k] && /^[th]_/.test(Body.SKINS[k].slot)).length;   // v26
-    $('whCount').textContent = `옷 ${own.size - gearN - melN - itN}벌 · 헬멧·가방 스킨 ${gearN}종 · 근접 무기 스킨 ${melN}종 · 투척·회복 스킨 ${itN}종 · 차량 스킨 ${(STATS.vskins || []).length}종 · 총기 스킨 ${Eco.gskinsOwned().length}종`;
+    // 레일·목록 위치 되돌리기 (다 그린 뒤) · 공방소 비용 칸에서 왔으면 얻는 방법의 그 카드를 위로
+    cats.scrollTop = rs; grid.scrollTop = keep;
+    { const ob = cats.querySelector('button.on'); if (ob) { const cr = cats.getBoundingClientRect(), br = ob.getBoundingClientRect(); if (br.top < cr.top || br.bottom > cr.bottom) cats.scrollTop += br.top - cr.top - (cr.height - br.height) / 2; } }   // 레일이 짧아 스크롤되면 고른 칸이 보이게
+    if (whFocus) { const e = grid.querySelector('.evo-how-b.hl'); if (e) grid.scrollTop = Math.max(0, e.offsetTop - 4); whFocus = null; }
   }
   // 창고 3D: 차량 분류면 장착한(없으면 기본) 차량을, 아니면 캐릭터
   function showcase() {
@@ -1421,5 +1488,5 @@ ${S.lore || ''}`;
   }
   // v26 회복 아이템 스킨: 다 쓴 순간 화면 가장자리가 스킨 색으로 한 번 맥박 (06·09 ItemFx.healDone)
   function skinPulse(col) { let d = $('skinPulse'); if (!d) { d = document.createElement('div'); d.id = 'skinPulse'; document.body.appendChild(d); } d.style.setProperty('--sp', '#' + (col >>> 0).toString(16).padStart(6, '0')); d.classList.remove('on'); void d.offsetWidth; d.classList.add('on'); }
-  return { lobbyNote: (m, ms) => showLobbyNote(m, ms), goTab: (t) => setTab(t), news, skinPulse, whOpen: (cat, gun, skin) => { if (/^m_/.test(cat || '')) { whMel = cat; cat = 'melee'; } else if (/^[th]_/.test(cat || '')) { const g = cat[0] === 't' ? 'throw' : 'heal'; whIt[g] = cat; cat = g; } whCat = cat; if (gun) whGun = gun; setTab('custom'); renderWarehouse(); showcase(); if (gun && skin) Lobby.show({ kind: 'gun', gun, skin }); else if (cat === 'melee' && skin) Lobby.show({ kind: 'melee', melee: whMel.slice(2), skin }); }, skinIcon: (slot, c, k) => SKIN_ICON[slot](c, k), renderWarehouse, refreshWarehouse: () => { renderWarehouse(); showcase(); }, quick, closeQuick, spot, renderRanks, modalOpen, toast, damage, flash, hitmarker, killfeed, setLoot, focusItem, update, refreshInventory, renderInventory, openInv, closeInv, openMap, closeMap, skinKill, drawBig, renderSettings, renderLobby, setupLobby, showResult, reset() { MV.z = 1; MV.cx = MV.cz = 0; spotCallT = -99; TeamPing.reset(); document.body.classList.remove('driving', 'riding'); $('teamPanel').dataset.k = ''; $('teamPanel').innerHTML = ''; $('teamTags').innerHTML = ''; document.body.classList.remove('knocked', 'spectating', 'teammode'); $('killfeed').innerHTML = ''; $('toasts').innerHTML = ''; $('dmgRing').innerHTML = ''; closeQuick(); $('fuseHud').hidden = true; flashT = 0; $('flashFx').style.opacity = 0; $('fireVignette').style.opacity = 0; lastLootKey = ''; loot = []; $('lootList').innerHTML = ''; $('weaponPanel').dataset.k = ''; $('gearRow').dataset.k = ''; } };
+  return { lobbyNote: (m, ms) => showLobbyNote(m, ms), goTab: (t) => setTab(t), news, skinPulse, whOpen: (cat, gun, skin) => { if (/^m_/.test(cat || '')) { whMel = cat; cat = 'melee'; } else if (/^[th]_/.test(cat || '')) { const g = cat[0] === 't' ? 'throw' : 'heal'; whIt[g] = cat; cat = g; } if (whGroup(cat) === 'wear') whWear = cat; else if (whGroup(cat) === 'gear') whGear = cat; whCat = cat; if (gun) whGun = gun; setTab('custom'); renderWarehouse(); showcase(); if (gun) { const g = $('whGrid'), s = g && g.querySelector(`.wh-sec[data-gun="${gun}"]`); if (s) g.scrollTop = s.offsetTop; } if (gun && skin) Lobby.show({ kind: 'gun', gun, skin }); else if (cat === 'melee' && skin) Lobby.show({ kind: 'melee', melee: whMel.slice(2), skin }); }, skinIcon: (slot, c, k) => SKIN_ICON[slot](c, k), renderWarehouse, refreshWarehouse: () => { renderWarehouse(); showcase(); }, quick, closeQuick, spot, renderRanks, modalOpen, toast, damage, flash, hitmarker, killfeed, setLoot, focusItem, update, refreshInventory, renderInventory, openInv, closeInv, openMap, closeMap, skinKill, drawBig, renderSettings, renderLobby, setupLobby, showResult, reset() { MV.z = 1; MV.cx = MV.cz = 0; spotCallT = -99; TeamPing.reset(); document.body.classList.remove('driving', 'riding'); $('teamPanel').dataset.k = ''; $('teamPanel').innerHTML = ''; $('teamTags').innerHTML = ''; document.body.classList.remove('knocked', 'spectating', 'teammode'); $('killfeed').innerHTML = ''; $('toasts').innerHTML = ''; $('dmgRing').innerHTML = ''; closeQuick(); $('fuseHud').hidden = true; flashT = 0; $('flashFx').style.opacity = 0; $('fireVignette').style.opacity = 0; lastLootKey = ''; loot = []; $('lootList').innerHTML = ''; $('weaponPanel').dataset.k = ''; $('gearRow').dataset.k = ''; } };
 })();

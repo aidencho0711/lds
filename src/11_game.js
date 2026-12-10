@@ -286,9 +286,13 @@ const Lobby = {
     for (const m of this.mates) { m.root.visible = this.fk < 0.5; if (m.root.visible) { this.pose(m, t + m.ph, m.baseYaw + Math.sin((t + m.ph) * 0.21) * 0.12); OutfitFx.update(m, dt); } }
     if (typeof PartyFx !== 'undefined') PartyFx.update(dt, this);   // 파티 입장·퇴장 연출: 쉬는 자세 위에 동작을 덮어 쓰고 효과를 진행 (10_partyfx.js)
     // 캐릭터를 화면 가운데에 (왼쪽 패널은 배경 위에 겹친다)
-    const a = t * 0.08, f = smoothstep01(this.fk), hk = smoothstep01(this.hk || 0);
-    this.cam.position.set(lerp(Math.sin(a) * 0.5 + 0.2, lerp(-0.55, -0.3, hk), f), lerp(1.45 + Math.sin(t * 0.3) * 0.05, lerp(1.32, 1.72, hk), f), lerp(4.9 + Math.cos(a) * 0.2, lerp(3.05, 1.6, hk), f));
-    this.cam.lookAt(lerp(0.05, lerp(-0.62, -0.34, hk), f), lerp(1.02, lerp(1.05, 1.64, hk), f), 0);
+    // v29.1 창고: 왼쪽 창 끝과 오른쪽(파티 칸이 보이면 그 왼쪽) 사이 빈 화면의 가운데에 — 창고 창이 넓어져도 (진열품 sc.frac 과 같은 방식)
+    //  창 끝·파티 칸은 0.5초마다 다시 잼 · pxS 로 부드럽게 따라가 탭을 바꾸거나 파티 칸이 생겨도 튀지 않음 · 340px 창이면 예전 구도(가로 약 64%)
+    if (this.focus && !(this.pxT > t)) { const W = Math.max(1, window.innerWidth), P = document.querySelector('.lb-left'), B = document.getElementById('partyBar'), l = P ? P.getBoundingClientRect().right : 0, rr = B && !B.hidden ? B.getBoundingClientRect().left : W; this.px = clamp((l + Math.max(l + 160, rr)) / 2 / W, 0.5, 0.8); this.pxT = t + 0.5; }
+    this.pxS = this.pxS === undefined ? (this.px || 0.64) : lerp(this.pxS, this.px || 0.64, clamp(dt * 4, 0, 1));
+    const a = t * 0.08, f = smoothstep01(this.fk), hk = smoothstep01(this.hk || 0), kx = (2 * this.pxS - 1) * Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect, ob = kx * 3.05, oh = kx * 1.6;
+    this.cam.position.set(lerp(Math.sin(a) * 0.5 + 0.2, lerp(0.07 - ob, 0.04 - oh, hk), f), lerp(1.45 + Math.sin(t * 0.3) * 0.05, lerp(1.32, 1.72, hk), f), lerp(4.9 + Math.cos(a) * 0.2, lerp(3.05, 1.6, hk), f));
+    this.cam.lookAt(lerp(0.05, lerp(-ob, -oh, hk), f), lerp(1.02, lerp(1.05, 1.64, hk), f), 0);
     if (typeof PartyFx !== 'undefined') PartyFx.cam(this.cam, dt);   // 착지 충격 흔들림
   },
 };
