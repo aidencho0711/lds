@@ -1463,7 +1463,7 @@ const PartyFx = (() => {
     const mo = E.mo[dir === 'in' ? 0 : 1], M = dir === 'back' ? MOT.back : MOT[mo]; if (!M || !rig) return;
     const old = AN.get(k); if (old) { stop(L, k, old); purge(old); }   // 끝나기 전에 바뀜: 예약해 둔 소품·밝기·이름 띠·소리도 치운다 (안 그러면 새 동작 위에 겹쳐 나옴)
     SC = L.scene; CAM = L.cam; LOB = L;
-    const p = rig.root.position, a = { k, E, M, dir, t: 0, rig, yaw: rig.baseYaw != null ? rig.baseYaw : 0.3, gp: { x: p.x, y: p.y, z: p.z, snow: p.y < 0.05 && typeof WINTER !== 'undefined' && WINTER.on() }, o: { t: 0 }, ghost: dir === 'out' && k !== 'me' ? rig : null, back: dir === 'out' && k === 'me', gunShown: false, fin: [] };
+    const p = rig.root.position, a = { k, E, M, dir, t: 0, rig, yaw: rig.baseYaw != null ? rig.baseYaw : 0.3, gp: { x: p.x, y: p.y, z: p.z, snow: p.y < 0.05 && !!(L.theme && L.theme.pale) }, o: { t: 0 }, ghost: dir === 'out' && k !== 'me' ? rig : null, back: dir === 'out' && k === 'me', gunShown: false, fin: [] };
     AN.set(k, a); CUR = a; M.fx(a); CUR = null;
     if (typeof Audio !== 'undefined' && Audio.partyFx) a.snd = Audio.partyFx(dir === 'back' ? 'back' : mo);
   }

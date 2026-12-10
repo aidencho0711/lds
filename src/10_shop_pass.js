@@ -17,7 +17,8 @@ const Pass = (() => {
   // 보상 한 칸: 그림 + 양 (+ 칭호)
   function cellHtml(R) {
     let ico, txt;
-    if (R.k === 'skin' || R.k === 'gskin') { const o = { k: R.k, id: R.id }, rc = RARITY[R.rar] || RARITY[3]; ico = `<span class="bp-sk" style="--rc:${rc.color}">${Shop.itemIcon(o)}</span>`; txt = `${Shop.itemName(o)}<small class="bp-limt">패스 한정 · ${rc.name}</small>`; }
+    if (R.k === 'lobby') { const o = { k: 'lobby', id: R.id }, rc = RARITY[R.rar] || RARITY[4]; ico = `<span class="bp-sk bp-lb" style="--rc:${rc.color}">${Shop.itemIcon(o)}</span>`; txt = `${Shop.itemName(o)}<small class="bp-limt">로비 화면 · 패스 한정</small>`; }   // v30
+    else if (R.k === 'skin' || R.k === 'gskin') { const o = { k: R.k, id: R.id }, rc = RARITY[R.rar] || RARITY[3]; ico = `<span class="bp-sk" style="--rc:${rc.color}">${Shop.itemIcon(o)}</span>`; txt = `${Shop.itemName(o)}<small class="bp-limt">패스 한정 · ${rc.name}</small>`; }
     else if (R.k === 'box') { ico = `<span class="bp-box" style="--c:${BOXES[R.box].accent}"><i></i></span>`; txt = `${BOXES[R.box].name}<small>무료 ${R.n}회</small>`; }
     else { ico = R.k === 'coin' ? Shop.coinIco() : R.k === 'gcoin' ? Shop.gcoinIco() : Shop.goldIco(); txt = `${fmt(R.n)}<small>${R.k === 'coin' ? '차량 코인' : R.k === 'gcoin' ? '총기 코인' : GOLD_NAME}</small>`; }
     return `<span class="bp-ico">${ico}</span><b>${txt}</b>` + (R.title ? `<em>${RIBBON}${BP_TITLES[R.title]}</em>` : '');
@@ -50,11 +51,12 @@ const Pass = (() => {
     const lim = $('bpLim');
     if (lim) {
       const L = []; for (const line of ['free', 'plus']) for (const [lv, id] of Object.entries(BP_SKINS[line])) { const R = bpReward(+lv, line === 'plus'); if (R.k === 'skin' || R.k === 'gskin') L.push({ lv: +lv, plus: line === 'plus', R }); }
+      { const R = bpReward(BP_LOBBY.lv, false); if (R.k === 'lobby') L.push({ lv: BP_LOBBY.lv, plus: false, R }); }   // v30 패스 로비 화면
       L.sort((a, b) => b.R.rar - a.R.rar || b.lv - a.lv);
-      lim.innerHTML = `<div class="bp-lim-h"><b>시즌 2 패스 한정</b><small>상자·교환소에 없는 ${L.length}종 — 이번 시즌 패스에서만</small></div>`;
+      lim.innerHTML = `<div class="bp-lim-h"><b>시즌 2 패스 한정</b><small>상자·교환소에 없는 스킨 ${L.filter((x) => x.R.k !== 'lobby').length}종 · 로비 화면 ${L.filter((x) => x.R.k === 'lobby').length}종 — 이번 시즌 패스에서만</small></div>`;
       const row = h('div', 'bp-lim-row'); lim.appendChild(row);
       for (const x of L) {
-        const o = { k: x.R.k, id: x.R.id }, rc = RARITY[x.R.rar], own = x.R.k === 'gskin' ? Eco.ownsGun(x.R.id) : Eco.owns(x.R.id);
+        const o = { k: x.R.k, id: x.R.id }, rc = RARITY[x.R.rar], own = x.R.k === 'lobby' ? LobbyTheme.owns(x.R.id) : x.R.k === 'gskin' ? Eco.ownsGun(x.R.id) : Eco.owns(x.R.id);
         const c = h('button', 'bp-lim-c' + (own ? ' own' : '') + (x.R.rar >= 5 ? ' top' : ''), `<span class="bp-sk">${Shop.itemIcon(o)}</span><b>${Shop.itemName(o)}</b><small style="color:${rc.color}">${rc.name}</small><em>${x.plus ? 'PLUS ' : '기본 '}${x.lv}단계${own ? ' · 보유' : ''}</em>`);
         c.type = 'button'; c.style.setProperty('--rc', rc.color); c.title = Shop.itemName(o) + ' — ' + (x.plus ? '플러스' : '기본') + ' ' + x.lv + '단계 보상';
         c.addEventListener('click', () => { click(); const sc = document.querySelector('#bpTrack .bp-scroll'), col = sc && sc.children[x.lv - 1]; if (col) { sc.scrollTo({ left: Math.max(0, col.offsetLeft - sc.clientWidth * 0.35), behavior: 'smooth' }); col.classList.remove('flash'); void col.offsetWidth; col.classList.add('flash'); } });
@@ -67,7 +69,7 @@ const Pass = (() => {
     const sc = h('div', 'bp-scroll'); tr.appendChild(sc);
     for (let lv = 1; lv <= I.max; lv++) {
       const F = bpReward(lv, false), P = bpReward(lv, true), got = lv <= I.lv;
-      const sk = /skin$/.test(F.k) || /skin$/.test(P.k);   // v29 이 단계에 패스 한정 스킨
+      const sk = /skin$|^lobby$/.test(F.k) || /skin$|^lobby$/.test(P.k);   // v29 이 단계에 패스 한정 스킨
       const col = h('div', 'bp-col' + (got ? ' got' : lv === I.lv + 1 ? ' next' : '') + (lv % 10 === 0 || lv === 1 ? ' big' : lv % 5 === 0 ? ' mid' : '') + (sk ? ' lim' : ''));
       col.innerHTML = `<span class="bp-n">${lv}</span><span class="bp-cell free${got ? ' got' : ''}">${cellHtml(F)}${got ? '<i class="bp-ok">받음</i>' : ''}</span>`
         + `<span class="bp-cell plus${got && I.plus ? ' got' : ''}${I.plus ? '' : ' lock'}">${cellHtml(P)}${I.plus ? (got ? '<i class="bp-ok">받음</i>' : '') : LOCK}</span>`;
@@ -93,8 +95,8 @@ const Pass = (() => {
     const big = N.filter((o) => o.res && o.res.length), lv = Math.max(...N.map((o) => o.lv));
     if (big.length) {
       const res = big.flatMap((o) => o.res), best = Math.max(...res.map((x) => x.rar || 0)), lvs = big.map((o) => o.lv), lo = Math.min(...lvs), hi = Math.max(...lvs);
-      const sk = big.find((o) => o.k === 'skin' || o.k === 'gskin'), bx = big.filter((o) => o.k === 'box').sort((a, b) => (b.box === 'eps') - (a.box === 'eps'))[0];
-      Shop.passReveal({ res, best }, `배틀패스 ${lo === hi ? hi : lo + '~' + hi}단계 보상` + (sk ? ' · 패스 한정 스킨' : bx ? ` · ${BOXES[bx.box].name}` : ''), sk ? 'bp' : bx.box);
+      const sk = big.find((o) => o.k === 'skin' || o.k === 'gskin' || o.k === 'lobby'), bx = big.filter((o) => o.k === 'box').sort((a, b) => (b.box === 'eps') - (a.box === 'eps'))[0];
+      Shop.passReveal({ res, best }, `배틀패스 ${lo === hi ? hi : lo + '~' + hi}단계 보상` + (sk ? (sk.k === 'lobby' && !big.some((o) => /skin$/.test(o.k)) ? ' · 패스 한정 로비 화면' : ' · 패스 한정 스킨') : bx ? ` · ${BOXES[bx.box].name}` : ''), sk ? 'bp' : bx.box);
     }
     const line = [gold && `${GOLD_NAME} +${fmt(gold)}`, coin && `${COIN_NAME} +${coin}`, gcoin && `${GCOIN_NAME} +${gcoin}`, ...etc].filter(Boolean);
     if (line.length) HUD.lobbyNote(`배틀패스 ${lv}단계 보상 — ` + line.join(' · '));

@@ -13,6 +13,8 @@ const GOLD_NAME = '골드 탄피', COIN_NAME = '차량 교환 코인', GCOIN_NAM
 // 상점 진열 순서 = 이 순서 (총기 상자 → 옷 상자 → 차량)
 const BOXES = {
   // v28.9 공방 금고: UPGRADE 총기 스킨 3종(rar 9) + EPSILON EVOLUTION 재화·재료 (확률은 FORGE_P · 보증은 FORGE_PITY). gun 은 붙이지 않음(총기 교환 코인·교환소와 무관)
+  // v30 로비 상자: 로비 화면 4종(꽃잎 정원 · 네온 옥상 · 오로라 빙원 · 용암 요새 — 10_lobbies.js) + 골드 탄피 (확률은 LOBBY_P). 이미 가진 로비는 골드 탄피로
+  lobby: { name: '로비 상자', theme: '로비 화면 4종 · 골드 탄피', cost: 300, accent: '#7ad8ff', hex: 0x2a6f9a, isNew: true, lobby: true },
   forge: { name: '공방 금고', theme: 'UPGRADE 총기 스킨 3종 · 에보 코어 · 업그레이드 재료', cost: 500, accent: '#e6cf9a', hex: 0x8a6d2e, isNew: true, forge: true },
   // v26 폭풍과 불씨: 두 테마 라인(⚡ 폭풍선 · 🔥 불씨 공방) — 투척 무기·회복 아이템·총기·근접 무기 스킨을 섞음 (확률은 SS_P)
   ss: { name: '폭풍과 불씨 상자', theme: '폭풍선·불씨 공방 투척 무기·회복 아이템·총기·근접 무기 스킨', cost: 300, accent: '#ff9a4a', hex: 0x35507a, isNew: true, mix: true },
@@ -33,6 +35,8 @@ const DUP_GOLD = [10, 20, 0, 60, 150, 400, 0, 0, 3000];         // 이미 가진
 const XMAS_P = { gold: [[300, 9], [1000, 4], [3000, 1.5]], 0: 27, 1: 24, 3: 17, 4: 10.5, 5: 5, 8: 2 };
 // v26 폭풍과 불씨 상자: 골드 탄피 [양, %] + 레어도별 합(%) — 같은 레어도 안에서 투척·회복·총기·근접이 똑같이 나눔 (합 100%)
 const SS_P = { gold: [[50, 42], [150, 25], [500, 9], [1500, 2]], 4: 16, 5: 6 };
+// v30 로비 상자: 골드 탄피 [양, %] + 로비 화면 레어도별 합(%) — 같은 레어도 안에서 똑같이 나눔 (합 100%) · 중복 환급은 LOBBY_DUP
+const LOBBY_P = { gold: [[60, 38], [150, 26], [500, 9], [1500, 2]], 3: 13, 4: 9, 5: 3 }, LOBBY_DUP = { 3: 120, 4: 300, 5: 800 };
 const VEH_COINS = [[3, 55], [5, 25], [10, 10], [20, 2]];        // 차량 뽑기 코인 [개수, %] (합 92%)
 const VEH_SKIN_P = { 3: 5.5, 4: 2, 5: 0.5 };                    // 차량 뽑기 스킨 레어도별 합(%) — 같은 레어도 안에서 똑같이 나눔
 const GUN_COINS = [[3, 40], [5, 20], [10, 8], [20, 2]];         // 총기 상자 코인 [개수, %] (합 70%)
@@ -107,6 +111,7 @@ function bpReward(lv, plus) {
   const t = Math.floor(lv / 10), sk = BP_SKINS[plus ? 'plus' : 'free'][lv];
   if (!plus) {
     if (sk) return bpSkin(sk, { k: 'gold', n: 300 });
+    if (lv === BP_LOBBY.lv && LOBBY_FX[BP_LOBBY.id]) return { k: 'lobby', id: BP_LOBBY.id, rar: LOBBIES[BP_LOBBY.id].rar };   // v30 로비 화면 「잔광 언덕」
     if (lv === 50) return { k: 'gcoin', n: 50, title: 'bp_run2' };
     if (lv % 10 === 0) return lv === 20 ? { k: 'box', box: 'g1', n: 1 } : { k: 'gcoin', n: 15 };
     if (lv % 5 === 0) return lv === 5 || lv === 45 ? { k: 'coin', n: 3 } : lv === 35 ? { k: 'box', box: 'g2', n: 1 } : { k: 'gold', n: 200 };
@@ -134,6 +139,7 @@ const Eco = (() => {
     if (!Array.isArray(STATS.skins)) STATS.skins = [];
     if (!Array.isArray(STATS.vskins)) STATS.vskins = [];
     if (!Array.isArray(STATS.gskins)) STATS.gskins = [];
+    if (!Array.isArray(STATS.lobbies)) STATS.lobbies = [];   // v30 가진 로비 화면 (10_lobbies.js)
     if (!e.pulls) e.pulls = {}; if (!e.att) e.att = { last: '', n: 0 };
     rollQuests(e);
     return e;
@@ -157,7 +163,11 @@ const Eco = (() => {
   function pool(box) {
     if (POOLS[box]) return POOLS[box];
     const out = [];
-    if (box === 'forge') {
+    if (box === 'lobby') {
+      // v30 로비 상자: 골드 탄피 75% · 초희귀 13 · 슈퍼레어 9 · 울트라레어 3 (등급 안에서 로비 화면이 똑같이)
+      for (const [n, p] of LOBBY_P.gold) out.push({ k: 'gold', n, rar: 2, p });
+      for (const r of [3, 4, 5]) { const ids = Object.keys(LOBBIES).filter((id) => LOBBIES[id].box === 'lobby' && LOBBIES[id].rar === r && LOBBY_FX[id]); for (const id of ids) out.push({ k: 'lobby', id, rar: r, p: LOBBY_P[r] / ids.length }); }
+    } else if (box === 'forge') {
       // v28.9 공방 금고: UPGRADE 총기 스킨 3종(각 0.5%) + 에보 코어·재료 (k 'evo' = EPSILON EVOLUTION 지갑으로)
       for (const id of UPGM.IDS) out.push({ k: 'gskin', id, rar: 9, p: FORGE_P.upg });
       for (const [id, n, rar, p] of FORGE_P.rows) out.push({ k: 'evo', id, n, rar, p });
@@ -219,6 +229,7 @@ const Eco = (() => {
     else if (x.k === 'skin') { if (owns(x.id)) { o.dup = true; o.refund = DUP_GOLD[x.rar] || 10; e.gold += o.refund; } else { STATS.skins.push(x.id); o.isNew = true; } }
     else if (x.k === 'vskin') { if (ownsVeh(x.id)) { o.dup = true; o.refundCoin = Math.ceil(VSKINS[x.id].price / 2); e.coin += o.refundCoin; } else { STATS.vskins.push(x.id); o.isNew = true; if (typeof Evo !== 'undefined') Evo.acquired(x.id); } }
     else if (x.k === 'gcoin') e.gcoin += x.n;
+    else if (x.k === 'lobby') { if ((STATS.lobbies || []).includes(x.id) || (LOBBIES[x.id] && LOBBIES[x.id].free)) { o.dup = true; o.refund = LOBBY_DUP[x.rar] || 100; e.gold += o.refund; } else { STATS.lobbies.push(x.id); o.isNew = true; } }   // v30 로비 화면
     else if (x.k === 'gskin') {
       // 중복: 총기 상자 스킨은 교환가 절반을 총기 코인으로, 옷 상자 스킨은 옷처럼 골드 탄피로
       if (ownsGun(x.id)) { o.dup = true; if (GSKINS[x.id].rar === 9) { o.refundEvo = FORGE_DUP.map((c) => ({ id: c.id, n: c.n })); if (typeof Evo !== 'undefined') for (const c of FORGE_DUP) Evo.add(c.id, c.n, true); } else if (gunBox(GSKINS[x.id].box)) { o.refundGC = Math.ceil(GSKIN_PRICE[x.rar] / 2); e.gcoin += o.refundGC; } else { o.refund = DUP_GOLD[x.rar] || 10; e.gold += o.refund; } }
@@ -237,6 +248,7 @@ const Eco = (() => {
   const forgeInfo = () => ({ left: Math.max(1, FORGE_PITY - (E().fp | 0)), pity: FORGE_PITY, n: E().fp | 0 });
   function pull(box, n = 1) {
     const B = BOXES[box], e = E(); if (!B) return { err: '없는 상자입니다' };
+    if (B.lobby && !pool(box).some((x) => x.k === 'lobby')) return { err: '아직 열 수 없는 상자입니다' };   // v30 로비 화면이 하나도 없는 빌드
     const cost = B.cost * n;
     if (e.gold < cost) return { err: `${GOLD_NAME}이(가) 부족합니다 (필요 ${cost.toLocaleString()} · 보유 ${e.gold.toLocaleString()})` };
     e.gold -= cost;
@@ -425,6 +437,7 @@ const Eco = (() => {
     out.skins = [...new Set([...(S.skins || []), ...(L.skins || [])])];
     out.vskins = [...new Set([...(S.vskins || []), ...(L.vskins || [])])];
     out.gskins = [...new Set([...(S.gskins || []), ...(L.gskins || [])])];
+    if (L.lobbies || S.lobbies) out.lobbies = [...new Set([...(S.lobbies || []), ...(L.lobbies || [])])];   // v30 로비 화면
     if (typeof Upg !== 'undefined' && (L.upg || S.upg)) out.upg = Upg.merge(B.upg, L.upg, S.upg);   // UPGRADE 단계·외형 선택 (10_upg.js)
     // 프로필 꾸미기(사진·테두리·칭호): 이 기기에서 바꿨으면 이 기기 것, 아니면 서버 것 · 아이디 변경 시각은 최근 것
     out.prof = JSON.stringify(L.prof || null) !== JSON.stringify(B.prof || null) ? L.prof : (S.prof || L.prof);
@@ -463,6 +476,7 @@ const Eco = (() => {
         if (lb && sb && lb.s === sb.s) e.bp = { s: lb.s, xp: Math.max(0, bb ? delta(bb.xp, lb.xp, sb.xp) : Math.max(lb.xp || 0, sb.xp || 0)), m: Math.max(0, bb ? delta(bb.m, lb.m, sb.m) : Math.max(lb.m || 0, sb.m || 0)), lv: Math.max(lb.lv || 0, sb.lv || 0), lp: Math.max(lb.lp || 0, sb.lp || 0), plus: lb.plus || sb.plus ? 1 : 0 };
         else e.bp = lb && sb ? ((lb.s || 0) > (sb.s || 0) ? lb : sb) : lb || sb || undefined;
         if (le.bpt || se.bpt) e.bpt = [...new Set([...(se.bpt || []), ...(le.bpt || [])])]; }
+      if (le.bplb || se.bplb) e.bplb = 1;   // v30 패스 로비 지난 계정에 한 번 넣었음
       if (le.brx || se.brx) e.brx = 1;   // 백룸 탈출 이벤트 칭호: 한 기기에서라도 받았으면 계정에 유지 (v22: 받기는 계정마다 한 번 — 서버 br_claim, 10_event.js)
       if (le.brx12 || se.brx12) e.brx12 = 1;   // 백룸 12가지 탈출 이벤트 (v22)
       if (le.brmad || se.brmad) e.brmad = 1;
@@ -483,13 +497,15 @@ const Eco = (() => {
     const one = (L, plus) => {
       const R = bpReward(L, plus), o = { lv: L, plus, k: R.k, n: R.n, box: R.box, title: R.title };
       if (R.k === 'box') { o.res = []; for (let i = 0; i < R.n; i++) o.res.push(give(draw(R.box))); }
-      else if (R.k === 'skin' || R.k === 'gskin') { o.id = R.id; o.rar = R.rar; o.res = [give(R)]; }   // v29 패스 한정 스킨 (중복이면 give 가 되돌려 줌)
+      else if (R.k === 'skin' || R.k === 'gskin' || R.k === 'lobby') { o.id = R.id; o.rar = R.rar; o.res = [give(R)]; }   // v29 패스 한정 스킨 (중복이면 give 가 되돌려 줌)
       else give(R);
       if (R.title && !e.bpt.includes(R.title)) e.bpt.push(R.title);
       got.push(o);
     };
     while (b.lv < lv) one(++b.lv, false);
     if (b.plus) while (b.lp < lv) one(++b.lp, true);
+    // v30 패스 로비(무료 15단계)를 넣기 전에 이미 그 단계를 지난 계정: 한 번 넣어 줌 (가지고 있으면 그대로)
+    if (b.lv >= BP_LOBBY.lv && LOBBY_FX[BP_LOBBY.id] && !(STATS.lobbies || []).includes(BP_LOBBY.id) && !e.bplb) { e.bplb = 1; const R = bpReward(BP_LOBBY.lv, false); if (R.k === 'lobby') { got.push({ lv: BP_LOBBY.lv, plus: false, k: R.k, id: R.id, rar: R.rar, res: [give(R)] }); } }
     if (got.length) bpNews.push(...got);
     return got;
   }

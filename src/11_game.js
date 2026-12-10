@@ -151,22 +151,25 @@ const Lobby = {
     this.cam = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 400);
     this.applyTime();
     const ground = new THREE.Mesh(new THREE.CircleGeometry(140, 64), new THREE.MeshLambertMaterial({ color: 0x5b5a48 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; sc.add(ground);
-    const pad = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.4, 0.2, 32), lam(0x3c3f3a)); pad.position.y = 0.1; pad.receiveShadow = true; sc.add(pad);
-    const add = (geo, col, x, y, z, ry = 0) => { const m = new THREE.Mesh(geo, lam(col)); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; sc.add(m); return m; };
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.4, 0.2, 32), new THREE.MeshLambertMaterial({ color: 0x3c3f3a })); pad.position.y = 0.1; pad.receiveShadow = true; sc.add(pad);
+    // v30 기본 소품은 한 묶음(base) — 로비 화면(10_lobbies.js)이 통째로 숨길 수 있게
+    const base = this.base = new THREE.Group(); sc.add(base);
+    const add = (geo, col, x, y, z, ry = 0) => { const m = new THREE.Mesh(geo, lam(col)); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; base.add(m); return m; };
     // 소품: 캐릭터 뒤쪽에 배치 (가운데 캐릭터를 가리지 않게) — 탄약 상자, 모래주머니, 컨테이너, 실제 차량 모델, 철조망 기둥, 숲
     add(new THREE.BoxGeometry(1.2, 0.8, 0.8), 0x4d5a3a, -2.7, 0.4, -1.5, 0.3); add(new THREE.BoxGeometry(0.9, 0.6, 0.6), 0x5a4a30, -2.5, 1.1, -1.6, 0.1);
     for (let i = 0; i < 6; i++) add(new THREE.BoxGeometry(1.0, 0.36, 0.5), 0xa89670, 5.4 + (i % 3) * 0.95, 0.18 + Math.floor(i / 3) * 0.36, -3.6, 0.05 * i);
     add(new THREE.BoxGeometry(2.44, 2.6, 6.1), 0xa8452f, 12, 1.3, -15, 0.5);
     add(new THREE.BoxGeometry(2.44, 2.6, 6.1), 0x2f6a8a, -13, 1.3, -16, -0.4);
     try {
-      const u = VehModels.instance('uaz'); u.root.position.set(-5.2, 0, -4.6); u.root.rotation.y = 0.95; sc.add(u.root);
-      this.motoProp = () => { if (this.moto) sc.remove(this.moto.root); const m = this.moto = VehModels.instance('moto', Eco.vlook().moto); m.root.position.set(3.0, 0, -3.0); m.root.rotation.y = -0.75; m.root.rotation.z = 0.12; sc.add(m.root); };
+      const u = VehModels.instance('uaz'); u.root.position.set(-5.2, 0, -4.6); u.root.rotation.y = 0.95; base.add(u.root);
+      this.motoProp = () => { if (this.moto) base.remove(this.moto.root); const m = this.moto = VehModels.instance('moto', Eco.vlook().moto); m.root.position.set(3.0, 0, -3.0); m.root.rotation.y = -0.75; m.root.rotation.z = 0.12; base.add(m.root); };
       this.motoProp(); Eco.on((w) => { if (w === 'vequip') this.motoProp(); if (w === 'gequip') this.setGun(true); });
     } catch (e) { console.warn('로비 차량 생략', e); }
     const posts = []; for (let i = 0; i < 11; i++) { add(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 6), 0x777777, -15 + i * 3, 1.2, -11); posts.push([-15 + i * 3, 2.38, -11]); }
     const tg = new THREE.ConeGeometry(1.6, 5, 7), trees = []; for (let i = 0; i < 22; i++) { const a = -Math.PI * 0.95 + i / 21 * Math.PI * 0.9, r = 24 + Math.random() * 12; add(tg, 0x2e4a2a, Math.cos(a) * r, 2.5, Math.sin(a) * r); trees.push([Math.cos(a) * r, Math.sin(a) * r]); }
-    // 겨울(11/15~2/15): 눈 덮인 기지 · 내리는 눈 · 장식 트리 · 눈사람 · 전구 줄 (10_winter.js)
-    try { this.winter = WINTER.on() ? WinterLobby.build(sc, { ground, trees, posts }) : null; } catch (e) { console.warn('겨울 로비 생략', e); this.winter = null; }
+    // v30 로비 화면 (10_lobbies.js): 크리스마스 기지·보급 기지·뽑기/패스 로비·개발자 실험실 — 고른 것(파티원은 방장의 것)을 붙임
+    this.ctx = { ground, base, pad, trees, posts, mesh: (geo, mat, x, y, z, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; return m; }, glowTex: () => LobbyArt.glowTex() };
+    this.syncTheme();
     this.setLook(SETTINGS.look);
     this.mates = []; this.setTeam(1);
   },
@@ -200,13 +203,26 @@ const Lobby = {
     if (FX) FX.bound(this);
   },
   pose(r, t, yaw) { poseLobby(r, t, yaw); },
+  // v30 로비 화면 맞추기: 지금 보여야 할 로비(LobbyTheme.current — 파티원은 방장 것)가 바뀌었으면 갈아 끼움. 같으면 아무것도 안 함 (자주 불러도 됨)
+  syncTheme() {
+    if (!this.scene || !this.ctx) return;
+    const id = LobbyTheme.current(); if (this.themeId === id) return;
+    if (this.theme && this.theme.root) this.scene.remove(this.theme.root);
+    this.themes = this.themes || Object.create(null);
+    let T = this.themes[id];
+    if (!T) { const n0 = this.scene.children.length; try { T = LOBBY_FX[id](this.scene, this.ctx) || {}; } catch (e) { console.warn('로비 화면 생략', id, e); T = {}; while (this.scene.children.length > n0) this.scene.remove(this.scene.children[this.scene.children.length - 1]); } this.themes[id] = T; }   // 만들다 실패하면 그 사이 붙은 것을 떼어 냄
+    if (T.root) this.scene.add(T.root);
+    const C = this.ctx; C.ground.material.color.setHex(T.ground !== undefined ? T.ground : 0x5b5a48); C.ground.visible = !T.hideGround;
+    C.base.visible = !T.hideBase; C.pad.visible = !T.hidePad; C.pad.material.color.setHex(T.pad !== undefined ? T.pad : 0x3c3f3a);
+    this.theme = T; this.themeId = id; this.applyTime();
+  },
   applyTime() {
-    const sc = this.scene, t = TIMES[SETTINGS.time] || TIMES.day;
-    if (this.lights) { sc.remove(this.lights.hemi); sc.remove(this.lights.sun); }
-    if (this.sky) sc.remove(this.sky);
+    const sc = this.scene, th = this.theme || {}, T0 = TIMES[SETTINGS.time] || TIMES.day, t = th.env ? Object.assign({}, T0, typeof th.env === 'function' ? th.env(SETTINGS.time) : th.env) : T0;
+    if (this.lights) { sc.remove(this.lights.hemi); sc.remove(this.lights.sun); sc.remove(this.lights.sun.target); if (this.lights.sun.shadow && this.lights.sun.shadow.map) this.lights.sun.shadow.map.dispose(); }   // v30 로비를 자주 바꿔도 그림자 지도·하늘 공이 쌓이지 않게
+    if (this.sky) { sc.remove(this.sky); this.sky.geometry.dispose(); this.sky.material.dispose(); }
     this.sky = skyDome(t, 300); sc.add(this.sky);
-    sc.fog = new THREE.Fog(t.fog, 26, 120);
-    if (WINTER.on()) sc.fog.color.lerp(new THREE.Color(WINTER.fog), 0.45);   // 겨울: 차갑고 뿌연 공기
+    sc.fog = new THREE.Fog(t.fog, t.near || 26, t.far || 120);
+    if (t.tint) sc.fog.color.lerp(new THREE.Color(t.tint[0]), t.tint[1]);   // 로비 화면이 안개 색을 그 쪽으로 (크리스마스: 차갑고 뿌연 공기)
     this.lights = addLights(sc, t, SHADOW_SIZE[SETTINGS.shadows] ? 1024 : 0);
     this.lights.sun.shadow.camera.left = this.lights.sun.shadow.camera.bottom = -12; this.lights.sun.shadow.camera.right = this.lights.sun.shadow.camera.top = 12;
   },
@@ -260,7 +276,7 @@ const Lobby = {
   },
   update(dt) {
     this.t += dt; const r = this.rig, t = this.t;
-    if (this.winter) this.winter.update(dt, t);   // 눈 · 전구 · 별
+    if (this.theme && this.theme.update) this.theme.update(dt, t);   // 로비 화면 움직임 (눈 · 전구 · 별 …)
     // 진열 중: 캐릭터·팀원 숨기고 진열품을 화면 오른쪽에 크게 (왼쪽은 상점 창)
     const sc = this.sc; r.root.visible = !sc; if (this.moto) this.moto.root.visible = !sc;
     if (typeof Prof !== 'undefined') Prof.lobbyTags(this);   // 캐릭터 아래 칭호 (지난 프레임 카메라 기준 — 카메라는 천천히 움직임)
@@ -1117,7 +1133,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));

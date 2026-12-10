@@ -34,6 +34,32 @@ const Shop = (() => {
     return { root, base, lid, seam, seamMat, lidY };
   }
   const CRATE = {
+    // v30 로비 상자: 남청색 진열 상자 · 하늘색 테두리 빛 · 앞면 풍경 창(하늘·노을·땅 띠) · 뚜껑 위 작은 풍경(눈 덮인 산 · 나무 · 해)
+    lobby: {
+      base(g, { A, BX, RB, M }) {
+        const nv = M('anod', 0x16283a), dk = M('rubber', 0x0d1824), sv = M('metal', 0xb8c4cc), cy = new THREE.MeshBasicMaterial({ color: 0x7ad8ff });
+        A(g, RB(1.0, 0.6, 0.7, 0.04), nv, 0, 0.31, 0); A(g, BX(1.03, 0.05, 0.73), dk, 0, 0.025, 0);
+        A(g, BX(1.014, 0.016, 0.714), cy, 0, 0.58, 0); A(g, BX(1.014, 0.012, 0.714), cy, 0, 0.07, 0);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) A(g, BX(0.05, 0.6, 0.05), sv, sx * 0.485, 0.31, sz * 0.335);
+        // 앞면 풍경 창: 하늘 → 노을 → 산 → 땅
+        A(g, BX(0.56, 0.34, 0.012), dk, 0, 0.32, 0.352);
+        [[0x3a6fb0, 0.44], [0x9ac8e8, 0.38], [0xffb06a, 0.33], [0x2f5a3a, 0.24]].forEach(([c, y], i) => A(g, BX(0.5, i === 3 ? 0.1 : 0.06, 0.006), new THREE.MeshBasicMaterial({ color: c }), 0, y, 0.36));
+        for (const [x, s] of [[-0.14, 0.11], [0.05, 0.15], [0.17, 0.09]]) { const m = new THREE.Mesh(new THREE.ConeGeometry(s * 0.6, s, 3), new THREE.MeshBasicMaterial({ color: 0x24324a })); m.position.set(x, 0.29 + s / 2, 0.362); m.rotation.y = Math.PI / 6; g.add(m); }
+        A(g, BX(0.6, 0.02, 0.016), sv, 0, 0.495, 0.355); A(g, BX(0.6, 0.02, 0.016), sv, 0, 0.145, 0.355);
+      },
+      lid(g, { A, BX, RB, M }) {
+        const nv = M('anod', 0x1d3550), sv = M('metal', 0xb8c4cc), cy = new THREE.MeshBasicMaterial({ color: 0x7ad8ff }), wh = new THREE.MeshLambertMaterial({ color: 0xeef4f8 });
+        A(g, RB(1.03, 0.1, 0.73, 0.04), nv, 0, 0.05, 0); A(g, BX(1.04, 0.02, 0.74), sv, 0, 0.005, 0);
+        A(g, BX(0.8, 0.03, 0.5), M('rubber', 0x0d1824), 0, 0.11, 0); A(g, BX(0.74, 0.012, 0.44), new THREE.MeshLambertMaterial({ color: 0x3d6a46 }), 0, 0.128, 0);
+        for (const [x, z, s] of [[-0.18, -0.08, 0.22], [0.02, -0.12, 0.28], [0.22, -0.06, 0.18]]) {
+          const mt = new THREE.Mesh(new THREE.ConeGeometry(s * 0.55, s, 6), M('anod', 0x4a5a72)); mt.position.set(x, 0.134 + s / 2, z); g.add(mt);
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(s * 0.2, s * 0.36, 6), wh); cap.position.set(x, 0.134 + s * 0.82, z); g.add(cap);
+        }
+        for (const [x, z] of [[-0.28, 0.12], [-0.2, 0.15], [0.3, 0.13]]) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.1, 6), M('polymer', 0x1d4a2e)); t.position.set(x, 0.185, z); g.add(t); }
+        const sun = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffd27a })); sun.position.set(0.26, 0.36, -0.16); g.add(sun);
+        A(g, BX(0.82, 0.016, 0.016), cy, 0, 0.13, 0.255); A(g, BX(0.82, 0.016, 0.016), cy, 0, 0.13, -0.255);
+      },
+    },
     // v29 배틀패스 보상 상자 (패스 한정 스킨이 나올 때 — 상점에는 없음): 남색 보관함 · 옆면 노을 띠 · 금빛 지평선 · 뚜껑 위 반쪽 해와 햇살
     bp: {
       base(g, { A, BX, RB, M }) {
@@ -335,6 +361,7 @@ const Shop = (() => {
     if (o.k === 'coin') return coinIco();
     if (o.k === 'gcoin') return gcoinIco();
     if (o.k === 'evo') return Evo.ico(o.id, 40);   // v28.9 공방 금고: 에보 코어·재료
+    if (o.k === 'lobby') return `<img class="lb-art" src="${LobbyTheme.art(o.id)}" alt="">`;   // v30 로비 화면: 카드 그림
     if (o.k === 'gskin') return gunImg(GSKINS[o.id].gun, o.id);
     if (o.k === 'vskin') { const src = vehThumb(o.id); return src ? `<img src="${src}" alt="">` : coinIco(); }
     const S = Body.SKINS[o.id]; if (S && (S.slot === 'helmet' || S.slot === 'pack')) return gearImg(S.slot, o.id);   // v23 헬멧·가방: 3D 썸네일
@@ -348,11 +375,12 @@ const Shop = (() => {
     if (o.k === 'gcoin') return `${GCOIN_NAME} ×${o.n}`;
     if (o.k === 'evo') return `${Evo.info(o.id).name} ×${fmt(o.n)}`;
     if (o.k === 'vskin') return VSKINS[o.id].name;
+    if (o.k === 'lobby') return LOBBIES[o.id].name;
     if (o.k === 'gskin') return GunSkin.name(o.id);
     return Body.SKINS[o.id].name;
   }
   // v29 패스 한정 스킨이면 뒤에 붙임
-  function itemSub(o) { const d = o.k === 'gskin' ? GSKINS[o.id] : o.k === 'skin' ? Body.SKINS[o.id] : null; return itemSub0(o) + (bpLimited(d) ? ' · 시즌 2 패스 한정' : ''); }
+  function itemSub(o) { if (o.k === 'lobby') return LobbyTheme.sub(o.id) + (LOBBIES[o.id].pass ? ' · 시즌 2 패스 한정' : ''); const d = o.k === 'gskin' ? GSKINS[o.id] : o.k === 'skin' ? Body.SKINS[o.id] : null; return itemSub0(o) + (bpLimited(d) ? ' · 시즌 2 패스 한정' : ''); }
   function itemSub0(o) {
     if (o.k === 'gold' || o.k === 'coin' || o.k === 'gcoin') return '재화';
     if (o.k === 'evo') return Evo.isCur(o.id) ? '업그레이드 재화' : '업그레이드 재료';
@@ -373,11 +401,12 @@ const Shop = (() => {
     if (tab === 'gacha') {
       const grid = h('div', 'gc-grid');
       for (const [k, B] of Object.entries(BOXES)) {
+        if (B.lobby && !Eco.pool(k).some((x) => x.k === 'lobby')) continue;   // v30 로비 화면이 없는 빌드면 로비 상자를 숨김
         const card = h('div', 'gc-card' + (k === selBox ? ' on' : '') + (k === 'veh' ? ' veh' : '') + (B.gun ? ' gun' : '') + (B.xmas ? ' xmas' : '') + (B.forge ? ' forge' : '')); card.style.setProperty('--acc', B.accent); card.tabIndex = 0; card.dataset.box = k;
         const P = Eco.pool(k), n = k === 'veh' ? Object.keys(VSKINS).length : P.filter((x) => x.k === (B.gun ? 'gskin' : 'skin')).length, gn = B.gun ? 0 : P.filter((x) => x.k === 'gskin').length;
         const xn = B.xmas ? P.filter((x) => x.rar === 8).length : 0;
         const fI = B.forge ? Eco.forgeInfo() : null;
-        const sub = B.forge ? `UPGRADE 총기 스킨 ${P.filter((x) => x.rar === 9).length}종(각 ${FORGE_P.upg}%) · 에보 코어·재료 · <em class="gc-pity">보증까지 ${fI.left}번</em>` : k === 'veh' ? `차량 교환 코인(높은 확률) · 차량 스킨 ${n}종` : B.gun ? `총기 교환 코인 70% · ${B.theme} ${n}종` : B.mix ? `투척·회복 ${P.filter((x) => x.k === 'skin' && /^[th]_/.test(Body.SKINS[x.id].slot)).length}종 · 근접 ${P.filter((x) => x.k === 'skin' && /^m_/.test(Body.SKINS[x.id].slot)).length}종 · 총기 ${gn}종 · 울트라레어 6% · ${GOLD_NAME}` : B.xmas ? `옷 ${n}종 · 총기 ${gn}종 · 차량 ${P.filter((x) => x.k === 'vskin').length}종 · EXCLUSIVE ${xn}종(2%) · ${GOLD_NAME}` : `${B.theme} ${n}종 · 총기 스킨 ${gn}종 · ${GOLD_NAME}`;
+        const sub = B.lobby ? `로비 화면 ${P.filter((x) => x.k === 'lobby').length}종(울트라레어 ${+P.filter((x) => x.k === 'lobby' && x.rar === 5).reduce((a, x) => a + x.p, 0).toFixed(1)}%) · 설정에서 바꿔 씀 · ${GOLD_NAME}` : B.forge ? `UPGRADE 총기 스킨 ${P.filter((x) => x.rar === 9).length}종(각 ${FORGE_P.upg}%) · 에보 코어·재료 · <em class="gc-pity">보증까지 ${fI.left}번</em>` : k === 'veh' ? `차량 교환 코인(높은 확률) · 차량 스킨 ${n}종` : B.gun ? `총기 교환 코인 70% · ${B.theme} ${n}종` : B.mix ? `투척·회복 ${P.filter((x) => x.k === 'skin' && /^[th]_/.test(Body.SKINS[x.id].slot)).length}종 · 근접 ${P.filter((x) => x.k === 'skin' && /^m_/.test(Body.SKINS[x.id].slot)).length}종 · 총기 ${gn}종 · 울트라레어 6% · ${GOLD_NAME}` : B.xmas ? `옷 ${n}종 · 총기 ${gn}종 · 차량 ${P.filter((x) => x.k === 'vskin').length}종 · EXCLUSIVE ${xn}종(2%) · ${GOLD_NAME}` : `${B.theme} ${n}종 · 총기 스킨 ${gn}종 · ${GOLD_NAME}`;
         card.innerHTML = `<span class="gc-img"><img src="${crateThumb(k)}" alt=""></span><span class="gc-txt"><b>${B.name}${B.isNew && !(Eco.E().pulls[k] > 0) ? '<em class="gc-new">NEW</em>' : ''}</b><span>${sub}</span></span>`;
         const odds = h('button', 'gc-odds', '확률'); odds.type = 'button'; odds.addEventListener('click', (e) => { e.stopPropagation(); click(); openOdds(k); }); card.appendChild(odds);
         const btns = h('span', 'gc-btns');
@@ -391,7 +420,7 @@ const Shop = (() => {
         grid.appendChild(card);
       }
       body.appendChild(grid);
-      $('shopFoot').textContent = `공방 금고는 1회 ${BOXES.forge.cost}(UPGRADE 총기 스킨 3종 각 ${FORGE_P.upg}% · ${FORGE_PITY}번 안에 반드시 하나 · 나머지는 에보 코어와 업그레이드 재료 — 얻은 스킨은 창고 › 공방소에서 LEVEL ${UPG_MAX} 까지 올립니다). 폭풍과 불씨 상자는 1회 300(투척 무기·회복 아이템·총기·근접 무기 스킨 — 울트라레어는 모든 동작 전용), 크리스마스 상자는 1회 300(EXCLUSIVE 2%), 총기 상자·차량 뽑기는 1회 200, 옷 상자는 1회 100 ${GOLD_NAME}. 총기 상자는 70% 확률로 총기 교환 코인, 나머지는 총기 스킨이 나오고 울트라레어 스킨은 쏠 때와 총을 바꿀 때 효과가 있습니다. 근접 무기 스킨은 모양이 바뀌고, 울트라레어는 처치 효과·킬 로그, 슈퍼레어는 약한 처치 효과가 있습니다. 이미 가진 것이 나오면 일부를 돌려받습니다.`;
+      $('shopFoot').textContent = `로비 상자는 1회 ${BOXES.lobby.cost}(로비 화면 — 얻으면 설정 › 로비 화면에서 고릅니다 · 파티에서는 방장의 로비가 보임). 공방 금고는 1회 ${BOXES.forge.cost}(UPGRADE 총기 스킨 3종 각 ${FORGE_P.upg}% · ${FORGE_PITY}번 안에 반드시 하나 · 나머지는 에보 코어와 업그레이드 재료 — 얻은 스킨은 창고 › 공방소에서 LEVEL ${UPG_MAX} 까지 올립니다). 폭풍과 불씨 상자는 1회 300(투척 무기·회복 아이템·총기·근접 무기 스킨 — 울트라레어는 모든 동작 전용), 크리스마스 상자는 1회 300(EXCLUSIVE 2%), 총기 상자·차량 뽑기는 1회 200, 옷 상자는 1회 100 ${GOLD_NAME}. 총기 상자는 70% 확률로 총기 교환 코인, 나머지는 총기 스킨이 나오고 울트라레어 스킨은 쏠 때와 총을 바꿀 때 효과가 있습니다. 근접 무기 스킨은 모양이 바뀌고, 울트라레어는 처치 효과·킬 로그, 슈퍼레어는 약한 처치 효과가 있습니다. 이미 가진 것이 나오면 일부를 돌려받습니다.`;
     } else {
       // 교환소: 총기 / 차량
       const subt = h('div', 'ex-subtabs');
@@ -500,10 +529,11 @@ const Shop = (() => {
     const evoTxt = Object.keys(gotE).map((k) => `<span class="gres-evo">${Evo.ico(k, 14)}${esc(Evo.info(k).name)} +${fmt(gotE[k])}</span>`).join(' ');
     $('gresNote').innerHTML = (evoTxt ? `받은 재료 ${evoTxt} · ` : '') + (r.cost ? `사용 ${curHtml('gold', r.cost)} · ` : '') + (gotG ? `받은 ${GOLD_NAME} ${curHtml('gold', gotG)} · ` : '') + (gotC ? `받은 차량 코인 ${curHtml('coin', gotC)} · ` : '') + (gotGC ? `받은 총기 코인 ${curHtml('gcoin', gotGC)} · ` : '') + `남은 ${curHtml('gold', Eco.gold)} ${curHtml('coin', Eco.coin)} ${curHtml('gcoin', Eco.gcoin)}`;
     // 새로 얻은 것이 있으면 창고로: 총기 스킨이면 창고 → 총기(그 총)로 바로
-    const nw = r.res.filter((o) => o.isNew && (o.k === 'skin' || o.k === 'vskin' || o.k === 'gskin')), ng = nw.find((o) => o.k === 'gskin');
+    const nw = r.res.filter((o) => o.isNew && (o.k === 'skin' || o.k === 'vskin' || o.k === 'gskin' || o.k === 'lobby')), ng = nw.find((o) => o.k === 'gskin');
     const ns = nw.filter((o) => o.k === 'skin'), nm = ns.filter((o) => meleeOfSlot(Body.SKINS[o.id].slot) || itemOfSlot(Body.SKINS[o.id].slot));   // v23 새로 얻은 옷이 모두 근접 무기 스킨이면 창고 → 근접 무기(그 무기)로
     whGo = ng && !ns.length ? { cat: 'gun', gun: GSKINS[ng.id].gun, skin: ng.id } : nm.length && nm.length === ns.length && !ng ? { cat: Body.SKINS[nm[0].id].slot, skin: nm[0].id } : nw.some((o) => o.k === 'vskin') && !ns.length ? { cat: 'veh' } : null;
-    $('gresAgain').hidden = !lastPull; $('gresWh').hidden = !nw.length; $('gresWh').textContent = whGo && (whGo.cat === 'gun' || /^[mth]_/.test(whGo.cat)) ? '창고에서 장착' : '창고에서 입기';
+    if (nw.length && nw.every((o) => o.k === 'lobby')) whGo = { lobby: nw[nw.length - 1].id };   // v30 새 로비 화면만: 바로 그 로비로 바꾸는 버튼
+    $('gresAgain').hidden = !lastPull; $('gresWh').hidden = !nw.length; $('gresWh').textContent = whGo && whGo.lobby ? '이 로비로 바꾸기' : whGo && (whGo.cat === 'gun' || /^[mth]_/.test(whGo.cat)) ? '창고에서 장착' : '창고에서 입기';
     P.hidden = false;
     if (r.best >= 3) Audio.gacha && Audio.gacha('show', r.best); else Audio.gacha && Audio.gacha('small', r.best);
   }
@@ -517,7 +547,7 @@ const Shop = (() => {
       const R = rarOf(r), sum = rows.reduce((a, x) => a + x.p, 0), sec = h('div', 'od-sec'); sec.style.setProperty('--rc', R.color);
       sec.appendChild(h('div', 'od-head', `<b>${R.name}</b><span>${sum.toFixed(2)}%</span>`));
       // 근접 무기 스킨도 총처럼 넓은 그림 칸 (' gun')
-      for (const x of rows) { const row = h('div', 'od-row' + (x.k === 'gskin' || (x.k === 'skin' && Body.SKINS[x.id] && meleeOfSlot(Body.SKINS[x.id].slot)) ? ' gun' : '')); row.innerHTML = `<span class="od-ico">${itemIcon(x)}</span><span class="od-name">${esc(itemName(x))}<small>${esc(itemSub(x))}</small></span><span class="od-p">${x.p.toFixed(x.p < 1 ? 3 : 2)}%</span>`; sec.appendChild(row); }
+      for (const x of rows) { const row = h('div', 'od-row' + (x.k === 'gskin' || x.k === 'lobby' || (x.k === 'skin' && Body.SKINS[x.id] && meleeOfSlot(Body.SKINS[x.id].slot)) ? ' gun' : '')); row.innerHTML = `<span class="od-ico">${itemIcon(x)}</span><span class="od-name">${esc(itemName(x))}<small>${esc(itemSub(x))}</small></span><span class="od-p">${x.p.toFixed(x.p < 1 ? 3 : 2)}%</span>`; sec.appendChild(row); }
       grid.appendChild(sec);
     }
     $('oddsPanel').hidden = false;
@@ -601,7 +631,7 @@ const Shop = (() => {
     $('oddsPanel').addEventListener('click', (e) => { if (e.target === $('oddsPanel')) $('oddsPanel').hidden = true; });
     $('gresOk').addEventListener('click', () => { click(); $('gachaRes').hidden = true; setTimeout(() => Pass.notify(), 60); });   // v29 이어서 패스 보상
     $('gresAgain').addEventListener('click', () => { $('gachaRes').hidden = true; if (lastPull) buy(lastPull.box, lastPull.n); });
-    $('gresWh').addEventListener('click', () => { click(); $('gachaRes').hidden = true; setTimeout(() => Pass.notify(), 60); if (whGo) HUD.whOpen(whGo.cat, whGo.gun, whGo.skin); else HUD.goTab('custom'); });
+    $('gresWh').addEventListener('click', () => { click(); $('gachaRes').hidden = true; setTimeout(() => Pass.notify(), 60); if (whGo && whGo.lobby) { LobbyTheme.set(whGo.lobby); closeAll(); HUD.goTab('play'); HUD.lobbyNote(LobbyTheme.leaderLb() ? `로비 화면을 「${LOBBIES[whGo.lobby].name}」(으)로 골랐습니다 — 파티 중에는 방장의 로비가 보이고, 파티에서 나오면 보입니다` : `로비 화면을 「${LOBBIES[whGo.lobby].name}」(으)로 바꿨습니다 — 설정 › 로비에서 다시 고를 수 있습니다`); } else if (whGo) HUD.whOpen(whGo.cat, whGo.gun, whGo.skin); else HUD.goTab('custom'); });
     $('csSkip').addEventListener('click', (e) => { e.stopPropagation(); Cutscene.skip(); });
     $('csLayer').addEventListener('click', () => Cutscene.skip());
     Eco.on(() => { wallet($('shopWallet')); wallet($('misWallet')); badge(); if (!$('lobby').hidden) { const P = document.querySelector('[data-pane=mission]'); if (P && !P.hidden) renderMissions(); } });
@@ -936,11 +966,17 @@ const Cutscene = (() => {
     S.crates = S.crates || {}; S.crate = S.crates[box] = S.crates[box] || Shop.crate(box); S.sc.add(S.crate.root); S.box = box;
     const C = S.crate; C.root.position.set(0, 0, 0); C.root.rotation.set(0, 0, 0); C.lid.position.set(0, C.lidY, 0); C.lid.rotation.set(0, 0, 0); C.seamMat.opacity = 0;
     // 총기 스킨이 나오면 케이스에서 떠오를 총 (가운데를 축으로 돌게 감쌈)
-    if (S.gun) { S.sc.remove(S.gun); S.gun = null; }
+    if (S.gun) { S.sc.remove(S.gun); if (S.gun.userData.card) S.gun.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); S.gun = null; }   // v30 로비 그림 액자는 그때그때 만든 것이라 치움
     if (top && top.k === 'gskin' && GSKINS[top.id]) {
       const g = buildGunMesh(GSKINS[top.id].gun, {}, top.id), bb = new THREE.Box3().setFromObject(g), pv = new THREE.Group();
       g.position.sub(bb.getCenter(new THREE.Vector3())); pv.add(g); pv.scale.setScalar(Math.min(2.6, 1.75 / Math.max(0.3, bb.max.z - bb.min.z)));
       pv.visible = false; pv.userData.gun = g; S.sc.add(pv); S.gun = pv;
+    } else if (top && top.k === 'lobby' && LOBBIES[top.id]) {
+      // v30 로비 화면: 등급 색 액자에 담긴 로비 그림이 케이스에서 떠오름 (총 자리 — 천천히 흔들림)
+      const pv = new THREE.Group(), rc = new THREE.Color((RARITY[top.rar] || RARITY[3]).color), tex = new THREE.TextureLoader().load(LobbyTheme.art(top.id, 480, 270));
+      pv.add(new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.98, 0.05), new THREE.MeshBasicMaterial({ color: rc })));
+      for (const s of [1, -1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.9), new THREE.MeshBasicMaterial({ map: tex })); p.position.z = s * 0.027; if (s < 0) p.rotation.y = Math.PI; pv.add(p); }
+      pv.visible = false; pv.userData.card = true; S.sc.add(pv); S.gun = pv;
     }
     S.epsMode = !!(top && top.k === 'gskin' && GSKINS[top.id] && GSKINS[top.id].rar === 7);   // 엡실론: 전용 획득 연출
     S.upgMode = !!(top && top.k === 'gskin' && GSKINS[top.id] && GSKINS[top.id].rar === 9 && typeof UPGM !== 'undefined' && UPGM.SK[top.id]);   // v28.9 UPGRADE 총기 스킨: 공방 금고 전용 연출
@@ -973,7 +1009,7 @@ const Cutscene = (() => {
     if (S.vepsMode) { vepsReveal(silent); return; }
     if (S.epsMode) { epsReveal(silent); return; }
     if (S.upgMode) { upgReveal(silent); return; }
-    if (S.gun) { S.gun.visible = true; S.gunT = 0; S.gun.position.set(0, S.crate.lidY - 0.1, 0); if (!silent) GunSkin.draw(S.gun.userData.gun, 0.9, null); }
+    if (S.gun) { S.gun.visible = true; S.gunT = 0; S.gun.position.set(0, S.crate.lidY - 0.1, 0); if (!silent && S.gun.userData.gun) GunSkin.draw(S.gun.userData.gun, 0.9, null); }
     resetParticles(true); S.pm.opacity = 1;
     $('csFlash').className = 'cs-flash on';
     const R = rarOf(item && item.rar < 3 ? item.rar : tier); $('csRar').textContent = R.name;   /* v29 패스 보상 상자에서 낮은 등급이 나와도 그 등급 이름 */ $('csRar').style.color = R.color; $('csName').textContent = item ? Shop.itemName(item) : '';
@@ -1012,7 +1048,7 @@ const Cutscene = (() => {
       if (S.gun) { C.lid.position.y = C.lidY + u * 2.6 - u * u * 3.2; C.lid.rotation.x = -u * 3.2; C.lid.position.z = -u * 2.6; }
       else { C.lid.position.y = C.lidY + u * 3.2 - u * u * 2.2; C.lid.rotation.x = -u * 2.4; C.lid.position.z = -u * 0.8; }
       // 총: 빛기둥 앞쪽으로 떠올라 천천히 돈다
-      if (S.gun) { S.gunT += dt; const k = smoothstep01(clamp(S.gunT / 0.9, 0, 1)); S.gun.position.set(0, lerp(C.lidY - 0.1, C.lidY + 0.85, k), lerp(0, 0.55, k)); S.gun.rotation.set(0.12 * (1 - k), 0.5 + S.gunT * 0.9, 0); }
+      if (S.gun) { S.gunT += dt; const k = smoothstep01(clamp(S.gunT / 0.9, 0, 1)); S.gun.position.set(0, lerp(C.lidY - 0.1, C.lidY + 0.85, k), lerp(0, 0.55, k)); if (S.gun.userData.card) S.gun.rotation.set(-0.08, Math.sin(S.gunT * 0.9) * 0.3, 0); else S.gun.rotation.set(0.12 * (1 - k), 0.5 + S.gunT * 0.9, 0); }
       C.seamMat.opacity = Math.max(0, 1 - u * 1.5);
       S.pillar.scale.y = Math.min(1, u * 3.5); S.pillar.position.y = C.lidY - 0.02 + 4.5 * S.pillar.scale.y; S.pillarM.opacity = Math.min(S.gun ? 0.42 : 0.7, u * 3) * (0.85 + 0.15 * Math.sin(u * 20));
       S.glow.intensity = 3.2 + Math.sin(u * 14) * 0.6; S.raysM.opacity = Math.max(0, 0.7 - u * 0.4); S.rays.rotation.y += dt * 1.4;

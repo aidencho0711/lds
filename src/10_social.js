@@ -289,7 +289,7 @@ const Party = (() => {
   const has = (uid) => !!P && P.members.some((m) => m.uid === uid);
   const canInvite = () => !!Cloud.user && !keep && (!P || (isLeader() && size() < PARTY_MAX));   // keep: 파티에서 빠진 뒤 경기 끝까지 둔 채널이 있는 동안은 새 파티를 열 수 없음 (v24 closeKeep)
   const uuid = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'p' + Math.random().toString(16).slice(2) + Date.now().toString(16));
-  function memberInfo() { return { uid: me(), name: Cloud.name, lv: levelFromXp(STATS.xp).lv, hc: Rank.hcOk() ? 1 : 0, look: myLook(), st: G.state === 'lobby' ? 'lobby' : 'game', ent: typeof PartyFx !== 'undefined' ? PartyFx.mineList() : null, nv: NET_VER }; }   // ent: 파티 입장·퇴장 연출 (10_partyfx.js) · nv: 같이 하기 버전 (10_ver.js)
+  function memberInfo() { return { uid: me(), name: Cloud.name, lv: levelFromXp(STATS.xp).lv, hc: Rank.hcOk() ? 1 : 0, look: myLook(), st: G.state === 'lobby' ? 'lobby' : 'game', ent: typeof PartyFx !== 'undefined' ? PartyFx.mineList() : null, nv: NET_VER, lb: typeof LobbyTheme !== 'undefined' ? LobbyTheme.mine() : null }; }   // lb: 내가 고른 로비 화면 (v30 — 파티원은 방장의 로비를 봄, 10_lobbies.js) · ent: 파티 입장·퇴장 연출 (10_partyfx.js) · nv: 같이 하기 버전 (10_ver.js)
   function shared() { const o = {}; for (const k of SHARED) o[k] = SETTINGS[k]; return o; }
 
   // ---------- 채널 ----------
@@ -459,7 +459,7 @@ const Party = (() => {
       const sh = JSON.stringify(shared());
       if (sh !== lastShared || now - pushT > 15000) pushState();
     }
-    const mi = memberInfo(), key = JSON.stringify([mi.lv, mi.hc, mi.st, mi.look, mi.name, mi.ent]);
+    const mi = memberInfo(), key = JSON.stringify([mi.lv, mi.hc, mi.st, mi.look, mi.name, mi.ent, mi.lb]);
     if (key !== lastMine) {
       lastMine = key;
       if (isLeader()) { const i = P.members.findIndex((x) => x.uid === me()); if (i >= 0) { P.members[i] = mi; pushState(); } }

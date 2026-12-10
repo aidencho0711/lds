@@ -3,6 +3,7 @@
 //  · 탭: 그래픽 · 조작 · 소리 · 화면 · 모바일 · 기타 — 한 줄로 길게 늘어놓던 옛 목록을 나눔
 //  · 항목마다 설명 · 기본값과 다르면 ↺(그 항목만 되돌림) · 탭별 기본값 · 「이 기기」 표시(DEVICE_SETTINGS — 계정에 올리지 않음)
 //  · 봇 수·난이도는 로비 「경기 설정」 한 곳에서만 (파티 방장 잠금이 거기에만 있어서 설정 창에서 빼냄)
+//  · v30 로비 탭: 로비 화면 고르기 (10_lobbies.js — 가진 것은 눌러서 바로 바꿈 · 못 가진 것은 얻는 곳)
 //  · 새 설정: 렌더링 해상도(resScale) · 시야각(fov) · 상하 반전(invertY) · 전체 음량(vol) · 조준점 색·크기(chColor·chScale) · 진동(vibrate)
 // ============================================================
 const SetUI = (() => {
@@ -53,6 +54,10 @@ const SetUI = (() => {
       { k: 'chColor', n: '조준점 색', t: 'color', o: CH_COLORS },
       { k: 'chScale', n: '조준점 크기', t: 'range', r: [0.6, 1.8, 0.05], f: pct },
     ] },
+    { id: 'lby', n: '로비', ico: svg('<path d="M3 19h18M5 19V9l7-4.5L19 9v10"/><path d="M9.5 19v-5h5v5"/><circle cx="17.5" cy="5" r="1.4"/>'), items: [
+      { t: 'head', n: '로비 화면', d: '로비 뒤 배경을 고릅니다 · 크리스마스 기지 · 보급 기지는 기본 · 나머지는 로비 상자와 배틀패스에서 · 파티에서는 방장의 로비가 보입니다' },
+      { t: 'lobby' },
+    ] },
     { id: 'tch', n: '모바일', ico: svg('<rect x="2.5" y="6.5" width="19" height="11" rx="2.5"/><circle cx="7.5" cy="12" r="2.2"/><circle cx="16.5" cy="10.5" r="1.2"/><circle cx="18.5" cy="13.5" r="1.2"/>'), items: [
       { t: 'note', when: () => !IS_TOUCH, n: '이 탭은 터치 화면(휴대폰 · 태블릿)에서 쓰는 설정입니다. 이 기기에는 영향이 없습니다' },
       { k: 'btnScale', n: '버튼 전체 크기', d: '모든 터치 버튼을 한꺼번에 키우거나 줄입니다', t: 'range', r: [0.7, 1.5, 0.05], f: pct },
@@ -73,7 +78,7 @@ const SetUI = (() => {
   const keysOf = (tab) => tab.items.filter((it) => it.k).map((it) => it.k);
   const ALL_KEYS = [].concat(...TABS.map(keysOf));
   let tabId = 'gfx';
-  const order = () => IS_TOUCH ? ['gfx', 'ctl', 'tch', 'hud', 'snd', 'etc'] : ['gfx', 'ctl', 'hud', 'snd', 'etc', 'tch'];
+  const order = () => IS_TOUCH ? ['gfx', 'ctl', 'tch', 'hud', 'snd', 'lby', 'etc'] : ['gfx', 'ctl', 'hud', 'snd', 'lby', 'etc', 'tch'];
   const same = (a, b) => typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 1e-6 : JSON.stringify(a) === JSON.stringify(b);
   const isDef = (k) => same(SETTINGS[k], DEFAULT_SETTINGS[k]);
 
@@ -139,6 +144,7 @@ const SetUI = (() => {
     if (it.t === 'note') return h('div', 'set-note warn', it.n);
     if (it.t === 'preset') return presetRow();
     if (it.t === 'chprev') return chPreview();
+    if (it.t === 'lobby') return lobbyPick();
     const r = h('div', 'set-item' + (it.sm ? ' sm' : '')); head(it, r);
     const C = h('div', 'set-ctl'); r.appendChild(C);
     if (it.t === 'seg') {
@@ -207,6 +213,28 @@ const SetUI = (() => {
     q('.t').style.top = -(g + L) + 'px'; q('.b').style.top = g + 'px'; q('.l').style.left = -(g + L) + 'px'; q('.r').style.left = g + 'px';
     w.appendChild(box); w.appendChild(h('span', 'micro', '미리 보기 — 경기 중에는 총의 퍼짐에 따라 벌어집니다'));
     return w;
+  }
+  // v30 로비 화면 카드: 가진 것은 눌러서 바로 바꿈 · 못 가진 것은 얻는 곳 · 파티원이면 지금은 방장의 로비가 보인다고 알림
+  function lobbyPick() {
+    const box = h('div', 'lbp'), cur = LobbyTheme.mine(), lead = LobbyTheme.leaderLb(), msg = h('div', 'lbp-msg');
+    if (lead) msg.textContent = `파티 중에는 방장의 로비가 보입니다 — 지금: ${LOBBIES[lead].name}. 파티에서 나오면 내가 고른 로비로 돌아옵니다.`;
+    const grid = h('div', 'lbp-grid');
+    for (const id of LobbyTheme.list()) {
+      const L = LOBBIES[id], own = LobbyTheme.owns(id), rc = RARITY[L.rar] || RARITY[0], on = id === cur;
+      const b = h('button', 'lbp-card' + (on ? ' on' : '') + (own ? '' : ' lock') + (L.dev ? ' dev' : '') + (L.free ? ' free' : '')); b.type = 'button'; b.style.setProperty('--rc', rc.color);
+      const img = h('img'); img.src = LobbyTheme.art(id); img.alt = ''; b.appendChild(img);
+      b.appendChild(h('span', 'lbp-nm', L.name));
+      b.appendChild(h('span', 'lbp-tag', on ? '사용 중' : own ? (L.dev ? '개발자 전용' : L.free ? '기본' : rc.name) : L.dev ? '개발자 전용' : L.src));
+      if (!own) b.appendChild(h('span', 'lbp-lock', '🔒'));
+      b.addEventListener('click', () => {
+        Audio.ui();
+        if (!own) { msg.textContent = L.dev ? `「${L.name}」은 개발자·부개발자 계정만 쓸 수 있습니다.` : `「${L.name}」은 ${L.src}에서 얻을 수 있습니다.`; return; }
+        LobbyTheme.set(id); render();
+      });
+      grid.appendChild(b);
+    }
+    box.appendChild(grid); box.appendChild(msg);
+    return box;
   }
   function open() { render(); $('settingsPanel').hidden = false; }
   return { render, open, close, TABS };
