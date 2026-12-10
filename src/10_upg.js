@@ -67,7 +67,7 @@ const Upg = (() => {
       const sb = typeof Cloud !== 'undefined' && Cloud.uid && Cloud.client && Cloud.client();
       if (sb) {
         // v28.9 공방 금고에서 방금 얻은 스킨·재료가 서버에 먼저 있도록 한 번 저장 (서버가 보유를 확인함)
-        try { if (Cloud.pushNow) await Cloud.pushNow(); } catch (e) { /* 저장 실패여도 서버가 판단 */ }
+        try { if (Cloud.pushNow) await Promise.race([Cloud.pushNow(), new Promise((res) => setTimeout(res, 6000))]); } catch (e) { /* 저장 실패·지연이어도 서버가 판단 (v29.11 6초까지만 기다림) */ }
         { const c2 = cost(b); if (!c2.canUpgrade || level(b) !== from) return { ok: false, why: c2.canUpgrade ? '다른 기기 기록과 합쳤습니다 — 다시 눌러 주세요' : c2.why }; }   // 저장하며 다른 기기 기록과 합쳐졌으면 다시 확인
         // 함수가 없을 때(PGRST202 — SQL 미적용)만 기기 기록으로 · 그 밖의 오류·오프라인은 올리지 않음(서버와 단계가 어긋나지 않게)
         //  'sync:<n>' = 서버 단계가 기기와 다름 → 기기 단계를 서버 값으로 맞춤

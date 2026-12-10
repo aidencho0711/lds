@@ -45,7 +45,7 @@ const EPS_TIER_P = { 3: 16.3, 4: 9, 5: 3.4, 7: 0.9 };              // 엡실론 
 //  · 보증: UPGRADE 스킨 없이 FORGE_PITY 번째가 되면 그 한 번은 반드시 UPGRADE 스킨(가지지 않은 것 먼저) — 횟수는 STATS.eco.fp (UPGRADE 스킨이 나오면 0)
 //  · 이미 가진 UPGRADE 스킨이 나오면 FORGE_DUP(재료)로 바꿔 줌. 나온 스킨은 LEVEL 0 부터 (공방소 › UPGRADE LAB 에서 재료로 올림 — 10_evo_gun.js 비용)
 const FORGE_P = { upg: 0.5, rows: [['prism', 1, 5, 4.5], ['prism', 2, 5, 1], ['flux', 2, 4, 11], ['flux', 4, 4, 4], ['evc', 150, 3, 14], ['evc', 400, 3, 4], ['evc', 60, 2, 24], ['alloy', 4, 2, 12], ['carbon', 4, 2, 12], ['photon', 4, 2, 12]] };
-const FORGE_PITY = 40, FORGE_DUP = [{ id: 'prism', n: 3 }, { id: 'evc', n: 300 }];
+const FORGE_PITY = 100, FORGE_DUP = [{ id: 'prism', n: 3 }, { id: 'evc', n: 300 }];
 const ATTEND = [{ gold: 50 }, { gold: 50 }, { gold: 100 }, { gold: 50 }, { gold: 100 }, { coin: 3 }, { gold: 300 }];
 const WELCOME_GOLD = 1000;
 // 미션: key = 경기에서 세는 값. 일일 미션은 날마다 4개(겹치는 key 없이), 주간 미션은 4개 고정

@@ -11,7 +11,7 @@
 const UpgLab = (() => {
   const SK = UPGM.SK, IDS = UPGM.IDS;
   let S = null, el = null, open = false;
-  const st = { base: IDS[0], view: 0, cmp: false, az: Math.PI / 2 - 0.35, el: 0.12, dist: 1, taz: null, tel: null, tdist: null, idle: 0, t: 0, anim: null, cut: null, drag: null, pins: new Map() };
+  const st = { base: IDS[0], view: 0, cmp: false, az: Math.PI / 2 - 0.35, el: 0.12, dist: 1, taz: null, tel: null, tdist: null, idle: 0, t: 0, anim: null, cut: null, drag: null, pins: new Map(), busy: false, cutT: 0 };
   const css = (c) => '#' + c.toString(16).padStart(6, '0');
 
   // ---------- 장면 ----------
@@ -112,10 +112,14 @@ const UpgLab = (() => {
     const s = SK[st.base], c = document.createElement('div'); c.className = 'ul-cut' + (L >= 7 ? ' fin' : L >= 6 ? ' bey' : ''); c.dataset.k = s.kind;
     c.innerHTML = `<div class="ul-cut-bg"></div><div class="ul-cut-in"><img class="ul-cut-emb" alt=""><div class="ul-cut-k">UPGRADE · LEVEL ${L}</div><div class="ul-cut-t">${UPG_LV[L].k}</div><div class="ul-cut-n">${GunSkin.short(s.gun)} · ${s.name}</div><div class="ul-cut-s">${s.lv[L].t}</div><button type="button" class="ul-cut-ok">확인</button></div>`;
     const img = c.querySelector('img'); img.src = UPGM.emblemTex(st.base, L).image.toDataURL();
-    el.appendChild(c); st.cut = { t: 0, c }; st.taz = Math.PI / 2; st.tel = 0.08; st.tdist = 0.85;
-    c.querySelector('.ul-cut-ok').addEventListener('click', () => { Audio.ui(); c.classList.add('out'); setTimeout(() => c.remove(), 400); st.cut = null; st.tdist = 1; });
+    el.appendChild(c); el.classList.add('cut'); st.cut = { t: 0, c, t0: performance.now() }; st.taz = Math.PI / 2; st.tel = 0.08; st.tdist = 0.85;
+    // v29.11 닫기: 확인 버튼 · 배경 아무 데나(1.2초 뒤 — 나타나자마자 잘못 눌러 닫히지 않게) · Esc (작은 화면에서 확인 버튼이 화면 밖이어도 갇히지 않음)
+    c.addEventListener('click', (e) => { if (st.cut && st.cut.c === c && (e.target.closest('.ul-cut-ok') || performance.now() - st.cut.t0 > 1200)) cutClose(); });
     burst(true); setTimeout(() => { if (S.guns[0]) GunSkin.inspect(S.guns[0].userData.gun, null, 0.2); }, 900);
   }
+
+  function cutClose() { const C = st.cut; if (!C) return; Audio.ui(); C.c.classList.add('out'); setTimeout(() => C.c.remove(), 400); st.cut = null; st.tdist = 1; el.classList.remove('cut'); ui(); }
+  addEventListener('keydown', (e) => { if (open && st.cut && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); cutClose(); } });
 
   // ---------- 화면(DOM) ----------
   const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -200,8 +204,9 @@ const UpgLab = (() => {
     $q('.ul-cost').innerHTML = !own ? '상점 › 공방 금고에서 얻은 뒤 업그레이드' : !c.nextLevel ? '—' : cl.length ? cl.map((x) => `<span class="ul-ci${Evo.bal(x.id) < x.n ? ' miss' : ''}">${Evo.ico(x.id, 15)}<i>${Evo.info(x.id).name}</i><b>${Evo.bal(x.id).toLocaleString()} / ${x.n.toLocaleString()}</b></span>`).join('') : c.free ? '무료 (개발 환경)' : '비용 미정';
     $q('.ul-why').textContent = c.why || '';
     const use = $q('.ul-use'); use.hidden = lockd || (V === sel && Eco.glookRaw()[s.gun] === st.base); use.textContent = V === sel ? '이 스킨 장착' : `LEVEL ${V} 외형 사용`;
-    const upb = $q('.ul-up'); upb.disabled = !c.canUpgrade || !!st.anim; upb.querySelector('small').textContent = c.nextLevel ? (c.canUpgrade ? `LEVEL ${c.nextLevel} 로` : c.why) : '최대 단계';
-    upb.classList.toggle('max', !c.nextLevel);
+    // v29.11 disabled 를 쓰지 않음: 예전엔 단계 전환 연출(st.anim) 동안 끈 뒤 연출이 끝나도 다시 켜지 않아 한 번 올리거나 단계를 본 뒤 버튼이 계속 꺼져 있었음 → 못 하면 눌렀을 때 까닭 안내 · 처리 중 표시
+    const upb = $q('.ul-up'); upb.disabled = false; upb.querySelector('small').textContent = st.busy ? '처리 중…' : c.nextLevel ? (c.canUpgrade ? `LEVEL ${c.nextLevel} 로` : c.why || '지금은 올릴 수 없음') : '최대 단계';
+    upb.classList.toggle('max', !c.nextLevel); upb.classList.toggle('no', !st.busy && !!c.nextLevel && !c.canUpgrade); upb.classList.toggle('busy', st.busy); upb.setAttribute('aria-disabled', String(st.busy || !c.canUpgrade));
     $q('.ul-max').innerHTML = `현재 <b>LEVEL ${own ? L : '-'}</b> / 최대 <b>LEVEL ${Upg.MAX}</b>`;
     $q('.ul-prev').disabled = V <= 0; $q('.ul-nextb').disabled = V >= UPG_MAX;
     const pips = $q('.ul-pips'); pips.innerHTML = '';
@@ -218,12 +223,17 @@ const UpgLab = (() => {
     Audio.ui(); Upg.select(st.base, st.view, true); Eco.equipGun(s.gun, st.base); tabs(); ui();
     if (typeof HUD !== 'undefined' && HUD.toast) HUD.toast(`${s.name} · LEVEL ${st.view} 외형을 사용합니다`);
   }
+  const warn = (m) => { if (typeof HUD !== 'undefined' && HUD.toast) HUD.toast(m, 'warn'); };
   async function doUpgrade() {
-    const c = Upg.cost(st.base); if (!c.canUpgrade || st.anim) return;
-    const r = await c.upgradeCallback();
-    if (!r.ok) { if (typeof HUD !== 'undefined' && HUD.toast) HUD.toast('업그레이드할 수 없습니다: ' + r.why, 'warn'); ui(); return; }
+    if (st.busy || st.cut || st.cutT) return;   // 컷신이 뜨기 전 0.7초 동안 또 눌러 컷신을 건너뛰지 않게
+    const c = Upg.cost(st.base);
+    if (!c.canUpgrade) { Audio.ui(); warn(!Upg.owned(st.base) ? '아직 보유하지 않은 스킨입니다 — 상점 › 공방 금고에서 얻을 수 있습니다' : !c.nextLevel ? '이미 최대 단계입니다' : '업그레이드할 수 없습니다: ' + (c.why || '재료·재화가 부족합니다')); return; }
+    st.busy = true; ui();
+    let r; try { r = await c.upgradeCallback(); } catch (e) { r = { ok: false, why: '오류가 났습니다 — 다시 눌러 주세요' }; } finally { st.busy = false; }
+    if (!r || !r.ok) { warn('업그레이드할 수 없습니다: ' + ((r && r.why) || '다시 눌러 주세요')); ui(); return; }
+    if (!open) return;
     st.view = r.lv; burst(true); showView(true); tabs();
-    if (r.lv >= 5) setTimeout(() => cutscene(r.lv), 700);
+    if (r.lv >= 5) st.cutT = setTimeout(() => { st.cutT = 0; if (open && !st.cut) cutscene(r.lv); }, 700);
   }
 
   // ---------- 열기·닫기 · 매 프레임 ----------
@@ -236,7 +246,7 @@ const UpgLab = (() => {
   function close() {
     open = false; if (el) el.hidden = true; document.body.classList.remove('upg-on');
     for (let i = 0; i < 2; i++) { if (S.guns[i]) { GunSkin.inspectStop(S.guns[i].userData.gun); S.pivots[i].remove(S.guns[i]); } S.guns[i] = null; S.ids[i] = null; }
-    if (st.cut) { st.cut.c.remove(); st.cut = null; }
+    if (st.cut) { st.cut.c.remove(); st.cut = null; } clearTimeout(st.cutT); st.cutT = 0; if (el) el.classList.remove('cut');
     if (typeof HUD !== 'undefined' && HUD.renderWarehouse) HUD.renderWarehouse();
     if (typeof Lobby !== 'undefined' && Lobby.setGun) Lobby.setGun(true);
   }

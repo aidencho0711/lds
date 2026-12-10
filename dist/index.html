@@ -3182,10 +3182,10 @@ body.upg-on #lobby { visibility: hidden; }
 .upg-lab .ul-up.max { background: linear-gradient(160deg, #fff6d8, #ffd36a); }
 .upg-lab .ul-max { min-width: 120px; font: 700 0.66rem 'IBM Plex Sans KR', sans-serif; color: #9aa5b0; text-align: right; }
 .upg-lab .ul-max b { color: #fff; font-family: 'Saira Condensed', sans-serif; letter-spacing: 0.08em; }
-.upg-lab .ul-cut { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: auto; animation: ulCutIn 0.6s ease both; }
+.upg-lab .ul-cut { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; animation: ulCutIn 0.6s ease both; }
 .upg-lab .ul-cut.out { animation: ulCutOut 0.4s ease both; }
 .upg-lab .ul-cut-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, transparent 20%, rgba(0, 0, 0, 0.82) 75%), conic-gradient(from 0deg at 50% 50%, transparent 0 8%, color-mix(in srgb, var(--acc) 18%, transparent) 10%, transparent 12% 33%, color-mix(in srgb, var(--acc) 14%, transparent) 35%, transparent 37% 58%, color-mix(in srgb, var(--acc) 18%, transparent) 60%, transparent 62% 83%, color-mix(in srgb, var(--acc) 14%, transparent) 85%, transparent 87%); animation: ulRays 9s linear infinite; }
-.upg-lab .ul-cut-in { position: relative; display: grid; justify-items: center; gap: 4px; text-align: center; margin-top: 34vh; }
+.upg-lab .ul-cut-in { position: relative; display: grid; justify-items: center; gap: 4px; text-align: center; margin: auto 0; padding: 34vh 12px 16px; }   /* v29.11 넘치면 위부터 · 스크롤 (예전 margin-top 34vh + 가운데 정렬은 낮은 화면에서 확인 버튼이 화면 밖) */
 .upg-lab .ul-cut-emb { width: 86px; height: 86px; filter: drop-shadow(0 0 16px var(--acc)); animation: ulEmb 1.2s cubic-bezier(.2, 1.6, .4, 1) both; }
 .upg-lab .ul-cut-k { font: 800 0.8rem 'Saira Condensed', sans-serif; letter-spacing: 0.5em; color: #f0dcae; }
 .upg-lab .ul-cut-t { font: 900 clamp(2.4rem, 7vw, 4.6rem) 'Saira Condensed', sans-serif; letter-spacing: 0.32em; line-height: 1; background: linear-gradient(180deg, #fff, var(--acc2) 45%, var(--acc)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 22px var(--acc)); animation: ulTitle 1.4s ease both; }
@@ -3229,6 +3229,36 @@ body.upg-on #lobby { visibility: hidden; }
 .cs-text.upg span::before { content: '⏶ '; }
 .cs-text.upg b { color: #fff6df; letter-spacing: 0.08em; text-shadow: 0 0 12px rgba(230, 207, 154, 0.9), 0 2px 6px #000; }
 @media (prefers-reduced-motion: reduce) { .gc-card.forge, .gr-card.r9, .cs-text.upg span { animation: none; } }
+
+/* v29.11 UPGRADE LAB 휴대폰: 좁은 화면에서 아래 줄이 넘쳐 UPGRADE 버튼이 화면 밖으로 밀리던 것 · 노치(안전 영역) · 낮은 화면의 LEVEL 5~7 컷신 */
+.upg-lab .ul-bot { left: calc(12px + var(--sal)); right: calc(12px + var(--sar)); min-width: 0; }
+.upg-lab .ul-left { left: calc(12px + var(--sal)); } .upg-lab .ul-right { right: calc(12px + var(--sar)); }
+.upg-lab .ul-stage { left: calc(clamp(190px, 25vw, 320px) + 24px + var(--sal)); right: calc(clamp(190px, 25vw, 320px) + 24px + var(--sar)); }
+.upg-lab .ul-top { padding-left: calc(16px + var(--sal)); padding-right: calc(16px + var(--sar)); }
+.upg-lab .ul-pips { min-width: 0; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.upg-lab .ul-pip { min-width: 0; overflow: hidden; } .upg-lab .ul-pip small { max-width: 100%; overflow: hidden; white-space: nowrap; }
+.upg-lab .ul-prev, .upg-lab .ul-nextb, .upg-lab .ul-up { flex-shrink: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.upg-lab .ul-up.no { filter: grayscale(0.85) brightness(0.6); box-shadow: none; }
+.upg-lab .ul-up.busy { filter: brightness(0.82); cursor: progress; }
+.upg-lab .ul-up:active { transform: translateY(1px) scale(0.98); }
+.upg-lab .ul-cut-ok { position: relative; z-index: 1; touch-action: manipulation; }
+@media (max-width: 960px) { .upg-lab .ul-max { display: none; } .upg-lab .ul-title span { display: none; } .upg-lab .ul-title b { white-space: nowrap; font-size: 1.05rem; letter-spacing: 0.16em; } .upg-lab .ul-back { white-space: nowrap; } .upg-lab .ul-tabs button { min-width: 0; } }
+@media (max-width: 760px) { .upg-lab .ul-pip small { display: none; } .upg-lab .ul-up { min-width: 112px; } .upg-lab .ul-bot { gap: 6px; padding-left: 8px; padding-right: 8px; } .upg-lab .ul-prev, .upg-lab .ul-nextb { width: 32px; } .upg-lab .ul-tabs small { display: none; } .upg-lab .ul-top { gap: 8px; } }
+@media (max-height: 480px) {
+  .upg-lab .ul-cut-in { padding-top: 16vh; gap: 2px; }
+  .upg-lab .ul-cut-emb, .upg-lab .ul-cut.bey .ul-cut-emb, .upg-lab .ul-cut.fin .ul-cut-emb { width: 58px; height: 58px; }
+  .upg-lab .ul-cut-t { font-size: clamp(1.7rem, 6vw, 2.6rem); }
+  .upg-lab .ul-cut-n { font-size: 0.85rem; }
+  .upg-lab .ul-cut-s { max-width: 80vw; font-size: 0.64rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .upg-lab .ul-cut-ok { margin-top: 6px; padding: 9px 40px; }
+}
+@media (max-height: 300px) {
+  .upg-lab .ul-cut-in { padding-top: 8px; padding-bottom: 8px; }
+  .upg-lab .ul-cut-emb, .upg-lab .ul-cut.bey .ul-cut-emb, .upg-lab .ul-cut.fin .ul-cut-emb { width: 40px; height: 40px; }
+  .upg-lab .ul-cut-t { font-size: clamp(1.4rem, 5vw, 2rem); }
+  .upg-lab .ul-cut-s { -webkit-line-clamp: 1; }
+}
+.upg-lab.cut .ul-ang, .upg-lab.cut .ul-hint, .upg-lab.cut .ul-lock { visibility: hidden; }   /* 컷신 동안 무대 버튼이 글자 뒤로 비치지 않게 */
 </style>
 <div id="app">
   <!-- v23 게임 로고 — 기호(symbol)만 여기 한 곳에 정의하고 첫 화면·로딩·로비·앱 아이콘이 <svg><use href="#ldr-…"/></svg> 로 쓴다 (글자도 패스라 웹 글꼴 없이 똑같이 그려짐)
@@ -3384,7 +3414,7 @@ body.upg-on #lobby { visibility: hidden; }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v29.1</div>
+    <div class="bs-ver">v29.11</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -36062,6 +36092,13 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v29.11', d: '2026-12-11', t: 'UPGRADE LAB 버튼 · LEVEL 6 · 7 화면 멈춤 · 공방 금고 보증 100번', items: [
+    'UPGRADE 버튼이 한 번 올리거나 다른 단계를 본 뒤 계속 꺼져서 눌리지 않던 것 — 이제 언제나 눌리고, 못 올릴 때는 까닭(모자란 재료 등)을 알려 줍니다 · 처리하는 동안 "처리 중…"',
+    '좁은 휴대폰에서 아래 줄이 화면 밖으로 넘쳐 UPGRADE 버튼이 잘리던 것 — 단계 칸이 줄어들고 버튼은 늘 화면 안 · 노치 쪽 여백',
+    '낮은 화면에서 LEVEL 5 · 6 · 7 컷신의 확인 버튼이 화면 아래로 밀려 다음으로 넘어가지 않던 것 — 작은 화면용 배치 · 잠시 뒤 화면 아무 데나 눌러도 닫힘',
+    '업그레이드 전 서버 저장이 늦어도 6초 뒤에는 계속 진행',
+    '공방 금고 보증 40번 → 100번 (이미 센 횟수는 그대로 이어짐)',
+  ] },
   { v: 'v29.1', d: '2026-12-10', t: '창고 · 공방소 화면을 보기 편하게', items: [
     '창고 왼쪽에 분류 레일(의상 · 장비 · 근접 · 투척 · 회복 · 총기 · 차량 · 공방소)과 보유 수 — 작은 탭은 위에 고정되고 목록만 스크롤됩니다',
     '스킨 이름 · 레어도 · 특별 문구를 자르지 않고 줄을 바꿔 다 보여 줍니다 · 장착한 스킨은 호박색 테두리와 ✓ 장착 중 표시',
@@ -38713,7 +38750,7 @@ const EPS_TIER_P = { 3: 16.3, 4: 9, 5: 3.4, 7: 0.9 };              // 엡실론 
 //  · 보증: UPGRADE 스킨 없이 FORGE_PITY 번째가 되면 그 한 번은 반드시 UPGRADE 스킨(가지지 않은 것 먼저) — 횟수는 STATS.eco.fp (UPGRADE 스킨이 나오면 0)
 //  · 이미 가진 UPGRADE 스킨이 나오면 FORGE_DUP(재료)로 바꿔 줌. 나온 스킨은 LEVEL 0 부터 (공방소 › UPGRADE LAB 에서 재료로 올림 — 10_evo_gun.js 비용)
 const FORGE_P = { upg: 0.5, rows: [['prism', 1, 5, 4.5], ['prism', 2, 5, 1], ['flux', 2, 4, 11], ['flux', 4, 4, 4], ['evc', 150, 3, 14], ['evc', 400, 3, 4], ['evc', 60, 2, 24], ['alloy', 4, 2, 12], ['carbon', 4, 2, 12], ['photon', 4, 2, 12]] };
-const FORGE_PITY = 40, FORGE_DUP = [{ id: 'prism', n: 3 }, { id: 'evc', n: 300 }];
+const FORGE_PITY = 100, FORGE_DUP = [{ id: 'prism', n: 3 }, { id: 'evc', n: 300 }];
 const ATTEND = [{ gold: 50 }, { gold: 50 }, { gold: 100 }, { gold: 50 }, { gold: 100 }, { coin: 3 }, { gold: 300 }];
 const WELCOME_GOLD = 1000;
 // 미션: key = 경기에서 세는 값. 일일 미션은 날마다 4개(겹치는 key 없이), 주간 미션은 4개 고정
@@ -39989,7 +40026,7 @@ const Evo = (() => {
 //  · 비용(v28.9): UPG_COST[L] = L-1 → L 로 올리는 재화·재료 (세 총 같음 · 차량 AURELION GT 의 5단계 비용을 7단계로 늘린 크기)
 //    모두 합치면 에보 코어 10,650 · 엡실론 프리즘 13 · 플럭스 코일 80 · 리퀴드 합금 66 · 카본 위브 48 · 포톤 렌즈 62
 //    재화는 이 기기 지갑(STATS.evo.w)에서 냄 — 서버 upg_level_up 은 보유·한 단계씩만 확인 (supabase/upgrade.sql)
-//  · 얻는 곳(v28.9): 상점 › 공방 금고 (10_eco.js FORGE_P · 40번 보증)
+//  · 얻는 곳(v28.9): 상점 › 공방 금고 (10_eco.js FORGE_P · 100번 보증 — v29.11 에서 40 → 100)
 //  · 공방소(창고) 카드는 EVOLUTION LAB 대신 총기 전용 UPGRADE LAB(10_upglab.js)을 연다 — 어댑터 lab()
 // ============================================================
 const UPG_COST = [null,
@@ -51452,7 +51489,7 @@ const Upg = (() => {
       const sb = typeof Cloud !== 'undefined' && Cloud.uid && Cloud.client && Cloud.client();
       if (sb) {
         // v28.9 공방 금고에서 방금 얻은 스킨·재료가 서버에 먼저 있도록 한 번 저장 (서버가 보유를 확인함)
-        try { if (Cloud.pushNow) await Cloud.pushNow(); } catch (e) { /* 저장 실패여도 서버가 판단 */ }
+        try { if (Cloud.pushNow) await Promise.race([Cloud.pushNow(), new Promise((res) => setTimeout(res, 6000))]); } catch (e) { /* 저장 실패·지연이어도 서버가 판단 (v29.11 6초까지만 기다림) */ }
         { const c2 = cost(b); if (!c2.canUpgrade || level(b) !== from) return { ok: false, why: c2.canUpgrade ? '다른 기기 기록과 합쳤습니다 — 다시 눌러 주세요' : c2.why }; }   // 저장하며 다른 기기 기록과 합쳐졌으면 다시 확인
         // 함수가 없을 때(PGRST202 — SQL 미적용)만 기기 기록으로 · 그 밖의 오류·오프라인은 올리지 않음(서버와 단계가 어긋나지 않게)
         //  'sync:<n>' = 서버 단계가 기기와 다름 → 기기 단계를 서버 값으로 맞춤
@@ -51503,7 +51540,7 @@ const Upg = (() => {
 const UpgLab = (() => {
   const SK = UPGM.SK, IDS = UPGM.IDS;
   let S = null, el = null, open = false;
-  const st = { base: IDS[0], view: 0, cmp: false, az: Math.PI / 2 - 0.35, el: 0.12, dist: 1, taz: null, tel: null, tdist: null, idle: 0, t: 0, anim: null, cut: null, drag: null, pins: new Map() };
+  const st = { base: IDS[0], view: 0, cmp: false, az: Math.PI / 2 - 0.35, el: 0.12, dist: 1, taz: null, tel: null, tdist: null, idle: 0, t: 0, anim: null, cut: null, drag: null, pins: new Map(), busy: false, cutT: 0 };
   const css = (c) => '#' + c.toString(16).padStart(6, '0');
 
   // ---------- 장면 ----------
@@ -51604,10 +51641,14 @@ const UpgLab = (() => {
     const s = SK[st.base], c = document.createElement('div'); c.className = 'ul-cut' + (L >= 7 ? ' fin' : L >= 6 ? ' bey' : ''); c.dataset.k = s.kind;
     c.innerHTML = `<div class="ul-cut-bg"></div><div class="ul-cut-in"><img class="ul-cut-emb" alt=""><div class="ul-cut-k">UPGRADE · LEVEL ${L}</div><div class="ul-cut-t">${UPG_LV[L].k}</div><div class="ul-cut-n">${GunSkin.short(s.gun)} · ${s.name}</div><div class="ul-cut-s">${s.lv[L].t}</div><button type="button" class="ul-cut-ok">확인</button></div>`;
     const img = c.querySelector('img'); img.src = UPGM.emblemTex(st.base, L).image.toDataURL();
-    el.appendChild(c); st.cut = { t: 0, c }; st.taz = Math.PI / 2; st.tel = 0.08; st.tdist = 0.85;
-    c.querySelector('.ul-cut-ok').addEventListener('click', () => { Audio.ui(); c.classList.add('out'); setTimeout(() => c.remove(), 400); st.cut = null; st.tdist = 1; });
+    el.appendChild(c); el.classList.add('cut'); st.cut = { t: 0, c, t0: performance.now() }; st.taz = Math.PI / 2; st.tel = 0.08; st.tdist = 0.85;
+    // v29.11 닫기: 확인 버튼 · 배경 아무 데나(1.2초 뒤 — 나타나자마자 잘못 눌러 닫히지 않게) · Esc (작은 화면에서 확인 버튼이 화면 밖이어도 갇히지 않음)
+    c.addEventListener('click', (e) => { if (st.cut && st.cut.c === c && (e.target.closest('.ul-cut-ok') || performance.now() - st.cut.t0 > 1200)) cutClose(); });
     burst(true); setTimeout(() => { if (S.guns[0]) GunSkin.inspect(S.guns[0].userData.gun, null, 0.2); }, 900);
   }
+
+  function cutClose() { const C = st.cut; if (!C) return; Audio.ui(); C.c.classList.add('out'); setTimeout(() => C.c.remove(), 400); st.cut = null; st.tdist = 1; el.classList.remove('cut'); ui(); }
+  addEventListener('keydown', (e) => { if (open && st.cut && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); cutClose(); } });
 
   // ---------- 화면(DOM) ----------
   const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -51692,8 +51733,9 @@ const UpgLab = (() => {
     $q('.ul-cost').innerHTML = !own ? '상점 › 공방 금고에서 얻은 뒤 업그레이드' : !c.nextLevel ? '—' : cl.length ? cl.map((x) => `<span class="ul-ci${Evo.bal(x.id) < x.n ? ' miss' : ''}">${Evo.ico(x.id, 15)}<i>${Evo.info(x.id).name}</i><b>${Evo.bal(x.id).toLocaleString()} / ${x.n.toLocaleString()}</b></span>`).join('') : c.free ? '무료 (개발 환경)' : '비용 미정';
     $q('.ul-why').textContent = c.why || '';
     const use = $q('.ul-use'); use.hidden = lockd || (V === sel && Eco.glookRaw()[s.gun] === st.base); use.textContent = V === sel ? '이 스킨 장착' : `LEVEL ${V} 외형 사용`;
-    const upb = $q('.ul-up'); upb.disabled = !c.canUpgrade || !!st.anim; upb.querySelector('small').textContent = c.nextLevel ? (c.canUpgrade ? `LEVEL ${c.nextLevel} 로` : c.why) : '최대 단계';
-    upb.classList.toggle('max', !c.nextLevel);
+    // v29.11 disabled 를 쓰지 않음: 예전엔 단계 전환 연출(st.anim) 동안 끈 뒤 연출이 끝나도 다시 켜지 않아 한 번 올리거나 단계를 본 뒤 버튼이 계속 꺼져 있었음 → 못 하면 눌렀을 때 까닭 안내 · 처리 중 표시
+    const upb = $q('.ul-up'); upb.disabled = false; upb.querySelector('small').textContent = st.busy ? '처리 중…' : c.nextLevel ? (c.canUpgrade ? `LEVEL ${c.nextLevel} 로` : c.why || '지금은 올릴 수 없음') : '최대 단계';
+    upb.classList.toggle('max', !c.nextLevel); upb.classList.toggle('no', !st.busy && !!c.nextLevel && !c.canUpgrade); upb.classList.toggle('busy', st.busy); upb.setAttribute('aria-disabled', String(st.busy || !c.canUpgrade));
     $q('.ul-max').innerHTML = `현재 <b>LEVEL ${own ? L : '-'}</b> / 최대 <b>LEVEL ${Upg.MAX}</b>`;
     $q('.ul-prev').disabled = V <= 0; $q('.ul-nextb').disabled = V >= UPG_MAX;
     const pips = $q('.ul-pips'); pips.innerHTML = '';
@@ -51710,12 +51752,17 @@ const UpgLab = (() => {
     Audio.ui(); Upg.select(st.base, st.view, true); Eco.equipGun(s.gun, st.base); tabs(); ui();
     if (typeof HUD !== 'undefined' && HUD.toast) HUD.toast(`${s.name} · LEVEL ${st.view} 외형을 사용합니다`);
   }
+  const warn = (m) => { if (typeof HUD !== 'undefined' && HUD.toast) HUD.toast(m, 'warn'); };
   async function doUpgrade() {
-    const c = Upg.cost(st.base); if (!c.canUpgrade || st.anim) return;
-    const r = await c.upgradeCallback();
-    if (!r.ok) { if (typeof HUD !== 'undefined' && HUD.toast) HUD.toast('업그레이드할 수 없습니다: ' + r.why, 'warn'); ui(); return; }
+    if (st.busy || st.cut || st.cutT) return;   // 컷신이 뜨기 전 0.7초 동안 또 눌러 컷신을 건너뛰지 않게
+    const c = Upg.cost(st.base);
+    if (!c.canUpgrade) { Audio.ui(); warn(!Upg.owned(st.base) ? '아직 보유하지 않은 스킨입니다 — 상점 › 공방 금고에서 얻을 수 있습니다' : !c.nextLevel ? '이미 최대 단계입니다' : '업그레이드할 수 없습니다: ' + (c.why || '재료·재화가 부족합니다')); return; }
+    st.busy = true; ui();
+    let r; try { r = await c.upgradeCallback(); } catch (e) { r = { ok: false, why: '오류가 났습니다 — 다시 눌러 주세요' }; } finally { st.busy = false; }
+    if (!r || !r.ok) { warn('업그레이드할 수 없습니다: ' + ((r && r.why) || '다시 눌러 주세요')); ui(); return; }
+    if (!open) return;
     st.view = r.lv; burst(true); showView(true); tabs();
-    if (r.lv >= 5) setTimeout(() => cutscene(r.lv), 700);
+    if (r.lv >= 5) st.cutT = setTimeout(() => { st.cutT = 0; if (open && !st.cut) cutscene(r.lv); }, 700);
   }
 
   // ---------- 열기·닫기 · 매 프레임 ----------
@@ -51728,7 +51775,7 @@ const UpgLab = (() => {
   function close() {
     open = false; if (el) el.hidden = true; document.body.classList.remove('upg-on');
     for (let i = 0; i < 2; i++) { if (S.guns[i]) { GunSkin.inspectStop(S.guns[i].userData.gun); S.pivots[i].remove(S.guns[i]); } S.guns[i] = null; S.ids[i] = null; }
-    if (st.cut) { st.cut.c.remove(); st.cut = null; }
+    if (st.cut) { st.cut.c.remove(); st.cut = null; } clearTimeout(st.cutT); st.cutT = 0; if (el) el.classList.remove('cut');
     if (typeof HUD !== 'undefined' && HUD.renderWarehouse) HUD.renderWarehouse();
     if (typeof Lobby !== 'undefined' && Lobby.setGun) Lobby.setGun(true);
   }
