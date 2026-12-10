@@ -50,6 +50,16 @@ const EPS_TIER_P = { 3: 16.3, 4: 9, 5: 3.4, 7: 0.9 };              // 엡실론 
 //  · 이미 가진 UPGRADE 스킨이 나오면 FORGE_DUP(재료)로 바꿔 줌. 나온 스킨은 LEVEL 0 부터 (공방소 › UPGRADE LAB 에서 재료로 올림 — 10_evo_gun.js 비용)
 const FORGE_P = { upg: 0.5, rows: [['prism', 1, 5, 4.5], ['prism', 2, 5, 1], ['flux', 2, 4, 11], ['flux', 4, 4, 4], ['evc', 150, 3, 14], ['evc', 400, 3, 4], ['evc', 60, 2, 24], ['alloy', 4, 2, 12], ['carbon', 4, 2, 12], ['photon', 4, 2, 12]] };
 const FORGE_PITY = 100, FORGE_DUP = [{ id: 'prism', n: 3 }, { id: 'evc', n: 300 }];
+// v30.1 오늘의 스킨 (상점 › 오늘의 스킨): 1시간마다 3칸 — 칸마다 레어도 확률(%) [낮은 칸 · 가운데 칸 · 높은 칸]. 가지지 않은 것 중에서, 칸마다 종류(옷 · 장비 · 근접 · 투척·회복 · 총기 · 차량)가 겹치지 않게
+//  · 값은 골드 탄피 또는 공방 재료 — 레어도별 값(DS_GOLD · DS_MAT) × 종류 배율(DS_KIND). 'c' = 그 종류의 일반 재료 (옷·장비 카본 위브 · 총기·근접·차량 리퀴드 합금 · 투척·회복 포톤 렌즈)
+//  · 재설정: 골드 탄피로 지금 3칸을 새로 — 할 때마다 DS_ROLL 다음 값, 첫 재설정 DS_RESET(6시간) 뒤 처음 값으로. 상태는 STATS.eco.ds { h 시각(시간 단위), s 이번 시간 재설정 수, o 3칸, b 산 것, n 재설정 횟수, t 첫 재설정 시각 }
+//  · 패스 한정 · 기본 · 테스터 스킨과 UPGRADE 총기의 LEVEL 단계는 나오지 않음
+const DS_TIER = [{ 0: 45, 1: 55 }, { 3: 60, 4: 40 }, { 5: 76, 7: 9, 8: 9, 9: 6 }];
+const DS_SLOT = ['낮은 칸', '가운데 칸', '높은 칸'];
+const DS_GOLD = { 0: 200, 1: 400, 3: 1200, 4: 3000, 5: 8000, 7: 60000, 8: 45000, 9: 80000 };
+const DS_MAT = { 0: [['c', 4]], 1: [['c', 8]], 3: [['c', 12], ['flux', 1]], 4: [['flux', 4]], 5: [['flux', 6], ['prism', 2]], 7: [['flux', 12], ['prism', 18]], 8: [['flux', 10], ['prism', 14]], 9: [['flux', 16], ['prism', 24]] };
+const DS_KIND = { wear: [1, 'carbon', '옷'], gear: [1, 'carbon', '장비'], melee: [1.1, 'alloy', '근접 무기'], item: [0.9, 'photon', '투척·회복'], gun: [1.25, 'alloy', '총기'], veh: [1.5, 'alloy', '차량'] };
+const DS_ROLL = [100, 200, 400, 800, 1600, 3200, 6400, 12800, 25600], DS_RESET = 6 * 3600e3;
 const ATTEND = [{ gold: 50 }, { gold: 50 }, { gold: 100 }, { gold: 50 }, { gold: 100 }, { coin: 3 }, { gold: 300 }];
 const WELCOME_GOLD = 1000;
 // 미션: key = 경기에서 세는 값. 일일 미션은 날마다 4개(겹치는 key 없이), 주간 미션은 4개 고정
@@ -277,6 +287,97 @@ const Eco = (() => {
     e.gcoin -= price; const o = give({ k: 'gskin', id, rar: S.rar }); changed('exchange');
     return { res: [o], best: S.rar };
   }
+  // ---------- v30.1 오늘의 스킨 (DS_*) ----------
+  const dsCat = (o) => { if (o.k === 'gskin') return 'gun'; if (o.k === 'vskin') return 'veh'; const s = (Body.SKINS[o.id] || {}).slot || ''; return s === 'helmet' || s === 'pack' ? 'gear' : /^m_/.test(s) ? 'melee' : /^[th]_/.test(s) ? 'item' : 'wear'; };
+  const dsOwns = (o) => (o.k === 'gskin' ? ownsGun(o.id) : o.k === 'vskin' ? ownsVeh(o.id) : owns(o.id));
+  //  이 기기 시계로 본 가장 늦은 시각(시간 단위) — 동기화하지 않음: 시계를 되돌린 것은 이 기기 기록으로만 판단 (시계가 앞선 다른 기기의 3칸이 합쳐져도 이 기기 재설정은 막지 않음)
+  let dsSeen = +store.get('dsSeen', 0) || 0;
+  const dsDef = (o) => (o && typeof o === 'object' ? (o.k === 'gskin' ? GSKINS : o.k === 'vskin' ? VSKINS : Body.SKINS)[o.id] : null);
+  // 팔 수 있는 것 전부 (패스 한정 · 기본 · 테스터 · UPGRADE 단계 빼고)
+  function dsAll() {
+    const out = [];
+    for (const id of Object.keys(Body.SKINS)) { const d = Body.SKINS[id]; if (d.box && !/_basic$/.test(id) && !bpLimited(d) && DS_GOLD[d.rar] !== undefined) out.push({ k: 'skin', id, rar: d.rar }); }
+    for (const id of Object.keys(GSKINS)) { const d = GSKINS[id]; if (!d.tester && !bpLimited(d) && !(d.upg && d.upg.lv) && DS_GOLD[d.rar] !== undefined) out.push({ k: 'gskin', id, rar: d.rar }); }
+    for (const id of Object.keys(VSKINS)) { const d = VSKINS[id]; if (DS_GOLD[d.rar] !== undefined) out.push({ k: 'vskin', id, rar: d.rar }); }
+    return out;
+  }
+  // 3칸 뽑기: 계정·시각·재설정 수로 정해진 난수 → 두 기기에서 같은 3칸. avoid = 이번에 빼야 할 것(재설정 전 3칸)
+  function dsRoll(h, s, avoid) {
+    let x = 2166136261; for (const ch of String((typeof Cloud !== 'undefined' && Cloud.uid) || DEV) + '|ds|' + h + '|' + s) x = Math.imul(x ^ ch.charCodeAt(0), 16777619) >>> 0;
+    const R = mulberry32(x), all = dsAll(), skip = new Set(avoid || []), got = [], cats = new Set(), taken = (o) => got.some((g) => g.id === o.id);
+    const free = all.filter((o) => !dsOwns(o) && !skip.has(o.id));
+    for (const T of DS_TIER) {
+      const src = free.filter((o) => !taken(o)), w = {};
+      for (const r of Object.keys(T)) if (src.some((o) => o.rar === +r)) w[r] = T[r];
+      let list;
+      if (Object.keys(w).length) { const ks = Object.keys(w); let t = ks.reduce((a, k) => a + w[k], 0) * R(), r = +ks[ks.length - 1]; for (const k of ks) { t -= w[k]; if (t < 0) { r = +k; break; } } list = src.filter((o) => o.rar === r); }
+      else list = src.length ? src : all.filter((o) => !skip.has(o.id) && !taken(o));   // 이 칸 레어도를 모두 가졌으면 다른 레어도 · 전부 가졌으면 가진 것도
+      if (!list.length) list = all.filter((o) => !taken(o));
+      if (!list.length) break;
+      const cs = [...new Set(list.map(dsCat))], fresh = cs.filter((c) => !cats.has(c)), pool = fresh.length ? fresh : cs, c = pool[Math.floor(R() * pool.length)];
+      const L = list.filter((o) => dsCat(o) === c), o = L[Math.floor(R() * L.length)];
+      got.push({ k: o.k, id: o.id, rar: o.rar }); cats.add(c);
+    }
+    return got;
+  }
+  // 지금 상태: 시간이 바뀌었으면 새 3칸 (기기 시계가 뒤로 가면 늦은 시각의 3칸을 그대로) · 첫 재설정 6시간 뒤면 재설정 값 처음으로
+  function dsS() {
+    const e = E(), now = Date.now(), h = Math.floor(now / 36e5);
+    if (h > dsSeen) { dsSeen = h; store.set('dsSeen', h); }
+    if (!e.ds || typeof e.ds !== 'object' || !Array.isArray(e.ds.o)) e.ds = { h: -1, s: 0, o: [], b: [], n: 0, t: 0 };
+    const d = e.ds; if (!Array.isArray(d.b)) d.b = [];
+    //  시간마다 바뀌는 것은 진행이 아님 → changed(rev 올림) 대신 저장만 (Cloud.hasProgress 가 eco.rev 로 진행한 계정을 가림)
+    if (!(d.h >= h) || !d.o.length) { d.h = Math.max(h, d.h | 0); d.s = 0; d.o = dsRoll(d.h, 0, []); d.b = []; saveStats(); }
+    //  다른(새) 빌드가 뽑아 합쳐진, 이 빌드에 없는 스킨이나 값이 없는 레어도 → 같은 시각 · 재설정 수로 이 빌드 목록에서 다시 (같은 h·s 면 합치기가 이쪽 3칸을 두므로 오가지 않음)
+    else if (!d.o.every((o) => { const D = dsDef(o); return D && DS_GOLD[D.rar] !== undefined; })) { d.o = dsRoll(d.h, d.s | 0, []); d.b = d.b.filter((id) => d.o.some((o) => o.id === id)); saveStats(); }
+    for (const o of d.o) o.rar = dsDef(o).rar;   // 레어도는 늘 이 빌드의 정의대로 (값도 그것으로)
+    if (d.n && now >= (d.t || 0) + DS_RESET) { d.n = 0; d.t = 0; }
+    return d;
+  }
+  // 값: 골드 탄피 (1,000 아래는 50 · 1만 아래는 100 · 그 위는 1,000 단위) · 공방 재료 [{ id, n }]
+  function dsPrice(o) {
+    const K = DS_KIND[dsCat(o)], g = (DS_GOLD[o.rar] || 0) * K[0];
+    const gold = g < 1000 ? Math.round(g / 50) * 50 : g < 10000 ? Math.round(g / 100) * 100 : Math.round(g / 1000) * 1000;
+    return { gold, mat: (DS_MAT[o.rar] || []).map(([k, n]) => ({ id: k === 'c' ? K[1] : k, n: Math.max(1, Math.round(n * K[0])) })) };
+  }
+  const dsRollPrice = (n) => DS_ROLL[Math.min(Math.max(0, n | 0), DS_ROLL.length - 1)];
+  function dsInfo() {
+    const d = dsS(), now = Date.now();
+    return { h: d.h, s: d.s | 0, next: Math.max(0, (d.h + 1) * 36e5 - now),
+      offers: d.o.map((o, i) => Object.assign({ i, slot: DS_SLOT[i] || '', cat: dsCat(o), kind: DS_KIND[dsCat(o)][2], bought: d.b.includes(o.id), owned: dsOwns(o) }, o, dsPrice(o))),
+      roll: { n: d.n | 0, price: dsRollPrice(d.n), after: dsRollPrice((d.n | 0) + 1), base: DS_ROLL[0], reset: d.n ? Math.max(0, (d.t || 0) + DS_RESET - now) : 0 } };
+  }
+  // 사기: how = 'gold' | 'mat' (공방 재료)
+  //  id = 누른 칸의 스킨 — 누르는 사이 정각이 되거나 다른 기기에서 재설정해 그 칸이 바뀌었으면 사지 않음
+  function dsBuy(i, how, id) {
+    const e = E(), d = dsS(), o = d.o[i]; if (!o) return { err: '없는 칸입니다' };
+    if (id && o.id !== id) return { err: '오늘의 스킨이 바뀌었습니다 — 새 3칸을 확인하세요', stale: true };
+    if (d.b.includes(o.id)) return { err: '이미 산 스킨입니다 — 다음 교체를 기다리거나 재설정하세요' };
+    if (dsOwns(o)) return { err: '이미 가지고 있는 스킨입니다' };
+    const P = dsPrice(o);
+    if (how === 'mat') {
+      if (typeof Evo === 'undefined') return { err: '공방 재료를 쓸 수 없습니다' };
+      const sh = Evo.short(P.mat); if (sh.length) return { err: `공방 재료가 모자랍니다 — ${sh.map((x) => `${Evo.info(x.id).name} ${(x.need - x.have).toLocaleString()}개`).join(' · ')} 더 필요 (창고 › 공방소 › 얻는 방법)` };
+      Evo.pay(P.mat);
+    } else {
+      if (e.gold < P.gold) return { err: `${GOLD_NAME}이(가) 부족합니다 (필요 ${P.gold.toLocaleString()} · 보유 ${e.gold.toLocaleString()})` };
+      e.gold -= P.gold;
+    }
+    const r = give(o); d.b.push(o.id); changed('ds');
+    return { res: [r], best: o.rar, cost: how === 'mat' ? 0 : P.gold, mat: how === 'mat' ? P.mat : null };
+  }
+  // 재설정: 지금 3칸을 모두 다른 것으로 (산 기록도 새로)
+  //  시계 되돌리기 막기: 이 기기가 본 가장 늦은 시각보다 시계가 이르면 거절 (앞으로 돌려 재설정 값을 처음으로 만든 뒤 되돌아오는 것 — 출석 · 행운 상자와 같은 방식)
+  //   첫 재설정 시각 t 는 당기지 않음 — 앞으로 돌려 연 6시간은 실제 시간이 따라올 때까지 빌린 것 · 기기마다 같은 t 라야 합치기가 큰 수를 둠
+  function dsReroll() {
+    const e = E(), d = dsS(), p = dsRollPrice(d.n), now = Date.now();
+    if (dsSeen * 36e5 > now + 60e3) return { err: '기기 시간이 마지막으로 본 시각보다 이릅니다 — 기기의 날짜 · 시간을 확인해 주세요' };
+    if (e.gold < p) return { err: `${GOLD_NAME}이(가) 부족합니다 (재설정 ${p.toLocaleString()} · 보유 ${e.gold.toLocaleString()})` };
+    e.gold -= p; if (!d.n) d.t = now; d.n = (d.n | 0) + 1; d.s = (d.s | 0) + 1;
+    d.o = dsRoll(d.h, d.s, d.o.map((x) => x.id)); d.b = [];
+    changed('ds');
+    return { cost: p, n: d.n };
+  }
   // ---------- 출석 ----------
   function attendInfo() { const e = E(), a = e.att; const d = today(); return { can: !a.last || d > a.last, back: back(d, a.last), n: a.n, day: a.n % 7, rewards: ATTEND, last: a.last }; }
   function attend() {
@@ -482,6 +583,14 @@ const Eco = (() => {
       if (le.brmad || se.brmad) e.brmad = 1;
       if (le.lwx || se.lwx) e.lwx = 1;   // v25 LOW WATER 생존 이벤트 칭호 (서버 lw_claim — 10_event_lw.js)   // v24.2 백룸 히든 칭호 「광인」 (서버 br_hidden — 10_event.js)
       if (le.gr || se.gr) e.gr = [...new Set([...(se.gr || []), ...(le.gr || [])])];   // 받은 보상 id (보상 대기열 — 두 번 들어가지 않게)
+      // v30.1 오늘의 스킨: 같은 시간이면 재설정을 더 한 쪽의 3칸(같으면 산 기록 합집합) · 다른 시간이면 늦은 시간 쪽 · 재설정 횟수는 늦게 시작한 6시간 쪽(같으면 큰 수)
+      { const ld = le.ds, sd = se.ds;
+        if (ld && sd) {
+          const pick = ld.h !== sd.h ? ((ld.h | 0) > (sd.h | 0) ? ld : sd) : (ld.s | 0) !== (sd.s | 0) ? ((ld.s | 0) > (sd.s | 0) ? ld : sd) : null, d = Object.assign({}, pick || ld);
+          d.b = pick ? [...(pick.b || [])] : [...new Set([...(ld.b || []), ...(sd.b || [])])];
+          const lt = ld.t || 0, st = sd.t || 0; if (lt !== st) { const w = lt > st ? ld : sd; d.n = w.n | 0; d.t = w.t || 0; } else d.n = Math.max(ld.n | 0, sd.n | 0);
+          e.ds = d;
+        } else e.ds = ld || sd || undefined; }
       e.welcome = 1; e.rev = Math.max(le.rev || 0, se.rev || 0) + 1; e.dev = DEV;
       out.eco = e;
     }
@@ -566,6 +675,6 @@ const Eco = (() => {
   function devAdd(kind, n) { const e = E(); if (kind === 'gold') e.gold += n; else if (kind === 'coin') e.coin += n; else if (kind === 'gcoin') e.gcoin += n; else if (kind === 'bp') bpAdd(n, true); changed('dev'); }
   function devAttend() { E().att.last = ''; changed('dev'); }
   function devQuests() { const e = E(), q = e.q; for (const id of q.ids) q.p[QUESTS[id].key] = QUESTS[id].goal; for (const id in WEEKLY) q.wp[WEEKLY[id].key] = WEEKLY[id].goal; changed('dev'); }
-  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, forgeInfo, exchange, exchangeGun, gunPrice, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpPeek, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, equipVeh, glook, glookRaw, equipGun, showGun, mergeStats, changed,
+  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, forgeInfo, exchange, exchangeGun, gunPrice, dsInfo, dsBuy, dsReroll, dsPrice, dsAll, dsCat, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpPeek, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, equipVeh, glook, glookRaw, equipGun, showGun, mergeStats, changed,
     on: (f) => listeners.push(f), get gold() { return E().gold; }, get coin() { return E().coin; }, get gcoin() { return E().gcoin; }, DEV };
 })();

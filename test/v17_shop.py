@@ -27,6 +27,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(2600)
     r = {}
     pg.evaluate("()=>document.querySelector('[data-tab=shop]').click()"); pg.wait_for_timeout(1800)
+    pg.evaluate("()=>document.querySelector('#shopTabs [data-st=gacha]').click()"); pg.wait_for_timeout(300)   # v30.1 상점 첫 화면은 오늘의 스킨 → 뽑기로
     r['wallet'] = pg.evaluate("()=>[...document.querySelectorAll('#shopWallet .cur')].map(e=>e.className+':'+e.textContent)")
     r['cards'] = pg.evaluate("()=>[...document.querySelectorAll('.gc-card')].map(c=>c.dataset.box+' | '+c.querySelector('.gc-txt').textContent+' | '+[...c.querySelectorAll('.gc-buy')].map(x=>x.textContent).join(' / '))")
     shot(pg, 'a_shop')

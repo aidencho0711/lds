@@ -8,7 +8,8 @@
 // ============================================================
 const Shop = (() => {
   let passOpen = false;   // v29 지금 결과 창이 배틀패스 보상인가
-  let tab = 'gacha', selBox = 'g1', selVeh = 'sedan_gt_red', selGun = 'g1_m416_magma', exSub = 'gun', armed = null, armT = null, lastPull = null;
+  let tab = 'daily', selBox = 'g1', selVeh = 'sedan_gt_red', selGun = 'g1_m416_magma', exSub = 'gun', armed = null, armT = null, lastPull = null;
+  let selDs = 0, tryOn = false, dsT = null, dsShown = '', shKey = '', rollT = 0;   // v30.1 오늘의 스킨: 고른 칸 · 옷 입어 보는 중 · 1초 시계 · 그린 3칸(시각:재설정 수) · 그린 화면
   const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // 이 파일의 문구는 모두 게임 안 고정 목록(이름은 esc 처리) → innerHTML로 아이콘과 함께 넣는다
@@ -19,7 +20,14 @@ const Shop = (() => {
   const gcoinIco = () => `<svg class="ico-cur" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="url(#g-gcoin)" stroke="#5a1408" stroke-width="1"/><circle cx="12" cy="12" r="7" fill="none" stroke="rgba(255,255,255,.45)" stroke-width=".8"/><path d="M10.3 16.6V10.2c0-1.5.7-2.8 1.7-3.6 1 .8 1.7 2.1 1.7 3.6v6.4z" fill="#fff3e4"/><path d="M9.7 16.6h4.6v1.6H9.7z" fill="#ffcf9a"/></svg>`;
   const curIco = (k) => (k === 'coin' ? coinIco() : k === 'gcoin' ? gcoinIco() : goldIco());
   const curHtml = (k, n) => `<span class="amt">${curIco(k)}<b>${fmt(n)}</b></span>`;
-  function wallet(el) { if (el) el.innerHTML = `<span class="cur gold" title="${GOLD_NAME}">${goldIco()}<b>${fmt(Eco.gold)}</b><i>${GOLD_NAME}</i></span><span class="cur coin" title="${COIN_NAME}">${coinIco()}<b>${fmt(Eco.coin)}</b><i>차량 코인</i></span><span class="cur gcoin" title="${GCOIN_NAME}">${gcoinIco()}<b>${fmt(Eco.gcoin)}</b><i>총기 코인</i></span>`; }
+  // 재화 칸: keys 를 주면 그것만 (v30.1 상점 제목 줄 — 그 분류에서 쓰는 재화 · 공방 재료 alloy … prism 도)
+  function wallet(el, keys) {
+    if (!el) return;
+    el.innerHTML = (keys || ['gold', 'coin', 'gcoin']).map((k) => k === 'gold' ? `<span class="cur gold" title="${GOLD_NAME}">${goldIco()}<b>${fmt(Eco.gold)}</b><i>${GOLD_NAME}</i></span>`
+      : k === 'coin' ? `<span class="cur coin" title="${COIN_NAME}">${coinIco()}<b>${fmt(Eco.coin)}</b><i>차량 코인</i></span>`
+      : k === 'gcoin' ? `<span class="cur gcoin" title="${GCOIN_NAME}">${gcoinIco()}<b>${fmt(Eco.gcoin)}</b><i>총기 코인</i></span>`
+      : typeof Evo !== 'undefined' ? `<span class="cur mat" style="--mc:${Evo.info(k).col}" title="${esc(Evo.info(k).name)}">${Evo.ico(k, 18)}<b>${fmt(Evo.bal(k))}</b><i>${esc(Evo.info(k).name)}</i></span>` : '').join('');
+  }
 
   // ---------- 3D 상자 ----------
   //  base(몸통)·lid(뚜껑) 따로 — 컷신에서 뚜껑이 날아간다. seam: 뚜껑 틈의 빛 띠(색이 바뀜)
@@ -391,82 +399,231 @@ const Shop = (() => {
     return (SLOT_NAME[SK.slot] || '') + (mp ? ' · ' + mp : '') + (SK.fx ? (SK.slot === 'helmet' ? ' · 쓰면 몸 둘레 효과' : SK.slot === 'pack' ? ' · 메면 몸 둘레 효과' : ' · 입으면 몸 둘레 효과') : '');
   }
 
-  // ---------- 상점 화면 ----------
+  // ---------- 상점 화면 (v30.1 틀) ----------
+  //  왼쪽 레일 #shopTabs(오늘의 스킨 · 뽑기 · 교환소 · 골드 이벤트) · 제목 줄(그 분류에서 쓰는 재화만) · 작은 탭 #shopSub · 목록 #shopBody 만 스크롤
+  //  같은 화면을 다시 그리면(사기 · 받기 · 동기화) 목록 위치 그대로, 분류가 바뀌면 맨 위. 긴 안내 글은 목록 끝에 접어 둠(.sh-more)
+  const SH_TITLE = { daily: ['오늘의 스킨', '1시간마다 새 스킨 3개 · 골드 탄피 또는 공방 재료로'], gacha: ['뽑기', '상자를 열어 스킨 · 교환 코인 · 재료를'], exch: ['교환소', '교환 코인으로 고른 스킨을 바로'], event: ['골드 이벤트', '골드 탄피를 모으는 상시 이벤트 — 날마다 · 주마다 다시 열림'] };
+  const MATS = ['alloy', 'carbon', 'photon', 'flux', 'prism'];
+  const walKeys = () => (tab === 'daily' ? ['gold'].concat(typeof Evo !== 'undefined' ? MATS : []) : tab === 'exch' ? [exSub === 'gun' ? 'gcoin' : 'coin', 'gold'] : tab === 'event' ? ['gold'] : ['gold', 'coin', 'gcoin']);
+  function shopWal() { const el = $('shopWallet'); if (!el) return; wallet(el, walKeys()); el.classList.toggle('many', tab === 'daily'); }
+  const MORE = new Set();   // 펼쳐 둔 안내 (다시 그려도 그대로)
+  function more(title, text) { const d = h('details', 'sh-more'); d.appendChild(h('summary', '', esc(title))); d.appendChild(h('p', '', esc(text))); d.open = MORE.has(title); d.addEventListener('toggle', () => { if (d.open) MORE.add(title); else MORE.delete(title); }); return d; }
+  // 묶음 제목 (스크롤 중 위에 고정): 이름 · 설명 · 수
+  const ghead = (name, desc, n, col) => h('h4', 'sh-ghead', `<b${col ? ` style="color:${col}"` : ''}>${name}</b>${desc ? `<small>${desc}</small>` : ''}${n !== undefined ? `<i>${n}</i>` : ''}`);
   function render() {
-    wallet($('shopWallet'));
-    document.querySelectorAll('#shopTabs button').forEach((b) => b.classList.toggle('on', b.dataset.st === tab));
-    const body = $('shopBody'); if (!body) return;
-    body.innerHTML = '';
-    if (tab === 'event') { renderEvents(body); badge(); return; }
-    if (tab === 'gacha') {
-      const grid = h('div', 'gc-grid');
-      for (const [k, B] of Object.entries(BOXES)) {
-        if (B.lobby && !Eco.pool(k).some((x) => x.k === 'lobby')) continue;   // v30 로비 화면이 없는 빌드면 로비 상자를 숨김
-        const card = h('div', 'gc-card' + (k === selBox ? ' on' : '') + (k === 'veh' ? ' veh' : '') + (B.gun ? ' gun' : '') + (B.xmas ? ' xmas' : '') + (B.forge ? ' forge' : '')); card.style.setProperty('--acc', B.accent); card.tabIndex = 0; card.dataset.box = k;
-        const P = Eco.pool(k), n = k === 'veh' ? Object.keys(VSKINS).length : P.filter((x) => x.k === (B.gun ? 'gskin' : 'skin')).length, gn = B.gun ? 0 : P.filter((x) => x.k === 'gskin').length;
-        const xn = B.xmas ? P.filter((x) => x.rar === 8).length : 0;
-        const fI = B.forge ? Eco.forgeInfo() : null;
-        const sub = B.lobby ? `로비 화면 ${P.filter((x) => x.k === 'lobby').length}종(울트라레어 ${+P.filter((x) => x.k === 'lobby' && x.rar === 5).reduce((a, x) => a + x.p, 0).toFixed(1)}%) · 설정에서 바꿔 씀 · ${GOLD_NAME}` : B.forge ? `UPGRADE 총기 스킨 ${P.filter((x) => x.rar === 9).length}종(각 ${FORGE_P.upg}%) · 에보 코어·재료 · <em class="gc-pity">보증까지 ${fI.left}번</em>` : k === 'veh' ? `차량 교환 코인(높은 확률) · 차량 스킨 ${n}종` : B.gun ? `총기 교환 코인 70% · ${B.theme} ${n}종` : B.mix ? `투척·회복 ${P.filter((x) => x.k === 'skin' && /^[th]_/.test(Body.SKINS[x.id].slot)).length}종 · 근접 ${P.filter((x) => x.k === 'skin' && /^m_/.test(Body.SKINS[x.id].slot)).length}종 · 총기 ${gn}종 · 울트라레어 6% · ${GOLD_NAME}` : B.xmas ? `옷 ${n}종 · 총기 ${gn}종 · 차량 ${P.filter((x) => x.k === 'vskin').length}종 · EXCLUSIVE ${xn}종(2%) · ${GOLD_NAME}` : `${B.theme} ${n}종 · 총기 스킨 ${gn}종 · ${GOLD_NAME}`;
-        card.innerHTML = `<span class="gc-img"><img src="${crateThumb(k)}" alt=""></span><span class="gc-txt"><b>${B.name}${B.isNew && !(Eco.E().pulls[k] > 0) ? '<em class="gc-new">NEW</em>' : ''}</b><span>${sub}</span></span>`;
-        const odds = h('button', 'gc-odds', '확률'); odds.type = 'button'; odds.addEventListener('click', (e) => { e.stopPropagation(); click(); openOdds(k); }); card.appendChild(odds);
-        const btns = h('span', 'gc-btns');
-        for (const n2 of [1, 10]) {
-          const cost = B.cost * n2, key = k + ':' + n2, b = h('button', 'gc-buy' + (armed === key ? ' armed' : '') + (Eco.gold < cost ? ' poor' : '')); b.type = 'button';
-          b.innerHTML = armed === key ? `<em>${fmt(cost)} 사용 — 한 번 더</em>` : `<em>${n2}회</em>${curHtml('gold', cost)}`;
-          b.addEventListener('click', (e) => { e.stopPropagation(); buy(k, n2); }); btns.appendChild(b);
+    const body = $('shopBody'), sub = $('shopSub'); if (!body || !sub) return;
+    const key = tab + '|' + (tab === 'exch' ? exSub : ''), keep = key === shKey ? body.scrollTop : 0; shKey = key;
+    document.querySelectorAll('#shopTabs button').forEach((b) => { const on = b.dataset.st === tab; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    const T = SH_TITLE[tab] || SH_TITLE.gacha; $('shopTitle').textContent = T[0]; $('shopSubT').textContent = T[1];
+    const M = body.closest('.sh-main'); if (M) M.dataset.st = tab;   // 분류별 CSS (휴대폰: 오늘의 스킨은 제목 대신 재화 칸을 넓게)
+    shopWal();
+    body.innerHTML = ''; sub.innerHTML = ''; sub.className = 'wh-sub' + (tab === 'exch' ? ' ex-subtabs' : ''); $('shopFoot').textContent = '';
+    if (tab === 'daily') renderDaily(body);
+    else if (tab === 'event') { renderEvents(body); badge(); }
+    else if (tab === 'gacha') renderGacha(body);
+    else renderExch(body, sub);
+    body.scrollTop = keep;
+    dsTick();
+  }
+
+  // ---------- v30.1 오늘의 스킨 (Eco.dsInfo · dsBuy · dsReroll) ----------
+  //  위: 새 스킨까지 남은 시간 · 재설정(할 때마다 비싸짐, 첫 재설정 6시간 뒤 처음 값) · 아래: 3칸 [그림][칸 · 레어도 · 종류 / 이름 / 설명][골드 탄피 | 공방 재료]
+  //  칸을 누르면 오른쪽에 크게 — 총 · 근접 · 투척·회복 · 차량은 진열대, 옷 · 장비는 캐릭터가 입어 봄(상점을 나가면 원래 옷)
+  const clock = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)), hh = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (hh ? hh + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+  //  입어 보기 = 창고처럼 카메라를 남은 화면 가운데 캐릭터로(Lobby.focus · 헬멧·가방이면 그 장비 보기) — 끝나면 원래 옷 · 창고로 가는 중이면 창고가 focus 를 그대로 씀
+  function undress() { if (!tryOn) return; tryOn = false; Lobby.setLook(SETTINGS.look); if (!document.querySelector('.lb-left.tab-custom')) { Lobby.focus = false; Lobby.gearView = null; } }
+  function dsPreview(o) {
+    if (!o) { undress(); Lobby.show(null); return; }
+    if (o.k === 'gskin') { undress(); Lobby.show({ kind: 'gun', gun: GSKINS[o.id].gun, skin: o.id }); return; }
+    if (o.k === 'vskin') { undress(); Lobby.show({ kind: 'veh', type: VSKINS[o.id].veh, skin: o.id, lv: 0 }); return; }
+    const S = Body.SKINS[o.id], m = meleeOfSlot(S.slot), it = itemOfSlot(S.slot);
+    if (m) { undress(); Lobby.show({ kind: 'melee', melee: m, skin: o.id }); return; }
+    if (it) { undress(); Lobby.show({ kind: 'item', item: it, skin: o.id }); return; }
+    Lobby.show(null); Lobby.setLook(Object.assign(Body.normEquip(SETTINGS.look), { [S.slot]: o.id })); tryOn = true;
+    Lobby.focus = true; Lobby.gearView = S.slot === 'helmet' || S.slot === 'pack' ? { k: S.slot, lv: 3 } : null;
+  }
+  // 결과 컷신에 쓸 상자: 스킨이 나오는 상자(없으면 차량 뽑기 · 공방 금고 · 패스 상자)
+  const dsBox = (o) => { const d = o.k === 'gskin' ? GSKINS[o.id] : o.k === 'vskin' ? VSKINS[o.id] : Body.SKINS[o.id]; return d && CRATE[d.box] ? d.box : o.k === 'vskin' ? 'veh' : o.rar === 9 ? 'forge' : 'bp'; };
+  const matHtml = (cost, px = 16) => cost.map((x) => `<span class="amt" style="--mc:${Evo.info(x.id).col}" title="${esc(Evo.info(x.id).name)}">${Evo.ico(x.id, px)}<b>${fmt(x.n)}</b></span>`).join('');
+  const matShort = (cost) => Evo.short(cost).map((x) => `${Evo.info(x.id).name} ${fmt(x.need - x.have)}개`).join(' · ');
+  function renderDaily(body) {
+    const I = Eco.dsInfo(), now = I.h + ':' + I.s, fresh = dsShown && dsShown !== now; dsShown = now;
+    if (fresh && armed && armed.startsWith('ds:')) { armed = null; clearTimeout(armT); }   // 3칸이 바뀌면 두 번 눌러 확인도 처음부터
+    if (!I.offers[selDs]) selDs = 0;
+    // 위 줄: 남은 시간 · 재설정
+    const top = h('div', 'ds-top'), R = I.roll;
+    top.innerHTML = `<span class="ds-clock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.2" r="7.8"/><path d="M12 9.2v4.2l2.7 1.7M9.2 2.8h5.6M12 2.8v2.6"/></svg><span><small>새 스킨 3개까지</small><b data-ds="next">${clock(I.next)}</b></span></span>`;
+    const rk = 'ds:roll:' + now + ':' + R.n, rb = h('button', 'ds-roll' + (armed === rk ? ' armed' : '') + (Eco.gold < R.price ? ' poor' : '')); rb.type = 'button';
+    rb.title = '지금 3칸을 모두 다른 스킨으로 바꿉니다 — 할 때마다 비싸지고, 첫 재설정 6시간 뒤 처음 값으로 돌아옵니다';
+    rb.innerHTML = armed === rk ? `<em>${fmt(R.price)} 사용 — 한 번 더</em>` : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.6 3.8v4.6H15"/></svg><em>재설정</em>${curHtml('gold', R.price)}`;
+    rb.addEventListener('click', (e) => { e.stopPropagation(); dsRollClick(); });
+    const rbox = h('span', 'ds-rbox'); rbox.appendChild(rb);
+    rbox.appendChild(h('small', 'ds-rinfo' + (R.n ? ' up' : ''), R.n ? `6시간 안에 ${R.n}번 · 그다음 ${fmt(R.after)} · <b data-ds="reset">${clock(R.reset)}</b> 뒤 ${fmt(R.base)}으로` : `할 때마다 비싸짐 ${DS_ROLL.slice(0, 4).map(fmt).join(' → ')} … · 6시간 뒤 처음 값으로`));
+    top.appendChild(rbox); body.appendChild(top);
+    // 3칸
+    const list = h('div', 'ds-list' + (fresh ? ' fresh' : ''));
+    for (const o of I.offers) {
+      const Rr = rarOf(o.rar), done = o.bought || o.owned, wide = o.k === 'gskin' || o.k === 'vskin' || o.cat === 'melee';
+      const c = h('div', 'ds-card r' + o.rar + (o.i === selDs ? ' on' : '') + (done ? ' done' : '')); c.style.setProperty('--rc', Rr.color); c.tabIndex = 0; c.dataset.i = o.i;
+      c.innerHTML = `<span class="ds-img${wide ? ' wide' : ''}">${itemIcon(o)}</span><span class="ds-txt"><span class="ds-rar"><i>${o.slot}</i>${Rr.name} · ${esc(o.kind)}</span><b>${esc(itemName(o))}</b><small>${esc(itemSub0(o))}</small></span>`;
+      const pay = h('span', 'ds-pay');
+      if (done) pay.appendChild(h('span', 'ds-done', o.bought ? '<b>✓</b>구매 완료' : '<b>✓</b>보유 중'));
+      else {
+        const gk = 'ds:' + o.id + ':gold', mk = 'ds:' + o.id + ':mat', noEvo = typeof Evo === 'undefined';   // 확인 열쇠 = 스킨 (칸 번호 아님)
+        const gb = h('button', 'ds-buy gold' + (armed === gk ? ' armed' : '') + (Eco.gold < o.gold ? ' poor' : '')); gb.type = 'button';
+        gb.innerHTML = armed === gk ? `<em>${fmt(o.gold)} 사용 — 한 번 더</em>` : `${curHtml('gold', o.gold)}<i>${GOLD_NAME}</i>`;
+        gb.addEventListener('click', (e) => { e.stopPropagation(); dsBuyClick(o, 'gold'); }); pay.appendChild(gb);
+        if (!noEvo) {
+          const mb = h('button', 'ds-buy mat' + (armed === mk ? ' armed' : '') + (Evo.canPay(o.mat) ? '' : ' poor')); mb.type = 'button'; mb.title = Evo.costTxt(o.mat);
+          mb.innerHTML = armed === mk ? `<em><span class="ds-mats">${matHtml(o.mat)}</span> 사용 — 한 번 더</em>` : `<span class="ds-mats">${matHtml(o.mat)}</span><i>공방 재료</i>`;
+          mb.addEventListener('click', (e) => { e.stopPropagation(); dsBuyClick(o, 'mat'); }); pay.appendChild(mb);
         }
-        card.appendChild(btns);
-        card.addEventListener('click', () => { click(); selBox = k; render(); Lobby.show({ kind: 'crate', box: k }); });
-        grid.appendChild(card);
       }
-      body.appendChild(grid);
-      $('shopFoot').textContent = `로비 상자는 1회 ${BOXES.lobby.cost}(로비 화면 — 얻으면 설정 › 로비 화면에서 고릅니다 · 파티에서는 방장의 로비가 보임). 공방 금고는 1회 ${BOXES.forge.cost}(UPGRADE 총기 스킨 3종 각 ${FORGE_P.upg}% · ${FORGE_PITY}번 안에 반드시 하나 · 나머지는 에보 코어와 업그레이드 재료 — 얻은 스킨은 창고 › 공방소에서 LEVEL ${UPG_MAX} 까지 올립니다). 폭풍과 불씨 상자는 1회 300(투척 무기·회복 아이템·총기·근접 무기 스킨 — 울트라레어는 모든 동작 전용), 크리스마스 상자는 1회 300(EXCLUSIVE 2%), 총기 상자·차량 뽑기는 1회 200, 옷 상자는 1회 100 ${GOLD_NAME}. 총기 상자는 70% 확률로 총기 교환 코인, 나머지는 총기 스킨이 나오고 울트라레어 스킨은 쏠 때와 총을 바꿀 때 효과가 있습니다. 근접 무기 스킨은 모양이 바뀌고, 울트라레어는 처치 효과·킬 로그, 슈퍼레어는 약한 처치 효과가 있습니다. 이미 가진 것이 나오면 일부를 돌려받습니다.`;
-    } else {
-      // 교환소: 총기 / 차량
-      const subt = h('div', 'ex-subtabs');
-      for (const [k, nm] of [['gun', '총기 스킨'], ['veh', '차량 스킨']]) { const b = h('button', exSub === k ? 'on' : '', nm); b.type = 'button'; b.addEventListener('click', () => { click(); exSub = k; armed = null; render(); onTab('shop'); }); subt.appendChild(b); }
-      body.appendChild(subt);
+      c.appendChild(pay);
+      c.addEventListener('click', () => { click(); selDs = o.i; render(); dsPreview(o); });
+      c.addEventListener('keydown', (e) => { if (e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
+      list.appendChild(c);
     }
-    if (tab !== 'gacha' && exSub === 'gun') {
+    body.appendChild(list);
+    body.appendChild(more('오늘의 스킨 안내', `1시간마다(정각) 새 스킨 3개가 나옵니다 — 낮은 칸은 기본 · 희귀, 가운데 칸은 초희귀 · 슈퍼레어, 높은 칸은 울트라레어 · 엡실론 · EXCLUSIVE · UPGRADE. 가지고 있지 않은 스킨 중에서 칸마다 다른 종류(옷 · 장비 · 근접 무기 · 투척·회복 · 총기 · 차량)로 고릅니다. 값은 ${GOLD_NAME} 또는 공방 재료(창고 › 공방소) 가운데 하나로 냅니다 — 등급이 높을수록 아주 비쌉니다. 재설정은 지금 3칸을 모두 다른 스킨으로 바꾸며, 할 때마다 값이 올라가고(${DS_ROLL.map(fmt).join(' → ')}) 첫 재설정 6시간 뒤 처음 값으로 돌아옵니다. 시즌 패스 한정 · 기본 · 테스터 스킨은 나오지 않습니다. 로그인하면 다른 기기에서도 같은 3칸이 보입니다.`));
+    $('shopFoot').textContent = `칸을 누르면 오른쪽에서 크게 보기(옷은 입어 보기) · 1,000 이상 · 귀한 재료는 두 번 눌러 확인`;
+  }
+  function dsBuyClick(o, how) {
+    click();
+    if (o.bought || o.owned) return;
+    if (how === 'gold' && Eco.gold < o.gold) { HUD.lobbyNote(`${GOLD_NAME}이(가) 부족합니다 — 필요 ${fmt(o.gold)}, 보유 ${fmt(Eco.gold)} (골드 이벤트 · 미션 · 경기로 모을 수 있습니다)`); return; }
+    if (how === 'mat' && !Evo.canPay(o.mat)) { HUD.lobbyNote(`공방 재료가 모자랍니다 — ${matShort(o.mat)} 더 필요 (창고 › 공방소 › 얻는 방법)`); return; }
+    const I = Eco.dsInfo(); if (I.h + ':' + I.s !== dsShown || (I.offers[o.i] || {}).id !== o.id) { armed = null; clearTimeout(armT); render(); showcase(); return; }   // 누르는 사이 3칸이 바뀜 → 새 3칸부터
+    const key = 'ds:' + o.id + ':' + how;
+    if ((how === 'gold' ? o.gold >= 1000 : o.rar >= 3) && armed !== key) { arm(key); return; }
+    armed = null; clearTimeout(armT);
+    const r = Eco.dsBuy(o.i, how, o.id); if (r.err) { HUD.lobbyNote(r.err); render(); if (r.stale) showcase(); return; }
+    lastPull = null;
+    reveal(r, `오늘의 스킨 · ${itemName(o)}`, dsBox(o));
+  }
+  function dsRollClick() {
+    click();
+    if (performance.now() - rollT < 800) return;   // 빠르게 두 번 눌러 두 번 재설정되지 않게 (기기 시계가 바뀌어도 흔들리지 않는 시계)
+    const I = Eco.dsInfo(), R = I.roll, k = 'ds:roll:' + I.h + ':' + I.s + ':' + R.n;
+    if (I.h + ':' + I.s !== dsShown) { armed = null; clearTimeout(armT); render(); showcase(); return; }   // 누르는 사이 3칸이 바뀜 (정각 · 다른 기기)
+    if (Eco.gold < R.price) { HUD.lobbyNote(`${GOLD_NAME}이(가) 부족합니다 — 재설정 ${fmt(R.price)}, 보유 ${fmt(Eco.gold)}`); return; }
+    if (R.price >= 1000 && armed !== k) { arm(k); return; }
+    armed = null; clearTimeout(armT);
+    const r = Eco.dsReroll(); if (r.err) { HUD.lobbyNote(r.err); render(); return; }
+    rollT = performance.now();
+    selDs = 0; if (Audio.gacha) Audio.gacha('small', 1);
+    HUD.lobbyNote(`재설정 — 새 스킨 3개 (${GOLD_NAME} ${fmt(r.cost)} 사용 · 6시간 안에 ${r.n}번째, 다음은 ${fmt(Eco.dsInfo().roll.price)})`);
+    render(); dsPreview(Eco.dsInfo().offers[0]);
+  }
+  // 1초마다(상점이 열려 있을 때만): 레일의 남은 분 · 오늘의 스킨 시계 · 시간이 바뀌거나 재설정 값이 처음으로 돌아오면 다시 그림
+  function railTime() { if (typeof Eco.dsInfo !== 'function') return null; const I = Eco.dsInfo(), b = document.querySelector('#shopTabs [data-st=daily] b'); if (b) b.dataset.n = I.next >= 60000 ? Math.ceil(I.next / 60000) + '분' : Math.ceil(I.next / 1000) + '초'; return I; }
+  function dsTick() {
+    clearTimeout(dsT); dsT = null;
+    const P = document.querySelector('[data-pane=shop]'); if (!P || P.hidden || G.state !== 'lobby') return;
+    const I = railTime();
+    if (I && tab === 'daily') {
+      if (I.h + ':' + I.s !== dsShown) { render(); showcase(); return; }
+      const nx = document.querySelector('[data-ds=next]'); if (nx) nx.textContent = clock(I.next);
+      const rs = document.querySelector('[data-ds=reset]'); if (rs) { if (!I.roll.n) { render(); return; } rs.textContent = clock(I.roll.reset); }
+    }
+    dsT = setTimeout(dsTick, 1030 - (Date.now() % 1000));
+  }
+  // 소식 카드 그림: 지금 높은 칸 스킨(그릴 수 있는 것만)
+  function dsArt() { try { const I = Eco.dsInfo(), o = I.offers[I.offers.length - 1]; if (!o) return null; if (o.k === 'gskin') return gunThumb(GSKINS[o.id].gun, o.id); if (o.k === 'vskin') return vehThumb(o.id); const S = Body.SKINS[o.id], m = meleeOfSlot(S.slot), it = itemOfSlot(S.slot); return m ? meleeThumb(m, o.id) : it ? itemThumb(it, o.id) : null; } catch (e) { return null; } }
+
+  // ---------- 뽑기: 묶음별 한 줄 카드 [상자 그림][이름 · 테마 · 내용물 칩 · 확률][1회 | 10회] ----------
+  const GC_GROUP = [['특별 상자', ['lobby', 'forge', 'eps', 'ss', 'xmas']], ['총기 상자', ['g1', 'g2']], ['옷 상자', ['br', 'sp', 'sup']], ['차량', ['veh']]];
+  function gcTags(k) {
+    const B = BOXES[k], P = Eco.pool(k), n = (f) => P.filter(f).length, sk = (re) => n((x) => x.k === 'skin' && re.test(Body.SKINS[x.id].slot)), gs = n((x) => x.k === 'gskin');
+    let T;
+    if (B.lobby) T = [[`로비 화면 ${n((x) => x.k === 'lobby')}종`], [`울트라레어 ${+P.filter((x) => x.k === 'lobby' && x.rar === 5).reduce((a, x) => a + x.p, 0).toFixed(1)}%`, 'hot'], ['설정에서 바꿔 씀']];   // v30 로비 상자
+    else if (B.forge) T = [[`UPGRADE 각 ${FORGE_P.upg}%`], [`보증까지 ${Eco.forgeInfo().left}번`, 'hot']];
+    else if (k === 'veh') T = [['차량 교환 코인 · 높은 확률'], [`차량 스킨 ${Object.keys(VSKINS).filter((id) => !VSKINS[id].box).length}종`]];
+    else if (B.eps) T = [[`엡실론 총기 ${n((x) => x.k === 'gskin' && x.rar === 7)}종 · 각 0.1%`, 'hot'], [`엡실론 차량 ${n((x) => x.k === 'vskin')}종`], ['총기 교환 코인 70%']];
+    else if (B.gun) T = [[`총기 스킨 ${gs}종`], ['총기 교환 코인 70%']];
+    else if (B.mix) T = [[`투척·회복 ${sk(/^[th]_/)}종`], [`근접 ${sk(/^m_/)}종`], [`총기 ${gs}종`], ['울트라레어 6%', 'hot']];
+    else if (B.xmas) T = [[`옷·장비 ${n((x) => x.k === 'skin')}종`], [`총기 ${gs}종`], [`차량 ${n((x) => x.k === 'vskin')}종`], [`EXCLUSIVE ${n((x) => x.rar === 8)}종 · 2%`, 'hot']];
+    else T = [[`옷·장비 ${n((x) => x.k === 'skin')}종`], [`총기 스킨 ${gs}종`], [GOLD_NAME]];
+    return T.filter((t) => !/ 0종/.test(t[0]));
+  }
+  function gcCard(k) {
+    const B = BOXES[k], card = h('div', 'gc-card' + (k === selBox ? ' on' : '') + (k === 'veh' ? ' veh' : '') + (B.gun ? ' gun' : '') + (B.xmas ? ' xmas' : '') + (B.forge ? ' forge' : '')); card.style.setProperty('--acc', B.accent); card.tabIndex = 0; card.dataset.box = k;
+    card.innerHTML = `<span class="gc-img"><img src="${crateThumb(k)}" alt=""></span><span class="gc-txt"><b>${B.name}${B.isNew && !(Eco.E().pulls[k] > 0) ? '<em class="gc-new">NEW</em>' : ''}</b><span class="gc-sub">${esc(B.theme)}</span><span class="gc-tags">${gcTags(k).map(([t, c]) => `<i${c ? ` class="${c}"` : ''}>${t}</i>`).join('')}</span></span>`;
+    const odds = h('button', 'gc-odds', '확률 보기'); odds.type = 'button'; odds.addEventListener('click', (e) => { e.stopPropagation(); click(); openOdds(k); }); card.querySelector('.gc-txt').appendChild(odds);
+    const btns = h('span', 'gc-btns');
+    for (const n2 of [1, 10]) {
+      const cost = B.cost * n2, key = k + ':' + n2, b = h('button', 'gc-buy' + (armed === key ? ' armed' : '') + (Eco.gold < cost ? ' poor' : '')); b.type = 'button';
+      b.innerHTML = armed === key ? `<em>${fmt(cost)} 사용 — 한 번 더</em>` : `<em>${n2}회</em>${curHtml('gold', cost)}`;
+      b.addEventListener('click', (e) => { e.stopPropagation(); buy(k, n2); }); btns.appendChild(b);
+    }
+    card.appendChild(btns);
+    card.addEventListener('click', () => { click(); selBox = k; render(); Lobby.show({ kind: 'crate', box: k }); });
+    card.addEventListener('keydown', (e) => { if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); card.click(); } });
+    return card;
+  }
+  function renderGacha(body) {
+    const ok = (k) => BOXES[k] && !(BOXES[k].lobby && !Eco.pool(k).some((x) => x.k === 'lobby'));   // v30 로비 화면이 없는 빌드면 로비 상자를 숨김
+    const groups = GC_GROUP.map(([g, ks]) => [g, ks.filter(ok)]).concat([['그 밖의 상자', Object.keys(BOXES).filter((k) => ok(k) && !GC_GROUP.some(([, ks]) => ks.includes(k)))]]);
+    for (const [g, ks] of groups) {
+      if (!ks.length) continue;
+      const sec = h('section', 'gc-sec'); sec.appendChild(ghead(g, '', ks.length));
+      const grid = h('div', 'gc-grid'); for (const k of ks) grid.appendChild(gcCard(k));
+      sec.appendChild(grid); body.appendChild(sec);
+    }
+    body.appendChild(more('상자 안내 · 값과 중복', (BOXES.lobby && ok('lobby') ? `로비 상자는 1회 ${BOXES.lobby.cost}(로비 화면 — 얻으면 설정 › 로비 화면에서 고릅니다 · 파티에서는 방장의 로비가 보임). ` : '') + `공방 금고는 1회 ${BOXES.forge.cost}(UPGRADE 총기 스킨 3종 각 ${FORGE_P.upg}% · ${FORGE_PITY}번 안에 반드시 하나 · 나머지는 에보 코어와 업그레이드 재료 — 얻은 스킨은 창고 › 공방소에서 LEVEL ${UPG_MAX} 까지 올립니다). 폭풍과 불씨 상자는 1회 300(투척 무기·회복 아이템·총기·근접 무기 스킨 — 울트라레어는 모든 동작 전용), 크리스마스 상자는 1회 300(EXCLUSIVE 2%), 총기 상자·차량 뽑기는 1회 200, 옷 상자는 1회 100 ${GOLD_NAME}. 총기 상자는 70% 확률로 총기 교환 코인, 나머지는 총기 스킨이 나오고 울트라레어 스킨은 쏠 때와 총을 바꿀 때 효과가 있습니다. 근접 무기 스킨은 모양이 바뀌고, 울트라레어는 처치 효과·킬 로그, 슈퍼레어는 약한 처치 효과가 있습니다. 이미 가진 것이 나오면 일부를 돌려받습니다.`));
+    $('shopFoot').textContent = '상자를 누르면 오른쪽에서 크게 보기 · 1,000 이상은 두 번 눌러 확인';
+  }
+
+  // ---------- 교환소: 작은 탭(총기 · 차량, 가진 수/전체) · 등급별 묶음(제목 고정) · 타일 ----------
+  function exCard(o) {
+    const card = h('div', 'ex-card' + (o.on ? ' on' : '') + (o.own ? ' own' : '') + (o.cls || '')); card.style.setProperty('--rc', o.R.color);
+    card.innerHTML = `<span class="ex-img">${o.img}</span><span class="ex-rar">${o.rar}</span><b>${esc(o.name)}</b>` + (o.badge || '');
+    const b = h('button', 'ex-buy' + (o.armed ? ' armed' : '') + (!o.own && o.poor ? ' poor' : '')); b.type = 'button';
+    b.innerHTML = o.own ? '✓ 보유' : o.armed ? '<em>교환 확인</em>' : `<em>교환</em>${curHtml(o.cur, o.price)}`;
+    b.disabled = o.own;
+    b.addEventListener('click', (e) => { e.stopPropagation(); o.buy(); });
+    card.appendChild(b);
+    card.addEventListener('click', () => { click(); o.pick(); render(); showcase(); });
+    return card;
+  }
+  function renderExch(body, sub) {
+    const gIds = Object.keys(GSKINS).filter((id) => Eco.gunPrice(id)), vIds = Object.keys(VSKINS).filter((id) => VSKINS[id].box !== 'xmas');   // 크리스마스 차량은 상자에서만
+    for (const [k, nm, own, all] of [['gun', '총기 스킨', gIds.filter((id) => Eco.ownsGun(id)).length, gIds.length], ['veh', '차량 스킨', vIds.filter((id) => Eco.ownsVeh(id)).length, vIds.length]]) {
+      const b = h('button', exSub === k ? 'on' : '', nm); b.type = 'button'; b.dataset.n = own + '/' + all; b.setAttribute('aria-pressed', exSub === k ? 'true' : 'false');
+      b.addEventListener('click', () => { if (exSub === k) return; click(); exSub = k; armed = null; render(); showcase(); }); sub.appendChild(b);
+    }
+    if (exSub === 'gun') {
       for (const r of [7, 5, 4, 3, 1]) {
-        const ids = Object.keys(GSKINS).filter((id) => GSKINS[id].rar === r && Eco.gunPrice(id)); if (!ids.length) continue;
-        const R = rarOf(r), sec = h('div', 'ex-sec'); sec.appendChild(h('h4', '', R.name + (r === 7 ? ' · 전용 디자인·꺼내기·살펴보기·처치 연출 · 획득 컷신' : r === 5 ? ' · 사격·교체 효과' : '')));
+        const ids = gIds.filter((id) => GSKINS[id].rar === r); if (!ids.length) continue;
+        const R = rarOf(r), sec = h('section', 'ex-sec'); sec.appendChild(ghead(R.name, r === 7 ? '전용 디자인 · 꺼내기 · 살펴보기 · 처치 연출 · 획득 컷신' : r === 5 ? '사격 · 교체 효과' : '', ids.filter((id) => Eco.ownsGun(id)).length + '/' + ids.length, R.color));
         const grid = h('div', 'ex-grid gun');
-        for (const id of ids) {
-          const S = GSKINS[id], own = Eco.ownsGun(id), price = Eco.gunPrice(id), key = 'exg:' + id;
-          const card = h('div', 'ex-card' + (id === selGun ? ' on' : '') + (own ? ' own' : '')); card.style.setProperty('--rc', R.color);
-          card.innerHTML = `<span class="ex-img">${gunImg(S.gun, id)}</span><span class="ex-rar">${R.name} · ${esc(GunSkin.short(S.gun))}</span><b>${esc(S.name)}</b>`;
-          const b = h('button', 'ex-buy' + (armed === key ? ' armed' : '') + (!own && Eco.gcoin < price ? ' poor' : '')); b.type = 'button';
-          b.innerHTML = own ? '보유 중' : armed === key ? '<em>교환 확인</em>' : `<em>교환</em>${curHtml('gcoin', price)}`;
-          b.disabled = own;
-          b.addEventListener('click', (e) => { e.stopPropagation(); swapGun(id); });
-          card.appendChild(b);
-          card.addEventListener('click', () => { click(); selGun = id; render(); Lobby.show({ kind: 'gun', gun: S.gun, skin: id }); });
-          grid.appendChild(card);
-        }
+        for (const id of ids) { const S = GSKINS[id]; grid.appendChild(exCard({ R, on: id === selGun, own: Eco.ownsGun(id), img: gunImg(S.gun, id), rar: `${R.name} · ${esc(GunSkin.short(S.gun))}`, name: S.name, cur: 'gcoin', price: Eco.gunPrice(id), poor: Eco.gcoin < Eco.gunPrice(id), armed: armed === 'exg:' + id, buy: () => swapGun(id), pick: () => { selGun = id; } })); }
         sec.appendChild(grid); body.appendChild(sec);
       }
-      $('shopFoot').textContent = `${GCOIN_NAME}은 아스널·네온 상자에서 70% 확률로 나옵니다. 교환한 스킨은 창고 → 총기에서 장착하면 경기·훈련장에서 그 총을 들 때 적용됩니다.`;
-    } else if (tab !== 'gacha') {
+      body.appendChild(more('총기 교환소 안내', `${GCOIN_NAME}은 아스널 · 네온 · 엡실론 상자에서 70% 확률로 나옵니다. 교환한 스킨은 창고 › 총기에서 장착하면 경기 · 훈련장에서 그 총을 들 때 적용됩니다. 총기 상자에서 이미 가진 스킨이 나오면 교환 값의 절반을 ${GCOIN_NAME}으로 돌려받습니다.`));
+      $('shopFoot').textContent = `${GCOIN_NAME} ${fmt(Eco.gcoin)}개 · 교환은 두 번 눌러 확인`;
+    } else {
       for (const t of Object.keys(VEH_SKIN_TYPES)) {
-        const sec = h('div', 'ex-sec'); sec.appendChild(h('h4', '', VEH_SKIN_TYPES[t] + (t === 'sedan' ? ' (세단에 적용)' : t === 'uaz' ? ' (UAZ에 적용)' : t === 'pickup' ? ' (픽업트럭에 적용)' : '')));
+        const ids = vIds.filter((id) => VSKINS[id].veh === t); if (!ids.length) continue;
+        const sec = h('section', 'ex-sec'); sec.appendChild(ghead(VEH_SKIN_TYPES[t], t === 'sedan' ? '세단에 적용' : t === 'uaz' ? 'UAZ에 적용' : t === 'pickup' ? '픽업트럭에 적용' : '', ids.filter((id) => Eco.ownsVeh(id)).length + '/' + ids.length));
         const grid = h('div', 'ex-grid');
-        for (const [id, V] of Object.entries(VSKINS).filter(([, v]) => v.veh === t && v.box !== 'xmas')) {   // 크리스마스 차량은 상자에서만
-          const own = Eco.ownsVeh(id), R = rarOf(V.rar), key = 'ex:' + id;
-          const card = h('div', 'ex-card' + (id === selVeh ? ' on' : '') + (own ? ' own' : '') + (V.rar === 7 || V.eps ? ' epsilon' : '') + (V.rar === 9 ? ' upgrade' : '')); card.style.setProperty('--rc', R.color);
-          card.innerHTML = `<span class="ex-img"><img src="${vehThumb(id)}" alt=""></span><span class="ex-rar">${R.name} · ${VCLS_NAME[V.cls]}</span><b>${esc(V.name)}</b>` + (V.rar === 7 || V.eps ? `<i class="eps-badge">ε${V.no}</i>` : '') + (V.rar === 9 && typeof Evo !== 'undefined' && Evo.has(id) ? `<i class="up-badge">LV${own ? Evo.lv(id) : 0}</i>` : '');   // v27 업그레이드 스킨: 지금 레벨
-          const b = h('button', 'ex-buy' + (armed === key ? ' armed' : '') + (!own && Eco.coin < V.price ? ' poor' : '')); b.type = 'button';
-          b.innerHTML = own ? '보유 중' : armed === key ? '<em>교환 확인</em>' : `<em>교환</em>${curHtml('coin', V.price)}`;
-          b.disabled = own;
-          b.addEventListener('click', (e) => { e.stopPropagation(); swap(id); });
-          card.appendChild(b);
-          card.addEventListener('click', () => { click(); selVeh = id; render(); Lobby.show({ kind: 'veh', type: V.veh, skin: id }); });
-          grid.appendChild(card);
+        for (const id of ids) {
+          const V = VSKINS[id], R = rarOf(V.rar), own = Eco.ownsVeh(id);
+          grid.appendChild(exCard({ R, on: id === selVeh, own, cls: (V.rar === 7 || V.eps ? ' epsilon' : '') + (V.rar === 9 ? ' upgrade' : ''), img: `<img src="${vehThumb(id)}" alt="">`, rar: `${R.name} · ${VCLS_NAME[V.cls]}`, name: V.name,
+            badge: (V.rar === 7 || V.eps ? `<i class="eps-badge">ε${V.no}</i>` : '') + (V.rar === 9 && typeof Evo !== 'undefined' && Evo.has(id) ? `<i class="up-badge">LV${own ? Evo.lv(id) : 0}</i>` : ''),   // v27 업그레이드 스킨: 지금 레벨
+            cur: 'coin', price: V.price, poor: Eco.coin < V.price, armed: armed === 'ex:' + id, buy: () => swap(id), pick: () => { selVeh = id; } }));
         }
         sec.appendChild(grid); body.appendChild(sec);
       }
-      $('shopFoot').textContent = `${COIN_NAME}은 차량 뽑기(높은 확률)와 출석 6일째 보상으로 얻습니다. 엡실론 차량 4종(IMPERIAL X-01 · AURELION GT · TITAN VANGUARD · SOVEREIGN ECLIPSE)은 엡실론 금고에서도 각 0.1% 확률로 나옵니다. 교환한 차량은 창고 → 차량에서 장착하면, 경기 중 그 차종의 운전석에 탈 때 내 스킨으로 바뀝니다.`;
+      body.appendChild(more('차량 교환소 안내', `${COIN_NAME}은 차량 뽑기(높은 확률)와 출석 6일째 보상으로 얻습니다. 엡실론 차량 4종(IMPERIAL X-01 · AURELION GT · TITAN VANGUARD · SOVEREIGN ECLIPSE)은 엡실론 금고에서도 각 0.1% 확률로 나옵니다. 교환한 차량은 창고 › 차량에서 장착하면, 경기 중 그 차종의 운전석에 탈 때 내 스킨으로 바뀝니다.`));
+      $('shopFoot').textContent = `${COIN_NAME} ${fmt(Eco.coin)}개 · 교환은 두 번 눌러 확인`;
     }
+  }
+  // 오른쪽 3D: 지금 분류에서 고른 것
+  function showcase() {
+    if (tab === 'daily') { const I = Eco.dsInfo(); dsPreview(I.offers[selDs] || I.offers[0]); return; }
+    undress();
+    Lobby.show(tab === 'exch' ? (exSub === 'gun' ? { kind: 'gun', gun: GSKINS[selGun].gun, skin: selGun } : { kind: 'veh', type: VSKINS[selVeh].veh, skin: selVeh }) : { kind: 'crate', box: selBox });
   }
   const click = () => { Audio.init(); Audio.ui(); };
   let whGo = null;
@@ -527,7 +684,7 @@ const Shop = (() => {
     const gotG = r.res.reduce((a, o) => a + (o.k === 'gold' ? o.n : 0) + (o.refund || 0), 0), gotC = r.res.reduce((a, o) => a + (o.k === 'coin' ? o.n : 0) + (o.refundCoin || 0), 0), gotGC = r.res.reduce((a, o) => a + (o.k === 'gcoin' ? o.n : 0) + (o.refundGC || 0), 0);
     const gotE = {}; for (const o of r.res) { if (o.k === 'evo') gotE[o.id] = (gotE[o.id] || 0) + o.n; for (const x of o.refundEvo || []) gotE[x.id] = (gotE[x.id] || 0) + x.n; }   // v28.9 공방 금고 재화·재료
     const evoTxt = Object.keys(gotE).map((k) => `<span class="gres-evo">${Evo.ico(k, 14)}${esc(Evo.info(k).name)} +${fmt(gotE[k])}</span>`).join(' ');
-    $('gresNote').innerHTML = (evoTxt ? `받은 재료 ${evoTxt} · ` : '') + (r.cost ? `사용 ${curHtml('gold', r.cost)} · ` : '') + (gotG ? `받은 ${GOLD_NAME} ${curHtml('gold', gotG)} · ` : '') + (gotC ? `받은 차량 코인 ${curHtml('coin', gotC)} · ` : '') + (gotGC ? `받은 총기 코인 ${curHtml('gcoin', gotGC)} · ` : '') + `남은 ${curHtml('gold', Eco.gold)} ${curHtml('coin', Eco.coin)} ${curHtml('gcoin', Eco.gcoin)}`;
+    $('gresNote').innerHTML = (evoTxt ? `받은 재료 ${evoTxt} · ` : '') + (r.mat ? `사용 재료 ${r.mat.map((x) => `<span class="gres-evo">${Evo.ico(x.id, 14)}${esc(Evo.info(x.id).name)} ${fmt(x.n)}</span>`).join(' ')} · ` : '') + (r.cost ? `사용 ${curHtml('gold', r.cost)} · ` : '') + (gotG ? `받은 ${GOLD_NAME} ${curHtml('gold', gotG)} · ` : '') + (gotC ? `받은 차량 코인 ${curHtml('coin', gotC)} · ` : '') + (gotGC ? `받은 총기 코인 ${curHtml('gcoin', gotGC)} · ` : '') + `남은 ${curHtml('gold', Eco.gold)} ${curHtml('coin', Eco.coin)} ${curHtml('gcoin', Eco.gcoin)}`;
     // 새로 얻은 것이 있으면 창고로: 총기 스킨이면 창고 → 총기(그 총)로 바로
     const nw = r.res.filter((o) => o.isNew && (o.k === 'skin' || o.k === 'vskin' || o.k === 'gskin' || o.k === 'lobby')), ng = nw.find((o) => o.k === 'gskin');
     const ns = nw.filter((o) => o.k === 'skin'), nm = ns.filter((o) => meleeOfSlot(Body.SKINS[o.id].slot) || itemOfSlot(Body.SKINS[o.id].slot));   // v23 새로 얻은 옷이 모두 근접 무기 스킨이면 창고 → 근접 무기(그 무기)로
@@ -600,7 +757,6 @@ const Shop = (() => {
       body.appendChild(c);
     };
     const got = (r, what) => { if (r.err) { HUD.lobbyNote(r.err); return; } Audio.ui(); HUD.lobbyNote(`${what} · ${GOLD_NAME} +${fmt(r.gold)}`); wallet($('shopWallet')); render(); };
-    body.appendChild(h('p', 'ev-head', `골드 탄피를 많이 모을 수 있는 상시 이벤트 — 날마다·주마다 다시 열립니다`));
     card('rush', '🎁', '골드 러시', `하루 한 번 무료로 ${fmt(EV.rush)} 골드 탄피`, I.rush ? '오늘 받을 수 있음' : '내일 다시 열림', I.rush ? `받기 ${curHtml('gold', EV.rush)}` : '받음', I.rush, () => got(Eco.evClaim('rush'), '골드 러시'));
     const lk = I.luckyIn <= 0;
     card('lucky', '🎰', '행운의 골드 상자', `4시간마다 무료 · 50 ~ 1,000 골드 탄피 무작위 (1,000은 3%)`, lk ? '지금 열 수 있음' : `다음 상자까지 ${fmtLeft(I.luckyIn)}`, lk ? '열기' : '대기 중', lk, () => got(Eco.evClaim('lucky'), '행운의 골드 상자'));
@@ -619,14 +775,16 @@ const Shop = (() => {
   // 탭이 바뀔 때 (HUD.setTab에서 호출): 로비 3D 진열
   function onTab(t) {
     if ((t === 'shop' || t === 'mission' || t === 'pass') && Cloud.user) Cloud.pull();
-    if (t === 'shop') { render(); Lobby.show(tab === 'gacha' ? { kind: 'crate', box: selBox } : exSub === 'gun' ? { kind: 'gun', gun: GSKINS[selGun].gun, skin: selGun } : { kind: 'veh', type: VSKINS[selVeh].veh, skin: selVeh }); }
+    if (t !== 'shop') { clearTimeout(dsT); dsT = null; undress(); }   // v30.1 상점을 나가면 시계를 멈추고 입어 보던 옷을 원래대로
+    if (t === 'shop') { render(); showcase(); }
     else if (t === 'mission') { renderMissions(); Lobby.show(null); }
     else if (t === 'pass') { Pass.render(true); Lobby.show(null); }
     else if (t !== 'custom') Lobby.show(null);
     badge();
   }
   function setup() {
-    document.querySelectorAll('#shopTabs button').forEach((b) => b.addEventListener('click', () => { click(); tab = b.dataset.st; armed = null; render(); onTab('shop'); }));
+    // v30.1 레일: 지금 분류를 다시 누르면 목록 맨 위로
+    document.querySelectorAll('#shopTabs button').forEach((b) => b.addEventListener('click', () => { click(); if (tab === b.dataset.st) { const B = $('shopBody'); if (B) B.scrollTop = 0; return; } tab = b.dataset.st; armed = null; onTab('shop'); }));
     $('oddsClose').addEventListener('click', () => { click(); $('oddsPanel').hidden = true; });
     $('oddsPanel').addEventListener('click', (e) => { if (e.target === $('oddsPanel')) $('oddsPanel').hidden = true; });
     $('gresOk').addEventListener('click', () => { click(); $('gachaRes').hidden = true; setTimeout(() => Pass.notify(), 60); });   // v29 이어서 패스 보상
@@ -634,18 +792,19 @@ const Shop = (() => {
     $('gresWh').addEventListener('click', () => { click(); $('gachaRes').hidden = true; setTimeout(() => Pass.notify(), 60); if (whGo && whGo.lobby) { LobbyTheme.set(whGo.lobby); closeAll(); HUD.goTab('play'); HUD.lobbyNote(LobbyTheme.leaderLb() ? `로비 화면을 「${LOBBIES[whGo.lobby].name}」(으)로 골랐습니다 — 파티 중에는 방장의 로비가 보이고, 파티에서 나오면 보입니다` : `로비 화면을 「${LOBBIES[whGo.lobby].name}」(으)로 바꿨습니다 — 설정 › 로비에서 다시 고를 수 있습니다`); } else if (whGo) HUD.whOpen(whGo.cat, whGo.gun, whGo.skin); else HUD.goTab('custom'); });
     $('csSkip').addEventListener('click', (e) => { e.stopPropagation(); Cutscene.skip(); });
     $('csLayer').addEventListener('click', () => Cutscene.skip());
-    Eco.on(() => { wallet($('shopWallet')); wallet($('misWallet')); badge(); if (!$('lobby').hidden) { const P = document.querySelector('[data-pane=mission]'); if (P && !P.hidden) renderMissions(); } });
+    if (typeof Evo !== 'undefined' && Evo.on) Evo.on(() => shopWal());   // 공방 재료가 바뀌면 오늘의 스킨 재화 칸도
+    Eco.on(() => { shopWal(); wallet($('misWallet')); badge(); if (!$('lobby').hidden) { const P = document.querySelector('[data-pane=mission]'); if (P && !P.hidden) renderMissions(); } });
     badge();
     // 첫 접속 선물 안내 (재화가 새로 생긴 경우)
     const e = Eco.E(); if (e.welcome === 1 && !e.welcomed) { e.welcomed = 1; saveStats(); setTimeout(() => HUD.lobbyNote(`첫 접속 선물: ${GOLD_NAME} ${fmt(WELCOME_GOLD)} — 상점에서 상자를 뽑아 보세요`), 1200); }
     setInterval(() => { if (G.state === 'lobby') badge(); }, 30000);
   }
   // 경기가 시작되면 상점 창·컷신을 닫는다 (파티 방장이 시작하는 경우 등)
-  function closeAll() { if (Cutscene.active) Cutscene.skip(); for (const id of ['gachaRes', 'oddsPanel']) { const e = $(id); if (e) e.hidden = true; } armed = null; }
+  function closeAll() { if (Cutscene.active) Cutscene.skip(); for (const id of ['gachaRes', 'oddsPanel']) { const e = $(id); if (e) e.hidden = true; } armed = null; clearTimeout(dsT); dsT = null; undress(); }
   // v29 배틀패스 보상 열기 (10_shop_pass.js): 결과 창이나 컷신이 떠 있으면 false
   const busy = () => Cutscene.active || !$('gachaRes').hidden;
   function passReveal(r, title, box) { if (busy()) return false; reveal(r, title, box, { pass: true }); return true; }
-  return { passReveal, busy, render, renderMissions, setup, onTab, closeAll, crate, crateThumb, vehThumb, vehBaseThumb, gunThumb, gunImgEl, gearImgEl, gearImg, meleeThumb, meleeThumbCached, meleeImgEl, meleeImg, itemImgEl, itemImg, itemThumb, itemPerk, pump, itemIcon, itemName, skinSvg, wallet, openOdds, badge, goldIco, coinIco, gcoinIco, curHtml, get sel() { return { tab, box: selBox, veh: selVeh, gun: selGun, ex: exSub }; } };
+  return { passReveal, busy, render, dsArt, showcase, renderMissions, setup, onTab, closeAll, crate, crateThumb, vehThumb, vehBaseThumb, gunThumb, gunImgEl, gearImgEl, gearImg, meleeThumb, meleeThumbCached, meleeImgEl, meleeImg, itemImgEl, itemImg, itemThumb, itemPerk, pump, itemIcon, itemName, skinSvg, wallet, openOdds, badge, goldIco, coinIco, gcoinIco, curHtml, get sel() { return { tab, box: selBox, veh: selVeh, gun: selGun, ex: exSub }; } };
 })();
 
 // ============================================================

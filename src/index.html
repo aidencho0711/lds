@@ -158,7 +158,7 @@
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v30</div>
+    <div class="bs-ver">v30.1</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -550,9 +550,22 @@
         </div>
         <!-- 상점: 뽑기 4종 · 교환소 -->
         <div class="pane panel-pane shop-pane" data-pane="shop" hidden>
-          <div class="shop-top"><div class="shop-tabs" id="shopTabs"><button type="button" data-st="gacha" class="on">뽑기</button><button type="button" data-st="exch">교환소</button><button type="button" data-st="event" class="ev-tab">골드 이벤트<i class="tab-dot" id="evDot" hidden></i></button></div><div class="wallet" id="shopWallet"></div></div>
-          <div class="shop-body" id="shopBody"></div>
-          <p class="micro shop-foot" id="shopFoot"></p>
+          <!-- v30.1 상점: 왼쪽 분류 레일 · 위 제목 줄(그 분류에서 쓰는 재화만) · 작은 탭 · 목록만 스크롤 -->
+          <div class="sh-body">
+            <nav class="wh-rail sh-rail" id="shopTabs" aria-label="상점 분류">
+              <span class="eyebrow">상점</span>
+              <button type="button" data-st="daily" class="on" title="오늘의 스킨 — 1시간마다 새 스킨 3개"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 12.7 12.7 20.4a1.6 1.6 0 0 1-2.3 0l-6.8-6.8a1.6 1.6 0 0 1-.5-1.1V4.6c0-.9.7-1.6 1.6-1.6h7.9c.4 0 .8.2 1.1.5l6.8 6.8c.6.6.6 1.7-.1 2.4z"/><circle cx="8" cy="8" r="1.6"/><path d="M13.5 11.2v3.3l2.2 1.3"/></svg><b>오늘의 스킨</b></button>
+              <button type="button" data-st="gacha" title="뽑기 — 상자를 열어 스킨 · 재화 · 재료를"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h17v11h-17z"/><path d="M2.5 5.2h19V9h-19z"/><path d="M10 12.5h4"/></svg><b>뽑기</b></button>
+              <button type="button" data-st="exch" title="교환소 — 교환 코인으로 총기 · 차량 스킨을 바로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h14.5L15 5"/><path d="M20 15.5H5.5L9 19"/></svg><b>교환소</b></button>
+              <button type="button" data-st="event" class="ev-tab" title="골드 이벤트 — 골드 탄피를 모으는 상시 이벤트"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11.5h15V20h-15z"/><path d="M3 8h18v3.5H3z"/><path d="M12 8v12"/><path d="M12 8C10.6 5 7 4.4 7 6.3 7 7.9 10.4 8 12 8zm0 0c1.4-3 5-3.6 5-1.7C17 7.9 13.6 8 12 8z"/></svg><b>골드 이벤트</b><i class="wh-dot" id="evDot" hidden></i></button>
+            </nav>
+            <div class="sh-main">
+              <div class="sh-head"><div class="sh-ttl"><b id="shopTitle">상점</b><span id="shopSubT"></span></div><div class="wallet" id="shopWallet"></div></div>
+              <div class="wh-sub" id="shopSub"></div>
+              <div class="shop-body" id="shopBody"></div>
+              <p class="micro shop-foot" id="shopFoot"></p>
+            </div>
+          </div>
         </div>
         <!-- 미션: 출석 보상 · 일일 · 주간 -->
         <div class="pane panel-pane mis-pane" data-pane="mission" hidden>

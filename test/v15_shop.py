@@ -29,6 +29,7 @@ with sync_playwright() as p:
     shot(pg, 'a_lobby')
     # 상점
     pg.evaluate("()=>document.querySelector('[data-tab=shop]').click()"); pg.wait_for_timeout(1500)
+    pg.evaluate("()=>document.querySelector('#shopTabs [data-st=gacha]').click()"); pg.wait_for_timeout(300)   # v30.1 상점 첫 화면은 오늘의 스킨 → 뽑기로
     shot(pg, 'b_shop')
     # 확률표 합계
     r['odds'] = pg.evaluate("()=>{ const o={}; for (const k of Object.keys(__LD.BOXES)) { const P=__LD.Eco.pool(k); o[k]={ n:P.length, sum:+P.reduce((a,x)=>a+x.p,0).toFixed(6), tiers:[0,1,2,3,4,5].map(t=>+P.filter(x=>x.rar===t).reduce((a,x)=>a+x.p,0).toFixed(3)) }; } return o; }")
