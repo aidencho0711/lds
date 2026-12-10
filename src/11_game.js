@@ -31,7 +31,7 @@ const G = {
 function initRenderer() {
   const canvas = $('gl');
   const r = new THREE.WebGLRenderer({ canvas, antialias: SETTINGS.quality !== 'low', powerPreference: 'high-performance' });
-  r.setPixelRatio(QUALITY[SETTINGS.quality].pr);
+  r.setPixelRatio(renderPR());
   r.setSize(window.innerWidth, window.innerHeight, false);
   r.shadowMap.enabled = SHADOW_SIZE[SETTINGS.shadows] > 0; r.shadowMap.type = THREE.PCFSoftShadowMap;
   G.renderer = r;
@@ -955,8 +955,8 @@ G.pause = function (on) {
 };
 G.ui = function (a) {
   switch (a) {
-    case 'settings': HUD.renderSettings(); $('settingsPanel').hidden = false; if (G.state === 'play') G.paused = true; break;
-    case 'closeSettings': $('settingsPanel').hidden = true; HUD.renderLobby(); break;
+    case 'settings': SetUI.open(); if (G.state === 'play') G.paused = true; break;
+    case 'closeSettings': SetUI.close(); break;
     case 'help': $('helpPanel').hidden = false; break;
     case 'closeHelp': $('helpPanel').hidden = true; break;
     case 'resume': G.pause(false); break;
@@ -1005,7 +1005,8 @@ G.startMatch = (noMM) => { if (Party.tryStart(noMM)) return; if (!noMM && MM.try
 G.startMatchNet = (cfg) => startMatch(cfg);
 G.applySettings = function (key) {
   const r = G.renderer, Q = QUALITY[SETTINGS.quality];
-  if (key === 'quality') { const far = G.training ? Training.viewFar() : Q.far; r.setPixelRatio(Q.pr); G.onResize(); if (G.scene && G.scene.fog) { const fk = !G.training && G.fogK ? G.fogK : [G.training ? 0.3 : 0.25, 1]; G.scene.fog.far = far * fk[1]; G.scene.fog.near = far * fk[0]; if (G.sky) G.sky.scale.setScalar(far / (G.sky.geometry.parameters.radius / 0.92)); } G.camera.far = far + 200; G.camera.updateProjectionMatrix(); }
+  if (key === 'resScale') { r.setPixelRatio(renderPR()); G.onResize(); }
+  if (key === 'quality') { const far = G.training ? Training.viewFar() : Q.far; r.setPixelRatio(renderPR()); G.onResize(); if (G.scene && G.scene.fog) { const fk = !G.training && G.fogK ? G.fogK : [G.training ? 0.3 : 0.25, 1]; G.scene.fog.far = far * fk[1]; G.scene.fog.near = far * fk[0]; if (G.sky) G.sky.scale.setScalar(far / (G.sky.geometry.parameters.radius / 0.92)); } G.camera.far = far + 200; G.camera.updateProjectionMatrix(); }
   if (key === 'shadows') {
     const s = SHADOW_SIZE[SETTINGS.shadows]; r.shadowMap.enabled = s > 0;
     for (const L of [G.sun, Lobby.lights && Lobby.lights.sun]) if (L) {
@@ -1014,13 +1015,15 @@ G.applySettings = function (key) {
     }
     for (const sc of [G.scene, Lobby.scene]) if (sc) sc.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); });
   }
-  if (key === 'sfx' || key === 'music') Audio.applyVolumes();
+  if (key === 'sfx' || key === 'music' || key === 'vol') Audio.applyVolumes();
   if (key === 'view') G.firstPerson = SETTINGS.view === 'fpp';
   applyCssVars();
 };
 function applyCssVars() {
   const s = document.documentElement.style;
   s.setProperty('--bs', SETTINGS.btnScale); s.setProperty('--hud-s', SETTINGS.hudScale); s.setProperty('--hud-o', SETTINGS.hudOpacity);
+  // v29.2 조준점 색·크기 (흰색이면 가운데 점은 호박색 그대로)
+  const cc = SETTINGS.chColor || '#ffffff'; s.setProperty('--ch-c', cc); s.setProperty('--ch-d', cc === '#ffffff' ? 'var(--amber)' : cc); s.setProperty('--ch-s', SETTINGS.chScale || 1);
 }
 function fatal(msg) { if (window.LDBoot) window.LDBoot.fail(true); const f = $('fatal'); f.hidden = false; f.innerHTML = ''; const d = document.createElement('div'); d.innerHTML = '<p class="eyebrow">실행 오류</p>'; const p = document.createElement('p'); p.textContent = msg; d.appendChild(p); const b = document.createElement('button'); b.className = 'btn'; b.textContent = '새로고침'; b.onclick = () => location.reload(); d.appendChild(b); f.appendChild(d); }
 

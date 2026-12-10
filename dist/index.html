@@ -537,10 +537,10 @@ input[type=range] { width: 100%; accent-color: var(--amber); }
 .toast.ok { border-color: rgba(134, 197, 108, 0.5); }
 .toast.info { border-color: rgba(90, 162, 255, 0.5); }
 #crosshair { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
-#crosshair .ch { position: absolute; background: rgba(255, 255, 255, 0.92); box-shadow: 0 0 2px rgba(0, 0, 0, 0.8); }
-#crosshair .t, #crosshair .b { width: 2px; height: 9px; left: -1px; }
-#crosshair .l, #crosshair .r { height: 2px; width: 9px; top: -1px; }
-#crosshair .dot { position: absolute; width: 3px; height: 3px; left: -1.5px; top: -1.5px; background: var(--amber); border-radius: 50%; }
+#crosshair .ch { position: absolute; background: var(--ch-c, #fff); opacity: 0.92; box-shadow: 0 0 2px rgba(0, 0, 0, 0.8); }
+#crosshair .t, #crosshair .b { width: calc(2px * var(--ch-s, 1)); height: calc(9px * var(--ch-s, 1)); left: calc(-1px * var(--ch-s, 1)); }
+#crosshair .l, #crosshair .r { height: calc(2px * var(--ch-s, 1)); width: calc(9px * var(--ch-s, 1)); top: calc(-1px * var(--ch-s, 1)); }
+#crosshair .dot { position: absolute; width: calc(3px * var(--ch-s, 1)); height: calc(3px * var(--ch-s, 1)); left: calc(-1.5px * var(--ch-s, 1)); top: calc(-1.5px * var(--ch-s, 1)); background: var(--ch-d, var(--amber)); border-radius: 50%; }
 #hitmark { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; opacity: 0; background: linear-gradient(45deg, transparent 46%, #fff 46%, #fff 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, #fff 46%, #fff 54%, transparent 54%); -webkit-mask: radial-gradient(circle, transparent 5px, #000 6px); mask: radial-gradient(circle, transparent 5px, #000 6px); }
 #hitmark.head { background: linear-gradient(45deg, transparent 46%, var(--amber) 46%, var(--amber) 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, var(--amber) 46%, var(--amber) 54%, transparent 54%); }
 #hitmark.kill { background: linear-gradient(45deg, transparent 44%, var(--red) 44%, var(--red) 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, var(--red) 44%, var(--red) 56%, transparent 56%); }
@@ -621,7 +621,6 @@ input[type=range] { width: 100%; accent-color: var(--amber); }
 .overlay { display: grid; place-items: center; background: rgba(8, 10, 11, 0.72); backdrop-filter: blur(3px); padding: calc(12px + var(--sat)) calc(16px + var(--sar)) calc(12px + var(--sab)) calc(16px + var(--sal)); z-index: 20; }
 .menu { background: var(--panel); border: 1px solid var(--line-2); border-radius: 6px; padding: 18px; display: flex; flex-direction: column; gap: 9px; width: min(340px, 100%); max-height: 100%; overflow-y: auto; }
 .menu.wide { width: min(760px, 100%); }
-.set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 4px 18px; }
 .help-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
 .help-grid h3 { font-family: var(--f-display); margin: 4px 0 6px; font-size: 1.1rem; letter-spacing: 0.06em; }
 .keys { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
@@ -667,9 +666,6 @@ input[type=range] { width: 100%; accent-color: var(--amber); }
 .res-grid small { font-size: 0.66rem; color: var(--dim); font-variant-numeric: tabular-nums; }
 .res-grid small:empty { display: none; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; }
-.set-row { display: flex; flex-direction: column; gap: 4px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 0.8rem; color: var(--dim); }
-.set-row .hdr { display: flex; justify-content: space-between; }
-.set-row .hdr b { color: var(--sand); font-family: var(--f-display); }
 #rotateHint { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--ink); text-align: center; padding: 24px; }
 #rotateHint div { display: flex; flex-direction: column; gap: 10px; align-items: center; }
 #fatal { position: absolute; inset: 0; z-index: 60; background: var(--ink); color: var(--sand); padding: 24px; display: grid; place-items: center; text-align: center; }
@@ -740,7 +736,7 @@ body.touch #weaponPanel { display: none; }
 .ws-e { font-size: 0.62rem; color: var(--dim); padding-top: 6px; }
 body.knocked #wsPri, body.knocked #wsSec { display: none; }
 body.driving .ws-slot { pointer-events: none; opacity: 0.4; }
-body.touch #crosshair .dot { width: 4px; height: 4px; }
+body.touch #crosshair .dot { width: calc(4px * var(--ch-s, 1)); height: calc(4px * var(--ch-s, 1)); left: calc(-2px * var(--ch-s, 1)); top: calc(-2px * var(--ch-s, 1)); }
 @media (prefers-reduced-motion: reduce) { .kf, .toast { animation: none; } .btn.play:hover { transform: none; } }
 #lootList, #hudButtons, #dropPanel, #weaponPanel { z-index: 5; }
 #touchLayer { z-index: 0; }
@@ -761,7 +757,6 @@ body.touch #crosshair .dot { width: 4px; height: 4px; }
 .loot .lt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wslot { align-items: center; }
 .chip { display: inline-flex; align-items: center; }
-.set-head { grid-column: 1 / -1; font-family: var(--f-display); letter-spacing: 0.1em; font-size: 0.76rem; color: var(--amber); margin-top: 10px; padding-bottom: 2px; border-bottom: 1px solid var(--line-2); }
 
 /* ---------- 버튼 배치 편집기 ---------- */
 #layoutEditor { position: absolute; inset: 0; z-index: 40; background: rgba(8, 10, 11, 0.62); background-image: linear-gradient(rgba(233, 226, 207, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(233, 226, 207, 0.05) 1px, transparent 1px); background-size: 24px 24px; touch-action: none; }
@@ -989,7 +984,7 @@ body:not(.teammode) #tb_ping { display: none; }
 #crosshair.sg .dot { width: 4px; height: 4px; left: -2px; top: -2px; background: #fff; box-shadow: 0 0 2px rgba(0,0,0,0.9); }
 #crosshair svg.sg path { fill: none; stroke-linecap: round; }
 #crosshair svg.sg .sgo { stroke: rgba(0, 0, 0, 0.55); stroke-width: 4; }
-#crosshair svg.sg .sgi { stroke: rgba(255, 255, 255, 0.92); stroke-width: 2; }
+#crosshair svg.sg .sgi { stroke: var(--ch-c, #fff); stroke-opacity: 0.92; stroke-width: 2; }
 #crosshair.sg .ch { display: none; }
 #crosshair.sg svg.sg { display: block; }
 /* 모바일 알림: 작게, 위쪽, 최대 2줄 */
@@ -1355,8 +1350,6 @@ body.dm #counters, body.dm #zoneInfo, body.dm #zoneVignette, body.dm #teamPanel 
 #fpsBox { position: fixed; left: 50%; top: calc(36px + var(--sat, 0px)); transform: translateX(-50%); z-index: 15; pointer-events: none; padding: 1px 7px; border-radius: 3px; background: rgba(0, 0, 0, 0.45); color: #b8f5a6; font: 600 11px/1.4 ui-monospace, 'SFMono-Regular', Menlo, monospace; white-space: nowrap; }
 #fpsBox[hidden] { display: none; }
 /* 설정 화면 주의 문구 (엑스트라 품질·120fps) */
-.set-note { grid-column: 1 / -1; font-size: 0.72rem; line-height: 1.45; color: var(--dim); padding: 4px 0 8px; border-bottom: 1px solid var(--line); }
-.set-note.warn { color: #ffb347; }
 
 /* ============================================================
    v20 로비 상단 개편 · 계정 꾸미기 (10_ui_profile.js)
@@ -3259,6 +3252,111 @@ body.upg-on #lobby { visibility: hidden; }
   .upg-lab .ul-cut-s { -webkit-line-clamp: 1; }
 }
 .upg-lab.cut .ul-ang, .upg-lab.cut .ul-hint, .upg-lab.cut .ul-lock { visibility: hidden; }   /* 컷신 동안 무대 버튼이 글자 뒤로 비치지 않게 */
+/* ---------- 설정 (v29.2 개편 · 10_settings.js) ---------- */
+/* 왼쪽 탭 레일(아이콘 + 이름 + 바꾼 항목 수) · 오른쪽 항목 목록만 스크롤 · 위 제목줄과 아래 완료 줄은 고정 */
+.set-ov { padding: calc(10px + var(--sat)) calc(14px + var(--sar)) calc(10px + var(--sab)) calc(14px + var(--sal)); }
+.set-box { position: relative; width: min(900px, 100%); height: min(640px, 100%); padding: 0; gap: 0; overflow: hidden; border-color: rgba(240, 164, 58, 0.34); background: linear-gradient(165deg, rgba(24, 31, 32, 0.97), rgba(10, 14, 16, 0.97)); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6); }
+.set-box::before { content: ''; position: absolute; left: 28px; right: 28px; top: -1px; height: 2px; background: linear-gradient(90deg, transparent, var(--amber), transparent); }
+.set-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px 10px 18px; border-bottom: 1px solid var(--line); flex: none; }
+.set-ttl { flex: 1; min-width: 0; }
+.set-ttl .eyebrow { font-size: 0.66rem; letter-spacing: 0.3em; opacity: 0.85; }
+.set-ttl h2 { margin: 1px 0 0; font: 700 1.32rem/1.1 var(--f-display); letter-spacing: 0.06em; color: var(--sand); }
+.set-reset:disabled { opacity: 0.35; cursor: default; }
+.set-body { flex: 1; min-height: 0; display: flex; }
+.set-tabs { flex: none; width: 96px; display: flex; flex-direction: column; gap: 3px; padding: 10px 8px; border-right: 1px solid var(--line); background: rgba(0, 0, 0, 0.18); overflow-y: auto; }
+.set-tab { position: relative; appearance: none; border: 1px solid transparent; background: transparent; border-radius: 5px; padding: 9px 4px 7px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; color: var(--dim); font-size: 0.76rem; font-weight: 600; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.set-tab svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.set-tab:hover { color: var(--sand); background: rgba(255, 255, 255, 0.04); }
+.set-tab.on { color: var(--amber); border-color: rgba(240, 164, 58, 0.45); background: linear-gradient(180deg, rgba(240, 164, 58, 0.16), rgba(240, 164, 58, 0.05)); }
+.set-tab.on::before { content: ''; position: absolute; left: -9px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 2px 2px 0; background: var(--amber); box-shadow: 0 0 8px rgba(240, 164, 58, 0.7); }
+.set-cnt { position: absolute; top: 4px; right: 6px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: rgba(240, 164, 58, 0.22); color: var(--amber); font: 700 0.62rem/15px var(--f-display); font-style: normal; text-align: center; }
+.set-pane { flex: 1; min-width: 0; overflow-y: auto; padding: 6px 18px 16px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(240, 164, 58, 0.35) transparent; }
+.set-pane::-webkit-scrollbar { width: 6px; } .set-pane::-webkit-scrollbar-thumb { background: rgba(240, 164, 58, 0.3); border-radius: 3px; } .set-pane::-webkit-scrollbar-track { background: transparent; }
+.set-tabs { scrollbar-width: none; } .set-tabs::-webkit-scrollbar { display: none; }
+.set-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 44%); align-items: center; gap: 6px 22px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.set-item.sm { padding: 7px 0; }
+.set-item.sm .set-nm { font-size: 0.84rem; color: var(--dim); }
+.set-lbl { min-width: 0; }
+.set-nm { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 0.92rem; font-weight: 600; color: var(--sand); }
+.set-desc { margin-top: 3px; font-size: 0.74rem; line-height: 1.45; color: var(--dim); }
+.set-dev { display: inline-block; padding: 1px 6px; border-radius: 3px; border: 1px solid rgba(90, 162, 255, 0.45); color: #8ec0ff; background: rgba(90, 162, 255, 0.08); font: 600 0.62rem/1.5 var(--f-body); letter-spacing: 0.02em; vertical-align: 1px; }
+.set-undo { appearance: none; border: 1px solid var(--line-2); background: transparent; color: var(--amber); width: 22px; height: 22px; border-radius: 50%; font-size: 0.8rem; line-height: 1; cursor: pointer; padding: 0; }
+.set-undo:hover { border-color: var(--amber); background: rgba(240, 164, 58, 0.12); }
+.set-ctl { min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.set-ctl > .btn { align-self: flex-end; }
+.set-seg { gap: 0; border: 1px solid var(--line-2); border-radius: 5px; overflow: hidden; flex-wrap: nowrap; }
+.set-seg button { border: none; border-left: 1px solid var(--line); border-radius: 0; padding: 8px 6px; font-weight: 600; white-space: nowrap; }
+.set-seg button:first-child { border-left: none; }
+.set-seg button.on { background: var(--amber); color: var(--amber-ink); border-color: var(--amber); }
+.set-sw { align-self: flex-end; appearance: none; display: flex; align-items: center; gap: 8px; border: none; background: transparent; cursor: pointer; padding: 4px 0; color: var(--dim); font-size: 0.8rem; font-weight: 600; }
+.set-sw i { position: relative; width: 46px; height: 26px; border-radius: 13px; background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line-2); transition: background 0.18s, border-color 0.18s; }
+.set-sw i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #c9c6bb; transition: transform 0.18s, background 0.18s; }
+.set-sw.on { color: var(--amber); }
+.set-sw.on i { background: rgba(240, 164, 58, 0.3); border-color: var(--amber); }
+.set-sw.on i::after { transform: translateX(20px); background: var(--amber); box-shadow: 0 0 8px rgba(240, 164, 58, 0.6); }
+.set-sw span { order: -1; min-width: 1.6em; text-align: right; }
+.set-rng { display: flex; align-items: center; gap: 6px; }
+.set-step { appearance: none; flex: none; width: 30px; height: 30px; border-radius: 4px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.04); font-size: 1rem; font-weight: 700; line-height: 1; cursor: pointer; touch-action: manipulation; }
+.set-step:hover { border-color: var(--amber); color: var(--amber); }
+.set-step:active { background: rgba(240, 164, 58, 0.18); }
+.set-val { flex: none; min-width: 48px; text-align: right; font: 700 0.98rem/1 var(--f-display); color: var(--amber); letter-spacing: 0.03em; }
+.set-info { align-self: flex-end; font-size: 0.7rem; color: var(--dim); font-family: var(--f-display); letter-spacing: 0.04em; }
+.set-rng input[type=range] { flex: 1; min-width: 0; -webkit-appearance: none; appearance: none; height: 30px; background: transparent; cursor: pointer; --p: 50%; }
+.set-rng input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--amber) 0 var(--p), rgba(255, 255, 255, 0.12) var(--p) 100%); }
+.set-rng input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); }
+.set-rng input[type=range]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--amber); }
+.set-rng input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: #fff3dc; border: 3px solid var(--amber); box-shadow: 0 0 0 3px rgba(240, 164, 58, 0.18), 0 2px 4px rgba(0, 0, 0, 0.5); }
+.set-rng input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff3dc; border: 3px solid var(--amber); }
+.set-sec { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 0 0 7px; border-bottom: 1px solid var(--line-2); }
+.set-sec-t { font: 700 0.8rem/1.2 var(--f-display); letter-spacing: 0.12em; color: var(--amber); }
+.set-note { margin: 10px 0 2px; padding: 8px 10px; border-radius: 4px; font-size: 0.74rem; line-height: 1.45; color: var(--dim); background: rgba(255, 255, 255, 0.04); border-left: 2px solid var(--line-2); }
+.set-note.warn { color: #ffc57a; background: rgba(240, 164, 58, 0.08); border-left-color: var(--amber); }
+/* 빠른 그래픽 설정 카드 4장 */
+.set-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 12px 0 14px; border-bottom: 1px solid var(--line); }
+.set-pre { appearance: none; position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 11px 9px; border-radius: 6px; border: 1px solid var(--line-2); background: linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01)); cursor: pointer; text-align: left; transition: border-color 0.15s, background 0.15s, transform 0.1s; }
+.set-pre:hover { border-color: rgba(240, 164, 58, 0.6); }
+.set-pre:active { transform: translateY(1px); }
+.set-pre b { font: 700 1.02rem/1.1 var(--f-display); letter-spacing: 0.08em; color: var(--sand); }
+.set-pre small { font-size: 0.68rem; color: var(--dim); }
+.set-pre .bars { display: flex; align-items: flex-end; gap: 2px; height: 14px; margin-bottom: 3px; }
+.set-pre .bars i { width: 5px; border-radius: 1px; background: rgba(255, 255, 255, 0.14); }
+.set-pre .bars i:nth-child(1) { height: 5px; } .set-pre .bars i:nth-child(2) { height: 8px; } .set-pre .bars i:nth-child(3) { height: 11px; } .set-pre .bars i:nth-child(4) { height: 14px; }
+.set-pre .bars i.f { background: var(--amber); }
+.set-pre.on { border-color: var(--amber); background: linear-gradient(160deg, rgba(240, 164, 58, 0.2), rgba(240, 164, 58, 0.05)); box-shadow: inset 0 0 0 1px rgba(240, 164, 58, 0.35); }
+.set-pre.on::after { content: '사용 중'; position: absolute; top: 8px; right: 8px; font-size: 0.6rem; font-weight: 700; color: var(--amber-ink); background: var(--amber); border-radius: 3px; padding: 1px 5px; }
+/* 조준점 색 · 미리 보기 */
+.set-sw-row { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 7px; }
+.set-col { appearance: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, 0.6); background: var(--c); cursor: pointer; box-shadow: 0 0 0 1px var(--line-2); transition: transform 0.12s, box-shadow 0.12s; }
+.set-col.on { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--amber); transform: scale(1.06); }
+.set-chprev { display: flex; align-items: center; gap: 12px; padding: 12px 0 4px; }
+.set-ch { position: relative; width: 120px; height: 72px; border-radius: 6px; border: 1px solid var(--line-2); background: radial-gradient(ellipse at 50% 120%, #5d6b56 0 30%, transparent 31%), linear-gradient(180deg, #7d9bb0, #a9b9b9 62%, #6f7a62 63%, #4c5643); overflow: hidden; }
+.set-chc { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.set-chc .ch { position: absolute; background: var(--ch-c, #fff); opacity: 0.92; box-shadow: 0 0 2px rgba(0, 0, 0, 0.8); }
+.set-chc .t, .set-chc .b { width: calc(2px * var(--ch-s, 1)); height: calc(9px * var(--ch-s, 1)); left: calc(-1px * var(--ch-s, 1)); }
+.set-chc .l, .set-chc .r { height: calc(2px * var(--ch-s, 1)); width: calc(9px * var(--ch-s, 1)); top: calc(-1px * var(--ch-s, 1)); }
+.set-chc .dot { position: absolute; width: calc(3px * var(--ch-s, 1)); height: calc(3px * var(--ch-s, 1)); left: calc(-1.5px * var(--ch-s, 1)); top: calc(-1.5px * var(--ch-s, 1)); border-radius: 50%; background: var(--ch-d, var(--amber)); }
+.set-foot { flex: none; display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 18px; border-top: 1px solid var(--line); background: rgba(0, 0, 0, 0.16); }
+.set-foot .micro { flex: 1; margin: 0; }
+.set-foot .btn { min-width: 120px; }
+.btn.danger.armed { background: rgba(229, 72, 77, 0.25); border-color: var(--red); color: #ffb3b5; }
+/* 좁은 화면: 항목은 위아래로, 가로 휴대폰은 위아래 여백을 줄임, 세로로 좁으면 탭을 위로 */
+@media (max-width: 760px) and (min-height: 521px) { .set-item { grid-template-columns: minmax(0, 1fr); } .set-ctl > .btn, .set-sw, .set-info { align-self: flex-start; } .set-sw-row { justify-content: flex-start; } .set-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-height: 520px) {
+  .set-ov { padding-top: calc(6px + var(--sat)); padding-bottom: calc(6px + var(--sab)); }
+  .set-box { height: 100%; }
+  .set-top { padding: 6px 10px 6px 14px; } .set-ttl .eyebrow { display: none; } .set-ttl h2 { font-size: 1.1rem; }
+  .set-foot { padding: 6px 10px 6px 14px; } .set-foot .micro { font-size: 0.66rem; } .set-foot .btn { padding: 0.45rem 1rem; }
+  .set-tabs { width: 92px; padding: 6px; gap: 2px; } .set-tab { flex-direction: row; justify-content: flex-start; gap: 6px; padding: 7px 7px; font-size: 0.74rem; } .set-tab svg { width: 17px; height: 17px; flex: none; } .set-tab.on::before { left: -7px; top: 6px; bottom: 6px; } .set-cnt { top: 50%; right: 4px; transform: translateY(-50%); }
+  .set-pre small { display: none; } .set-pre b { font-size: 0.92rem; } .set-pre .bars { height: 11px; margin-bottom: 1px; } .set-pre.on::after { top: 6px; right: 6px; }
+  .set-item { padding: 8px 0; } .set-presets { padding: 8px 0 10px; } .set-pre { padding: 7px 9px; }
+  .set-item { grid-template-columns: minmax(0, 1fr) minmax(230px, 46%); }
+}
+@media (max-width: 560px) and (min-height: 521px) {
+  .set-body { flex-direction: column; }
+  .set-tabs { width: auto; flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--line); padding: 6px; }
+  .set-tab { flex: none; min-width: 64px; } .set-tab.on::before { display: none; }
+  .set-foot .micro { display: none; } .set-foot .btn { flex: 1; }
+}
 </style>
 <div id="app">
   <!-- v23 게임 로고 — 기호(symbol)만 여기 한 곳에 정의하고 첫 화면·로딩·로비·앱 아이콘이 <svg><use href="#ldr-…"/></svg> 로 쓴다 (글자도 패스라 웹 글꼴 없이 똑같이 그려짐)
@@ -3414,7 +3512,7 @@ body.upg-on #lobby { visibility: hidden; }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v29.11</div>
+    <div class="bs-ver">v29.2</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -4307,12 +4405,22 @@ body.upg-on #lobby { visibility: hidden; }
   <div id="fpsBox" hidden></div>
 
   <!-- 설정 -->
-  <section id="settingsPanel" class="overlay" hidden>
-    <div class="menu wide">
-      <div class="eyebrow">설정</div>
-      <div class="set-grid" id="setGrid"></div>
-      <p class="micro">봇 수·난이도는 다음 경기부터 적용됩니다. 저장되지 않는 환경에서도 이번 세션 동안은 유지됩니다.</p>
-      <button class="btn amber" data-ui="closeSettings">완료</button>
+  <!-- v29.2 설정 개편: 왼쪽 탭 레일 + 항목 목록 (10_settings.js) -->
+  <section id="settingsPanel" class="overlay set-ov" hidden>
+    <div class="menu set-box">
+      <header class="set-top">
+        <div class="set-ttl"><div class="eyebrow">SETTINGS</div><h2 id="setTitle">설정</h2></div>
+        <button class="btn sm ghost set-reset" type="button" id="setReset">이 탭 기본값</button>
+        <button class="map-x acct-x" type="button" data-ui="closeSettings" aria-label="닫기">✕</button>
+      </header>
+      <div class="set-body">
+        <nav class="set-tabs" id="setTabs" aria-label="설정 분류"></nav>
+        <div class="set-pane" id="setPane"></div>
+      </div>
+      <footer class="set-foot">
+        <p class="micro"><span class="set-dev">이 기기</span> 표시가 없는 설정은 로그인하면 계정에 저장되어 다른 기기에서도 이어집니다 · 바꾸면 바로 적용</p>
+        <button class="btn amber" type="button" data-ui="closeSettings">완료</button>
+      </footer>
     </div>
   </section>
 
@@ -4572,6 +4680,8 @@ const DEFAULT_SETTINGS = {
   arena: 'random',          // v22: 데스매치·대결 아레나 (무작위 · 컨테이너 야드 · 녹슨 공장 · 모래 사원 · 골목 마을)
   watchOk: true,            // v22: 친구가 내 경기를 관전할 수 있음 (10_watch.js · 설정 '친구 · 관전')
   autoPick: true,           // v22: 자동 줍기 (09_player.js autoPickup)
+  // v29.2 설정 개편 (10_settings.js): 렌더링 해상도 배율 · 시야각(3인칭 기준, 1인칭 +6°) · 상하 반전 · 전체 음량 · 조준점 색·크기 · 매칭 진동
+  resScale: 1, fov: 72, invertY: false, vol: 1, chColor: '#ffffff', chScale: 1, vibrate: true,
 };
 let SETTINGS = Object.assign({}, DEFAULT_SETTINGS, store.get('settings', {}));
 delete SETTINGS.outfit;   // v14: 옛 복장 번호는 창고 장착 정보(look)로 대체
@@ -4580,7 +4690,9 @@ let onDataSaved = null;
 const dataSaved = (what) => { if (onDataSaved) try { onDataSaved(what); } catch (e) { console.warn(e); } };
 function saveSettings() { store.set('settings', SETTINGS); dataSaved('settings'); }
 // 기기마다 다른 설정(화면 품질·버튼 배치 등)은 서버에 올리지 않는다
-const DEVICE_SETTINGS = ['quality', 'shadows', 'touchLayout', 'btnScale', 'hudScale', 'hudOpacity', 'stickFixed', 'touchSens', 'fps', 'showFps'];
+const DEVICE_SETTINGS = ['quality', 'shadows', 'touchLayout', 'btnScale', 'hudScale', 'hudOpacity', 'stickFixed', 'touchSens', 'fps', 'showFps', 'resScale', 'fov'];
+// 렌더링 해상도 = 품질 단계의 배율 × 설정의 렌더링 해상도 (화면 화소 밀도를 넘지 않게)
+const renderPR = () => clamp(QUALITY[SETTINGS.quality].pr * (SETTINGS.resScale || 1), 0.4, Math.max(1, window.devicePixelRatio || 1));
 
 let STATS = Object.assign({ matches: 0, wins: 0, kills: 0, xp: 0, best: 99, recent: [] }, store.get('stats', {}));
 // 데스매치 전적은 배틀로얄 전적(경기·우승·처치)과 따로 센다 — 경험치만 공유
@@ -4738,7 +4850,7 @@ const Audio = (() => {
     }
     return b;
   }
-  function applyVolumes() { if (!ctx) return; sfxBus.gain.value = SETTINGS.sfx; musicBus.gain.value = SETTINGS.music; }
+  function applyVolumes() { if (!ctx) return; const m = SETTINGS.vol === undefined ? 1 : SETTINGS.vol; sfxBus.gain.value = SETTINGS.sfx * m; musicBus.gain.value = SETTINGS.music * m; }
   function setListener(x, y, z, yaw, indoor) {
     listener.x = x; listener.y = y; listener.z = z; listener.yaw = yaw;
     listener.indoor = lerp(listener.indoor, indoor ? 1 : 0, 0.1);
@@ -31183,7 +31295,7 @@ function setupInput(canvas) {
   window.addEventListener('mousemove', (e) => {
     if (!inGame()) return;
     // 포인터 락이 안 되는 환경: 버튼을 누른 채 드래그로 시점 회전
-    if (Input.locked || (Input.mouseBtns & 3)) { Input.lookX += e.movementX || 0; Input.lookY += e.movementY || 0; }
+    if (Input.locked || (Input.mouseBtns & 3)) { Input.lookX += e.movementX || 0; Input.lookY += (e.movementY || 0) * (SETTINGS.invertY ? -1 : 1); }
   });
   document.addEventListener('pointerlockchange', () => {
     const was = Input.locked; Input.locked = document.pointerLockElement === canvas;
@@ -31413,7 +31525,7 @@ function sightInfo(p) {
 function vehicleCamera(dt, p, v) {
   const cam = G.camera, T = v.T, sp = Math.hypot(v.vx, v.vz);
   Cam.ads = 0; Cam.zoom = 1;
-  cam.fov = 72 + clamp(sp / T.vmax, 0, 1) * 9; cam.updateProjectionMatrix();
+  cam.fov = (SETTINGS.fov || 72) + clamp(sp / T.vmax, 0, 1) * 9; cam.updateProjectionMatrix();
   const yaw = p.yaw, pitch = p.pitch;
   _cf.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
   _cv.set(v.pos.x, v.pos.y + T.camUp, v.pos.z);
@@ -31444,7 +31556,8 @@ function updateCamera(dt) {
   Cam.zoom = lerp(1, si.zoom, adsE);
   const fppBase = G.firstPerson && p.mode === 'ground' && p.alive;
   const PK = pickTick(dt, p, fppBase && !p.veh && !p.knocked);   // v23 1인칭 줍기 진행
-  cam.fov = (fppBase ? 78 : lerp(72, 78, adsE)) / Cam.zoom; cam.updateProjectionMatrix();
+  // v29.2 시야각 설정: 3인칭 72° 기준의 차이를 더함 — 정조준할수록 줄여 조준경 배율은 그대로
+  cam.fov = ((fppBase ? 78 : lerp(72, 78, adsE)) + ((SETTINGS.fov || 72) - 72) * (1 - adsE)) / Cam.zoom; cam.updateProjectionMatrix();
   // 배율 조준경 흔들림 (호흡). PC는 Shift로 잠시 숨참기
   const swayBase = adsE > 0.5 ? ({ x3: 0.0011, x4: 0.0017, x6: 0.0027, w94: 0.001 }[si.key] || 0) : 0;
   const hold = (Input.keys.ShiftLeft || Input.keys.ShiftRight) && swayBase > 0 && Cam.breath > 0;
@@ -36092,6 +36205,15 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v29.2', d: '2026-12-11', t: '설정 화면 새 단장 · 새 설정 7가지', items: [
+    '설정을 그래픽 · 조작 · 소리 · 화면 · 모바일 · 기타 탭으로 나눴습니다 — 왼쪽 탭을 누르면 그 분류만 보이고, 목록만 스크롤됩니다',
+    '항목마다 무엇이 바뀌는지 설명 · 기본값과 다르면 ↺ 버튼(그 항목만 되돌림)과 탭에 바꾼 개수 · 「이 탭 기본값」 · 「모든 설정 초기화」',
+    '「이 기기」 표시: 그래픽 · 버튼 배치처럼 기기마다 따로 저장되는 설정 (나머지는 로그인하면 다른 기기에서도 이어짐)',
+    '빠른 그래픽 설정: 절전 · 균형 · 선명 · 최고 — 품질 · 그림자 · 프레임 · 해상도를 한 번에',
+    '새 설정: 렌더링 해상도(50~150% · 실제 해상도 표시) · 시야각 FOV(60~95°) · 상하 반전 · 전체 음량 · 조준점 색 6가지 · 조준점 크기 · 매칭 진동 켜고 끄기',
+    '슬라이더 양옆 − / + 버튼으로 한 칸씩 (꾹 누르면 계속) · 이동 스틱 고정을 설정에서 바로 · 소리 확인 버튼',
+    '봇 수 · 봇 난이도는 로비 「경기 설정」 한 곳에서 바꿉니다 (설정 창에서는 파티 방장 잠금이 없어 빼냈고, 기타 탭에서 경기 설정으로 바로 갈 수 있음)',
+  ] },
   { v: 'v29.11', d: '2026-12-11', t: 'UPGRADE LAB 버튼 · LEVEL 6 · 7 화면 멈춤 · 공방 금고 보증 100번', items: [
     'UPGRADE 버튼이 한 번 올리거나 다른 단계를 본 뒤 계속 꺼져서 눌리지 않던 것 — 이제 언제나 눌리고, 못 올릴 때는 까닭(모자란 재료 등)을 알려 줍니다 · 처리하는 동안 "처리 중…"',
     '좁은 휴대폰에서 아래 줄이 화면 밖으로 넘쳐 UPGRADE 버튼이 잘리던 것 — 단계 칸이 줄어들고 버튼은 늘 화면 안 · 노치 쪽 여백',
@@ -41044,7 +41166,7 @@ const HUD = (() => {
         ch.querySelector('.sgo').setAttribute('d', d); ch.querySelector('.sgi').setAttribute('d', d);
       }
     } else {
-      const cq = ch._q || (ch._q = ['.t', '.b', '.l', '.r'].map((s) => ch.querySelector(s))), g9 = -(gap + 9).toFixed(1) + 'px', g0 = gap.toFixed(1) + 'px';
+      const cq = ch._q || (ch._q = ['.t', '.b', '.l', '.r'].map((s) => ch.querySelector(s))), g9 = -(gap + 9 * (SETTINGS.chScale || 1)).toFixed(1) + 'px', g0 = gap.toFixed(1) + 'px';
       setSt(cq[0], 'top', g9); setSt(cq[1], 'top', g0); setSt(cq[2], 'left', g9); setSt(cq[3], 'left', g0);
     }
     // 배율 조준경: 렌즈 밖은 검게, 안쪽에 조준선 / 레드닷·홀로: 유리 위에 빛나는 조준점
@@ -41337,75 +41459,8 @@ const HUD = (() => {
   }
   function closeMap() { $('mapPanel').hidden = true; Audio.ui(); }
 
-  // ---------- 설정 ----------
-  const SET_DEFS = [
-    ['quality', '그래픽 품질', 'seg', [['low', '낮음'], ['medium', '중간'], ['high', '높음'], ['extra', '엑스트라']]],
-    ['shadows', '그림자 품질', 'seg', [['off', '끔'], ['low', '낮음'], ['high', '높음'], ['ultra', '최고']]],
-    ['fps', '프레임 제한 (FPS)', 'seg', [[30, '30'], [60, '60'], [120, '120'], [0, '무제한']]],
-    ['showFps', 'FPS 표시', 'seg', [[false, '끔'], [true, '켬']]],
-    ['_note', 'fps'],
-    ['lookSens', '시야 감도 (마우스)', 'range', [0.3, 2.5, 0.05]],
-    ['touchSens', '카메라 감도 (터치)', 'range', [0.3, 2.5, 0.05]],
-    ['_h', '조준 감도 — 조준경별 · 100% = 배율과 관계없이 화면에서 같은 속도'],
-    ['sens_iron', '가늠자(조준경 없음)', 'range', [0.2, 2, 0.05]],
-    ['sens_reddot', '레드닷 사이트', 'range', [0.2, 2, 0.05]],
-    ['sens_holo', '홀로그램 사이트', 'range', [0.2, 2, 0.05]],
-    ['sens_x2', '2배율 스코프', 'range', [0.2, 2, 0.05]],
-    ['sens_x3', '3배율 스코프', 'range', [0.2, 2, 0.05]],
-    ['sens_x4', '4배율 스코프', 'range', [0.2, 2, 0.05]],
-    ['sens_x6', '6배율 스코프', 'range', [0.2, 2, 0.05]],
-    ['_h', '소리 · 시점 · 경기'],
-    ['sfx', '효과음 음량', 'range', [0, 1, 0.05]],
-    ['music', '배경음 음량', 'range', [0, 1, 0.05]],
-    ['view', '시점', 'seg', [['tpp', '3인칭'], ['fpp', '1인칭']]],
-    ['difficulty', '봇 난이도', 'seg', [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움'], ['extreme', '익스트림'], ['mixed', '혼합']]],
-    ['bots', '봇 수', 'range', [8, 48, 1]],
-    ['autoPick', '자동 줍기', 'seg', [[true, '켬'], [false, '끔']]],   // v22: 총(없을 때)·맞는 탄·투척 2개씩·근접 무기·회복을 지나가며 줍는다 (09_player.js autoPickup)
-    ['_h', '친구 · 관전'],
-    ['watchOk', '친구가 내 경기 관전', 'seg', [[true, '허용'], [false, '끔']]],   // v22 (10_watch.js) — 꺼도 운영자는 볼 수 있음(화면 위 표시는 그대로)
-    ['_h', '화면 · 모바일 조작'],
-    ['btnScale', '모바일 버튼 전체 크기', 'range', [0.7, 1.5, 0.05]],
-    ['_layout', '모바일 버튼 위치·크기 편집'],
-    ['hudScale', 'HUD 크기', 'range', [0.75, 1.3, 0.05]],
-    ['hudOpacity', 'HUD 투명도', 'range', [0.4, 1, 0.05]],
-  ];
-  function renderSettings() {
-    const g = $('setGrid'); g.innerHTML = '';
-    for (const [key, label, type, opt] of SET_DEFS) {
-      if (key === '_h') { g.appendChild(h('div', 'set-head', label)); continue; }
-      if (key === '_layout') { const r = h('div', 'set-row'); const b = h('button', 'btn', label); b.addEventListener('click', () => { Audio.ui(); Touch.openEditor(); }); r.appendChild(b); g.appendChild(r); continue; }
-      if (key === '_note') {
-        // 엑스트라 품질·120fps 주의 (둘 다 고르면 강조)
-        const both = SETTINGS.quality === 'extra' && SETTINGS.fps === 120, n = h('div', 'set-note' + (both ? ' warn' : ''));
-        n.textContent = (both ? '⚠ 지금 엑스트라 품질과 120fps를 같이 골랐습니다. ' : '') + '엑스트라 품질과 120fps는 서로 상충합니다 — 둘 다 켜면 기기가 버거워 오히려 프레임이 떨어지거나 발열이 커질 수 있습니다. ' +
-          '120fps는 화면이 120Hz이고 브라우저가 허용할 때만 적용됩니다(절전 모드·일부 브라우저는 60Hz로 묶음). 무제한은 화면 주사율까지 그립니다.';
-        g.appendChild(n); continue;
-      }
-      const r = h('div', 'set-row'), hdr = h('div', 'hdr'); hdr.append(label);
-      const val = h('b', '', type === 'range' ? fmtSet(key, SETTINGS[key]) : ''); hdr.appendChild(val); r.appendChild(hdr);
-      if (type === 'seg') {
-        const s = h('div', 'seg');
-        for (const [v, l] of opt) {
-          const b = h('button', SETTINGS[key] === v ? 'on' : '', l);
-          b.addEventListener('click', () => {
-            SETTINGS[key] = v;
-            // 엑스트라 품질을 고르면 그림자도 최고로 (그림자가 꺼져 있지 않을 때) — 따로 낮출 수 있음
-            if (key === 'quality' && v === 'extra' && SETTINGS.shadows !== 'off' && SETTINGS.shadows !== 'ultra') { SETTINGS.shadows = 'ultra'; G.applySettings('shadows'); }
-            saveSettings(); G.applySettings(key); renderSettings(); Audio.ui();
-          });
-          s.appendChild(b);
-        }
-        r.appendChild(s);
-      } else {
-        const inp = h('input'); inp.type = 'range'; inp.id = 'set_' + key; inp.min = opt[0]; inp.max = opt[1]; inp.step = opt[2]; inp.value = SETTINGS[key];
-        inp.addEventListener('input', () => { SETTINGS[key] = parseFloat(inp.value); val.textContent = fmtSet(key, SETTINGS[key]); G.applySettings(key); });
-        inp.addEventListener('change', saveSettings);
-        r.appendChild(inp);
-      }
-      g.appendChild(r);
-    }
-  }
-  function fmtSet(k, v) { return k === 'bots' ? String(v) : (k === 'sfx' || k === 'music' || k === 'hudOpacity' || k === 'btnScale' || k.startsWith('sens_')) ? Math.round(v * 100) + '%' : v.toFixed(2); }
+  // ---------- 설정 ---------- (v29.2: 10_settings.js SetUI 로 옮김)
+  function renderSettings() { SetUI.render(); }
 
   // ---------- 조준경 화면 ----------
   let scopeKey = '', reticleKey = '';
@@ -42772,7 +42827,7 @@ const MM = (() => {
   function found() {
     wlGo = now();
     try { Audio.matchFound(); } catch (e) { /* */ }
-    try { const ua = navigator.userActivation; if (navigator.vibrate && (!ua || ua.hasBeenActive)) navigator.vibrate(200); } catch (e) { /* */ }
+    try { const ua = navigator.userActivation; if (SETTINGS.vibrate !== false && navigator.vibrate && (!ua || ua.hasBeenActive)) navigator.vibrate(200); } catch (e) { /* */ }
   }
   function leaveSrv() { const c = sb(); if (c && Cloud.user) c.rpc('mm_leave').then(() => {}, () => {}); }
   function cancel(msg) {
@@ -48635,6 +48690,221 @@ const Resume = (() => {
   return { setup, check, tick, save, clear, fresh, mark, apply, applyMine, encChar, rejoined, keys, auto, can: want, get pending() { return pend; }, get busy() { return busy; } };   // keys: 다시 들어오기 증명 키 더하기 (v24)
 })();
 
+// ---------- 10_settings.js ----------
+// ============================================================
+// 10_settings.js — 설정 화면 (v29.2 개편)
+//  · 탭: 그래픽 · 조작 · 소리 · 화면 · 모바일 · 기타 — 한 줄로 길게 늘어놓던 옛 목록을 나눔
+//  · 항목마다 설명 · 기본값과 다르면 ↺(그 항목만 되돌림) · 탭별 기본값 · 「이 기기」 표시(DEVICE_SETTINGS — 계정에 올리지 않음)
+//  · 봇 수·난이도는 로비 「경기 설정」 한 곳에서만 (파티 방장 잠금이 거기에만 있어서 설정 창에서 빼냄)
+//  · 새 설정: 렌더링 해상도(resScale) · 시야각(fov) · 상하 반전(invertY) · 전체 음량(vol) · 조준점 색·크기(chColor·chScale) · 진동(vibrate)
+// ============================================================
+const SetUI = (() => {
+  const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  const pct = (v) => Math.round(v * 100) + '%';
+  const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const CH_COLORS = [['#ffffff', '흰색'], ['#7dff6a', '초록'], ['#ffe14a', '노랑'], ['#5ee0ff', '하늘'], ['#ff5a5a', '빨강'], ['#ff86e8', '분홍']];
+  // 빠른 그래픽 설정 — 품질·그림자·프레임·해상도를 한 번에
+  const PRESETS = [
+    { id: 'save', n: '절전', d: '배터리 · 발열 ↓', v: { quality: 'low', shadows: 'off', fps: 30, resScale: 0.85 } },
+    { id: 'bal', n: '균형', d: '대부분 기기', v: { quality: 'medium', shadows: 'low', fps: 60, resScale: 1 } },
+    { id: 'sharp', n: '선명', d: '최신 휴대폰 · PC', v: { quality: 'high', shadows: 'high', fps: 60, resScale: 1 } },
+    { id: 'max', n: '최고', d: '고성능 PC', v: { quality: 'extra', shadows: 'ultra', fps: 0, resScale: 1 } },
+  ];
+  const sensRow = (k, n) => ({ k, n, t: 'range', r: [0.2, 2, 0.05], f: pct, sm: true });
+  const TABS = [
+    { id: 'gfx', n: '그래픽', ico: svg('<rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 21h8M12 17v4M6.5 13.5l3.2-3.6 2.6 2.4 2.4-2.6 2.8 3.8"/>'), items: [
+      { t: 'preset' },
+      { k: 'quality', n: '그래픽 품질', d: '풀 · 시야 거리 · 기본 해상도를 정합니다. 맵 모양과 엄폐물은 품질과 관계없이 같습니다', t: 'seg', o: [['low', '낮음'], ['medium', '중간'], ['high', '높음'], ['extra', '엑스트라']] },
+      { k: 'shadows', n: '그림자', d: '높을수록 선명하고 멀리까지 그립니다 · 휴대폰에서는 발열이 큽니다', t: 'seg', o: [['off', '끔'], ['low', '낮음'], ['high', '높음'], ['ultra', '최고']] },
+      { k: 'resScale', n: '렌더링 해상도', d: '품질 단계의 해상도에 곱합니다. 낮추면 프레임이 오르고 화면이 흐려집니다', t: 'range', r: [0.5, 1.5, 0.05], f: pct, info: () => { const pr = renderPR(); return `실제 ${Math.round(innerWidth * pr)} × ${Math.round(innerHeight * pr)}`; } },
+      { k: 'fps', n: '프레임 제한', d: '무제한은 화면 주사율까지 그립니다 · 120은 120Hz 화면에서 브라우저가 허용할 때만 (절전 모드는 60에 묶임)', t: 'seg', o: [[30, '30'], [60, '60'], [120, '120'], [0, '무제한']] },
+      { t: 'note', when: () => SETTINGS.quality === 'extra' && SETTINGS.fps === 120, n: '⚠ 엑스트라 품질과 120fps를 같이 골랐습니다 — 둘 다 켜면 기기가 버거워 오히려 프레임이 떨어지거나 발열이 커질 수 있습니다' },
+      { k: 'showFps', n: 'FPS 표시', d: '경기 중 화면 구석에 실제로 그린 프레임 수를 보여 줍니다', t: 'tog' },
+    ] },
+    { id: 'ctl', n: '조작', ico: svg('<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'), items: [
+      { k: 'view', n: '기본 시점', d: '경기를 시작할 때의 시점 · 경기 중에도 시점 버튼(PC: V)으로 바꿀 수 있습니다', t: 'seg', o: [['tpp', '3인칭'], ['fpp', '1인칭']] },
+      { k: 'fov', n: '시야각 (FOV)', d: '넓을수록 주변이 많이 보이고 멀리 있는 것은 작아집니다 · 1인칭은 +6° · 조준경을 볼 때는 배율대로', t: 'range', r: [60, 95, 1], f: (v) => v + '°' },
+      { k: 'lookSens', n: '시야 감도', d: '마우스 · 터치 모두에 쓰는 기본 감도', t: 'range', r: [0.3, 2.5, 0.05], f: pct },
+      { k: 'touchSens', n: '터치 감도 배율', d: '화면을 끌어 돌릴 때 시야 감도에 한 번 더 곱합니다', t: 'range', r: [0.3, 2.5, 0.05], f: pct, dev: 'touch' },
+      { k: 'invertY', n: '상하 반전', d: '마우스를 올리거나 위로 끌면 아래를 봅니다', t: 'tog' },
+      { k: 'autoPick', n: '자동 줍기', d: '총(없을 때) · 맞는 탄 · 투척 2개씩 · 근접 무기 · 회복템을 지나가며 줍습니다', t: 'tog' },
+      { t: 'head', n: '조준경별 감도', d: '100% = 배율과 관계없이 화면에서 같은 속도로 움직입니다', act: ['모두 100%', () => { for (const k of SENS_KEYS) set(k, 1, true); saveSettings(); render(); }] },
+      sensRow('sens_iron', '가늠자'), sensRow('sens_reddot', '레드닷'), sensRow('sens_holo', '홀로그램'),
+      sensRow('sens_x2', '2배율'), sensRow('sens_x3', '3배율'), sensRow('sens_x4', '4배율'), sensRow('sens_x6', '6배율'),
+    ] },
+    { id: 'snd', n: '소리', ico: svg('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'), items: [
+      { k: 'vol', n: '전체 음량', d: '효과음과 배경음 모두에 곱합니다', t: 'range', r: [0, 1, 0.05], f: pct },
+      { k: 'sfx', n: '효과음', d: '총소리 · 발소리 · 차량 · 버튼 소리', t: 'range', r: [0, 1, 0.05], f: pct },
+      { k: 'music', n: '배경음', d: '로비와 경기 배경 음악', t: 'range', r: [0, 1, 0.05], f: pct },
+      { t: 'btn', n: '소리 확인', d: '지금 음량으로 짧은 소리를 냅니다', b: '▶ 들어 보기', fn: () => { Audio.init && Audio.init(); Audio.ui(); setTimeout(() => Audio.ui(), 140); } },
+    ] },
+    { id: 'hud', n: '화면', ico: svg('<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 8h18M7 12h4M7 15.5h7"/><circle cx="17" cy="14" r="2"/>'), items: [
+      { k: 'hudScale', n: 'HUD 크기', d: '체력 · 무기 · 미니맵 같은 경기 화면 정보의 크기', t: 'range', r: [0.75, 1.3, 0.05], f: pct },
+      { k: 'hudOpacity', n: 'HUD 투명도', d: '낮출수록 경기 화면 정보가 투명해집니다', t: 'range', r: [0.4, 1, 0.05], f: pct },
+      { t: 'head', n: '조준점', d: '정조준하지 않을 때 화면 가운데의 십자선' },
+      { t: 'chprev' },
+      { k: 'chColor', n: '조준점 색', t: 'color', o: CH_COLORS },
+      { k: 'chScale', n: '조준점 크기', t: 'range', r: [0.6, 1.8, 0.05], f: pct },
+    ] },
+    { id: 'tch', n: '모바일', ico: svg('<rect x="2.5" y="6.5" width="19" height="11" rx="2.5"/><circle cx="7.5" cy="12" r="2.2"/><circle cx="16.5" cy="10.5" r="1.2"/><circle cx="18.5" cy="13.5" r="1.2"/>'), items: [
+      { t: 'note', when: () => !IS_TOUCH, n: '이 탭은 터치 화면(휴대폰 · 태블릿)에서 쓰는 설정입니다. 이 기기에는 영향이 없습니다' },
+      { k: 'btnScale', n: '버튼 전체 크기', d: '모든 터치 버튼을 한꺼번에 키우거나 줄입니다', t: 'range', r: [0.7, 1.5, 0.05], f: pct },
+      { k: 'stickFixed', n: '이동 스틱 고정', d: '켜면 스틱이 정해진 자리에만 있고, 끄면 왼쪽 화면 어디를 눌러도 그 자리에 생깁니다', t: 'tog' },
+      { t: 'btn', n: '버튼 위치 · 크기 편집', d: '버튼을 하나씩 끌어 옮기고 크기를 바꿉니다', b: '편집 열기', fn: () => Touch.openEditor() },
+    ] },
+    { id: 'etc', n: '기타', ico: svg('<circle cx="12" cy="8" r="3.2"/><path d="M5 20c.6-3.8 3.4-6 7-6s6.4 2.2 7 6"/>'), items: [
+      { k: 'watchOk', n: '친구가 내 경기 관전', d: '꺼도 운영자는 볼 수 있습니다 (관전 중이면 화면 위에 표시)', t: 'seg', o: [[true, '허용'], [false, '끔']] },
+      { k: 'vibrate', n: '진동', d: '매칭이 잡혔을 때 휴대폰을 진동시킵니다 (지원하는 기기만)', t: 'tog' },
+      { t: 'btn', n: '경기 설정', d: '모드 · 팀 구성 · 시간대 · 봇 수 · 봇 난이도는 로비의 「경기 설정」에서 바꿉니다 (파티는 방장만)', b: '경기 설정 열기', when: () => G.state === 'lobby', fn: () => { close(); G.ui('matchCfg'); } },
+      { t: 'btn', n: '모든 설정 초기화', d: '그래픽 · 조작 · 소리 · 화면 · 모바일 설정을 처음 값으로 되돌립니다 (버튼 배치 포함 · 로비의 경기 선택은 그대로)', b: '초기화', danger: true, fn: (b) => {
+        if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = '한 번 더 누르면 초기화'; setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = '초기화'; } }, 3000); return; }
+        resetKeys(ALL_KEYS.concat(['touchLayout'])); HUD.toast('모든 설정을 처음 값으로 되돌렸습니다', 'ok');
+      } },
+    ] },
+  ];
+  const SENS_KEYS = ['sens_iron', 'sens_reddot', 'sens_holo', 'sens_x2', 'sens_x3', 'sens_x4', 'sens_x6'];
+  const keysOf = (tab) => tab.items.filter((it) => it.k).map((it) => it.k);
+  const ALL_KEYS = [].concat(...TABS.map(keysOf));
+  let tabId = 'gfx';
+  const order = () => IS_TOUCH ? ['gfx', 'ctl', 'tch', 'hud', 'snd', 'etc'] : ['gfx', 'ctl', 'hud', 'snd', 'etc', 'tch'];
+  const same = (a, b) => typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 1e-6 : JSON.stringify(a) === JSON.stringify(b);
+  const isDef = (k) => same(SETTINGS[k], DEFAULT_SETTINGS[k]);
+
+  // 값 바꾸기 — quiet: 저장·다시 그리기는 호출한 쪽이
+  function set(k, v, quiet) {
+    SETTINGS[k] = v;
+    // 엑스트라 품질을 고르면 그림자도 최고로 (그림자가 꺼져 있지 않을 때) — 따로 낮출 수 있음
+    if (k === 'quality' && v === 'extra' && !quiet && SETTINGS.shadows !== 'off' && SETTINGS.shadows !== 'ultra') { SETTINGS.shadows = 'ultra'; G.applySettings('shadows'); }
+    G.applySettings(k);
+  }
+  function resetKeys(keys) {
+    for (const k of keys) { const d = DEFAULT_SETTINGS[k]; set(k, d && typeof d === 'object' ? JSON.parse(JSON.stringify(d)) : d, true); }
+    if (keys.includes('touchLayout') && typeof Touch !== 'undefined') Touch.apply();
+    saveSettings(); render(); Audio.ui();
+  }
+  function close() { $('settingsPanel').hidden = true; HUD.renderLobby(); }
+
+  // ---------- 그리기 ----------
+  function render() {
+    const tabs = $('setTabs'), pane = $('setPane'); if (!tabs || !pane) return;
+    const keep = pane.dataset.tab === tabId ? pane.scrollTop : 0;
+    tabs.innerHTML = '';
+    for (const id of order()) {
+      const T = TABS.find((x) => x.id === id), b = h('button', 'set-tab' + (id === tabId ? ' on' : '')); b.type = 'button';
+      b.innerHTML = T.ico; b.appendChild(h('span', '', T.n));
+      const n = keysOf(T).filter((k) => !isDef(k)).length; if (n) { const c = h('i', 'set-cnt', String(n)); c.title = `기본값과 다른 항목 ${n}개`; b.appendChild(c); }
+      b.addEventListener('click', () => { if (tabId === id) return; tabId = id; Audio.ui(); render(); });
+      tabs.appendChild(b);
+    }
+    const T = TABS.find((x) => x.id === tabId);
+    $('setTitle').textContent = T.n;
+    const rs = $('setReset'), changed = keysOf(T).some((k) => !isDef(k));
+    rs.disabled = !changed; rs.onclick = () => { resetKeys(keysOf(T)); HUD.toast(`${T.n} 설정을 기본값으로 되돌렸습니다`, 'ok'); };
+    pane.innerHTML = ''; pane.dataset.tab = tabId;
+    for (const it of T.items) {
+      if (it.when && !it.when()) continue;
+      if (it.dev === 'touch' && !IS_TOUCH) continue;
+      pane.appendChild(row(it));
+    }
+    pane.scrollTop = keep;
+  }
+  function head(it, r) {
+    const L = h('div', 'set-lbl'), nm = h('div', 'set-nm', it.n); L.appendChild(nm);
+    if (it.k && DEVICE_SETTINGS.includes(it.k)) { const tg = h('span', 'set-dev', '이 기기'); tg.title = '이 기기에만 저장 — 로그인해도 다른 기기와 공유하지 않습니다'; nm.appendChild(tg); }
+    if (it.k && !isDef(it.k)) {
+      const rb = h('button', 'set-undo', '↺'); rb.type = 'button'; rb.title = '기본값으로 (' + fmtVal(it, DEFAULT_SETTINGS[it.k]) + ')';
+      rb.addEventListener('click', () => resetKeys([it.k])); nm.appendChild(rb);
+    }
+    if (it.d) L.appendChild(h('div', 'set-desc', it.d));
+    r.appendChild(L); return L;
+  }
+  function fmtVal(it, v) {
+    if (it.f) return it.f(v);
+    if (it.t === 'tog') return v ? '켬' : '끔';
+    const o = (it.o || []).find((x) => x[0] === v); return o ? o[1] : String(v);
+  }
+  function row(it) {
+    if (it.t === 'head') {
+      const r = h('div', 'set-sec'), L = h('div', 'set-lbl'); L.appendChild(h('div', 'set-sec-t', it.n)); if (it.d) L.appendChild(h('div', 'set-desc', it.d)); r.appendChild(L);
+      if (it.act) { const b = h('button', 'btn sm ghost', it.act[0]); b.type = 'button'; b.addEventListener('click', () => { Audio.ui(); it.act[1](); }); r.appendChild(b); }
+      return r;
+    }
+    if (it.t === 'note') return h('div', 'set-note warn', it.n);
+    if (it.t === 'preset') return presetRow();
+    if (it.t === 'chprev') return chPreview();
+    const r = h('div', 'set-item' + (it.sm ? ' sm' : '')); head(it, r);
+    const C = h('div', 'set-ctl'); r.appendChild(C);
+    if (it.t === 'seg') {
+      const s = h('div', 'seg set-seg');
+      for (const [v, l] of it.o) {
+        const b = h('button', SETTINGS[it.k] === v ? 'on' : '', l); b.type = 'button';
+        b.addEventListener('click', () => { if (SETTINGS[it.k] === v) return; set(it.k, v); saveSettings(); render(); Audio.ui(); });
+        s.appendChild(b);
+      }
+      C.appendChild(s);
+    } else if (it.t === 'tog') {
+      const b = h('button', 'set-sw' + (SETTINGS[it.k] ? ' on' : '')); b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(!!SETTINGS[it.k]));
+      b.innerHTML = '<i></i>'; b.appendChild(h('span', '', SETTINGS[it.k] ? '켬' : '끔'));
+      b.addEventListener('click', () => { set(it.k, !SETTINGS[it.k]); saveSettings(); render(); Audio.ui(); });
+      C.appendChild(b);
+    } else if (it.t === 'color') {
+      const s = h('div', 'set-sw-row');
+      for (const [v, l] of it.o) {
+        const b = h('button', 'set-col' + (SETTINGS[it.k] === v ? ' on' : '')); b.type = 'button'; b.title = l; b.style.setProperty('--c', v); b.setAttribute('aria-label', l);
+        b.addEventListener('click', () => { set(it.k, v); saveSettings(); render(); Audio.ui(); });
+        s.appendChild(b);
+      }
+      C.appendChild(s);
+    } else if (it.t === 'range') {
+      const [mn, mx, st] = it.r, w = h('div', 'set-rng');
+      const minus = h('button', 'set-step', '−'), plus = h('button', 'set-step', '+'); minus.type = plus.type = 'button';
+      const inp = h('input'); inp.type = 'range'; inp.min = mn; inp.max = mx; inp.step = st; inp.value = SETTINGS[it.k]; inp.id = 'set_' + it.k;
+      const val = h('b', 'set-val', fmtVal(it, SETTINGS[it.k])), info = it.info ? h('div', 'set-info', it.info()) : null;
+      const fill = () => inp.style.setProperty('--p', ((SETTINGS[it.k] - mn) / (mx - mn) * 100).toFixed(1) + '%');
+      const live = (v) => { v = Math.round(clamp(v, mn, mx) / st) * st; v = +v.toFixed(4); set(it.k, v); inp.value = v; val.textContent = fmtVal(it, v); fill(); if (info) info.textContent = it.info(); };
+      inp.addEventListener('input', () => live(parseFloat(inp.value)));
+      inp.addEventListener('change', () => { saveSettings(); render(); });
+      // −/+ : 한 칸씩 (꾹 누르면 계속)
+      for (const [b, dir] of [[minus, -1], [plus, 1]]) {
+        let tm = 0; const stop = () => { clearTimeout(tm); tm = 0; };
+        const stepOnce = () => live(SETTINGS[it.k] + dir * st);
+        b.addEventListener('pointerdown', (e) => { e.preventDefault(); stepOnce(); Audio.ui(); const rep = (d) => { tm = setTimeout(() => { stepOnce(); rep(70); }, d); }; rep(380); });
+        b.addEventListener('pointerup', () => { if (tm) { stop(); saveSettings(); render(); } });
+        b.addEventListener('pointerleave', () => { if (tm) { stop(); saveSettings(); render(); } });
+        b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stepOnce(); saveSettings(); render(); } });
+      }
+      fill(); w.append(minus, inp, plus, val); C.appendChild(w); if (info) C.appendChild(info);
+    } else if (it.t === 'btn') {
+      const b = h('button', 'btn sm' + (it.danger ? ' danger' : ''), it.b); b.type = 'button';
+      b.addEventListener('click', () => { Audio.ui(); it.fn(b); }); C.appendChild(b);
+    }
+    return r;
+  }
+  function presetRow() {
+    const r = h('div', 'set-presets');
+    for (const P of PRESETS) {
+      const on = Object.keys(P.v).every((k) => same(SETTINGS[k], P.v[k]));
+      const b = h('button', 'set-pre p-' + P.id + (on ? ' on' : '')); b.type = 'button';
+      const bars = h('span', 'bars'); for (let i = 0; i < 4; i++) bars.appendChild(h('i', i <= PRESETS.indexOf(P) ? 'f' : ''));
+      b.append(bars, h('b', '', P.n), h('small', '', P.d));
+      b.addEventListener('click', () => { for (const k in P.v) set(k, P.v[k], true); saveSettings(); render(); Audio.ui(); HUD.toast(`그래픽: ${P.n}`, 'ok'); });
+      r.appendChild(b);
+    }
+    return r;
+  }
+  function chPreview() {
+    const w = h('div', 'set-chprev'), box = h('div', 'set-ch'), c = h('div', 'set-chc'); box.appendChild(c);
+    c.innerHTML = '<i class="ch t"></i><i class="ch b"></i><i class="ch l"></i><i class="ch r"></i><i class="dot"></i>';
+    const s = SETTINGS.chScale || 1, g = 9, L = 9 * s;
+    const q = (sel) => c.querySelector(sel);
+    q('.t').style.top = -(g + L) + 'px'; q('.b').style.top = g + 'px'; q('.l').style.left = -(g + L) + 'px'; q('.r').style.left = g + 'px';
+    w.appendChild(box); w.appendChild(h('span', 'micro', '미리 보기 — 경기 중에는 총의 퍼짐에 따라 벌어집니다'));
+    return w;
+  }
+  function open() { render(); $('settingsPanel').hidden = false; }
+  return { render, open, close, TABS };
+})();
+
 // ---------- 10_shop.js ----------
 // ============================================================
 // 10_shop.js — 상점·미션 화면 + 상자 3D 모델 + 고등급 뽑기 컷신
@@ -50436,7 +50706,7 @@ const Touch = (() => {
     const dx = e.clientX - q[0], dy = e.clientY - q[1];
     // 이벤트 한 번에 200px 넘게 움직였다면 손가락 식별이 꼬인 것 → 버린다(정상 플릭은 프레임당 수십 px)
     if (Math.abs(dx) > 200 || Math.abs(dy) > 200) return;
-    const k = 1.6 * SETTINGS.touchSens; Input.lookX += dx * k; Input.lookY += dy * k;
+    const k = 1.6 * SETTINGS.touchSens; Input.lookX += dx * k; Input.lookY += dy * k * (SETTINGS.invertY ? -1 : 1);
   };
   function measureSafe() {
     if (!probe) { probe = document.createElement('div'); probe.style.cssText = 'position:fixed;inset:0;pointer-events:none;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(probe); }
@@ -50692,6 +50962,7 @@ const Touch = (() => {
     else { const st = store.get('settings', {}); SETTINGS.btnScale = st.btnScale !== undefined ? st.btnScale : 1; }
     $('layoutEditor').hidden = true; $('tbtns').style.visibility = ''; $('stick').style.visibility = ''; document.body.classList.remove('editing'); G.paused = prevPaused && G.state === 'play' && !$('pausePanel').hidden;
     apply(); if (G.applySettings) G.applySettings('btnScale');
+    if (!$('settingsPanel').hidden) SetUI.render();   // v29.2 설정 창에서 열었으면 스틱 고정·버튼 크기를 다시
   }
   return { setup, apply, openEditor, setupEditor, resetToggles, place, placeRect, setIcon, dragLook, icon: touchIcon };
 })();
@@ -52424,13 +52695,13 @@ const Watch = (() => {
   //  올린 뒤 FPS 가 올리기 전의 85% 와 50 아래로 1.5초 떨어지면 되돌리고, 이번 경기는 다시 올리지 않는다
   const RB = { no: false, on: false, t: 0, base: 0, low: 0, fps: [], key: '' };
   function wantPr() {
-    const base = QUALITY[SETTINGS.quality].pr, ih = window.innerHeight || 1, T = tier();
+    const base = renderPR(), ih = window.innerHeight || 1, T = tier();
     if (!cap || RB.no || ih * base >= T.h * 0.9) return base;
     return Math.max(base, Math.min(window.devicePixelRatio || 1, base * 1.4, T.h / ih));
   }
   function keepRes() {
     const r = G.renderer; if (!r || !r.getPixelRatio) return;
-    const f = FpsBox.last || 0, base = QUALITY[SETTINGS.quality].pr;
+    const f = FpsBox.last || 0, base = renderPR();
     if (!RB.on && f) { RB.fps.push(f); if (RB.fps.length > 4) RB.fps.shift(); }   // 올리기 전 FPS (최근 2초)
     if (!cap && !RB.on) { RB.key = ''; return; }   // 관전자가 없고 올려 둔 것도 없으면 손대지 않음
     if (RB.on && now() - RB.t > 2000 && RB.base && f && f < Math.min(RB.base * 0.85, 50)) { if (++RB.low >= 3) RB.no = true; }
@@ -52979,7 +53250,7 @@ const G = {
 function initRenderer() {
   const canvas = $('gl');
   const r = new THREE.WebGLRenderer({ canvas, antialias: SETTINGS.quality !== 'low', powerPreference: 'high-performance' });
-  r.setPixelRatio(QUALITY[SETTINGS.quality].pr);
+  r.setPixelRatio(renderPR());
   r.setSize(window.innerWidth, window.innerHeight, false);
   r.shadowMap.enabled = SHADOW_SIZE[SETTINGS.shadows] > 0; r.shadowMap.type = THREE.PCFSoftShadowMap;
   G.renderer = r;
@@ -53903,8 +54174,8 @@ G.pause = function (on) {
 };
 G.ui = function (a) {
   switch (a) {
-    case 'settings': HUD.renderSettings(); $('settingsPanel').hidden = false; if (G.state === 'play') G.paused = true; break;
-    case 'closeSettings': $('settingsPanel').hidden = true; HUD.renderLobby(); break;
+    case 'settings': SetUI.open(); if (G.state === 'play') G.paused = true; break;
+    case 'closeSettings': SetUI.close(); break;
     case 'help': $('helpPanel').hidden = false; break;
     case 'closeHelp': $('helpPanel').hidden = true; break;
     case 'resume': G.pause(false); break;
@@ -53953,7 +54224,8 @@ G.startMatch = (noMM) => { if (Party.tryStart(noMM)) return; if (!noMM && MM.try
 G.startMatchNet = (cfg) => startMatch(cfg);
 G.applySettings = function (key) {
   const r = G.renderer, Q = QUALITY[SETTINGS.quality];
-  if (key === 'quality') { const far = G.training ? Training.viewFar() : Q.far; r.setPixelRatio(Q.pr); G.onResize(); if (G.scene && G.scene.fog) { const fk = !G.training && G.fogK ? G.fogK : [G.training ? 0.3 : 0.25, 1]; G.scene.fog.far = far * fk[1]; G.scene.fog.near = far * fk[0]; if (G.sky) G.sky.scale.setScalar(far / (G.sky.geometry.parameters.radius / 0.92)); } G.camera.far = far + 200; G.camera.updateProjectionMatrix(); }
+  if (key === 'resScale') { r.setPixelRatio(renderPR()); G.onResize(); }
+  if (key === 'quality') { const far = G.training ? Training.viewFar() : Q.far; r.setPixelRatio(renderPR()); G.onResize(); if (G.scene && G.scene.fog) { const fk = !G.training && G.fogK ? G.fogK : [G.training ? 0.3 : 0.25, 1]; G.scene.fog.far = far * fk[1]; G.scene.fog.near = far * fk[0]; if (G.sky) G.sky.scale.setScalar(far / (G.sky.geometry.parameters.radius / 0.92)); } G.camera.far = far + 200; G.camera.updateProjectionMatrix(); }
   if (key === 'shadows') {
     const s = SHADOW_SIZE[SETTINGS.shadows]; r.shadowMap.enabled = s > 0;
     for (const L of [G.sun, Lobby.lights && Lobby.lights.sun]) if (L) {
@@ -53962,13 +54234,15 @@ G.applySettings = function (key) {
     }
     for (const sc of [G.scene, Lobby.scene]) if (sc) sc.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); });
   }
-  if (key === 'sfx' || key === 'music') Audio.applyVolumes();
+  if (key === 'sfx' || key === 'music' || key === 'vol') Audio.applyVolumes();
   if (key === 'view') G.firstPerson = SETTINGS.view === 'fpp';
   applyCssVars();
 };
 function applyCssVars() {
   const s = document.documentElement.style;
   s.setProperty('--bs', SETTINGS.btnScale); s.setProperty('--hud-s', SETTINGS.hudScale); s.setProperty('--hud-o', SETTINGS.hudOpacity);
+  // v29.2 조준점 색·크기 (흰색이면 가운데 점은 호박색 그대로)
+  const cc = SETTINGS.chColor || '#ffffff'; s.setProperty('--ch-c', cc); s.setProperty('--ch-d', cc === '#ffffff' ? 'var(--amber)' : cc); s.setProperty('--ch-s', SETTINGS.chScale || 1);
 }
 function fatal(msg) { if (window.LDBoot) window.LDBoot.fail(true); const f = $('fatal'); f.hidden = false; f.innerHTML = ''; const d = document.createElement('div'); d.innerHTML = '<p class="eyebrow">실행 오류</p>'; const p = document.createElement('p'); p.textContent = msg; d.appendChild(p); const b = document.createElement('button'); b.className = 'btn'; b.textContent = '새로고침'; b.onclick = () => location.reload(); d.appendChild(b); f.appendChild(d); }
 

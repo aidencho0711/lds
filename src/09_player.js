@@ -50,7 +50,7 @@ function setupInput(canvas) {
   window.addEventListener('mousemove', (e) => {
     if (!inGame()) return;
     // 포인터 락이 안 되는 환경: 버튼을 누른 채 드래그로 시점 회전
-    if (Input.locked || (Input.mouseBtns & 3)) { Input.lookX += e.movementX || 0; Input.lookY += e.movementY || 0; }
+    if (Input.locked || (Input.mouseBtns & 3)) { Input.lookX += e.movementX || 0; Input.lookY += (e.movementY || 0) * (SETTINGS.invertY ? -1 : 1); }
   });
   document.addEventListener('pointerlockchange', () => {
     const was = Input.locked; Input.locked = document.pointerLockElement === canvas;
@@ -280,7 +280,7 @@ function sightInfo(p) {
 function vehicleCamera(dt, p, v) {
   const cam = G.camera, T = v.T, sp = Math.hypot(v.vx, v.vz);
   Cam.ads = 0; Cam.zoom = 1;
-  cam.fov = 72 + clamp(sp / T.vmax, 0, 1) * 9; cam.updateProjectionMatrix();
+  cam.fov = (SETTINGS.fov || 72) + clamp(sp / T.vmax, 0, 1) * 9; cam.updateProjectionMatrix();
   const yaw = p.yaw, pitch = p.pitch;
   _cf.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
   _cv.set(v.pos.x, v.pos.y + T.camUp, v.pos.z);
@@ -311,7 +311,8 @@ function updateCamera(dt) {
   Cam.zoom = lerp(1, si.zoom, adsE);
   const fppBase = G.firstPerson && p.mode === 'ground' && p.alive;
   const PK = pickTick(dt, p, fppBase && !p.veh && !p.knocked);   // v23 1인칭 줍기 진행
-  cam.fov = (fppBase ? 78 : lerp(72, 78, adsE)) / Cam.zoom; cam.updateProjectionMatrix();
+  // v29.2 시야각 설정: 3인칭 72° 기준의 차이를 더함 — 정조준할수록 줄여 조준경 배율은 그대로
+  cam.fov = ((fppBase ? 78 : lerp(72, 78, adsE)) + ((SETTINGS.fov || 72) - 72) * (1 - adsE)) / Cam.zoom; cam.updateProjectionMatrix();
   // 배율 조준경 흔들림 (호흡). PC는 Shift로 잠시 숨참기
   const swayBase = adsE > 0.5 ? ({ x3: 0.0011, x4: 0.0017, x6: 0.0027, w94: 0.001 }[si.key] || 0) : 0;
   const hold = (Input.keys.ShiftLeft || Input.keys.ShiftRight) && swayBase > 0 && Cam.breath > 0;

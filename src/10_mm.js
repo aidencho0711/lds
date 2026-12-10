@@ -246,7 +246,7 @@ const MM = (() => {
   function found() {
     wlGo = now();
     try { Audio.matchFound(); } catch (e) { /* */ }
-    try { const ua = navigator.userActivation; if (navigator.vibrate && (!ua || ua.hasBeenActive)) navigator.vibrate(200); } catch (e) { /* */ }
+    try { const ua = navigator.userActivation; if (SETTINGS.vibrate !== false && navigator.vibrate && (!ua || ua.hasBeenActive)) navigator.vibrate(200); } catch (e) { /* */ }
   }
   function leaveSrv() { const c = sb(); if (c && Cloud.user) c.rpc('mm_leave').then(() => {}, () => {}); }
   function cancel(msg) {

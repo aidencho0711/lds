@@ -127,13 +127,13 @@ const Watch = (() => {
   //  올린 뒤 FPS 가 올리기 전의 85% 와 50 아래로 1.5초 떨어지면 되돌리고, 이번 경기는 다시 올리지 않는다
   const RB = { no: false, on: false, t: 0, base: 0, low: 0, fps: [], key: '' };
   function wantPr() {
-    const base = QUALITY[SETTINGS.quality].pr, ih = window.innerHeight || 1, T = tier();
+    const base = renderPR(), ih = window.innerHeight || 1, T = tier();
     if (!cap || RB.no || ih * base >= T.h * 0.9) return base;
     return Math.max(base, Math.min(window.devicePixelRatio || 1, base * 1.4, T.h / ih));
   }
   function keepRes() {
     const r = G.renderer; if (!r || !r.getPixelRatio) return;
-    const f = FpsBox.last || 0, base = QUALITY[SETTINGS.quality].pr;
+    const f = FpsBox.last || 0, base = renderPR();
     if (!RB.on && f) { RB.fps.push(f); if (RB.fps.length > 4) RB.fps.shift(); }   // 올리기 전 FPS (최근 2초)
     if (!cap && !RB.on) { RB.key = ''; return; }   // 관전자가 없고 올려 둔 것도 없으면 손대지 않음
     if (RB.on && now() - RB.t > 2000 && RB.base && f && f < Math.min(RB.base * 0.85, 50)) { if (++RB.low >= 3) RB.no = true; }

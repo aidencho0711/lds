@@ -158,7 +158,7 @@
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v29.11</div>
+    <div class="bs-ver">v29.2</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -1051,12 +1051,22 @@
   <div id="fpsBox" hidden></div>
 
   <!-- 설정 -->
-  <section id="settingsPanel" class="overlay" hidden>
-    <div class="menu wide">
-      <div class="eyebrow">설정</div>
-      <div class="set-grid" id="setGrid"></div>
-      <p class="micro">봇 수·난이도는 다음 경기부터 적용됩니다. 저장되지 않는 환경에서도 이번 세션 동안은 유지됩니다.</p>
-      <button class="btn amber" data-ui="closeSettings">완료</button>
+  <!-- v29.2 설정 개편: 왼쪽 탭 레일 + 항목 목록 (10_settings.js) -->
+  <section id="settingsPanel" class="overlay set-ov" hidden>
+    <div class="menu set-box">
+      <header class="set-top">
+        <div class="set-ttl"><div class="eyebrow">SETTINGS</div><h2 id="setTitle">설정</h2></div>
+        <button class="btn sm ghost set-reset" type="button" id="setReset">이 탭 기본값</button>
+        <button class="map-x acct-x" type="button" data-ui="closeSettings" aria-label="닫기">✕</button>
+      </header>
+      <div class="set-body">
+        <nav class="set-tabs" id="setTabs" aria-label="설정 분류"></nav>
+        <div class="set-pane" id="setPane"></div>
+      </div>
+      <footer class="set-foot">
+        <p class="micro"><span class="set-dev">이 기기</span> 표시가 없는 설정은 로그인하면 계정에 저장되어 다른 기기에서도 이어집니다 · 바꾸면 바로 적용</p>
+        <button class="btn amber" type="button" data-ui="closeSettings">완료</button>
+      </footer>
     </div>
   </section>
 

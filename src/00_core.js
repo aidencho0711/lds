@@ -99,6 +99,8 @@ const DEFAULT_SETTINGS = {
   arena: 'random',          // v22: 데스매치·대결 아레나 (무작위 · 컨테이너 야드 · 녹슨 공장 · 모래 사원 · 골목 마을)
   watchOk: true,            // v22: 친구가 내 경기를 관전할 수 있음 (10_watch.js · 설정 '친구 · 관전')
   autoPick: true,           // v22: 자동 줍기 (09_player.js autoPickup)
+  // v29.2 설정 개편 (10_settings.js): 렌더링 해상도 배율 · 시야각(3인칭 기준, 1인칭 +6°) · 상하 반전 · 전체 음량 · 조준점 색·크기 · 매칭 진동
+  resScale: 1, fov: 72, invertY: false, vol: 1, chColor: '#ffffff', chScale: 1, vibrate: true,
 };
 let SETTINGS = Object.assign({}, DEFAULT_SETTINGS, store.get('settings', {}));
 delete SETTINGS.outfit;   // v14: 옛 복장 번호는 창고 장착 정보(look)로 대체
@@ -107,7 +109,9 @@ let onDataSaved = null;
 const dataSaved = (what) => { if (onDataSaved) try { onDataSaved(what); } catch (e) { console.warn(e); } };
 function saveSettings() { store.set('settings', SETTINGS); dataSaved('settings'); }
 // 기기마다 다른 설정(화면 품질·버튼 배치 등)은 서버에 올리지 않는다
-const DEVICE_SETTINGS = ['quality', 'shadows', 'touchLayout', 'btnScale', 'hudScale', 'hudOpacity', 'stickFixed', 'touchSens', 'fps', 'showFps'];
+const DEVICE_SETTINGS = ['quality', 'shadows', 'touchLayout', 'btnScale', 'hudScale', 'hudOpacity', 'stickFixed', 'touchSens', 'fps', 'showFps', 'resScale', 'fov'];
+// 렌더링 해상도 = 품질 단계의 배율 × 설정의 렌더링 해상도 (화면 화소 밀도를 넘지 않게)
+const renderPR = () => clamp(QUALITY[SETTINGS.quality].pr * (SETTINGS.resScale || 1), 0.4, Math.max(1, window.devicePixelRatio || 1));
 
 let STATS = Object.assign({ matches: 0, wins: 0, kills: 0, xp: 0, best: 99, recent: [] }, store.get('stats', {}));
 // 데스매치 전적은 배틀로얄 전적(경기·우승·처치)과 따로 센다 — 경험치만 공유

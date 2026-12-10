@@ -490,7 +490,7 @@ const HUD = (() => {
         ch.querySelector('.sgo').setAttribute('d', d); ch.querySelector('.sgi').setAttribute('d', d);
       }
     } else {
-      const cq = ch._q || (ch._q = ['.t', '.b', '.l', '.r'].map((s) => ch.querySelector(s))), g9 = -(gap + 9).toFixed(1) + 'px', g0 = gap.toFixed(1) + 'px';
+      const cq = ch._q || (ch._q = ['.t', '.b', '.l', '.r'].map((s) => ch.querySelector(s))), g9 = -(gap + 9 * (SETTINGS.chScale || 1)).toFixed(1) + 'px', g0 = gap.toFixed(1) + 'px';
       setSt(cq[0], 'top', g9); setSt(cq[1], 'top', g0); setSt(cq[2], 'left', g9); setSt(cq[3], 'left', g0);
     }
     // 배율 조준경: 렌즈 밖은 검게, 안쪽에 조준선 / 레드닷·홀로: 유리 위에 빛나는 조준점
@@ -783,75 +783,8 @@ const HUD = (() => {
   }
   function closeMap() { $('mapPanel').hidden = true; Audio.ui(); }
 
-  // ---------- 설정 ----------
-  const SET_DEFS = [
-    ['quality', '그래픽 품질', 'seg', [['low', '낮음'], ['medium', '중간'], ['high', '높음'], ['extra', '엑스트라']]],
-    ['shadows', '그림자 품질', 'seg', [['off', '끔'], ['low', '낮음'], ['high', '높음'], ['ultra', '최고']]],
-    ['fps', '프레임 제한 (FPS)', 'seg', [[30, '30'], [60, '60'], [120, '120'], [0, '무제한']]],
-    ['showFps', 'FPS 표시', 'seg', [[false, '끔'], [true, '켬']]],
-    ['_note', 'fps'],
-    ['lookSens', '시야 감도 (마우스)', 'range', [0.3, 2.5, 0.05]],
-    ['touchSens', '카메라 감도 (터치)', 'range', [0.3, 2.5, 0.05]],
-    ['_h', '조준 감도 — 조준경별 · 100% = 배율과 관계없이 화면에서 같은 속도'],
-    ['sens_iron', '가늠자(조준경 없음)', 'range', [0.2, 2, 0.05]],
-    ['sens_reddot', '레드닷 사이트', 'range', [0.2, 2, 0.05]],
-    ['sens_holo', '홀로그램 사이트', 'range', [0.2, 2, 0.05]],
-    ['sens_x2', '2배율 스코프', 'range', [0.2, 2, 0.05]],
-    ['sens_x3', '3배율 스코프', 'range', [0.2, 2, 0.05]],
-    ['sens_x4', '4배율 스코프', 'range', [0.2, 2, 0.05]],
-    ['sens_x6', '6배율 스코프', 'range', [0.2, 2, 0.05]],
-    ['_h', '소리 · 시점 · 경기'],
-    ['sfx', '효과음 음량', 'range', [0, 1, 0.05]],
-    ['music', '배경음 음량', 'range', [0, 1, 0.05]],
-    ['view', '시점', 'seg', [['tpp', '3인칭'], ['fpp', '1인칭']]],
-    ['difficulty', '봇 난이도', 'seg', [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움'], ['extreme', '익스트림'], ['mixed', '혼합']]],
-    ['bots', '봇 수', 'range', [8, 48, 1]],
-    ['autoPick', '자동 줍기', 'seg', [[true, '켬'], [false, '끔']]],   // v22: 총(없을 때)·맞는 탄·투척 2개씩·근접 무기·회복을 지나가며 줍는다 (09_player.js autoPickup)
-    ['_h', '친구 · 관전'],
-    ['watchOk', '친구가 내 경기 관전', 'seg', [[true, '허용'], [false, '끔']]],   // v22 (10_watch.js) — 꺼도 운영자는 볼 수 있음(화면 위 표시는 그대로)
-    ['_h', '화면 · 모바일 조작'],
-    ['btnScale', '모바일 버튼 전체 크기', 'range', [0.7, 1.5, 0.05]],
-    ['_layout', '모바일 버튼 위치·크기 편집'],
-    ['hudScale', 'HUD 크기', 'range', [0.75, 1.3, 0.05]],
-    ['hudOpacity', 'HUD 투명도', 'range', [0.4, 1, 0.05]],
-  ];
-  function renderSettings() {
-    const g = $('setGrid'); g.innerHTML = '';
-    for (const [key, label, type, opt] of SET_DEFS) {
-      if (key === '_h') { g.appendChild(h('div', 'set-head', label)); continue; }
-      if (key === '_layout') { const r = h('div', 'set-row'); const b = h('button', 'btn', label); b.addEventListener('click', () => { Audio.ui(); Touch.openEditor(); }); r.appendChild(b); g.appendChild(r); continue; }
-      if (key === '_note') {
-        // 엑스트라 품질·120fps 주의 (둘 다 고르면 강조)
-        const both = SETTINGS.quality === 'extra' && SETTINGS.fps === 120, n = h('div', 'set-note' + (both ? ' warn' : ''));
-        n.textContent = (both ? '⚠ 지금 엑스트라 품질과 120fps를 같이 골랐습니다. ' : '') + '엑스트라 품질과 120fps는 서로 상충합니다 — 둘 다 켜면 기기가 버거워 오히려 프레임이 떨어지거나 발열이 커질 수 있습니다. ' +
-          '120fps는 화면이 120Hz이고 브라우저가 허용할 때만 적용됩니다(절전 모드·일부 브라우저는 60Hz로 묶음). 무제한은 화면 주사율까지 그립니다.';
-        g.appendChild(n); continue;
-      }
-      const r = h('div', 'set-row'), hdr = h('div', 'hdr'); hdr.append(label);
-      const val = h('b', '', type === 'range' ? fmtSet(key, SETTINGS[key]) : ''); hdr.appendChild(val); r.appendChild(hdr);
-      if (type === 'seg') {
-        const s = h('div', 'seg');
-        for (const [v, l] of opt) {
-          const b = h('button', SETTINGS[key] === v ? 'on' : '', l);
-          b.addEventListener('click', () => {
-            SETTINGS[key] = v;
-            // 엑스트라 품질을 고르면 그림자도 최고로 (그림자가 꺼져 있지 않을 때) — 따로 낮출 수 있음
-            if (key === 'quality' && v === 'extra' && SETTINGS.shadows !== 'off' && SETTINGS.shadows !== 'ultra') { SETTINGS.shadows = 'ultra'; G.applySettings('shadows'); }
-            saveSettings(); G.applySettings(key); renderSettings(); Audio.ui();
-          });
-          s.appendChild(b);
-        }
-        r.appendChild(s);
-      } else {
-        const inp = h('input'); inp.type = 'range'; inp.id = 'set_' + key; inp.min = opt[0]; inp.max = opt[1]; inp.step = opt[2]; inp.value = SETTINGS[key];
-        inp.addEventListener('input', () => { SETTINGS[key] = parseFloat(inp.value); val.textContent = fmtSet(key, SETTINGS[key]); G.applySettings(key); });
-        inp.addEventListener('change', saveSettings);
-        r.appendChild(inp);
-      }
-      g.appendChild(r);
-    }
-  }
-  function fmtSet(k, v) { return k === 'bots' ? String(v) : (k === 'sfx' || k === 'music' || k === 'hudOpacity' || k === 'btnScale' || k.startsWith('sens_')) ? Math.round(v * 100) + '%' : v.toFixed(2); }
+  // ---------- 설정 ---------- (v29.2: 10_settings.js SetUI 로 옮김)
+  function renderSettings() { SetUI.render(); }
 
   // ---------- 조준경 화면 ----------
   let scopeKey = '', reticleKey = '';

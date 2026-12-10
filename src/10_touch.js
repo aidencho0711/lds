@@ -110,7 +110,7 @@ const Touch = (() => {
     const dx = e.clientX - q[0], dy = e.clientY - q[1];
     // 이벤트 한 번에 200px 넘게 움직였다면 손가락 식별이 꼬인 것 → 버린다(정상 플릭은 프레임당 수십 px)
     if (Math.abs(dx) > 200 || Math.abs(dy) > 200) return;
-    const k = 1.6 * SETTINGS.touchSens; Input.lookX += dx * k; Input.lookY += dy * k;
+    const k = 1.6 * SETTINGS.touchSens; Input.lookX += dx * k; Input.lookY += dy * k * (SETTINGS.invertY ? -1 : 1);
   };
   function measureSafe() {
     if (!probe) { probe = document.createElement('div'); probe.style.cssText = 'position:fixed;inset:0;pointer-events:none;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(probe); }
@@ -366,6 +366,7 @@ const Touch = (() => {
     else { const st = store.get('settings', {}); SETTINGS.btnScale = st.btnScale !== undefined ? st.btnScale : 1; }
     $('layoutEditor').hidden = true; $('tbtns').style.visibility = ''; $('stick').style.visibility = ''; document.body.classList.remove('editing'); G.paused = prevPaused && G.state === 'play' && !$('pausePanel').hidden;
     apply(); if (G.applySettings) G.applySettings('btnScale');
+    if (!$('settingsPanel').hidden) SetUI.render();   // v29.2 설정 창에서 열었으면 스틱 고정·버튼 크기를 다시
   }
   return { setup, apply, openEditor, setupEditor, resetToggles, place, placeRect, setIcon, dragLook, icon: touchIcon };
 })();

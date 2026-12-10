@@ -48,7 +48,7 @@ const Audio = (() => {
     }
     return b;
   }
-  function applyVolumes() { if (!ctx) return; sfxBus.gain.value = SETTINGS.sfx; musicBus.gain.value = SETTINGS.music; }
+  function applyVolumes() { if (!ctx) return; const m = SETTINGS.vol === undefined ? 1 : SETTINGS.vol; sfxBus.gain.value = SETTINGS.sfx * m; musicBus.gain.value = SETTINGS.music * m; }
   function setListener(x, y, z, yaw, indoor) {
     listener.x = x; listener.y = y; listener.z = z; listener.yaw = yaw;
     listener.indoor = lerp(listener.indoor, indoor ? 1 : 0, 0.1);

@@ -1,0 +1,213 @@
+// ============================================================
+// 10_settings.js — 설정 화면 (v29.2 개편)
+//  · 탭: 그래픽 · 조작 · 소리 · 화면 · 모바일 · 기타 — 한 줄로 길게 늘어놓던 옛 목록을 나눔
+//  · 항목마다 설명 · 기본값과 다르면 ↺(그 항목만 되돌림) · 탭별 기본값 · 「이 기기」 표시(DEVICE_SETTINGS — 계정에 올리지 않음)
+//  · 봇 수·난이도는 로비 「경기 설정」 한 곳에서만 (파티 방장 잠금이 거기에만 있어서 설정 창에서 빼냄)
+//  · 새 설정: 렌더링 해상도(resScale) · 시야각(fov) · 상하 반전(invertY) · 전체 음량(vol) · 조준점 색·크기(chColor·chScale) · 진동(vibrate)
+// ============================================================
+const SetUI = (() => {
+  const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  const pct = (v) => Math.round(v * 100) + '%';
+  const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const CH_COLORS = [['#ffffff', '흰색'], ['#7dff6a', '초록'], ['#ffe14a', '노랑'], ['#5ee0ff', '하늘'], ['#ff5a5a', '빨강'], ['#ff86e8', '분홍']];
+  // 빠른 그래픽 설정 — 품질·그림자·프레임·해상도를 한 번에
+  const PRESETS = [
+    { id: 'save', n: '절전', d: '배터리 · 발열 ↓', v: { quality: 'low', shadows: 'off', fps: 30, resScale: 0.85 } },
+    { id: 'bal', n: '균형', d: '대부분 기기', v: { quality: 'medium', shadows: 'low', fps: 60, resScale: 1 } },
+    { id: 'sharp', n: '선명', d: '최신 휴대폰 · PC', v: { quality: 'high', shadows: 'high', fps: 60, resScale: 1 } },
+    { id: 'max', n: '최고', d: '고성능 PC', v: { quality: 'extra', shadows: 'ultra', fps: 0, resScale: 1 } },
+  ];
+  const sensRow = (k, n) => ({ k, n, t: 'range', r: [0.2, 2, 0.05], f: pct, sm: true });
+  const TABS = [
+    { id: 'gfx', n: '그래픽', ico: svg('<rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 21h8M12 17v4M6.5 13.5l3.2-3.6 2.6 2.4 2.4-2.6 2.8 3.8"/>'), items: [
+      { t: 'preset' },
+      { k: 'quality', n: '그래픽 품질', d: '풀 · 시야 거리 · 기본 해상도를 정합니다. 맵 모양과 엄폐물은 품질과 관계없이 같습니다', t: 'seg', o: [['low', '낮음'], ['medium', '중간'], ['high', '높음'], ['extra', '엑스트라']] },
+      { k: 'shadows', n: '그림자', d: '높을수록 선명하고 멀리까지 그립니다 · 휴대폰에서는 발열이 큽니다', t: 'seg', o: [['off', '끔'], ['low', '낮음'], ['high', '높음'], ['ultra', '최고']] },
+      { k: 'resScale', n: '렌더링 해상도', d: '품질 단계의 해상도에 곱합니다. 낮추면 프레임이 오르고 화면이 흐려집니다', t: 'range', r: [0.5, 1.5, 0.05], f: pct, info: () => { const pr = renderPR(); return `실제 ${Math.round(innerWidth * pr)} × ${Math.round(innerHeight * pr)}`; } },
+      { k: 'fps', n: '프레임 제한', d: '무제한은 화면 주사율까지 그립니다 · 120은 120Hz 화면에서 브라우저가 허용할 때만 (절전 모드는 60에 묶임)', t: 'seg', o: [[30, '30'], [60, '60'], [120, '120'], [0, '무제한']] },
+      { t: 'note', when: () => SETTINGS.quality === 'extra' && SETTINGS.fps === 120, n: '⚠ 엑스트라 품질과 120fps를 같이 골랐습니다 — 둘 다 켜면 기기가 버거워 오히려 프레임이 떨어지거나 발열이 커질 수 있습니다' },
+      { k: 'showFps', n: 'FPS 표시', d: '경기 중 화면 구석에 실제로 그린 프레임 수를 보여 줍니다', t: 'tog' },
+    ] },
+    { id: 'ctl', n: '조작', ico: svg('<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'), items: [
+      { k: 'view', n: '기본 시점', d: '경기를 시작할 때의 시점 · 경기 중에도 시점 버튼(PC: V)으로 바꿀 수 있습니다', t: 'seg', o: [['tpp', '3인칭'], ['fpp', '1인칭']] },
+      { k: 'fov', n: '시야각 (FOV)', d: '넓을수록 주변이 많이 보이고 멀리 있는 것은 작아집니다 · 1인칭은 +6° · 조준경을 볼 때는 배율대로', t: 'range', r: [60, 95, 1], f: (v) => v + '°' },
+      { k: 'lookSens', n: '시야 감도', d: '마우스 · 터치 모두에 쓰는 기본 감도', t: 'range', r: [0.3, 2.5, 0.05], f: pct },
+      { k: 'touchSens', n: '터치 감도 배율', d: '화면을 끌어 돌릴 때 시야 감도에 한 번 더 곱합니다', t: 'range', r: [0.3, 2.5, 0.05], f: pct, dev: 'touch' },
+      { k: 'invertY', n: '상하 반전', d: '마우스를 올리거나 위로 끌면 아래를 봅니다', t: 'tog' },
+      { k: 'autoPick', n: '자동 줍기', d: '총(없을 때) · 맞는 탄 · 투척 2개씩 · 근접 무기 · 회복템을 지나가며 줍습니다', t: 'tog' },
+      { t: 'head', n: '조준경별 감도', d: '100% = 배율과 관계없이 화면에서 같은 속도로 움직입니다', act: ['모두 100%', () => { for (const k of SENS_KEYS) set(k, 1, true); saveSettings(); render(); }] },
+      sensRow('sens_iron', '가늠자'), sensRow('sens_reddot', '레드닷'), sensRow('sens_holo', '홀로그램'),
+      sensRow('sens_x2', '2배율'), sensRow('sens_x3', '3배율'), sensRow('sens_x4', '4배율'), sensRow('sens_x6', '6배율'),
+    ] },
+    { id: 'snd', n: '소리', ico: svg('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'), items: [
+      { k: 'vol', n: '전체 음량', d: '효과음과 배경음 모두에 곱합니다', t: 'range', r: [0, 1, 0.05], f: pct },
+      { k: 'sfx', n: '효과음', d: '총소리 · 발소리 · 차량 · 버튼 소리', t: 'range', r: [0, 1, 0.05], f: pct },
+      { k: 'music', n: '배경음', d: '로비와 경기 배경 음악', t: 'range', r: [0, 1, 0.05], f: pct },
+      { t: 'btn', n: '소리 확인', d: '지금 음량으로 짧은 소리를 냅니다', b: '▶ 들어 보기', fn: () => { Audio.init && Audio.init(); Audio.ui(); setTimeout(() => Audio.ui(), 140); } },
+    ] },
+    { id: 'hud', n: '화면', ico: svg('<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 8h18M7 12h4M7 15.5h7"/><circle cx="17" cy="14" r="2"/>'), items: [
+      { k: 'hudScale', n: 'HUD 크기', d: '체력 · 무기 · 미니맵 같은 경기 화면 정보의 크기', t: 'range', r: [0.75, 1.3, 0.05], f: pct },
+      { k: 'hudOpacity', n: 'HUD 투명도', d: '낮출수록 경기 화면 정보가 투명해집니다', t: 'range', r: [0.4, 1, 0.05], f: pct },
+      { t: 'head', n: '조준점', d: '정조준하지 않을 때 화면 가운데의 십자선' },
+      { t: 'chprev' },
+      { k: 'chColor', n: '조준점 색', t: 'color', o: CH_COLORS },
+      { k: 'chScale', n: '조준점 크기', t: 'range', r: [0.6, 1.8, 0.05], f: pct },
+    ] },
+    { id: 'tch', n: '모바일', ico: svg('<rect x="2.5" y="6.5" width="19" height="11" rx="2.5"/><circle cx="7.5" cy="12" r="2.2"/><circle cx="16.5" cy="10.5" r="1.2"/><circle cx="18.5" cy="13.5" r="1.2"/>'), items: [
+      { t: 'note', when: () => !IS_TOUCH, n: '이 탭은 터치 화면(휴대폰 · 태블릿)에서 쓰는 설정입니다. 이 기기에는 영향이 없습니다' },
+      { k: 'btnScale', n: '버튼 전체 크기', d: '모든 터치 버튼을 한꺼번에 키우거나 줄입니다', t: 'range', r: [0.7, 1.5, 0.05], f: pct },
+      { k: 'stickFixed', n: '이동 스틱 고정', d: '켜면 스틱이 정해진 자리에만 있고, 끄면 왼쪽 화면 어디를 눌러도 그 자리에 생깁니다', t: 'tog' },
+      { t: 'btn', n: '버튼 위치 · 크기 편집', d: '버튼을 하나씩 끌어 옮기고 크기를 바꿉니다', b: '편집 열기', fn: () => Touch.openEditor() },
+    ] },
+    { id: 'etc', n: '기타', ico: svg('<circle cx="12" cy="8" r="3.2"/><path d="M5 20c.6-3.8 3.4-6 7-6s6.4 2.2 7 6"/>'), items: [
+      { k: 'watchOk', n: '친구가 내 경기 관전', d: '꺼도 운영자는 볼 수 있습니다 (관전 중이면 화면 위에 표시)', t: 'seg', o: [[true, '허용'], [false, '끔']] },
+      { k: 'vibrate', n: '진동', d: '매칭이 잡혔을 때 휴대폰을 진동시킵니다 (지원하는 기기만)', t: 'tog' },
+      { t: 'btn', n: '경기 설정', d: '모드 · 팀 구성 · 시간대 · 봇 수 · 봇 난이도는 로비의 「경기 설정」에서 바꿉니다 (파티는 방장만)', b: '경기 설정 열기', when: () => G.state === 'lobby', fn: () => { close(); G.ui('matchCfg'); } },
+      { t: 'btn', n: '모든 설정 초기화', d: '그래픽 · 조작 · 소리 · 화면 · 모바일 설정을 처음 값으로 되돌립니다 (버튼 배치 포함 · 로비의 경기 선택은 그대로)', b: '초기화', danger: true, fn: (b) => {
+        if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = '한 번 더 누르면 초기화'; setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = '초기화'; } }, 3000); return; }
+        resetKeys(ALL_KEYS.concat(['touchLayout'])); HUD.toast('모든 설정을 처음 값으로 되돌렸습니다', 'ok');
+      } },
+    ] },
+  ];
+  const SENS_KEYS = ['sens_iron', 'sens_reddot', 'sens_holo', 'sens_x2', 'sens_x3', 'sens_x4', 'sens_x6'];
+  const keysOf = (tab) => tab.items.filter((it) => it.k).map((it) => it.k);
+  const ALL_KEYS = [].concat(...TABS.map(keysOf));
+  let tabId = 'gfx';
+  const order = () => IS_TOUCH ? ['gfx', 'ctl', 'tch', 'hud', 'snd', 'etc'] : ['gfx', 'ctl', 'hud', 'snd', 'etc', 'tch'];
+  const same = (a, b) => typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 1e-6 : JSON.stringify(a) === JSON.stringify(b);
+  const isDef = (k) => same(SETTINGS[k], DEFAULT_SETTINGS[k]);
+
+  // 값 바꾸기 — quiet: 저장·다시 그리기는 호출한 쪽이
+  function set(k, v, quiet) {
+    SETTINGS[k] = v;
+    // 엑스트라 품질을 고르면 그림자도 최고로 (그림자가 꺼져 있지 않을 때) — 따로 낮출 수 있음
+    if (k === 'quality' && v === 'extra' && !quiet && SETTINGS.shadows !== 'off' && SETTINGS.shadows !== 'ultra') { SETTINGS.shadows = 'ultra'; G.applySettings('shadows'); }
+    G.applySettings(k);
+  }
+  function resetKeys(keys) {
+    for (const k of keys) { const d = DEFAULT_SETTINGS[k]; set(k, d && typeof d === 'object' ? JSON.parse(JSON.stringify(d)) : d, true); }
+    if (keys.includes('touchLayout') && typeof Touch !== 'undefined') Touch.apply();
+    saveSettings(); render(); Audio.ui();
+  }
+  function close() { $('settingsPanel').hidden = true; HUD.renderLobby(); }
+
+  // ---------- 그리기 ----------
+  function render() {
+    const tabs = $('setTabs'), pane = $('setPane'); if (!tabs || !pane) return;
+    const keep = pane.dataset.tab === tabId ? pane.scrollTop : 0;
+    tabs.innerHTML = '';
+    for (const id of order()) {
+      const T = TABS.find((x) => x.id === id), b = h('button', 'set-tab' + (id === tabId ? ' on' : '')); b.type = 'button';
+      b.innerHTML = T.ico; b.appendChild(h('span', '', T.n));
+      const n = keysOf(T).filter((k) => !isDef(k)).length; if (n) { const c = h('i', 'set-cnt', String(n)); c.title = `기본값과 다른 항목 ${n}개`; b.appendChild(c); }
+      b.addEventListener('click', () => { if (tabId === id) return; tabId = id; Audio.ui(); render(); });
+      tabs.appendChild(b);
+    }
+    const T = TABS.find((x) => x.id === tabId);
+    $('setTitle').textContent = T.n;
+    const rs = $('setReset'), changed = keysOf(T).some((k) => !isDef(k));
+    rs.disabled = !changed; rs.onclick = () => { resetKeys(keysOf(T)); HUD.toast(`${T.n} 설정을 기본값으로 되돌렸습니다`, 'ok'); };
+    pane.innerHTML = ''; pane.dataset.tab = tabId;
+    for (const it of T.items) {
+      if (it.when && !it.when()) continue;
+      if (it.dev === 'touch' && !IS_TOUCH) continue;
+      pane.appendChild(row(it));
+    }
+    pane.scrollTop = keep;
+  }
+  function head(it, r) {
+    const L = h('div', 'set-lbl'), nm = h('div', 'set-nm', it.n); L.appendChild(nm);
+    if (it.k && DEVICE_SETTINGS.includes(it.k)) { const tg = h('span', 'set-dev', '이 기기'); tg.title = '이 기기에만 저장 — 로그인해도 다른 기기와 공유하지 않습니다'; nm.appendChild(tg); }
+    if (it.k && !isDef(it.k)) {
+      const rb = h('button', 'set-undo', '↺'); rb.type = 'button'; rb.title = '기본값으로 (' + fmtVal(it, DEFAULT_SETTINGS[it.k]) + ')';
+      rb.addEventListener('click', () => resetKeys([it.k])); nm.appendChild(rb);
+    }
+    if (it.d) L.appendChild(h('div', 'set-desc', it.d));
+    r.appendChild(L); return L;
+  }
+  function fmtVal(it, v) {
+    if (it.f) return it.f(v);
+    if (it.t === 'tog') return v ? '켬' : '끔';
+    const o = (it.o || []).find((x) => x[0] === v); return o ? o[1] : String(v);
+  }
+  function row(it) {
+    if (it.t === 'head') {
+      const r = h('div', 'set-sec'), L = h('div', 'set-lbl'); L.appendChild(h('div', 'set-sec-t', it.n)); if (it.d) L.appendChild(h('div', 'set-desc', it.d)); r.appendChild(L);
+      if (it.act) { const b = h('button', 'btn sm ghost', it.act[0]); b.type = 'button'; b.addEventListener('click', () => { Audio.ui(); it.act[1](); }); r.appendChild(b); }
+      return r;
+    }
+    if (it.t === 'note') return h('div', 'set-note warn', it.n);
+    if (it.t === 'preset') return presetRow();
+    if (it.t === 'chprev') return chPreview();
+    const r = h('div', 'set-item' + (it.sm ? ' sm' : '')); head(it, r);
+    const C = h('div', 'set-ctl'); r.appendChild(C);
+    if (it.t === 'seg') {
+      const s = h('div', 'seg set-seg');
+      for (const [v, l] of it.o) {
+        const b = h('button', SETTINGS[it.k] === v ? 'on' : '', l); b.type = 'button';
+        b.addEventListener('click', () => { if (SETTINGS[it.k] === v) return; set(it.k, v); saveSettings(); render(); Audio.ui(); });
+        s.appendChild(b);
+      }
+      C.appendChild(s);
+    } else if (it.t === 'tog') {
+      const b = h('button', 'set-sw' + (SETTINGS[it.k] ? ' on' : '')); b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(!!SETTINGS[it.k]));
+      b.innerHTML = '<i></i>'; b.appendChild(h('span', '', SETTINGS[it.k] ? '켬' : '끔'));
+      b.addEventListener('click', () => { set(it.k, !SETTINGS[it.k]); saveSettings(); render(); Audio.ui(); });
+      C.appendChild(b);
+    } else if (it.t === 'color') {
+      const s = h('div', 'set-sw-row');
+      for (const [v, l] of it.o) {
+        const b = h('button', 'set-col' + (SETTINGS[it.k] === v ? ' on' : '')); b.type = 'button'; b.title = l; b.style.setProperty('--c', v); b.setAttribute('aria-label', l);
+        b.addEventListener('click', () => { set(it.k, v); saveSettings(); render(); Audio.ui(); });
+        s.appendChild(b);
+      }
+      C.appendChild(s);
+    } else if (it.t === 'range') {
+      const [mn, mx, st] = it.r, w = h('div', 'set-rng');
+      const minus = h('button', 'set-step', '−'), plus = h('button', 'set-step', '+'); minus.type = plus.type = 'button';
+      const inp = h('input'); inp.type = 'range'; inp.min = mn; inp.max = mx; inp.step = st; inp.value = SETTINGS[it.k]; inp.id = 'set_' + it.k;
+      const val = h('b', 'set-val', fmtVal(it, SETTINGS[it.k])), info = it.info ? h('div', 'set-info', it.info()) : null;
+      const fill = () => inp.style.setProperty('--p', ((SETTINGS[it.k] - mn) / (mx - mn) * 100).toFixed(1) + '%');
+      const live = (v) => { v = Math.round(clamp(v, mn, mx) / st) * st; v = +v.toFixed(4); set(it.k, v); inp.value = v; val.textContent = fmtVal(it, v); fill(); if (info) info.textContent = it.info(); };
+      inp.addEventListener('input', () => live(parseFloat(inp.value)));
+      inp.addEventListener('change', () => { saveSettings(); render(); });
+      // −/+ : 한 칸씩 (꾹 누르면 계속)
+      for (const [b, dir] of [[minus, -1], [plus, 1]]) {
+        let tm = 0; const stop = () => { clearTimeout(tm); tm = 0; };
+        const stepOnce = () => live(SETTINGS[it.k] + dir * st);
+        b.addEventListener('pointerdown', (e) => { e.preventDefault(); stepOnce(); Audio.ui(); const rep = (d) => { tm = setTimeout(() => { stepOnce(); rep(70); }, d); }; rep(380); });
+        b.addEventListener('pointerup', () => { if (tm) { stop(); saveSettings(); render(); } });
+        b.addEventListener('pointerleave', () => { if (tm) { stop(); saveSettings(); render(); } });
+        b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stepOnce(); saveSettings(); render(); } });
+      }
+      fill(); w.append(minus, inp, plus, val); C.appendChild(w); if (info) C.appendChild(info);
+    } else if (it.t === 'btn') {
+      const b = h('button', 'btn sm' + (it.danger ? ' danger' : ''), it.b); b.type = 'button';
+      b.addEventListener('click', () => { Audio.ui(); it.fn(b); }); C.appendChild(b);
+    }
+    return r;
+  }
+  function presetRow() {
+    const r = h('div', 'set-presets');
+    for (const P of PRESETS) {
+      const on = Object.keys(P.v).every((k) => same(SETTINGS[k], P.v[k]));
+      const b = h('button', 'set-pre p-' + P.id + (on ? ' on' : '')); b.type = 'button';
+      const bars = h('span', 'bars'); for (let i = 0; i < 4; i++) bars.appendChild(h('i', i <= PRESETS.indexOf(P) ? 'f' : ''));
+      b.append(bars, h('b', '', P.n), h('small', '', P.d));
+      b.addEventListener('click', () => { for (const k in P.v) set(k, P.v[k], true); saveSettings(); render(); Audio.ui(); HUD.toast(`그래픽: ${P.n}`, 'ok'); });
+      r.appendChild(b);
+    }
+    return r;
+  }
+  function chPreview() {
+    const w = h('div', 'set-chprev'), box = h('div', 'set-ch'), c = h('div', 'set-chc'); box.appendChild(c);
+    c.innerHTML = '<i class="ch t"></i><i class="ch b"></i><i class="ch l"></i><i class="ch r"></i><i class="dot"></i>';
+    const s = SETTINGS.chScale || 1, g = 9, L = 9 * s;
+    const q = (sel) => c.querySelector(sel);
+    q('.t').style.top = -(g + L) + 'px'; q('.b').style.top = g + 'px'; q('.l').style.left = -(g + L) + 'px'; q('.r').style.left = g + 'px';
+    w.appendChild(box); w.appendChild(h('span', 'micro', '미리 보기 — 경기 중에는 총의 퍼짐에 따라 벌어집니다'));
+    return w;
+  }
+  function open() { render(); $('settingsPanel').hidden = false; }
+  return { render, open, close, TABS };
+})();
