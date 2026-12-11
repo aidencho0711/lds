@@ -16,11 +16,18 @@
 ## 명령
 
 ```bash
-node build.js        # src/*.js 를 합쳐 dist/index.html, dist/last-drop.html 생성 (쓰기 전에 문법 검사 — 오류면 dist 를 쓰지 않고 실패)
+node build.js        # src/*.js 를 합쳐 dist/index.html(+ dist/c/ 묶음), dist/last-drop.html 생성 (쓰기 전에 문법 검사 — 오류면 dist 를 쓰지 않고 실패)
 npm install          # three (테스트용), 실행 자체는 cdnjs 에서 three 로드
 ```
 
 `dist/index.html` 을 브라우저로 열면 바로 실행됩니다.
+
+**v30.3 게임 파일 나누기** — `dist/index.html`(배포)은 HTML(~140KB)만 담고, CSS 와 게임 코드는 `dist/c/이름.해시.js|css` 묶음 10개
+(core · world · body · models · guns · play · match · lobby · lobby3d · notes — `build.js` `partOf`)로 따로 받습니다.
+묶음은 파일별 코드를 글자열로 `window.__LDC` 에 넣기만 하고, `src/index.html` 맨 아래 받기 코드가 모두 모이면 원래 파일 순서대로 이어 붙여
+예전 한 덩어리와 똑같은 코드로 실행합니다(변수 범위 · 순서 그대로). 배포 때 바뀐 묶음만 새로 받고(이름 해시 · `vercel.json` immutable · `sw.js` 캐시 먼저),
+`dist/c/` 의 옛 묶음은 빌드가 지웁니다. 코드와 CSS 를 모두 품은 한 파일이 필요하면 `dist/last-drop.html`.
+새 `src/` 파일은 `partOf` 규칙대로 묶음이 정해집니다(10_ 은 기본 lobby) — 실행 순서는 묶음과 상관없이 늘 파일 이름 순서.
 
 빌드 중 다른 프로세스가 dist 를 읽는 경우가 있으므로, 원자적으로 쓰려면:
 
@@ -28,10 +35,10 @@ npm install          # three (테스트용), 실행 자체는 cdnjs 에서 three
 node -e "const fs=require('fs');const w=fs.writeFileSync;fs.writeFileSync=(p,d)=>{w(p+'.tmp',d);fs.renameSync(p+'.tmp',p)};require('./build.js')"
 ```
 
-빌드 결과의 문법 검사(가장 큰 `<script>` 를 떼어내 `node --check`):
+빌드 결과의 문법 검사(가장 큰 `<script>` 를 떼어내 `node --check` · 한 파일판 last-drop.html 에서):
 
 ```bash
-node -e "const fs=require('fs');const h=fs.readFileSync('dist/index.html','utf8');let b='';const re=/<script\b[^>]*>([\s\S]*?)<\/script>/g;let m;while((m=re.exec(h)))if(m[1].length>b.length)b=m[1];fs.writeFileSync('/tmp/chk.js',b)" && node --check /tmp/chk.js
+node -e "const fs=require('fs');const h=fs.readFileSync('dist/last-drop.html','utf8');let b='';const re=/<script\b[^>]*>([\s\S]*?)<\/script>/g;let m;while((m=re.exec(h)))if(m[1].length>b.length)b=m[1];fs.writeFileSync('/tmp/chk.js',b)" && node --check /tmp/chk.js
 ```
 
 ## 구조

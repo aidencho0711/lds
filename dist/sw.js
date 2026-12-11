@@ -3,7 +3,7 @@
 //  등록: src/10_app.js — https 에서만 (로컬 http 는 localStorage 'lastdrop.sw' 가 '1' 일 때만 · file: 은 안 함)
 //  · 페이지 이동: 네트워크 먼저 → 받은 게임 페이지(범위 맨 위 · index.html)는 주소 꼬리(?slot=2 등)를 떼고 HOME 한 칸에 저장
 //    → 네트워크가 안 되면 저장본 (같은 출처의 어느 페이지로 가든 게임 페이지)
-//  · 주소에 버전이 박힌 CDN 파일(three.js · supabase-js · 구글 글꼴 파일): 캐시 먼저 — 같은 주소의 내용은 바뀌지 않는다
+//  · 주소에 버전이 박힌 CDN 파일(three.js · supabase-js · 구글 글꼴 파일) · v30.3 해시가 박힌 게임 묶음(c/*.js · css): 캐시 먼저 — 같은 주소의 내용은 바뀌지 않는다
 //  · 구글 글꼴 CSS(fonts.googleapis.com): 네트워크 먼저 — 페이지는 no-cors 로 불러 불투명(저장 안 함)이라 워커가 cors 로 받아 저장 (오프라인 시작에도 글꼴)
 //  · 같은 출처의 다른 GET(manifest · 아이콘 등): 네트워크 먼저, 안 되면 저장본
 //  · 건드리지 않음(브라우저가 그대로): GET 이 아닌 요청(10_ver.js 새 배포 확인 HEAD 등) · Supabase(*.supabase.co) · 그 밖의 다른 출처
@@ -18,6 +18,8 @@ const HOME = self.registration.scope;
 const THREE = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 const LIB = [/^https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r\d+\//, /^https:\/\/(cdn\.jsdelivr\.net\/npm|unpkg\.com)\/(three|@supabase\/supabase-js)@\d+\.\d+\.\d+\//, /^https:\/\/fonts\.gstatic\.com\//];
 const FONT_CSS = /^https:\/\/fonts\.googleapis\.com\/css2?\?/;
+// v30.3 게임 코드 묶음 · CSS (dist/c/이름.해시.js|css): 이름에 내용 해시가 있어 같은 주소의 내용은 바뀌지 않는다 → 캐시 먼저 (옛 묶음은 페이지가 시작 20초 뒤 지움 · src/index.html prune)
+const PART = /\/c\/[\w-]+\.[0-9a-f]{10}\.(js|css)$/;
 const ok = (r) => !!r && r.status === 200 && !r.redirected && (r.type === 'basic' || r.type === 'cors');
 // 캐시 저장소를 쓰는 일: 바로 나는 오류(저장소를 아예 못 씀)도 거절로 바꿔 받는 쪽의 catch 가 함께 삼키게
 const cs = (f) => new Promise((res) => res(f()));
@@ -39,7 +41,8 @@ self.addEventListener('fetch', (e) => {
   if (q.cache === 'only-if-cached' && q.mode !== 'same-origin') return;   // 개발자 도구가 만드는 요청 — 워커에서 fetch 하면 실패하므로 그대로
   const u = new URL(q.url), same = u.origin === self.location.origin;
   if (q.mode === 'navigate') { if (same) e.respondWith(page(e, u)); return; }
-  if (same) e.respondWith(net(e, q));
+  if (same && PART.test(u.pathname)) e.respondWith(lib(e, q));
+  else if (same) e.respondWith(net(e, q));
   else if (LIB.some((re) => re.test(q.url))) e.respondWith(lib(e, q));
   else if (FONT_CSS.test(q.url)) e.respondWith(css(e, q));
 });
