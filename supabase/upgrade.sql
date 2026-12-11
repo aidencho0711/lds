@@ -69,8 +69,9 @@ begin
   if not coalesce((st -> 'gskins') ? p_skin, false) then return '보유하지 않은 스킨'; end if;
   -- 기록이 없으면 게임(Evo.lv)과 같이: 가진 스킨은 1
   cur := coalesce(case when jsonb_typeof(st -> 'evo' -> 'lv' -> p_skin) = 'number' then least(greatest(floor((st -> 'evo' -> 'lv' ->> p_skin)::numeric), 0), 7)::int end, 1);
-  if cur >= 7 then return '최대 단계'; end if;
+  -- v30.31 단계가 어긋났는지 먼저 (서버 7 · 기기 0 이면 예전엔 '최대 단계'만 돌려줘 기기가 맞추지 못했음)
   if p_to <> cur + 1 then return 'sync:' || cur; end if;   -- 기기와 서버 단계가 다름 → 게임이 서버 값으로 맞춤
+  if cur >= 7 then return '최대 단계'; end if;
   if jsonb_typeof(st -> 'evo') is distinct from 'object' then st := jsonb_set(st, '{evo}', '{}'::jsonb); end if;
   if jsonb_typeof(st -> 'evo' -> 'lv') is distinct from 'object' then st := jsonb_set(st, '{evo,lv}', '{}'::jsonb); end if;
   st := jsonb_set(st, array['evo', 'lv', p_skin], to_jsonb(p_to));
@@ -82,3 +83,30 @@ end; $$;
 
 revoke all on function public.upg_level_up(text, int) from public, anon;
 grant execute on function public.upg_level_up(text, int) to authenticated;
+
+-- v30.31 개발자 도구 '레벨 0'(10_dev.js → Upg.devReset): 관리자(개발자·부개발자 — public.admins)만, 자기 계정의 총기 단계를 0~7 로 바로 지정
+--  예전엔 게임 기기 기록만 바뀌고 서버(upg_guard)는 단계를 지켜, 다음 업그레이드를 서버가 '최대 단계'로 거절했다
+--  admins 표는 admin.sql 이 만듦 (함수 안에서만 읽으므로 이 파일을 먼저 실행해도 됨)
+create or replace function public.upg_dev_set(p_skin text, p_lv int) returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  st jsonb;
+begin
+  if auth.uid() is null then return '로그인이 필요함'; end if;
+  if not exists (select 1 from public.admins where id = auth.uid()) then return '개발자 계정만 쓸 수 있음'; end if;
+  if p_skin is null or p_lv is null or p_lv < 0 or p_lv > 7 then return '잘못된 요청'; end if;
+  if not (p_skin = any (public.upg_guns())) then return '업그레이드 총기 스킨이 아님'; end if;
+  select stats into st from public.player_data where user_id = auth.uid() for update;
+  if not found then return '서버 기록이 없음'; end if;
+  if st is null then st := '{}'::jsonb; end if;
+  if jsonb_typeof(st -> 'evo') is distinct from 'object' then st := jsonb_set(st, '{evo}', '{}'::jsonb); end if;
+  if jsonb_typeof(st -> 'evo' -> 'lv') is distinct from 'object' then st := jsonb_set(st, '{evo,lv}', '{}'::jsonb); end if;
+  st := jsonb_set(st, array['evo', 'lv', p_skin], to_jsonb(p_lv));
+  perform set_config('ldr.upg_ok', '1', true);
+  update public.player_data set stats = st where user_id = auth.uid();
+  perform set_config('ldr.upg_ok', '', true);
+  return 'ok';
+end; $$;
+
+revoke all on function public.upg_dev_set(text, int) from public, anon;
+grant execute on function public.upg_dev_set(text, int) to authenticated;

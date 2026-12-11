@@ -84,6 +84,8 @@ const Upg = (() => {
         if (!landed) {
           if (error && !/PGRST202|could not find|does not exist/i.test(String(error.code) + ' ' + String(error.message))) return { ok: false, why: '서버가 거절했습니다' + (error.message ? ` (${String(error.message).slice(0, 60)})` : '') };
           if (!error && typeof data === 'string' && data.startsWith('sync:')) { const n = clamp(int(data.slice(5)), 0, MAX); Evo.S().lv[b] = n; Evo.changed('sync'); return { ok: false, why: `서버 단계(LEVEL ${n})로 맞췄습니다 — 다시 눌러 주세요` }; }
+          // v30.31 서버는 이미 최대 단계(기기만 낮음 — 예전 개발자 도구 '레벨 0'은 기기 기록만 낮췄음) → 기기를 서버 값으로 맞춤
+          if (!error && data === '최대 단계') { Evo.S().lv[b] = MAX; Evo.changed('sync'); return { ok: false, why: `서버에는 이미 LEVEL ${MAX} 입니다 — 기기 단계를 서버에 맞췄습니다` }; }
           if (!error && data === '보유하지 않은 스킨') return { ok: false, why: '서버에 아직 저장되지 않았습니다 — 잠시 뒤 다시 눌러 주세요' };
           if (!error && data && data !== 'ok') return { ok: false, why: String(data) };
         }
@@ -110,6 +112,27 @@ const Upg = (() => {
     Evo.devSet(b, clamp(int(lv), 0, MAX));
     const r = clean(b, { sel: sel === undefined ? lv : sel, s: Date.now() }); save(b, r, 'gequip'); return true;
   }
+  // v30.31 개발자 도구 '레벨 n'(10_dev.js): 서버 단계도 함께 바꿈 → { ok, lv, why }. 서버 upg_dev_set(supabase/upgrade.sql)은 관리자 계정만 받음
+  //  예전엔 기기 단계만 0 이 되고 서버(upg_guard)는 단계를 지켜, 다음 업그레이드를 서버가 '최대 단계'로 거절 → '처리 중…' 뒤 아무 변화 없었음
+  //  서버를 먼저 바꾸고 기기를 바꿈 (그 사이 저장·합치기가 큰 쪽(Evo.merge)으로 되돌리지 않게) · 로그인하지 않았으면 기기만
+  async function devReset(b, lv) {
+    if (!isBase(b) || typeof Evo === 'undefined' || !evo(b)) return { ok: false, why: '업그레이드 총기 스킨이 아님' };
+    if (busy) return { ok: false, why: '업그레이드를 처리하는 중입니다' };
+    lv = clamp(int(lv), 0, MAX);
+    const sb = typeof Cloud !== 'undefined' && Cloud.uid && Cloud.client && Cloud.client();
+    if (sb) {
+      busy = true;
+      try {
+        let r0; try { r0 = await within(sb.rpc('upg_dev_set', { p_skin: b, p_lv: lv }), 15000); } catch (e) { return { ok: false, why: '서버에 연결하지 못했습니다' }; }
+        if (r0 === TIMEOUT) return { ok: false, why: '서버 응답이 없습니다 — 다시 눌러 주세요' };
+        const { data, error } = r0 || {};
+        if (error) return { ok: false, why: /PGRST202|could not find|does not exist/i.test(String(error.code) + ' ' + String(error.message)) ? '서버에 upg_dev_set 함수가 없습니다 (supabase/upgrade.sql 다시 실행) — 서버 단계는 그대로' : '서버가 거절했습니다' + (error.message ? ` (${String(error.message).slice(0, 60)})` : '') };
+        if (data !== 'ok') return { ok: false, why: String(data) };
+      } finally { busy = false; }
+    }
+    late = null; Evo.devSet(b, lv); save(b, rec(b), 'gequip');
+    return { ok: true, lv, srv: !!sb };
+  }
   init();
-  return { MAX, isBase, owned, level, selected, unlocked, isMax, vis, select, cost, upgrade, merge, clean, cleanAll, setCurrency, devEnv, devSet, on: (f) => ev.push(f), get currency() { return CUR; } };
+  return { MAX, isBase, owned, level, selected, unlocked, isMax, vis, select, cost, upgrade, merge, clean, cleanAll, setCurrency, devEnv, devSet, devReset, on: (f) => ev.push(f), get currency() { return CUR; } };
 })();

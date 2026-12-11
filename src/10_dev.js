@@ -485,7 +485,11 @@ const Dev = (() => {
     // v27 EPSILON EVOLUTION (10_evo.js)
     if (typeof Evo !== 'undefined') { const er = sec('EPSILON EVOLUTION', `에보 코어 ${Evo.bal('evc').toLocaleString()} · 공방 토큰 ${Evo.bal('wst')} · 재료 ${Object.keys(EVO_MAT).map((k) => EVO_MAT[k].name + ' ' + Evo.bal(k)).join(' · ')}`);
       tg(er, 'evoFree', '무료 업그레이드', false); btn(er, '재료·재화 +50', () => { Evo.devFill(50); return '재료 50개씩 · 재화 500씩'; });
-      for (const d of Evo.defs()) btn(er, `${d.name} 레벨 0`, () => { Evo.devSet(d.id, 0); return `${d.name} Level 0`; }); }
+      // v30.31 UPGRADE 총기 스킨은 서버 단계도 함께 0 으로 (Upg.devReset · supabase/upgrade.sql upg_dev_set) — 예전엔 기기만 0 이라 다음 업그레이드를 서버가 거절했음
+      const sayLate = (t, ok) => { const m = $('devMsg'); if (m) { m.textContent = t; m.className = 'dev-msg' + (ok ? ' ok' : ' bad'); } };
+      for (const d of Evo.defs()) btn(er, `${d.name} 레벨 0`, () => {
+        if (typeof Upg !== 'undefined' && Upg.isBase(d.id)) { Upg.devReset(d.id, 0).then((r) => { render2(); sayLate(r.ok ? `${d.name} Level 0` + (r.srv ? ' (서버도)' : ' (기기만 — 로그인하지 않음)') : `${d.name} 레벨 0 실패: ${r.why}`, r.ok); }); return `${d.name} — 서버 단계를 0 으로 바꾸는 중…`; }
+        Evo.devSet(d.id, 0); return `${d.name} Level 0`; }); }
     btn(r, '스킨 다시 지급', () => { const n = Eco.devGrantAll(); return n ? `스킨 ${n}개 지급` : '이미 모든 스킨을 가지고 있습니다'; });
     // 경기
     const note = !inMatch() ? '경기·훈련장·데스매치 중에 메뉴 → 개발자 도구에서 씁니다. 켜고 끄는 항목은 여기서 미리 켜 둘 수 있습니다'

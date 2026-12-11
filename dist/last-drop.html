@@ -3781,7 +3781,7 @@ body.touch .tut-ck { width: 20px; height: 20px; line-height: 20px; font-size: 0.
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v30.3</div>
+    <div class="bs-ver">v30.31</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -36527,6 +36527,11 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v30.31', d: '2026-12-11', t: '개발자 도구 「레벨 0」 뒤 UPGRADE 가 안 되던 것', items: [
+    '개발자 도구의 UPGRADE 총기 스킨 「레벨 0」이 이제 서버 단계도 함께 0 으로 바꿉니다 — 예전엔 휴대폰 기록만 0 이 되고 서버는 예전 단계(LEVEL 7)를 지켜, 다음 UPGRADE 를 서버가 거절했습니다 (「처리 중…」 뒤 아무 변화 없음)',
+    '휴대폰 단계가 서버보다 낮으면 UPGRADE 를 눌렀을 때 서버 단계로 맞추고 안내합니다 — 다시 누르면 서버 단계에서 이어 올라감',
+    '「레벨 0」을 누르면 개발자 도구에 결과가 보입니다 (「… Level 0 (서버도)」 또는 실패 이유)',
+  ] },
   { v: 'v30.3', d: '2026-12-11', t: '게임 파일 나누기 — 업데이트 뒤 더 빨리 시작', items: [
     '한 덩어리(약 6MB)였던 게임 파일을 공용 · 월드 · 모델 · 총 스킨 · 플레이 · 경기 화면 · 로비 · 로비 연출 · 업데이트 로그 묶음 10개와 화면 스타일로 나눴습니다',
     '업데이트가 나와도 바뀐 묶음만 새로 받습니다 — 나머지는 휴대폰에 저장된 것을 그대로 씁니다 (예전에는 글자 하나만 바뀌어도 6MB 전체를 다시 받음)',
@@ -38789,7 +38794,11 @@ const Dev = (() => {
     // v27 EPSILON EVOLUTION (10_evo.js)
     if (typeof Evo !== 'undefined') { const er = sec('EPSILON EVOLUTION', `에보 코어 ${Evo.bal('evc').toLocaleString()} · 공방 토큰 ${Evo.bal('wst')} · 재료 ${Object.keys(EVO_MAT).map((k) => EVO_MAT[k].name + ' ' + Evo.bal(k)).join(' · ')}`);
       tg(er, 'evoFree', '무료 업그레이드', false); btn(er, '재료·재화 +50', () => { Evo.devFill(50); return '재료 50개씩 · 재화 500씩'; });
-      for (const d of Evo.defs()) btn(er, `${d.name} 레벨 0`, () => { Evo.devSet(d.id, 0); return `${d.name} Level 0`; }); }
+      // v30.31 UPGRADE 총기 스킨은 서버 단계도 함께 0 으로 (Upg.devReset · supabase/upgrade.sql upg_dev_set) — 예전엔 기기만 0 이라 다음 업그레이드를 서버가 거절했음
+      const sayLate = (t, ok) => { const m = $('devMsg'); if (m) { m.textContent = t; m.className = 'dev-msg' + (ok ? ' ok' : ' bad'); } };
+      for (const d of Evo.defs()) btn(er, `${d.name} 레벨 0`, () => {
+        if (typeof Upg !== 'undefined' && Upg.isBase(d.id)) { Upg.devReset(d.id, 0).then((r) => { render2(); sayLate(r.ok ? `${d.name} Level 0` + (r.srv ? ' (서버도)' : ' (기기만 — 로그인하지 않음)') : `${d.name} 레벨 0 실패: ${r.why}`, r.ok); }); return `${d.name} — 서버 단계를 0 으로 바꾸는 중…`; }
+        Evo.devSet(d.id, 0); return `${d.name} Level 0`; }); }
     btn(r, '스킨 다시 지급', () => { const n = Eco.devGrantAll(); return n ? `스킨 ${n}개 지급` : '이미 모든 스킨을 가지고 있습니다'; });
     // 경기
     const note = !inMatch() ? '경기·훈련장·데스매치 중에 메뉴 → 개발자 도구에서 씁니다. 켜고 끄는 항목은 여기서 미리 켜 둘 수 있습니다'
@@ -54603,6 +54612,8 @@ const Upg = (() => {
         if (!landed) {
           if (error && !/PGRST202|could not find|does not exist/i.test(String(error.code) + ' ' + String(error.message))) return { ok: false, why: '서버가 거절했습니다' + (error.message ? ` (${String(error.message).slice(0, 60)})` : '') };
           if (!error && typeof data === 'string' && data.startsWith('sync:')) { const n = clamp(int(data.slice(5)), 0, MAX); Evo.S().lv[b] = n; Evo.changed('sync'); return { ok: false, why: `서버 단계(LEVEL ${n})로 맞췄습니다 — 다시 눌러 주세요` }; }
+          // v30.31 서버는 이미 최대 단계(기기만 낮음 — 예전 개발자 도구 '레벨 0'은 기기 기록만 낮췄음) → 기기를 서버 값으로 맞춤
+          if (!error && data === '최대 단계') { Evo.S().lv[b] = MAX; Evo.changed('sync'); return { ok: false, why: `서버에는 이미 LEVEL ${MAX} 입니다 — 기기 단계를 서버에 맞췄습니다` }; }
           if (!error && data === '보유하지 않은 스킨') return { ok: false, why: '서버에 아직 저장되지 않았습니다 — 잠시 뒤 다시 눌러 주세요' };
           if (!error && data && data !== 'ok') return { ok: false, why: String(data) };
         }
@@ -54629,8 +54640,29 @@ const Upg = (() => {
     Evo.devSet(b, clamp(int(lv), 0, MAX));
     const r = clean(b, { sel: sel === undefined ? lv : sel, s: Date.now() }); save(b, r, 'gequip'); return true;
   }
+  // v30.31 개발자 도구 '레벨 n'(10_dev.js): 서버 단계도 함께 바꿈 → { ok, lv, why }. 서버 upg_dev_set(supabase/upgrade.sql)은 관리자 계정만 받음
+  //  예전엔 기기 단계만 0 이 되고 서버(upg_guard)는 단계를 지켜, 다음 업그레이드를 서버가 '최대 단계'로 거절 → '처리 중…' 뒤 아무 변화 없었음
+  //  서버를 먼저 바꾸고 기기를 바꿈 (그 사이 저장·합치기가 큰 쪽(Evo.merge)으로 되돌리지 않게) · 로그인하지 않았으면 기기만
+  async function devReset(b, lv) {
+    if (!isBase(b) || typeof Evo === 'undefined' || !evo(b)) return { ok: false, why: '업그레이드 총기 스킨이 아님' };
+    if (busy) return { ok: false, why: '업그레이드를 처리하는 중입니다' };
+    lv = clamp(int(lv), 0, MAX);
+    const sb = typeof Cloud !== 'undefined' && Cloud.uid && Cloud.client && Cloud.client();
+    if (sb) {
+      busy = true;
+      try {
+        let r0; try { r0 = await within(sb.rpc('upg_dev_set', { p_skin: b, p_lv: lv }), 15000); } catch (e) { return { ok: false, why: '서버에 연결하지 못했습니다' }; }
+        if (r0 === TIMEOUT) return { ok: false, why: '서버 응답이 없습니다 — 다시 눌러 주세요' };
+        const { data, error } = r0 || {};
+        if (error) return { ok: false, why: /PGRST202|could not find|does not exist/i.test(String(error.code) + ' ' + String(error.message)) ? '서버에 upg_dev_set 함수가 없습니다 (supabase/upgrade.sql 다시 실행) — 서버 단계는 그대로' : '서버가 거절했습니다' + (error.message ? ` (${String(error.message).slice(0, 60)})` : '') };
+        if (data !== 'ok') return { ok: false, why: String(data) };
+      } finally { busy = false; }
+    }
+    late = null; Evo.devSet(b, lv); save(b, rec(b), 'gequip');
+    return { ok: true, lv, srv: !!sb };
+  }
   init();
-  return { MAX, isBase, owned, level, selected, unlocked, isMax, vis, select, cost, upgrade, merge, clean, cleanAll, setCurrency, devEnv, devSet, on: (f) => ev.push(f), get currency() { return CUR; } };
+  return { MAX, isBase, owned, level, selected, unlocked, isMax, vis, select, cost, upgrade, merge, clean, cleanAll, setCurrency, devEnv, devSet, devReset, on: (f) => ev.push(f), get currency() { return CUR; } };
 })();
 
 // ---------- 10_upglab.js ----------
