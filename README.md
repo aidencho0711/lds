@@ -2624,3 +2624,14 @@ v30.12 로 UPGRADE LAB 에 실패 이유가 보이게 된 뒤, 휴대폰에서 �
 - **고침 ② 게임** — `Upg.devReset(b, lv)`(10_upg.js): 로그인 중이면 서버를 먼저 바꾸고(15초 제한) 성공하면 기기를 바꿈 — 그 사이 저장·합치기가 큰 쪽(Evo.merge)으로 되돌리지 않게. 로그인하지 않았으면 기기만. 개발자 도구는 총기 3종이면 이 길로 가고 결과를 `#devMsg` 에 표시(「… Level 0 (서버도)」 · 함수가 없으면 「supabase/upgrade.sql 다시 실행」). 차량 AURELION GT 는 서버가 단계를 지키지 않으므로 예전처럼 기기 값 저장
 - **고침 ③ 맞춤** — `upgrade()` 가 서버의 「최대 단계」를 받으면 기기 단계를 LEVEL 7 로 맞추고 안내(옛 서버 함수 · 이미 어긋난 기기)
 - **검증** (headless Chrome 740×460 · 가짜 서버 상태) — 기기만 0 + 옛 서버 함수: 누르면 LEVEL 7 로 맞춤 · 기기만 0 + 새 서버 함수: `sync:7` 로 맞춤 · 개발자 도구 「레벨 0」(함수 없음): 실패 안내, 기기 7 그대로 · 「레벨 0」: 서버 0 · 기기 0 → UPGRADE 0→1→2 (서버도 1 → 2) · 오류 0. 운영 서버: `upg_dev_set` · 새 `upg_level_up` 설치와 권한(authenticated 만) 확인
+
+## v30.4 — 개발자 명령어 콘솔 (2026-12-11 · `10_dev_con.js` · `10_dev.js` · `10_hud.js` · `11_game.js` · `index.html` · `style.css`)
+
+개발자 도구(버튼 메뉴)는 그대로 두고, 같은 기능을 명령어로 쓰고 새 기능을 붙여 갈 수 있는 콘솔 모듈.
+
+- **열기** — 개발자 도구 머리의 「⌨ 명령어 콘솔」(`#devConBtn`) · PC 는 `` ` `` (Backquote · 개발자·부개발자일 때만, capture 단계) · 닫기 Esc · ✕ · 바깥 누름. `#devCon` 은 `HUD.modalOpen()` 목록에 있어 열려 있는 동안 게임 입력이 막힘 (경기는 계속 돎 — /speed 로 늦출 수 있음)
+- **명령 등록** — `DevCon.register(이름, { cat, desc, usage, ex, alias, rest, match, devOnly, comp, run(args, rest, ctx) })`. `rest: n` = 앞 인자 n 개 뒤의 나머지를 글 그대로(뒤의 `;` 포함) · `match` = 경기 치트(경기 밖·같이 하기에서 거부) · `devOnly` = 부개발자 거부 · `comp(i, args)` = Tab 후보. `run` 이 글을 돌려주면 성공 줄, `{ err }` 면 오류 줄
+- **개발자 도구와 같은 동작** — 경기 치트는 `Dev._giveGun · _kit · _spawnVeh · _killAll · _zoneNext` 를 그대로 부르고, 켜고 끄는 값은 `Dev.flags`(store 'dev') — 버튼 메뉴와 콘솔이 같은 상태. 계정 관리는 서버 함수(admin.sql)를 직접 부르되 안내 문구는 `Dev._acc`(RES · SUB_RES · ROLE_RES · BAN_RES · rpcErr) 그대로. 골드 탄피는 콘솔이 비밀번호 칸(type=password)으로 바뀌어 `Cloud.reauth` → `admin_gold` (v30.11 과 같은 서버 확인). 초기화·삭제·밴·아이디 변경·역할·회수는 `y` 확인
+- **자바스크립트** — `> 코드` · `/js` · `/get` · `/set` · `/def 이름 > 코드` · `/edit` 은 모듈 안의 `compile()` 에서 **직접 eval** → 게임 IIFE 의 모든 이름(G · CHARS · ITEMS · Dev · Eco …)이 보인다. 도우미 `print · run · sleep · ask · ld`(`ld.cmd` 로 명령 추가 · `ld.store` 이 기기 저장). 식이면 값을 출력, 아니면 async 함수 몸통으로
+- **확장 저장** — /def · /edit 의 명령, /bind 단축키, /on 사건(start · end · lobby · login), 입력 기록 100줄은 store 'devcon'(이 기기만). /export → JSON(클립보드) · /import 로 옮김. 내장 명령 이름은 덮어쓸 수 없음. 매크로 깊이 12 제한(자기 호출 막기). 관리자가 아니게 되면 콘솔을 닫고 /every 반복을 모두 끔
+- **검증** (로컬 서버 · 브라우저 1280×720 · 915×412 · `Dev.is` 만 시험용으로 true) — /help · 모르는 명령 제안 · 재화·레벨 · 매크로($1) · JS 식/문장 · /set · 훈련장에서 /give(총·수류탄 5·헬멧) · /kit · /hp · /tp(좌표 · +앞) · /list chars · /speed · /veh · /every+/stop · F6 단축키 · /on start · Tab 완성 · ask · 편집기(저장·실행·문법 오류) · /export. 관리자가 아니면 ` 와 open() 모두 열리지 않음. 계정 관리 명령은 서버 로그인이 필요해 로컬에서는 「로그인이 필요합니다」까지만 확인

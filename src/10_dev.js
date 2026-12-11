@@ -15,6 +15,7 @@
 //  · v23 계정 밴 (개발자·부개발자): 계정 상세에서 기간(숫자 + 분·시간·일)과 사유 → 서버 admin_ban → 그동안 로그인할 수 없음 · 접속 중이면 바로 로그아웃
 //  · v23 개발자·부개발자 계정은 모든 프로필 사진·테두리·칭호·파티 입장 연출을 가진다 (10_ui_profile.js staff) + 전용 입장 연출 (10_partyfx.js 'dev')
 //    다른 기기는 그 계정이 관리자인지 서버에 확인하고 보여 준다 (10_cloud.js staffRole · supabase/admin.sql staff_roles)
+//  · v30.4 명령어 콘솔: 같은 기능을 명령어로 (10_dev_con.js · 「⌨ 명령어 콘솔」 버튼 · ` 키) — 콘솔이 쓰는 내부 함수·문구는 반환 객체의 _ 이름들
 //  · v23 콘솔 디버그 핸들(window.__LD · __gh · __spawn)은 로컬 파일·개발 주소이거나 관리자 계정으로 로그인했을 때만 붙는다 (hooks)
 // ============================================================
 const Dev = (() => {
@@ -540,5 +541,7 @@ const Dev = (() => {
   }
   // v27 EPSILON EVOLUTION: 무료 업그레이드는 개발자 설정에서만 (공방소 LAB 의 업그레이드 버튼이 재료·재화를 쓰지 않음)
   const evoFree = () => !!F.evoFree && is();
-  return { evoFree, is, sub, roleName, cheat, onLogin, refresh, hooks, hookOk, open, close, setup, frame, mapTap, flags: F, _giveGun: giveGun, _kit: kit, _spawnVeh: spawnVeh, _killAll: killAll };
+  return { evoFree, is, sub, roleName, cheat, onLogin, refresh, hooks, hookOk, open, close, setup, frame, mapTap, flags: F, _giveGun: giveGun, _kit: kit, _spawnVeh: spawnVeh, _killAll: killAll,
+    // v30.4 명령어 콘솔(10_dev_con.js)이 같은 동작·같은 안내 문구를 쓰도록
+    _zoneNext: zoneNext, _acc: { RES, SUB_RES, ROLE_RES, BAN_RES, rpcErr, GOLD_MAX } };
 })();

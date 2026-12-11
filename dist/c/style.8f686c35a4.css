@@ -1305,6 +1305,53 @@ body.dm #counters, body.dm #zoneInfo, body.dm #zoneVignette, body.dm #teamPanel 
 .dev-sel:disabled { opacity: 0.4; }
 .dev-msg { min-height: 1.2em; margin: 2px 0 0; font-size: 0.8rem; color: var(--dim); }
 .dev-msg.ok { color: #8fdcff; } .dev-msg.bad { color: var(--red); }
+/* v30.4 개발자 명령어 콘솔 (10_dev_con.js) */
+.dev-con-btn { margin-left: auto; margin-right: 10px; border-color: rgba(70, 200, 255, 0.55); color: #bfeeff; }
+.dev-con-btn span { color: #46c8ff; margin-right: 2px; }
+#devCon { z-index: 27; background: rgba(3, 7, 10, 0.58); backdrop-filter: blur(2px); }
+.dcon { --c: #46c8ff; --mono: ui-monospace, 'Cascadia Mono', Consolas, 'D2Coding', 'Nanum Gothic Coding', monospace; position: relative; width: min(920px, 100%); height: min(600px, 100%); display: flex; flex-direction: column; overflow: hidden;
+  border: 1px solid rgba(70, 200, 255, 0.45); border-radius: 8px; background: linear-gradient(180deg, rgba(6, 16, 22, 0.97), rgba(4, 10, 14, 0.97));
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 18px 60px rgba(0, 0, 0, 0.6), inset 0 0 80px rgba(70, 200, 255, 0.05); }
+.dcon::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px); }
+.dcon-hd { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border-bottom: 1px solid rgba(70, 200, 255, 0.22); background: linear-gradient(90deg, rgba(70, 200, 255, 0.14), rgba(70, 200, 255, 0.02) 60%, transparent); }
+.dcon-ttl { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dcon-ttl b { font: 700 0.95rem/1 var(--f-display); letter-spacing: 0.22em; color: #d6f4ff; text-shadow: 0 0 12px rgba(70, 200, 255, 0.55); }
+.dcon-led { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c), 0 0 2px #fff inset; animation: dconLed 2.4s ease-in-out infinite; }
+@keyframes dconLed { 50% { opacity: 0.45; } }
+.dcon-sub { font-size: 0.7rem; letter-spacing: 0.08em; color: rgba(143, 220, 255, 0.6); white-space: nowrap; }
+.dcon-who { margin-left: auto; font-size: 0.72rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dcon-x { position: static; width: 32px; height: 32px; font-size: 0.9rem; flex: none; }
+.dcon-log { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px; font: 0.8rem/1.5 var(--mono); color: #b9d3dc; white-space: pre-wrap; word-break: break-word; -webkit-user-select: text; user-select: text; overscroll-behavior: contain; }
+.dcon-l.in { color: #eaf8ff; margin-top: 6px; }
+.dcon-l.ok { color: #8fdcff; } .dcon-l.bad { color: #ff8a7d; } .dcon-l.dim { color: rgba(185, 211, 220, 0.55); }
+.dcon-l.val { color: #c8f0b4; } .dcon-l.ask { color: var(--amber); }
+.dcon-l.hd { color: #d6f4ff; font-weight: 700; } .dcon-l.cat { color: var(--c); margin-top: 6px; font-weight: 700; } .dcon-l.li { color: #b9d3dc; }
+.dcon-in { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-top: 1px solid rgba(70, 200, 255, 0.22); background: rgba(0, 0, 0, 0.3); }
+.dcon-ps { font: 700 1.1rem/1 var(--mono); color: var(--c); text-shadow: 0 0 8px rgba(70, 200, 255, 0.7); }
+.dcon.asking .dcon-ps, #devCon.asking .dcon-ps { color: var(--amber); text-shadow: 0 0 8px rgba(240, 164, 58, 0.7); }
+.dcon-inp { flex: 1; min-width: 0; height: 36px; padding: 0 6px; background: transparent; border: 0; outline: 0; color: #eaf8ff; font: 16px/1 var(--mono); caret-color: var(--c); }
+.dcon-inp::placeholder { color: rgba(185, 211, 220, 0.35); }
+.dcon-go { flex: none; }
+.dcon-keys { display: flex; gap: 6px; padding: 0 10px 8px 14px; overflow-x: auto; scrollbar-width: none; background: rgba(0, 0, 0, 0.3); }
+.dcon-keys::-webkit-scrollbar { display: none; }
+.dcon-k { flex: none; height: 30px; padding: 0 10px; border-radius: 4px; border: 1px solid rgba(70, 200, 255, 0.3); background: rgba(70, 200, 255, 0.07); color: #bfeeff; font: 0.76rem/1 var(--mono); cursor: pointer; }
+.dcon-k:hover { border-color: var(--c); background: rgba(70, 200, 255, 0.16); }
+.dcon-k.q { color: #8fdcff; border-style: dashed; } .dcon-k.r { margin-left: auto; color: var(--dim); }
+.dcon-ed { display: flex; flex-direction: column; flex: 1.4; min-height: 0; border-top: 1px solid rgba(70, 200, 255, 0.22); }
+.dcon-ed[hidden] { display: none; }
+#devCon.editing .dcon-log { flex: 0.6; }
+.dcon-edh { display: flex; align-items: center; gap: 8px; padding: 6px 14px; background: rgba(70, 200, 255, 0.06); }
+.dcon-edn { font: 700 0.85rem/1 var(--mono); color: #d6f4ff; }
+.dcon-edd { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border-radius: 4px; border: 1px solid rgba(70, 200, 255, 0.25); background: rgba(0, 0, 0, 0.35); color: var(--sand); font-size: 0.78rem; }
+.dcon-ta { flex: 1; min-height: 80px; resize: none; margin: 0; padding: 8px 14px; border: 0; outline: 0; background: rgba(0, 0, 0, 0.35); color: #eaf8ff; font: 0.82rem/1.55 var(--mono); tab-size: 2; caret-color: var(--c); }
+.dcon-edb { display: flex; align-items: center; gap: 6px; padding: 6px 10px 6px 14px; }
+.dcon-ederr { flex: 1; min-width: 0; font: 0.74rem/1.3 var(--mono); color: #ff8a7d; }
+@media (max-height: 520px) {
+  #devCon { padding-top: calc(4px + var(--sat)); padding-bottom: calc(4px + var(--sab)); }
+  .dcon { height: 100%; }
+  .dcon-hd { padding: 4px 8px 4px 12px; } .dcon-x { width: 28px; height: 28px; } .dcon-sub { display: none; }
+  .dcon-log { padding: 6px 12px; font-size: 0.74rem; } .dcon-in { padding: 4px 8px 4px 12px; } .dcon-inp { height: 32px; } .dcon-keys { padding-bottom: 6px; }
+}
 #devStats { position: fixed; left: 50%; top: calc(36px + var(--sat, 0px)); transform: translateX(-50%); z-index: 15; pointer-events: none; padding: 2px 8px; border-radius: 3px; background: rgba(0, 0, 0, 0.55); color: #8fdcff; font: 600 11px/1.4 ui-monospace, 'SFMono-Regular', Menlo, monospace; white-space: nowrap; }
 #devStats[hidden] { display: none; }
 #fpsBox { position: fixed; left: 50%; top: calc(36px + var(--sat, 0px)); transform: translateX(-50%); z-index: 15; pointer-events: none; padding: 1px 7px; border-radius: 3px; background: rgba(0, 0, 0, 0.45); color: #b8f5a6; font: 600 11px/1.4 ui-monospace, 'SFMono-Regular', Menlo, monospace; white-space: nowrap; }
