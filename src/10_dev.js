@@ -147,7 +147,7 @@ const Dev = (() => {
   const rpcErr = (e) => { const m = String((e && e.message) || e || ''); return e && e.code === 'PGRST202' || /could not find|does not exist/i.test(m) ? '서버 설정 필요: Supabase SQL Editor에서 supabase/admin.sql 을 실행해 주세요' : /not admin/i.test(m) ? '관리자로 등록되지 않은 계정입니다 (이 계정이 있는 상태에서 admin.sql 을 실행해야 등록됨)' : Cloud.msgOf(e); };
   const RES = { denied: '관리자만 할 수 있습니다', self: '자기 계정은 지울 수 없습니다', admin: '다른 관리자 계정은 지울 수 없습니다', notfound: '없는 계정입니다', amount: '골드 탄피 개수가 올바르지 않습니다 (1 ~ 1,000,000,000 사이의 정수)',
     invalid: '아이디는 2~10자, 한글·영문·숫자·밑줄(_)만 쓸 수 있습니다', taken: '이미 사용 중인 아이디입니다', same: '지금 아이디와 같습니다', reserved: "'개발자'·'부개발자'는 그 관리자 계정만 쓸 수 있습니다",
-    devonly: '골드 탄피 지급은 개발자만 할 수 있습니다' };
+    devonly: '골드 탄피 지급은 개발자만 할 수 있습니다', reauth: '서버가 비밀번호 확인을 인정하지 않았습니다 — 다시 눌러 비밀번호를 입력해 주세요 (골드 탄피는 그대로)' };
   const SUB_RES = { admin: '부개발자는 개발자·다른 부개발자 계정을 바꿀 수 없습니다' };   // v23 초기화·베타 테스터·아이디 변경
   const ROLE_RES = { devonly: '부개발자 지정·회수는 개발자만 할 수 있습니다', self: '자기 계정의 역할은 바꿀 수 없습니다', admin: '개발자 계정의 역할은 바꿀 수 없습니다', same: '이미 그 상태입니다 (목록을 새로 읽었습니다)', banned: '정지 중인 계정은 부개발자로 지정할 수 없습니다 (밴 해제 후)' };   // v28.1
   const BAN_RES = { self: '자기 계정은 밴할 수 없습니다', admin: '개발자 계정은 밴할 수 없습니다 (부개발자는 다른 부개발자도 · 밴 해제도 개발자만)', amount: '밴 기간이 올바르지 않습니다 (1분 ~ 3650일)' };
@@ -163,9 +163,9 @@ const Dev = (() => {
     catch (e) { ACC.err = rpcErr(e); ACC.list = null; }
     ACC.busy = false; renderAcc();
   }
-  // 돌려주는 값: 서버 함수의 답('ok' 등) · 실패하면 null · res: 이 기능의 답 문구(RES 대신)
-  async function accDo(fn, args, okMsg, res0) {
-    const sb = Cloud.client(); if (!sb) return null;
+  //  돌려주는 값: 서버 함수의 답('ok' 등) · 실패하면 null · res: 이 기능의 답 문구(RES 대신) · sb0: v30.11 비밀번호로 새로 로그인한 임시 연결(골드)
+  async function accDo(fn, args, okMsg, res0, sb0) {
+    const sb = sb0 || Cloud.client(); if (!sb) return null;
     ACC.busy = true; ACC.msg = '처리 중…'; renderAcc();
     let res = null;
     try { const { data, error } = await sb.rpc(fn, args); if (error) throw error; res = data; ACC.msg = data === 'ok' ? okMsg : (res0 && res0[data]) || RES[data] || `실패: ${data}`; }
@@ -347,6 +347,48 @@ const Dev = (() => {
     if (D.old) box.appendChild(h('div', 'dev-note', '재화·스킨·최근 경기·랭크 상세는 Supabase SQL Editor에서 supabase/admin.sql 을 다시 실행하면 보입니다'));
     return box;
   }
+  // ---------- v30.11 골드 탄피 지급·회수 전 비밀번호 재확인 ----------
+  //  창(type=password)에 지금 계정의 비밀번호 → Cloud.reauth 가 임시 연결로 새로 로그인 → 그 연결로 admin_gold (서버가 방금 비밀번호 로그인인지 확인)
+  //  틀리면 창에 안내하고 지급하지 않음 · 취소(버튼·Esc·바깥 누름)도 지급하지 않음 · 비밀번호는 입력칸에만 있다가 보내는 즉시 지운다 (저장·로그 없음)
+  let PW = null;
+  function pwClose() { if (!PW) return; PW.inp.value = ''; PW.el.remove(); PW = null; }
+  function goldPw(u, n, okMsg, res0) {
+    pwClose();
+    const give = n > 0, el = h('div', 'gpw-ov'), box = h('form', 'gpw'); box.autocomplete = 'off'; box.noValidate = true;
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '비밀번호 확인');
+    const what = h('div', 'gpw-what'); what.append(h('b', '', u.username), `님 · ${GOLD_NAME} `, h('b', give ? 'gpw-add' : 'gpw-sub', (give ? '+' : '−') + Math.abs(n).toLocaleString()), give ? ' 지급' : ' 회수');
+    //  비밀번호 관리자가 어느 계정의 비밀번호인지 알도록 아이디 칸을 숨겨 둔다 (보이지 않음 · 읽기 전용)
+    const usr = h('input', 'gpw-usr'); usr.type = 'text'; usr.autocomplete = 'username'; usr.value = Cloud.name || ''; usr.readOnly = true; usr.tabIndex = -1; usr.setAttribute('aria-hidden', 'true');
+    const inp = h('input', 'dev-sel gpw-in'); inp.type = 'password'; inp.autocomplete = 'current-password'; inp.placeholder = '내 비밀번호'; inp.maxLength = 72; inp.spellcheck = false; inp.setAttribute('aria-label', '내 비밀번호');
+    const err = h('div', 'gpw-err'); err.setAttribute('role', 'alert');
+    const okTxt = give ? '확인하고 지급' : '확인하고 회수';
+    const ok = h('button', 'btn ' + (give ? 'amber' : 'danger'), okTxt); ok.type = 'submit';
+    const no = h('button', 'btn', '취소'); no.type = 'button';
+    const bs = h('div', 'gpw-btns'); bs.append(no, ok);
+    box.append(h('div', 'dev-h', '비밀번호 확인'), what, h('div', 'dev-note', `다른 계정의 ${GOLD_NAME}를 넣거나 뺄 때는 지금 로그인한 계정(${Cloud.name || '?'})의 비밀번호를 한 번 더 입력합니다 — 서버가 확인합니다`), usr, inp, err, bs);
+    el.appendChild(box);
+    const P = PW = { el, inp, busy: false };
+    const lock = (on) => { P.busy = on; ok.disabled = no.disabled = inp.disabled = on; ok.textContent = on ? '확인 중…' : okTxt; };
+    const cancel = () => { if (PW !== P || P.busy) return; pwClose(); ACC.msg = `취소했습니다 — ${GOLD_NAME}를 ${give ? '지급' : '회수'}하지 않았습니다`; renderAcc(); Audio.ui(); };
+    no.onclick = cancel;
+    el.addEventListener('pointerdown', (e) => { if (e.target === el) cancel(); });
+    inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); cancel(); } });
+    inp.oninput = () => { err.textContent = ''; };
+    box.onsubmit = async (e) => {
+      e.preventDefault(); if (P.busy || PW !== P) return;
+      const pw = inp.value; inp.value = '';
+      if (!pw) { err.textContent = '비밀번호를 입력하세요'; inp.focus(); return; }
+      lock(true); err.textContent = '';
+      try { await Cloud.reauth(pw, (tsb) => { pwClose(); return accDo('admin_gold', { p_id: u.id, p_amount: n }, okMsg, res0, tsb); }); }
+      catch (x) {
+        const m = (x && x.message) || String(x);
+        if (PW !== P) { ACC.msg = m; renderAcc(); return; }   // 지급 도중 오류 (창은 이미 닫힘)
+        lock(false); err.textContent = `${m} — ${GOLD_NAME}를 ${give ? '지급' : '회수'}하지 않았습니다`; inp.focus();
+      }
+    };
+    ($('devPanel') || document.body).appendChild(el);
+    setTimeout(() => { if (PW === P) inp.focus(); }, 30);
+  }
   // v24.51 골드 지급·회수 버튼 글자 — 개수 입력칸을 바꾸는 동안에는 목록을 다시 그리지 않고(입력칸 포커스 유지) 글자만 바꾼다
   const goldLbl = (sg) => `골드 ${sg > 0 ? '+' : '−'}${ACC.amt ? ACC.amt.toLocaleString() : '?'}`;
   function goldLabels(host) { for (const b of host.querySelectorAll('button[data-gold]')) b.textContent = goldLbl(+b.dataset.gold); }
@@ -393,9 +435,11 @@ const Dev = (() => {
       const sure = (k, label, fn) => mk(ACC.sure === k + u.id ? `정말 ${label}?` : label, 'danger', () => { if (ACC.sure === k + u.id) { ACC.sure = ''; fn(); } else { ACC.sure = k + u.id; clearTimeout(ACC.sureT); ACC.sureT = setTimeout(() => { ACC.sure = ''; renderAcc(); }, 3000); renderAcc(); } });
       if (!sub()) {   // v23 개발자만 · v24.51 회수(빼기)도 — 서버 admin_gold 에 음수 (0개 아래로는 내려가지 않음)
         const bad = () => { if (ACC.amt) return false; ACC.sure = ''; ACC.msg = RES.amount; renderAcc(); return true; };
-        mk(goldLbl(1), 'amber', () => { if (bad()) return; const n = ACC.amt; accDo('admin_gold', { p_id: u.id, p_amount: n }, `${u.username}님에게 ${GOLD_NAME} ${n.toLocaleString()} 지급 — 접속 중이면 다음 저장 때 합쳐짐`); }).dataset.gold = '1';
+        //  v30.11 누르면 비밀번호 창 → 맞을 때만 지급·회수 (서버도 '방금 비밀번호로 로그인한 연결'인지 확인)
+        mk(goldLbl(1), 'amber', () => { if (bad()) return; const n = ACC.amt;
+          goldPw(u, n, `${u.username}님에게 ${GOLD_NAME} ${n.toLocaleString()} 지급 — 접속 중이면 다음 저장 때 합쳐짐`); }).dataset.gold = '1';
         sure('gtake', goldLbl(-1), () => { if (bad()) return; const n = ACC.amt, had = u.gold || 0;
-          accDo('admin_gold', { p_id: u.id, p_amount: -n }, `${u.username}님의 ${GOLD_NAME} ${Math.min(n, had).toLocaleString()}개 회수${n > had ? ` (가진 ${had.toLocaleString()}개보다 많아 0개로)` : ''} — 접속 중이면 다음 저장 때 합쳐짐`,
+          goldPw(u, -n, `${u.username}님의 ${GOLD_NAME} ${Math.min(n, had).toLocaleString()}개 회수${n > had ? ` (가진 ${had.toLocaleString()}개보다 많아 0개로)` : ''} — 접속 중이면 다음 저장 때 합쳐짐`,
             { amount: '회수하려면 서버 설정이 필요합니다: Supabase SQL Editor에서 supabase/admin.sql 의 admin_gold 함수를 다시 실행해 주세요' }); });
         bs.lastChild.dataset.gold = '-1';   // 개수를 바꾸면 '정말 …?' 확인도 풀리고 글자는 새 개수로
       }
@@ -410,7 +454,7 @@ const Dev = (() => {
   }
 
   // ---------- 패널 ----------
-  function close() { $('devPanel').hidden = true; }
+  function close() { pwClose(); $('devPanel').hidden = true; }
   function open() { if (!is()) return; ACC.list = null; ACC.err = ''; ACC.msg = ''; ACC.sel = ''; ACC.det = {}; render(); $('devPanel').hidden = false; Audio.ui(); }   // 열 때마다 계정 목록을 새로
   function render() {
     const box = $('devBody'); if (!box) return;

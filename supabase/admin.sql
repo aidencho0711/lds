@@ -113,13 +113,22 @@ end; $$;
 -- 골드 탄피 지급: 서버 기록의 재화에 더하고 동기화 표식(sync)을 바꾼다 → 접속 중인 기기도 다음 저장 때 합쳐서 받음
 --  v23: 개발자만 — 부개발자는 'devonly'
 --  v24.51: 음수면 회수(빼기) · 0개 아래로는 내려가지 않음 · 한 번에 ±10억까지 (개수는 개발자 도구에서 직접 입력)
+--  v30.11 비밀번호 재확인: 이 요청의 로그인 토큰이 '방금(60초 안) 비밀번호로 로그인한 세션'이어야 한다 — 아니면 'reauth'
+--    토큰의 amr(로그인 방법·시각, Supabase 가 서명)으로 판단: 게임은 지급 버튼을 누를 때 비밀번호를 받아 임시 연결로 새로 로그인하고 그 연결로 부른다
+--    (세션을 갱신해도 amr 시각은 처음 로그인한 때 그대로 → 오래 켜 둔 기기나 훔친 토큰만으로는 지급할 수 없음)
 create or replace function public.admin_gold(p_id uuid, p_amount integer) returns text
 language plpgsql security definer set search_path = '' as $$
-declare s jsonb; e jsonb; my text;
+declare s jsonb; e jsonb; my text; amr jsonb := auth.jwt() -> 'amr';
 begin
   select a.role into my from public.admins a where a.id = auth.uid();
   if my is null then return 'denied'; end if;
   if my <> 'dev' then return 'devonly'; end if;
+  if jsonb_typeof(amr) is distinct from 'array' or not exists (
+      select 1 from jsonb_array_elements(amr) as x(m)
+       where jsonb_typeof(m) = 'object' and m ->> 'method' = 'password' and jsonb_typeof(m -> 'timestamp') = 'number'
+         and (m ->> 'timestamp')::numeric between extract(epoch from now()) - 60 and extract(epoch from now()) + 30) then
+    return 'reauth';
+  end if;
   if p_amount is null or p_amount = 0 or p_amount < -1000000000 or p_amount > 1000000000 then return 'amount'; end if;
   if not exists (select 1 from public.profiles where id = p_id) then return 'notfound'; end if;
   select stats into s from public.player_data where user_id = p_id for update;

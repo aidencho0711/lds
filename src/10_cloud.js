@@ -467,6 +467,23 @@ const Cloud = (() => {
     try { const r = await sb.auth.signOut({ scope: 'others' }); return !(r && r.error); } catch (e) { return false; }
   }
 
+  // v30.11 비밀번호 재확인 (개발자 도구의 골드 탄피 지급·회수): 지금 계정의 비밀번호로 '따로 만든 임시 연결'에 새로 로그인하고, 그 연결로 fn(임시 연결)을 부른다
+  //  · 서버(admin_gold)는 요청 토큰의 amr(로그인 방법·시각)을 보고 '방금 비밀번호로 로그인한 연결'이어야만 지급한다 → 클라이언트 검사를 건너뛰어도 비밀번호 없이는 못 줌
+  //  · 임시 연결은 저장하지 않고(persistSession 끔 · 메모리만) 끝나면 그 세션만 로그아웃(scope local) — 이 기기의 원래 로그인은 그대로
+  //  · 비밀번호는 여기서 SDK 로 넘기기만 하고 어디에도 남기지 않는다. 틀리면 Error('비밀번호가 맞지 않습니다')
+  async function reauth(pw, fn) {
+    if (!sb || !user) throw new Error('로그인이 필요합니다');
+    if (!pw) throw new Error('비밀번호를 입력하세요');
+    const t = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: STORE_PREFIX + 'reauth' } });
+    const a = await t.auth.signInWithPassword({ email: user.email || idEmail(name), password: pw });
+    pw = '';
+    if (a.error) { const m = String(a.error.message || '').toLowerCase(); throw new Error(a.error.code === 'invalid_credentials' || m.includes('invalid login credentials') ? '비밀번호가 맞지 않습니다' : msgOf(a.error)); }
+    try {
+      if (!a.data || !a.data.user || a.data.user.id !== user.id) throw new Error('지금 로그인한 계정이 아닙니다');
+      return await fn(t);
+    } finally { try { await t.auth.signOut({ scope: 'local' }); } catch (e) { /* 임시 세션은 저장되지 않으므로 무시 */ } }
+  }
+
   // ---------- 공개 API ----------
   async function init() {
     render();
@@ -594,7 +611,7 @@ const Cloud = (() => {
     $('banOk').addEventListener('click', () => { Audio.ui(); $('banPanel').hidden = true; });
     render();
   }
-  return { init, setup, signUp, signIn, signOut, pushNow, pull, open, close, rename, refreshName, checkBan, recheckRole, staffForget, changePassword, checkId, idEmail, client: () => sb, sdk: loadSdk, msgOf, staffRole, staffKnown, staffAsk, get uid() { return user && user.id; },
+  return { init, setup, signUp, signIn, signOut, pushNow, pull, open, close, rename, refreshName, checkBan, recheckRole, staffForget, changePassword, reauth, checkId, idEmail, client: () => sb, sdk: loadSdk, msgOf, staffRole, staffKnown, staffAsk, get uid() { return user && user.id; },
     get enabled() { return enabled; }, get user() { return user; }, get name() { return name; }, get admin() { return admin; }, get role() { return role; }, get status() { return status; }, get lastError() { return lastErr; } };
 })();
 // 게임 속 내 이름: 로그인했으면 아이디, 아니면 '나'
