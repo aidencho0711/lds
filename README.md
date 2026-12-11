@@ -2658,3 +2658,13 @@ v30.6 의 고급 스킨 전용 총성(`GunSnd`)에 UPGRADE 총기 스킨 3종을
 - **미리 듣기** — UPGRADE LAB `.ul-ang` 에 「🔊 총성」(보는 단계 그대로 `preview(vid, exact)` · 잠긴 단계도) · 단계 설명 목록 끝에 `li.snd` 「총성 · 이름」 · 창고 · 상점 카드(기본 id)는 가진 스킨이면 고른 외형 단계, 아니면 LEVEL 0
 - **크기 맞추기** — 겹만 · 총만 따로(정규화 전) 렌더해 에너지 비를 잼(3회 평균, 300Hz 고역 통과 = 휴대폰 스피커 흉내). 처음 설계는 ION · NIGHTFALL 의 L0→L1 · NIGHTFALL L1→L5 가 거의 같고 PRISM 은 L2 에서 한꺼번에 뜀, NIGHTFALL 의 겹은 대부분 100Hz 아래(휴대폰에서 안 들림) → 겹 크기를 고르고 NIGHTFALL 을 200Hz~4kHz 로 옮김. 지금(겹/총, 휴대폰 대역 dB): ION −30 · −27 · −18 · −16 · −13 · −11 · −11(+음높이) · −9 / PRISM −29 · −23 · −16 · −13 · −11 · −9 · −9(+음높이 · 유리 폭포) · −6.5 / NIGHTFALL −29 · −22 · −14 · −13 · −12 · −11 · −9(+음높이 · 비트 깎기) · −8
 - **검증** (headless Chrome 실시간 — 가상 시간에서는 오프라인 오디오 렌더가 멈춤) — 24가지 모두 렌더(피크 0.95 · 데스크톱 36~750ms) · 경기에서 내 M416(ION LEVEL 7 외형) 6발 모두 `sk_uion7_m416` 버퍼(변형 둘) · 버퍼 없을 때 요청 → 다음 발 사용(`upOk` false → true) · 멀리 있는 봇(sk 만) · LAB 「🔊 총성」 LEVEL 6(잠김)에서 `uprism6` 3발(AUG 연사 간격) · 카드 제목 · 915×510 · 1280×800 화면 · 오류 0. 실제 귀로는 아직 — 휴대폰에서 들어 볼 것
+
+## v30.71 — 명령어 콘솔 예제 모음 /ex (2026-12-12 · `10_dev_con_ex.js` · `10_dev_con.js` · `style.css`)
+
+`/js`(`> 코드`)로 할 만한 스크립트 20개를 콘솔 안에 넣었다. 휴대폰에서 긴 코드를 치지 않고 꺼내 쓰고, 그대로 고쳐 쓰며 배우게.
+
+- **명령** — `/ex` 목록 · `/ex 이름` 코드 보기(`.dcon-l.code`) · `/ex run 이름 [인자]` 설치 없이 한 번 · `/ex add 이름|all` 내 명령(store 'devcon' cmds, `k: 'js'`)으로 설치 → `/이름` · `/edit 이름`. 같은 이름을 이미 고쳐 쓰고 있으면(본문이 다르면) 덮어쓰지 않는다.
+- **본문 = 함수 몸통** — 예제마다 `async function (args) { … }` 를 써 두고 `toString()` 몸통을 들여쓰기만 정리해 쓴다. 빌드 때 문법이 확인되고, 이 파일 자체가 읽을 수 있는 예제 코드가 된다. 함수를 직접 부르지 않는다(`print`·`ld`·`sleep` 은 콘솔의 직접 eval 안에서만 보임).
+- **예제** — 보기: near(거리·시계 방향 — 앞 `sin·cos(yaw)` · 오른쪽 `-cos·sin(yaw)`, 기울이기 `eye()` 와 같은 축) · bots(`c.brain.state` · `brain.d.key`) · top · perf(`renderer.info.autoReset` 를 1초 끄고 `G.frame` 차이로 나눔 — 한 프레임에 장면 + 손에 든 총 두 번 그림) · storage / 경기: pull · onehit · lastone(`killChar(c, null, 'dev')`) · strike · boom(`aimPoint` + `explode(…, 반경, 피해, 차량 반경, 차량 피해, 크기)`) · tpaim · drop(`Airdrop.launch(x, z)`) · rain(`spawnItem` + `__spawn` 과 같은 inst) · cars · diff(`brain.d = DIFF[k]`) · freeze(봇마다 `brain.update` 를 빈 함수로 덮고 지우면 prototype 것) / 도구: goto(`W.pois`) · wp(`ld.store` 'wp', 맵별) · radar(DOM 하나 + 200ms, 경기가 끝나면 스스로 지움) · shot(`drawNow()` 직후 `toDataURL` — 그리기 버퍼가 지워지기 전).
+- **치트 규칙** — 경기 예제의 첫 줄 `ld.cheat()`(새 도우미): 경기 중 · `G.net` 아님 · 살아 있음을 확인하고 내 캐릭터를 돌려준다 (아니면 오류로 멈춤 — 내장 `match` 명령과 같은 규칙). 폭발·탈락은 처치자 없이(`owner: null`) — 개발자 계정 전적이 부풀지 않게.
+- **DevCon 에 더한 것** — `addUser(이름, 본문, 설명)` · `runBody(본문, args, 이름)` · `user(이름)` · `ld.cheat()` · /help js 안내에 /ex.

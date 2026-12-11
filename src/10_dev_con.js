@@ -189,6 +189,8 @@ const DevCon = (() => {
     run, print, sleep, ask: (q, o) => ask(q, o),
     cmd: (name, spec) => { if (typeof spec === 'function') spec = { run: spec }; const n0 = String(name).toLowerCase(); if ((CMDS[n0] && !CMDS[n0].ext) || ALIAS[n0]) throw new Error(`/${n0} 은 내장 명령입니다`); const s = register(name, Object.assign({ cat: '확장', desc: '스크립트로 추가한 명령' }, spec, { ext: 1 })); return `/${s.name} 추가`; },
     toast: (t, k) => HUD.toast(String(t), k || 'ok'),
+    // v30.71 경기 치트 스크립트의 첫 줄: 경기 중 · 혼자 하는 경기 · 살아 있음을 확인하고 내 캐릭터를 돌려줌 (아니면 오류로 멈춤 — 내장 경기 명령과 같은 규칙)
+    cheat() { const p = G.player; if (G.state !== 'play' || !p) throw new Error('경기·훈련장·데스매치 중에만 쓸 수 있습니다'); if (G.net) throw new Error('같이 하기(파티) 경기에서는 경기 치트가 꺼집니다'); if (!p.alive) throw new Error('살아 있을 때만 쓸 수 있습니다'); return p; },
     get player() { return G.player; }, get state() { return G.state; },
     get cmds() { return Object.keys(CMDS); }, store: { get: (k, d) => store.get('devcon.u.' + k, d), set: (k, v) => store.set('devcon.u.' + k, v) },
   };
@@ -505,8 +507,8 @@ const DevCon = (() => {
   // ---------- 프로그래밍 ----------
   register('js', { cat: '프로그래밍', alias: ['eval'], rest: 0, desc: '자바스크립트 실행 (> 코드 와 같음) — 게임 코드 안에서', usage: '/js 코드   또는   > 코드',
     ex: ['> G.player.hp', '> CHARS.filter(c => c.alive).length', '> for (const c of CHARS) if (c.bot) c.hp = 1'],
-    more: '쓸 수 있는 것: 게임의 모든 모듈·값(G · CHARS · ITEMS · VEH_TYPES · Dev · Eco · HUD · Zone · Veh …) · print(값) · await run("/god on") · await sleep(초) · await ask("질문") · ld.cmd("이름", { desc, run(args) { … } }) 로 새 명령 · ld.store.get/set (이 기기에 저장) · ld.toast(글)\n' +
-      '마지막 식의 값이 출력됩니다 · 여러 문장이면 return 으로 · await 를 바로 쓸 수 있음',
+    more: '쓸 수 있는 것: 게임의 모든 모듈·값(G · CHARS · ITEMS · VEH_TYPES · Dev · Eco · HUD · Zone · Veh …) · print(값) · await run("/god on") · await sleep(초) · await ask("질문") · ld.cmd("이름", { desc, run(args) { … } }) 로 새 명령 · ld.store.get/set (이 기기에 저장) · ld.toast(글) · ld.cheat() (경기 치트 확인 → 내 캐릭터)\n' +
+      '마지막 식의 값이 출력됩니다 · 여러 문장이면 return 으로 · await 를 바로 쓸 수 있음 · 바로 쓸 수 있는 예제 20개: /ex',
     async run(a, r) { const v = await runJs(r); if (v !== undefined) print(v, 'val'); } });
   register('get', { cat: '프로그래밍', rest: 0, desc: '값 보기 (식)', usage: '/get 식', ex: ['/get G.player.pos', '/get SETTINGS'], async run(a, r) { print(await runJs(need(r, '식')), 'val'); } });
   register('set', { cat: '프로그래밍', rest: 1, desc: '값 바꾸기 — 값은 자바스크립트 식 (안 되면 글자)', usage: '/set 경로 값', ex: ['/set G.player.hp 100', '/set SETTINGS.fov 90'],
@@ -736,5 +738,8 @@ const DevCon = (() => {
     }, true);
     setInterval(() => { try { tick(); } catch (e) { console.warn('콘솔', e); } }, 400);
   }
-  return { setup, open, close, toggle, exec, register, print, isOpen, get cmds() { return CMDS; }, _split: split, _tokens: tokens, _S: S };
+  // v30.71 예제 모음(10_dev_con_ex.js)이 쓰는 것: 내 명령(자바스크립트)으로 설치 · 본문을 설치 없이 한 번 실행 · 내 명령 읽기
+  const addUser = (nm, body, desc) => { S.cmds[nm] = { k: 'js', body, desc: desc || '', t: Date.now() }; JSC.delete(nm); save(); };
+  const runBody = (body, args, nm) => callJs(body, args, '_ex_' + nm);
+  return { setup, open, close, toggle, exec, register, print, isOpen, get cmds() { return CMDS; }, addUser, runBody, user: (nm) => S.cmds[nm] || null, _split: split, _tokens: tokens, _S: S };
 })();

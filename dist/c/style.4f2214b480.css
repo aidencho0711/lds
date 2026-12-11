@@ -1326,6 +1326,7 @@ body.dm #counters, body.dm #zoneInfo, body.dm #zoneVignette, body.dm #teamPanel 
 .dcon-l.ok { color: #8fdcff; } .dcon-l.bad { color: #ff8a7d; } .dcon-l.dim { color: rgba(185, 211, 220, 0.55); }
 .dcon-l.val { color: #c8f0b4; } .dcon-l.ask { color: var(--amber); }
 .dcon-l.hd { color: #d6f4ff; font-weight: 700; } .dcon-l.cat { color: var(--c); margin-top: 6px; font-weight: 700; } .dcon-l.li { color: #b9d3dc; }
+.dcon-l.code { color: #e8dfbf; white-space: pre; overflow-x: auto; margin: 4px 0; padding: 6px 10px; border-left: 2px solid rgba(78, 214, 255, 0.45); background: rgba(78, 214, 255, 0.05); border-radius: 0 6px 6px 0; scrollbar-width: thin; }
 .dcon-in { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-top: 1px solid rgba(70, 200, 255, 0.22); background: rgba(0, 0, 0, 0.3); }
 .dcon-ps { font: 700 1.1rem/1 var(--mono); color: var(--c); text-shadow: 0 0 8px rgba(70, 200, 255, 0.7); }
 .dcon.asking .dcon-ps, #devCon.asking .dcon-ps { color: var(--amber); text-shadow: 0 0 8px rgba(240, 164, 58, 0.7); }
