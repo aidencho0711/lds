@@ -3168,6 +3168,8 @@ body.upg-on #lobby { visibility: hidden; }
 .upg-lab .ul-fx { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .upg-lab .ul-fx li { position: relative; padding: 4px 8px 4px 18px; font-size: 0.68rem; color: #dfe6ec; background: linear-gradient(90deg, color-mix(in srgb, var(--acc) 12%, transparent), transparent); }
 .upg-lab .ul-fx li::before { content: ''; position: absolute; left: 6px; top: 50%; width: 6px; height: 6px; transform: translateY(-50%) rotate(45deg); background: var(--acc); box-shadow: 0 0 6px var(--acc); }
+.upg-lab .ul-fx li.snd { color: #fff; background: linear-gradient(90deg, color-mix(in srgb, var(--acc) 26%, transparent), transparent); }   /* v30.7 그 단계의 총성 */
+.upg-lab .ul-fx li.snd::before { content: '♪'; width: auto; height: auto; left: 5px; transform: translateY(-50%); background: none; box-shadow: none; color: var(--acc); font-size: 0.7rem; line-height: 1; }
 .upg-lab .ul-next { margin-top: 14px; padding: 9px 10px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(0, 0, 0, 0.35); }
 .upg-lab .ul-nh { font-size: 0.58rem; letter-spacing: 0.16em; color: #8d98a3; }
 .upg-lab .ul-nn { font: 800 0.9rem 'Saira Condensed', sans-serif; letter-spacing: 0.1em; color: #fff; margin-top: 2px; }

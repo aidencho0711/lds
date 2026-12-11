@@ -1,7 +1,8 @@
 // ============================================================
 // 01_audio_gskin.js — v30.6 고급 총기 스킨 전용 총성 (외부 음원 없음, 전부 합성)
 //  · 울트라레어(사격 효과가 있는 것) · 테스터 · 엡실론 · EXCLUSIVE · 패스 AFTERGLOW 스킨은 기본 총성 대신 그 스킨만의 총성을 쓴다
-//    UPGRADE 는 예전처럼 초월(L6)부터 전용 총성(01_audio.js upgFx) — 단계가 올라야 들리는 것이 그 등급의 보상이라 그대로 둠
+//    v30.7 UPGRADE 총기 스킨 3종도: LEVEL 0~7 단계마다 다른 총성(아래 UPL) — 단계가 오를수록 겹이 늘어 올리는 보람이 들리게.
+//    예전 초월(L6)부터의 실시간 얹는 소리(01_audio.js upgFx 'shot')와 재생 속도 바꾸기는 그 단계 버퍼가 아직 없을 때만
 //  · 총 종류의 특성은 그대로: 그 총의 총성 파라미터(01_audio.js GUN — 크랙·폭압·킥·꼬리 길이)로 기본 총성을 그리고, 스킨마다 몇 가지만 살짝 바꾼 뒤(tw)
 //    스킨 고유 겹(lay: 전자음·종·금속 공명·글리치·천둥 …)을 얹어 OfflineAudioContext 에서 한 번에 렌더 → 쏠 때는 버퍼만 재생 (매 발 합성 없음 · 연사·모바일에 가벼움)
 //    겹의 길이는 총의 꼬리 길이(P.tail)에 맞춤 — 권총·기관단총은 짧게, 저격총은 길게
@@ -192,6 +193,71 @@ const GunSnd = (() => {
   };
   // 엡실론 EVENT HORIZON · 핵탄두 · SANTA'S DELIVERY 는 판처파우스트(로켓 발사음 Audio.rocket) — 총성이 아님
 
+  // ---------- v30.7 UPGRADE 단계별 총성 ('u' + 종류 + 단계: uion0 ~ unight7) ----------
+  //  LEVEL 0 은 기본 총성에 작은 표식 하나 → 단계마다 겹이 하나씩 늘고 → 초월(L6) 음색이 옮겨 감(ION·PRISM 밝게 · NIGHTFALL 어둡게) → 피날레(L7) 가장 큼
+  //  음색은 그 스킨의 다른 효과음(01_audio.js upgFx)과 같은 집안: ION = 디지털 차임·충전·이온 방전(밝은 장조) ·
+  //  PRISM = 크리스털 종(비정수배 FM)·유리 파편·굴절 · NIGHTFALL = 일그러진 저음·금속 공명·단2도 불협
+  //  총은 스킨마다 하나라(ion = M416 · prism = AUG · night = 기관단총 VK9) 꼬리 길이 L 도 그 총 것 (VK9 는 짧게)
+  const UP_GUN = { ion: 'm416', prism: 'aug', night: 'vk9' }, UP_NAME = { ion: 'ION SOVEREIGN', prism: 'PRISM VEIL', night: 'NIGHTFALL PROTOCOL' };
+  const UPN = {
+    ion: ['잠든 코어 딸깍', '티타늄 울림', '코어 점등음', '이온 충전', '이온 방전', '완전 활성 화음', '특이점 방전', '소버린 레일 · 왕관의 화음'],
+    prism: ['유리 결 딸깍', '크리스털 핑', '수정 종', '굴절 이중 종', '프리즘 화음', '빛 갈라짐', '유리 폭포', '프리즘 개화'],
+    night: ['어두운 탄음', '그림자 쿵', '일그러진 저음', '금속 공명', '단2도 불협', '끊기는 신호', '어둠의 장막', '종말의 밤'],
+  };
+  // 음높이 옮김: 크랙·폭압·스냅·킥 주파수를 함께 (초월부터 — 예전 재생 속도 바꾸기를 미리 렌더에 담음)
+  const shift = (f, ex) => Object.assign({ hp: f, lo: f, body: f, tf: f, te: f, lp: f }, ex);
+  const UPL = {
+    ion(oc, o, t, L, lv) {
+      nz(oc, o, t, 0.01, 'highpass', 7200, 0, 0.7, 0.12 + lv * 0.02, 0.0002); os(oc, o, t + 0.002, 0.014, 'square', 2400, 1700, 0.025);   // L0 잠든 코어: 아주 짧은 전기 '틱'
+      if (lv >= 1) metal(oc, o, t + 0.004, [2350, 3720, 5110], 0.08 + lv * 0.01, 0.12);   // 티타늄 패널 울림
+      if (lv >= 2) { fmo(oc, o, t + 0.008, 0.18 * L, 2637, 2, 1, 0.09); os(oc, o, t + 0.004, 0.09, 'sine', 170, 60, 0.12); }   // 코어 점등 차임 + 낮은 '툼'
+      if (lv >= 3) rise(oc, o, t + 0.05, 0.16, 'sine', 600, 2400, 0.06);   // 셀 재충전
+      if (lv >= 4) { os(oc, o, t, 0.06, 'square', 3600, 500, 0.1); ticks(oc, o, t + 0.01, 5 + lv, 0.12 * L, 4500, 7500, 0.26); fmo(oc, o, t + 0.012, 0.22 * L, 2093, 2, 0.9, 0.05); }   // 이온 방전 + 두 음 차임
+      if (lv >= 5) { pad(oc, o, t + 0.01, 0.3 * L, [1047, 1319, 1568], 'sawtooth', 0.045, 4200, 0.004); comb(oc, o, t + 0.003, 330, 0.8, 0.3 * L, 0.16, 2400); }   // 장조 화음 + 레일 공명
+      if (lv >= 6) { nz(oc, o, t, 0.08, 'bandpass', 7000, 1800, 2, 0.3, 0.001); os(oc, o, t + 0.006, 0.28 * L, 'sine', 95, 34, 0.26); fmo(oc, o, t + 0.01, 0.4 * L, 3136, 2, 1.4, 0.07); }   // 특이점: 플라즈마 '퓽' + 깊은 낙하 + 높은 차임
+      if (lv >= 7) {   // 소버린: 레일 크랙 + 왕관 상승 아르페지오 + 낮은 울림 + 남는 화음
+        nz(oc, o, t, 0.018, 'highpass', 5200, 0, 0.7, 0.45, 0.0002); [2093, 2637, 3136, 4186].forEach((f, i) => fmo(oc, o, t + 0.03 + i * 0.028, 0.32, f, 2, 0.8, 0.032));
+        nz(oc, o, t + 0.03, 0.6 * L, 'lowpass', 220, 120, 0.7, 0.22, 0.03); pad(oc, o, t + 0.12, 0.7 * L, [1047, 1568, 2093], 'triangle', 0.035, 5000, 0.03);
+      }
+    },
+    prism(oc, o, t, L, lv) {
+      nz(oc, o, t + 0.002, 0.02, 'bandpass', 7600, 0, 4, 0.32 + lv * 0.03, 0.0003);   // L0 유리 결 '틱'
+      if (lv >= 1) fmo(oc, o, t + 0.006, 0.14 + lv * 0.02, 2637, 3.5, 0.8, 0.05);   // 크리스털 핑
+      if (lv >= 2) { bell(oc, o, t + 0.008, 1760, 0.4 * L, 0.03); nz(oc, o, t + 0.01, 0.22 * L, 'highpass', 8000, 0, 0.6, 0.04, 0.02); }   // 수정 종 + 반짝임
+      if (lv >= 3) { bell(oc, o, t + 0.022, 2637, 0.4 * L, 0.035); for (let i = 0; i < 3; i++) nz(oc, o, t + 0.02 + Math.random() * 0.1, 0.02, 'bandpass', rnd(4500, 8000), 0, 6, 0.3, 0.0004); }   // 5도 위 둘째 종 + 파편
+      if (lv >= 4) { pad(oc, o, t + 0.01, 0.35 * L, [1319, 1661, 1976], 'triangle', 0.045, 6000, 0.006); for (let i = 0; i < 4; i++) nz(oc, o, t + 0.04 + Math.random() * 0.15 * L, 0.02, 'bandpass', rnd(5000, 9000), 0, 8, 0.14, 0.0004); }   // 프리즘 화음 + 파편
+      if (lv >= 5) { fmo(oc, o, t + 0.012, 0.5 * L, 3951, 1.41, 0.9, 0.05); fmo(oc, o, t + 0.012, 0.5 * L, 3965, 1.41, 0.9, 0.05); nz(oc, o, t + 0.03, 0.4 * L, 'highpass', 9000, 6000, 0.6, 0.05, 0.05); }   // 빛 갈라짐: 살짝 어긋난 두 고음의 반짝 떨림
+      if (lv >= 6) { for (let i = 0; i < 10; i++) nz(oc, o, t + 0.02 + Math.random() * 0.3 * L, 0.03, 'bandpass', rnd(4000, 9000), 0, 8, 0.18, 0.0005); for (let i = 0; i < 4; i++) bell(oc, o, t + 0.05 + Math.random() * 0.3 * L, rnd(3000, 6000), 0.25, 0.022); }   // 유리 폭포
+      if (lv >= 7) { [659, 988, 1319].forEach((f) => fmo(oc, o, t + 0.02, 1.0, f, 3.5, 2, 0.03)); [1319, 1661, 1976, 2637, 3322, 3951].forEach((f, i) => bell(oc, o, t + 0.04 + i * 0.025, f, 0.5, 0.024)); }   // 프리즘 개화: 큰 수정 화음 + 위로 오르는 하프
+    },
+    night(oc, o, t, L, lv) {
+      nz(oc, o, t + 0.002, 0.06, 'lowpass', 700, 300, 0.8, 0.2 + lv * 0.01, 0.001); os(oc, o, t + 0.002, 0.06, 'sine', 160, 70, 0.1);   // L0 어두운 '툭' (낮게 깎인 탄음)
+      if (lv >= 1) { os(oc, o, t + 0.004, 0.14, 'sine', 140, 55, 0.2); nz(oc, o, t + 0.004, 0.1, 'bandpass', 340, 260, 1.2, 0.45, 0.002); }   // 그림자 쿵 (휴대폰에서도 들리는 300Hz 몸통)
+      if (lv >= 2) { const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; lp.connect(o); os(oc, crush(oc, lp, 6, 4), t + 0.004, 0.13, 'sawtooth', 150, 60, 0.26); }   // 일그러진 저음 (깎인 배음이 위로)
+      if (lv >= 3) comb(oc, o, t + 0.003, 147, 0.86, 0.28, 0.28, 1600);   // 금속 공명
+      if (lv >= 4) for (const f of [233, 247, 466, 494]) os(oc, o, t + 0.01, 0.3, 'triangle', f, f * 0.99, f > 300 ? 0.035 : 0.045, 0.01);   // 단2도 불협 맥놀이 (한 옥타브 위도 — 휴대폰)
+      if (lv >= 5) { const tr = trem(oc, o, t, 0.16, 42, 1, 'square'); nz(oc, tr, t + 0.03, 0.12, 'bandpass', 2400, 1400, 2, 0.6, 0.002); os(oc, tr, t + 0.03, 0.12, 'square', 880, 620, 0.03); }   // 끊기는 신호
+      if (lv >= 6) { os(oc, o, t + 0.004, 0.35, 'sine', 58, 26, 0.34); nz(oc, o, t + 0.01, 0.3, 'bandpass', 520, 200, 0.9, 0.45, 0.01); }   // 어둠의 장막: 무거운 저음 + 검은 '훅'
+      if (lv >= 7) {   // 종말의 밤: 그림자 메아리 두 번 + 내려가는 사이렌 + 쇠 울림
+        for (const [dt, g] of [[0.085, 0.3], [0.17, 0.18]]) { nz(oc, o, t + dt, 0.05, 'lowpass', 900, 400, 0.8, g, 0.001); os(oc, o, t + dt, 0.07, 'sine', 110, 50, g * 0.6); }
+        const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1000; lp.connect(o); os(oc, lp, t + 0.03, 0.45, 'sawtooth', 330, 110, 0.05, 0.03); fmo(oc, o, t + 0.005, 0.3, 220, 1.41, 4, 0.035);
+      }
+    },
+  };
+  const UPTW = {
+    ion: (lv) => (lv >= 7 ? shift(1.1, { crack: 1.2, boom: 1.08, drv: 1.08 }) : lv >= 6 ? shift(1.08, { crack: 1.12, tail: 0.95 }) : { hp: 1 + lv * 0.01, body: 1 + lv * 0.015, crack: 1 + lv * 0.02 }),
+    prism: (lv) => (lv >= 7 ? shift(1.06, { tail: 1.15, er: 1.1 }) : lv >= 6 ? shift(1.05, { tail: 1.1 }) : { hp: 1 + lv * 0.012, body: 1 + lv * 0.02, lp: 1 + lv * 0.01 }),
+    night: (lv) => (lv >= 7 ? shift(0.85, { drv: 1.2, boom: 1.12, tail: 1.15 }) : lv >= 6 ? shift(0.88, { drv: 1.15, tail: 1.1 }) : { lp: 0.95 - lv * 0.015, drv: 1 + lv * 0.02, boom: 1 + lv * 0.015 }),
+  };
+  const UPK = new Set();
+  for (const k in UPL) for (let lv = 0; lv <= 7; lv++) {
+    const id = 'u' + k + lv; UPK.add(id);
+    D[id] = { n: `${UP_NAME[k]} LEVEL ${lv} · ${UPN[k][lv]}`, up: { k, lv }, tw: UPTW[k](lv), sec: lv >= 7 ? 0.4 : lv >= 6 ? 0.2 : 0,
+      wrap: k === 'night' && lv >= 6 ? (oc, out) => grit(oc, out, 16, 0.85, 0.3) : null, lay: (oc, o, P, t, L) => UPL[k](oc, o, t, L, lv) };
+  }
+  const upKind = (k, lv) => { const id = 'u' + k + clamp(lv | 0, 0, 7); return D[id] ? id : null; };
+  const isUp = (kind) => UPK.has(kind);
+
   // ---------- 버퍼 (Audio 뱅크에 'sk_종류_총' 이름으로) ----------
   const st = {};   // key → 0 대기 · 1 만드는 중 · 2 하나 됨 · 3 둘 다 됨
   const q = [], waiters = {}, used = {};
@@ -249,8 +315,10 @@ const GunSnd = (() => {
     const k = key(kind, gun); used[k] = performance.now(); if (st[k] >= 2) return Promise.resolve(k);
     return new Promise((res) => { (waiters[k] || (waiters[k] = [])).push(res); if (st[k] === 0) { const i = q.findIndex((x) => x[2] === k && !x[3]); if (i > 0) q.unshift(q.splice(i, 1)[0]); } want(kind, gun, true); pump(); });
   }
-  // 이 스킨 정의가 전용 총성을 쓰는가 → 종류 이름
-  const kindOf = (d) => (d && d.fx && !d.upg && D[d.fx.kind] ? d.fx.kind : null);
+  // 이 스킨 정의가 전용 총성을 쓰는가 → 종류 이름 (v30.7 UPGRADE 는 그 외형 단계의 총성 — 장착 id 가 고른 외형 단계 `_lN`)
+  const kindOf = (d) => (!d ? null : d.upg ? upKind(d.upg.kind, d.upg.lv) : d.fx && D[d.fx.kind] ? d.fx.kind : null);
+  // UPGRADE 단계 총성이 이미 만들어졌는가 (01_audio.js upgFx 'shot' — 만들어졌으면 예전 실시간 얹는 소리는 건너뜀: Audio.gunshot 이 그 버퍼를 냄)
+  const upOk = (k, lv) => { const id = upKind(k, lv); return !!id && st[key(id, UP_GUN[k])] >= 2; };
   // 총 모델(그룹)에서
   const of = (g) => { const I = g && g.userData && g.userData.skin; return I ? kindOf(I.d) : null; };
   // 캐릭터의 장착 스킨에서 (06_combat.js · 10_net.js 가 Audio.gunshot 에 넘김) — 총 모델은 1인칭 몸 · 멀어서 숨긴 봇이면 없으므로(gunObj → null) 장착 목록(glook)을 먼저
@@ -258,34 +326,31 @@ const GunSnd = (() => {
   // 경기에서 스킨 총이 만들어질 때 미리 만들어 둠 (05_models_gskin.js apply) — 로비 썸네일·진열대는 건너뜀
   function warm(d) { const k = kindOf(d); if (k && typeof G !== 'undefined' && (G.state === 'play' || G.state === 'loading')) want(k, d.gun, false); }
 
-  // ---------- 미리 듣기 (창고 · 상점) ----------
-  //  연발 총은 그 총 연사 간격으로 3발, 단발·볼트·펌프는 1발 · UPGRADE 는 초월(L6) 총성(가진 단계가 피날레면 그 소리)
+  // ---------- 미리 듣기 (창고 · 상점 · UPGRADE LAB) ----------
+  //  연발 총은 그 총 연사 간격으로 3발, 단발·볼트·펌프는 1발
+  //  UPGRADE 카드(기본 id = LEVEL 0): 가진 스킨이면 지금 고른 외형 단계의 총성 · 아니면 LEVEL 0 · exact = 그 id 의 단계 그대로 (LAB 에서 보는 단계)
   let pvT = 0;
-  function canPreview(id) { const d = typeof GSKINS !== 'undefined' && GSKINS[id]; return !!(d && (kindOf(d) || (d.upg && UPGM.SK[d.upg.base]))); }
-  async function preview(id) {
+  const cardKind = (d, exact) => (d && d.upg && !exact && !d.upg.lv && typeof Upg !== 'undefined' && Upg.owned(d.upg.base) ? upKind(d.upg.kind, Upg.selected(d.upg.base)) : kindOf(d));
+  function canPreview(id) { const d = typeof GSKINS !== 'undefined' && GSKINS[id]; return !!(d && kindOf(d)); }
+  async function preview(id, exact) {
     const d = GSKINS[id]; if (!d || performance.now() - pvT < 350) return; pvT = performance.now();
     Audio.init(); if (!Audio.ready) return;
     const it = ITEMS[d.gun] || {}, auto = (it.modes || []).includes('auto'), gap = 60 / (it.rpm || 600), n = auto ? 3 : 1;
-    let kind = kindOf(d), up = null;
-    if (!kind) { if (!d.upg) return; const base = d.upg.base, lv = typeof Upg !== 'undefined' ? Upg.level(base) : 0, sk = UPGM.SK[base]; up = { kind: sk.kind, lv: lv >= 7 ? 7 : 6 }; }
-    else if (!(await ready(kind, d.gun))) return;   // 렌더 실패
-    // 총성은 오디오 시계로 간격을 맞춤(at) — 타이머는 백그라운드·느린 기기에서 밀림. UPGRADE 얹는 소리는 실시간 합성이라 타이머로
-    for (let i = 0; i < n; i++) {
-      Audio.gunshot(null, d.gun, true, false, up, kind, i * gap);
-      if (up && Audio.skinFx) setTimeout(() => Audio.skinFx('shot', 'upg' + up.kind, null, true, false, up.lv), i * gap * 1000);
-    }
+    const kind = cardKind(d, exact); if (!kind || !(await ready(kind, d.gun))) return;   // 렌더 실패
+    // 총성은 오디오 시계로 간격을 맞춤(at) — 타이머는 백그라운드·느린 기기에서 밀림
+    for (let i = 0; i < n; i++) Audio.gunshot(null, d.gun, true, false, null, kind, i * gap);
   }
   // 카드에 붙이는 작은 '총소리 듣기' 단추 (버튼 안에도 들어가게 span role=button)
   function btn(id) {
     if (!canPreview(id)) return null;
-    const d = GSKINS[id], k = kindOf(d), b = document.createElement('span');
+    const d = GSKINS[id], k = cardKind(d), b = document.createElement('span');
     b.className = 'gsnd-btn'; b.setAttribute('role', 'button'); b.tabIndex = 0; b.textContent = '🔊';
-    b.title = k ? `전용 총성 듣기 — ${D[k].n}` : '전용 총성 듣기 — UPGRADE LEVEL 6 초월부터 들리는 총성';
+    b.title = `전용 총성 듣기 — ${D[k].n}` + (d.upg ? ' (단계마다 바뀜)' : '');
     b.setAttribute('aria-label', b.title);
     const go = (e) => { e.stopPropagation(); e.preventDefault(); b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); preview(id); };
     b.addEventListener('click', go); b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') go(e); });
     return b;
   }
-  return { has, of, ofChar, buf, want, warm, ready, preview, canPreview, btn, kindOf, name: (k) => (D[k] ? D[k].n : ''), get kinds() { return Object.keys(D); }, get state() { return Object.assign({}, st); } };
+  return { has, of, ofChar, buf, want, warm, ready, preview, canPreview, btn, kindOf, upKind, isUp, upOk, upName: (k, lv) => (UPN[k] ? UPN[k][clamp(lv | 0, 0, 7)] : ''), name: (k) => (D[k] ? D[k].n : ''), _graph: graph, _def: (k) => D[k], get kinds() { return Object.keys(D); }, get state() { return Object.assign({}, st); } };
 })();
 Audio.gsnd = GunSnd;   // 콘솔·시험용 (__LD.Audio.gsnd) — 게임 코드는 GunSnd 를 직접 씀

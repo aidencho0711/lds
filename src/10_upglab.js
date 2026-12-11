@@ -137,7 +137,7 @@ const UpgLab = (() => {
   <p class="ul-lore"></p>
 </aside>
 <div class="ul-stage"><div class="ul-lock">LOCKED<small>잠긴 단계 미리 보기 · 저장 값은 바뀌지 않음</small></div><div class="ul-cmpl"><span class="a"></span><span class="b"></span></div>
-  <div class="ul-ang"><button type="button" data-a="L">왼쪽</button><button type="button" data-a="R">오른쪽</button><button type="button" data-a="T">위</button><button type="button" data-a="F">정면</button><button type="button" data-a="I">살펴보기</button><button type="button" data-a="C" class="ul-cmp">단계 비교</button><button type="button" data-a="A" class="ul-attb">부속품</button></div>
+  <div class="ul-ang"><button type="button" data-a="L">왼쪽</button><button type="button" data-a="R">오른쪽</button><button type="button" data-a="T">위</button><button type="button" data-a="F">정면</button><button type="button" data-a="I">살펴보기</button><button type="button" data-a="C" class="ul-cmp">단계 비교</button><button type="button" data-a="A" class="ul-attb">부속품</button><button type="button" data-a="S" class="ul-sndb" title="보고 있는 단계의 총성 듣기">🔊 총성</button></div>
   <div class="ul-hint">끌어서 돌리기 · 휠/두 손가락 확대</div></div>
 <aside class="ul-right">
   <div class="ul-vh"><span class="ul-vk"></span><b class="ul-vn"></b><em class="ul-vs"></em></div>
@@ -172,7 +172,8 @@ const UpgLab = (() => {
     st.idle = 0;
     if (a === 'I') { for (const w of S.guns) if (w) GunSkin.inspect(w.userData.gun, null, 0); return; }
     if (a === 'C') { st.cmp = !st.cmp; showView(true); return; }
-    if (a === 'A') { st.att = !st.att; S.ids[0] = S.ids[1] = '-'; showView(true); return; }   // v28.8 부속품 달고 보기 (승천부터 부속품·조준경 외장)
+    if (a === 'A') { st.att = !st.att; S.ids[0] = S.ids[1] = '-'; showView(true); return; }
+    if (a === 'S') { if (typeof GunSnd !== 'undefined') GunSnd.preview(UPGM.vid(st.base, st.view), true); return; }   // v30.7 보고 있는 단계의 총성 (잠긴 단계도 미리 듣기)   // v28.8 부속품 달고 보기 (승천부터 부속품·조준경 외장)
     const T = { L: [Math.PI / 2, 0.08, 1], R: [-Math.PI / 2, 0.08, 1], T: [Math.PI / 2, 1.25, 1.05], F: [0.3, 0.1, 0.75] }[a];
     st.taz = st.az + (((T[0] - st.az) % TAU) + TAU * 1.5) % TAU - Math.PI; st.tel = T[1]; st.tdist = T[2];
   }
@@ -198,6 +199,7 @@ const UpgLab = (() => {
     $q('.ul-vs').textContent = lockd ? 'LOCKED' : V === sel ? '사용 중인 외형' : '열린 외형'; $q('.ul-vs').className = 'ul-vs' + (lockd ? ' lock' : V === sel ? ' on' : '');
     $q('.ul-vt').textContent = s.lv[V].t;
     const fx = $q('.ul-fx'); fx.innerHTML = ''; for (const f of s.lv[V].fx) fx.appendChild(h('li', '', f));
+    if (typeof GunSnd !== 'undefined' && GunSnd.upName(s.kind, V)) fx.appendChild(h('li', 'snd', `총성 · ${GunSnd.upName(s.kind, V)}`));   // v30.7 단계마다 다른 총성 (01_audio_gskin.js)
     const c = Upg.cost(st.base);
     $q('.ul-nn').textContent = c.nextLevel ? `LEVEL ${c.nextLevel} · ${UPG_LV[c.nextLevel].k}` : '최대 단계';
     // v28.9 비용 전체(보유/필요) — 모자란 것은 붉게 · 개발 환경은 모자라도 무료

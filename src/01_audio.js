@@ -471,7 +471,7 @@ const Audio = (() => {
   function upgFx(ph, k, out, t, lv) {
     const a = lv >= 2, o4 = lv >= 4, L5 = lv >= 5, B = lv >= 6, F = lv >= 7, gm = 0.75 + lv * 0.06, N = UPGN[k];
     const vk = { shot: 0.15, hit: 0.2, reload: 0.5, draw: 0.8, holster: 0.6, kill: 1.8, inspect: 2.2, crate: 1.4, upgrade: 2.6 }[ph] || 0.5;
-    if (ph === 'shot') { if (!B || !throttle('upgsh', 0.05) || !voice(vk)) return; }
+    if (ph === 'shot') { if (!B || GunSnd.upOk(k, lv) || !throttle('upgsh', 0.05) || !voice(vk)) return; }   // v30.7 그 단계 전용 총성 버퍼가 있으면 Audio.gunshot 이 냄 (01_audio_gskin.js)
     else if (ph === 'hit') { if (!throttle('upghit', 0.06) || !voice(vk)) return; }
     else if (!throttle('upg' + ph, ph === 'kill' ? 0.15 : 0.25) || !voice(vk)) return;
     // 초월부터 총소리: 기본 총성에 얹어 총마다 새 소리가 됨 (Audio.gunshot 이 음높이도 바꿈)
@@ -646,14 +646,15 @@ const Audio = (() => {
     stream() { if (!ctx || !limNode || !ctx.createMediaStreamDestination) return null; if (!tapDest) { tapDest = ctx.createMediaStreamDestination(); limNode.connect(tapDest); } return tapDest.stream; },
     streamStop() { if (!tapDest) return; try { limNode.disconnect(tapDest); } catch (e) { /* 이미 끊김 */ } tapDest = null; },
     // weapon: 무기 id (또는 예전 방식의 계열 이름)
-    // up: UPGRADE 총기 스킨(GunSkin 의 upgX — kind·lv). 초월(L6)부터 기본 총성의 음높이·몸통이 바뀌고 전용 겹(upgFx 'shot')이 얹힘
+    // up: UPGRADE 총기 스킨(GunSkin 의 upgX — kind·lv). v30.7 단계마다 전용 총성 버퍼 · 버퍼가 아직 없을 때만 예전 길(초월(L6)부터 음높이·전용 겹 upgFx 'shot')
     // sk: v30.6 고급 총기 스킨의 전용 총성 종류(GunSnd.of — 01_audio_gskin.js). 미리 만든 그 스킨 총성으로 바꿔 재생 · 아직 안 만들어졌으면 기본 총성 + 예전 얹는 소리
     // at: 몇 초 뒤에 (미리 듣기 연발 — 오디오 시계로 간격)
     gunshot(pos, weapon, isOwn, indoor, up, sk, at) {
       if (!ctx) return;
-      const id = GUN[weapon] ? weapon : (CLS_ID[weapon] || 'm416'), P = GUN[id], U = up && up.lv >= 6 ? up : null;
-      const sb = sk && !U ? GunSnd.buf(sk, id, isOwn) : null;
-      if (sk && !U && !sb) api.skinFx('shot', sk, isOwn ? null : pos, isOwn, false, null, true);
+      // v30.7 UPGRADE: 단계마다 미리 만든 전용 총성(GunSnd 'u<종류><단계>' — 총 모델의 upgX, 없으면 장착 목록의 sk) · 아직 없으면 예전처럼 기본 총성(초월부터 음높이 U) + upgFx 얹는 소리
+      const id = GUN[weapon] ? weapon : (CLS_ID[weapon] || 'm416'), P = GUN[id], uk = up ? GunSnd.upKind(up.kind, up.lv) : null, k2 = uk || sk;
+      const sb = k2 ? GunSnd.buf(k2, id, isOwn) : null, U = !sb && up && up.lv >= 6 ? up : null;
+      if (sk && !sb && !GunSnd.isUp(k2)) api.skinFx('shot', sk, isOwn ? null : pos, isOwn, false, null, true);
       if (sb || bank['g_' + id]) {
         const d = isOwn ? 0 : geom(pos).d;
         const send = isOwn ? (indoor ? 0.6 : 0.4) : clamp(0.3 + d / 260, 0.3, 1.15);
