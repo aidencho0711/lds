@@ -1,0 +1,291 @@
+// ============================================================
+// 01_audio_gskin.js — v30.6 고급 총기 스킨 전용 총성 (외부 음원 없음, 전부 합성)
+//  · 울트라레어(사격 효과가 있는 것) · 테스터 · 엡실론 · EXCLUSIVE · 패스 AFTERGLOW 스킨은 기본 총성 대신 그 스킨만의 총성을 쓴다
+//    UPGRADE 는 예전처럼 초월(L6)부터 전용 총성(01_audio.js upgFx) — 단계가 올라야 들리는 것이 그 등급의 보상이라 그대로 둠
+//  · 총 종류의 특성은 그대로: 그 총의 총성 파라미터(01_audio.js GUN — 크랙·폭압·킥·꼬리 길이)로 기본 총성을 그리고, 스킨마다 몇 가지만 살짝 바꾼 뒤(tw)
+//    스킨 고유 겹(lay: 전자음·종·금속 공명·글리치·천둥 …)을 얹어 OfflineAudioContext 에서 한 번에 렌더 → 쏠 때는 버퍼만 재생 (매 발 합성 없음 · 연사·모바일에 가벼움)
+//    겹의 길이는 총의 꼬리 길이(P.tail)에 맞춤 — 권총·기관단총은 짧게, 저격총은 길게
+//  · 버퍼는 필요할 때만: 경기에서 그 스킨 총이 만들어질 때(내 총 · 봇 · 다른 플레이어) · 처음 쏠 때 · 창고/상점 미리 듣기. 로비 썸네일은 만들지 않음
+//    만들어지기 전 몇 발은 기본 총성 + 예전 얹는 소리(Audio.skinFx 'shot')
+//  · 다른 플레이어: 같이 하기 총성(10_net.js remoteShot)도 그 캐릭터 총 모델의 스킨으로 고름 — 봇은 06_combat.js 같은 길
+//  · 거리 감쇠·음속 지연·고역 감쇠·잔향은 기본 총성과 같은 재생 길(playBuf). 이 게임엔 소음기가 없음(총구 부속은 보정기뿐)
+// ============================================================
+const GunSnd = (() => {
+  const S = () => Audio._syn;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  // ---------- 오프라인 합성 도우미 (oc = OfflineAudioContext) ----------
+  // FM 음: 반송파 fc · 변조 비 ratio · 변조 깊이 idx(감쇠) — 종·크리스털·금속
+  function fmo(oc, out, t, dur, fc, ratio, idx, g0, f1, att = 0.002) {
+    const c = oc.createOscillator(), m = oc.createOscillator(), mg = oc.createGain(), g = oc.createGain();
+    c.frequency.setValueAtTime(fc, t); m.frequency.setValueAtTime(fc * ratio, t);
+    if (f1) { c.frequency.exponentialRampToValueAtTime(f1, t + dur); m.frequency.exponentialRampToValueAtTime(f1 * ratio, t + dur); }
+    mg.gain.setValueAtTime(fc * idx, t); mg.gain.exponentialRampToValueAtTime(Math.max(1, fc * idx * 0.05), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(g0, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    m.connect(mg); mg.connect(c.frequency); c.connect(g); g.connect(out); m.start(t); c.start(t); m.stop(t + dur + 0.02); c.stop(t + dur + 0.02);
+  }
+  // 종: 비정수배 부분음이 각자 사라짐 (높은 음일수록 빨리)
+  const BELL = [[1, 1], [2.76, 0.42], [5.4, 0.2], [8.93, 0.08]];
+  function bell(oc, out, t, f, dur, g0, parts = BELL) { S().modal(oc, out, t, parts.map(([r, a]) => [f * r, dur / (1 + r * 0.5), a]), g0); }
+  // 커지다 뚝 끊기는 음 (충전·재충전)
+  function rise(oc, out, t, dur, type, f0, f1, g0, cut) {
+    const o = oc.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = oc.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(g0, t + dur * 0.85); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    let n = o; if (cut) { const f = oc.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; o.connect(f); n = f; }
+    n.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02);
+  }
+  // 화음 덩어리: 음마다 살짝 어긋난 두 겹 + 닫히는 저역 필터
+  function pad(oc, out, t, dur, fs, type, g0, cut, att = 0.01) {
+    const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1.2; lp.frequency.setValueAtTime(cut, t); lp.frequency.exponentialRampToValueAtTime(cut * 0.35, t + dur);
+    const g = oc.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(g0, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    lp.connect(g); g.connect(out);
+    for (const f of fs) for (const dt of [-7, 7]) { const o = oc.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = dt; o.connect(lp); o.start(t); o.stop(t + dur + 0.02); }
+  }
+  // 계단 파형 (비트 깎기) — steps 가 작을수록 거칠게 · 0.5/steps 보다 작은 소리는 0 이 되므로 작은 신호는 pre 배로 키워 깎고 다시 줄임
+  function crush(oc, out, steps, pre = 1) {
+    const ws = oc.createWaveShaper(), n = 4096, c = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.round(x * steps) / steps; }
+    ws.curve = c;
+    if (pre === 1) { ws.connect(out); return ws; }
+    const a = oc.createGain(), b = oc.createGain(); a.gain.value = pre; b.gain.value = 1 / pre; a.connect(ws); ws.connect(b); b.connect(out); return a;
+  }
+  // 비트 깎기를 원음과 나란히: 전체를 깎으면 작은 잔향 꼬리가 0 으로 잘려 소리가 뚝 끊김 → 원음(dry) + 깎은 소리(wet)
+  function grit(oc, out, steps, dry, wet) {
+    const i = oc.createGain(), d = oc.createGain(), w = oc.createGain(); d.gain.value = dry; w.gain.value = wet;
+    i.connect(d); d.connect(out); i.connect(crush(oc, w, steps)); w.connect(out); return i;
+  }
+  // 떨림(진폭 변조): 들어온 소리를 rate Hz 로 depth 만큼 흔듦 (square = 끊김)
+  function trem(oc, out, t, dur, rate, depth, type = 'sine') {
+    const g = oc.createGain(); g.gain.value = 1 - depth / 2;   // 1-depth ~ 1 사이로 (부호가 뒤집히지 않게)
+    const l = oc.createOscillator(); l.type = type; l.frequency.value = rate; const lg = oc.createGain(); lg.gain.value = depth / 2;
+    l.connect(lg); lg.connect(g.gain); l.start(t); l.stop(t + dur + 0.05); g.connect(out); return g;
+  }
+  // 관 공명: 짧은 잡음을 되먹임 지연에 넣어 음높이 있는 울림 (되먹임 지연은 한 처리 단위 128샘플보다 짧을 수 없어 f ≤ 340Hz)
+  function comb(oc, out, t, f, fb, dur, g0, bright = 1200) {
+    const s = oc.createBufferSource(); s.buffer = S().oNoise(oc);
+    const eg = oc.createGain(); eg.gain.setValueAtTime(0, t); eg.gain.linearRampToValueAtTime(g0, t + 0.001); eg.gain.exponentialRampToValueAtTime(0.0001, t + 0.015);
+    const sum = oc.createGain(), d = oc.createDelay(0.1), lp = oc.createBiquadFilter(), fg = oc.createGain(), og = oc.createGain();
+    d.delayTime.value = 1 / Math.min(340, f); lp.type = 'lowpass'; lp.Q.value = 0.5; lp.frequency.value = bright; fg.gain.value = Math.min(0.85, fb);   // Q 0.5 = 공진 봉우리 없음 · 되먹임이 1 을 넘으면 소리가 계속 커짐
+    og.gain.setValueAtTime(1, t); og.gain.setTargetAtTime(0, t + dur * 0.6, dur * 0.12);
+    s.connect(eg); eg.connect(sum); sum.connect(d); d.connect(lp); lp.connect(fg); fg.connect(sum); sum.connect(og); og.connect(out);
+    s.start(t, Math.random()); s.stop(t + 0.03);
+  }
+  // nz 의 f1 을 0 으로 주면 주파수 고정 (01_audio.js nz 는 f1 로 지수 이동)
+  const nz = (oc, out, t, dur, type, f0, f1, q, g0, att) => S().nz(oc, out, t, dur, type, f0, f1 || f0, q, g0, att), os = (...a) => S().os(...a), metal = (...a) => S().metal(...a);
+  const ticks = (oc, out, t, n, span, f0, f1, g0) => { for (let i = 0; i < n; i++) nz(oc, out, t + Math.random() * span, 0.004 + Math.random() * 0.008, 'highpass', rnd(f0, f1), 0, 0.7, g0 * rnd(0.5, 1), 0.0003); };
+
+  // ---------- 스킨별 총성 설계 ----------
+  //  tw: 그 총 기본 총성 파라미터에 곱하는 값 (crack 크랙 · hp 크랙 대역 · boom 폭압 · lp 폭압 밝기 · body 중역 스냅 · drv 포화 · tail 꼬리 · er 반사)
+  //  wrap: 총성 전체를 지나게 할 처리 (글리치 비트 깎기 등) · lay(oc, out, P, t, L): 고유 겹 — L = 꼬리 길이 배수(권총 0.55 ~ 대물 저격 2)
+  //  n: 미리 듣기·도움말에 쓰는 소리 이름
+  const D = {
+    // ── 울트라레어 ──
+    ember: { n: '용암 분출 · 불씨 탁탁', tw: { boom: 1.12, lp: 0.85, drv: 1.08, tail: 1.1 }, lay(oc, o, P, t, L) {   // 마그마 코어: 묵직한 용암 '훅' + 끓는 거품 + 튀는 불씨 + 치익
+      nz(oc, o, t + 0.005, 0.35 * L, 'lowpass', 380, 140, 0.9, 0.5, 0.01); os(oc, o, t + 0.01, 0.18, 'sine', 140, 68, 0.22);
+      ticks(oc, o, t + 0.03, 14, 0.5 * L, 2800, 6200, 0.3); nz(oc, o, t + 0.02, 0.5 * L, 'highpass', 5500, 7200, 0.6, 0.07, 0.03);
+    } },
+    flame: { n: '용의 포효 · 화염', tw: { boom: 1.08, body: 0.9, drv: 1.1 }, lay(oc, o, P, t, L) {   // 홍룡: 낮게 으르렁 + 불길이 훅 지나감
+      const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; lp.connect(o);
+      fmo(oc, lp, t + 0.01, 0.34 * L, 96, 0.5, 2.6, 0.2, 52, 0.01); os(oc, lp, t + 0.01, 0.3 * L, 'sawtooth', 110, 58, 0.08);
+      nz(oc, o, t + 0.01, 0.42 * L, 'bandpass', 720, 260, 0.8, 0.45, 0.04); nz(oc, o, t + 0.02, 0.25, 'highpass', 3800, 3000, 0.7, 0.06, 0.02);
+    } },
+    frost: { n: '얼음 금 · 크리스털 울림', tw: { hp: 1.12, body: 1.15, lp: 1.1, tail: 1.05 }, lay(oc, o, P, t, L) {   // 서리 결정 · 오로라 서리: 쩍 갈라지는 얼음 + 비정수배 크리스털 종 + 파편 딸랑
+      for (let i = 0; i < 4; i++) nz(oc, o, t + i * 0.011, 0.02, 'bandpass', rnd(6000, 8500), 0, 6, 0.32, 0.0003);
+      fmo(oc, o, t + 0.01, 0.7 * L, 2637, 3.5, 1.6, 0.11); fmo(oc, o, t + 0.03, 0.55 * L, 3951, 1.41, 0.9, 0.05);
+      for (let i = 0; i < 7; i++) bell(oc, o, t + 0.05 + Math.random() * 0.35 * L, rnd(3000, 6500), 0.25, 0.028);
+      nz(oc, o, t + 0.01, 0.3 * L, 'highpass', 7000, 8000, 0.6, 0.05, 0.02);
+    } },
+    spark: { n: '플라즈마 방전 · 지직', tw: { crack: 1.15, drv: 1.05 }, lay(oc, o, P, t, L) {   // 플라즈마: 방전 '퓽' + 비트 깎인 전기 웅 + 아크 탁탁 + 남는 이온 음
+      os(oc, o, t, 0.07, 'square', 3600, 420, 0.12); os(oc, o, t + 0.005, 0.12, 'sawtooth', 1800, 160, 0.1);
+      const cr = crush(oc, trem(oc, o, t, 0.25 * L, 55, 0.7), 5, 7); os(oc, cr, t + 0.01, 0.22 * L, 'sawtooth', 130, 105, 0.12);
+      ticks(oc, o, t + 0.02, 8, 0.18 * L, 4000, 7000, 0.35); os(oc, o, t + 0.03, 0.3 * L, 'sine', 880, 850, 0.03);
+    } },
+    glitch: { n: '데이터 깨짐 · 끊김', tw: { body: 1.1, tail: 0.9 }, wrap: (oc, out) => grit(oc, out, 14, 0.8, 0.45), lay(oc, o, P, t, L) {   // 크림슨 글리치: 총성 전체가 비트 깎이고 crack 이 두세 번 끊겨 되풀이
+      for (let i = 0; i < 3; i++) os(oc, o, t + 0.03 + i * 0.034, 0.03, 'square', rnd(900, 2500), rnd(300, 700), 0.1);
+      os(oc, o, t + 0.01, 0.09, 'square', 2400, 120, 0.06);
+      const st = trem(oc, o, t, 0.2, 38, 1, 'square'); nz(oc, st, t + 0.05, 0.12, 'bandpass', 3000, 1800, 4, 0.4, 0.002);
+    } },
+    void: { n: '빨려 드는 공허 · 낮은 울림', tw: { lp: 0.8, boom: 1.1, tail: 1.15 }, lay(oc, o, P, t, L) {   // 공허: 소리가 빨려 내려가며(높→낮) 깊은 저음 + 관 공명
+      os(oc, o, t, 0.22 * L, 'sine', 700, 55, 0.28); os(oc, o, t + 0.01, 0.6 * L, 'sine', 62, 28, 0.42);
+      nz(oc, o, t + 0.01, 0.5 * L, 'lowpass', 500, 120, 0.9, 0.32, 0.03); comb(oc, o, t + 0.004, 190, 0.9, 0.5 * L, 0.3, 1400);
+      nz(oc, o, t + 0.01, 0.4 * L, 'bandpass', 1400, 220, 2, 0.45, 0.01);   // 높은 데서 낮게 쓸려 내려가는 '부웅' (휴대폰 스피커에서도 들리는 대역)
+    } },
+    storm: { n: '번개 · 천둥', tw: { crack: 1.25, hp: 1.1 }, lay(oc, o, P, t, L) {   // 뇌운 사수: 번개 '딱' + 굴러가는 천둥 + 전기 탁탁
+      nz(oc, o, t, 0.025, 'highpass', 2500, 2500, 0.7, 0.6, 0.0002); os(oc, o, t, 0.05, 'square', 2800, 200, 0.08);
+      const r = trem(oc, o, t, 1.2 * L, 7, 0.6); nz(oc, r, t + 0.03, 1.1 * L, 'lowpass', 180, 120, 0.7, 0.45, 0.05);
+      os(oc, o, t + 0.02, 0.8 * L, 'sine', 58, 32, 0.22); ticks(oc, o, t + 0.02, 6, 0.3 * L, 4200, 7000, 0.3);
+    } },
+    molten: { n: '모루 쇳소리 · 증기', tw: { body: 0.85, boom: 1.1, th: 1.05 }, lay(oc, o, P, t, L) {   // 용광 심장: 모루를 친 쇳소리 + 쇳물 '훅' + 증기 치익
+      S().modal(oc, o, t + 0.002, [[1180, 0.18, 1], [2950, 0.1, 0.6], [4630, 0.06, 0.4], [6310, 0.04, 0.25]], 0.09);
+      nz(oc, o, t + 0.005, 0.2, 'lowpass', 600, 220, 0.9, 0.3, 0.005); nz(oc, o, t + 0.04, Math.max(0.3, 0.45 * L), 'highpass', 3400, 5200, 0.6, 0.1, 0.04);
+    } },
+    dusk: { n: '저녁 종소리 · 노을 바람', tw: { boom: 1.05, tail: 1.1 }, lay(oc, o, P, t, L) {   // AFTERGLOW: 따뜻한 종 두 음 + 저녁 바람
+      bell(oc, o, t + 0.008, 784, 0.9 * L, 0.1); bell(oc, o, t + 0.022, 1175, 0.7 * L, 0.055);
+      nz(oc, o, t + 0.02, 0.6 * L, 'bandpass', 520, 300, 0.7, 0.12, 0.08); os(oc, o, t + 0.02, 0.5, 'triangle', 196, 190, 0.04, 0.03);
+    } },
+    // ── 테스터 ──
+    zero: { n: '디지털 확인음 · 재충전', tw: { hp: 1.08, body: 1.12 }, wrap: (oc, out) => grit(oc, out, 24, 0.85, 0.35), lay(oc, o, P, t, L) {   // ZERO PROTOCOL: 데이터 칩 '삑삑' + 빠른 디지털 하강 + 재충전 상승음
+      os(oc, o, t + 0.012, 0.03, 'square', 1760, 1760, 0.07); os(oc, o, t + 0.045, 0.03, 'square', 2640, 2640, 0.06);
+      os(oc, o, t, 0.04, 'square', 4200, 900, 0.06); rise(oc, o, t + 0.05, 0.22 * Math.min(L, 1.2), 'sine', 420, 1700, 0.05);
+    } },
+    chaos: { n: '불안정한 코어 · 지직 웅웅', tw: { drv: 1.25, boom: 1.12, body: 0.9 }, lay(oc, o, P, t, L) {   // CHAOS CORE: 일그러진 낮은 웅 + 제멋대로 튀는 전자음 + 흔들리는 울림
+      const cr = crush(oc, o, 6, 4); os(oc, cr, t + 0.005, 0.3 * L, 'sawtooth', 140, 92, 0.2);
+      for (let i = 0; i < 7; i++) os(oc, o, t + 0.02 + i * 0.035 + Math.random() * 0.02, 0.035, 'square', rnd(400, 2200), 200, 0.09);
+      os(oc, trem(oc, o, t, 0.45, 13, 0.85), t + 0.01, 0.4 * L, 'sawtooth', 220, 180, 0.09);
+    } },
+    frontier: { n: '별자리 종 · 들판 바람', tw: { tail: 1.08, er: 1.1 }, lay(oc, o, P, t, L) {   // LAST FRONTIER: 맑은 별 종 화음이 멀리 메아리 + 들판 바람
+      bell(oc, o, t + 0.01, 1568, 1.3, 0.065); bell(oc, o, t + 0.04, 2093, 1.1, 0.045); bell(oc, o, t + 0.08, 3136, 0.9, 0.03);
+      bell(oc, o, t + 0.35 * L, 1568, 0.8, 0.022); nz(oc, o, t + 0.05, 1.0 * L, 'bandpass', 900, 600, 0.7, 0.06, 0.1);
+    } },
+    // ── 엡실론 ──
+    celestial: { n: '천상의 화음 · 심판의 종', tw: { crack: 1.1, boom: 1.05, tail: 1.1 }, sec: 0.4, lay(oc, o, P, t, L) {   // CELESTIAL JUDGMENT: 심판의 종 + 합창 같은 장조 화음 + 위로 퍼지는 빛 + 하늘 천둥
+      bell(oc, o, t + 0.006, 1047, 1.4, 0.11); pad(oc, o, t + 0.02, Math.min(2, 1.2 * L), [523, 659, 784, 1047], 'sawtooth', 0.035, 3200, 0.08);
+      nz(oc, o, t + 0.03, 0.7 * L, 'highpass', 6000, 9000, 0.6, 0.06, 0.2); nz(oc, o, t + 0.04, 0.9 * L, 'lowpass', 200, 120, 0.7, 0.2, 0.04);
+    } },
+    divine: { n: '황금 울림 · 오버드라이브', tw: { hp: 1.08, body: 1.1 }, lay(oc, o, P, t, L) {   // DIVINE OVERDRIVE: 금빛 '팅' + 밝은 장조 찌르기 + 출력이 다시 차오르는 소리
+      fmo(oc, o, t + 0.006, 0.45 * L, 2093, 2, 1.2, 0.17); fmo(oc, o, t + 0.012, 0.35 * L, 3136, 2, 0.8, 0.08); pad(oc, o, t + 0.01, 0.3 * L, [784, 988, 1175], 'sawtooth', 0.075, 5000, 0.005);
+      rise(oc, o, t + 0.06, 0.2, 'sawtooth', 300, 1200, 0.06, 2600);
+    } },
+    infernal: { n: '지옥불 포효 · 불협 저음', tw: { drv: 1.2, boom: 1.15, lp: 0.85 }, lay(oc, o, P, t, L) {   // INFERNAL SOVEREIGN: 지옥불 훅 + 반음 어긋난 두 저음이 맥놀이로 으르렁 + 불똥
+      nz(oc, o, t + 0.005, 0.55 * L, 'bandpass', 420, 220, 0.8, 0.5, 0.02);
+      const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.connect(o);
+      os(oc, lp, t + 0.01, 0.45 * L, 'sawtooth', 73, 62, 0.12); os(oc, lp, t + 0.01, 0.45 * L, 'sawtooth', 77.8, 66, 0.12);
+      os(oc, o, t + 0.005, 0.5, 'sine', 55, 30, 0.28); ticks(oc, o, t + 0.04, 8, 0.4 * L, 2500, 5000, 0.25);
+    } },
+    voidr: { n: '낫 휘두름 · 망령의 속삭임', tw: { lp: 0.9, body: 0.95 }, lay(oc, o, P, t, L) {   // VOID REAPER: 낫이 '쉭' 베는 소리 + 칼날 울림 + 빨려 드는 음 + 맥놀이 속삭임
+      nz(oc, o, t + 0.005, 0.18, 'bandpass', 4200, 900, 3, 0.7, 0.02); S().modal(oc, o, t + 0.02, [[3200, 0.12, 1], [4870, 0.07, 0.5], [6950, 0.04, 0.3]], 0.09);
+      os(oc, o, t, 0.16, 'sine', 520, 70, 0.22); os(oc, o, t + 0.03, 0.55 * L, 'sine', 680, 600, 0.06, 0.05); os(oc, o, t + 0.03, 0.55 * L, 'sine', 694, 610, 0.06, 0.05);
+    } },
+    seraph: { n: '천사의 날개 · 맑은 맥놀이', tw: { hp: 1.1, body: 1.1, boom: 0.95 }, lay(oc, o, P, t, L) {   // PHANTOM SERAPH: 날갯짓 바람 + 살짝 어긋난 두 맑은 음(유령 같은 떨림) + 하늘 화음
+      fmo(oc, o, t + 0.01, 0.6 * L, 1319, 1, 0.5, 0.055); fmo(oc, o, t + 0.01, 0.6 * L, 1323, 2, 0.4, 0.045);
+      nz(oc, o, t + 0.005, 0.22, 'bandpass', 1200, 2600, 0.9, 0.2, 0.06); pad(oc, o, t + 0.02, 0.5 * L, [1319, 1661, 1976], 'triangle', 0.025, 4000, 0.04);
+    } },
+    apocalypse: { n: '기관 굉음 · 피스톤 · 사이렌', tw: { boom: 1.12, drv: 1.1, tail: 1.05 }, sec: 0.4, lay(oc, o, P, t, L) {   // APOCALYPSE ENGINE: 땅 울리는 기관 저음 + 피스톤 철컹 두 번 + 내려가는 사이렌 + 관 공명
+      os(oc, o, t, 1.1, 'sine', 48, 24, 0.48); metal(oc, o, t + 0.06, [820, 1340, 2210], 0.12, 0.32); metal(oc, o, t + 0.14, [700, 1150, 1990], 0.1, 0.24);
+      const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1200; lp.connect(o); os(oc, lp, t + 0.05, 0.9, 'sawtooth', 440, 110, 0.05, 0.05);
+      comb(oc, o, t + 0.004, 74, 0.88, 1.0, 0.2, 700);
+    } },
+    dynasty: { n: '왕조의 징', tw: { tail: 1.05 }, sec: 0.5, lay(oc, o, P, t, L) {   // ETERNAL DYNASTY: 크게 울리는 징(낮은 비정수배 부분음이 천천히 사라짐) + 치는 순간
+      S().modal(oc, o, t + 0.01, [[180, 0.9, 1], [261, 0.7, 0.7], [342, 0.55, 0.55], [497, 0.4, 0.4], [733, 0.3, 0.3], [1012, 0.2, 0.2]], 0.075);
+      nz(oc, o, t + 0.005, 0.05, 'bandpass', 600, 500, 1, 0.3, 0.002); bell(oc, o, t + 0.25 * L, 1175, 0.6, 0.02);
+    } },
+    omega: { n: '충격파 파쇄 · 유리 깨짐', tw: { drv: 1.25, boom: 1.2, crack: 1.1 }, lay(oc, o, P, t, L) {   // OMEGA BREAKER: 비트 깎인 충격파 + 산산조각 유리 + 깊은 쿵
+      nz(oc, crush(oc, o, 7, 1.6), t + 0.004, 0.25, 'lowpass', 1800, 200, 0.8, 0.5, 0.002);
+      for (let i = 0; i < 10; i++) nz(oc, o, t + 0.02 + Math.random() * 0.25 * L, 0.03, 'bandpass', rnd(4000, 9000), 0, 8, 0.2, 0.0005);
+      for (let i = 0; i < 4; i++) bell(oc, o, t + 0.04 + Math.random() * 0.3 * L, rnd(3500, 6000), 0.2, 0.02);
+      os(oc, o, t + 0.005, 0.4, 'sine', 70, 30, 0.42);
+    } },
+    // ── EXCLUSIVE (크리스마스) ──
+    xstar: { n: '별 반짝 · 썰매 방울', tw: { hp: 1.05 }, lay(oc, o, P, t, L) {   // TREETOP STAR: 반짝이는 별 종 + 썰매 방울 차르르
+      bell(oc, o, t + 0.01, 2637, 0.6 * L, 0.065); bell(oc, o, t + 0.05, 3520, 0.5 * L, 0.045);
+      for (let i = 0; i < 5; i++) metal(oc, o, t + 0.03 + i * 0.045 + Math.random() * 0.02, [rnd(5200, 5800), rnd(7100, 7800), 9400], 0.05, 0.12);
+    } },
+    xgift: { n: '선물 리본 팡 · 사탕 바삭', tw: { body: 1.05 }, lay(oc, o, P, t, L) {   // CANDY CANE: 리본 '퐁' + 사탕 깨물듯 바삭 + 오르골 한 음 + 방울
+      os(oc, o, t + 0.008, 0.05, 'sine', 900, 300, 0.14); nz(oc, o, t + 0.008, 0.03, 'bandpass', 1500, 1200, 2, 0.28, 0.001);
+      for (let i = 0; i < 6; i++) nz(oc, o, t + 0.02 + i * 0.02, 0.01, 'bandpass', rnd(2500, 5000), 0, 3, 0.2, 0.0005);
+      bell(oc, o, t + 0.03, 1568, 0.4 * L, 0.05); metal(oc, o, t + 0.06, [5400, 7300, 9100], 0.06, 0.12);
+    } },
+    xsnow: { n: '성당 종 · 눈 내리는 고요', tw: { tail: 1.1 }, sec: 0.4, lay(oc, o, P, t, L) {   // WHITE CHRISTMAS: 단3도가 섞인 성당 종 + 메아리 + 눈 쌓이는 쉬익
+      const CH = [[1, 1], [2, 0.5], [2.4, 0.45], [3, 0.3], [4.2, 0.18], [5.4, 0.1]];
+      bell(oc, o, t + 0.01, 523, Math.min(2.2, 1.6 * L), 0.09, CH); bell(oc, o, t + 0.45 * L, 523, 1.0, 0.035, CH);
+      nz(oc, o, t + 0.05, 1.0 * L, 'highpass', 3000, 2000, 0.5, 0.07, 0.15);
+    } },
+  };
+  // 엡실론 EVENT HORIZON · 핵탄두 · SANTA'S DELIVERY 는 판처파우스트(로켓 발사음 Audio.rocket) — 총성이 아님
+
+  // ---------- 버퍼 (Audio 뱅크에 'sk_종류_총' 이름으로) ----------
+  const st = {};   // key → 0 대기 · 1 만드는 중 · 2 하나 됨 · 3 둘 다 됨
+  const q = [], waiters = {}, used = {};
+  let busy = false;
+  const CAP = 14;   // 동시에 들고 있는 조합 수 — 넘으면 가장 오래 안 쓴 것을 버림 (버퍼 하나 ≈ 1.3MB)
+  const gunOf = (gun) => { const G = S().GUN; return G[gun] ? gun : (S().CLS_ID[gun] || 'm416'); };
+  const key = (kind, gun) => 'sk_' + kind + '_' + gunOf(gun);
+  const has = (kind) => !!D[kind];
+  function graph(kind, gun) {
+    const d = D[kind], P0 = S().GUN[gunOf(gun)], P = Object.assign({}, P0);
+    for (const k in d.tw || {}) P[k] = P0[k] * d.tw[k];
+    const L = Math.min(2, Math.max(0.55, P0.tail / 1.1));
+    return { sec: (P0.sec || 1.5) + (d.sec || 0), fn: (oc, out) => { const o = d.wrap ? d.wrap(oc, out) : out; S().shotGraph(P)(oc, o); d.lay(oc, o, P, 0.004, L); } };
+  }
+  function want(kind, gun, first) {
+    if (!D[kind] || !S()) return;
+    const k = key(kind, gun); if (st[k] !== undefined) return; st[k] = 0;
+    if (first) q.unshift([kind, gun, k, 0]); else q.push([kind, gun, k, 0]);
+    pump();
+  }
+  // 끝 60ms 를 줄여 버퍼 끝에서 '틱' 하지 않게 (긴 종소리가 아직 남아 있을 때)
+  function fadeEnd(b) { const n = Math.min(b.length, Math.floor(b.sampleRate * 0.06)); for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[b.length - n + i] *= 1 - (i + 1) / n; } return b; }
+  function evict(keep) {
+    const bank = S().bank, ks = Object.keys(st).filter((k) => st[k] >= 2 && k !== keep);
+    while (ks.length + 1 > CAP) { ks.sort((a, b) => (used[a] || 0) - (used[b] || 0)); const k = ks.shift(); delete bank[k]; delete st[k]; delete v2[k]; }
+  }
+  const done = (k, r) => { (waiters[k] || []).forEach((f) => f(r)); delete waiters[k]; };
+  async function pump() {
+    if (busy || !q.length || !Audio.ready) return; busy = true;
+    while (q.length) {
+      const [kind, gun, k, v] = q.shift(); if (st[k] === undefined) continue;   // 그 사이 버려짐
+      st[k] = Math.max(st[k], 1);
+      try {
+        const g = graph(kind, gun), b = fadeEnd(await S().render(g.sec, g.fn, 0.95, 1.15)), bank = S().bank;
+        if (st[k] === undefined) continue;
+        (bank[k] || (bank[k] = [])).push(b); st[k] = v ? 3 : 2;
+        if (!v) { used[k] = performance.now(); evict(k); done(k, k); }
+      } catch (e) { console.warn('스킨 총성 렌더 실패', k, e); if (!v) { delete st[k]; done(k, null); } }   // 다음에 다시 시도 · 기다리던 미리 듣기는 끝냄
+    }
+    busy = false;
+  }
+  // 쏠 때: 준비된 버퍼 이름 또는 null(그때는 만들기를 부탁 — 이번 발은 기본 총성)
+  //  own: 내 총이면 두 번째 변형도 만듦(줄 맨 뒤 · 연사가 덜 기계적으로 들림) — 봇·다른 사람 총은 하나만 (메모리 절약)
+  //  (미리 듣기는 경기 밖이라 두 번째 변형 없음)
+  const v2 = {};
+  function buf(kind, gun, own) {
+    if (!D[kind] || !S()) return null;
+    const k = key(kind, gun); used[k] = performance.now();
+    if (st[k] >= 2) { if (own && !v2[k] && typeof G !== 'undefined' && G.state === 'play') { v2[k] = 1; q.push([kind, gun, k, 1]); pump(); } return k; }
+    if (st[k] === undefined) want(kind, gun, true);
+    else { if (own && st[k] === 0) { const i = q.findIndex((x) => x[2] === k && !x[3]); if (i > 0) q.unshift(q.splice(i, 1)[0]); } pump(); }   // 내 총은 봇 스킨보다 먼저
+    return null;
+  }
+  function ready(kind, gun) {
+    const k = key(kind, gun); used[k] = performance.now(); if (st[k] >= 2) return Promise.resolve(k);
+    return new Promise((res) => { (waiters[k] || (waiters[k] = [])).push(res); if (st[k] === 0) { const i = q.findIndex((x) => x[2] === k && !x[3]); if (i > 0) q.unshift(q.splice(i, 1)[0]); } want(kind, gun, true); pump(); });
+  }
+  // 이 스킨 정의가 전용 총성을 쓰는가 → 종류 이름
+  const kindOf = (d) => (d && d.fx && !d.upg && D[d.fx.kind] ? d.fx.kind : null);
+  // 총 모델(그룹)에서
+  const of = (g) => { const I = g && g.userData && g.userData.skin; return I ? kindOf(I.d) : null; };
+  // 캐릭터의 장착 스킨에서 (06_combat.js · 10_net.js 가 Audio.gunshot 에 넘김) — 총 모델은 1인칭 몸 · 멀어서 숨긴 봇이면 없으므로(gunObj → null) 장착 목록(glook)을 먼저
+  const ofChar = (c, gun, g) => { const id = c && c.skinOf ? c.skinOf(gun) : null; return id ? kindOf(GSKINS[id]) : of(g); };
+  // 경기에서 스킨 총이 만들어질 때 미리 만들어 둠 (05_models_gskin.js apply) — 로비 썸네일·진열대는 건너뜀
+  function warm(d) { const k = kindOf(d); if (k && typeof G !== 'undefined' && (G.state === 'play' || G.state === 'loading')) want(k, d.gun, false); }
+
+  // ---------- 미리 듣기 (창고 · 상점) ----------
+  //  연발 총은 그 총 연사 간격으로 3발, 단발·볼트·펌프는 1발 · UPGRADE 는 초월(L6) 총성(가진 단계가 피날레면 그 소리)
+  let pvT = 0;
+  function canPreview(id) { const d = typeof GSKINS !== 'undefined' && GSKINS[id]; return !!(d && (kindOf(d) || (d.upg && UPGM.SK[d.upg.base]))); }
+  async function preview(id) {
+    const d = GSKINS[id]; if (!d || performance.now() - pvT < 350) return; pvT = performance.now();
+    Audio.init(); if (!Audio.ready) return;
+    const it = ITEMS[d.gun] || {}, auto = (it.modes || []).includes('auto'), gap = 60 / (it.rpm || 600), n = auto ? 3 : 1;
+    let kind = kindOf(d), up = null;
+    if (!kind) { if (!d.upg) return; const base = d.upg.base, lv = typeof Upg !== 'undefined' ? Upg.level(base) : 0, sk = UPGM.SK[base]; up = { kind: sk.kind, lv: lv >= 7 ? 7 : 6 }; }
+    else if (!(await ready(kind, d.gun))) return;   // 렌더 실패
+    // 총성은 오디오 시계로 간격을 맞춤(at) — 타이머는 백그라운드·느린 기기에서 밀림. UPGRADE 얹는 소리는 실시간 합성이라 타이머로
+    for (let i = 0; i < n; i++) {
+      Audio.gunshot(null, d.gun, true, false, up, kind, i * gap);
+      if (up && Audio.skinFx) setTimeout(() => Audio.skinFx('shot', 'upg' + up.kind, null, true, false, up.lv), i * gap * 1000);
+    }
+  }
+  // 카드에 붙이는 작은 '총소리 듣기' 단추 (버튼 안에도 들어가게 span role=button)
+  function btn(id) {
+    if (!canPreview(id)) return null;
+    const d = GSKINS[id], k = kindOf(d), b = document.createElement('span');
+    b.className = 'gsnd-btn'; b.setAttribute('role', 'button'); b.tabIndex = 0; b.textContent = '🔊';
+    b.title = k ? `전용 총성 듣기 — ${D[k].n}` : '전용 총성 듣기 — UPGRADE LEVEL 6 초월부터 들리는 총성';
+    b.setAttribute('aria-label', b.title);
+    const go = (e) => { e.stopPropagation(); e.preventDefault(); b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); preview(id); };
+    b.addEventListener('click', go); b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') go(e); });
+    return b;
+  }
+  return { has, of, ofChar, buf, want, warm, ready, preview, canPreview, btn, kindOf, name: (k) => (D[k] ? D[k].n : ''), get kinds() { return Object.keys(D); }, get state() { return Object.assign({}, st); } };
+})();
+Audio.gsnd = GunSnd;   // 콘솔·시험용 (__LD.Audio.gsnd) — 게임 코드는 GunSnd 를 직접 씀

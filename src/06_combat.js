@@ -179,7 +179,7 @@ function fireWeapon(c, origin, dir) {
     else if (d.rKind !== 'break') ejectCase(c, d); // 중절식은 장전할 때 꺼낸다
     if (d.cls === 'PISTOL') c.slideKick = 0.09;
   }
-  Audio.gunshot(origin, wi.id, c.isPlayer, isIndoor(c.pos.x, c.pos.z, c.pos.y), !swapped && g && g.userData.skin ? g.userData.skin.upgX : null);
+  Audio.gunshot(origin, wi.id, c.isPlayer, isIndoor(c.pos.x, c.pos.z, c.pos.y), !swapped && g && g.userData.skin ? g.userData.skin.upgX : null, swapped ? null : GunSnd.ofChar(c, wi.id, g));   // v30.6 고급 스킨 전용 총성 (봇도 같은 길)
   G.noises.push({ x: origin.x, y: origin.y, z: origin.z, t: G.time, r: d.cls === 'SMG' || d.cls === 'PISTOL' ? 160 : d.ammo === 'a300' || d.ammo === 'a50' ? 380 : 260, by: c, kind: 'shot' });
   if (G.net) Net.sendShot(c, tStart, _shotEnd, wi.id, _shotEnd[3]); // 같이 하기: 다른 기기에 총성·탄도 표시
   return true;

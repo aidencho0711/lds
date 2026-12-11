@@ -647,14 +647,18 @@ const Audio = (() => {
     streamStop() { if (!tapDest) return; try { limNode.disconnect(tapDest); } catch (e) { /* 이미 끊김 */ } tapDest = null; },
     // weapon: 무기 id (또는 예전 방식의 계열 이름)
     // up: UPGRADE 총기 스킨(GunSkin 의 upgX — kind·lv). 초월(L6)부터 기본 총성의 음높이·몸통이 바뀌고 전용 겹(upgFx 'shot')이 얹힘
-    gunshot(pos, weapon, isOwn, indoor, up) {
+    // sk: v30.6 고급 총기 스킨의 전용 총성 종류(GunSnd.of — 01_audio_gskin.js). 미리 만든 그 스킨 총성으로 바꿔 재생 · 아직 안 만들어졌으면 기본 총성 + 예전 얹는 소리
+    // at: 몇 초 뒤에 (미리 듣기 연발 — 오디오 시계로 간격)
+    gunshot(pos, weapon, isOwn, indoor, up, sk, at) {
       if (!ctx) return;
       const id = GUN[weapon] ? weapon : (CLS_ID[weapon] || 'm416'), P = GUN[id], U = up && up.lv >= 6 ? up : null;
-      if (bank['g_' + id]) {
+      const sb = sk && !U ? GunSnd.buf(sk, id, isOwn) : null;
+      if (sk && !U && !sb) api.skinFx('shot', sk, isOwn ? null : pos, isOwn, false, null, true);
+      if (sb || bank['g_' + id]) {
         const d = isOwn ? 0 : geom(pos).d;
         const send = isOwn ? (indoor ? 0.6 : 0.4) : clamp(0.3 + d / 260, 0.3, 1.15);
-        playBuf('g_' + id, isOwn ? null : pos, isOwn ? P.own : P.gain, { own: isOwn, sonic: true, range: P.range, ref: 18, lpRef: 75, send, room: indoor && d < 80, jitter: 0.05, vdur: 0.6, rate: U ? (U.kind === 'night' ? 0.88 : U.kind === 'ion' ? 1.08 : 1.05) * (U.lv >= 7 ? (U.kind === 'night' ? 0.96 : 1.02) : 1) : 1 });
-        if (isOwn && P.mech) playBuf(P.mech, null, 0.32, { own: true, jitter: 0.08, at: 0.012 });
+        playBuf(sb || 'g_' + id, isOwn ? null : pos, isOwn ? P.own : P.gain, { own: isOwn, sonic: true, range: P.range, ref: 18, lpRef: 75, send, room: indoor && d < 80, jitter: 0.05, vdur: 0.6, at: at || 0, rate: U ? (U.kind === 'night' ? 0.88 : U.kind === 'ion' ? 1.08 : 1.05) * (U.lv >= 7 ? (U.kind === 'night' ? 0.96 : 1.02) : 1) : 1 });
+        if (isOwn && P.mech) playBuf(P.mech, null, 0.32, { own: true, jitter: 0.08, at: 0.012 + (at || 0) });
         return;
       }
       if (!voice(0.4)) return;
@@ -1009,8 +1013,10 @@ const Audio = (() => {
     },
     // 총기 스킨(울트라레어) 효과음: draw(빛 띠가 올라가며 나타남) · holster(내려가며 사라짐) · shot(종류별로 총성에 얹는 소리) · hit(맞힘) · kill(처치)
     //  lite: 슈퍼레어(약한 효과) — 작게, 처치도 맞힘 소리 정도로
-    skinFx(ph, kind, pos, own, lite, lv) {
+    //  force: 전용 총성(GunSnd)이 있는 종류의 'shot' 은 Audio.gunshot 이 맡으므로 건너뜀 — 그 버퍼가 아직 없을 때 gunshot 이 force 로 예전 얹는 소리를 부름
+    skinFx(ph, kind, pos, own, lite, lv, force) {
       if (!ctx) return;
+      if (ph === 'shot' && !force && GunSnd.has(kind)) return;
       let out = own ? sfxBus : spatial(pos, ph === 'kill' && !lite ? 1.1 : 0.9, ph === 'kill' && !lite ? 140 : 60); if (!out) return;
       if (lite) { const gn = ctx.createGain(); gn.gain.value = 0.5; gn.connect(out); out = gn; if (ph === 'kill') ph = 'hit'; }
       const t = ctx.currentTime;
@@ -1477,5 +1483,7 @@ const Audio = (() => {
       }
     },
   };
+  // v30.6 고급 총기 스킨 전용 총성(01_audio_gskin.js)이 같은 합성 도구·뱅크·재생 길을 씀
+  api._syn = { render, nz, os, metal, modal, oNoise, shotGraph, GUN, CLS_ID, bank };
   return api;
 })();

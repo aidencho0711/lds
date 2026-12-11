@@ -480,6 +480,7 @@ const Shop = (() => {
         }
       }
       c.appendChild(pay);
+      if (o.k === 'gskin') { const sb = GunSnd.btn(o.id); if (sb) c.appendChild(sb); }   // v30.6 고급 스킨 전용 총성 듣기
       c.addEventListener('click', () => { click(); selDs = o.i; render(); dsPreview(o); });
       c.addEventListener('keydown', (e) => { if (e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
       list.appendChild(c);
@@ -583,6 +584,7 @@ const Shop = (() => {
     b.disabled = o.own;
     b.addEventListener('click', (e) => { e.stopPropagation(); o.buy(); });
     card.appendChild(b);
+    if (o.snd) { const sb = GunSnd.btn(o.snd); if (sb) card.appendChild(sb); }   // v30.6 고급 스킨 전용 총성 듣기
     card.addEventListener('click', () => { click(); o.pick(); render(); showcase(); });
     return card;
   }
@@ -597,7 +599,7 @@ const Shop = (() => {
         const ids = gIds.filter((id) => GSKINS[id].rar === r); if (!ids.length) continue;
         const R = rarOf(r), sec = h('section', 'ex-sec'); sec.appendChild(ghead(R.name, r === 7 ? '전용 디자인 · 꺼내기 · 살펴보기 · 처치 연출 · 획득 컷신' : r === 5 ? '사격 · 교체 효과' : '', ids.filter((id) => Eco.ownsGun(id)).length + '/' + ids.length, R.color));
         const grid = h('div', 'ex-grid gun');
-        for (const id of ids) { const S = GSKINS[id]; grid.appendChild(exCard({ R, on: id === selGun, own: Eco.ownsGun(id), img: gunImg(S.gun, id), rar: `${R.name} · ${esc(GunSkin.short(S.gun))}`, name: S.name, cur: 'gcoin', price: Eco.gunPrice(id), poor: Eco.gcoin < Eco.gunPrice(id), armed: armed === 'exg:' + id, buy: () => swapGun(id), pick: () => { selGun = id; } })); }
+        for (const id of ids) { const S = GSKINS[id]; grid.appendChild(exCard({ R, on: id === selGun, own: Eco.ownsGun(id), img: gunImg(S.gun, id), rar: `${R.name} · ${esc(GunSkin.short(S.gun))}`, name: S.name, cur: 'gcoin', price: Eco.gunPrice(id), poor: Eco.gcoin < Eco.gunPrice(id), armed: armed === 'exg:' + id, snd: id, buy: () => swapGun(id), pick: () => { selGun = id; } })); }
         sec.appendChild(grid); body.appendChild(sec);
       }
       body.appendChild(more('총기 교환소 안내', `${GCOIN_NAME}은 아스널 · 네온 · 엡실론 상자에서 70% 확률로 나옵니다. 교환한 스킨은 창고 › 총기에서 장착하면 경기 · 훈련장에서 그 총을 들 때 적용됩니다. 총기 상자에서 이미 가진 스킨이 나오면 교환 값의 절반을 ${GCOIN_NAME}으로 돌려받습니다.`));

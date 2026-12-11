@@ -3739,3 +3739,11 @@ body.touch .tut-ck { width: 20px; height: 20px; line-height: 20px; font-size: 0.
 @media (max-width: 560px) { .tt-list { grid-template-columns: 1fr; } }
 @media (max-height: 500px) { .tt-hubbox { padding-top: 12px; } .tt-hubbox h2 { font-size: 1.1rem; } .tt-sec { margin: 8px 2px 4px; } .tt-row { padding: 5px 8px; } .tt-ico { width: 28px; height: 28px; } .tt-txt small { display: none; }
   .tt-bub { padding: 6px 11px 8px; } .tt-t { font-size: 1rem; margin-top: 3px; } .tt-d { font-size: 0.82rem; } .tt-foot { margin-top: 5px; } .tt-layer.art .tt-bub { width: min(70vw, 340px); } .tt-art svg { max-height: 34vh; width: auto; margin: 0 auto; } }
+
+/* v30.6 고급 총기 스킨 전용 총성 미리 듣기 (01_audio_gskin.js GunSnd.btn) — 창고 총기 카드 · 교환소 · 오늘의 스킨: 그림 왼쪽 위 작은 단추 */
+.gsnd-btn { position: absolute; top: 5px; left: 6px; z-index: 2; width: 26px; height: 24px; display: grid; place-items: center; font-size: 0.78rem; line-height: 1; border: 1px solid color-mix(in srgb, var(--rc, #e2d6b8) 70%, transparent); border-radius: 4px; background: rgba(8, 10, 12, 0.78); color: #fff; cursor: pointer; box-shadow: 0 0 8px color-mix(in srgb, var(--rc, #e2d6b8) 35%, transparent); transition: transform 0.12s, background 0.12s; }
+.gsnd-btn:hover, .gsnd-btn:focus-visible { background: color-mix(in srgb, var(--rc, #e2d6b8) 32%, rgba(8, 10, 12, 0.85)); transform: scale(1.08); outline: none; }
+.gsnd-btn.on { animation: gsndPing 0.5s ease-out; }
+@keyframes gsndPing { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--rc, #e2d6b8) 80%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
+.ds-card .gsnd-btn { top: 7px; left: 8px; }
+body.touch .gsnd-btn { width: 30px; height: 28px; font-size: 0.86rem; }

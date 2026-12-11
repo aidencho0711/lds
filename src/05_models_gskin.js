@@ -1416,6 +1416,7 @@ vec3 gsHue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) -
       if (I.parts) for (const p of I.parts) { p.mesh.userData.gsInst = I; p.mesh.onBeforeRender = beforeRender; }
     }
     g.userData.skin = I;
+    if (typeof GunSnd !== 'undefined') GunSnd.warm(d);   // v30.6 경기에서 고급 스킨 총이 만들어지면 그 스킨 총성을 미리 렌더 (01_audio_gskin.js)
     if (d.deco && typeof GunDeco !== 'undefined') I.deco = GunDeco.attach(g, d, I.z0, I.z1);   // 테스터: 엠블럼·각인·홀로그램 (05_models_gdeco.js)
     if (d.upg && typeof GunUpg !== 'undefined') GunUpg.attach(I);   // UPGRADE 등급: 단계별 외장·코어·크리스털 (05_models_gupg.js)
     if (d.tester || d.eps || d.xm || d.mo || d.upg) IDLE.add(I);
