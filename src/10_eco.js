@@ -452,7 +452,7 @@ const Eco = (() => {
   function grantApply(g) {
     const e = E(); if (!Array.isArray(e.gr)) e.gr = [];
     if (e.gr.includes(g.id)) return false;
-    e.gr.push(g.id); if (g.gold) e.gold += g.gold; if (g.brx) e.brx = 1; if (g.brx12) e.brx12 = 1; if (g.brmad) e.brmad = 1; if (g.lwx) e.lwx = 1;
+    e.gr.push(g.id); if (g.gold) e.gold += g.gold; if (g.brx) e.brx = 1; if (g.brx12) e.brx12 = 1; if (g.brmad) e.brmad = 1; if (g.lwx) e.lwx = 1; if (g.tut) e.tut = 1;
     changed('grant'); return true;
   }
   // g = { id, gold, brx(백룸 탈출 1회 칭호·사진·테두리), brx12(백룸 12가지 탈출), lwx(v25 LOW WATER CHAPTER 01 칭호) } → 'ok'(지금 넣음) · 'wait'(계정을 불러오는 중 — 다 불러오면 들어감)
@@ -581,6 +581,7 @@ const Eco = (() => {
       if (le.brx || se.brx) e.brx = 1;   // 백룸 탈출 이벤트 칭호: 한 기기에서라도 받았으면 계정에 유지 (v22: 받기는 계정마다 한 번 — 서버 br_claim, 10_event.js)
       if (le.brx12 || se.brx12) e.brx12 = 1;   // 백룸 12가지 탈출 이벤트 (v22)
       if (le.brmad || se.brmad) e.brmad = 1;
+      if (le.tut || se.tut) e.tut = 1;   // v30.2 튜토리얼 완료 (칭호 「신병 수료」 — 10_tutorial.js)
       if (le.lwx || se.lwx) e.lwx = 1;   // v25 LOW WATER 생존 이벤트 칭호 (서버 lw_claim — 10_event_lw.js)   // v24.2 백룸 히든 칭호 「광인」 (서버 br_hidden — 10_event.js)
       if (le.gr || se.gr) e.gr = [...new Set([...(se.gr || []), ...(le.gr || [])])];   // 받은 보상 id (보상 대기열 — 두 번 들어가지 않게)
       // v30.1 오늘의 스킨: 같은 시간이면 재설정을 더 한 쪽의 3칸(같으면 산 기록 합집합) · 다른 시간이면 늦은 시간 쪽 · 재설정 횟수는 늦게 시작한 6시간 쪽(같으면 큰 수)

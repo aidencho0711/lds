@@ -1011,7 +1011,7 @@ function toLobby() {
   if (!Resume.busy) Resume.clear();   // 메뉴로 나간 경기는 이어하지 않는다 (경기 포기는 그때 기록됨)
   $('resultPanel').hidden = true; $('hud').hidden = true; $('mapPanel').hidden = true; $('invPanel').hidden = true; $('pausePanel').hidden = true; Loading.hideNow();
   disposeMatch(); G.state = 'lobby'; G.paused = false; G.spec = null; releaseLock();
-  G.training = false; document.body.classList.remove('training');
+  G.training = false; document.body.classList.remove('training'); Tutorial.stop();
   $('lobby').hidden = false; HUD.renderLobby(); Audio.music(true);
   Ver.lobby();   // 새 배포를 다시 물음 (10_ver.js · 60초에 한 번까지 · 이미 알았으면 닫아 둔 막대를 다시)
 }
@@ -1118,7 +1118,7 @@ function boot() {
   Lobby.init();
   setupInput($('gl'));
   setupTouch($('touch'));
-  HUD.setupLobby(); Training.setupLobby(); Social.setup(); Chat.setup(); Watch.setup(); Shop.setup(); Pass.setup(); Ladder.setup(); Dev.setup(); Prof.setup(); RankFx.setup(); Resume.setup(); Ver.setup(); Cloud.setup(); App.setup(); Notice.setup();
+  HUD.setupLobby(); Training.setupLobby(); Social.setup(); Chat.setup(); Watch.setup(); Shop.setup(); Pass.setup(); Ladder.setup(); Dev.setup(); Prof.setup(); RankFx.setup(); Resume.setup(); Tutorial.setup(); Ver.setup(); Cloud.setup(); App.setup(); Notice.setup();
   // 이어하기: 로그인 복원이 끝난 뒤(계정 기록을 불러온 다음) 지난 경기가 남아 있으면 묻는다 · 나중에 로그인할 때도 (10_resume.js)
   Promise.resolve(Cloud.init()).catch((e) => console.warn(e)).then(() => Resume.check());
   { const prev = G.onAuth; G.onAuth = (on) => { if (prev) try { prev(on); } catch (e) { console.warn(e); } if (on) setTimeout(() => Resume.check(), 0); }; }

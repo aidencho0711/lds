@@ -5,7 +5,7 @@
 const $ = (id) => document.getElementById(id);
 const HUD = (() => {
   let loot = [], focusIdx = 0, lastHp = 100, lastLootKey = '', toastQ = [];
-  const modals = ['devPanel', 'bdPanel', 'ntPanel', 'ntPop', 'ntZoom','mapPanel', 'invPanel', 'pausePanel', 'settingsPanel', 'helpPanel', 'resultPanel', 'layoutEditor', 'rankPanel', 'matchCfgPanel', 'mapPickPanel', 'acctPanel', 'friendPanel', 'oddsPanel', 'gachaRes', 'rnPanel', 'rjPanel', 'banPanel'];
+  const modals = ['devPanel', 'bdPanel', 'ntPanel', 'ntPop', 'ntZoom','mapPanel', 'invPanel', 'pausePanel', 'settingsPanel', 'helpPanel', 'resultPanel', 'layoutEditor', 'rankPanel', 'matchCfgPanel', 'mapPickPanel', 'acctPanel', 'friendPanel', 'oddsPanel', 'gachaRes', 'rnPanel', 'rjPanel', 'banPanel', 'tutAsk', 'tutDone'];
   // 아이콘 칸 — 경기 중 처음 보는 부착물 조합은 기본 아이콘을 먼저 보여 주고 다 그려지면 바꾼다 (v22, 05_models.js idle)
   const ico = (id, att, cls = 'ico') => { const w = h('span', cls), im = h('img'); im.alt = ''; im.draggable = false; const src = Models.icon(id, att, (u) => { if (!u) return; im.src = u; if (!im.parentNode) w.appendChild(im); }); if (src) { im.src = src; w.appendChild(im); } return w; };
   const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -1256,6 +1256,7 @@ ${S.lore || ''}`;
   // 소식 카드: 6초마다 바뀜, 누르면 해당 화면으로
   let newsI = 0, newsT = null, rankBanner = null;
   const NEWS = [
+    { tag: 'v30.2 튜토리얼', title: '처음이라면 튜토리얼부터 — 걷기 · 점프 · 줍기 · 사격 · 회복을 하나씩 따라 해 보고 골드 탄피 5,000 + 칭호 「신병 수료」 (설정 › 기타에서도)', img: () => LOBBY_ART.training || LOBBY_ART.vehicles, act: () => Tutorial.start() },
     { tag: 'v30.1 오늘의 스킨', title: '상점 개편 · 오늘의 스킨 — 1시간마다 새 스킨 3개(기본부터 엡실론·EXCLUSIVE·UPGRADE 까지), 골드 탄피나 공방 재료로 · 미리 바꾸는 재설정 (상점)', img: () => { try { return Shop.dsArt() || LOBBY_ART.vehicles; } catch (e) { return LOBBY_ART.vehicles; } }, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=daily]'); if (b && !b.classList.contains('on')) b.click(); } },
     { tag: 'v28.9 공방 금고', title: `UPGRADE 총기 스킨 3종(ION SOVEREIGN · PRISM VEIL · NIGHTFALL PROTOCOL)을 뽑는 공방 금고 — ${FORGE_PITY}번 안에 반드시 하나 · 얻은 스킨은 재료로 LEVEL ${UPG_MAX} 까지 (상점)`, img: () => { try { return Shop.crateThumb('forge'); } catch (e) { return LOBBY_ART.vehicles; } }, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=gacha]'); if (b) b.click(); } },
     { tag: 'v23 랭크 개편', title: '이터널 위 상위 티어 4종 — 노바 · 셀레스티얼 · 이클립스 · 제니스 · 승급전 · 티어 승급 컷신 · 전용 칭호와 테두리 (티어표 보기)', img: () => rankBanner, act: () => G.ui('ranks') },

@@ -3563,6 +3563,69 @@ img.lb-art { border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.18); bo
   .lb-left.tab-shop { width: min(400px, 76vw); } .sh-body { grid-template-columns: 46px minmax(0, 1fr); gap: 6px; }
   .sh-rail button { justify-content: center; padding: 0; min-height: 46px; }
 }
+
+/* ---------- v30.2 튜토리얼 (10_tutorial.js) ---------- */
+.tut-card { position: absolute; top: calc(var(--sat) + 64px); left: 50%; transform: translateX(-50%); min-width: 300px; max-width: min(92vw, 460px); padding: 10px 18px 12px; z-index: 30;
+  background: linear-gradient(180deg, rgba(24, 30, 32, 0.92), rgba(12, 16, 18, 0.9)); border: 1px solid rgba(240, 164, 58, 0.45); border-radius: 8px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 230, 180, 0.08); text-align: center; pointer-events: none; }
+.tut-card::before { content: ''; position: absolute; left: 14px; right: 14px; top: -1px; height: 2px; background: linear-gradient(90deg, transparent, var(--amber), transparent); }
+.tut-card.in { animation: tutIn 0.35s cubic-bezier(.2, .9, .3, 1.25); }
+@keyframes tutIn { from { opacity: 0; transform: translate(-50%, -10px) scale(0.96); } to { opacity: 1; transform: translateX(-50%); } }
+.tut-top { display: flex; align-items: center; gap: 10px; font-family: var(--f-display); font-size: 0.78rem; color: var(--dim); letter-spacing: 0.06em; }
+.tut-dots { flex: 1; display: flex; gap: 4px; justify-content: center; }
+.tut-dots i { width: 14px; height: 4px; border-radius: 2px; background: rgba(233, 226, 207, 0.18); }
+.tut-dots i.on { background: var(--green); }
+.tut-dots i.cur { background: var(--amber); box-shadow: 0 0 6px rgba(240, 164, 58, 0.8); }
+.tut-x { pointer-events: auto; appearance: none; border: 1px solid var(--line-2); background: rgba(0, 0, 0, 0.3); color: var(--dim); font-size: 0.72rem; padding: 2px 8px; border-radius: 3px; cursor: pointer; }
+.tut-x:hover { color: var(--sand); border-color: var(--red); }
+.tut-t { position: relative; margin-top: 6px; font-size: 1.35rem; font-weight: 800; color: #fff4dc; letter-spacing: 0.02em; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.tut-ck { display: none; width: 26px; height: 26px; border-radius: 50%; background: var(--green); color: #0d1a08; font-style: normal; font-size: 1rem; line-height: 26px; }
+.tut-card.ok { border-color: rgba(134, 197, 108, 0.8); }
+.tut-card.ok .tut-ck { display: inline-block; animation: tutCk 0.4s cubic-bezier(.2, .9, .3, 1.6); }
+@keyframes tutCk { from { transform: scale(0); } to { transform: scale(1); } }
+.tut-hint { margin-top: 4px; font-size: 0.95rem; color: var(--sand); line-height: 1.45; }
+.tut-hint kbd { display: inline-block; min-width: 1.6em; margin: 0 2px; padding: 1px 6px; border: 1px solid rgba(240, 164, 58, 0.7); border-bottom-width: 3px; border-radius: 4px; background: rgba(240, 164, 58, 0.12); color: #ffd79a; font-size: 0.85em; opacity: 1; }
+.tut-card.ok .tut-hint { color: var(--green); }
+/* 휴대폰: 눌러야 할 버튼 반짝임 */
+.tut-hl { animation: tutHl 1.1s ease-in-out infinite; }
+@keyframes tutHl { 0%, 100% { box-shadow: 0 0 0 0 rgba(240, 164, 58, 0.9), 0 0 0 0 rgba(240, 164, 58, 0.4); border-color: var(--amber); } 60% { box-shadow: 0 0 0 7px rgba(240, 164, 58, 0), 0 0 22px 6px rgba(240, 164, 58, 0.35); border-color: #ffd79a; } }
+/* 화면 위 표시 (총 · 표적) */
+.tut-mark { position: absolute; left: 0; top: 0; z-index: 29; pointer-events: none; display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; }
+.tut-mark i { width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 13px solid var(--amber); filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.7)); animation: tutBob 0.9s ease-in-out infinite; }
+.tut-mark span { font-size: 0.78rem; font-weight: 800; color: #ffd79a; text-shadow: 0 1px 3px #000; background: rgba(0, 0, 0, 0.45); padding: 1px 7px; border-radius: 3px; }
+.tut-mark.off { flex-direction: column; }
+.tut-mark.off i { animation: none; }
+@keyframes tutBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+.tut-mark.off i { transform-origin: 50% 50%; }
+/* 묻는 창 · 끝 창 */
+.tut-ask { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 45%, rgba(20, 26, 28, 0.55), rgba(4, 6, 7, 0.82)); padding: 16px; }
+.tut-ask[hidden] { display: none; }
+.tut-box { position: relative; width: min(92vw, 400px); max-height: 92vh; overflow: auto; padding: 22px 22px 18px; text-align: center; border-radius: 10px; animation: tutPop 0.38s cubic-bezier(.2, .9, .3, 1.2);
+  background: linear-gradient(180deg, #1d2527 0%, #121719 100%); border: 1px solid rgba(240, 164, 58, 0.5); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 230, 180, 0.1); }
+.tut-box::before { content: ''; position: absolute; inset: 5px; border: 1px dashed rgba(240, 164, 58, 0.16); border-radius: 7px; pointer-events: none; }
+@keyframes tutPop { from { opacity: 0; transform: scale(0.9) translateY(10px); } to { opacity: 1; transform: none; } }
+.tut-emb { width: 74px; height: 74px; margin: -4px auto 6px; filter: drop-shadow(0 0 12px rgba(240, 164, 58, 0.35)); }
+.tut-emb svg { width: 100%; height: 100%; animation: tutEmb 3.2s ease-in-out infinite; }
+@keyframes tutEmb { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.tut-box h2 { margin: 0; font-size: 1.3rem; font-weight: 800; color: #fff4dc; }
+.tut-sub { margin: 6px 0 0; color: var(--dim); font-size: 0.88rem; line-height: 1.45; }
+.tut-tips { list-style: none; margin: 12px auto 0; padding: 0; display: grid; gap: 5px; text-align: left; max-width: 300px; }
+.tut-tips li { position: relative; padding-left: 20px; font-size: 0.88rem; color: var(--sand); }
+.tut-tips li::before { content: '✓'; position: absolute; left: 0; color: var(--green); font-weight: 800; }
+.tut-rw { margin: 14px 0 0; padding: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; border-radius: 6px; background: rgba(240, 164, 58, 0.08); border: 1px solid rgba(240, 164, 58, 0.25); }
+.tut-rw-l { width: 100%; font-size: 0.72rem; color: var(--dim); letter-spacing: 0.08em; }
+.tut-gold { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: #ffd36b; font-size: 0.92rem; }
+.tut-gold i { width: 9px; height: 18px; border-radius: 4px 4px 1px 1px; background: linear-gradient(90deg, #8a5a12, #ffe08a 45%, #b07a1a); box-shadow: 4px 2px 0 -1px #c99230; transform: rotate(18deg); }
+.tut-note { margin: 8px 0 0; font-size: 0.78rem; color: var(--dim); }
+.tut-btns { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
+.tut-btns .btn { min-width: 120px; font-size: 1rem; }
+.ttl-tut { background: linear-gradient(90deg, rgba(40, 52, 30, 0), #33431f 14%, #5d7a30 42%, #9cc25a 50%, #5d7a30 58%, #33431f 86%, rgba(40, 52, 30, 0)); border-color: rgba(200, 235, 150, 0.7); color: #f4ffe4; }
+.ttl-tut::before { content: '✚'; color: #d9f5a8; }
+body.touch .tut-card { top: calc(var(--sat) + 6px); min-width: 0; width: min(46vw, 360px); padding: 6px 12px 8px; }
+body.touch .tut-t { margin-top: 3px; font-size: 1.05rem; }
+body.touch .tut-hint { font-size: 0.8rem; margin-top: 2px; }
+body.touch .tut-dots i { width: 9px; }
+body.touch .tut-ck { width: 20px; height: 20px; line-height: 20px; font-size: 0.8rem; }
+@media (max-height: 500px) { .tut-card { top: calc(var(--sat) + 6px); } .tut-t { font-size: 1.1rem; } .tut-hint { font-size: 0.85rem; } .tut-box { padding: 14px 16px 12px; } .tut-emb { width: 52px; height: 52px; } .tut-tips { margin-top: 8px; } }
 </style>
 <div id="app">
   <!-- v23 게임 로고 — 기호(symbol)만 여기 한 곳에 정의하고 첫 화면·로딩·로비·앱 아이콘이 <svg><use href="#ldr-…"/></svg> 로 쓴다 (글자도 패스라 웹 글꼴 없이 똑같이 그려짐)
@@ -3718,7 +3781,7 @@ img.lb-art { border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.18); bo
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v30.12</div>
+    <div class="bs-ver">v30.2</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -36424,6 +36487,13 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v30.2', d: '2026-12-11', t: '튜토리얼', items: [
+    '처음 하는 사람을 위한 튜토리얼 — 설정 › 기타 › 「튜토리얼 배우기」 (로비 소식 카드에서도)',
+    '10단계: 둘러보기 → 걷기 → 점프 → 앉기 → 총 줍기 → 정조준 → 표적 쓰러뜨리기 → 재장전 → 회복 → 지도 — 화면 위 안내를 따라 하면 다음 단계로',
+    'PC 는 누를 키를, 휴대폰은 눌러야 할 버튼을 반짝여 알려 줍니다 · 총과 표적 위치는 화살표로',
+    '끝까지 하면 골드 탄피 5,000 + 칭호 「신병 수료」 (계정마다 한 번 · 다시 해도 보상은 한 번)',
+    '이 업데이트 뒤 처음 들어오면 「튜토리얼을 하시겠습니까?」를 한 번 묻습니다 (예 · 아니오) — 이미 끝낸 계정은 묻지 않음',
+  ] },
   { v: 'v30.12', d: '2026-12-11', t: 'UPGRADE 버튼이 「처리 중…」에서 멈추던 것', items: [
     'UPGRADE LAB 에서 업그레이드가 안 된 까닭이 이제 버튼 바로 위 안내 줄에 보입니다 — 예전에는 그 안내가 경기 화면(로비에서는 숨김) 안에 떠서 「처리 중…」 뒤에 아무 변화도 없는 것처럼 보였습니다',
     '버튼에 지금 하는 일을 표시합니다 (기록 저장 중… → 서버 확인 중…) · 4초가 넘으면 「서버 응답을 기다리는 중입니다…」',
@@ -39591,7 +39661,7 @@ const Eco = (() => {
   function grantApply(g) {
     const e = E(); if (!Array.isArray(e.gr)) e.gr = [];
     if (e.gr.includes(g.id)) return false;
-    e.gr.push(g.id); if (g.gold) e.gold += g.gold; if (g.brx) e.brx = 1; if (g.brx12) e.brx12 = 1; if (g.brmad) e.brmad = 1; if (g.lwx) e.lwx = 1;
+    e.gr.push(g.id); if (g.gold) e.gold += g.gold; if (g.brx) e.brx = 1; if (g.brx12) e.brx12 = 1; if (g.brmad) e.brmad = 1; if (g.lwx) e.lwx = 1; if (g.tut) e.tut = 1;
     changed('grant'); return true;
   }
   // g = { id, gold, brx(백룸 탈출 1회 칭호·사진·테두리), brx12(백룸 12가지 탈출), lwx(v25 LOW WATER CHAPTER 01 칭호) } → 'ok'(지금 넣음) · 'wait'(계정을 불러오는 중 — 다 불러오면 들어감)
@@ -39720,6 +39790,7 @@ const Eco = (() => {
       if (le.brx || se.brx) e.brx = 1;   // 백룸 탈출 이벤트 칭호: 한 기기에서라도 받았으면 계정에 유지 (v22: 받기는 계정마다 한 번 — 서버 br_claim, 10_event.js)
       if (le.brx12 || se.brx12) e.brx12 = 1;   // 백룸 12가지 탈출 이벤트 (v22)
       if (le.brmad || se.brmad) e.brmad = 1;
+      if (le.tut || se.tut) e.tut = 1;   // v30.2 튜토리얼 완료 (칭호 「신병 수료」 — 10_tutorial.js)
       if (le.lwx || se.lwx) e.lwx = 1;   // v25 LOW WATER 생존 이벤트 칭호 (서버 lw_claim — 10_event_lw.js)   // v24.2 백룸 히든 칭호 「광인」 (서버 br_hidden — 10_event.js)
       if (le.gr || se.gr) e.gr = [...new Set([...(se.gr || []), ...(le.gr || [])])];   // 받은 보상 id (보상 대기열 — 두 번 들어가지 않게)
       // v30.1 오늘의 스킨: 같은 시간이면 재설정을 더 한 쪽의 3칸(같으면 산 기록 합집합) · 다른 시간이면 늦은 시간 쪽 · 재설정 횟수는 늦게 시작한 6시간 쪽(같으면 큰 수)
@@ -41118,7 +41189,7 @@ Evo.kind('veh', {
 const $ = (id) => document.getElementById(id);
 const HUD = (() => {
   let loot = [], focusIdx = 0, lastHp = 100, lastLootKey = '', toastQ = [];
-  const modals = ['devPanel', 'bdPanel', 'ntPanel', 'ntPop', 'ntZoom','mapPanel', 'invPanel', 'pausePanel', 'settingsPanel', 'helpPanel', 'resultPanel', 'layoutEditor', 'rankPanel', 'matchCfgPanel', 'mapPickPanel', 'acctPanel', 'friendPanel', 'oddsPanel', 'gachaRes', 'rnPanel', 'rjPanel', 'banPanel'];
+  const modals = ['devPanel', 'bdPanel', 'ntPanel', 'ntPop', 'ntZoom','mapPanel', 'invPanel', 'pausePanel', 'settingsPanel', 'helpPanel', 'resultPanel', 'layoutEditor', 'rankPanel', 'matchCfgPanel', 'mapPickPanel', 'acctPanel', 'friendPanel', 'oddsPanel', 'gachaRes', 'rnPanel', 'rjPanel', 'banPanel', 'tutAsk', 'tutDone'];
   // 아이콘 칸 — 경기 중 처음 보는 부착물 조합은 기본 아이콘을 먼저 보여 주고 다 그려지면 바꾼다 (v22, 05_models.js idle)
   const ico = (id, att, cls = 'ico') => { const w = h('span', cls), im = h('img'); im.alt = ''; im.draggable = false; const src = Models.icon(id, att, (u) => { if (!u) return; im.src = u; if (!im.parentNode) w.appendChild(im); }); if (src) { im.src = src; w.appendChild(im); } return w; };
   const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -42369,6 +42440,7 @@ ${S.lore || ''}`;
   // 소식 카드: 6초마다 바뀜, 누르면 해당 화면으로
   let newsI = 0, newsT = null, rankBanner = null;
   const NEWS = [
+    { tag: 'v30.2 튜토리얼', title: '처음이라면 튜토리얼부터 — 걷기 · 점프 · 줍기 · 사격 · 회복을 하나씩 따라 해 보고 골드 탄피 5,000 + 칭호 「신병 수료」 (설정 › 기타에서도)', img: () => LOBBY_ART.training || LOBBY_ART.vehicles, act: () => Tutorial.start() },
     { tag: 'v30.1 오늘의 스킨', title: '상점 개편 · 오늘의 스킨 — 1시간마다 새 스킨 3개(기본부터 엡실론·EXCLUSIVE·UPGRADE 까지), 골드 탄피나 공방 재료로 · 미리 바꾸는 재설정 (상점)', img: () => { try { return Shop.dsArt() || LOBBY_ART.vehicles; } catch (e) { return LOBBY_ART.vehicles; } }, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=daily]'); if (b && !b.classList.contains('on')) b.click(); } },
     { tag: 'v28.9 공방 금고', title: `UPGRADE 총기 스킨 3종(ION SOVEREIGN · PRISM VEIL · NIGHTFALL PROTOCOL)을 뽑는 공방 금고 — ${FORGE_PITY}번 안에 반드시 하나 · 얻은 스킨은 재료로 LEVEL ${UPG_MAX} 까지 (상점)`, img: () => { try { return Shop.crateThumb('forge'); } catch (e) { return LOBBY_ART.vehicles; } }, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=gacha]'); if (b) b.click(); } },
     { tag: 'v23 랭크 개편', title: '이터널 위 상위 티어 4종 — 노바 · 셀레스티얼 · 이클립스 · 제니스 · 승급전 · 티어 승급 컷신 · 전용 칭호와 테두리 (티어표 보기)', img: () => rankBanner, act: () => G.ui('ranks') },
@@ -51027,6 +51099,7 @@ const SetUI = (() => {
       { t: 'btn', n: '버튼 위치 · 크기 편집', d: '버튼을 하나씩 끌어 옮기고 크기를 바꿉니다', b: '편집 열기', fn: () => Touch.openEditor() },
     ] },
     { id: 'etc', n: '기타', ico: svg('<circle cx="12" cy="8" r="3.2"/><path d="M5 20c.6-3.8 3.4-6 7-6s6.4 2.2 7 6"/>'), items: [
+      { t: 'btn', n: '튜토리얼 배우기', d: '걷기부터 사격까지 하나씩 따라 해 봅니다 (3분) · 처음 끝내면 골드 탄피 5,000 + 칭호 「신병 수료」', b: '시작', when: () => G.state === 'lobby', fn: () => { close(); Tutorial.start(); } },
       { k: 'watchOk', n: '친구가 내 경기 관전', d: '꺼도 운영자는 볼 수 있습니다 (관전 중이면 화면 위에 표시)', t: 'seg', o: [[true, '허용'], [false, '끔']] },
       { k: 'vibrate', n: '진동', d: '매칭이 잡혔을 때 휴대폰을 진동시킵니다 (지원하는 기기만)', t: 'tog' },
       { t: 'btn', n: '경기 설정', d: '모드 · 팀 구성 · 시간대 · 봇 수 · 봇 난이도는 로비의 「경기 설정」에서 바꿉니다 (파티는 방장만)', b: '경기 설정 열기', when: () => G.state === 'lobby', fn: () => { close(); G.ui('matchCfg'); } },
@@ -53488,7 +53561,8 @@ const Training = (() => {
     G.state = 'loading'; G.paused = false; G.over = false; G.training = true;
     Audio.music(false);
     $('lobby').hidden = true; $('resultPanel').hidden = true; $('hud').hidden = true; Shop.closeAll();
-    Loading.show({ title: MAPS.training.name, sub: `훈련 · 자유 사격 · ${SETTINGS.view === 'fpp' ? '1인칭' : '3인칭'}`, tip: '훈련장: 무기고에서 총을 고르고 사격선에서 더미를 쏴 보세요. 차량과 장애물 코스도 있습니다.', mapId: 'training', kind: 'training' });   // v23 로딩 화면 (10_loading.js)
+    if (G.tut) Loading.show({ title: '튜토리얼', sub: '하나씩 따라 해 보세요', tip: '화면 위 안내를 따라 하면 다음 단계로 넘어갑니다.', mapId: 'training', kind: 'training' });   // v30.2 튜토리얼 (10_tutorial.js)
+    else Loading.show({ title: MAPS.training.name, sub: `훈련 · 자유 사격 · ${SETTINGS.view === 'fpp' ? '1인칭' : '3인칭'}`, tip: '훈련장: 무기고에서 총을 고르고 사격선에서 더미를 쏴 보세요. 차량과 장애물 코스도 있습니다.', mapId: 'training', kind: 'training' });   // v23 로딩 화면 (10_loading.js)
     const prog = Loading.prog;
     disposeMatch();
     const sc = new THREE.Scene(); G.scene = sc;
@@ -53523,12 +53597,13 @@ const Training = (() => {
     G.firstPerson = SETTINGS.view === 'fpp'; Cam.ads = 0; VM.key = null;
     HUD.reset(); Input.reset(); Touch.resetToggles(); Touch.apply();
     document.body.classList.add('training'); $('quitBtn').textContent = '훈련장 나가기 (로비로)';
-    Loading.finale({ stamp: '훈련 준비 완료', sub: '사격장 개방 · 무기고 점검 끝' });   // 도장 뒤 사라짐 — 훈련은 바로 시작
+    Loading.finale(G.tut ? { stamp: '튜토리얼 시작', sub: '하나씩 따라 해 보세요' } : { stamp: '훈련 준비 완료', sub: '사격장 개방 · 무기고 점검 끝' });   // 도장 뒤 사라짐 — 훈련은 바로 시작
     $('hud').hidden = false; $('touch').hidden = !IS_TOUCH;
     G.state = 'play'; G.previewT = 0;
     Audio.wind(0.05);
+    if (G.tut) return;   // 튜토리얼은 자기 안내 카드로
     HUD.toast('훈련장 — 뒤의 무기고 탁자에서 총을 고르세요', 'info');
-    setTimeout(() => G.training && G.state === 'play' && HUD.toast('사격선은 북쪽(무기고 반대편) 30m · 차량은 서쪽 · 장애물 코스는 동쪽', 'info'), 2600);
+    setTimeout(() => G.training && !G.tut && G.state === 'play' && HUD.toast('사격선은 북쪽(무기고 반대편) 30m · 차량은 서쪽 · 장애물 코스는 동쪽', 'info'), 2600);
   }
   // 훈련장은 300m 표적이 보이도록 시야 거리를 늘린다
   function viewFar() { return Math.max(QUALITY[SETTINGS.quality].far, 480); }
@@ -53620,6 +53695,7 @@ const Training = (() => {
       const ms = MeleeFx.ofKill(attacker, cause), w = ms ? Body.SKINS[ms].name : cause && ITEMS[cause] ? ITEMS[cause].name : causeName(cause);
       if (attacker && attacker.isPlayer) HUD.toast(`${D.label} 처치 — ${D.shots}발 · ${(now - D.firstT).toFixed(2)}초${w ? ' · ' + w : ''}`, 'ok');
       SkinFx.kill(t, attacker, cause); MeleeFx.kill(t, attacker, cause);
+      if (G.tut) Tutorial.kill(attacker);   // v30.2 튜토리얼 「표적 쓰러뜨리기」
     }
     return d;
   }
@@ -53756,6 +53832,214 @@ const Training = (() => {
   }
   function setupLobby() { const b = $('trainBtn'); if (b) b.addEventListener('click', () => { Audio.init(); Audio.ui(); start(); }); }
   return { start, update, hud, hit, playerDown, dispose, setupLobby, viewFar, get state() { return S; } };
+})();
+
+// ---------- 10_tutorial.js ----------
+// ============================================================
+// 10_tutorial.js — 튜토리얼 (v30.2)
+//  · 훈련장 맵(무기고·15m 표적)을 그대로 쓰고, 그 위에 단계 안내 카드를 얹는다 (G.tut)
+//  · 단계: 둘러보기 → 걷기 → 점프 → 앉기 → 총 줍기 → 정조준 → 표적 쓰러뜨리기 → 재장전 → 회복 → 지도
+//    각 단계는 한두 줄만 (처음 하는 사람용 — 긴 설명·어려운 말 없이) · PC 는 키, 휴대폰은 버튼 이름과 버튼 반짝임
+//  · 다 끝내면 골드 탄피 TUT.gold + 칭호 「신병 수료」 — Eco.grant(id 'tut1') 라서 계정마다 한 번만
+//  · 로비: 이 업데이트 뒤 처음 들어온 기기에 한 번 「튜토리얼을 하시겠습니까?」 예 / 아니오 (store 'tutAsk')
+//    이미 끝낸 계정이면 묻지 않음 · 언제든 설정 › 기타 › 「튜토리얼 배우기」
+// ============================================================
+const TUT = { gold: 5000, title: '신병 수료', id: 'tut1' };
+const Tutorial = (() => {
+  const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+  const done = () => !!(STATS.eco && STATS.eco.tut);
+  const kb = (k) => `<kbd>${k}</kbd>`;
+  // 단계: t 제목 · pc / mo 한 줄 안내 · hl 휴대폰에서 반짝일 버튼 · mk 화면 표시(표적·총 위치) · enter 시작할 때 · ok 다 했는지
+  const STEPS = [
+    { id: 'look', t: '주변 둘러보기', pc: () => Input.locked || Input.lockFailed ? '마우스를 움직여 주변을 둘러보세요' : '화면을 한 번 클릭한 뒤, 마우스를 움직여 보세요', mo: '화면 오른쪽을 손가락으로 끌어 보세요',
+      ok: (p, s) => s.turn > 2.4 },
+    { id: 'move', t: '걷기', pc: () => `${kb('W')}${kb('A')}${kb('S')}${kb('D')} 로 걸어 보세요`, mo: '왼쪽 아래 스틱을 밀어 걸어 보세요', hl: ['stick'],
+      ok: (p, s) => s.walk > 6 },
+    { id: 'jump', t: '점프', pc: () => `${kb('Space')} 를 눌러 점프하세요`, mo: '점프 버튼을 누르세요', hl: ['jump'],
+      ok: (p, s) => s.air },
+    { id: 'crouch', t: '앉기', pc: () => `${kb('C')} 를 눌러 앉아 보세요`, mo: '앉기 버튼을 누르세요', hl: ['crouch'],
+      ok: (p) => p.stance === 'crouch' },
+    { id: 'pick', t: '총 줍기', pc: () => `탁자 위 총에 다가가 ${kb('F')} 를 누르세요`, mo: '탁자 위 총에 다가가 줍기 버튼을 누르세요', hl: ['interact'], mk: 'gun',
+      ok: (p) => p.inv.weapons.some(Boolean) },
+    { id: 'aim', t: '정조준', pc: () => '마우스 오른쪽 버튼을 누르고 있으세요', mo: '조준 버튼을 누르고 있으세요', hl: ['aim'],
+      enter: (p) => { if (!p.weapon) { const i = p.inv.weapons.findIndex(Boolean); if (i >= 0) switchWeapon(p, i); } },
+      ok: () => Cam.ads > 0.8 },
+    { id: 'shoot', t: '표적 쓰러뜨리기', pc: () => '화살표가 가리키는 표적을 겨누고 마우스 왼쪽 버튼으로 쏘세요', mo: '화살표가 가리키는 표적을 겨누고 사격 버튼을 누르세요', hl: ['fire'], mk: 'dummy',
+      ok: (p, s) => s.kills > 0 },
+    { id: 'reload', t: '재장전', pc: () => `${kb('R')} 를 눌러 총알을 채우세요`, mo: '장전 버튼을 누르세요', hl: ['reload'],
+      enter: (p) => { const w = p.weapon; if (w && w.mag >= p.inv.magSize(w)) w.mag = Math.max(0, Math.floor(w.mag / 2)); },
+      ok: (p, s) => s.rl && !p.rl },
+    { id: 'heal', t: '회복', pc: () => `체력이 줄었어요. ${kb('H')} 로 붕대를 쓰세요`, mo: '체력이 줄었어요. 회복 버튼을 눌러 붕대를 쓰세요', hl: ['heal'],
+      enter: (p) => { p.hp = Math.min(p.hp, 55); if (p.inv.count('bandage') < 3) p.inv.add('bandage', 3); HUD.refreshInventory(); },
+      ok: (p, s) => s.healed && !p.heal },
+    { id: 'map', t: '지도 보기', pc: () => `${kb('M')} 을 눌러 지도를 열어 보세요`, mo: '오른쪽 위 작은 지도를 누르세요', hl: ['mini'],
+      ok: () => !$('mapPanel').hidden },
+  ];
+  let S = null, raf = 0, card = null, mark = null;
+
+  // ---------- 시작 · 끝 ----------
+  async function start() {
+    if (G.state !== 'lobby') return;
+    hideAsk(); store.set('tutAsk', 1);
+    G.tut = true;
+    await Training.start();
+    if (G.state !== 'play' || !G.training) { G.tut = false; return; }
+    $('quitBtn').textContent = '튜토리얼 그만하기 (로비로)';
+    S = { i: -1, turn: 0, walk: 0, air: false, kills: 0, rl: false, healed: false, okT: 0, lastYaw: null, lastPos: null };
+    build(); next();
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+  }
+  function stop() {
+    cancelAnimationFrame(raf); raf = 0; S = null; G.tut = false;
+    if (card) { card.remove(); card = null; } if (mark) { mark.remove(); mark = null; }
+    hl([]); const d = $('tutDone'); if (d) d.hidden = true;
+    if (G.training && G.state === 'play') $('quitBtn').textContent = '훈련장 나가기 (로비로)';   // 계속 연습하기 → 훈련장
+  }
+  function next() {
+    S.i++; S.okT = 0;
+    const st = STEPS[S.i]; if (!st) { finish(); return; }
+    const p = G.player;
+    if (p) { S.lastYaw = p.yaw; S.lastPos = { x: p.pos.x, z: p.pos.z }; }
+    S.turn = 0; S.walk = 0; S.air = false; S.kills = 0; S.rl = false; S.healed = false;
+    if (st.enter && p) try { st.enter(p); } catch (e) { console.warn(e); }
+    paint(); hl(IS_TOUCH ? st.hl || [] : []);
+  }
+
+  // ---------- 매 프레임: 다 했는지 보고 표시 ----------
+  function loop() {
+    raf = 0;
+    if (!S || !G.tut || !G.training || G.state !== 'play') { if (G.state !== 'play' || !G.training) stop(); return; }
+    raf = requestAnimationFrame(loop);
+    const p = G.player, st = STEPS[S.i]; if (!p || !st) return;
+    // 움직임 누적 (돌린 각도 · 걸은 거리 · 공중 · 장전 · 회복 시작)
+    if (S.lastYaw !== null) { let d = p.yaw - S.lastYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); S.turn += Math.abs(d); }
+    S.lastYaw = p.yaw;
+    if (S.lastPos) { const d = Math.hypot(p.pos.x - S.lastPos.x, p.pos.z - S.lastPos.z); if (d < 2) S.walk += d; }
+    S.lastPos = { x: p.pos.x, z: p.pos.z };
+    if (!p.onGround && p.vel.y > 0.5) S.air = true;
+    if (p.rl) S.rl = true;
+    if (p.heal) S.healed = true;
+    if (st.id === 'heal') p.lastDamageT = G.time;   // 훈련장 자동 회복이 붕대보다 먼저 채우지 않게
+    if (st.id === 'look' && !IS_TOUCH) { const t = card.querySelector('.tut-hint'), v = st.pc(); if (t.innerHTML !== v) t.innerHTML = v; }
+    marker(st);
+    if (S.okT) {   // ✓ 보여 주고 잠시 뒤 다음
+      if (performance.now() - S.okT > 950) { if (st.id === 'map') setTimeout(() => { if (G.tut) HUD.closeMap(); }, 700); next(); }
+      return;
+    }
+    let ok = false; try { ok = st.ok(p, S); } catch (e) { ok = false; }
+    if (ok) { S.okT = performance.now(); card.classList.add('ok'); hl([]); Audio.ui(); }
+  }
+  // 표적에 쓰러뜨림 (Training.hit 에서)
+  function kill(attacker) { if (S && attacker && attacker.isPlayer) S.kills++; }
+
+  // ---------- 화면 ----------
+  function build() {
+    if (card) card.remove();
+    card = h('div', 'tut-card', '<div class="tut-top"><span class="tut-n"></span><div class="tut-dots"></div><button type="button" class="tut-x" aria-label="튜토리얼 그만하기">그만하기</button></div><div class="tut-t"><i class="tut-ck">✓</i><b></b></div><div class="tut-hint"></div>');
+    card.querySelector('.tut-dots').innerHTML = STEPS.map(() => '<i></i>').join('');
+    card.querySelector('.tut-x').addEventListener('click', (e) => { e.stopPropagation(); Audio.ui(); toLobby(); });
+    $('hud').appendChild(card);
+    if (!mark) { mark = h('div', 'tut-mark', '<i></i><span></span>'); mark.hidden = true; $('hud').appendChild(mark); }
+  }
+  function paint() {
+    const st = STEPS[S.i]; if (!card || !st) return;
+    card.classList.remove('ok'); card.classList.remove('in'); void card.offsetWidth; card.classList.add('in');
+    card.querySelector('.tut-n').textContent = `${S.i + 1} / ${STEPS.length}`;
+    card.querySelectorAll('.tut-dots i').forEach((d, k) => { d.className = k < S.i ? 'on' : k === S.i ? 'cur' : ''; });
+    card.querySelector('.tut-t b').textContent = st.t;
+    card.querySelector('.tut-hint').innerHTML = IS_TOUCH ? st.mo : st.pc();
+  }
+  // 휴대폰 버튼 반짝임 (tb_버튼 · 작은 지도 mini)
+  function hl(ids) {
+    document.querySelectorAll('.tut-hl').forEach((e) => e.classList.remove('tut-hl'));
+    for (const id of ids) { const e = $(id === 'mini' || id === 'stick' ? id : 'tb_' + id); if (e) e.classList.add('tut-hl'); }
+  }
+  // 화면 위 표시: 줍기 단계 = 가장 가까운 총 · 사격 단계 = 가장 가까운 서 있는 표적
+  const _v = new THREE.Vector3();
+  function marker(st) {
+    if (!mark) return;
+    const p = G.player, T = Training.state; let tx = null, label = '';
+    if (!S.okT && T && st.mk === 'gun') {
+      let best = 1e9;
+      for (const s of T.spots) { if (!s.it || !s.it.alive || ITEMS[s.id].type !== 'weapon' || ITEMS[s.id].cls !== 'AR') continue; const d = Math.hypot(s.x - p.pos.x, s.z - p.pos.z); if (d < best) { best = d; tx = [s.x, s.y + 0.35, s.z]; } }
+      label = '총';
+    } else if (!S.okT && T && st.mk === 'dummy') {
+      let best = 1e9;
+      for (const c of T.dummies) { if (c.dummy.downT > 0 || c.dummy.move || c.pos.z < 100) continue; const d = Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z); if (d < best) { best = d; tx = [c.pos.x, c.pos.y + 2.3, c.pos.z]; } }
+      label = '표적';
+    }
+    if (!tx || Cam.ads > 0.5) { mark.hidden = true; return; }
+    _v.set(tx[0], tx[1], tx[2]).project(G.camera);
+    const behind = _v.z > 1, x = (_v.x * 0.5 + 0.5) * innerWidth, y = (-_v.y * 0.5 + 0.5) * innerHeight;
+    mark.hidden = false;
+    const off = behind || x < 30 || x > innerWidth - 30 || y < 30 || y > innerHeight - 30;
+    mark.classList.toggle('off', off);
+    if (off) {   // 화면 밖: 가장자리 화살표 (뒤쪽이면 좌우로)
+      let ax = behind ? (x > innerWidth / 2 ? 40 : innerWidth - 40) : clamp(x, 40, innerWidth - 40), ay = behind ? innerHeight * 0.5 : clamp(y, 90, innerHeight - 60);
+      if (behind && Math.abs(_v.x) < 0.2) ax = innerWidth - 40;
+      const ang = Math.atan2(ay - innerHeight / 2, ax - innerWidth / 2) * 180 / Math.PI;
+      mark.style.transform = `translate(${ax.toFixed(0)}px, ${ay.toFixed(0)}px) translate(-50%, -50%)`;
+      mark.firstChild.style.transform = `rotate(${(ang - 90).toFixed(0)}deg)`;
+    } else {
+      mark.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) translate(-50%, -100%)`;
+      mark.firstChild.style.transform = '';
+    }
+    const sp = mark.lastChild; if (sp.textContent !== label) sp.textContent = label;
+  }
+
+  // ---------- 끝: 보상 ----------
+  function finish() {
+    hl([]); if (mark) mark.hidden = true; if (card) card.hidden = true;
+    const first = !done();
+    if (first) Eco.grant({ id: TUT.id, gold: TUT.gold, tut: 1 });
+    try { Prof.renderChip(); } catch (e) { /* 계정 칩은 로비에서 */ }
+    releaseLock(); Input.reset();
+    const P = $('tutDone');
+    P.innerHTML = `<div class="tut-box"><div class="tut-emb">${EMBLEM}</div><h2>튜토리얼 완료!</h2>
+      <p class="tut-sub">이제 경기에 나갈 준비가 됐어요</p>
+      <ul class="tut-tips"><li>끝까지 살아남으면 우승</li><li>흰 원 밖은 체력이 줄어요 — 원 안으로</li><li>총·방어구를 주워 강해지세요</li></ul>
+      ${first ? `<div class="tut-rw"><span class="tut-rw-l">보상</span><span class="tut-gold"><i></i>골드 탄피 ${TUT.gold.toLocaleString()}</span><span class="ttl ttl-tut">${TUT.title}</span></div><p class="tut-note">칭호는 계정 정보 › 칭호에서 달 수 있어요</p>`
+        : '<p class="tut-note">보상은 이미 받았어요</p>'}
+      <div class="tut-btns"><button type="button" class="btn" data-k="stay">계속 연습하기</button><button type="button" class="btn amber" data-k="lobby">로비로</button></div></div>`;
+    P.hidden = false;
+    if (first) Audio.win && Audio.win();
+  }
+
+  // ---------- 로비: 처음 한 번 묻기 ----------
+  const EMBLEM = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="tutg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a3"/><stop offset="1" stop-color="#d08a1c"/></linearGradient></defs>'
+    + '<path d="M32 3l24 9v17c0 15-10 26-24 32C18 55 8 44 8 29V12z" fill="#1b2326" stroke="url(#tutg)" stroke-width="2.4"/>'
+    + '<path d="M32 9l18 7v13c0 11-7 20-18 25-11-5-18-14-18-25V16z" fill="none" stroke="rgba(255,215,130,.25)" stroke-width="1"/>'
+    + '<circle cx="32" cy="30" r="12" fill="none" stroke="url(#tutg)" stroke-width="2"/><circle cx="32" cy="30" r="6" fill="none" stroke="#f0c060" stroke-width="1.6"/><circle cx="32" cy="30" r="1.8" fill="#ffe7a3"/>'
+    + '<path d="M32 13v7M32 40v7M15 30h7M42 30h7" stroke="#ffe7a3" stroke-width="2" stroke-linecap="round"/>'
+    + '<path d="M22 50l10 5 10-5" fill="none" stroke="#f0c060" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  let lobbyT = 0;
+  function askCheck() {
+    if (store.get('tutAsk', 0) || !$('tutAsk').hidden) return;
+    if (G.state !== 'lobby' || $('lobby').hidden || window.LDBoot || $('bootSplash') || HUD.modalOpen() || (typeof Cloud !== 'undefined' && Cloud.status === 'restoring')) { lobbyT = 0; return; }
+    if (done()) { store.set('tutAsk', 1); return; }
+    if (!lobbyT) { lobbyT = Date.now(); return; }
+    if (Date.now() - lobbyT < 2500) return;   // 로비가 뜨고 잠시 뒤
+    const P = $('tutAsk');
+    P.innerHTML = `<div class="tut-box"><div class="tut-emb">${EMBLEM}</div><h2>튜토리얼을 하시겠습니까?</h2>
+      <p class="tut-sub">걷기부터 사격까지 직접 해 보며 배워요 · 3분이면 끝나요</p>
+      <div class="tut-rw"><span class="tut-rw-l">끝내면</span><span class="tut-gold"><i></i>골드 탄피 ${TUT.gold.toLocaleString()}</span><span class="ttl ttl-tut">${TUT.title}</span></div>
+      <div class="tut-btns"><button type="button" class="btn" data-k="no">아니오</button><button type="button" class="btn amber" data-k="yes">예</button></div></div>`;
+    P.hidden = false;
+  }
+  function hideAsk() { const P = $('tutAsk'); if (P) P.hidden = true; }
+  // 묻는 창 · 끝 창은 처음부터 숨겨 둔다 (HUD.modalOpen 이 둘을 본다 — 열려 있는 동안 경기 조작을 막음)
+  function setup() {
+    const A = h('div', 'tut-ask'); A.id = 'tutAsk'; A.hidden = true; document.body.appendChild(A);
+    A.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      Audio.init(); Audio.ui(); store.set('tutAsk', 1); hideAsk();
+      if (b.dataset.k === 'yes') start(); else HUD.toast('설정 › 기타 › 「튜토리얼 배우기」에서 언제든 할 수 있어요', 'info');
+    });
+    const D = h('div', 'tut-ask tut-done'); D.id = 'tutDone'; D.hidden = true; document.body.appendChild(D);
+    D.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; Audio.ui(); if (b.dataset.k === 'lobby') toLobby(); else { stop(); HUD.toast('훈련장 — 자유롭게 연습해 보세요. 메뉴에서 나갈 수 있어요', 'info'); } });
+    setInterval(() => { try { askCheck(); } catch (e) { console.warn(e); } }, 700);
+  }
+  return { start, stop, kill, setup, done, get on() { return !!S; } };
 })();
 
 // ---------- 10_ui_profile.js ----------
@@ -53998,6 +54282,8 @@ const Prof = (() => {
     { id: 'bp_s2', name: BP_TITLES.bp_s2, desc: '배틀패스 플러스로 시즌 2 AFTERGLOW — 50단계 달성 (테두리 함께)', prog: () => `${Eco.bpInfo().lv} / ${BP.max}단계`, ok: () => Eco.bpTitle('bp_s2'), fr: 'bp_s2' },
     // 콜라보 이벤트 (10_event.js): THE BACKROOMS 탈출 1회 · 12가지 모두 → 이벤트 창에서 받기 (계정마다 한 번)
     // v25 콜라보 이벤트 (10_event_lw.js): LOW WATER CHAPTER 01 완료 → 이벤트 창에서 받기 (계정마다 한 번)
+    // v30.2 튜토리얼 (10_tutorial.js): 끝까지 하면 계정에 STATS.eco.tut
+    { id: 'tut', name: TUT.title, desc: '튜토리얼 완료 (설정 › 기타 › 튜토리얼 배우기)', prog: () => '설정 › 기타 › 튜토리얼 배우기', ok: () => !!(STATS.eco && STATS.eco.tut) },
     { id: 'lw_entry', name: LW_EVENT.title, desc: 'LOW WATER 생존 이벤트 — LOW WATER 에서 CHAPTER 01 — ENTRY 완료 (로비 상단 이벤트)', prog: () => EvLW.prog(), ok: () => !!(STATS.eco && STATS.eco.lwx) },
     { id: 'br_escape', name: BR_EVENT.title, desc: 'THE BACKROOMS 탈출 이벤트 — 백룸에서 어떤 방법으로든 탈출 1회 (로비 상단 이벤트)', prog: () => EvBR.prog('one'), ok: () => !!(STATS.eco && STATS.eco.brx) },
     // v24.2 고난도 칭호: 광인 = 백룸 숨겨진 칭호(군 병원에서 정신력이 다 닳음 — 서버 br_hidden · 10_event.js) · 파쇄기 = 한 경기 근접 처치 SHRED_N 명 (06_combat.js · 기록 STATS.meleeBest)
@@ -56743,7 +57029,7 @@ function toLobby() {
   if (!Resume.busy) Resume.clear();   // 메뉴로 나간 경기는 이어하지 않는다 (경기 포기는 그때 기록됨)
   $('resultPanel').hidden = true; $('hud').hidden = true; $('mapPanel').hidden = true; $('invPanel').hidden = true; $('pausePanel').hidden = true; Loading.hideNow();
   disposeMatch(); G.state = 'lobby'; G.paused = false; G.spec = null; releaseLock();
-  G.training = false; document.body.classList.remove('training');
+  G.training = false; document.body.classList.remove('training'); Tutorial.stop();
   $('lobby').hidden = false; HUD.renderLobby(); Audio.music(true);
   Ver.lobby();   // 새 배포를 다시 물음 (10_ver.js · 60초에 한 번까지 · 이미 알았으면 닫아 둔 막대를 다시)
 }
@@ -56850,7 +57136,7 @@ function boot() {
   Lobby.init();
   setupInput($('gl'));
   setupTouch($('touch'));
-  HUD.setupLobby(); Training.setupLobby(); Social.setup(); Chat.setup(); Watch.setup(); Shop.setup(); Pass.setup(); Ladder.setup(); Dev.setup(); Prof.setup(); RankFx.setup(); Resume.setup(); Ver.setup(); Cloud.setup(); App.setup(); Notice.setup();
+  HUD.setupLobby(); Training.setupLobby(); Social.setup(); Chat.setup(); Watch.setup(); Shop.setup(); Pass.setup(); Ladder.setup(); Dev.setup(); Prof.setup(); RankFx.setup(); Resume.setup(); Tutorial.setup(); Ver.setup(); Cloud.setup(); App.setup(); Notice.setup();
   // 이어하기: 로그인 복원이 끝난 뒤(계정 기록을 불러온 다음) 지난 경기가 남아 있으면 묻는다 · 나중에 로그인할 때도 (10_resume.js)
   Promise.resolve(Cloud.init()).catch((e) => console.warn(e)).then(() => Resume.check());
   { const prev = G.onAuth; G.onAuth = (on) => { if (prev) try { prev(on); } catch (e) { console.warn(e); } if (on) setTimeout(() => Resume.check(), 0); }; }

@@ -23,7 +23,8 @@ const Training = (() => {
     G.state = 'loading'; G.paused = false; G.over = false; G.training = true;
     Audio.music(false);
     $('lobby').hidden = true; $('resultPanel').hidden = true; $('hud').hidden = true; Shop.closeAll();
-    Loading.show({ title: MAPS.training.name, sub: `훈련 · 자유 사격 · ${SETTINGS.view === 'fpp' ? '1인칭' : '3인칭'}`, tip: '훈련장: 무기고에서 총을 고르고 사격선에서 더미를 쏴 보세요. 차량과 장애물 코스도 있습니다.', mapId: 'training', kind: 'training' });   // v23 로딩 화면 (10_loading.js)
+    if (G.tut) Loading.show({ title: '튜토리얼', sub: '하나씩 따라 해 보세요', tip: '화면 위 안내를 따라 하면 다음 단계로 넘어갑니다.', mapId: 'training', kind: 'training' });   // v30.2 튜토리얼 (10_tutorial.js)
+    else Loading.show({ title: MAPS.training.name, sub: `훈련 · 자유 사격 · ${SETTINGS.view === 'fpp' ? '1인칭' : '3인칭'}`, tip: '훈련장: 무기고에서 총을 고르고 사격선에서 더미를 쏴 보세요. 차량과 장애물 코스도 있습니다.', mapId: 'training', kind: 'training' });   // v23 로딩 화면 (10_loading.js)
     const prog = Loading.prog;
     disposeMatch();
     const sc = new THREE.Scene(); G.scene = sc;
@@ -58,12 +59,13 @@ const Training = (() => {
     G.firstPerson = SETTINGS.view === 'fpp'; Cam.ads = 0; VM.key = null;
     HUD.reset(); Input.reset(); Touch.resetToggles(); Touch.apply();
     document.body.classList.add('training'); $('quitBtn').textContent = '훈련장 나가기 (로비로)';
-    Loading.finale({ stamp: '훈련 준비 완료', sub: '사격장 개방 · 무기고 점검 끝' });   // 도장 뒤 사라짐 — 훈련은 바로 시작
+    Loading.finale(G.tut ? { stamp: '튜토리얼 시작', sub: '하나씩 따라 해 보세요' } : { stamp: '훈련 준비 완료', sub: '사격장 개방 · 무기고 점검 끝' });   // 도장 뒤 사라짐 — 훈련은 바로 시작
     $('hud').hidden = false; $('touch').hidden = !IS_TOUCH;
     G.state = 'play'; G.previewT = 0;
     Audio.wind(0.05);
+    if (G.tut) return;   // 튜토리얼은 자기 안내 카드로
     HUD.toast('훈련장 — 뒤의 무기고 탁자에서 총을 고르세요', 'info');
-    setTimeout(() => G.training && G.state === 'play' && HUD.toast('사격선은 북쪽(무기고 반대편) 30m · 차량은 서쪽 · 장애물 코스는 동쪽', 'info'), 2600);
+    setTimeout(() => G.training && !G.tut && G.state === 'play' && HUD.toast('사격선은 북쪽(무기고 반대편) 30m · 차량은 서쪽 · 장애물 코스는 동쪽', 'info'), 2600);
   }
   // 훈련장은 300m 표적이 보이도록 시야 거리를 늘린다
   function viewFar() { return Math.max(QUALITY[SETTINGS.quality].far, 480); }
@@ -155,6 +157,7 @@ const Training = (() => {
       const ms = MeleeFx.ofKill(attacker, cause), w = ms ? Body.SKINS[ms].name : cause && ITEMS[cause] ? ITEMS[cause].name : causeName(cause);
       if (attacker && attacker.isPlayer) HUD.toast(`${D.label} 처치 — ${D.shots}발 · ${(now - D.firstT).toFixed(2)}초${w ? ' · ' + w : ''}`, 'ok');
       SkinFx.kill(t, attacker, cause); MeleeFx.kill(t, attacker, cause);
+      if (G.tut) Tutorial.kill(attacker);   // v30.2 튜토리얼 「표적 쓰러뜨리기」
     }
     return d;
   }
