@@ -177,9 +177,12 @@ const Tutorial = (() => {
     + '<path d="M32 13v7M32 40v7M15 30h7M42 30h7" stroke="#ffe7a3" stroke-width="2" stroke-linecap="round"/>'
     + '<path d="M22 50l10 5 10-5" fill="none" stroke="#f0c060" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   let lobbyT = 0;
+  // v30.72 로비 위를 덮는 전체 화면(HUD.modalOpen 목록 밖): UPGRADE LAB · EPSILON LAB · 상자 열기 연출 · 티어 승급 컷신 — 떠 있는 동안은 묻지 않고 닫힌 뒤 잠시 있다가
+  //  (예전엔 업데이트 뒤 처음 들어와 곧바로 UPGRADE LAB 을 열면 2.5초 뒤 묻는 창이 LAB 위에 떴음)
+  const overLobby = () => document.body.classList.contains('upg-on') || document.body.classList.contains('evo-on') || (typeof Cutscene !== 'undefined' && Cutscene.active) || (typeof RankFx !== 'undefined' && RankFx.active);
   function askCheck() {
     if (store.get('tutAsk', 0) || !$('tutAsk').hidden) return;
-    if (G.state !== 'lobby' || $('lobby').hidden || window.LDBoot || $('bootSplash') || HUD.modalOpen() || (typeof Cloud !== 'undefined' && Cloud.status === 'restoring')) { lobbyT = 0; return; }
+    if (G.state !== 'lobby' || $('lobby').hidden || window.LDBoot || $('bootSplash') || HUD.modalOpen() || overLobby() || (typeof Cloud !== 'undefined' && Cloud.status === 'restoring')) { lobbyT = 0; return; }
     if (done()) { store.set('tutAsk', 1); return; }
     if (!lobbyT) { lobbyT = Date.now(); return; }
     if (Date.now() - lobbyT < 2500) return;   // 로비가 뜨고 잠시 뒤

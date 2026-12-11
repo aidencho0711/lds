@@ -2668,3 +2668,10 @@ v30.6 의 고급 스킨 전용 총성(`GunSnd`)에 UPGRADE 총기 스킨 3종을
 - **예제** — 보기: near(거리·시계 방향 — 앞 `sin·cos(yaw)` · 오른쪽 `-cos·sin(yaw)`, 기울이기 `eye()` 와 같은 축) · bots(`c.brain.state` · `brain.d.key`) · top · perf(`renderer.info.autoReset` 를 1초 끄고 `G.frame` 차이로 나눔 — 한 프레임에 장면 + 손에 든 총 두 번 그림) · storage / 경기: pull · onehit · lastone(`killChar(c, null, 'dev')`) · strike · boom(`aimPoint` + `explode(…, 반경, 피해, 차량 반경, 차량 피해, 크기)`) · tpaim · drop(`Airdrop.launch(x, z)`) · rain(`spawnItem` + `__spawn` 과 같은 inst) · cars · diff(`brain.d = DIFF[k]`) · freeze(봇마다 `brain.update` 를 빈 함수로 덮고 지우면 prototype 것) / 도구: goto(`W.pois`) · wp(`ld.store` 'wp', 맵별) · radar(DOM 하나 + 200ms, 경기가 끝나면 스스로 지움) · shot(`drawNow()` 직후 `toDataURL` — 그리기 버퍼가 지워지기 전).
 - **치트 규칙** — 경기 예제의 첫 줄 `ld.cheat()`(새 도우미): 경기 중 · `G.net` 아님 · 살아 있음을 확인하고 내 캐릭터를 돌려준다 (아니면 오류로 멈춤 — 내장 `match` 명령과 같은 규칙). 폭발·탈락은 처치자 없이(`owner: null`) — 개발자 계정 전적이 부풀지 않게.
 - **DevCon 에 더한 것** — `addUser(이름, 본문, 설명)` · `runBody(본문, args, 이름)` · `user(이름)` · `ld.cheat()` · /help js 안내에 /ex.
+
+## v30.72 — 「튜토리얼을 하시겠습니까?」가 UPGRADE LAB 위에 뜨던 것
+
+- **증상** — 업데이트 뒤 처음 들어와(`store 'tutAsk'` 없음) 로비가 뜬 지 2.5초 안에 UPGRADE LAB 을 열면, 묻는 창(`#tutAsk`)이 LAB 위에 떴다 (v30.7 LAB 시험 화면에서 발견)
+- **원인** — 10_tutorial.js `askCheck` 는 `HUD.modalOpen()`(패널 목록)만 보고 기다렸는데, 로비를 덮는 전체 화면 — UPGRADE LAB(`body.upg-on`) · EPSILON LAB(`body.evo-on`) · 상자 열기 연출(`Cutscene.active`) · 티어 승급 컷신(`RankFx.active`) — 은 그 목록에 없다. `#lobby` 도 CSS(visibility)로만 가려져 `hidden` 검사에 걸리지 않음
+- **고침** — `overLobby()` 를 기다림 조건에 더함: 떠 있는 동안은 `lobbyT` 를 0 으로 → 닫힌 뒤 다시 2.5초. `HUD.modals` 에 넣지 않은 까닭: 그 목록은 경기 조작 막기 등 다른 곳에서도 씀
+- **검증** (headless Chrome 실시간 915×510 · 새 프로필 · 부팅 화면이 끝난 뒤 LAB 을 열고 1초마다 5번 확인) — 예전 빌드(v30.71): 약 4초 뒤 LAB 위에 뜸 / 고친 빌드: UPGRADE LAB · EPSILON LAB 모두 떠 있는 5초 동안 안 뜨고, 닫은 뒤 1.2초엔 아직 · 4.7초 뒤 뜸 · 오류 0
