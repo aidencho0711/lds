@@ -239,6 +239,8 @@ const Prof = (() => {
     // v25 콜라보 이벤트 (10_event_lw.js): LOW WATER CHAPTER 01 완료 → 이벤트 창에서 받기 (계정마다 한 번)
     // v30.2 튜토리얼 (10_tutorial.js): 끝까지 하면 계정에 STATS.eco.tut
     { id: 'tut', name: TUT.title, desc: '튜토리얼 완료 (설정 › 기타 › 튜토리얼 배우기)', prog: () => '설정 › 기타 › 튜토리얼 배우기', ok: () => !!(STATS.eco && STATS.eco.tut) },
+    // v30.5 화면 안내 튜토리얼 9가지 (10_tutorial_tour.js): 다 끝내면 — 끝낸 것은 STATS.eco.gr 의 'tutx:<id>'
+    { id: 'tutx', name: TOUR_TITLE, desc: '화면 안내 튜토리얼 9가지 완료 (설정 › 기타 › 튜토리얼 배우기)', prog: () => `화면 안내 ${TutTour.doneN()} / ${TutTour.TOURS.length}`, ok: () => TutTour.allDone() },
     { id: 'lw_entry', name: LW_EVENT.title, desc: 'LOW WATER 생존 이벤트 — LOW WATER 에서 CHAPTER 01 — ENTRY 완료 (로비 상단 이벤트)', prog: () => EvLW.prog(), ok: () => !!(STATS.eco && STATS.eco.lwx) },
     { id: 'br_escape', name: BR_EVENT.title, desc: 'THE BACKROOMS 탈출 이벤트 — 백룸에서 어떤 방법으로든 탈출 1회 (로비 상단 이벤트)', prog: () => EvBR.prog('one'), ok: () => !!(STATS.eco && STATS.eco.brx) },
     // v24.2 고난도 칭호: 광인 = 백룸 숨겨진 칭호(군 병원에서 정신력이 다 닳음 — 서버 br_hidden · 10_event.js) · 파쇄기 = 한 경기 근접 처치 SHRED_N 명 (06_combat.js · 기록 STATS.meleeBest)

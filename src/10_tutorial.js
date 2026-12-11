@@ -163,7 +163,8 @@ const Tutorial = (() => {
       <ul class="tut-tips"><li>끝까지 살아남으면 우승</li><li>흰 원 밖은 체력이 줄어요 — 원 안으로</li><li>총·방어구를 주워 강해지세요</li></ul>
       ${first ? `<div class="tut-rw"><span class="tut-rw-l">보상</span><span class="tut-gold"><i></i>골드 탄피 ${TUT.gold.toLocaleString()}</span><span class="ttl ttl-tut">${TUT.title}</span></div><p class="tut-note">칭호는 계정 정보 › 칭호에서 달 수 있어요</p>`
         : '<p class="tut-note">보상은 이미 받았어요</p>'}
-      <div class="tut-btns"><button type="button" class="btn" data-k="stay">계속 연습하기</button><button type="button" class="btn amber" data-k="lobby">로비로</button></div></div>`;
+      <div class="tut-btns"><button type="button" class="btn" data-k="stay">계속 연습하기</button><button type="button" class="btn amber" data-k="lobby">로비로</button></div>
+      <button type="button" class="tt-more" data-k="more">다른 튜토리얼 보기 ›</button></div>`;
     P.hidden = false;
     if (first) Audio.win && Audio.win();
   }
@@ -196,10 +197,11 @@ const Tutorial = (() => {
     A.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
       Audio.init(); Audio.ui(); store.set('tutAsk', 1); hideAsk();
-      if (b.dataset.k === 'yes') start(); else HUD.toast('설정 › 기타 › 「튜토리얼 배우기」에서 언제든 할 수 있어요', 'info');
+      if (b.dataset.k === 'yes') start(); else HUD.toast('설정 › 기타 › 「튜토리얼 배우기」에서 언제든 할 수 있어요 (로비 · 상점 · 친구 안내도)', 'info');
     });
     const D = h('div', 'tut-ask tut-done'); D.id = 'tutDone'; D.hidden = true; document.body.appendChild(D);
-    D.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; Audio.ui(); if (b.dataset.k === 'lobby') toLobby(); else { stop(); HUD.toast('훈련장 — 자유롭게 연습해 보세요. 메뉴에서 나갈 수 있어요', 'info'); } });
+    D.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; Audio.ui(); if (b.dataset.k === 'lobby') toLobby(); else if (b.dataset.k === 'more') { toLobby(); const t0 = Date.now(), iv = setInterval(() => { if (G.state === 'lobby' && !$('lobby').hidden) { clearInterval(iv); TutTour.open(); } else if (Date.now() - t0 > 8000) clearInterval(iv); }, 200); } else { stop(); HUD.toast('훈련장 — 자유롭게 연습해 보세요. 메뉴에서 나갈 수 있어요', 'info'); } });
+    TutTour.setup();
     setInterval(() => { try { askCheck(); } catch (e) { console.warn(e); } }, 700);
   }
   return { start, stop, kill, setup, done, get on() { return !!S; } };

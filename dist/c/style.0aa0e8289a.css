@@ -3668,3 +3668,74 @@ body.touch .tut-hint { font-size: 0.8rem; margin-top: 2px; }
 body.touch .tut-dots i { width: 9px; }
 body.touch .tut-ck { width: 20px; height: 20px; line-height: 20px; font-size: 0.8rem; }
 @media (max-height: 500px) { .tut-card { top: calc(var(--sat) + 6px); } .tut-t { font-size: 1.1rem; } .tut-hint { font-size: 0.85rem; } .tut-box { padding: 14px 16px 12px; } .tut-emb { width: 52px; height: 52px; } .tut-tips { margin-top: 8px; } }
+/* ---------- v30.5 튜토리얼 목록 · 화면 안내 (10_tutorial_tour.js) ---------- */
+.tt-layer { position: fixed; inset: 0; z-index: 85; pointer-events: none; }
+.tt-layer[hidden] { display: none; }
+.tt-blk { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: auto; }
+.tt-layer.art .tt-blk:first-child { background: radial-gradient(ellipse at 50% 45%, rgba(14, 19, 21, 0.62), rgba(4, 6, 7, 0.86)); }
+.tt-spot { position: absolute; box-sizing: border-box; border: 2px solid var(--amber); border-radius: 9px; pointer-events: none; box-shadow: 0 0 0 200vmax rgba(4, 6, 7, 0.66), 0 0 18px 2px rgba(240, 164, 58, 0.55), inset 0 0 12px rgba(240, 164, 58, 0.25);
+  transition: left 0.28s cubic-bezier(.2, .9, .3, 1), top 0.28s cubic-bezier(.2, .9, .3, 1), width 0.28s cubic-bezier(.2, .9, .3, 1), height 0.28s cubic-bezier(.2, .9, .3, 1); }
+.tt-spot[hidden] { display: none; }
+.tt-spot::before, .tt-spot::after { content: ''; position: absolute; width: 12px; height: 12px; border: 3px solid #ffd79a; }
+.tt-spot::before { left: -6px; top: -6px; border-right: 0; border-bottom: 0; border-radius: 6px 0 0 0; }
+.tt-spot::after { right: -6px; bottom: -6px; border-left: 0; border-top: 0; border-radius: 0 0 6px 0; }
+.tt-layer.tap .tt-spot { animation: ttPulse 1.15s ease-in-out infinite; }
+@keyframes ttPulse { 0%, 100% { box-shadow: 0 0 0 200vmax rgba(4, 6, 7, 0.66), 0 0 0 0 rgba(240, 164, 58, 0.9), inset 0 0 12px rgba(240, 164, 58, 0.25); } 60% { box-shadow: 0 0 0 200vmax rgba(4, 6, 7, 0.66), 0 0 0 9px rgba(240, 164, 58, 0), inset 0 0 12px rgba(240, 164, 58, 0.25); } }
+.tt-tap { display: none; position: absolute; right: -14px; bottom: -18px; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle, #ffe7a3 0 30%, rgba(240, 164, 58, 0.55) 32% 60%, transparent 62%); animation: ttTap 1.15s ease-in-out infinite; }
+.tt-layer.tap .tt-tap { display: block; }
+.tt-layer.done .tt-spot { border-color: var(--green); animation: none; }
+.tt-layer.done .tt-tap { display: none; }
+@keyframes ttTap { 0%, 100% { transform: scale(0.75); opacity: 0.6; } 50% { transform: scale(1.1); opacity: 1; } }
+.tt-bub { position: absolute; left: 0; top: 0; width: min(86vw, 310px); padding: 9px 14px 11px; pointer-events: auto; border-radius: 9px; text-align: left;
+  background: linear-gradient(180deg, #1d2527 0%, #121719 100%); border: 1px solid rgba(240, 164, 58, 0.55); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 230, 180, 0.1); }
+.tt-bub::before { content: ''; position: absolute; left: 12px; right: 12px; top: -1px; height: 2px; background: linear-gradient(90deg, transparent, var(--amber), transparent); }
+.tt-bub.in { animation: ttIn 0.3s cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes ttIn { from { opacity: 0; transform: translateY(6px) scale(0.97); } to { opacity: 1; transform: none; } }
+.tt-layer.art .tt-bub { width: min(90vw, 380px); text-align: center; }
+.tt-top { display: flex; align-items: center; gap: 8px; font-size: 0.72rem; color: var(--dim); letter-spacing: 0.04em; }
+.tt-name { flex: 1; color: #ffd79a; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.tt-n { font-family: var(--f-display); }
+.tt-x { appearance: none; border: 1px solid var(--line-2); background: rgba(0, 0, 0, 0.3); color: var(--dim); font-size: 0.7rem; padding: 2px 8px; border-radius: 3px; cursor: pointer; }
+.tt-x:hover { color: var(--sand); border-color: var(--red); }
+.tt-art { margin: 8px 0 2px; border-radius: 7px; overflow: hidden; border: 1px solid rgba(240, 164, 58, 0.22); }
+.tt-art[hidden] { display: none; }
+.tt-art svg { display: block; width: 100%; height: auto; }
+.tt-t { display: block; margin-top: 6px; font-size: 1.12rem; font-weight: 800; color: #fff4dc; }
+.tt-d { margin: 3px 0 0; font-size: 0.9rem; line-height: 1.45; color: var(--sand); }
+.tt-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 9px; }
+.tt-layer.art .tt-foot { justify-content: center; }
+.tt-hint { flex: 1; font-size: 0.8rem; font-weight: 700; color: #ffd79a; animation: ttBlink 1.15s ease-in-out infinite; }
+.tt-hint[hidden], .tt-next[hidden] { display: none; }
+@keyframes ttBlink { 50% { opacity: 0.55; } }
+.tt-next { min-width: 84px; }
+/* 목록 창 */
+.tt-hubbox { width: min(94vw, 580px); text-align: left; }
+.tt-hubbox h2, .tt-hubbox > .tut-sub { text-align: center; }
+.tt-close { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; font-size: 0.95rem; }
+.tt-sec { margin: 14px 2px 6px; font-size: 0.74rem; font-weight: 700; color: var(--dim); letter-spacing: 0.08em; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.tt-sec small { font-size: 0.95em; font-weight: 600; letter-spacing: 0; display: inline-flex; align-items: center; gap: 6px; }
+.tt-sec .ttl { font-size: 0.7rem; padding: 1px 12px; }
+.tt-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tt-row { appearance: none; width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px; cursor: pointer; text-align: left; color: var(--sand);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015)); border: 1px solid var(--line-2); transition: border-color 0.15s, background 0.15s, transform 0.1s; }
+.tt-row:hover { border-color: var(--amber); background: rgba(240, 164, 58, 0.09); }
+.tt-row:active { transform: scale(0.98); }
+.tt-row.ok { border-color: rgba(134, 197, 108, 0.35); }
+.tt-ico { flex: none; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; background: radial-gradient(circle at 50% 35%, rgba(240, 164, 58, 0.28), rgba(240, 164, 58, 0.06)); border: 1px solid rgba(240, 164, 58, 0.35); }
+.tt-row.ok .tt-ico { background: radial-gradient(circle at 50% 35%, rgba(134, 197, 108, 0.28), rgba(134, 197, 108, 0.06)); border-color: rgba(134, 197, 108, 0.4); }
+.tt-ico svg, .tt-emb svg { width: 20px; height: 20px; fill: none; stroke: #ffd79a; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tt-row.ok .tt-ico svg { stroke: #c8eba8; }
+.tt-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tt-txt b { font-size: 0.92rem; color: #fff4dc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-txt small { font-size: 0.74rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-rwc { flex: none; font-size: 0.74rem; font-weight: 800; color: #ffd36b; padding: 2px 7px; border-radius: 10px; background: rgba(240, 164, 58, 0.12); border: 1px solid rgba(240, 164, 58, 0.3); }
+.tt-ok { flex: none; font-size: 0.74rem; font-weight: 800; color: var(--green); }
+.tt-hubbox > .tt-row { margin-top: 0; }
+.tt-emb { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, rgba(240, 164, 58, 0.3), rgba(240, 164, 58, 0.05)); border: 2px solid rgba(240, 164, 58, 0.55); }
+.tt-emb svg { width: 34px; height: 34px; animation: none; }
+.tt-more { appearance: none; display: block; margin: 12px auto 0; background: none; border: 0; color: #ffd79a; font-size: 0.85rem; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.ttl-tutx { background: linear-gradient(90deg, rgba(30, 40, 60, 0), #1d2c46 14%, #2f5a8a 42%, #6fb0e8 50%, #2f5a8a 58%, #1d2c46 86%, rgba(30, 40, 60, 0)); border-color: rgba(170, 215, 255, 0.7); color: #eef7ff; }
+.ttl-tutx::before { content: '✦'; color: #bfe2ff; }
+@media (max-width: 560px) { .tt-list { grid-template-columns: 1fr; } }
+@media (max-height: 500px) { .tt-hubbox { padding-top: 12px; } .tt-hubbox h2 { font-size: 1.1rem; } .tt-sec { margin: 8px 2px 4px; } .tt-row { padding: 5px 8px; } .tt-ico { width: 28px; height: 28px; } .tt-txt small { display: none; }
+  .tt-bub { padding: 6px 11px 8px; } .tt-t { font-size: 1rem; margin-top: 3px; } .tt-d { font-size: 0.82rem; } .tt-foot { margin-top: 5px; } .tt-layer.art .tt-bub { width: min(70vw, 340px); } .tt-art svg { max-height: 34vh; width: auto; margin: 0 auto; } }
