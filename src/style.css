@@ -3222,6 +3222,13 @@ body.upg-on #lobby { visibility: hidden; }
   .upg-lab .ul-cut-s { -webkit-line-clamp: 1; }
 }
 .upg-lab.cut .ul-ang, .upg-lab.cut .ul-hint, .upg-lab.cut .ul-lock { visibility: hidden; }   /* 컷신 동안 무대 버튼이 글자 뒤로 비치지 않게 */
+/* v29.12 UPGRADE LAB 안내 한 줄 (실패 까닭 · 처리 단계 · 달성) — 아래 줄 바로 위, 컷신보다는 아래 */
+.upg-lab .ul-msg { position: absolute; left: 50%; bottom: calc(92px + var(--sab)); z-index: 4; transform: translate(-50%, 6px); width: max-content; max-width: min(92vw, 620px); padding: 8px 18px; box-sizing: border-box; font: 600 0.82rem/1.35 'IBM Plex Sans KR', sans-serif; color: #e8f6fa; text-align: center; background: rgba(6, 12, 16, 0.92); border: 1px solid color-mix(in srgb, var(--acc) 55%, transparent); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); opacity: 0; visibility: hidden; transition: opacity 0.18s, transform 0.18s, visibility 0s 0.18s; pointer-events: none; }
+.upg-lab .ul-msg.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity 0.18s, transform 0.18s; }
+.upg-lab .ul-msg.warn { color: #ffd59a; border-color: rgba(240, 164, 58, 0.75); background: rgba(28, 16, 6, 0.94); }
+.upg-lab .ul-msg.ok { color: #d9ffe6; border-color: rgba(110, 220, 150, 0.7); }
+.upg-lab .ul-msg.wait { color: #cfe9f0; }
+@media (max-height: 480px) { .upg-lab .ul-msg { bottom: calc(68px + var(--sab)); padding: 6px 14px; font-size: 0.74rem; } }
 /* ---------- 설정 (v29.2 개편 · 10_settings.js) ---------- */
 /* 왼쪽 탭 레일(아이콘 + 이름 + 바꾼 항목 수) · 오른쪽 항목 목록만 스크롤 · 위 제목줄과 아래 완료 줄은 고정 */
 .set-ov { padding: calc(10px + var(--sat)) calc(14px + var(--sar)) calc(10px + var(--sab)) calc(14px + var(--sal)); }

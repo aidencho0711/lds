@@ -52,13 +52,16 @@ const Upg = (() => {
     else if (cu && !cu.tbd) { list = cu.cost || []; if (list[0]) { currencyId = list[0].id; currencyName = Evo.info(list[0].id).name; amount = list[0].n; } canUpgrade = !!cu.ok; if (!canUpgrade) why = cu.err; }
     if (!canUpgrade && ownedB && !max && devEnv() && (!cu || cu.tbd || !CUR)) { canUpgrade = true; free = true; amount = 0; list = []; why = '개발 환경 · 무료'; }
     else if (!canUpgrade && ownedB && !max && !why) why = '업그레이드 재화 준비 중';
-    return { currencyId, currencyName, amount, cost: list, nextLevel: max ? null : next, canUpgrade, why, free, upgradeCallback: () => upgrade(b) };
+    return { currencyId, currencyName, amount, cost: list, nextLevel: max ? null : next, canUpgrade, why, free, upgradeCallback: (step) => upgrade(b, step) };
   }
-  let busy = false;
-  // 한 단계 올림 → { ok, lv, why }
-  async function upgrade(b) {
-    if (busy) return { ok: false, why: '처리 중' };
+  let busy = false, late = null;   // late: 답을 못 받고 시간이 지난 서버 요청 { b, to } — 뒤늦게 서버에 닿았으면 다음 누름에 'sync:<to>' 로 돌아옴
+  // v29.12 기다림에 끝을 둠: 휴대폰이 서버 요청을 보내지 못하거나 답을 못 받으면 예전엔 '처리 중…'에서 끝없이 멈췄음
+  const TIMEOUT = {}, within = (p, ms) => Promise.race([p, new Promise((res) => setTimeout(() => res(TIMEOUT), ms))]);
+  // 한 단계 올림 → { ok, lv, why } · step(k): 지금 하는 일 ('save' 기록 저장 · 'server' 서버 확인) — UPGRADE LAB 버튼에 표시
+  async function upgrade(b, step) {
+    if (busy) return { ok: false, why: '이전 업그레이드를 처리하는 중입니다' };
     const c = cost(b); if (!c.canUpgrade) return { ok: false, why: c.why };
+    const now = (k) => { try { if (step) step(k); } catch (e) { /* 표시 실패는 무시 */ } };
     busy = true;
     try {
       const r = rec(b), from = level(b), next = from + 1;
@@ -67,16 +70,23 @@ const Upg = (() => {
       const sb = typeof Cloud !== 'undefined' && Cloud.uid && Cloud.client && Cloud.client();
       if (sb) {
         // v28.9 공방 금고에서 방금 얻은 스킨·재료가 서버에 먼저 있도록 한 번 저장 (서버가 보유를 확인함)
-        try { if (Cloud.pushNow) await Promise.race([Cloud.pushNow(), new Promise((res) => setTimeout(res, 6000))]); } catch (e) { /* 저장 실패·지연이어도 서버가 판단 (v29.11 6초까지만 기다림) */ }
+        now('save');
+        try { if (Cloud.pushNow) await within(Cloud.pushNow(), 6000); } catch (e) { /* 저장 실패·지연이어도 서버가 판단 (v29.11 6초까지만 기다림) */ }
         { const c2 = cost(b); if (!c2.canUpgrade || level(b) !== from) return { ok: false, why: c2.canUpgrade ? '다른 기기 기록과 합쳤습니다 — 다시 눌러 주세요' : c2.why }; }   // 저장하며 다른 기기 기록과 합쳐졌으면 다시 확인
         // 함수가 없을 때(PGRST202 — SQL 미적용)만 기기 기록으로 · 그 밖의 오류·오프라인은 올리지 않음(서버와 단계가 어긋나지 않게)
         //  'sync:<n>' = 서버 단계가 기기와 다름 → 기기 단계를 서버 값으로 맞춤
-        let r0; try { r0 = await sb.rpc('upg_level_up', { p_skin: b, p_to: next }); } catch (e) { return { ok: false, why: '서버에 연결하지 못함' }; }
+        now('server');
+        let r0; try { r0 = await within(sb.rpc('upg_level_up', { p_skin: b, p_to: next }), 15000); } catch (e) { return { ok: false, why: '서버에 연결하지 못했습니다 — 인터넷 연결을 확인하고 다시 눌러 주세요' }; }
+        if (r0 === TIMEOUT) { late = { b, to: next }; return { ok: false, why: '서버 응답이 없습니다 — 인터넷 연결을 확인하고 다시 눌러 주세요 (계속되면 게임을 새로 고침)' }; }
         const { data, error } = r0 || {};
-        if (error && !/PGRST202|could not find|does not exist/i.test(String(error.code) + ' ' + String(error.message))) return { ok: false, why: '서버가 거절함' };
-        if (!error && typeof data === 'string' && data.startsWith('sync:')) { const n = clamp(int(data.slice(5)), 0, MAX); Evo.S().lv[b] = n; Evo.changed('sync'); return { ok: false, why: `서버 단계(LEVEL ${n})로 맞췄습니다 — 다시 눌러 주세요` }; }
-        if (!error && data === '보유하지 않은 스킨') return { ok: false, why: '서버에 아직 저장되지 않았습니다 — 잠시 뒤 다시 눌러 주세요' };
-        if (!error && data && data !== 'ok') return { ok: false, why: String(data) };
+        // v29.12 앞서 답을 못 받은 같은 요청이 뒤늦게 서버에 닿아 서버만 한 단계 앞섬 → 그 단계의 값을 지금 내고 마침 (재료를 안 내고 단계만 맞춰지지 않게)
+        const landed = !error && late && late.b === b && late.to === next && data === 'sync:' + next; late = null;
+        if (!landed) {
+          if (error && !/PGRST202|could not find|does not exist/i.test(String(error.code) + ' ' + String(error.message))) return { ok: false, why: '서버가 거절했습니다' + (error.message ? ` (${String(error.message).slice(0, 60)})` : '') };
+          if (!error && typeof data === 'string' && data.startsWith('sync:')) { const n = clamp(int(data.slice(5)), 0, MAX); Evo.S().lv[b] = n; Evo.changed('sync'); return { ok: false, why: `서버 단계(LEVEL ${n})로 맞췄습니다 — 다시 눌러 주세요` }; }
+          if (!error && data === '보유하지 않은 스킨') return { ok: false, why: '서버에 아직 저장되지 않았습니다 — 잠시 뒤 다시 눌러 주세요' };
+          if (!error && data && data !== 'ok') return { ok: false, why: String(data) };
+        }
       }
       // 단계: 공통 코어에 (가격이 있으면 Evo 재화·재료를 내고, 개발 환경 무료는 바로 지정)
       if (c.free || CUR) Evo.devSet(b, next); else { const u = Evo.upgrade(b); if (u.err) return { ok: false, why: u.err }; }

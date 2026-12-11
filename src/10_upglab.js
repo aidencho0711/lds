@@ -146,6 +146,7 @@ const UpgLab = (() => {
   <div class="ul-next"><div class="ul-nh">다음 단계</div><div class="ul-nn"></div><div class="ul-cost"></div><div class="ul-why"></div></div>
   <button type="button" class="ul-use">이 외형 사용</button>
 </aside>
+<div class="ul-msg" role="status" aria-live="polite"></div>
 <footer class="ul-bot"><button type="button" class="ul-prev">◀</button><div class="ul-pips"></div><button type="button" class="ul-nextb">▶</button><button type="button" class="ul-up"><b>UPGRADE</b><small></small></button><div class="ul-max"></div></footer>`;
     document.getElementById('app').appendChild(el);
     const $q = (s) => el.querySelector(s);
@@ -205,7 +206,7 @@ const UpgLab = (() => {
     $q('.ul-why').textContent = c.why || '';
     const use = $q('.ul-use'); use.hidden = lockd || (V === sel && Eco.glookRaw()[s.gun] === st.base); use.textContent = V === sel ? '이 스킨 장착' : `LEVEL ${V} 외형 사용`;
     // v29.11 disabled 를 쓰지 않음: 예전엔 단계 전환 연출(st.anim) 동안 끈 뒤 연출이 끝나도 다시 켜지 않아 한 번 올리거나 단계를 본 뒤 버튼이 계속 꺼져 있었음 → 못 하면 눌렀을 때 까닭 안내 · 처리 중 표시
-    const upb = $q('.ul-up'); upb.disabled = false; upb.querySelector('small').textContent = st.busy ? '처리 중…' : c.nextLevel ? (c.canUpgrade ? `LEVEL ${c.nextLevel} 로` : c.why || '지금은 올릴 수 없음') : '최대 단계';
+    const upb = $q('.ul-up'); upb.disabled = false; upb.querySelector('small').textContent = st.busy ? ({ save: '기록 저장 중…', server: '서버 확인 중…' }[st.step] || '처리 중…') : c.nextLevel ? (c.canUpgrade ? `LEVEL ${c.nextLevel} 로` : c.why || '지금은 올릴 수 없음') : '최대 단계';
     upb.classList.toggle('max', !c.nextLevel); upb.classList.toggle('no', !st.busy && !!c.nextLevel && !c.canUpgrade); upb.classList.toggle('busy', st.busy); upb.setAttribute('aria-disabled', String(st.busy || !c.canUpgrade));
     $q('.ul-max').innerHTML = `현재 <b>LEVEL ${own ? L : '-'}</b> / 최대 <b>LEVEL ${Upg.MAX}</b>`;
     $q('.ul-prev').disabled = V <= 0; $q('.ul-nextb').disabled = V >= UPG_MAX;
@@ -221,17 +222,25 @@ const UpgLab = (() => {
   function useLook() {
     const s = SK[st.base]; if (!Upg.unlocked(st.base, st.view)) return;
     Audio.ui(); Upg.select(st.base, st.view, true); Eco.equipGun(s.gun, st.base); tabs(); ui();
-    if (typeof HUD !== 'undefined' && HUD.toast) HUD.toast(`${s.name} · LEVEL ${st.view} 외형을 사용합니다`);
+    say(`${s.name} · LEVEL ${st.view} 외형을 사용합니다`, 'ok');
   }
-  const warn = (m) => { if (typeof HUD !== 'undefined' && HUD.toast) HUD.toast(m, 'warn'); };
+  // v29.12 안내는 LAB 안의 한 줄로: 예전 HUD.toast 는 경기 HUD(#hud — 로비에서는 숨김) 안에 있어 로비에서 연 LAB 에서는 실패 까닭이 하나도 보이지 않았음
+  function say(m, kind) {
+    const e = el && el.querySelector('.ul-msg'); if (!e) return;
+    e.textContent = m; e.className = 'ul-msg on ' + (kind || ''); clearTimeout(st.msgT);
+    st.msgT = setTimeout(() => e.classList.remove('on'), kind === 'warn' ? 6000 : kind === 'wait' ? 60000 : 3200);
+  }
+  const warn = (m) => say(m, 'warn');
   async function doUpgrade() {
     if (st.busy || st.cut || st.cutT) return;   // 컷신이 뜨기 전 0.7초 동안 또 눌러 컷신을 건너뛰지 않게
     const c = Upg.cost(st.base);
     if (!c.canUpgrade) { Audio.ui(); warn(!Upg.owned(st.base) ? '아직 보유하지 않은 스킨입니다 — 상점 › 공방 금고에서 얻을 수 있습니다' : !c.nextLevel ? '이미 최대 단계입니다' : '업그레이드할 수 없습니다: ' + (c.why || '재료·재화가 부족합니다')); return; }
-    st.busy = true; ui();
-    let r; try { r = await c.upgradeCallback(); } catch (e) { r = { ok: false, why: '오류가 났습니다 — 다시 눌러 주세요' }; } finally { st.busy = false; }
+    st.busy = true; st.step = ''; ui();
+    const slow = setTimeout(() => { if (st.busy) say('서버 응답을 기다리는 중입니다…', 'wait'); }, 4000);
+    let r; try { r = await c.upgradeCallback((k) => { st.step = k; if (open) ui(); }); } catch (e) { console.warn('UPGRADE', e); r = { ok: false, why: '오류가 났습니다 — 다시 눌러 주세요' }; } finally { st.busy = false; st.step = ''; clearTimeout(slow); }
     if (!r || !r.ok) { warn('업그레이드할 수 없습니다: ' + ((r && r.why) || '다시 눌러 주세요')); ui(); return; }
     if (!open) return;
+    say(`LEVEL ${r.lv} · ${UPG_LV[r.lv].k} 달성`, 'ok');
     st.view = r.lv; burst(true); showView(true); tabs();
     if (r.lv >= 5) st.cutT = setTimeout(() => { st.cutT = 0; if (open && !st.cut) cutscene(r.lv); }, 700);
   }
@@ -246,7 +255,7 @@ const UpgLab = (() => {
   function close() {
     open = false; if (el) el.hidden = true; document.body.classList.remove('upg-on');
     for (let i = 0; i < 2; i++) { if (S.guns[i]) { GunSkin.inspectStop(S.guns[i].userData.gun); S.pivots[i].remove(S.guns[i]); } S.guns[i] = null; S.ids[i] = null; }
-    if (st.cut) { st.cut.c.remove(); st.cut = null; } clearTimeout(st.cutT); st.cutT = 0; if (el) el.classList.remove('cut');
+    if (st.cut) { st.cut.c.remove(); st.cut = null; } clearTimeout(st.cutT); st.cutT = 0; if (el) { el.classList.remove('cut'); el.querySelector('.ul-msg').classList.remove('on'); }
     if (typeof HUD !== 'undefined' && HUD.renderWarehouse) HUD.renderWarehouse();
     if (typeof Lobby !== 'undefined' && Lobby.setGun) Lobby.setGun(true);
   }
