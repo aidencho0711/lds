@@ -270,7 +270,7 @@ const Recall = (() => {
   function makePlane(tw, a, t0) {
     const PC = MAPS[SETTINGS.map].plane || { L: 470, speed: 38, alt: 300, off: 110 };
     const sp = PC.speed, dx = Math.cos(a), dz = Math.sin(a), L0 = sp * RECALL.lead, L1 = sp * (RECALL.lead + 12);
-    const pl = { ax: tw.x - dx * L0, az: tw.z - dz * L0, bx: tw.x + dx * L1, bz: tw.z + dz * L1, dx, dz, t: t0, L0, len: L0 + L1, lead: RECALL.lead, speed: sp, alt: Math.round(PC.alt * 0.75), active: true, pos: new THREE.Vector3(), mesh: buildPlane(), tw, rc: true };
+    const pl = { ax: tw.x - dx * L0, az: tw.z - dz * L0, bx: tw.x + dx * L1, bz: tw.z + dz * L1, dx, dz, t: t0, L0, len: L0 + L1, lead: RECALL.lead, speed: sp, alt: Math.round(PC.alt * 0.75), active: true, pos: new THREE.Vector3(), mesh: buildPlane(G.planeSkin), tw, rc: true };
     pl.pos.set(pl.ax + dx * sp * t0, pl.alt, pl.az + dz * sp * t0); pl.mesh.position.copy(pl.pos); pl.mesh.rotation.y = Math.atan2(dx, dz);
     scene.add(pl.mesh); planes.push(pl);
     return pl;

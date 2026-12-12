@@ -1038,10 +1038,26 @@ ${S.lore || ''}`;
         const l = list(sec); l.appendChild(gcard(gun, null)); for (const id of ids) l.appendChild(gcard(gun, id));
       }
       if (!guns.length) list().appendChild(empty('아직 가진 총기 스킨이 없습니다. 상점의 아스널·네온 상자, 교환소(총기 교환 코인), 옷 상자(드물게)에서 얻을 수 있습니다.'));
+    } else if (whCat === 'veh' && whVeh === 'plane') {
+      // v31.3 수송기: 기본 + 가진 수송기 스킨 (상점 › 수송기에서 삼) — 장착은 하나, 경기에서는 그 경기 사람들 중 가장 비싼 수송기
+      const vN = (t) => Object.keys(VSKINS).filter((k) => VSKINS[k].veh === t && Eco.ownsVeh(k)), ids = PLANE_SKIN_IDS.filter((k) => Eco.ownsPlane(k)), cur = Eco.plook();
+      subBar(Object.entries(VEH_SKIN_TYPES).map(([t, nm]) => [t, nm, vN(t).length]).concat([['plane', '수송기', ids.length]]), whVeh, (t) => { whVeh = t; });
+      ctx(`수송기 ${ids.length}종 · 장착 중 `, cur ? PLANE_SKINS[cur].name : '기본 수송기', cur ? rarOf(PLANE_SKINS[cur].rar).color : null);
+      const pcard = (id) => {
+        const P = id ? PLANE_SKINS[id] : null, on = (cur || null) === id, Rr = P ? rarOf(P.rar) : null;
+        const b = h('button', 'wh-item tile veh plane' + (on ? ' on' : '') + (P ? ' rar r' + P.rar : '') + (P && P.rar === 8 ? ' exclusive' : '')); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (Rr) b.style.setProperty('--rc', Rr.color);
+        const ico = h('i', 'wh-ico'), src = Shop.planeThumb(id); if (src) { const im = h('img'); im.src = src; im.alt = ''; ico.appendChild(im); }
+        b.appendChild(ico); b.appendChild(h('b', '', P ? P.name : '기본 수송기'));
+        const meta = h('span', 'wh-meta'); if (on) meta.appendChild(eqPill()); meta.appendChild(h('em', '', Rr ? Rr.name : '기본 모습')); b.appendChild(meta); if (P) b.title = `${P.name} — ${P.desc}`;
+        b.addEventListener('click', () => { if (!on) { Eco.equipPlane(id); renderWarehouse(); showcase(); Audio.init(); Audio.ui(); } });
+        return b;
+      };
+      const l = list(); l.appendChild(pcard(null)); for (const id of ids) l.appendChild(pcard(id));
+      if (!ids.length) l.appendChild(empty('아직 가진 수송기 스킨이 없습니다. 상점 › 수송기에서 골드 탄피로 살 수 있습니다.'));
     } else if (whCat === 'veh') {
       // 차량: 차종 작은 탭 → 기본 + 가진 스킨. 장착하면 경기에서 그 차종 운전석에 탈 때 스킨으로 바뀜
       const vl = Eco.vlook(), vN = (t) => Object.keys(VSKINS).filter((k) => VSKINS[k].veh === t && Eco.ownsVeh(k));
-      subBar(Object.entries(VEH_SKIN_TYPES).map(([t, nm]) => [t, nm, vN(t).length]), whVeh, (t) => { whVeh = t; });
+      subBar(Object.entries(VEH_SKIN_TYPES).map(([t, nm]) => [t, nm, vN(t).length]).concat([['plane', '수송기', PLANE_SKIN_IDS.filter((k) => Eco.ownsPlane(k)).length]]), whVeh, (t) => { whVeh = t; });   // v31.3 끝에 수송기
       const ids = vN(whVeh), cur = vl[whVeh] && VSKINS[vl[whVeh]];
       ctx(`${VEH_SKIN_TYPES[whVeh]} ${ids.length}종 · 장착 중 `, cur ? cur.name : `기본 ${VEH_SKIN_TYPES[whVeh]}`, cur ? rarOf(cur.rar).color : null);
       const vcard = (id) => {
@@ -1100,7 +1116,8 @@ ${S.lore || ''}`;
   function showcase() {
     Lobby.gearView = (whCat === 'helmet' || whCat === 'pack') ? { k: whCat, lv: whLv } : null;   // v23 창고에서 헬멧·가방 보기
     if (lobbyTab !== 'custom') return;
-    if (whCat === 'veh') { const vl = Eco.vlook(); Lobby.show({ kind: 'veh', type: whVeh, skin: vl[whVeh], lv: vl[whVeh] && typeof Evo !== 'undefined' ? Evo.lv(vl[whVeh]) : 0 }); }
+    if (whCat === 'veh' && whVeh === 'plane') Lobby.show({ kind: 'plane', skin: Eco.plook() });
+    else if (whCat === 'veh') { const vl = Eco.vlook(); Lobby.show({ kind: 'veh', type: whVeh, skin: vl[whVeh], lv: vl[whVeh] && typeof Evo !== 'undefined' ? Evo.lv(vl[whVeh]) : 0 }); }
     else if (whCat === 'evo') { const d = Evo.defs('veh').find((x) => Evo.owns(x.id)) || Evo.defs('veh')[0]; if (d && VSKINS[d.id]) Lobby.show({ kind: 'veh', type: VSKINS[d.id].veh, skin: d.id, lv: Evo.owns(d.id) ? Evo.lv(d.id) : 0 }); else Lobby.show(null); }   // v27 공방소: 업그레이드 차량을 지금 레벨로
     else if (whCat === 'gun') { const gun = whGun || Eco.showGun(); Lobby.show({ kind: 'gun', gun, skin: Eco.glook()[gun] || null }); }
     else if (whCat === 'melee') { const sl = Body.SLOTS.find((s) => s.id === whMel) || Body.SLOTS.find((s) => s.melee); Lobby.show({ kind: 'melee', melee: sl.melee, skin: Body.normEquip(SETTINGS.look)[sl.id] || null }); }   // v23 근접 무기 진열

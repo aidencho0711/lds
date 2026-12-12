@@ -9,6 +9,7 @@
 const Shop = (() => {
   let passOpen = false;   // v29 지금 결과 창이 배틀패스 보상인가
   let tab = 'daily', selBox = 'g1', selVeh = 'sedan_gt_red', selGun = 'g1_m416_magma', exSub = 'gun', armed = null, armT = null, lastPull = null;
+  let selPlane = null;   // v31.3 수송기 탭에서 고른 스킨 (null = 기본)
   let selDs = 0, tryOn = false, dsT = null, dsShown = '', shKey = '', rollT = 0;   // v30.1 오늘의 스킨: 고른 칸 · 옷 입어 보는 중 · 1초 시계 · 그린 3칸(시각:재설정 수) · 그린 화면
   const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -458,8 +459,9 @@ const Shop = (() => {
   //  왼쪽 레일 #shopTabs(오늘의 스킨 · 뽑기 · 교환소 · 골드 이벤트) · 제목 줄(그 분류에서 쓰는 재화만) · 작은 탭 #shopSub · 목록 #shopBody 만 스크롤
   //  같은 화면을 다시 그리면(사기 · 받기 · 동기화) 목록 위치 그대로, 분류가 바뀌면 맨 위. 긴 안내 글은 목록 끝에 접어 둠(.sh-more)
   const SH_TITLE = { daily: ['오늘의 스킨', '1시간마다 새 스킨 3개 · 골드 탄피 또는 공방 재료로'], gacha: ['뽑기', '상자를 열어 스킨 · 교환 코인 · 재료를'], exch: ['교환소', '교환 코인으로 고른 스킨을 바로'], event: ['골드 이벤트', '골드 탄피를 모으는 상시 이벤트 — 날마다 · 주마다 다시 열림'] };
+  SH_TITLE.plane = ['수송기', '경기 시작 수송기 스킨 · 골드 탄피로 바로'];
   const MATS = ['alloy', 'carbon', 'photon', 'flux', 'prism'];
-  const walKeys = () => (tab === 'daily' ? ['gold'].concat(typeof Evo !== 'undefined' ? MATS : []) : tab === 'exch' ? [exSub === 'gun' ? 'gcoin' : 'coin', 'gold'] : tab === 'event' ? ['gold'] : ['gold', 'coin', 'gcoin']);
+  const walKeys = () => (tab === 'plane' ? ['gold'] : tab === 'daily' ? ['gold'].concat(typeof Evo !== 'undefined' ? MATS : []) : tab === 'exch' ? [exSub === 'gun' ? 'gcoin' : 'coin', 'gold'] : tab === 'event' ? ['gold'] : ['gold', 'coin', 'gcoin']);
   function shopWal() { const el = $('shopWallet'); if (!el) return; wallet(el, walKeys()); el.classList.toggle('many', tab === 'daily'); }
   const MORE = new Set();   // 펼쳐 둔 안내 (다시 그려도 그대로)
   function more(title, text) { const d = h('details', 'sh-more'); d.appendChild(h('summary', '', esc(title))); d.appendChild(h('p', '', esc(text))); d.open = MORE.has(title); d.addEventListener('toggle', () => { if (d.open) MORE.add(title); else MORE.delete(title); }); return d; }
@@ -476,9 +478,49 @@ const Shop = (() => {
     if (tab === 'daily') renderDaily(body);
     else if (tab === 'event') { renderEvents(body); badge(); }
     else if (tab === 'gacha') renderGacha(body);
+    else if (tab === 'plane') renderPlane(body);
     else renderExch(body, sub);
     body.scrollTop = keep;
     dsTick();
+  }
+
+  // ---------- v31.3 수송기 스킨 (Eco.buyPlane · equipPlane) ----------
+  //  기본 + 스킨 6종 · 골드 탄피로 바로 구매(두 번 눌러 확인) · 가진 것은 장착 · 칸을 누르면 오른쪽 진열대에 그 수송기가 날아다님
+  //  경기 수송기 = 그 경기 사람들이 장착한 수송기 중 가장 비싼 것 → 파티원 모두 같은 수송기를 탐
+  const planeThumb = (id) => thumb('plane:' + (id || 'base'), () => PlaneModel.build(id || null), 240, 140, [1.25, 0.55, 1.1]);
+  function renderPlane(body) {
+    const cur = Eco.plook(), list = h('div', 'ds-list pl-list');
+    for (const id of [null, ...PLANE_SKIN_IDS]) {
+      const P = id ? PLANE_SKINS[id] : null, Rr = rarOf(P ? P.rar : 0), own = !id || Eco.ownsPlane(id), on = (cur || null) === id, key = 'pl:' + id;
+      const c = h('div', 'ds-card pl-card r' + (P ? P.rar : 0) + (selPlane === id ? ' on' : '') + (own ? ' done' : '')); c.style.setProperty('--rc', Rr.color); c.tabIndex = 0;
+      const src = planeThumb(id);
+      c.innerHTML = `<span class="ds-img wide">${src ? `<img src="${src}" alt="">` : ''}</span><span class="ds-txt"><span class="ds-rar"><i>수송기</i>${P ? Rr.name : '기본'}</span><b>${esc(P ? P.name : '기본 수송기')}</b><small>${esc(P ? P.desc : '회색 군용 도색의 제트 수송기 — 처음부터 가지고 있습니다')}</small></span>`;
+      const pay = h('span', 'ds-pay');
+      if (own) {
+        const eb = h('button', 'ds-buy pl-eq' + (on ? ' on' : '')); eb.type = 'button'; eb.innerHTML = on ? '<b>✓</b>장착 중' : '장착'; eb.disabled = on;
+        eb.addEventListener('click', (e) => { e.stopPropagation(); click(); Eco.equipPlane(id); selPlane = id; render(); showcase(); }); pay.appendChild(eb);
+      } else {
+        const gb = h('button', 'ds-buy gold' + (armed === key ? ' armed' : '') + (Eco.gold < P.price ? ' poor' : '')); gb.type = 'button';
+        gb.innerHTML = armed === key ? `<em>${fmt(P.price)} 사용 — 한 번 더</em>` : `${curHtml('gold', P.price)}<i>${GOLD_NAME}</i>`;
+        gb.addEventListener('click', (e) => { e.stopPropagation(); plBuyClick(id); }); pay.appendChild(gb);
+      }
+      c.appendChild(pay);
+      c.addEventListener('click', () => { click(); selPlane = id; render(); showcase(); });
+      c.addEventListener('keydown', (e) => { if (e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
+      list.appendChild(c);
+    }
+    body.appendChild(list);
+    body.appendChild(more('수송기 스킨 안내', '경기를 시작할 때 모두가 타는 수송기의 모습입니다. 그 경기에 있는 사람(파티원·같은 경기 사람)이 장착한 수송기 중 가장 비싼 것이 나오므로, 파티원 모두 같은 수송기를 타고 함께 봅니다. 쓰러진 팀원을 다시 부르는 리콜 수송기도 같은 모습입니다. 골드 탄피로 바로 사며, 한 번 사면 계속 가집니다.'));
+    $('shopFoot').textContent = '칸을 누르면 오른쪽 진열대에 크게 · 구매는 두 번 눌러 확인 · 장착한 수송기는 경기에서 보입니다';
+  }
+  function plBuyClick(id) {
+    click(); const P = PLANE_SKINS[id]; if (!P || Eco.ownsPlane(id)) return;
+    selPlane = id; showcase();
+    if (Eco.gold < P.price) { HUD.lobbyNote(`${GOLD_NAME}이(가) 부족합니다 — 필요 ${fmt(P.price)}, 보유 ${fmt(Eco.gold)} (골드 이벤트 · 미션 · 경기로 모을 수 있습니다)`); render(); return; }
+    const key = 'pl:' + id; if (armed !== key) { arm(key); return; }
+    armed = null; clearTimeout(armT);
+    const r = Eco.buyPlane(id); if (r.err) { HUD.lobbyNote(r.err); render(); return; }
+    HUD.lobbyNote(`「${P.name}」 수송기를 샀습니다${Eco.plook() === id ? ' — 바로 장착했습니다' : ' — 장착 단추로 바꿀 수 있습니다'}`); Audio.ui(); render();
   }
 
   // ---------- v30.1 오늘의 스킨 (Eco.dsInfo · dsBuy · dsReroll) ----------
@@ -684,6 +726,7 @@ const Shop = (() => {
   function showcase() {
     if (tab === 'daily') { const I = Eco.dsInfo(); dsPreview(I.offers[selDs] || I.offers[0]); return; }
     undress();
+    if (tab === 'plane') { Lobby.show({ kind: 'plane', skin: selPlane }); return; }
     Lobby.show(tab === 'exch' ? (exSub === 'gun' ? { kind: 'gun', gun: GSKINS[selGun].gun, skin: selGun } : { kind: 'veh', type: VSKINS[selVeh].veh, skin: selVeh }) : { kind: 'crate', box: selBox });
   }
   const click = () => { Audio.init(); Audio.ui(); };
@@ -865,7 +908,7 @@ const Shop = (() => {
   // v29 배틀패스 보상 열기 (10_shop_pass.js): 결과 창이나 컷신이 떠 있으면 false
   const busy = () => Cutscene.active || !$('gachaRes').hidden;
   function passReveal(r, title, box) { if (busy()) return false; reveal(r, title, box, { pass: true }); return true; }
-  return { passReveal, busy, render, dsArt, showcase, renderMissions, setup, onTab, closeAll, crate, crateThumb, vehThumb, vehBaseThumb, gunThumb, gunImgEl, gearImgEl, gearImg, meleeThumb, meleeThumbCached, meleeImgEl, meleeImg, itemImgEl, itemImg, itemThumb, itemPerk, pump, itemIcon, itemName, skinSvg, wallet, openOdds, badge, goldIco, coinIco, gcoinIco, curHtml, get sel() { return { tab, box: selBox, veh: selVeh, gun: selGun, ex: exSub }; } };
+  return { planeThumb, passReveal, busy, render, dsArt, showcase, renderMissions, setup, onTab, closeAll, crate, crateThumb, vehThumb, vehBaseThumb, gunThumb, gunImgEl, gearImgEl, gearImg, meleeThumb, meleeThumbCached, meleeImgEl, meleeImg, itemImgEl, itemImg, itemThumb, itemPerk, pump, itemIcon, itemName, skinSvg, wallet, openOdds, badge, goldIco, coinIco, gcoinIco, curHtml, get sel() { return { tab, box: selBox, veh: selVeh, gun: selGun, ex: exSub }; } };
 })();
 
 // ============================================================

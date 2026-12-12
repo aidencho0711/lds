@@ -744,6 +744,16 @@ const Audio = (() => {
     },
     // v30.9 고급 총 스킨 장전 모션 (05_models_gskinrl.js RlFx): whoosh = 새 탄창 돌리기 · toss = 던짐 · catch = 받음 · tap = 손바닥으로 탁 · holo = 홀로그램 윤곽
     //  charge = 새 탄창 충전 · spin = 총 돌리기 · fin = 피날레 · flick = 손목 털기 / st = 스킨 결(fire·ice·elec·glitch·void·star) · tier 1–5 클수록 겹이 많음
+    // v31.3 강하 효과 (08_dropfx.js): chute = 낙하산이 펴지는 펑 · echute = 칭호 연출(+반짝임) · ejump = 칭호 강하(올라가는 쓸림 + 종소리) · eland = 칭호 착지(낮은 쿵 + 종)
+    dropFx(kind, pos, own) {
+      if (!ctx || !throttle('dfx' + kind + (own ? 1 : 0), 0.08)) return;
+      const out = spatial(own ? null : pos, own ? 0.6 : 0.8, kind === 'chute' ? 90 : 160); if (!out || !voice(0.5)) return;
+      const t = ctx.currentTime;
+      if (kind === 'chute' || kind === 'echute') { noise(out, t, 0.32, 'lowpass', 520, 0.8, 0.5); tone(out, t, 0.22, 'sine', 110, 52, 0.35); sweep(out, t + 0.04, 0.5, 'bandpass', 900, 300, 1.2, 0.12); }
+      if (kind === 'echute') for (let i = 0; i < 4; i++) fm(out, t + 0.08 + i * 0.06, 0.6, 1300 + i * 260, 2.01, 1.4, 0.035);
+      if (kind === 'ejump') { sweep(out, t, 0.7, 'bandpass', 400, 3200, 1.6, 0.2, true); for (let i = 0; i < 5; i++) fm(out, t + 0.5 + i * 0.05, 0.9, 880 * Math.pow(1.26, i), 1.5, 1.2, 0.04); }
+      if (kind === 'eland') { tone(out, t, 0.6, 'sine', 90, 34, 0.55); noise(out, t, 0.5, 'lowpass', 380, 0.7, 0.45); fm(out, t + 0.02, 1.4, 523, 2.76, 2.2, 0.07, 515); fm(out, t + 0.05, 1.2, 784, 3.01, 1.6, 0.045); }
+    },
     rlFx(ph, st, pos, own, tier) {
       if (!ctx || (!own && pos && geom(pos).d > 32) || !throttle('rlfx' + ph + (own ? 1 : 0), 0.06) || !voice(0.6)) return;
       const out = spatial(own ? null : pos, own ? 0.55 : 0.7, 32); if (!out) return;

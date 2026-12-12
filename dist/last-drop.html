@@ -3968,7 +3968,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v31.2</div>
+    <div class="bs-ver">v31.3</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -4367,6 +4367,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
               <button type="button" data-st="daily" class="on" title="오늘의 스킨 — 1시간마다 새 스킨 3개"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 12.7 12.7 20.4a1.6 1.6 0 0 1-2.3 0l-6.8-6.8a1.6 1.6 0 0 1-.5-1.1V4.6c0-.9.7-1.6 1.6-1.6h7.9c.4 0 .8.2 1.1.5l6.8 6.8c.6.6.6 1.7-.1 2.4z"/><circle cx="8" cy="8" r="1.6"/><path d="M13.5 11.2v3.3l2.2 1.3"/></svg><b>오늘의 스킨</b></button>
               <button type="button" data-st="gacha" title="뽑기 — 상자를 열어 스킨 · 재화 · 재료를"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h17v11h-17z"/><path d="M2.5 5.2h19V9h-19z"/><path d="M10 12.5h4"/></svg><b>뽑기</b></button>
               <button type="button" data-st="exch" title="교환소 — 교환 코인으로 총기 · 차량 스킨을 바로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h14.5L15 5"/><path d="M20 15.5H5.5L9 19"/></svg><b>교환소</b></button>
+              <button type="button" data-st="plane" title="수송기 — 경기 시작 수송기 스킨을 골드 탄피로 바로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.2c0-.9-.8-1.4-1.6-1.4h-4.6L10 3.5H7.8l2.3 7.3H6l-1.6-2.2H2.6l1 3.6-1 3.6h1.8L6 13.6h4.1l-2.3 7.3H10l4.8-7.3h4.6c.8 0 1.6-.5 1.6-1.4z"/></svg><b>수송기</b></button>
               <button type="button" data-st="event" class="ev-tab" title="골드 이벤트 — 골드 탄피를 모으는 상시 이벤트"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11.5h15V20h-15z"/><path d="M3 8h18v3.5H3z"/><path d="M12 8v12"/><path d="M12 8C10.6 5 7 4.4 7 6.3 7 7.9 10.4 8 12 8zm0 0c1.4-3 5-3.6 5-1.7C17 7.9 13.6 8 12 8z"/></svg><b>골드 이벤트</b><i class="wh-dot" id="evDot" hidden></i></button>
             </nav>
             <div class="sh-main">
@@ -5183,7 +5184,7 @@ const DEFAULT_SETTINGS = {
   sfx: 0.8, music: 0.35,
   view: 'tpp', difficulty: 'normal', bots: 24,
   btnScale: 1.0, hudOpacity: 0.95, hudScale: 1.0,
-  mode: 'classic', map: 'kalden', time: 'day', look: null, lobby: null, body: null, vlook: null, glook: null, gshow: null,
+  mode: 'classic', map: 'kalden', time: 'day', look: null, lobby: null, body: null, vlook: null, plook: null, glook: null, gshow: null,
   sens_iron: 1, sens_reddot: 1, sens_holo: 1, sens_x2: 1, sens_x3: 1, sens_x4: 1, sens_x6: 1,
   touchLayout: {}, stickFixed: false, queue: 'normal', squad: 'solo', game: 'br',
   fps: 0, showFps: false,   // v20: 프레임 제한(30·60·120, 0 = 제한 없음 — 화면 주사율까지) · FPS 표시
@@ -5308,7 +5309,7 @@ const DIFFICULTY_NAMES ={ easy: '쉬움', normal: '보통', hard: '어려움', e
 // 내 외형: 장착 스킨(SETTINGS.look) + 몸(SETTINGS.body) — 파티·같이 하기에서 이 묶음을 주고받는다
 // veh: 장착한 차량 스킨(차종별) — 경기에서 운전석에 탈 때 그 차량을 내 스킨으로 바꾼다
 // 파티원에게 보내는 외형 묶음: 옷·몸 · 차량 스킨(veh) · 총기 스킨(gun) · 로비에서 들고 있는 총(sg — 파티원 화면의 로비에도 그 총·스킨으로)
-const myLook = () => ({ eq: SETTINGS.look || null, body: SETTINGS.body || null, veh: typeof Eco !== 'undefined' ? Eco.vlook() : null, gun: typeof Eco !== 'undefined' ? Eco.glook() : null, sg: typeof Eco !== 'undefined' ? Eco.showGun() : null, pf: typeof Prof !== 'undefined' ? Prof.my() : null, ev: typeof Evo !== 'undefined' ? Evo.lookLv() : null });   // ev: v27 장착한 업그레이드 스킨의 레벨 { 스킨: 레벨 } (10_evo.js) — 파티원 화면에도 그 레벨 외형   // pf: 프로필 사진·테두리·칭호 (10_ui_profile.js)
+const myLook = () => ({ eq: SETTINGS.look || null, body: SETTINGS.body || null, veh: typeof Eco !== 'undefined' ? Eco.vlook() : null, gun: typeof Eco !== 'undefined' ? Eco.glook() : null, sg: typeof Eco !== 'undefined' ? Eco.showGun() : null, pf: typeof Prof !== 'undefined' ? Prof.my() : null, ev: typeof Evo !== 'undefined' ? Evo.lookLv() : null, pl: typeof Eco !== 'undefined' && Eco.plook ? Eco.plook() : null, ent: typeof PartyFx !== 'undefined' ? PartyFx.mineList() : null });   // ev: v27 장착한 업그레이드 스킨의 레벨 { 스킨: 레벨 } (10_evo.js) — 파티원 화면에도 그 레벨 외형   // pf: 프로필 사진·테두리·칭호 (10_ui_profile.js)
 
 // ---------- 01_audio.js ----------
 // ============================================================
@@ -6057,6 +6058,16 @@ const Audio = (() => {
     },
     // v30.9 고급 총 스킨 장전 모션 (05_models_gskinrl.js RlFx): whoosh = 새 탄창 돌리기 · toss = 던짐 · catch = 받음 · tap = 손바닥으로 탁 · holo = 홀로그램 윤곽
     //  charge = 새 탄창 충전 · spin = 총 돌리기 · fin = 피날레 · flick = 손목 털기 / st = 스킨 결(fire·ice·elec·glitch·void·star) · tier 1–5 클수록 겹이 많음
+    // v31.3 강하 효과 (08_dropfx.js): chute = 낙하산이 펴지는 펑 · echute = 칭호 연출(+반짝임) · ejump = 칭호 강하(올라가는 쓸림 + 종소리) · eland = 칭호 착지(낮은 쿵 + 종)
+    dropFx(kind, pos, own) {
+      if (!ctx || !throttle('dfx' + kind + (own ? 1 : 0), 0.08)) return;
+      const out = spatial(own ? null : pos, own ? 0.6 : 0.8, kind === 'chute' ? 90 : 160); if (!out || !voice(0.5)) return;
+      const t = ctx.currentTime;
+      if (kind === 'chute' || kind === 'echute') { noise(out, t, 0.32, 'lowpass', 520, 0.8, 0.5); tone(out, t, 0.22, 'sine', 110, 52, 0.35); sweep(out, t + 0.04, 0.5, 'bandpass', 900, 300, 1.2, 0.12); }
+      if (kind === 'echute') for (let i = 0; i < 4; i++) fm(out, t + 0.08 + i * 0.06, 0.6, 1300 + i * 260, 2.01, 1.4, 0.035);
+      if (kind === 'ejump') { sweep(out, t, 0.7, 'bandpass', 400, 3200, 1.6, 0.2, true); for (let i = 0; i < 5; i++) fm(out, t + 0.5 + i * 0.05, 0.9, 880 * Math.pow(1.26, i), 1.5, 1.2, 0.04); }
+      if (kind === 'eland') { tone(out, t, 0.6, 'sine', 90, 34, 0.55); noise(out, t, 0.5, 'lowpass', 380, 0.7, 0.45); fm(out, t + 0.02, 1.4, 523, 2.76, 2.2, 0.07, 515); fm(out, t + 0.05, 1.2, 784, 3.01, 1.6, 0.045); }
+    },
     rlFx(ph, st, pos, own, tier) {
       if (!ctx || (!own && pos && geom(pos).d > 32) || !throttle('rlfx' + ph + (own ? 1 : 0), 0.06) || !voice(0.6)) return;
       const out = spatial(own ? null : pos, own ? 0.55 : 0.7, 32); if (!out) return;
@@ -26990,6 +27001,355 @@ const MeleeFx = (() => {
   return { init, update, dispose, kill, hit, ofKill, info, tier, perk, THEME, LITE, _live: LIVE, _free: FREE };
 })();
 
+// ---------- 05_models_plane.js ----------
+// ============================================================
+// 05_models_plane.js — v31.3 수송기: 새 제트 수송기 모델 + 수송기 스킨
+//  · 모양: 높은 날개 · 터보팬 엔진 4개 · T자 꼬리 · 위로 들린 꼬리와 열린 뒤 화물 문(강하하는 곳) · 바퀴 덮개 · 조종석 창 · 항법등(빨강·초록·흰 번쩍임)
+//    몸통은 앞뒤 길이(z)·둘레 길이(s, 미터)를 그대로 캔버스 좌표로 쓰는 변환으로 칠함 → 원·선이 기체 위에서 찌그러지지 않음
+//  · 스킨 PLANE_SKINS: 상점 「수송기」에서 골드 탄피로 바로 구매 · 창고 › 차량 › 수송기에서 장착 (10_eco.js buyPlane · equipPlane)
+//    경기 수송기는 그 경기 사람들이 장착한 스킨 중 가장 비싼 것 — 모든 기기가 같은 스킨 (PlaneSkin.pick · 11_game.js)
+//  · userData.props: 엔진 팬(예전 프로펠러처럼 rotation.z 로 돌림 — 08_airdrop.js · 08_flaredrop.js · 08_recall.js 그대로)
+//  · PlaneModel.tick(mesh, dt, scene, k): 스킨 비행 입자(엔진·날개 끝) — 경기 수송기 · 로비 진열
+// ============================================================
+const PLANE_SKINS = {
+  pl_aurora: { name: '오로라 항로', rar: 5, price: 30000, desc: '밤하늘 남색 기체 위로 초록·청록·보라 극광이 흐르고, 엔진 뒤로 극광 입자가 남습니다',
+    top: '#1b2c57', belly: '#0b1430', trim: '#e9d9a6', eng: 0x1d2a4c, lip: 0xe9d9a6, pat: 'aurora', glow: 0x6dffd6, fx: [0x3dffc4, 0x6fd8ff, 0xb08aff, 0x9dffb0] },
+  pl_sakura: { name: '벚꽃 비행', rar: 5, price: 40000, desc: '진주빛 흰 기체에 꼬리로 갈수록 짙어지는 분홍 · 옆면을 따라 벚나무 가지와 꽃이 피고, 날아가는 뒤로 꽃잎이 흩날립니다',
+    top: '#fbf6f8', belly: '#f1e6ec', trim: '#d8a94e', eng: 0xf3e8ee, lip: 0xd8a94e, pat: 'sakura', glow: null, fx: [0xffb7d0, 0xffd6e4, 0xff8fb8, 0xffffff] },
+  pl_neon: { name: '네온 펄스', rar: 5, price: 45000, desc: '무광 검은 기체를 청록·분홍 회로 선이 감싸고, 박동처럼 빛이 회로를 따라 번집니다',
+    top: '#15171d', belly: '#0b0c10', trim: '#28f0ff', eng: 0x14161b, lip: 0x28f0ff, pat: 'neon', glow: 0x28f0ff, fx: [0x28f0ff, 0xff3dbb, 0x9b7bff] },
+  pl_phoenix: { name: '불사조', rar: 8, price: 60000, desc: '진홍에서 주황으로 타오르는 기체에 꼬리로 휘어 나가는 불꽃 깃털 · 엔진이 불씨를 뿜으며 날아갑니다',
+    top: '#8a0f18', belly: '#e0591a', trim: '#ffd36a', eng: 0x5a0c12, lip: 0xffc04a, pat: 'phoenix', glow: 0xff8a2a, fx: [0xff5a1e, 0xffa03a, 0xffe08a, 0xff2a1a] },
+  pl_royal: { name: '황금 제왕', rar: 8, price: 75000, desc: '광택 나는 흑단 기체에 금 덩굴무늬와 겹 금선 · 금빛 엔진 · 꼬리에는 왕관 문장, 지나간 자리에 금가루가 반짝입니다',
+    top: '#121216', belly: '#08080a', trim: '#e6c062', eng: 0xc9a24a, lip: 0xfff0b8, pat: 'royal', glow: 0xffd77a, fx: [0xffd77a, 0xfff2c0, 0xe6b04a] },
+  pl_galaxy: { name: '은하 횡단', rar: 8, price: 90000, desc: '보랏빛 우주를 칠한 기체 · 성운이 소용돌이치고 별이 반짝이며, 비행운 대신 별가루 길을 남깁니다 (가장 귀한 수송기)',
+    top: '#1a0f35', belly: '#07051a', trim: '#c9b6ff', eng: 0x160c2e, lip: 0xc9b6ff, pat: 'galaxy', glow: 0xc9b6ff, fx: [0xffffff, 0xc9b6ff, 0x7ad8ff, 0xff8ad8, 0xfff0a0] },
+};
+const PLANE_SKIN_IDS = Object.keys(PLANE_SKINS);
+
+const PlaneModel = (() => {
+  const R0 = 2.3, ZA = -9, ZB = 15.5, ZT = -17.6, GAP = 1.9;   // 몸통 반지름 · 몸통 앞뒤 끝 · 꼬리 끝 · 뒤 화물 문(아래 열린 각)
+  const up = (z) => (z < ZA ? 1.3 * Math.pow((ZA - z) / (ZA - ZT), 1.6) : 0);   // 꼬리가 위로 들림
+  const rad = (z) => {
+    if (z > 11) { const u = Math.min(1, (z - 11) / (ZB - 11)); return R0 * Math.pow(Math.max(0, 1 - Math.pow(u, 2.3)), 0.5); }
+    if (z < ZA) { const u = (ZA - z) / (ZA - ZT); return R0 - (R0 - 0.42) * Math.pow(u, 1.35); }
+    return R0;
+  };
+  // ---------- 칠하기: 몸통 (z, s) 미터 좌표 → 캔버스 ----------
+  //  s = 둘레 길이(아래 가운데 0 · 왼쪽 옆 π/2·R0 · 위 π·R0 · 오른쪽 옆 3π/2·R0) · 왼쪽 = +x
+  const SL = Math.PI / 2 * R0, ST = Math.PI * R0, SR = 1.5 * Math.PI * R0, SC = 2 * Math.PI * R0;
+  function tf(g, W, H, zA, zB, phA, phL) { g.setTransform(0, -H / (zB - zA), W / (R0 * phL), 0, -phA / phL * W, H + zA * H / (zB - zA)); }
+  const cv = (W, H) => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+  const T = (c, rep) => { const t = new THREE.CanvasTexture(c); t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+  // 씨앗 난수 (스킨마다 같은 무늬)
+  const sr = (seed) => { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
+  // 옆면 띠: 두 옆에 거울처럼 같은 무늬 — fn(g) 는 (z, y) 미터 (y: 옆 가운데 0, 위로 +)
+  function sides(g, fn) { for (const [s0, k] of [[SL, 1], [SR, -1]]) { g.save(); g.translate(0, s0); g.scale(1, k); fn(g, k); g.restore(); } }
+  // 위·아래 색: 둘레 방향 그러데이션 (아래 → 옆 → 위 → 옆 → 아래)
+  function baseFill(g, S, zA, zB) {
+    const gr = g.createLinearGradient(0, 0, 0, SC);
+    gr.addColorStop(0, S.belly); gr.addColorStop(0.2, S.belly); gr.addColorStop(0.36, S.top); gr.addColorStop(0.64, S.top); gr.addColorStop(0.8, S.belly); gr.addColorStop(1, S.belly);
+    g.fillStyle = gr; g.fillRect(zA - 1, -1, zB - zA + 2, SC + 2);
+  }
+  function windows(g, S, dark) {
+    // 조종석 앞 유리(위 가운데 앞) · 옆 창 · 그 앞 눈부심 막이
+    const fr = dark ? 'rgba(255,255,255,0.75)' : 'rgba(30,34,40,0.9)';
+    g.fillStyle = dark ? '#05070a' : '#1a1d22'; g.fillRect(13.55, ST - 1.0, 0.75, 2.0);
+    for (const [z0, z1, a, b] of [[12.85, 13.55, 0.05, 0.62], [12.85, 13.55, -0.62, -0.05], [12.1, 12.8, 0.7, 1.3], [12.1, 12.8, -1.3, -0.7], [11.3, 12.0, 1.05, 1.5], [11.3, 12.0, -1.5, -1.05]]) {
+      const gr = g.createLinearGradient(z0, 0, z1, 0); gr.addColorStop(0, '#0c1420'); gr.addColorStop(1, '#3a5a78');
+      g.fillStyle = gr; g.fillRect(z0, ST + a, z1 - z0, b - a); g.strokeStyle = fr; g.lineWidth = 0.05; g.strokeRect(z0, ST + a, z1 - z0, b - a);
+    }
+    // 옆: 승무원 문(앞) · 강하 문(뒤) · 작은 둥근 창
+    sides(g, () => {
+      g.strokeStyle = fr; g.lineWidth = 0.045;
+      g.strokeRect(9.4, -1.25, 0.95, 1.9); g.strokeRect(-8.3, -1.35, 1.05, 2.0);
+      g.fillStyle = '#16202c'; for (const z of [9.87, -7.78]) { g.beginPath(); g.arc(z, 0.15, 0.17, 0, TAU); g.fill(); g.stroke(); }
+      for (let z = -5.5; z <= 7.5; z += 1.85) { g.fillStyle = '#16202c'; g.beginPath(); g.arc(z, 0.55, 0.15, 0, TAU); g.fill(); g.lineWidth = 0.035; g.stroke(); }
+    });
+  }
+  // 문장(엠블럼): 원 + 날개 + 별 (기본) — 스킨은 각자
+  function emblem(g, x, y, r, S) {
+    g.save(); g.translate(x, y);
+    if (S && S.pat === 'royal') {   // 왕관
+      g.fillStyle = S.trim; g.beginPath(); g.moveTo(-r, r * 0.55); g.lineTo(-r, -r * 0.2); g.lineTo(-r * 0.5, r * 0.2); g.lineTo(0, -r * 0.75); g.lineTo(r * 0.5, r * 0.2); g.lineTo(r, -r * 0.2); g.lineTo(r, r * 0.55); g.closePath(); g.fill();
+      g.fillStyle = '#b01a2a'; for (const k of [-0.5, 0, 0.5]) { g.beginPath(); g.arc(k * r, r * 0.33, r * 0.11, 0, TAU); g.fill(); }
+    } else if (S && S.pat === 'phoenix') {   // 날개 편 불새
+      g.fillStyle = S.trim; g.beginPath(); g.moveTo(0, -r * 0.9);
+      for (const k of [-1, 1]) { g.quadraticCurveTo(k * r * 0.3, -r * 0.2, k * r, -r * 0.55); g.quadraticCurveTo(k * r * 0.55, r * 0.05, k * r * 0.25, r * 0.15); g.lineTo(0, r * 0.9); g.moveTo(0, -r * 0.9); }
+      g.fill();
+    } else if (S && S.pat === 'sakura') flower(g, 0, 0, r, '#ff9fc2', '#d8a94e');
+    else if (S && S.pat === 'galaxy') { star(g, 0, 0, r, 4, 0.22, '#ffffff'); g.strokeStyle = S.trim; g.lineWidth = r * 0.08; g.beginPath(); g.ellipse(0, 0, r * 1.1, r * 0.4, 0.4, 0, TAU); g.stroke(); }
+    else {
+      const c = S ? S.trim : '#2a2f35';
+      g.strokeStyle = c; g.lineWidth = r * 0.14; g.beginPath(); g.arc(0, 0, r * 0.62, 0, TAU); g.stroke();
+      star(g, 0, 0, r * 0.45, 5, 0.42, c);
+      g.fillStyle = c; for (const k of [-1, 1]) { g.beginPath(); g.moveTo(k * r * 0.7, -r * 0.08); g.lineTo(k * r * 1.35, -r * 0.2); g.lineTo(k * r * 1.2, r * 0.06); g.lineTo(k * r * 0.7, r * 0.1); g.closePath(); g.fill(); }
+    }
+    g.restore();
+  }
+  function star(g, x, y, r, n, inner, col) { g.fillStyle = col; g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * TAU - Math.PI / 2, rr = i % 2 ? r * inner : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
+  function flower(g, x, y, r, col, mid) {
+    g.fillStyle = col; for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; g.beginPath(); g.ellipse(x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.5, r * 0.5, r * 0.34, a, 0, TAU); g.fill(); }
+    g.fillStyle = mid; g.beginPath(); g.arc(x, y, r * 0.2, 0, TAU); g.fill();
+  }
+  // ---------- 스킨 무늬 (옆면 띠 · e: 빛나는 판(발광 지도)에 같은 선을 밝게) ----------
+  const PAT = {
+    aurora(g, S, e, R) {
+      sides(g, () => {
+        const cols = [['rgba(61,255,196,', 'rgba(111,216,255,'], ['rgba(111,216,255,', 'rgba(176,138,255,'], ['rgba(157,255,176,', 'rgba(61,255,196,']];
+        for (let k = 0; k < 3; k++) {
+          const ph = k * 1.7, A = 0.55 - k * 0.12, y0 = 0.2 - k * 0.5;
+          for (const [gg, al, w] of [[g, 0.5, 0.9], [g, 0.85, 0.32], [e, 1, 0.22]]) {
+            if (!gg) continue;
+            const gr = gg.createLinearGradient(-16, 0, 15, 0); gr.addColorStop(0, cols[k][0] + '0)'); gr.addColorStop(0.35, cols[k][0] + al + ')'); gr.addColorStop(0.7, cols[k][1] + al + ')'); gr.addColorStop(1, cols[k][1] + '0)');
+            gg.strokeStyle = gr; gg.lineWidth = w; gg.lineCap = 'round'; gg.beginPath();
+            for (let z = -16.5; z <= 13; z += 0.25) gg.lineTo(z, y0 + Math.sin(z * 0.32 + ph) * A + Math.sin(z * 0.9 + ph * 2) * 0.12);
+            gg.stroke();
+          }
+        }
+      });
+      g.fillStyle = 'rgba(255,255,255,0.85)'; for (let i = 0; i < 420; i++) { const z = ZT + R() * (ZB - ZT), s = R() * SC; g.fillRect(z, s, 0.035, 0.035); }
+      cheat(g, S.trim, -1.55, 0.06); cheat(g, S.trim, -1.72, 0.03);
+    },
+    sakura(g, S, e, R) {
+      // 꼬리 쪽 분홍 물들임
+      const gr = g.createLinearGradient(-17, 0, 6, 0); gr.addColorStop(0, 'rgba(255,140,185,0.95)'); gr.addColorStop(0.55, 'rgba(255,185,210,0.55)'); gr.addColorStop(1, 'rgba(255,200,220,0)');
+      g.fillStyle = gr; g.fillRect(ZT - 1, -1, 25, SC + 2);
+      sides(g, () => {
+        // 가지 (뒤에서 앞으로 뻗음)
+        const br = (x, y, a, len, w, d) => {
+          if (d > 4 || len < 0.25) return; const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
+          g.strokeStyle = '#4a2a2e'; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + x2) / 2 + 0.2, (y + y2) / 2 + 0.25, x2, y2); g.stroke();
+          for (let i = 0; i < 4 - d * 0.5; i++) { const t = 0.3 + R() * 0.7; flower(g, x + (x2 - x) * t + (R() - 0.5) * 0.5, y + (y2 - y) * t + (R() - 0.5) * 0.5, 0.16 + R() * 0.14, R() < 0.5 ? '#ff9fc2' : '#ffc4d8', '#e8a84e'); }
+          br(x2, y2, a + 0.45 + R() * 0.2, len * 0.66, w * 0.68, d + 1); br(x2, y2, a - 0.4 - R() * 0.2, len * 0.6, w * 0.62, d + 1);
+        };
+        br(-15.5, -0.9, 0.12, 4.5, 0.2, 0); br(-9, 1.1, -0.18, 3.6, 0.15, 1);
+        for (let i = 0; i < 46; i++) { g.fillStyle = R() < 0.5 ? 'rgba(255,150,190,0.8)' : 'rgba(255,200,220,0.9)'; g.beginPath(); g.ellipse(-4 + R() * 16, (R() - 0.5) * 2.6, 0.12, 0.07, R() * 3, 0, TAU); g.fill(); }
+      });
+      cheat(g, S.trim, -1.5, 0.05);
+    },
+    neon(g, S, e, R) {
+      for (const gg of [g, e]) {
+        if (!gg) continue;
+        const R2 = sr(77);
+        sides(gg, () => {
+          for (let i = 0; i < 26; i++) {
+            const col = R2() < 0.6 ? '#28f0ff' : '#ff3dbb'; gg.strokeStyle = col; gg.fillStyle = col; gg.lineWidth = gg === e ? 0.07 : 0.05;
+            let z = -16 + R2() * 28, y = (R2() - 0.5) * 3.2; gg.beginPath(); gg.moveTo(z, y);
+            for (let k = 0; k < 4; k++) { if (k % 2) y += (R2() - 0.5) * 1.6; else z += (R2() < 0.5 ? -1 : 1) * (0.8 + R2() * 2.5); gg.lineTo(z, y); }
+            gg.stroke(); gg.beginPath(); gg.arc(z, y, 0.09, 0, TAU); gg.fill();
+          }
+          gg.strokeStyle = '#28f0ff'; gg.lineWidth = 0.1; gg.beginPath(); gg.moveTo(-17, -1.45); gg.lineTo(14, -1.45); gg.stroke();
+          gg.strokeStyle = '#ff3dbb'; gg.lineWidth = 0.05; gg.beginPath(); gg.moveTo(-17, -1.62); gg.lineTo(14, -1.62); gg.stroke();
+        });
+      }
+    },
+    phoenix(g, S, e, R) {
+      sides(g, () => {
+        for (let i = 0; i < 9; i++) {
+          const z0 = 9 - i * 2.6, y0 = -1.3 + (i % 3) * 0.35, L = 5 + R() * 3, h = 0.6 + R() * 0.5;
+          for (const gg of [g, e]) {
+            if (!gg) continue;
+            const gr = gg.createLinearGradient(z0, 0, z0 - L, 0); gr.addColorStop(0, gg === e ? 'rgba(255,190,80,0.9)' : '#ffe08a'); gr.addColorStop(0.4, gg === e ? 'rgba(255,110,30,0.6)' : '#ff8a1e'); gr.addColorStop(1, 'rgba(160,10,20,0)');
+            gg.fillStyle = gr; gg.beginPath(); gg.moveTo(z0, y0); gg.bezierCurveTo(z0 - L * 0.3, y0 + h * 1.6, z0 - L * 0.7, y0 + h * 0.4, z0 - L, y0 + h * 1.3);
+            gg.bezierCurveTo(z0 - L * 0.65, y0 - h * 0.1, z0 - L * 0.3, y0 + h * 0.2, z0, y0); gg.fill();
+          }
+        }
+      });
+      cheat(g, S.trim, -1.6, 0.06);
+    },
+    royal(g, S, e, R) {
+      for (const gg of [g, e]) {
+        if (!gg) continue;
+        sides(gg, () => {
+          gg.strokeStyle = S.trim; gg.lineCap = 'round';
+          for (const [y, w] of [[-1.35, 0.07], [-1.55, 0.035], [1.35, 0.035]]) { gg.lineWidth = w; gg.beginPath(); gg.moveTo(-16.8, y); gg.lineTo(13.6, y); gg.stroke(); }
+          // 덩굴무늬: 물결 줄기 + 소용돌이
+          gg.lineWidth = 0.045; gg.beginPath(); for (let z = -15; z <= 10; z += 0.2) gg.lineTo(z, -0.95 + Math.sin(z * 1.1) * 0.22); gg.stroke();
+          for (let z = -14.5; z <= 9.5; z += 2.85) for (const k of [-1, 1]) {
+            gg.beginPath(); const cx = z + k * 0.35, cy = -0.95 + Math.sin(cx * 1.1) * 0.22 + k * 0.28;
+            for (let t = 0; t < 4.5; t += 0.15) { const r = 0.32 * (1 - t / 5), a = t * 2.2 * k; gg.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } gg.stroke();
+          }
+        });
+      }
+      g.fillStyle = S.trim; for (const z of [-3, 4]) emblem(g, z, ST, 0.6, S);
+    },
+    galaxy(g, S, e, R) {
+      // 성운 덩어리 + 은하 띠 + 별
+      for (let i = 0; i < 34; i++) {
+        const z = ZT + R() * (ZB - ZT), s = R() * SC, r = 1 + R() * 2.6, c = [[255, 90, 210], [110, 140, 255], [90, 230, 255], [190, 120, 255]][(R() * 4) | 0];
+        const gr = g.createRadialGradient(z, s, 0, z, s, r); gr.addColorStop(0, `rgba(${c},0.5)`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(z - r, s - r, r * 2, r * 2);
+      }
+      sides(g, () => { for (let i = 0; i < 260; i++) { const z = -16 + R() * 29, y = Math.sin(z * 0.22) * 0.6 + (R() - 0.5) * (0.6 + R() * 1.2); g.fillStyle = `rgba(255,${220 + R() * 35 | 0},255,${0.4 + R() * 0.6})`; g.fillRect(z, y, 0.05, 0.05); } });
+      for (const gg of [g, e]) {
+        if (!gg) continue;
+        const R2 = sr(31); for (let i = 0; i < 520; i++) { const z = ZT + R2() * (ZB - ZT), s = R2() * SC, big = R2() < 0.08; gg.fillStyle = big ? '#ffffff' : `rgba(255,255,255,${0.5 + R2() * 0.5})`; if (big) star(gg, z, s, 0.16, 4, 0.25, '#ffffff'); else gg.fillRect(z, s, 0.04, 0.04); }
+      }
+      cheat(g, S.trim, -1.6, 0.04);
+    },
+  };
+  function cheat(g, col, y, w) { sides(g, () => { g.fillStyle = col; g.fillRect(ZT, y, ZB - ZT, w); }); }
+  // 기본(스킨 없음): 저시인성 회색 군용 도색
+  function plain(g) {
+    g.fillStyle = 'rgba(40,46,52,0.35)'; g.fillRect(-6, ST - 0.04, 16, 0.08);   // 위 걷는 길
+    for (const y of [-0.9, 0.9]) g.fillRect(-6, ST + y, 16, 0.04);
+    g.fillStyle = 'rgba(30,34,40,0.18)'; for (let z = -8; z < 11; z += 2.2) g.fillRect(z, 0, 0.03, SC);   // 판 이음새
+    sides(g, () => emblem(g, 5.2, 0.9, 0.55, null));
+  }
+  // ---------- 재료 (스킨마다 한 번) ----------
+  const MATS = new Map();
+  function mats(id) {
+    const key = id && PLANE_SKINS[id] ? id : '';
+    if (MATS.has(key)) return MATS.get(key);
+    const S = PLANE_SKINS[key] || null, R = sr(key.length * 977 + 13);
+    const body = cv(1024, 1024), bg = body.getContext('2d'), glow = S && S.glow ? cv(1024, 1024) : null, eg = glow && glow.getContext('2d');
+    const paint = (g, e, zA, zB, phA, phL) => {
+      for (const c of [g, e]) if (c) tf(c, c.canvas.width, c.canvas.height, zA, zB, phA, phL);
+      if (e) { e.fillStyle = '#000'; e.fillRect(zA - 1, -SC, zB - zA + 2, SC * 3); }
+      if (S) { baseFill(g, S, zA, zB); PAT[S.pat](g, S, e, sr(key.length * 131 + 7)); }
+      else { baseFill(g, { top: '#8d959b', belly: '#7b838a' }, zA, zB); plain(g); }
+      // 코 덮개
+      g.fillStyle = S ? (S.pat === 'sakura' ? '#e9dde3' : '#0d0e12') : '#3a4046'; g.fillRect(14.35, -1, 2, SC + 2);
+      windows(g, S, !!S && S.pat !== 'sakura');
+    };
+    paint(bg, eg, ZT, ZB, 0, TAU);
+    const tail = cv(512, 512), tg = tail.getContext('2d'), tglow = glow ? cv(512, 512) : null;
+    paint(tg, tglow && tglow.getContext('2d'), ZT, ZA, GAP / 2, TAU - GAP);
+    // 날개·꼬리 판: 위 = 몸통 위 색 · 앞전 금속 띠 · 스킨 무늬는 띠와 점으로
+    const wing = cv(256, 256), wg = wing.getContext('2d');
+    wg.fillStyle = S ? S.top : '#8a9298'; wg.fillRect(0, 0, 256, 256);
+    wg.fillStyle = S ? S.belly : '#7d858b'; wg.fillRect(128, 0, 128, 256);
+    wg.fillStyle = '#c8ccd0'; wg.fillRect(118, 0, 20, 256);
+    if (S) { wg.fillStyle = S.trim; wg.fillRect(70, 0, 6, 256); wg.fillRect(180, 0, 6, 256); if (S.pat === 'galaxy' || S.pat === 'aurora') { const R3 = sr(5); for (let i = 0; i < 300; i++) { wg.fillStyle = '#fff'; wg.fillRect(R3() * 256, R3() * 256, 1.5, 1.5); } } }
+    else { wg.fillStyle = 'rgba(30,34,40,0.25)'; for (let y = 20; y < 256; y += 40) wg.fillRect(0, y, 118, 2); }
+    const fin = cv(256, 256), fg = fin.getContext('2d');
+    fg.fillStyle = S ? S.top : '#8a9298'; fg.fillRect(0, 0, 256, 256);
+    if (S && S.pat === 'sakura') { const gr = fg.createLinearGradient(0, 256, 0, 0); gr.addColorStop(0, '#ff9cc0'); gr.addColorStop(1, '#ffe0ea'); fg.fillStyle = gr; fg.fillRect(0, 0, 256, 256); }
+    if (S && S.pat === 'phoenix') { const gr = fg.createLinearGradient(0, 256, 0, 0); gr.addColorStop(0, S.belly); gr.addColorStop(1, S.top); fg.fillStyle = gr; fg.fillRect(0, 0, 256, 256); }
+    fg.setTransform(128, 0, 0, -128, 64, 150);   // 앞뒤 길이 방향 → 가로, 높이 → 세로 (펼친 꼬리날개 한쪽 면)
+    emblem(fg, 0, 0, 0.42, S); fg.setTransform(-128, 0, 0, -128, 192, 150); emblem(fg, 0, 0, 0.42, S); fg.setTransform(1, 0, 0, 1, 0, 0);
+    fg.fillStyle = S ? S.trim : '#6d757b'; fg.fillRect(0, 236, 256, 8);
+    const lipC = S ? S.lip : 0xd2d6da;
+    const ph = (map, extra) => new THREE.MeshPhongMaterial(Object.assign({ map, shininess: S && (S.pat === 'royal' || S.pat === 'sakura') ? 90 : 40, specular: S && S.pat === 'royal' ? 0x6a5a3a : 0x2a2a2a }, extra || {}));
+    const em = (c) => (c ? { emissive: 0xffffff, emissiveMap: T(c), emissiveIntensity: 0.9 } : null);
+    const M = {
+      S, body: ph(T(body), em(glow)), tail: ph(T(tail), em(tglow)), wing: ph(T(wing)), fin: ph(T(fin)),
+      eng: new THREE.MeshPhongMaterial({ color: S ? S.eng : 0x7d858b, shininess: S && S.pat === 'royal' ? 110 : 50, specular: S && S.pat === 'royal' ? 0x8a7040 : 0x333333 }),
+      lip: new THREE.MeshPhongMaterial({ color: lipC, shininess: 120, specular: 0x888888 }),
+      dark: new THREE.MeshPhongMaterial({ color: 0x1b1e22, shininess: 20 }), inside: new THREE.MeshLambertMaterial({ color: 0x2c3034, side: THREE.BackSide }),
+      fan: new THREE.MeshBasicMaterial({ map: T(fanCanvas()), transparent: true }),
+    };
+    MATS.set(key, M); return M;
+  }
+  function fanCanvas() {
+    const c = cv(128, 128), g = c.getContext('2d'); g.fillStyle = '#16181b'; g.beginPath(); g.arc(64, 64, 63, 0, TAU); g.fill();
+    g.strokeStyle = '#5a6068'; g.lineWidth = 5; for (let i = 0; i < 18; i++) { const a = i / 18 * TAU; g.beginPath(); g.moveTo(64 + Math.cos(a) * 14, 64 + Math.sin(a) * 14); g.quadraticCurveTo(64 + Math.cos(a + 0.35) * 40, 64 + Math.sin(a + 0.35) * 40, 64 + Math.cos(a + 0.5) * 62, 64 + Math.sin(a + 0.5) * 62); g.stroke(); }
+    g.fillStyle = '#9aa0a8'; g.beginPath(); g.arc(64, 64, 13, 0, TAU); g.fill(); return c;
+  }
+  const glowTx = (() => { let t = null; return () => { if (t) return t; const c = cv(64, 64), g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,0.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return (t = T(c)); }; })();
+  // ---------- 도형 ----------
+  // 몸통 회전체: 점은 z(앞뒤) 오름차순 · UV 는 v = (z−zA)/(zB−zA) 로 다시 매김 (칠하기 좌표와 같게)
+  function lathe(zA, zB, n, rf, phA, phL, seg) {
+    const pts = []; for (let i = 0; i < n; i++) { const z = zA + (zB - zA) * i / (n - 1); pts.push(new THREE.Vector2(Math.max(0.001, rf(z)), z)); }
+    const g = new THREE.LatheGeometry(pts, seg, phA, phL); g.rotateX(Math.PI / 2);
+    const P = g.attributes.position, U = g.attributes.uv;
+    for (let i = 0; i < P.count; i++) { const z = P.getZ(i); U.setY(i, (z - zA) / (zB - zA)); P.setY(i, P.getY(i) + up(z)); }
+    g.computeVertexNormals(); return g;
+  }
+  // 날개꼴 (닫힌 뒷전 NACA 4자리 두께 분포) — 0: 뒷전 위 → 앞전 → 뒷전 아래
+  const AF = (() => { const K = 10, o = []; const t = (x) => 5 * (0.2969 * Math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1036 * x ** 4); for (let i = K; i >= 0; i--) { const x = (1 - Math.cos(Math.PI * i / K)) / 2; o.push([x, t(x)]); } for (let i = 1; i <= K; i++) { const x = (1 - Math.cos(Math.PI * i / K)) / 2; o.push([x, -t(x)]); } return o; })();
+  // 단면을 이어 붙인 판 (날개·꼬리): sec(f) → { o: [x,y,z] 앞전, c: 시위, th: 두께 비율, ax: 'y'(날개: 두께가 y) | 'x'(세로 꼬리: 두께가 x) } · 끝은 막음
+  function loft(sec, m, flip) {
+    const n = AF.length, pos = [], uv = [], idx = [];
+    for (let j = 0; j <= m; j++) {
+      const f = j / m, s = sec(f);
+      for (let i = 0; i < n; i++) { const [x, t] = AF[i], d = t * s.th * s.c; if (s.ax === 'x') pos.push(s.o[0] + d, s.o[1], s.o[2] - x * s.c); else pos.push(s.o[0], s.o[1] + d, s.o[2] - x * s.c); uv.push(i / (n - 1), f); }
+    }
+    const q = (a, b, c) => (flip ? idx.push(a, c, b) : idx.push(a, b, c));
+    for (let j = 0; j < m; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; q(a, b, c); q(c, b, d); }
+    // 끝 막기: 끝 단면 가운데 점
+    const e = m * n, s = sec(1), ci = pos.length / 3; pos.push(s.ax === 'x' ? s.o[0] : s.o[0], s.o[1], s.o[2] - s.c * 0.4); uv.push(0.5, 1);
+    for (let i = 0; i < n - 1; i++) q(e + i, e + i + 1, ci);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  }
+  const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
+  const ell = (mat, x, y, z, sx, sy, sz) => { const m = mesh(new THREE.SphereGeometry(1, 16, 10), mat, x, y, z); m.scale.set(sx, sy, sz); return m; };
+  // 날개 위치 (왼쪽 +x 기준)
+  const WX0 = 1.3, WX1 = 19.2, wy = (x) => 2.02 - 0.85 * (x - WX0) / (WX1 - WX0), wle = (x) => 5.3 - (x - WX0) * 0.3, wc = (x) => 6.0 - 3.9 * (x - WX0) / (WX1 - WX0);
+  // ---------- 조립 ----------
+  function build(skinId) {
+    const M = mats(skinId), g = new THREE.Group(), props = [], lights = [];
+    g.add(mesh(lathe(ZA - 0.05, ZB, 64, rad, 0, TAU, 28), M.body));
+    g.add(mesh(lathe(ZT, ZA, 22, rad, GAP / 2, TAU - GAP, 24), M.tail));
+    g.add(mesh(lathe(ZT + 0.5, ZA + 0.6, 10, (z) => rad(z) - 0.06, 0, TAU, 16), M.inside));
+    // 뒤 화물 문(경사로)을 내림 · 안쪽 붉은 등
+    const rp = new THREE.Group(); rp.position.set(0, -R0 + 0.12, ZA - 0.2); rp.rotation.x = -0.32; g.add(rp);
+    rp.add(mesh(new THREE.BoxGeometry(2 * R0 * Math.sin(GAP / 2) - 0.1, 0.16, 4.6).translate(0, 0, -2.3), M.dark));
+    const red = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTx(), color: 0xff3a2a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.9 })); red.scale.setScalar(3.6); red.position.set(0, 0.2 + up(-12), -12); g.add(red);
+    // 날개 뿌리 덮개 · 바퀴 덮개 · 안테나
+    g.add(ell(M.eng, 0, 2.05, 2.2, 1.55, 0.62, 5.4));
+    for (const s of [-1, 1]) g.add(ell(M.eng, s * 2.0, -1.45, 0.6, 0.82, 0.95, 5.2));
+    g.add(mesh(new THREE.BoxGeometry(0.06, 0.5, 0.35), M.dark, 0, R0 + 0.22, 7.5)); g.add(mesh(new THREE.BoxGeometry(0.06, 0.4, 0.3), M.dark, 0, -R0 - 0.18, 5));
+    // 날개 (+x 왼쪽 · −x 오른쪽) · 날개 끝 위로 꺾인 작은 날개 · 엔진 4개
+    for (const s of [-1, 1]) {
+      g.add(mesh(loft((f) => { const x = WX0 + (WX1 - WX0) * f; return { o: [s * x, wy(x), wle(x)], c: wc(x), th: 0.14 - 0.04 * f, ax: 'y' }; }, 8, s < 0), M.wing));
+      g.add(mesh(loft((f) => ({ o: [s * (WX1 + 0.25 * f), wy(WX1) + 2.0 * f, wle(WX1) - 0.9 * f], c: wc(WX1) * (1 - 0.45 * f), th: 0.1, ax: 'x' }), 3, true), M.wing));
+      for (const x of [7.0, 12.6]) {
+        const zl = wle(x), cy = wy(x) - 1.3, zc = zl + 0.9, eng = new THREE.Group(); eng.position.set(s * x, cy, zc); g.add(eng);
+        const pr = []; for (let i = 0; i <= 14; i++) { const u = i / 14, z = -2.3 + 4.6 * u; pr.push(new THREE.Vector2(0.7 + 0.3 * Math.pow(Math.sin(u * Math.PI / 2), 0.7), z)); }
+        const nac = new THREE.LatheGeometry(pr, 20); nac.rotateX(Math.PI / 2); eng.add(mesh(nac, M.eng));
+        eng.add(mesh(new THREE.TorusGeometry(0.9, 0.09, 8, 24), M.lip, 0, 0, 2.3));
+        const fan = mesh(new THREE.CircleGeometry(0.86, 24), M.fan, 0, 0, 1.95); eng.add(fan); props.push(fan);
+        eng.add(mesh(new THREE.ConeGeometry(0.26, 0.6, 14).rotateX(Math.PI / 2), M.lip, 0, 0, 2.2));
+        eng.add(mesh(new THREE.ConeGeometry(0.42, 1.1, 14).rotateX(-Math.PI / 2), M.dark, 0, 0, -2.75));
+        eng.add(mesh(new THREE.BoxGeometry(0.3, 1.0, 3.4).translate(0, 0.75, -0.2), M.eng));
+        eng.userData.ex = new THREE.Vector3(s * x, cy, zc - 3.2); g.userData.engs = (g.userData.engs || []).concat([eng.userData.ex]);
+        if (M.S && M.S.glow) { const ex = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTx(), color: M.S.glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 })); ex.scale.setScalar(2.2); ex.position.set(0, 0, -3.3); eng.add(ex); }
+      }
+      // 항법등: 왼쪽 빨강 · 오른쪽 초록 · 끝마다 흰 번쩍임
+      lights.push(light(g, s * (WX1 + 0.1), wy(WX1) + 0.05, wle(WX1) - 0.6, s > 0 ? 0xff2a2a : 0x2aff5a, 1.6, 0));
+      lights.push(light(g, s * (WX1 + 0.1), wy(WX1) + 0.05, wle(WX1) - 1.6, 0xffffff, 2.6, s > 0 ? 1 : 2));
+      g.userData.tips = (g.userData.tips || []).concat([new THREE.Vector3(s * (WX1 + 0.3), wy(WX1) + 2.0, wle(WX1) - 1.4)]);
+    }
+    // 세로 꼬리 · 위의 수평 꼬리(T자)
+    const fy = up(-14.5) + rad(-14.5) - 0.5, fy2 = fy + 7.4;
+    g.add(mesh(loft((f) => ({ o: [0, fy + (fy2 - fy) * f, -11.0 - 4.4 * f], c: 6.2 - 3.0 * f, th: 0.13, ax: 'x' }), 6, true), M.fin));
+    for (const s of [-1, 1]) g.add(mesh(loft((f) => ({ o: [s * 6.6 * f, fy2 - 0.1 - 0.35 * f, -15.0 - 2.0 * f], c: 3.4 - 1.8 * f, th: 0.11, ax: 'y' }), 4, s < 0), M.wing));
+    lights.push(light(g, 0, fy2 + 0.2, -17.6, 0xffffff, 2.4, 3)); lights.push(light(g, 0, R0 + 0.3, 3.5, 0xff2a2a, 2.0, 4)); lights.push(light(g, 0, -R0 - 0.5, 0.5, 0xff2a2a, 2.0, 5));
+    g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    g.userData.props = props; g.userData.skin = skinId && PLANE_SKINS[skinId] ? skinId : null; g.userData.lights = lights;
+    if (M.S && M.S.glow) { const b = g.children[0], mat = M.body; b.onBeforeRender = () => { mat.emissiveIntensity = 0.65 + 0.35 * Math.sin(performance.now() * 0.0024); }; }
+    return g;
+  }
+  // 항법등: 계속 켜짐(kind 0) · 번쩍임(1·2 날개 끝 번갈아 · 3 꼬리) · 붉은 회전등(4·5)
+  function light(g, x, y, z, col, size, kind) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTx(), color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    s.position.set(x, y, z); s.scale.setScalar(size); g.add(s);
+    if (kind) s.onBeforeRender = () => { const t = performance.now() / 1000, ph = kind === 2 ? 0.12 : kind === 3 ? 0.24 : kind === 5 ? 0.6 : 0, u = (t * (kind >= 4 ? 1 : 0.9) + ph) % 1; s.material.opacity = kind >= 4 ? 0.25 + 0.75 * Math.pow(Math.max(0, Math.sin(u * TAU)), 6) : u < 0.06 ? 1 : 0.05; };
+    return s;
+  }
+  // ---------- 비행 효과: 스킨 입자 (엔진 뒤 · 날개 끝) ----------
+  const _v = new THREE.Vector3(), _w = new THREE.Vector3();
+  function tick(m, dt, sc, k = 1) {
+    const id = m.userData.skin, S = id && PLANE_SKINS[id]; if (!S || !sc || typeof GunSkin === 'undefined' || !GunSkin.fx) return;
+    if (sc === G.scene && G.camera && G.camera.position.distanceTo(m.position) > 700) return;
+    const P = GunSkin.fx.pool(sc), E = GunSkin.fx.emit; m.userData.acc = (m.userData.acc || 0) + dt * 60;
+    const fwd = _w.set(0, 0, 1).applyQuaternion(m.quaternion), sp = m.userData.speed === undefined ? 38 : m.userData.speed;
+    while (m.userData.acc >= 1) {
+      m.userData.acc -= 1;
+      const src = Math.random() < 0.6 ? m.userData.engs : m.userData.tips, p = src[(Math.random() * src.length) | 0];
+      _v.copy(p); m.localToWorld(_v); const col = S.fx[(Math.random() * S.fx.length) | 0], j = () => (Math.random() - 0.5) * 1.2 * k;
+      const v = -sp * 0.15 * k, pet = S.pat === 'sakura', em = S.pat === 'phoenix';
+      E(P, _v, fwd.x * v + j(), (pet ? -0.6 : em ? 0.8 : 0) * k + j() * 0.5, fwd.z * v + j(), col, (pet ? 0.32 : S.pat === 'galaxy' ? 0.22 : 0.38) * k, pet ? 2.6 : 1.8, { drag: 0.6, grow: pet ? 0 : 1.2, sq: pet || S.pat === 'neon', g: pet ? -0.4 * k : 0 });
+    }
+  }
+  return { build, mats, tick, R0, GAP };
+})();
+// 경기 수송기 스킨: 사람들(cfg.humans 순서)이 장착한 스킨 중 가장 비싼 것 · 같으면 앞 사람 — 모든 기기가 같은 목록이라 같은 결과
+const PlaneSkin = {
+  pick(humans) { let best = null, by = null; for (const h of humans || []) { const id = h && h.look && h.look.pl; if (id && PLANE_SKINS[id] && (!best || PLANE_SKINS[id].price > PLANE_SKINS[best].price)) { best = id; by = h.name; } } return best ? { id: best, by } : null; },
+};
+
 // ---------- 05_models_veh.js ----------
 // ============================================================
 // 05_models_veh.js — 차량 3D 모델 (말·오토바이·UAZ·세단·픽업트럭)
@@ -31583,7 +31943,7 @@ const FX = (() => {
     //  휘두르는 중에 멈추고 나가면 다음 경기 1인칭 화면에 멈춘 자국이 떠 있을 수 있었다) · 재질은 지우지 않음 — 지우면 셰이더가 풀려 경기마다 첫 휘두르기에 다시 컴파일(끊김)
     for (const tr of trails) { if (tr.m.parent) tr.m.parent.remove(tr.m); tr.m.visible = false; tr.n = 0; }
     scene = sc; tracers = []; dots = []; flashes = []; bursts = [];
-    SkinFx.init(sc); Hazard.init(sc); Crates.init(sc);   // v22 불·자기장 수류탄 · 시체 상자도 경기마다 새로
+    SkinFx.init(sc); Hazard.init(sc); Crates.init(sc); DropFx.init(sc);   // v31.2 강하 효과   // v22 불·자기장 수류탄 · 시체 상자도 경기마다 새로
     // v23 근접 무기 스킨 처치 효과: 판 풀을 새 장면에 (첫 두 프레임 미리 그림)
     MeleeFx.init(sc);
     dotTex = dotTex || tex(0.35); smokeTex = smokeTex || tex(0.6, 128);
@@ -34192,6 +34552,245 @@ const Airdrop = (() => {
   return { init, dispose, update, launch, nearest, markers, snap, restore, get list() { return list; }, get planes() { return planes; } };
 })();
 
+// ---------- 08_dropfx.js ----------
+// ============================================================
+// 08_dropfx.js — v31.3 강하 효과
+//  · 모두: 자유낙하 중 두 손끝 비행운(카메라 가까운 16명) · 내 화면 바람 줄(떨어지는 속도만큼 위로 스침) · 낙하산 펼침(공기 고리 + 펑) · 착지 흙먼지
+//  · 입장 연출 칭호(10_partyfx.js ENT — 새 티어 4종 · 어려운 칭호 · 개발자): 수송기에서 뛰어내릴 때 터지고, 떨어지는 동안 칭호 색 꼬리 + 칭호마다 다른 장식
+//    (날개 · 천구 고리 · 시계 · 일식 · 칼날 · 왕관 · 번개 · 혜성 · 불꽃 · 연기 · 불똥 · 노란 글리치) · 낙하산 펼칠 때 꽃 · 착지할 때 빛기둥과 충격파
+//  · 칭호는 사람만(내 캐릭터는 PartyFx.mine · 파티원·같은 경기 사람은 myLook().ent 목록을 PartyFx.valid 로 확인 — 11_game.js c.entL)
+//  · 캐릭터 모드 변화(plane → fall → chute → ground)를 프레임마다 보고 터뜨림 → 봇 · 다른 기기 사람도 같은 규칙, 따로 보내는 것 없음
+// ============================================================
+const DropFx = (() => {
+  let scene = null, wind = null, wk = 0;
+  const ST = new Map(), UP = new THREE.Vector3(0, 1, 0), NS = { jump: 0, chute: 0, land: 0 };   // NS: 시험용 횟수
+  const STY = { dev: 'bolt', champ_tier: 'crown', zenith: 'orbit', madman: 'glitch', champ_hc: 'fire', eclipse: 'eclipse', champ_lv: 'smoke', shredder: 'sparks', celestial: 'wings', nova: 'comet', hc_overlord: 'fire', tier_eternal: 'clock', br_all: 'glitch', wargod: 'blades' };
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _t = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color(), _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3();
+  // ---------- 그림 ----------
+  const TX = {};
+  const ctex = (k, W, H, fn) => { if (TX[k]) return TX[k]; const c = document.createElement('canvas'); c.width = W; c.height = H; fn(c.getContext('2d'), W, H); return (TX[k] = new THREE.CanvasTexture(c)); };
+  const ribTex = () => ctex('rib', 8, 64, (g, W, H) => { const r = g.createLinearGradient(0, 0, 0, H); r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(0.5, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, W, H); });
+  const strTex = () => ctex('str', 64, 16, (g, W, H) => { for (let x = 0; x < W; x++) { const a = Math.sin(Math.PI * x / (W - 1)); const r = g.createLinearGradient(0, 0, 0, H); r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(0.5, `rgba(255,255,255,${a})`); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(x, 0, 1, H); } });
+  const discTex = () => ctex('disc', 64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.8, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+  const coronaTex = () => ctex('corona', 128, 128, (g) => { const r = g.createRadialGradient(64, 64, 20, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(0.32, 'rgba(255,255,255,1)'); r.addColorStop(0.5, 'rgba(255,255,255,0.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 2; for (let i = 0; i < 28; i++) { const a = i / 28 * TAU, l = 40 + Math.random() * 22; g.beginPath(); g.moveTo(64 + Math.cos(a) * 30, 64 + Math.sin(a) * 30); g.lineTo(64 + Math.cos(a) * l, 64 + Math.sin(a) * l); g.stroke(); } });
+  // 날개: 뿌리(왼쪽) → 끝(오른쪽) · 위가 앞전 · 깃털 세 줄(덮깃 · 둘째 · 첫째 날개깃)이 아래로 늘어짐
+  const featherTex = () => ctex('feather', 256, 128, (g) => {
+    const bone = (t) => [6 + t * 244, 58 - 46 * Math.pow(t, 0.8)];
+    const fea = (t, len, wd, ang, sh) => { const [x, y] = bone(t); g.save(); g.translate(x, y); g.rotate(ang); const r = g.createLinearGradient(0, 0, 0, len); r.addColorStop(0, `rgba(255,255,255,${sh})`); r.addColorStop(1, 'rgba(255,255,255,0.75)'); g.fillStyle = r; g.beginPath(); g.moveTo(-wd * 0.5, 0); g.quadraticCurveTo(-wd * 0.62, len * 0.6, 0, len); g.quadraticCurveTo(wd * 0.62, len * 0.6, wd * 0.5, 0); g.closePath(); g.fill(); g.strokeStyle = 'rgba(150,130,90,0.55)'; g.lineWidth = 1.2; g.stroke(); g.beginPath(); g.moveTo(0, 2); g.lineTo(0, len * 0.9); g.stroke(); g.restore(); };
+    for (let i = 0; i < 12; i++) { const t = 0.42 + i * 0.05; fea(t, 34 + i * 4.2, 15, -0.32 - i * 0.07, 0.95); }
+    for (let i = 0; i < 11; i++) { const t = 0.03 + i * 0.045; fea(t, 50 + (i < 6 ? 0 : (i - 6) * 3), 17, 0.12 - i * 0.03, 0.9); }
+    for (let i = 0; i < 14; i++) { const t = 0.02 + i * 0.065; fea(t, 20 + 8 * Math.sin(i / 13 * Math.PI), 13, -0.1 - i * 0.04, 1); }
+    g.strokeStyle = 'rgba(255,255,255,1)'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i <= 20; i++) { const [x, y] = bone(i / 20); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+  });
+  const clockTex = () => ctex('clock', 256, 256, (g) => {
+    g.translate(128, 128); g.strokeStyle = '#fff'; g.fillStyle = '#fff';
+    g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 118, 0, TAU); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 100, 0, TAU); g.stroke();
+    for (let i = 0; i < 60; i++) { const a = i / 60 * TAU, big = i % 5 === 0; g.lineWidth = big ? 6 : 2; g.beginPath(); g.moveTo(Math.cos(a) * (big ? 80 : 92), Math.sin(a) * (big ? 80 : 92)); g.lineTo(Math.cos(a) * 99, Math.sin(a) * 99); g.stroke(); }
+    g.lineWidth = 7; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -64); g.stroke(); g.lineWidth = 4; g.beginPath(); g.moveTo(0, 12); g.lineTo(52, -40); g.stroke(); g.beginPath(); g.arc(0, 0, 9, 0, TAU); g.fill();
+  });
+  const crownTex = () => ctex('crown', 128, 96, (g) => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(10, 86); g.lineTo(6, 30); g.lineTo(36, 56); g.lineTo(64, 8); g.lineTo(92, 56); g.lineTo(122, 30); g.lineTo(118, 86); g.closePath(); g.fill(); g.globalCompositeOperation = 'destination-out'; for (const x of [36, 64, 92]) { g.beginPath(); g.arc(x, 72, 6, 0, TAU); g.fill(); } });
+  const addM = (map, col, normal) => new THREE.MeshBasicMaterial({ map, color: col, transparent: true, depthWrite: false, blending: normal ? THREE.NormalBlending : THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+  const spr = (map, col, normal) => new THREE.Sprite(new THREE.SpriteMaterial({ map, color: col, transparent: true, depthWrite: false, blending: normal ? THREE.NormalBlending : THREE.AdditiveBlending, fog: false }));
+  const glowMap = () => (typeof SkinFx !== 'undefined' ? SkinFx.kit.sprMat(0xffffff).map : discTex());
+  // ---------- 꼬리(띠) — 카메라를 보는 띠, 머리(0)에서 꼬리로 가늘어지고 흐려짐 · 카메라 바로 앞은 흐리게 ----------
+  // 띠 재질: 미리 곱한 알파 (입자 05_models_gskin.js 와 같은 방식) — 색 = 색×진하기, 알파 = 진하기×so · so 0 = 더하기(빛), 1 = 덮어 그리기
+  //  밝은 하늘에서 더하기만 쓰면 무슨 색이든 하얗게 타 빛기둥처럼 보여, 칭호 색이 남도록 반쯤 덮어 그림
+  const ribPTex = () => { if (TX.ribP) return TX.ribP; const t = ribTex().clone(); t.premultiplyAlpha = true; t.needsUpdate = true; return (TX.ribP = t); };
+  function ribbon(n, c0, c1, w0, life, seg, so = 0.5) {
+    const geo = new THREE.BufferGeometry(), N = n * 2, idx = [], uv = new Float32Array(N * 2);
+    for (let i = 0; i < n; i++) { uv.set([i / (n - 1), 0, i / (n - 1), 1], i * 4); if (i < n - 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } }
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: ribPTex(), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
+    m.frustumCulled = false; m.renderOrder = 6; scene.add(m);
+    return { m, pts: [], n, c0: new THREE.Color(c0), c1: new THREE.Color(c1), w0, life, seg: seg || 0.35, so };
+  }
+  function ribPush(R, p, dt) {
+    for (const q of R.pts) q.a += dt;
+    if (R.pts.length < 2 || R.pts[1].p.distanceToSquared(p) > R.seg * R.seg) R.pts.unshift({ p: p.clone(), a: 0 }); else { R.pts[0].p.copy(p); R.pts[0].a = 0; }
+    while (R.pts.length > R.n || (R.pts.length && R.pts[R.pts.length - 1].a > R.life)) R.pts.pop();
+  }
+  function ribDraw(R, cam, k = 1) {
+    const at = R.m.geometry.attributes, P = at.position.array, C = at.color.array, n = R.pts.length;
+    for (let i = 0; i < R.n; i++) {
+      const j = Math.min(i, Math.max(0, n - 1)), o = i * 6, oc = i * 8;
+      if (n < 2 || i >= n) { const q = n ? R.pts[n - 1].p : cam; for (let v = 0; v < 2; v++) { P[o + v * 3] = q.x; P[o + v * 3 + 1] = q.y; P[o + v * 3 + 2] = q.z; C[oc + v * 4] = C[oc + v * 4 + 1] = C[oc + v * 4 + 2] = C[oc + v * 4 + 3] = 0; } continue; }
+      const q = R.pts[j], a = R.pts[Math.max(0, j - 1)].p, b = R.pts[Math.min(n - 1, j + 1)].p;
+      _d.subVectors(a, b); _t.subVectors(cam, q.p); const dc = _t.length(); _s.crossVectors(_d, _t); const sl = _s.length(); if (sl < 1e-6) _s.set(1, 0, 0); else _s.multiplyScalar(1 / sl);
+      // 카메라 쪽으로 곧게 뻗은 꼬리는 겹쳐 보여 빛기둥처럼 하얗게 타므로 정면으로 볼수록 흐리게
+      const dl = _d.length(), al = dl > 1e-6 && dc > 1e-6 ? Math.abs(_d.dot(_t)) / (dl * dc) : 0, al2 = al * al;
+      const u = Math.min(1, q.a / R.life), f = j / (R.n - 1), w = R.w0 * Math.pow(1 - f, 0.55) * 0.5, fade = Math.pow(1 - u, 1.3) * Math.min(1, Math.max(0, (dc - 3) / 9)) * (1 - 0.93 * al2 * al2) * k;
+      _c.copy(R.c0).lerp(R.c1, Math.min(1, u * 1.4 + f * 0.4)).multiplyScalar(fade);
+      const al4 = Math.min(1, fade) * R.so;
+      for (let v = 0; v < 2; v++) { const sg = v ? -w : w; P[o + v * 3] = q.p.x + _s.x * sg; P[o + v * 3 + 1] = q.p.y + _s.y * sg; P[o + v * 3 + 2] = q.p.z + _s.z * sg; C[oc + v * 4] = _c.r; C[oc + v * 4 + 1] = _c.g; C[oc + v * 4 + 2] = _c.b; C[oc + v * 4 + 3] = al4; }
+    }
+    at.position.needsUpdate = at.color.needsUpdate = true;
+  }
+  const kill = (o) => { if (!o) return; if (o.parent) o.parent.remove(o); o.traverse((m) => { if (m.geometry && !m.userData.shared) m.geometry.dispose(); if (m.material) m.material.dispose(); }); };
+  // ---------- 내 화면 바람 줄: 카메라 둘레 원기둥 속에서 떨어지는 반대 방향으로 스쳐 지나감 ----------
+  const NW = 56;
+  function makeWind() {
+    const geo = new THREE.BufferGeometry(), idx = [], uv = new Float32Array(NW * 8);
+    for (let i = 0; i < NW; i++) { uv.set([0, 0, 0, 1, 1, 0, 1, 1], i * 8); const a = i * 4; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NW * 12), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: strTex(), color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+    m.frustumCulled = false; m.renderOrder = 9; m.visible = false; scene.add(m);
+    const S = []; for (let i = 0; i < NW; i++) S.push({ r: 1.6 + Math.random() * 7, a: Math.random() * TAU, u: (Math.random() - 0.5) * 26, len: 1.8 + Math.random() * 3.5, w: 0.014 + Math.random() * 0.024 });
+    return { m, S };
+  }
+  function windStep(dt, v, cam) {
+    const fall = v && v.alive && v.mode === 'fall' && !v.veh, sp = fall ? v.vel.length() : 0, want = fall ? Math.min(1, Math.max(0, (sp - 20) / 22)) : 0;
+    wk += (want - wk) * Math.min(1, dt * 3); if (!wind) return; wind.m.visible = wk > 0.01; if (!wind.m.visible) return;
+    wind.m.material.opacity = wk * 0.26;
+    _a.copy(v.vel).multiplyScalar(-1); if (_a.lengthSq() < 1) _a.set(0, 1, 0); _a.normalize();
+    _e1.crossVectors(_a, Math.abs(_a.y) > 0.9 ? _t.set(1, 0, 0) : UP).normalize(); _e2.crossVectors(_a, _e1).normalize();
+    const P = wind.m.geometry.attributes.position.array, rel = Math.max(20, sp) * 1.1;
+    for (let i = 0; i < NW; i++) {
+      const s = wind.S[i]; s.u += rel * dt; if (s.u > 13) { s.u -= 26; s.a = Math.random() * TAU; s.r = 1.6 + Math.random() * 7; }
+      _b.copy(cam).addScaledVector(_a, s.u).addScaledVector(_e1, Math.cos(s.a) * s.r).addScaledVector(_e2, Math.sin(s.a) * s.r);
+      _p.copy(_b).addScaledVector(_a, s.len); _t.subVectors(cam, _b); _s.crossVectors(_a, _t).normalize().multiplyScalar(s.w);
+      const o = i * 12; P[o] = _b.x + _s.x; P[o + 1] = _b.y + _s.y; P[o + 2] = _b.z + _s.z; P[o + 3] = _b.x - _s.x; P[o + 4] = _b.y - _s.y; P[o + 5] = _b.z - _s.z;
+      P[o + 6] = _p.x + _s.x; P[o + 7] = _p.y + _s.y; P[o + 8] = _p.z + _s.z; P[o + 9] = _p.x - _s.x; P[o + 10] = _p.y - _s.y; P[o + 11] = _p.z - _s.z;
+    }
+    wind.m.geometry.attributes.position.needsUpdate = true;
+  }
+  // ---------- 칭호 ----------
+  function entOf(c) {
+    if (c._dfE !== undefined) return c._dfE;
+    let E = null;
+    try { if (typeof PartyFx !== 'undefined') { if (c.isPlayer) { const id = PartyFx.mine(); E = id ? PartyFx.ENT.find((e) => e.id === id) || null : null; } else if (c.human && c.entL) E = PartyFx.valid(c.entL, c.name, c.uid); } } catch (e) { E = null; }
+    return (c._dfE = E);
+  }
+  const pk = (E) => E.pal[(Math.random() * E.pal.length) | 0];
+  const P = () => GunSkin.fx.pool(scene), EM = (...a) => GunSkin.fx.emit(...a);
+  const K = () => (typeof SkinFx !== 'undefined' && SkinFx.kit ? SkinFx.kit : null);
+  // 몸 가운데 (가까우면 뼈 · 멀면 뿌리 + 0.9)
+  function core(c, out, cam) { if (c.rig && c.root.visible && cam.distanceToSquared(c.root.position) < 6400) return c.rig.chest.getWorldPosition(out); return out.copy(c.root.position).add(_t.set(0, 0.9, 0)); }
+  // 칭호 장식: { o: 장면에 둔 것, b: 뼈에 단 것, upd(dt, t, pos, axis, cam) }
+  function attach(c, E) {
+    const s = STY[E.id] || 'comet', c0 = E.c[0], c1 = E.c[1], c2 = E.c[2], A = { s, list: [] }, add = (o) => { scene.add(o); A.list.push(o); return o; };
+    A.aura = add(spr(glowMap(), c0)); A.aura.scale.setScalar(s === 'comet' ? 4.8 : 2.8);
+    if (s === 'wings' && c.rig) {
+      const g = new THREE.Group(); g.position.set(0, 0.12, -0.14); c.rig.chest.add(g); A.bone = g;
+      A.w = [1, -1].map((k) => { const p = new THREE.Group(); for (const [col, sc, nb] of [[c0, 1, true], [c2, 1.04, false]]) { const mt = addM(featherTex(), col, nb); if (!nb) mt.opacity = 0.45; const m = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 1.5).translate(1.45, 0.38, 0), mt); m.scale.setScalar(sc); m.renderOrder = nb ? 7 : 8; p.add(m); } p.scale.x = k; g.add(p); return p; });
+    } else if (s === 'orbit') {
+      A.g = add(new THREE.Group()); A.rings = [1.5, 1.8, 2.1].map((r, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.035, 6, 64), addM(null, i === 1 ? c1 : c0)); m.rotation.set(Math.random() * 3, Math.random() * 3, 0); A.g.add(m); return m; });
+    } else if (s === 'clock') {
+      A.g = add(new THREE.Group()); A.face = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 3.8), addM(clockTex(), c1, true)); A.fg = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6), addM(glowMap(), c0)); A.g.add(A.fg); A.inner = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), addM(clockTex(), c2)); A.g.add(A.face); A.g.add(A.inner);
+    } else if (s === 'eclipse') {
+      A.cor = add(spr(coronaTex(), c0)); A.cor.scale.setScalar(3.8); A.dk = add(spr(discTex(), 0x000000, true)); A.dk.scale.setScalar(1.45); A.dk.renderOrder = 8; A.dk.material.opacity = 0.92;
+    } else if (s === 'blades') {
+      A.g = add(new THREE.Group()); A.bl = [];
+      for (let i = 0; i < 4; i++) { const b = new THREE.Group(), mt = addM(null, c0); b.add(new THREE.Mesh(new THREE.BoxGeometry(0.17, 1.9, 0.03).translate(0, -0.15, 0), mt)); b.add(new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.35, 4).rotateX(Math.PI).translate(0, -1.27, 0), mt)); const gd = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.09, 0.06), addM(null, c2)); gd.position.y = 0.82; b.add(gd); const gl = spr(glowMap(), c0); gl.scale.set(0.9, 2.4, 1); b.add(gl); A.g.add(b); A.bl.push(b); }
+    } else if (s === 'crown') { A.crg = add(spr(glowMap(), c0)); A.crg.scale.setScalar(2.2); A.cr = add(spr(crownTex(), c0, true)); A.cr.scale.set(1.0, 0.75, 1); }
+    else if (s === 'comet') { A.head = add(spr(glowMap(), c2)); A.head.scale.setScalar(2.2); }
+    A.rib = ribbon(22, c0, c1, s === 'comet' ? 1.1 : 0.55, s === 'comet' ? 0.75 : 0.5, 0.5, s === 'smoke' ? 1 : 0.7);
+    return A;
+  }
+  function detach(A) { if (!A) return; for (const o of A.list) kill(o); if (A.bone) kill(A.bone); if (A.rib) kill(A.rib.m); }
+  function styleStep(c, A, E, dt, t, pos, cam) {
+    const s = A.s, ax = _d.copy(c.vel).multiplyScalar(-1); if (ax.lengthSq() < 1) ax.set(0, 1, 0); ax.normalize();
+    const pul = 0.85 + 0.15 * Math.sin(t * 7); A.aura.position.copy(pos); A.aura.material.opacity = (A.own ? 0.3 : 0.75) * pul;
+    // 날개: 등 뒤로 V 자로 들어 올리고 천천히 퍼덕임 (양쪽 대칭 — 왼쪽은 거울이라 각도에 k 를 곱함)
+    if (A.w) for (const w of A.w) { const k = w.scale.x; w.rotation.set(0.12, 0.62 * k, (0.3 + Math.sin(t * 3.2) * 0.24) * k); }
+    if (A.rings) { A.g.position.copy(pos); A.rings.forEach((m, i) => { m.rotation.x += dt * (0.9 + i * 0.5); m.rotation.y += dt * (0.6 - i * 0.35); }); }
+    if (A.face) { _t.subVectors(pos, cam).normalize(); A.g.position.copy(pos).addScaledVector(_t, 0.9); A.g.lookAt(cam); A.face.rotation.z = t * 0.35; A.inner.rotation.z = -t * 1.4; const k = 0.8 + 0.2 * Math.sin(t * 4); A.face.material.opacity = 0.9 * k; }
+    // 일식: 머리 위 뒤쪽 (카메라에서 보아 몸 뒤) — 몸을 가리지 않게 조금 올려 후광처럼
+    if (A.cor) { _t.subVectors(pos, cam).normalize(); A.cor.position.copy(pos).addScaledVector(_t, 2.1).y += 1.0; A.dk.position.copy(pos).addScaledVector(_t, 2.05).y += 1.0; A.cor.material.rotation = t * 0.3; A.cor.scale.setScalar(3.6 + Math.sin(t * 5) * 0.22); }
+    if (A.bl) { A.g.position.copy(pos); A.g.quaternion.setFromUnitVectors(UP, ax); A.bl.forEach((b, i) => { const a = t * 2.4 + i / 4 * TAU; b.position.set(Math.cos(a) * 1.3, 0.3, Math.sin(a) * 1.3); b.rotation.y = -a; }); }
+    if (A.cr) { (c.rig && cam.distanceToSquared(pos) < 6400 ? c.rig.head.getWorldPosition(A.cr.position) : A.cr.position.copy(pos)).add(_t.set(0, 0.62 + Math.sin(t * 3) * 0.06, 0)); A.crg.position.copy(A.cr.position); A.crg.material.opacity = 0.55 * pul; }
+    if (A.head) { A.head.position.copy(pos); A.head.scale.setScalar(2.0 + Math.sin(t * 9) * 0.3); }
+    // 입자 (카메라 바로 앞에는 뿌리지 않음)
+    if (cam.distanceToSquared(pos) < 9) return;
+    // 입자는 몸 속도의 대부분을 물려받고 공기에 밀려 천천히 뒤처짐 → 몸 바로 뒤로 짙게 흘러나감 (속도 0 으로 두면 초속 50m 낙하에 띄엄띄엄 흩어짐)
+    const far = cam.distanceToSquared(pos) > 120 * 120, rate = far ? 20 : s === 'smoke' || s === 'fire' || s === 'sparks' ? 75 : 50, iv = A.own ? 0.62 : 0.78;
+    A.acc = (A.acc || 0) + dt * rate; const Q = P(), j = (k) => (Math.random() - 0.5) * k, bv = c.vel;
+    const EV = (vx, vy, vz, col, sz, life, o) => EM(Q, _p, bv.x * iv + vx, bv.y * iv + vy, bv.z * iv + vz, col, sz, life, o);
+    while (A.acc >= 1) {
+      A.acc -= 1; _p.copy(pos).add(_t.set(j(1.0), j(1.0), j(1.0)));
+      switch (s) {
+        case 'fire': EV(j(2.5), j(2.5) + 2, j(2.5), Math.random() < 0.7 ? pk(E) : 0xffe2a0, 0.6 + Math.random() * 0.3, 0.6, { grow: 1.8, drag: 2.2, so: 0.35 }); break;
+        case 'smoke': EV(j(2), j(2), j(2), pk(E), 0.9, 1.3, { grow: 2.6, drag: 2, a: 0.45, so: 1 }); break;
+        case 'sparks': EV(j(16), j(16), j(16), Math.random() < 0.75 ? pk(E) : 0xc9ced4, Math.random() < 0.3 ? 0.24 : 0.13, 0.5, { drag: 2.6, sq: Math.random() < 0.3, so: 0.3 }); break;
+        case 'glitch': _p.add(_t.set(j(1.6), j(1.6), j(1.6))); EV(0, 0, 0, pk(E), 0.3 + Math.random() * 0.35, 0.35, { sq: true, so: 0.7, drag: 3 }); break;
+        case 'crown': EV(j(5), j(5), j(5), pk(E), 0.22, 1.1, { sq: true, drag: 2, g: -2, so: 0.7 }); break;
+        case 'bolt': EV(j(4), j(4), j(4), pk(E), 0.22, 0.5, { drag: 2.6 }); break;
+        default: EV(j(3), j(3), j(3), pk(E), s === 'comet' ? 0.4 : 0.28, 0.8, { grow: 0.8, drag: 2, so: 0.25 });
+      }
+    }
+    if (s === 'bolt' && K() && t > (A.boltT || 0)) { A.boltT = t + 0.3 + Math.random() * 0.25; _a.copy(pos).add(_t.set(j(3), j(3), j(3))); _b.copy(_a).add(_t.set(j(4), j(4), j(4))); K().bolt(_a.clone(), _b.clone(), { c: E.c[0], c2: E.c[1] }, 0.28); }
+  }
+  // ---------- 순간 효과 ----------
+  const gp0 = (p) => ({ x: p.x, y: p.y, z: p.z, n: UP });
+  function burst(p, E, n, sp, life, size) { const Q = P(); for (let i = 0; i < n; i++) { const a = Math.random() * TAU, e = (Math.random() - 0.5) * 1.4, v = sp * (0.6 + Math.random() * 0.4); EM(Q, p, Math.cos(a) * Math.cos(e) * v, Math.sin(e) * v, Math.sin(a) * Math.cos(e) * v, pk(E), size, life, { drag: 2.2, grow: 0.6 }); } }
+  function onJump(c, E) {
+    const p = c.root.position.clone().add(_t.set(0, 0.8, 0)), k = K();
+    if (k) { k.glow(p, E.c[2], 11, 0.7); k.ring(gp0(p), E.c[0], 10, 1.0); k.ring(gp0(p), E.c[1], 6, 0.8, null, 0.12); }
+    burst(p, E, 60, 22, 0.9, 0.35);
+    if (typeof Audio !== 'undefined' && Audio.dropFx) Audio.dropFx('ejump', p, c.isPlayer);
+    if (c.isPlayer && typeof HUD !== 'undefined') HUD.toast(`「${PartyFx.nameOf(E)}」 강하`, 'info');
+  }
+  function onChute(c, E, cam) {
+    const p = c.root.position.clone().add(_t.set(0, 3.4, 0)), k = K(), near = cam.distanceToSquared(p) < 200 * 200;
+    if (k && near) k.ring(gp0(p), 0xffffff, E ? 5 : 3.2, 0.55);
+    if (near) { const Q = P(); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; EM(Q, p, Math.cos(a) * 6, -1, Math.sin(a) * 6, 0xf4f6f8, 0.5, 0.55, { drag: 3, grow: 1.6, a: 0.45, so: 0.8 }); } }
+    if (E) { if (k) k.glow(p, E.c[0], 8, 0.6); burst(p, E, 40, 12, 1.0, 0.3); }
+    if (typeof Audio !== 'undefined' && Audio.dropFx) Audio.dropFx(E ? 'echute' : 'chute', p, c.isPlayer);
+  }
+  function onLand(c, E, cam) {
+    const p = c.root.position, near = cam.distanceToSquared(p) < 150 * 150; if (!near) return;
+    const k = K(), gp = k ? k.ground(p.x, p.y, p.z) : gp0(p), wet = p.y < WATER_Y + 0.2, Q = P();
+    const dc = wet ? 0xe4f2fa : 0xc9b694;   // 흙먼지 (물이면 물보라) — so 1: 덮어 그려 밝은 땅에서도 보이게
+    _p.set(p.x, p.y + 0.2, p.z); for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + Math.random() * 0.3, v = 3.2 + Math.random() * 2.6; EM(Q, _p, Math.cos(a) * v, 0.5 + Math.random() * 1.2, Math.sin(a) * v, dc, 0.55, 0.85, { drag: 2.8, grow: 1.8, a: 0.42, so: 1 }); }
+    if (!E) return;
+    // 빛기둥은 멀리서 볼 때만 (바로 위 카메라는 기둥 속에 들어가 화면이 물듦)
+    if (k) { k.ring(gp, E.c[0], 8.5, 1.0); k.ring(gp, E.c[1], 5, 0.8, null, 0.12); if (!wet && cam.distanceToSquared(p) > 14 * 14) k.pillar(gp, E.c[0], 1.1, 18, 1.5); k.glow(_p.set(p.x, p.y + 1, p.z), E.c[2], 7, 0.6); }
+    _p.set(p.x, p.y + 0.5, p.z); for (let i = 0; i < 40; i++) { const a = Math.random() * TAU, v = 4 + Math.random() * 6; EM(Q, _p, Math.cos(a) * v, 4 + Math.random() * 8, Math.sin(a) * v, pk(E), 0.3, 1.1, { drag: 1.4, g: -6 }); }
+    if (typeof Audio !== 'undefined' && Audio.dropFx) Audio.dropFx('eland', p, c.isPlayer);
+  }
+  // ---------- 매 프레임 ----------
+  function update(dt) {
+    if (!scene || !G.camera || scene !== G.scene) return;
+    const cam = G.camera.position, t = G.time, vc = G.viewChar ? G.viewChar() : G.player, nhMax = SETTINGS.quality === 'low' ? 6 : 16; let nh = 0;
+    for (const c of CHARS) {
+      const m = c.alive ? c.mode : 'dead'; let S = ST.get(c);
+      if (!S) { if (m !== 'plane' && m !== 'fall' && m !== 'chute') continue; S = { m, E: null, A: null, hands: null }; ST.set(c, S); }
+      if (m !== S.m) {
+        const E = entOf(c);
+        if (S.m === 'plane' && (m === 'fall' || m === 'chute')) { NS.jump++; if (E && !S.A) { S.A = attach(c, E); onJump(c, E); } }
+        if (m === 'chute' && S.m === 'fall') { NS.chute++; onChute(c, E, cam); }
+        if (m === 'ground' && (S.m === 'fall' || S.m === 'chute')) { NS.land++; onLand(c, E, cam); }
+        S.m = m;
+      }
+      const air = (m === 'fall' || m === 'chute') && c.root.visible;
+      if (!air) { if (S.A) { detach(S.A); S.A = null; } if (S.hands) { for (const R of S.hands) kill(R.m); S.hands = null; } if (m !== 'plane') ST.delete(c); continue; }
+      const pos = core(c, _b, cam), d2 = cam.distanceToSquared(pos);
+      // 손끝 비행운: 자유낙하 중 · 160m 안 · 16명까지 (낮음 품질은 6명)
+      if (m === 'fall' && d2 < 160 * 160 && nh < nhMax && c.rig) {
+        nh++; if (!S.hands) S.hands = [ribbon(16, 0xffffff, 0xcfe0ff, 0.15, 0.42, 0.4, 0.35), ribbon(16, 0xffffff, 0xcfe0ff, 0.15, 0.42, 0.4, 0.35)];
+        const E = S.A ? entOf(c) : null;
+        if (E) for (const R of S.hands) { R.c0.setHex(E.c[2]); R.c1.setHex(E.c[0]); }
+        ribPush(S.hands[0], c.rig.armL.hand.getWorldPosition(_a), dt); ribPush(S.hands[1], c.rig.armR.hand.getWorldPosition(_a), dt);
+        const hk = 0.5 * Math.min(1, (160 - Math.sqrt(d2)) / 50); for (const R of S.hands) ribDraw(R, cam, hk);
+      } else if (S.hands) { for (const R of S.hands) kill(R.m); S.hands = null; }
+      if (S.A) {
+        const E = entOf(c), k = m === 'chute' ? 0.55 : 1; S.A.own = c === vc;
+        ribPush(S.A.rib, pos, dt); ribDraw(S.A.rib, cam, k * (S.A.own ? 0.4 : 0.85));
+        styleStep(c, S.A, E, dt * k, t, pos, cam);
+      }
+    }
+    for (const [c] of ST) if (!CHARS.includes(c)) { const S = ST.get(c); if (S.A) detach(S.A); if (S.hands) for (const R of S.hands) kill(R.m); ST.delete(c); }
+    windStep(dt, vc, cam);
+  }
+  function init(sc) { reset(); scene = sc; wind = makeWind(); }
+  function reset() { for (const [, S] of ST) { if (S.A) detach(S.A); if (S.hands) for (const R of S.hands) kill(R.m); } ST.clear(); if (wind) kill(wind.m); wind = null; scene = null; wk = 0; }
+  // 시험용: 캐릭터에 칭호 연출을 강제로 (id 없으면 원래대로)
+  function force(c, id) { c._dfE = id && typeof PartyFx !== 'undefined' ? PartyFx.ENT.find((e) => e.id === id) || null : undefined; }
+  return { init, reset, update, force, STY, get live() { return ST.size; }, get stats() { return { ...NS }; } };
+})();
+
 // ---------- 08_flaredrop.js ----------
 // ============================================================
 // 08_flaredrop.js — v31 플레어건 보급: 하늘로 쏜 신호탄이 터진 자리로 수송기가 와서 BRDM 장갑차를 낙하산 셋으로 떨어뜨린다
@@ -34924,7 +35523,7 @@ const Recall = (() => {
   function makePlane(tw, a, t0) {
     const PC = MAPS[SETTINGS.map].plane || { L: 470, speed: 38, alt: 300, off: 110 };
     const sp = PC.speed, dx = Math.cos(a), dz = Math.sin(a), L0 = sp * RECALL.lead, L1 = sp * (RECALL.lead + 12);
-    const pl = { ax: tw.x - dx * L0, az: tw.z - dz * L0, bx: tw.x + dx * L1, bz: tw.z + dz * L1, dx, dz, t: t0, L0, len: L0 + L1, lead: RECALL.lead, speed: sp, alt: Math.round(PC.alt * 0.75), active: true, pos: new THREE.Vector3(), mesh: buildPlane(), tw, rc: true };
+    const pl = { ax: tw.x - dx * L0, az: tw.z - dz * L0, bx: tw.x + dx * L1, bz: tw.z + dz * L1, dx, dz, t: t0, L0, len: L0 + L1, lead: RECALL.lead, speed: sp, alt: Math.round(PC.alt * 0.75), active: true, pos: new THREE.Vector3(), mesh: buildPlane(G.planeSkin), tw, rc: true };
     pl.pos.set(pl.ax + dx * sp * t0, pl.alt, pl.az + dz * sp * t0); pl.mesh.position.copy(pl.pos); pl.mesh.rotation.y = Math.atan2(dx, dz);
     scene.add(pl.mesh); planes.push(pl);
     return pl;
@@ -41550,6 +42149,14 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v31.3', d: '2026-12-13', t: '새 수송기 · 수송기 스킨 6종 · 강하 효과 · 입장 연출 칭호 강하 효과', items: [
+    '수송기를 새로 만들었습니다 — 예전 프로펠러 수송기 대신 날개가 뒤로 젖혀진 4발 제트 수송기(T자 꼬리 · 날개 끝 윙렛 · 엔진 팬과 배기구 · 조종석 창 · 측면 창 · 열린 뒤쪽 경사로와 붉은 실내등 · 깜빡이는 항법등)',
+    '상점에 「수송기」 칸 — 수송기 스킨 6종을 골드 탄피로 삽니다: 오로라 항로 30,000 · 벚꽃 비행 40,000 · 네온 펄스 45,000(울트라레어) · 불사조 60,000 · 황금 제왕 75,000 · 은하 횡단 90,000(EXCLUSIVE). 모두 기체 도색 · 빛나는 무늬 · 엔진 뒤로 흩날리는 전용 입자(극광 · 꽃잎 · 회로 빛 · 불씨 · 금가루 · 별)가 있습니다. 두 번 눌러 사고, 산 스킨은 바로 장착',
+    '창고 → 차량 → 「수송기」에서 가진 수송기 스킨을 바꿔 낄 수 있고, 상점·창고에서 누르면 오른쪽 진열대에 크게 보입니다',
+    '경기 수송기는 그 경기에 탄 사람 가운데 가장 비싼 스킨을 장착한 사람의 것으로 나옵니다(파티 · 온라인 매칭에서도 모두 같은 수송기)',
+    '강하 효과 — 자유낙하 중 두 손끝에 하얀 비행운이 남고, 빠르게 떨어질수록 내 화면 둘레로 바람 줄이 스칩니다. 낙하산이 펴질 때 공기 고리와 「펑」 소리, 땅에 닿으면 흙먼지(물이면 물보라)가 일어납니다',
+    '입장 연출이 있는 칭호(새 티어 4종 · 어려운 칭호 · 개발자 등 14종)는 수송기에서 뛰어내릴 때 칭호 색으로 터지고, 떨어지는 동안 칭호 색 꼬리와 칭호마다 다른 장식이 따라옵니다 — 셀레스티얼 황금 날개 · 제니스 천구 고리 · 이터널 시계 · 이클립스 일식 · 전쟁의 신 칼날 · 랭크 챔피언 왕관과 색종이 · 개발자 번개 · 노바 혜성 · 하드코어 불꽃 · 연기 · 불똥 · 글리치. 낙하산을 펼 때와 착지할 때(빛기둥 · 충격파)도 따로 터지고, 다른 사람의 칭호 효과도 보입니다',
+  ] },
   { v: 'v31.2', d: '2026-12-13', t: '자기장 벽 새 외형 · 줄어들 때 파직파직 전기', items: [
     '자기장 벽이 단색 막에서 살아 있는 에너지 벽으로 바뀌었습니다 — 위로 흐르는 푸른 플라스마, 덩어리째 번쩍이는 전기 핏줄, 벽을 타고 오르는 빛 띠, 하늘 끝에서 넘실대는 빛 테두리',
     '땅과 벽이 만나는 곳에 하얗게 빛나는 경계선이 생겼습니다. 지형 높낮이와 물 위를 그대로 따라가고, 경계를 따라 빛의 맥이 달리며 군데군데 파직 번쩍입니다',
@@ -45594,6 +46201,7 @@ const Eco = (() => {
     if (!Array.isArray(STATS.vskins)) STATS.vskins = [];
     if (!Array.isArray(STATS.gskins)) STATS.gskins = [];
     if (!Array.isArray(STATS.lobbies)) STATS.lobbies = [];   // v30 가진 로비 화면 (10_lobbies.js)
+    if (!Array.isArray(STATS.planes)) STATS.planes = [];   // v31.3 가진 수송기 스킨 (05_models_plane.js PLANE_SKINS)
     if (!e.pulls) e.pulls = {}; if (!e.att) e.att = { last: '', n: 0 };
     rollQuests(e);
     return e;
@@ -45602,6 +46210,7 @@ const Eco = (() => {
   // ---------- 보유 ----------
   const owns = (id) => Body.SKINS[id] && (/_basic$/.test(id) || (STATS.skins || []).includes(id));
   const ownsVeh = (id) => (STATS.vskins || []).includes(id);
+  const ownsPlane = (id) => !!PLANE_SKINS[id] && (STATS.planes || []).includes(id);   // v31.3 수송기 스킨
   // 베타 테스터: 개발자가 부여(서버 함수 admin_beta → STATS.beta = { on, t }). 테스터 등급(rar 6) 총기 스킨은 베타 테스터인 동안만 가진다
   const isBeta = () => !!(STATS.beta && STATS.beta.on);
   //  UPGRADE(v28): 단계 외형 id(_l1~_l5)는 기본 스킨을 가졌고 그 단계를 열었을 때만 (보유 기록에는 기본 id 만 — 10_upg.js)
@@ -45968,6 +46577,17 @@ const Eco = (() => {
   function evClaimable() { const I = evInfo(); return I.rush || I.luckyIn <= 0 || I.weekReady > 0 || I.bountyReady > 0; }
   // ---------- 장착(차량) ----------
   function vlook() { const v = SETTINGS.vlook && typeof SETTINGS.vlook === 'object' ? SETTINGS.vlook : {}; const out = {}; for (const t in VEH_SKIN_TYPES) out[t] = v[t] && VSKINS[v[t]] && VSKINS[v[t]].veh === t && ownsVeh(v[t]) ? v[t] : null; return out; }
+  // v31.3 수송기 스킨: 상점에서 골드 탄피로 바로 구매 · 장착은 하나 (SETTINGS.plook) — 경기 수송기는 그 경기 사람들 중 가장 비싼 스킨 (PlaneSkin.pick)
+  function plook() { const id = SETTINGS.plook; return id && ownsPlane(id) ? id : null; }
+  function equipPlane(id) { SETTINGS.plook = id && ownsPlane(id) ? id : null; saveSettings(); for (const f of listeners) try { f('pequip'); } catch (err) { console.warn(err); } }
+  function buyPlane(id) {
+    const P = PLANE_SKINS[id], e = E(); if (!P) return { err: '없는 수송기 스킨입니다' };
+    if (ownsPlane(id)) return { err: '이미 가지고 있습니다' };
+    if (e.gold < P.price) return { err: `${GOLD_NAME}이(가) 부족합니다 — 필요 ${P.price.toLocaleString('ko-KR')}, 보유 ${Math.floor(e.gold).toLocaleString('ko-KR')}` };
+    e.gold -= P.price; STATS.planes.push(id); changed('plane');
+    if (!plook()) equipPlane(id);   // 처음 산 수송기는 바로 장착
+    return { ok: true };
+  }
   function equipVeh(type, id) { const v = vlook(); v[type] = id && ownsVeh(id) ? id : null; SETTINGS.vlook = v; saveSettings(); for (const f of listeners) try { f('vequip'); } catch (err) { console.warn(err); } }
   // ---------- 장착(총기): 총마다 스킨 하나. 경기에서 그 총을 들면 내 스킨 ----------
   //  glookRaw: 저장된 그대로(UPGRADE 는 기본 id) · glook: 경기·로비·같이 하기에 보내는 것(UPGRADE 는 고른 외형 단계의 id — 10_upg.js Upg.vis)
@@ -45994,6 +46614,7 @@ const Eco = (() => {
     out.vskins = [...new Set([...(S.vskins || []), ...(L.vskins || [])])];
     out.gskins = [...new Set([...(S.gskins || []), ...(L.gskins || [])])];
     if (L.lobbies || S.lobbies) out.lobbies = [...new Set([...(S.lobbies || []), ...(L.lobbies || [])])];   // v30 로비 화면
+    if (L.planes || S.planes) out.planes = [...new Set([...(S.planes || []), ...(L.planes || [])])];   // v31.3 수송기 스킨
     if (typeof Upg !== 'undefined' && (L.upg || S.upg)) out.upg = Upg.merge(B.upg, L.upg, S.upg);   // UPGRADE 단계·외형 선택 (10_upg.js)
     // 프로필 꾸미기(사진·테두리·칭호): 이 기기에서 바꿨으면 이 기기 것, 아니면 서버 것 · 아이디 변경 시각은 최근 것
     out.prof = JSON.stringify(L.prof || null) !== JSON.stringify(B.prof || null) ? L.prof : (S.prof || L.prof);
@@ -46124,14 +46745,14 @@ const Eco = (() => {
     E(); let n = 0;
     const add = (arr, ids) => { const s = new Set(arr); for (const id of ids) if (!s.has(id)) { arr.push(id); n++; } };
     add(STATS.skins, Object.keys(Body.SKINS).filter((k) => !/_basic$/.test(k)));
-    add(STATS.vskins, Object.keys(VSKINS)); add(STATS.gskins, Object.keys(GSKINS).filter((id) => !GSKINS[id].tester && !(GSKINS[id].upg && GSKINS[id].upg.lv)));   // 테스터 스킨은 베타 테스터 칭호로만 (엡실론은 개발자 계정에 지급)
+    add(STATS.vskins, Object.keys(VSKINS)); add(STATS.planes, PLANE_SKIN_IDS); add(STATS.gskins, Object.keys(GSKINS).filter((id) => !GSKINS[id].tester && !(GSKINS[id].upg && GSKINS[id].upg.lv)));   // 테스터 스킨은 베타 테스터 칭호로만 (엡실론은 개발자 계정에 지급)
     if (n) changed('dev');
     return n;
   }
   function devAdd(kind, n) { const e = E(); if (kind === 'gold') e.gold += n; else if (kind === 'coin') e.coin += n; else if (kind === 'gcoin') e.gcoin += n; else if (kind === 'bp') bpAdd(n, true); changed('dev'); }
   function devAttend() { E().att.last = ''; changed('dev'); }
   function devQuests() { const e = E(), q = e.q; for (const id of q.ids) q.p[QUESTS[id].key] = QUESTS[id].goal; for (const id in WEEKLY) q.wp[WEEKLY[id].key] = WEEKLY[id].goal; changed('dev'); }
-  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, forgeInfo, exchange, exchangeGun, gunPrice, dsInfo, dsBuy, dsReroll, dsPrice, dsAll, dsCat, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpPeek, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, equipVeh, glook, glookRaw, equipGun, showGun, mergeStats, changed,
+  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, ownsPlane, plook, equipPlane, buyPlane, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, forgeInfo, exchange, exchangeGun, gunPrice, dsInfo, dsBuy, dsReroll, dsPrice, dsAll, dsCat, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpPeek, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, equipVeh, glook, glookRaw, equipGun, showGun, mergeStats, changed,
     on: (f) => listeners.push(f), get gold() { return E().gold; }, get coin() { return E().coin; }, get gcoin() { return E().gcoin; }, DEV };
 })();
 
@@ -48468,10 +49089,26 @@ ${S.lore || ''}`;
         const l = list(sec); l.appendChild(gcard(gun, null)); for (const id of ids) l.appendChild(gcard(gun, id));
       }
       if (!guns.length) list().appendChild(empty('아직 가진 총기 스킨이 없습니다. 상점의 아스널·네온 상자, 교환소(총기 교환 코인), 옷 상자(드물게)에서 얻을 수 있습니다.'));
+    } else if (whCat === 'veh' && whVeh === 'plane') {
+      // v31.3 수송기: 기본 + 가진 수송기 스킨 (상점 › 수송기에서 삼) — 장착은 하나, 경기에서는 그 경기 사람들 중 가장 비싼 수송기
+      const vN = (t) => Object.keys(VSKINS).filter((k) => VSKINS[k].veh === t && Eco.ownsVeh(k)), ids = PLANE_SKIN_IDS.filter((k) => Eco.ownsPlane(k)), cur = Eco.plook();
+      subBar(Object.entries(VEH_SKIN_TYPES).map(([t, nm]) => [t, nm, vN(t).length]).concat([['plane', '수송기', ids.length]]), whVeh, (t) => { whVeh = t; });
+      ctx(`수송기 ${ids.length}종 · 장착 중 `, cur ? PLANE_SKINS[cur].name : '기본 수송기', cur ? rarOf(PLANE_SKINS[cur].rar).color : null);
+      const pcard = (id) => {
+        const P = id ? PLANE_SKINS[id] : null, on = (cur || null) === id, Rr = P ? rarOf(P.rar) : null;
+        const b = h('button', 'wh-item tile veh plane' + (on ? ' on' : '') + (P ? ' rar r' + P.rar : '') + (P && P.rar === 8 ? ' exclusive' : '')); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (Rr) b.style.setProperty('--rc', Rr.color);
+        const ico = h('i', 'wh-ico'), src = Shop.planeThumb(id); if (src) { const im = h('img'); im.src = src; im.alt = ''; ico.appendChild(im); }
+        b.appendChild(ico); b.appendChild(h('b', '', P ? P.name : '기본 수송기'));
+        const meta = h('span', 'wh-meta'); if (on) meta.appendChild(eqPill()); meta.appendChild(h('em', '', Rr ? Rr.name : '기본 모습')); b.appendChild(meta); if (P) b.title = `${P.name} — ${P.desc}`;
+        b.addEventListener('click', () => { if (!on) { Eco.equipPlane(id); renderWarehouse(); showcase(); Audio.init(); Audio.ui(); } });
+        return b;
+      };
+      const l = list(); l.appendChild(pcard(null)); for (const id of ids) l.appendChild(pcard(id));
+      if (!ids.length) l.appendChild(empty('아직 가진 수송기 스킨이 없습니다. 상점 › 수송기에서 골드 탄피로 살 수 있습니다.'));
     } else if (whCat === 'veh') {
       // 차량: 차종 작은 탭 → 기본 + 가진 스킨. 장착하면 경기에서 그 차종 운전석에 탈 때 스킨으로 바뀜
       const vl = Eco.vlook(), vN = (t) => Object.keys(VSKINS).filter((k) => VSKINS[k].veh === t && Eco.ownsVeh(k));
-      subBar(Object.entries(VEH_SKIN_TYPES).map(([t, nm]) => [t, nm, vN(t).length]), whVeh, (t) => { whVeh = t; });
+      subBar(Object.entries(VEH_SKIN_TYPES).map(([t, nm]) => [t, nm, vN(t).length]).concat([['plane', '수송기', PLANE_SKIN_IDS.filter((k) => Eco.ownsPlane(k)).length]]), whVeh, (t) => { whVeh = t; });   // v31.3 끝에 수송기
       const ids = vN(whVeh), cur = vl[whVeh] && VSKINS[vl[whVeh]];
       ctx(`${VEH_SKIN_TYPES[whVeh]} ${ids.length}종 · 장착 중 `, cur ? cur.name : `기본 ${VEH_SKIN_TYPES[whVeh]}`, cur ? rarOf(cur.rar).color : null);
       const vcard = (id) => {
@@ -48530,7 +49167,8 @@ ${S.lore || ''}`;
   function showcase() {
     Lobby.gearView = (whCat === 'helmet' || whCat === 'pack') ? { k: whCat, lv: whLv } : null;   // v23 창고에서 헬멧·가방 보기
     if (lobbyTab !== 'custom') return;
-    if (whCat === 'veh') { const vl = Eco.vlook(); Lobby.show({ kind: 'veh', type: whVeh, skin: vl[whVeh], lv: vl[whVeh] && typeof Evo !== 'undefined' ? Evo.lv(vl[whVeh]) : 0 }); }
+    if (whCat === 'veh' && whVeh === 'plane') Lobby.show({ kind: 'plane', skin: Eco.plook() });
+    else if (whCat === 'veh') { const vl = Eco.vlook(); Lobby.show({ kind: 'veh', type: whVeh, skin: vl[whVeh], lv: vl[whVeh] && typeof Evo !== 'undefined' ? Evo.lv(vl[whVeh]) : 0 }); }
     else if (whCat === 'evo') { const d = Evo.defs('veh').find((x) => Evo.owns(x.id)) || Evo.defs('veh')[0]; if (d && VSKINS[d.id]) Lobby.show({ kind: 'veh', type: VSKINS[d.id].veh, skin: d.id, lv: Evo.owns(d.id) ? Evo.lv(d.id) : 0 }); else Lobby.show(null); }   // v27 공방소: 업그레이드 차량을 지금 레벨로
     else if (whCat === 'gun') { const gun = whGun || Eco.showGun(); Lobby.show({ kind: 'gun', gun, skin: Eco.glook()[gun] || null }); }
     else if (whCat === 'melee') { const sl = Body.SLOTS.find((s) => s.id === whMel) || Body.SLOTS.find((s) => s.melee); Lobby.show({ kind: 'melee', melee: sl.melee, skin: Body.normEquip(SETTINGS.look)[sl.id] || null }); }   // v23 근접 무기 진열
@@ -57590,6 +58228,7 @@ const SetUI = (() => {
 const Shop = (() => {
   let passOpen = false;   // v29 지금 결과 창이 배틀패스 보상인가
   let tab = 'daily', selBox = 'g1', selVeh = 'sedan_gt_red', selGun = 'g1_m416_magma', exSub = 'gun', armed = null, armT = null, lastPull = null;
+  let selPlane = null;   // v31.3 수송기 탭에서 고른 스킨 (null = 기본)
   let selDs = 0, tryOn = false, dsT = null, dsShown = '', shKey = '', rollT = 0;   // v30.1 오늘의 스킨: 고른 칸 · 옷 입어 보는 중 · 1초 시계 · 그린 3칸(시각:재설정 수) · 그린 화면
   const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -58039,8 +58678,9 @@ const Shop = (() => {
   //  왼쪽 레일 #shopTabs(오늘의 스킨 · 뽑기 · 교환소 · 골드 이벤트) · 제목 줄(그 분류에서 쓰는 재화만) · 작은 탭 #shopSub · 목록 #shopBody 만 스크롤
   //  같은 화면을 다시 그리면(사기 · 받기 · 동기화) 목록 위치 그대로, 분류가 바뀌면 맨 위. 긴 안내 글은 목록 끝에 접어 둠(.sh-more)
   const SH_TITLE = { daily: ['오늘의 스킨', '1시간마다 새 스킨 3개 · 골드 탄피 또는 공방 재료로'], gacha: ['뽑기', '상자를 열어 스킨 · 교환 코인 · 재료를'], exch: ['교환소', '교환 코인으로 고른 스킨을 바로'], event: ['골드 이벤트', '골드 탄피를 모으는 상시 이벤트 — 날마다 · 주마다 다시 열림'] };
+  SH_TITLE.plane = ['수송기', '경기 시작 수송기 스킨 · 골드 탄피로 바로'];
   const MATS = ['alloy', 'carbon', 'photon', 'flux', 'prism'];
-  const walKeys = () => (tab === 'daily' ? ['gold'].concat(typeof Evo !== 'undefined' ? MATS : []) : tab === 'exch' ? [exSub === 'gun' ? 'gcoin' : 'coin', 'gold'] : tab === 'event' ? ['gold'] : ['gold', 'coin', 'gcoin']);
+  const walKeys = () => (tab === 'plane' ? ['gold'] : tab === 'daily' ? ['gold'].concat(typeof Evo !== 'undefined' ? MATS : []) : tab === 'exch' ? [exSub === 'gun' ? 'gcoin' : 'coin', 'gold'] : tab === 'event' ? ['gold'] : ['gold', 'coin', 'gcoin']);
   function shopWal() { const el = $('shopWallet'); if (!el) return; wallet(el, walKeys()); el.classList.toggle('many', tab === 'daily'); }
   const MORE = new Set();   // 펼쳐 둔 안내 (다시 그려도 그대로)
   function more(title, text) { const d = h('details', 'sh-more'); d.appendChild(h('summary', '', esc(title))); d.appendChild(h('p', '', esc(text))); d.open = MORE.has(title); d.addEventListener('toggle', () => { if (d.open) MORE.add(title); else MORE.delete(title); }); return d; }
@@ -58057,9 +58697,49 @@ const Shop = (() => {
     if (tab === 'daily') renderDaily(body);
     else if (tab === 'event') { renderEvents(body); badge(); }
     else if (tab === 'gacha') renderGacha(body);
+    else if (tab === 'plane') renderPlane(body);
     else renderExch(body, sub);
     body.scrollTop = keep;
     dsTick();
+  }
+
+  // ---------- v31.3 수송기 스킨 (Eco.buyPlane · equipPlane) ----------
+  //  기본 + 스킨 6종 · 골드 탄피로 바로 구매(두 번 눌러 확인) · 가진 것은 장착 · 칸을 누르면 오른쪽 진열대에 그 수송기가 날아다님
+  //  경기 수송기 = 그 경기 사람들이 장착한 수송기 중 가장 비싼 것 → 파티원 모두 같은 수송기를 탐
+  const planeThumb = (id) => thumb('plane:' + (id || 'base'), () => PlaneModel.build(id || null), 240, 140, [1.25, 0.55, 1.1]);
+  function renderPlane(body) {
+    const cur = Eco.plook(), list = h('div', 'ds-list pl-list');
+    for (const id of [null, ...PLANE_SKIN_IDS]) {
+      const P = id ? PLANE_SKINS[id] : null, Rr = rarOf(P ? P.rar : 0), own = !id || Eco.ownsPlane(id), on = (cur || null) === id, key = 'pl:' + id;
+      const c = h('div', 'ds-card pl-card r' + (P ? P.rar : 0) + (selPlane === id ? ' on' : '') + (own ? ' done' : '')); c.style.setProperty('--rc', Rr.color); c.tabIndex = 0;
+      const src = planeThumb(id);
+      c.innerHTML = `<span class="ds-img wide">${src ? `<img src="${src}" alt="">` : ''}</span><span class="ds-txt"><span class="ds-rar"><i>수송기</i>${P ? Rr.name : '기본'}</span><b>${esc(P ? P.name : '기본 수송기')}</b><small>${esc(P ? P.desc : '회색 군용 도색의 제트 수송기 — 처음부터 가지고 있습니다')}</small></span>`;
+      const pay = h('span', 'ds-pay');
+      if (own) {
+        const eb = h('button', 'ds-buy pl-eq' + (on ? ' on' : '')); eb.type = 'button'; eb.innerHTML = on ? '<b>✓</b>장착 중' : '장착'; eb.disabled = on;
+        eb.addEventListener('click', (e) => { e.stopPropagation(); click(); Eco.equipPlane(id); selPlane = id; render(); showcase(); }); pay.appendChild(eb);
+      } else {
+        const gb = h('button', 'ds-buy gold' + (armed === key ? ' armed' : '') + (Eco.gold < P.price ? ' poor' : '')); gb.type = 'button';
+        gb.innerHTML = armed === key ? `<em>${fmt(P.price)} 사용 — 한 번 더</em>` : `${curHtml('gold', P.price)}<i>${GOLD_NAME}</i>`;
+        gb.addEventListener('click', (e) => { e.stopPropagation(); plBuyClick(id); }); pay.appendChild(gb);
+      }
+      c.appendChild(pay);
+      c.addEventListener('click', () => { click(); selPlane = id; render(); showcase(); });
+      c.addEventListener('keydown', (e) => { if (e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
+      list.appendChild(c);
+    }
+    body.appendChild(list);
+    body.appendChild(more('수송기 스킨 안내', '경기를 시작할 때 모두가 타는 수송기의 모습입니다. 그 경기에 있는 사람(파티원·같은 경기 사람)이 장착한 수송기 중 가장 비싼 것이 나오므로, 파티원 모두 같은 수송기를 타고 함께 봅니다. 쓰러진 팀원을 다시 부르는 리콜 수송기도 같은 모습입니다. 골드 탄피로 바로 사며, 한 번 사면 계속 가집니다.'));
+    $('shopFoot').textContent = '칸을 누르면 오른쪽 진열대에 크게 · 구매는 두 번 눌러 확인 · 장착한 수송기는 경기에서 보입니다';
+  }
+  function plBuyClick(id) {
+    click(); const P = PLANE_SKINS[id]; if (!P || Eco.ownsPlane(id)) return;
+    selPlane = id; showcase();
+    if (Eco.gold < P.price) { HUD.lobbyNote(`${GOLD_NAME}이(가) 부족합니다 — 필요 ${fmt(P.price)}, 보유 ${fmt(Eco.gold)} (골드 이벤트 · 미션 · 경기로 모을 수 있습니다)`); render(); return; }
+    const key = 'pl:' + id; if (armed !== key) { arm(key); return; }
+    armed = null; clearTimeout(armT);
+    const r = Eco.buyPlane(id); if (r.err) { HUD.lobbyNote(r.err); render(); return; }
+    HUD.lobbyNote(`「${P.name}」 수송기를 샀습니다${Eco.plook() === id ? ' — 바로 장착했습니다' : ' — 장착 단추로 바꿀 수 있습니다'}`); Audio.ui(); render();
   }
 
   // ---------- v30.1 오늘의 스킨 (Eco.dsInfo · dsBuy · dsReroll) ----------
@@ -58265,6 +58945,7 @@ const Shop = (() => {
   function showcase() {
     if (tab === 'daily') { const I = Eco.dsInfo(); dsPreview(I.offers[selDs] || I.offers[0]); return; }
     undress();
+    if (tab === 'plane') { Lobby.show({ kind: 'plane', skin: selPlane }); return; }
     Lobby.show(tab === 'exch' ? (exSub === 'gun' ? { kind: 'gun', gun: GSKINS[selGun].gun, skin: selGun } : { kind: 'veh', type: VSKINS[selVeh].veh, skin: selVeh }) : { kind: 'crate', box: selBox });
   }
   const click = () => { Audio.init(); Audio.ui(); };
@@ -58446,7 +59127,7 @@ const Shop = (() => {
   // v29 배틀패스 보상 열기 (10_shop_pass.js): 결과 창이나 컷신이 떠 있으면 false
   const busy = () => Cutscene.active || !$('gachaRes').hidden;
   function passReveal(r, title, box) { if (busy()) return false; reveal(r, title, box, { pass: true }); return true; }
-  return { passReveal, busy, render, dsArt, showcase, renderMissions, setup, onTab, closeAll, crate, crateThumb, vehThumb, vehBaseThumb, gunThumb, gunImgEl, gearImgEl, gearImg, meleeThumb, meleeThumbCached, meleeImgEl, meleeImg, itemImgEl, itemImg, itemThumb, itemPerk, pump, itemIcon, itemName, skinSvg, wallet, openOdds, badge, goldIco, coinIco, gcoinIco, curHtml, get sel() { return { tab, box: selBox, veh: selVeh, gun: selGun, ex: exSub }; } };
+  return { planeThumb, passReveal, busy, render, dsArt, showcase, renderMissions, setup, onTab, closeAll, crate, crateThumb, vehThumb, vehBaseThumb, gunThumb, gunImgEl, gearImgEl, gearImg, meleeThumb, meleeThumbCached, meleeImgEl, meleeImg, itemImgEl, itemImg, itemThumb, itemPerk, pump, itemIcon, itemName, skinSvg, wallet, openOdds, badge, goldIco, coinIco, gcoinIco, curHtml, get sel() { return { tab, box: selBox, veh: selVeh, gun: selGun, ex: exSub }; } };
 })();
 
 // ============================================================
@@ -63170,7 +63851,8 @@ const Lobby = {
       this.scene.add(obj); this.sc = { obj, size, t0: this.t, kind: 'rl', pv, back: spec.back || null };
       return;
     }
-    if (spec.kind === 'crate') { this.crates = this.crates || {}; obj = (this.crates[spec.box] = this.crates[spec.box] || Shop.crate(spec.box)).root; obj.scale.setScalar(1.1); size = 1.9; }
+    if (spec.kind === 'plane') { const m = buildPlane(spec.skin || null); m.scale.setScalar(0.145); obj = new THREE.Group(); obj.add(m); obj.userData.plane = m; size = 5.8; }   // v31.3 수송기 스킨 진열 (엔진 팬이 돌고 스킨 입자가 날림)
+    else if (spec.kind === 'crate') { this.crates = this.crates || {}; obj = (this.crates[spec.box] = this.crates[spec.box] || Shop.crate(spec.box)).root; obj.scale.setScalar(1.1); size = 1.9; }
     else if (spec.kind === 'gun') {
       // 총: 가운데를 축으로 돌도록 감싸서 받침대 위에 띄움
       gun = buildGunMesh(spec.gun, {}, spec.skin || null); const bb = new THREE.Box3().setFromObject(gun), c = bb.getCenter(new THREE.Vector3());
@@ -63187,7 +63869,7 @@ const Lobby = {
       m.position.sub(c); obj = new THREE.Group(); obj.add(m); obj.userData.iskin = { m, skin: spec.skin || null }; const k = 0.5 / Math.max(0.12, sz.x, sz.y, sz.z); obj.scale.setScalar(k * 2.6); size = 1.6;
     }
     else { const VP = VehModels.instance(spec.type, spec.skin || null, spec.lv !== undefined ? spec.lv : spec.skin && typeof Evo !== 'undefined' ? Evo.lv(spec.skin) : 0); obj = VP.root; size = spec.type === 'sedan' ? 5.5 : spec.type === 'uaz' ? 6.2 : spec.type === 'pickup' ? 7.0 : spec.type === 'moto' ? 2.4 : spec.type === 'brdm' ? 7.2 : 2.9; if (VP.fx) { VehFx.attach(VP); obj.userData.efxP = VP; } }   // 엡실론 차량: 시동이 걸린 채 진열
-    obj.position.set(0, spec.kind === 'gun' || spec.kind === 'melee' || spec.kind === 'item' ? 1.05 : 0.2, 0); obj.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    obj.position.set(0, spec.kind === 'gun' || spec.kind === 'melee' || spec.kind === 'item' ? 1.05 : spec.kind === 'plane' ? 1.25 : 0.2, 0); obj.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     this.scene.add(obj); this.sc = { obj, size, t0: this.t, kind: spec.kind };
     if (gun && spec.skin) { GunSkin.draw(gun, 0.8, null); GunSkin.inspect(gun, null, 1.4, 5.5); }   // 테스터 스킨: 진열장에서 살펴보기 연출을 몇 초마다
   },
@@ -63227,6 +63909,7 @@ const Lobby = {
       for (const m of this.mates) m.root.visible = false;
       if (typeof PartyFx !== 'undefined') PartyFx.update(dt, this);   // 진열 중에는 입장·퇴장 연출을 모두 멈추고 치움
       sc.obj.rotation.y = 0.7 + (t - sc.t0) * 0.32; if (sc.obj.userData.iskin) IAnim.showcase(sc.obj.userData.iskin.m, sc.obj.userData.iskin.skin, t - sc.t0); if (sc.obj.userData.efxP) VehFx.showroom(sc.obj.userData.efxP, dt);
+      if (sc.obj.userData.plane) { const pm = sc.obj.userData.plane; for (const pr of pm.userData.props) pr.rotation.z += dt * 30; pm.updateMatrixWorld(); PlaneModel.tick(pm, dt, this.scene, 0.145); }
       // 왼쪽 창이 가리지 않는 영역의 가운데에 오도록 카메라를 옆으로 민다 (창 오른쪽 끝은 0.5초마다 다시 잼)
       if (!(sc.fracT > t)) { const P = document.querySelector('.lb-left'), rr = P ? P.getBoundingClientRect().right : 0; sc.frac = clamp(rr / Math.max(1, window.innerWidth), 0, 0.7); sc.fracT = t + 0.5; }
       const s = sc.size, dist = 1.45 * s + 1.4, xs = Math.min(0.82, sc.frac + (1 - sc.frac) * 0.5), tanH = Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect;
@@ -63257,21 +63940,8 @@ const Lobby = {
 };
 
 // ---------- 수송기 ----------
-function buildPlane() {
-  const g = new THREE.Group(), body = lam(0x6b705c), dark = lam(0x2e3230);
-  const fus = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 1.8, 26, 12).rotateX(Math.PI / 2), body); g.add(fus);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 8, 0, TAU, 0, Math.PI / 2).rotateX(Math.PI / 2), body); nose.position.z = 13; g.add(nose);
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(34, 0.5, 4.5), body); wing.position.set(0, 1.4, 2); g.add(wing);
-  const tail = new THREE.Mesh(new THREE.BoxGeometry(11, 0.4, 2.6), body); tail.position.set(0, 1.2, -12); g.add(tail);
-  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.4, 5, 3.4), body); fin.position.set(0, 3.6, -12); g.add(fin);
-  const props = [];
-  for (const x of [-11, -5.5, 5.5, 11]) {
-    const eng = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 3.4, 8).rotateX(Math.PI / 2), dark); eng.position.set(x, 1.0, 4); g.add(eng);
-    const pr = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.25, 0.1), dark); pr.position.set(x, 1.0, 5.8); g.add(pr); props.push(pr);
-  }
-  g.userData.props = props;
-  return g;
-}
+// v31.3 새 제트 수송기 (05_models_plane.js) — skin: 수송기 스킨 id (없으면 기본 회색)
+function buildPlane(skin) { return PlaneModel.build(skin || null); }
 function setupPlane(scene, NP) {
   const PC = MAPS[SETTINGS.map].plane || { L: 470, speed: 38, alt: 300, off: 110 };
   // 같이 하기: 방장이 정한 비행 경로(각도·옆 이동)를 모두가 쓴다
@@ -63464,6 +64134,7 @@ async function startMatch(cfg) {
     c.human = true;   // 사람(파티원 포함) — 봇은 사람 팀원에게 차 자리를 비켜 준다 (08_vehicle.js yieldSeat)
     c.vlook = hl.veh || null; c.glook = hl.gun || null;   // 차량·총기 스킨 (파티원은 그 사람의 장착 목록)
     c.evo = hl.ev || null;   // v27 업그레이드 스킨 레벨 { 스킨: 레벨 } (10_evo.js)
+    c.entL = hl.ent || null;   // v31.3 입장 연출 칭호 목록 → 강하 효과 (08_dropfx.js — PartyFx.valid 로 확인)
     c.pf = hl.pf || null;   // 프로필 사진·테두리·칭호 — 스타트 섬 머리 위 칭호 (08_island.js)
     if (net) { c.net = Net.charNet(hm.uid); c.uid = hm.uid; }   // uid: 이 캐릭터의 사람 — 나갔다 돌아오면 봇에게서 돌려받는다 (10_net.js unbotize)
     const g = net && cfg.mm ? hm.g || 0 : 0; let T = grpT.get(g);
@@ -63473,6 +64144,9 @@ async function startMatch(cfg) {
   // 사람이 장착한 차량 스킨 모델은 로딩 중에 미리 만들어 둠 (운전석에 앉는 순간 처음 만들면 큰 모델은 한 박자 멈춤 · 모델은 종류마다 한 번 만들어 공유)
   for (const c of CHARS) if (c.vlook) for (const t in c.vlook) { const id = c.vlook[t]; if (id && VehModels.has(id)) try { VehModels.instance(t, id, c.evo && c.evo[id] ? c.evo[id] | 0 : 0); } catch (e) { console.warn(e); } }
   G.player = player;
+  // v31.3 수송기 스킨: 이 경기 사람들이 장착한 것 중 가장 비싼 것 (모든 기기가 같은 humans 목록 → 같은 스킨) · 리콜 수송기도 같은 스킨
+  { const ps = PlaneSkin.pick(humans); G.planeSkin = ps ? ps.id : null; G.planeSkinBy = ps ? ps.by : null;
+    if (ps && G.plane) { const o = G.plane.mesh, m = buildPlane(ps.id); m.position.copy(o.position); m.rotation.copy(o.rotation); m.visible = o.visible; if (o.parent) { o.parent.add(m); o.parent.remove(o); } G.plane.mesh = m; } }
   const srand = mulberry32(ms ^ 0x2545f491);        // 봇 이름·얼굴: 시드가 같으면 같게 (같이 하기는 모든 기기에서 · 혼자는 이어하기가 다시 만들 때)
   const names = BOT_NAMES.slice(); for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(srand() * (i + 1)); const t0 = names[i]; names[i] = names[j]; names[j] = t0; }
   const nBots = net ? Math.max(0, cfg.nBots - humans.length + 1) : rs ? rs.nb : G.ranked ? Rank.botCount(SETTINGS.map) : clamp(SETTINGS.bots, 1, mapMaxBots(SETTINGS.map));
@@ -63542,11 +64216,11 @@ function disposeMatch() {
   MeleeFx.dispose();
   Body.fogMax.value = 1; CV.objR = 0; CAPV.clear();   // v23 캐릭터 안개 상한·건물 표시 거리 되돌림 (로비·상점 화면의 캐릭터는 지형과 같은 안개) · 안개 상한을 씌운 차 목록
   if (!G.scene) return;
-  Zone.dispose(G.scene); Airdrop.dispose(); FlareDrop.dispose(); MortarMark.hide(); Mortar.reset(); Recall.dispose(); Veh.dispose(); XmasFx.dispose(); TeamPing.reset();   // 핑 점·링을 장면에서 뗌 (지난 장면이 메모리에 남지 않게)
+  Zone.dispose(G.scene); Airdrop.dispose(); FlareDrop.dispose(); MortarMark.hide(); Mortar.reset(); DropFx.reset(); Recall.dispose(); Veh.dispose(); XmasFx.dispose(); TeamPing.reset();   // 핑 점·링을 장면에서 뗌 (지난 장면이 메모리에 남지 않게)
   G.scene.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); });
   for (const c of CHARS) if (c.rig && c.rig.skel) c.rig.skel.dispose();   // 뼈대 텍스처(GPU) 해제
   if (G.botLooks) { const ml = myLook(); BotSkin.purge(G.botLooks, CHARS.filter((c) => c.human || c.isPlayer).map((c) => c.look).concat([Body.makeLook(ml.eq, ml.body)])); G.botLooks = null; }   // 봇 옷 묶음 몸 메시(CPU) 정리
-  G.scene = null; CHARS = []; GROUND = []; W = null; G.player = null; G.plane = null; G.dropCands = null;
+  G.scene = null; CHARS = []; GROUND = []; W = null; G.player = null; G.plane = null; G.dropCands = null; G.planeSkin = G.planeSkinBy = null;
   Audio.plane(false);
 }
 // 지도 마커가 바뀜: v23 부터 기둥 없이 — 화면 표식·3D 점·팀원에게 보내기는 TeamPing 이 매 프레임 G.marker 를 보고 한다 (09_player_ping.js)
@@ -63726,6 +64400,7 @@ G.update = function (dt) {
     pl.t += dt; const d = pl.t * pl.speed;
     pl.pos.set(pl.ax + pl.dx * d, pl.alt, pl.az + pl.dz * d); pl.mesh.position.copy(pl.pos);
     for (const pr of pl.mesh.userData.props) pr.rotation.z += dt * 30;
+    PlaneModel.tick(pl.mesh, dt, G.scene);   // v31.3 수송기 스킨 비행 입자
     const left = CHARS.filter(c => c.mode === 'plane' && !c.rplane);   // 리콜 수송기 탑승자는 08_recall.js가
     for (const c of left) {
       c.pos.copy(pl.pos);
@@ -63889,6 +64564,7 @@ G.update = function (dt) {
     Audio.setListener(G.camera.position.x, G.camera.position.y, G.camera.position.z, p.yaw, p.mode === 'ground' && isIndoor(p.pos.x, p.pos.z, p.pos.y));
   }
   if (!G.training && !G.dm) ZoneFx.update(dt);   // v31.2 자기장 벽 전기 효과 — 카메라(관전 포함)를 옮긴 뒤 (08_zone_fx.js)
+  if (!bg) DropFx.update(dt);   // v31.3 강하 효과 (카메라를 옮긴 뒤 — 띠가 카메라를 봄)
   if (!bg) HUD.update(dt);
   if (G.net) Net.tick(dt);
   if (!bg) Resume.tick(dt);   // 이어하기: 5초마다 경기 상태 저장
@@ -64082,7 +64758,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));

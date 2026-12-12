@@ -153,6 +153,7 @@ const Eco = (() => {
     if (!Array.isArray(STATS.vskins)) STATS.vskins = [];
     if (!Array.isArray(STATS.gskins)) STATS.gskins = [];
     if (!Array.isArray(STATS.lobbies)) STATS.lobbies = [];   // v30 가진 로비 화면 (10_lobbies.js)
+    if (!Array.isArray(STATS.planes)) STATS.planes = [];   // v31.3 가진 수송기 스킨 (05_models_plane.js PLANE_SKINS)
     if (!e.pulls) e.pulls = {}; if (!e.att) e.att = { last: '', n: 0 };
     rollQuests(e);
     return e;
@@ -161,6 +162,7 @@ const Eco = (() => {
   // ---------- 보유 ----------
   const owns = (id) => Body.SKINS[id] && (/_basic$/.test(id) || (STATS.skins || []).includes(id));
   const ownsVeh = (id) => (STATS.vskins || []).includes(id);
+  const ownsPlane = (id) => !!PLANE_SKINS[id] && (STATS.planes || []).includes(id);   // v31.3 수송기 스킨
   // 베타 테스터: 개발자가 부여(서버 함수 admin_beta → STATS.beta = { on, t }). 테스터 등급(rar 6) 총기 스킨은 베타 테스터인 동안만 가진다
   const isBeta = () => !!(STATS.beta && STATS.beta.on);
   //  UPGRADE(v28): 단계 외형 id(_l1~_l5)는 기본 스킨을 가졌고 그 단계를 열었을 때만 (보유 기록에는 기본 id 만 — 10_upg.js)
@@ -527,6 +529,17 @@ const Eco = (() => {
   function evClaimable() { const I = evInfo(); return I.rush || I.luckyIn <= 0 || I.weekReady > 0 || I.bountyReady > 0; }
   // ---------- 장착(차량) ----------
   function vlook() { const v = SETTINGS.vlook && typeof SETTINGS.vlook === 'object' ? SETTINGS.vlook : {}; const out = {}; for (const t in VEH_SKIN_TYPES) out[t] = v[t] && VSKINS[v[t]] && VSKINS[v[t]].veh === t && ownsVeh(v[t]) ? v[t] : null; return out; }
+  // v31.3 수송기 스킨: 상점에서 골드 탄피로 바로 구매 · 장착은 하나 (SETTINGS.plook) — 경기 수송기는 그 경기 사람들 중 가장 비싼 스킨 (PlaneSkin.pick)
+  function plook() { const id = SETTINGS.plook; return id && ownsPlane(id) ? id : null; }
+  function equipPlane(id) { SETTINGS.plook = id && ownsPlane(id) ? id : null; saveSettings(); for (const f of listeners) try { f('pequip'); } catch (err) { console.warn(err); } }
+  function buyPlane(id) {
+    const P = PLANE_SKINS[id], e = E(); if (!P) return { err: '없는 수송기 스킨입니다' };
+    if (ownsPlane(id)) return { err: '이미 가지고 있습니다' };
+    if (e.gold < P.price) return { err: `${GOLD_NAME}이(가) 부족합니다 — 필요 ${P.price.toLocaleString('ko-KR')}, 보유 ${Math.floor(e.gold).toLocaleString('ko-KR')}` };
+    e.gold -= P.price; STATS.planes.push(id); changed('plane');
+    if (!plook()) equipPlane(id);   // 처음 산 수송기는 바로 장착
+    return { ok: true };
+  }
   function equipVeh(type, id) { const v = vlook(); v[type] = id && ownsVeh(id) ? id : null; SETTINGS.vlook = v; saveSettings(); for (const f of listeners) try { f('vequip'); } catch (err) { console.warn(err); } }
   // ---------- 장착(총기): 총마다 스킨 하나. 경기에서 그 총을 들면 내 스킨 ----------
   //  glookRaw: 저장된 그대로(UPGRADE 는 기본 id) · glook: 경기·로비·같이 하기에 보내는 것(UPGRADE 는 고른 외형 단계의 id — 10_upg.js Upg.vis)
@@ -553,6 +566,7 @@ const Eco = (() => {
     out.vskins = [...new Set([...(S.vskins || []), ...(L.vskins || [])])];
     out.gskins = [...new Set([...(S.gskins || []), ...(L.gskins || [])])];
     if (L.lobbies || S.lobbies) out.lobbies = [...new Set([...(S.lobbies || []), ...(L.lobbies || [])])];   // v30 로비 화면
+    if (L.planes || S.planes) out.planes = [...new Set([...(S.planes || []), ...(L.planes || [])])];   // v31.3 수송기 스킨
     if (typeof Upg !== 'undefined' && (L.upg || S.upg)) out.upg = Upg.merge(B.upg, L.upg, S.upg);   // UPGRADE 단계·외형 선택 (10_upg.js)
     // 프로필 꾸미기(사진·테두리·칭호): 이 기기에서 바꿨으면 이 기기 것, 아니면 서버 것 · 아이디 변경 시각은 최근 것
     out.prof = JSON.stringify(L.prof || null) !== JSON.stringify(B.prof || null) ? L.prof : (S.prof || L.prof);
@@ -683,13 +697,13 @@ const Eco = (() => {
     E(); let n = 0;
     const add = (arr, ids) => { const s = new Set(arr); for (const id of ids) if (!s.has(id)) { arr.push(id); n++; } };
     add(STATS.skins, Object.keys(Body.SKINS).filter((k) => !/_basic$/.test(k)));
-    add(STATS.vskins, Object.keys(VSKINS)); add(STATS.gskins, Object.keys(GSKINS).filter((id) => !GSKINS[id].tester && !(GSKINS[id].upg && GSKINS[id].upg.lv)));   // 테스터 스킨은 베타 테스터 칭호로만 (엡실론은 개발자 계정에 지급)
+    add(STATS.vskins, Object.keys(VSKINS)); add(STATS.planes, PLANE_SKIN_IDS); add(STATS.gskins, Object.keys(GSKINS).filter((id) => !GSKINS[id].tester && !(GSKINS[id].upg && GSKINS[id].upg.lv)));   // 테스터 스킨은 베타 테스터 칭호로만 (엡실론은 개발자 계정에 지급)
     if (n) changed('dev');
     return n;
   }
   function devAdd(kind, n) { const e = E(); if (kind === 'gold') e.gold += n; else if (kind === 'coin') e.coin += n; else if (kind === 'gcoin') e.gcoin += n; else if (kind === 'bp') bpAdd(n, true); changed('dev'); }
   function devAttend() { E().att.last = ''; changed('dev'); }
   function devQuests() { const e = E(), q = e.q; for (const id of q.ids) q.p[QUESTS[id].key] = QUESTS[id].goal; for (const id in WEEKLY) q.wp[WEEKLY[id].key] = WEEKLY[id].goal; changed('dev'); }
-  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, forgeInfo, exchange, exchangeGun, gunPrice, dsInfo, dsBuy, dsReroll, dsPrice, dsAll, dsCat, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpPeek, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, equipVeh, glook, glookRaw, equipGun, showGun, mergeStats, changed,
+  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, ownsPlane, plook, equipPlane, buyPlane, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, forgeInfo, exchange, exchangeGun, gunPrice, dsInfo, dsBuy, dsReroll, dsPrice, dsAll, dsCat, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpPeek, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, equipVeh, glook, glookRaw, equipGun, showGun, mergeStats, changed,
     on: (f) => listeners.push(f), get gold() { return E().gold; }, get coin() { return E().coin; }, get gcoin() { return E().gcoin; }, DEV };
 })();

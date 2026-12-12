@@ -1314,7 +1314,7 @@ const FX = (() => {
     //  휘두르는 중에 멈추고 나가면 다음 경기 1인칭 화면에 멈춘 자국이 떠 있을 수 있었다) · 재질은 지우지 않음 — 지우면 셰이더가 풀려 경기마다 첫 휘두르기에 다시 컴파일(끊김)
     for (const tr of trails) { if (tr.m.parent) tr.m.parent.remove(tr.m); tr.m.visible = false; tr.n = 0; }
     scene = sc; tracers = []; dots = []; flashes = []; bursts = [];
-    SkinFx.init(sc); Hazard.init(sc); Crates.init(sc);   // v22 불·자기장 수류탄 · 시체 상자도 경기마다 새로
+    SkinFx.init(sc); Hazard.init(sc); Crates.init(sc); DropFx.init(sc);   // v31.2 강하 효과   // v22 불·자기장 수류탄 · 시체 상자도 경기마다 새로
     // v23 근접 무기 스킨 처치 효과: 판 풀을 새 장면에 (첫 두 프레임 미리 그림)
     MeleeFx.init(sc);
     dotTex = dotTex || tex(0.35); smokeTex = smokeTex || tex(0.6, 128);
