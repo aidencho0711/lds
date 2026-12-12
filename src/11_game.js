@@ -249,10 +249,21 @@ const Lobby = {
   show(spec) {
     const key = spec ? JSON.stringify(spec) : '';
     if (this.scKey === key) return; this.scKey = key;
-    if (this.sc) { this.scene.remove(this.sc.obj); this.sc = null; }
+    if (this.sc) { if (this.sc.pv) this.rlEnd(this.sc.pv); this.scene.remove(this.sc.obj); this.sc = null; }
     if (!spec) return;
     let obj, size;
-    let gun = null;
+    let gun = null, pv = null;
+    if (spec.kind === 'rl') {
+      // v30.9 고급 스킨 장전 미리보기 (창고·상점 카드의 장전 단추 → RlFx.preview): 가운데 캐릭터가 그 스킨 총을 들고 전술 → 빈 탄창 장전을 한 번씩
+      //  캐릭터가 들던 총은 잠시 빼 두었다가 끝나면(rlEnd) 다시 · 끝나면 spec.back(누르기 전 진열)으로 돌아감
+      const r = this.rig; if (!r || !ITEMS[spec.gun]) { this.scKey = ''; return; }
+      const att = {}; for (const s of ['x2', 'reddot']) if (attFits(s, spec.gun)) { att.scope = s; break; }
+      const g = buildGunMesh(spec.gun, att, spec.skin || null);
+      this.rlKeep = r.gunObj || null; if (r.gunObj) r.gunMount.remove(r.gunObj); r.gunObj = g; r.gunMount.add(g);
+      pv = RlFx.pvMake(spec, r, g); obj = new THREE.Group(); size = 1;
+      this.scene.add(obj); this.sc = { obj, size, t0: this.t, kind: 'rl', pv, back: spec.back || null };
+      return;
+    }
     if (spec.kind === 'crate') { this.crates = this.crates || {}; obj = (this.crates[spec.box] = this.crates[spec.box] || Shop.crate(spec.box)).root; obj.scale.setScalar(1.1); size = 1.9; }
     else if (spec.kind === 'gun') {
       // 총: 가운데를 축으로 돌도록 감싸서 받침대 위에 띄움
@@ -274,12 +285,38 @@ const Lobby = {
     this.scene.add(obj); this.sc = { obj, size, t0: this.t, kind: spec.kind };
     if (gun && spec.skin) { GunSkin.draw(gun, 0.8, null); GunSkin.inspect(gun, null, 1.4, 5.5); }   // 테스터 스킨: 진열장에서 살펴보기 연출을 몇 초마다
   },
+  // 장전 미리보기를 끝냄: 빼 두었던 총을 다시 들게 (그 사이 setLook·setGun 으로 리그·총이 바뀌었으면 그대로 둠)
+  rlEnd(pv) {
+    RlFx.pvEnd(pv);
+    const r = this.rig;
+    if (r && r === pv.rig && r.gunObj === pv.g) { r.gunMount.remove(pv.g); r.gunObj = this.rlKeep; if (this.rlKeep) r.gunMount.add(this.rlKeep); }
+    this.rlKeep = null;
+  },
+  // 장전 미리보기 한 프레임: 가짜 캐릭터의 장전을 진행하고(소리·입자 포함) 자세를 잡은 뒤, 왼쪽 어깨 너머에서 총(탄창 우물 쪽)을 내려다보는 카메라
+  //  (총 왼쪽 옆면은 몸 쪽을 향하므로 앞에서는 몸에 가림 — 1인칭과 비슷하게 어깨 너머에서 · 캐릭터는 로비 소품 쪽(-z)을 봄)
+  rlStep(dt, sc) {
+    const r = this.rig, pv = sc.pv, t = this.t;
+    if (r !== pv.rig || r.gunObj !== pv.g || !RlFx.pvStep(pv, dt)) { this.show(sc.back); return; }
+    for (const m of this.mates) m.root.visible = false;
+    if (typeof PartyFx !== 'undefined') PartyFx.update(dt, this);
+    r.setGear(this.gear ? this.gear[0] : 2, this.gear ? this.gear[1] : 2, this.gear ? this.gear[2] : 2);
+    const yaw = Math.PI - 0.25; poseLobby(r, t, yaw, pv.opts); OutfitFx.update(r, dt);
+    // 총 가운데쯤(탄창 우물 앞)을 부드럽게 따라감 — 장전 기울임에 카메라가 같이 흔들리지 않게 천천히
+    const m = pv.g.userData.meta, mp = m.magPos || [0, -0.02, 0.1]; pv.tv.set(0, mp[1] - 0.05, mp[2] + 0.04); r.gunMount.updateMatrixWorld(true); pv.g.localToWorld(pv.tv);
+    if (!pv.init) { pv.tgt.copy(pv.tv); pv.init = true; } else pv.tgt.lerp(pv.tv, clamp(dt * 3, 0, 1));
+    if (!(sc.fracT > t)) { const P = document.querySelector('.lb-left'), rr = P ? P.getBoundingClientRect().right : 0; sc.frac = clamp(rr / Math.max(1, window.innerWidth), 0, 0.7); sc.fracT = t + 0.5; }
+    const a = yaw + 0.36, fx = Math.sin(a), fz = Math.cos(a), lx = Math.cos(a), lz = -Math.sin(a);   // 총 앞 · 총 왼쪽 (수평)
+    const cx = -fx * 0.62 + lx * 0.5, cz = -fz * 0.62 + lz * 0.5, L = Math.hypot(cx, cz), ux = cx / L, uz = cz / L, D = Math.hypot(L, 0.5);
+    const xs = Math.min(0.8, sc.frac + (1 - sc.frac) * 0.5), off = (2 * xs - 1) * Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect * D;
+    const T = pv.tgt; this.cam.position.set(T.x + cx - uz * off, T.y + 0.5, T.z + cz + ux * off); this.cam.lookAt(T.x - uz * off, T.y, T.z + ux * off);
+  },
   update(dt) {
     this.t += dt; const r = this.rig, t = this.t;
     if (this.theme && this.theme.update) this.theme.update(dt, t);   // 로비 화면 움직임 (눈 · 전구 · 별 …)
     // 진열 중: 캐릭터·팀원 숨기고 진열품을 화면 오른쪽에 크게 (왼쪽은 상점 창)
-    const sc = this.sc; r.root.visible = !sc; if (this.moto) this.moto.root.visible = !sc;
+    const sc = this.sc; r.root.visible = !sc || !!sc.pv; if (this.moto) this.moto.root.visible = !sc;
     if (typeof Prof !== 'undefined') Prof.lobbyTags(this);   // 캐릭터 아래 칭호 (지난 프레임 카메라 기준 — 카메라는 천천히 움직임)
+    if (sc && sc.pv) { this.rlStep(dt, sc); return; }   // v30.9 장전 미리보기
     if (sc) {
       for (const m of this.mates) m.root.visible = false;
       if (typeof PartyFx !== 'undefined') PartyFx.update(dt, this);   // 진열 중에는 입장·퇴장 연출을 모두 멈추고 치움
@@ -1135,7 +1172,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));

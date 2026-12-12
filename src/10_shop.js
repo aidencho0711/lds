@@ -482,6 +482,7 @@ const Shop = (() => {
       c.appendChild(pay);
       if (o.k === 'gskin') { const sb = GunSnd.btn(o.id); if (sb) c.appendChild(sb); }   // v30.6 고급 스킨 전용 총성 듣기
       else if (o.k === 'skin') { const tb = ThrowLab.btn(o.id); if (tb) c.appendChild(tb); }   // v30.8 투척 스킨 효과 보기
+      if (o.k === 'gskin' && typeof RlFx !== 'undefined') { const rb = RlFx.btn(o.id); if (rb) c.appendChild(rb); }   // v30.9 고급 스킨 장전 모션 보기
       c.addEventListener('click', () => { click(); selDs = o.i; render(); dsPreview(o); });
       c.addEventListener('keydown', (e) => { if (e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
       list.appendChild(c);
@@ -586,6 +587,7 @@ const Shop = (() => {
     b.addEventListener('click', (e) => { e.stopPropagation(); o.buy(); });
     card.appendChild(b);
     if (o.snd) { const sb = GunSnd.btn(o.snd); if (sb) card.appendChild(sb); }   // v30.6 고급 스킨 전용 총성 듣기
+    if (o.snd && typeof RlFx !== 'undefined') { const rb = RlFx.btn(o.snd); if (rb) card.appendChild(rb); }   // v30.9 고급 스킨 장전 모션 보기
     card.addEventListener('click', () => { click(); o.pick(); render(); showcase(); });
     return card;
   }

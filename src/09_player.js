@@ -389,7 +389,7 @@ function updateViewModel(dt, p, adsE) {
     if (swap || !VM.base) GunSkin.draw(VM.gun, 0.45, p);
     VM.base = base;
   }
-  const m = VM.gun.userData.meta; ANIM_VM = true; const A = weaponAnim(p, m); if (p.rl) GunSkin.rlMo(VM.gun, A); ANIM_VM = false;
+  const m = VM.gun.userData.meta; ANIM_VM = true; const A = weaponAnim(p, m); if (p.rl) GunSkin.rlMo(VM.gun, A, p); ANIM_VM = false;
   applyParts(VM.gun, A);
   // 장전 중: 총을 조금 들고 더 기울여 손동작이 보이게 — 왼손 장전은 왼쪽 옆면·탄창 우물, 오른손 장전(볼트·클립·장전구)은 오른쪽 옆면 쪽으로 (권총은 절반, 불펍은 그대로)
   const rw = A.rw * (1 - adsE) * (m.pistol ? 0.5 : 1);
@@ -421,6 +421,7 @@ function updateViewModel(dt, p, adsE) {
     else if (epsI && epsI.d.eps) VM.tilt.rotation.z += smoothstep01(clamp((insU - 0.4) / 0.2, 0, 1)) * TAU; }
   // v26 울트라레어 전용 모션(뇌운 사수·용광 심장): 꺼내기·살펴보기 자세 (GunSkin.vmMo — 기본 살펴보기 기울이기는 되돌리고 전용 자세로)
   if (VM.gun.userData.skin && (VM.gun.userData.skin.d.mo || VM.gun.userData.skin.d.upg)) GunSkin.vmMo(VM.gun, VM.tilt, A, insU, insE); else if (VM.tilt.position.lengthSq()) VM.tilt.position.set(0, 0, 0);
+  if (A.spin >= 0) RlFx.post(VM.gun, A);   // v30.9 고급 스킨 장전 — 총 돌리기: 손(VM.tilt 기준)은 놓은 채 총만 띄워 돌림
   VM.shellL.visible = A.shellL; if (A.shellL) { VM.shellL.position.copy(A.left).add(_hw.set(-0.01, 0.025, 0.02)); VM.shellL.rotation.set(0, 0, 0); }
   // 오른손에 든 탄: 무기 탄약에 맞는 모델(7.62 소총탄 · .45 권총탄 …)
   const ck = CASE_KIND[ITEMS[w.id].ammo] || '762', rk = 'rnd' + (ck === 'hull' ? '762' : ck);

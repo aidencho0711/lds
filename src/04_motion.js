@@ -108,7 +108,8 @@ function setFist(A, w = 1) {
 }
 // 총 부품 위치(anchor)별 손 모양 / 손 방향(총 좌표계 기준 쿼터니언)
 const ANCHOR_FING = { grip: 'trig', fore: 'fore', well: 'mag', pouch: 'mag', pouchR: 'mag', charge: 'pinch', chargeBack: 'pinch', port: 'pinch', bolt: 'pinch', boltUp: 'pinch', boltBack: 'pinch', cover: 'claw', coverUp: 'claw', tray: 'flat', lever: 'grip', breech: 'pinch', foreOpen: 'fore',
-  vfore: 'grip', wellRock: 'mag', knock: 'mag', catch: 'flat', catchIn: 'flat', knob: 'pinch', knobBack: 'pinch', drum: 'claw', drumOut: 'claw', pan: 'claw', panOut: 'claw', stop: 'grip', gate: 'pinch', clip: 'pinch', clipPush: 'pinch' };
+  vfore: 'grip', wellRock: 'mag', knock: 'mag', catch: 'flat', catchIn: 'flat', knob: 'pinch', knobBack: 'pinch', drum: 'claw', drumOut: 'claw', pan: 'claw', panOut: 'claw', stop: 'grip', gate: 'pinch', clip: 'pinch', clipPush: 'pinch',
+  tap: 'flat', wopen: 'open', free: 'open' };   // v30.9 고급 스킨 장전 모션: 손바닥으로 탄창 치기 · 던진 탄창 받을 손(편 손) · 총을 놓고 편 손 (05_models_gskinrl.js)
 const GQ = {};   // 총 좌표계에서 손 방향
 (() => {
   const mk = (name, fd, pn, side) => { const q = new THREE.Quaternion(); handQuat(q, new THREE.Vector3().fromArray(fd), new THREE.Vector3().fromArray(pn), side); GQ[name + (side > 0 ? 'L' : 'R')] = q; };
@@ -132,23 +133,31 @@ const GQ = {};   // 총 좌표계에서 손 방향
   // 오른손: 슬라이드 멈치(엄지) · 장전구(손바닥이 총 오른쪽 옆면) · 클립(위에서 엄지로 누름)
   mk('stop', [0, -0.18, 0.98], [1, 0, 0], -1); mk('gate', [0.05, -0.15, 0.98], [1, 0, 0], -1);
   mk('clip', [0.35, -0.4, 0.85], [0.15, -0.95, 0.2], -1); mk('clipPush', [0.35, -0.4, 0.85], [0.15, -0.95, 0.2], -1);
+  // v30.9 고급 스킨 장전 모션 — 왼손: 탄창 바닥 아래 손바닥을 위로(치기) · 탄창 옆 편 손(던진 탄창 받기) · 총을 놓은 손 / 오른손: 손잡이를 놓고 편 손(총 돌리기)
+  mk('tap', [-0.15, 0.05, 0.99], [0.05, 1, 0], 1); mk('wopen', [0.0, 0.1, 0.99], [-0.85, 0.3, 0], 1); mk('free', [-0.1, 0.25, 0.96], [-0.6, 0.8, 0], 1); mk('free', [0, -0.28, 0.96], [1, 0, 0], -1);
 })();
 // 손바닥 가운데(손목 기준, 손 로컬) — 총 anchor는 손바닥 가운데 자리
 const PALM = { L: new THREE.Vector3(-0.012, -0.06, 0.004), R: new THREE.Vector3(0.012, -0.06, 0.004) };
 function gripQuat(out, info, side, gunQ) {
   const ka = GQ[info.a + (side > 0 ? 'L' : 'R')] || GQ[(side > 0 ? 'fore' : 'grip') + (side > 0 ? 'L' : 'R')];
   const kb = GQ[info.b + (side > 0 ? 'L' : 'R')] || ka;
-  out.copy(ka).slerp(kb, info.k); return out.premultiply(gunQ);
+  out.copy(ka).slerp(kb, info.k);
+  if (info.kc > 0) { const kc = GQ[info.c + (side > 0 ? 'L' : 'R')]; if (kc) out.slerp(kc, info.kc); }   // v30.9 세 번째 자세 — 앞 두 자세 사이 어디쯤이든 그 자리에서 이어서 (튀지 않게)
+  return out.premultiply(gunQ);
 }
 // 총 anchor(예전 떠 있는 손 모델 기준)를 관절 손에 맞게 보정: 왼손 받침은 총열 덮개 '아래'에 손바닥
 const ANCHOR_ADJ = { fore: [-0.022, -0.04, 0], foreOpen: [-0.022, -0.04, 0] };
 function anchorAdj(info, out) {
-  const a = ANCHOR_ADJ[info.a], b = ANCHOR_ADJ[info.b], ka = a ? 1 - info.k : 0, kb = b ? info.k : 0;
+  const a = ANCHOR_ADJ[info.a], b = ANCHOR_ADJ[info.b], kk = info.kc > 0 ? 1 - info.kc : 1, ka = a ? (1 - info.k) * kk : 0, kb = b ? info.k * kk : 0;
   if (a) { out.x += a[0] * ka; out.y += a[1] * ka; out.z += a[2] * ka; }
   if (b) { out.x += b[0] * kb; out.y += b[1] * kb; out.z += b[2] * kb; }
   return out;
 }
-function gripFing(info) { const fa = FING[ANCHOR_FING[info.a] || 'grip'], fb = FING[ANCHOR_FING[info.b] || 'grip']; return mixFing(fa, fb, info.k); }
+function gripFing(info) {
+  const fa = FING[ANCHOR_FING[info.a] || 'grip'], fb = FING[ANCHOR_FING[info.b] || 'grip'], o = mixFing(fa, fb, info.k);
+  if (info.kc > 0) { const fc = FING[ANCHOR_FING[info.c] || 'grip']; for (let i = 0; i < 5; i++) o[i] = lerp(o[i], fc[i], info.kc); }   // v30.9 세 번째 자세(c)로 kc 만큼 (고급 스킨 장전 모션: 탁 치기 · 총 놓기)
+  return o;
+}
 // 총 개머리판 끝(총 좌표 z 최솟값) — 총 모델별로 한 번 계산
 const _bb = new THREE.Box3();
 function gunButt(gun) {
@@ -259,9 +268,12 @@ function poseLobby(r, t, yaw, opts) {
   r.root.updateMatrixWorld(true);
   for (const A of [r.armL, r.armR]) { A.sh.rotation.set(0.02, 0, A.side * 0.08); A.el.rotation.set(-0.2, 0, 0); setFingers(A, FING.relax); }
   if (r.gunObj) {
-    _lobbyC.bodyYaw = yaw;
-    const A = weaponAnim(_lobbyC, r.gunObj.userData.meta), gq = placeGun(_lobbyC, r, _lobbyA, yaw, 0, A, 0);
+    const C = (opts && opts.rlc) || _lobbyC; C.bodyYaw = yaw;   // v30.9 창고·상점 장전 미리보기: 장전 중인 가짜 캐릭터 (05_models_gskinrl.js RlFx.pv)
+    const A = weaponAnim(C, r.gunObj.userData.meta);
+    if (C.rl) { GunSkin.rlMo(r.gunObj, A, C); applyParts(r.gunObj, A); }
+    const gq = placeGun(C, r, _lobbyA, yaw, 0, A, 0);
     handsOnGun(r, r.gunObj, A, gq, 1, true, 0, 0);
+    if (A.spin >= 0) RlFx.post(r.gunObj, A);
   }
 }
 
@@ -603,13 +615,14 @@ function animateChar(c, dt) {
   let A = null;
   if (gun && gunVis) {
     const near = c.isPlayer || camD < 45;
-    if (near && (c.rl || c.cycle || c.slideKick > 0 || (c.weapon && c.weapon.mag === 0))) { A = weaponAnim(c, gun.userData.meta); if (c.rl) GunSkin.rlMo(gun, A); applyParts(gun, A); gun.userData.posed = true; }
+    if (near && (c.rl || c.cycle || c.slideKick > 0 || (c.weapon && c.weapon.mag === 0))) { A = weaponAnim(c, gun.userData.meta); if (c.rl) GunSkin.rlMo(gun, A, c); applyParts(gun, A); gun.userData.posed = true; }
     else { if (gun.userData.posed) { applyParts(gun, weaponAnim({ rl: null, cycle: null, weapon: c.weapon, slideKick: 0 }, gun.userData.meta)); gun.userData.posed = false; } A = weaponAnim({ rl: null, cycle: null, weapon: c.weapon, slideKick: 0, fireCd: 0 }, gun.userData.meta); if (gun.userData.meta.openBolt) applyParts(gun, A); }
     const aimYaw = c.isPlayer || c.aiming || c.combatFacing || c.fireHold ? c.yaw : c.bodyYaw;
     const gq = placeGun(c, r, a, aimYaw, pitch, A, a.prone > 0.5 ? a.prone : 0);
     // 손 → 총 (anchor = 손바닥 가운데)
     const wL = armed * (1 - Math.max(a.fall, a.chute));
     if (wL > 0.01) handsOnGun(r, gun, A, gq, wL, fine, a.ready, a.prone);
+    if (A && A.spin >= 0) RlFx.post(gun, A);   // v30.9 총 돌리기: 손을 맞춘 뒤 총만 (손은 놓은 채)
   }
   // ----- 손 동작 (IK): 줍기·회복·투척·넘기·오르기·부활·스카이다이빙·낙하산·무기 꺼내기 -----
   const ik = (Ar, wpos, pole, q, w, fing) => { if (w <= 0.01) return; Ar.clav.updateMatrixWorld(true); armIK(Ar, wpos, pole, q, w); if (fine && fing) setFingers(Ar, FING[fing], w); };

@@ -1006,6 +1006,7 @@ ${S.desc || ''}`; }   // 엡실론: 컬렉션 번호 + 계정마다 다른 소�
 ${S.lore || ''}`;
         }
         { const sb = id && GunSnd.btn(id); if (sb) b.appendChild(sb); }   // v30.6 고급 스킨 전용 총성 듣기
+        { const rb = id && typeof RlFx !== 'undefined' && RlFx.btn(id); if (rb) b.appendChild(rb); }   // v30.9 고급 스킨 장전 모션 보기 (로비 캐릭터가 그 총으로 장전)
         b.addEventListener('click', () => { whGun = gun; if (!on) Eco.equipGun(gun, id); else { SETTINGS.gshow = gun; saveSettings(); Lobby.setGun(false); } renderWarehouse(); showcase(); Audio.init(); Audio.ui(); });
         return b;
       };

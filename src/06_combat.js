@@ -587,6 +587,7 @@ function updateReload(c, dt) {
   const rl = c.rl; if (!rl) return;
   if (!c.weapon) { c.rl = null; return; }
   rl.t += dt;
+  if (typeof RlFx !== 'undefined') RlFx.tick(c, rl, dt);   // v30.9 고급 총 스킨 장전 모션의 소리·입자 (보이는 것만 — 장전 시간·탄 처리는 아래 그대로)
   while (c.rl && rl.ev < rl.events.length && rl.t >= rl.events[rl.ev][0]) { const e = rl.events[rl.ev][1]; rl.ev++; reloadEvent(c, e); }
   if (c.rl && rl.t >= rl.total) { if ((rl.kind === 'mag' || rl.kind === 'belt') && !rl.loaded) loadMag(c); c.rl = null; if (typeof GunSkin !== 'undefined') GunSkin.reload(c, 'done'); }
 }
@@ -705,15 +706,15 @@ function shellKf(rl, kind) {
   return kf;
 }
 const CYC_BOLT_KF = [[0, 'grip'], [0.12, 'bolt'], [0.25, 'boltUp'], [0.42, 'boltBack'], [0.62, 'boltUp'], [0.78, 'bolt'], [1, 'grip']];
-const AN = { left: new THREE.Vector3(), right: new THREE.Vector3(), magOff: new THREE.Vector3(), magVis: true, magRot: 0, mag2Off: new THREE.Vector3(), mag2Vis: false, mag2Rot: 0, clipOff: new THREE.Vector3(), clipVis: false, clipPush: 0,
-  tiltX: 0, tiltZ: 0, rw: 0, rk: 'L', charge: 0, fold: 0, pump: 0, boltUp: 0, boltBack: 0, slide: 0, cover: 0, breakOpen: 0, lever: 0, shellL: false, shellR: false, li: { a: 'fore', b: 'fore', k: 0 }, ri: { a: 'grip', b: 'grip', k: 0 } };
+const AN = { left: new THREE.Vector3(), right: new THREE.Vector3(), magOff: new THREE.Vector3(), magVis: true, magRot: 0, magRy: 0, mag2Off: new THREE.Vector3(), mag2Vis: false, mag2Rot: 0, mag2Ry: 0, spin: -1, clipOff: new THREE.Vector3(), clipVis: false, clipPush: 0,
+  tiltX: 0, tiltZ: 0, rw: 0, rk: 'L', charge: 0, fold: 0, pump: 0, boltUp: 0, boltBack: 0, slide: 0, cover: 0, breakOpen: 0, lever: 0, shellL: false, shellR: false, li: { a: 'fore', b: 'fore', k: 0, c: '', kc: 0 }, ri: { a: 'grip', b: 'grip', k: 0, c: '', kc: 0 } };   // c·kc: v30.9 세 번째 손 자세 (05_models_gskinrl.js)
 const ss = (t, a, b) => smoothstep01(clamp((t - a) / (b - a), 0, 1));
 function weaponAnim(c, meta) {
   const A = AN, rl = c.rl, cy = c.cycle, wi = c.weapon;
   A.magOff.set(0, 0, 0); A.magVis = true; A.magRot = 0; A.tiltX = A.tiltZ = A.rw = 0; A.rk = 'L'; A.charge = A.fold = A.pump = A.boltUp = A.boltBack = A.slide = A.cover = A.breakOpen = A.lever = 0; A.shellL = A.shellR = false;
-  A.mag2Off.set(0, 0, 0); A.mag2Vis = false; A.mag2Rot = 0; A.clipOff.set(0, 0, 0); A.clipVis = false; A.clipPush = 0; A.headVis = !(wi && wi.mag <= 0);
+  A.mag2Off.set(0, 0, 0); A.mag2Vis = false; A.mag2Rot = 0; A.magRy = A.mag2Ry = 0; A.spin = -1; A.clipOff.set(0, 0, 0); A.clipVis = false; A.clipPush = 0; A.headVis = !(wi && wi.mag <= 0);
   anchorPos(meta, 'fore', A.left); anchorPos(meta, 'grip', A.right);
-  A.li.a = A.li.b = 'fore'; A.li.k = 0; A.ri.a = A.ri.b = 'grip'; A.ri.k = 0;
+  A.li.a = A.li.b = 'fore'; A.li.k = 0; A.ri.a = A.ri.b = 'grip'; A.ri.k = 0; A.li.kc = A.ri.kc = 0;
   if (rl && (rl.kind === 'mag' || rl.kind === 'belt')) {
     const T = rl.tl, f = rl.t / rl.total, inPh = (r) => r && f >= r[0] && f < r[1];
     track(T.hand, f, meta, A.left, A.li);
@@ -811,8 +812,8 @@ function weaponAnim(c, meta) {
 }
 function applyParts(gun, A) {
   const P = gun.userData.parts, m = gun.userData.meta;
-  if (P.mag) { P.mag.position.copy(P.mag.userData.home).add(A.magOff); P.mag.visible = A.magVis; P.mag.rotation.x = A.magRot; }
-  if (P.mag2) { P.mag2.visible = A.mag2Vis; if (A.mag2Vis) { P.mag2.position.copy(P.mag2.userData.home).add(A.mag2Off); P.mag2.rotation.x = A.mag2Rot; } }
+  if (P.mag) { P.mag.position.copy(P.mag.userData.home).add(A.magOff); P.mag.visible = A.magVis; P.mag.rotation.x = A.magRot; P.mag.rotation.y = A.magRy; }
+  if (P.mag2) { P.mag2.visible = A.mag2Vis; if (A.mag2Vis) { P.mag2.position.copy(P.mag2.userData.home).add(A.mag2Off); P.mag2.rotation.x = A.mag2Rot; P.mag2.rotation.y = A.mag2Ry; } }
   if (P.charge) { P.charge.position.copy(P.charge.userData.home); P.charge.position.z -= m.chargeTravel * A.charge; if (m.chargeFold) P.charge.rotation.y = m.chargeFold * A.fold; }
   if (P.pump) { P.pump.position.copy(P.pump.userData.home); P.pump.position.z -= m.pumpTravel * A.pump; }
   if (P.bolt) { P.bolt.position.copy(P.bolt.userData.home); P.bolt.position.z -= m.boltTravel * A.boltBack; P.bolt.rotation.z = -(m.boltLift || 1.25) * A.boltUp; }

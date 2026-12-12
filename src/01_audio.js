@@ -698,6 +698,35 @@ const Audio = (() => {
       const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.55, t + 0.055); g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
       src.connect(f); f.connect(g); g.connect(out); src.start(t, Math.random()); src.stop(t + 0.2);
     },
+    // v30.9 고급 총 스킨 장전 모션 (05_models_gskinrl.js RlFx): whoosh = 새 탄창 돌리기 · toss = 던짐 · catch = 받음 · tap = 손바닥으로 탁 · holo = 홀로그램 윤곽
+    //  charge = 새 탄창 충전 · spin = 총 돌리기 · fin = 피날레 · flick = 손목 털기 / st = 스킨 결(fire·ice·elec·glitch·void·star) · tier 1–5 클수록 겹이 많음
+    rlFx(ph, st, pos, own, tier) {
+      if (!ctx || (!own && pos && geom(pos).d > 32) || !throttle('rlfx' + ph + (own ? 1 : 0), 0.06) || !voice(0.6)) return;
+      const out = spatial(own ? null : pos, own ? 0.55 : 0.7, 32); if (!out) return;
+      const t = ctx.currentTime, hi = { fire: 0.8, ice: 1.5, elec: 1.25, glitch: 1.1, void: 0.62, star: 1.35 }[st] || 1;
+      const sw = (t0, d, f0, f1, g) => { const s = ctx.createBufferSource(); s.buffer = noiseBuf; const f = ctx.createBiquadFilter(), gg = ctx.createGain(); f.type = 'bandpass'; f.Q.value = 1.3; f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + d); gg.gain.setValueAtTime(0.0001, t0); gg.gain.linearRampToValueAtTime(g, t0 + d * 0.45); gg.gain.exponentialRampToValueAtTime(0.001, t0 + d); s.connect(f); f.connect(gg); gg.connect(out); s.start(t0, Math.random()); s.stop(t0 + d + 0.02); };
+      const glint = (t0, n, g) => { for (let i = 0; i < n; i++) { const f = (1200 + Math.random() * 1800) * hi; tone(out, t0 + i * 0.035, 0.22, 'sine', f, f * 1.01, g); } };
+      switch (ph) {
+        case 'whoosh': sw(t, 0.3, 500 * hi, 1700 * hi, 0.14); if (tier >= 3) glint(t + 0.06, 2, 0.018); break;
+        case 'toss': sw(t, 0.22, 900 * hi, 2600 * hi, 0.16); tone(out, t, 0.08, 'sine', 420, 260, 0.05); break;
+        case 'catch': noise(out, t, 0.035, 'bandpass', 2600, 1.4, 0.2); tone(out, t, 0.07, 'sine', 300, 170, 0.09); if (tier >= 4) glint(t + 0.02, 3, 0.02); break;
+        case 'tap':
+          tone(out, t, 0.12, 'sine', 170, 62, 0.32); noise(out, t, 0.045, 'lowpass', 1500, 0.8, 0.32); noise(out, t + 0.005, 0.03, 'bandpass', 3200, 1.2, 0.12);
+          if (st === 'glitch') for (let i = 0; i < 4; i++) tone(out, t + 0.02 + i * 0.03, 0.025, 'square', 600 + Math.random() * 1800, 300, 0.02);
+          else if (st === 'void') tone(out, t + 0.01, 0.6, 'sine', 95, 42, 0.12);
+          else if (st === 'elec') noise(out, t + 0.01, 0.14, 'highpass', 4200, 0.8, 0.09);
+          else if (st === 'fire') noise(out, t + 0.02, 0.4, 'lowpass', 700, 0.7, 0.08);
+          if (tier >= 3) [1047, 1568, 2093].forEach((f, i) => tone(out, t + 0.012 + i * 0.03, 0.55, 'sine', f * hi * 0.8, f * hi * 0.8 * 1.003, 0.022));
+          break;
+        case 'holo': tone(out, t, 0.18, 'square', 880 * hi, 1760 * hi, 0.012); tone(out, t + 0.09, 0.2, 'sine', 1320 * hi, 1320 * hi, 0.02); break;
+        case 'charge': tone(out, t, 0.5, 'sawtooth', 160 * hi, 640 * hi, 0.02); tone(out, t, 0.5, 'sine', 600 * hi, 2400 * hi, 0.02); break;
+        case 'spin': sw(t, 0.34, 400 * hi, 2400 * hi, 0.18); sw(t + 0.16, 0.26, 2000 * hi, 700 * hi, 0.12); break;
+        case 'fin':
+          noise(out, t, 0.25, 'highpass', 3600, 0.6, 0.1); tone(out, t, 0.35, 'sine', 110, 55, 0.12);
+          [784, 988, 1175, 1568].forEach((f, i) => tone(out, t + 0.02 + i * 0.04, 0.9, st === 'void' ? 'triangle' : 'sine', f * hi * 0.75, f * hi * 0.75 * 1.003, 0.028)); glint(t + 0.18, 4, 0.016); break;
+        case 'flick': sw(t, 0.16, 700 * hi, 2100 * hi, 0.07); break;
+      }
+    },
     // v22 근접 무기: swing = 휘두르는 바람(무거울수록 낮고 길게) · hit = 사람 맞음(칼: 베는 소리 · 팬: 쾅 울림 · 쇠지렛대: 둔탁 + 쇳소리) · wall = 벽·차에 맞음 · draw = 꺼내기
     melee(kind, id, pos, own) {
       if (!ctx) return;

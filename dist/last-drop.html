@@ -3779,6 +3779,16 @@ body.tfl-on #lobby { visibility: hidden; }
 body.touch .tfl-bar button { min-width: 132px; height: 48px; }
 .wh-item .tfx-btn { left: auto; right: 6px; top: 6px; }
 @media (max-height: 500px) { .tfl-desc { max-width: 52vw; font-size: 0.72rem; padding: 6px 10px; margin-bottom: 6px; } .tfl-desc .tfl-fair { font-size: 0.64rem; } .tfl-name b { font-size: 1.1rem; } }
+/* v30.9 고급 총기 스킨 장전 모션 보기 (05_models_gskinrl.js RlFx.btn) — 🔊 단추 오른쪽 · 누르면 로비 캐릭터가 그 총으로 전술·빈 탄창 장전 · 등급이 높을수록 테두리가 밝게 빛남 */
+.grl-btn { position: absolute; top: 5px; left: 6px; z-index: 2; width: 26px; height: 24px; display: grid; place-items: center; line-height: 1; border: 1px solid color-mix(in srgb, var(--rc, #e2d6b8) 70%, transparent); border-radius: 4px; background: rgba(8, 10, 12, 0.78); color: #f3ead2; cursor: pointer; transition: transform 0.12s, background 0.12s; }
+.gsnd-btn + .grl-btn { left: 36px; }
+.grl-btn:hover, .grl-btn:focus-visible { background: color-mix(in srgb, var(--rc, #e2d6b8) 32%, rgba(8, 10, 12, 0.85)); transform: scale(1.08); outline: none; }
+.grl-btn.t4, .grl-btn.t5 { box-shadow: 0 0 6px color-mix(in srgb, var(--rc, #e2d6b8) 55%, transparent); }
+.grl-btn.t5 svg { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--rc, #ffe7a0) 90%, transparent)); }
+.grl-btn.on { animation: gsndPing 0.5s ease-out; } .grl-btn.on svg { animation: grlSpin 0.5s ease-out; }
+@keyframes grlSpin { from { transform: rotate(-200deg); } to { transform: rotate(0); } }
+.ds-card .grl-btn { top: 7px; left: 8px; } .ds-card .gsnd-btn + .grl-btn { left: 38px; }
+body.touch .grl-btn { width: 30px; height: 28px; } body.touch .gsnd-btn + .grl-btn { left: 40px; } body.touch .ds-card .gsnd-btn + .grl-btn { left: 42px; }
 </style>
 <div id="app">
   <!-- v23 게임 로고 — 기호(symbol)만 여기 한 곳에 정의하고 첫 화면·로딩·로비·앱 아이콘이 <svg><use href="#ldr-…"/></svg> 로 쓴다 (글자도 패스라 웹 글꼴 없이 똑같이 그려짐)
@@ -3934,7 +3944,7 @@ body.touch .tfl-bar button { min-width: 132px; height: 48px; }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v30.8</div>
+    <div class="bs-ver">v30.9</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -5976,6 +5986,35 @@ const Audio = (() => {
       f.frequency.setValueAtTime(480 * j, t); f.frequency.exponentialRampToValueAtTime(1500 * j, t + 0.08); f.frequency.exponentialRampToValueAtTime(650 * j, t + 0.17);
       const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.55, t + 0.055); g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
       src.connect(f); f.connect(g); g.connect(out); src.start(t, Math.random()); src.stop(t + 0.2);
+    },
+    // v30.9 고급 총 스킨 장전 모션 (05_models_gskinrl.js RlFx): whoosh = 새 탄창 돌리기 · toss = 던짐 · catch = 받음 · tap = 손바닥으로 탁 · holo = 홀로그램 윤곽
+    //  charge = 새 탄창 충전 · spin = 총 돌리기 · fin = 피날레 · flick = 손목 털기 / st = 스킨 결(fire·ice·elec·glitch·void·star) · tier 1–5 클수록 겹이 많음
+    rlFx(ph, st, pos, own, tier) {
+      if (!ctx || (!own && pos && geom(pos).d > 32) || !throttle('rlfx' + ph + (own ? 1 : 0), 0.06) || !voice(0.6)) return;
+      const out = spatial(own ? null : pos, own ? 0.55 : 0.7, 32); if (!out) return;
+      const t = ctx.currentTime, hi = { fire: 0.8, ice: 1.5, elec: 1.25, glitch: 1.1, void: 0.62, star: 1.35 }[st] || 1;
+      const sw = (t0, d, f0, f1, g) => { const s = ctx.createBufferSource(); s.buffer = noiseBuf; const f = ctx.createBiquadFilter(), gg = ctx.createGain(); f.type = 'bandpass'; f.Q.value = 1.3; f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + d); gg.gain.setValueAtTime(0.0001, t0); gg.gain.linearRampToValueAtTime(g, t0 + d * 0.45); gg.gain.exponentialRampToValueAtTime(0.001, t0 + d); s.connect(f); f.connect(gg); gg.connect(out); s.start(t0, Math.random()); s.stop(t0 + d + 0.02); };
+      const glint = (t0, n, g) => { for (let i = 0; i < n; i++) { const f = (1200 + Math.random() * 1800) * hi; tone(out, t0 + i * 0.035, 0.22, 'sine', f, f * 1.01, g); } };
+      switch (ph) {
+        case 'whoosh': sw(t, 0.3, 500 * hi, 1700 * hi, 0.14); if (tier >= 3) glint(t + 0.06, 2, 0.018); break;
+        case 'toss': sw(t, 0.22, 900 * hi, 2600 * hi, 0.16); tone(out, t, 0.08, 'sine', 420, 260, 0.05); break;
+        case 'catch': noise(out, t, 0.035, 'bandpass', 2600, 1.4, 0.2); tone(out, t, 0.07, 'sine', 300, 170, 0.09); if (tier >= 4) glint(t + 0.02, 3, 0.02); break;
+        case 'tap':
+          tone(out, t, 0.12, 'sine', 170, 62, 0.32); noise(out, t, 0.045, 'lowpass', 1500, 0.8, 0.32); noise(out, t + 0.005, 0.03, 'bandpass', 3200, 1.2, 0.12);
+          if (st === 'glitch') for (let i = 0; i < 4; i++) tone(out, t + 0.02 + i * 0.03, 0.025, 'square', 600 + Math.random() * 1800, 300, 0.02);
+          else if (st === 'void') tone(out, t + 0.01, 0.6, 'sine', 95, 42, 0.12);
+          else if (st === 'elec') noise(out, t + 0.01, 0.14, 'highpass', 4200, 0.8, 0.09);
+          else if (st === 'fire') noise(out, t + 0.02, 0.4, 'lowpass', 700, 0.7, 0.08);
+          if (tier >= 3) [1047, 1568, 2093].forEach((f, i) => tone(out, t + 0.012 + i * 0.03, 0.55, 'sine', f * hi * 0.8, f * hi * 0.8 * 1.003, 0.022));
+          break;
+        case 'holo': tone(out, t, 0.18, 'square', 880 * hi, 1760 * hi, 0.012); tone(out, t + 0.09, 0.2, 'sine', 1320 * hi, 1320 * hi, 0.02); break;
+        case 'charge': tone(out, t, 0.5, 'sawtooth', 160 * hi, 640 * hi, 0.02); tone(out, t, 0.5, 'sine', 600 * hi, 2400 * hi, 0.02); break;
+        case 'spin': sw(t, 0.34, 400 * hi, 2400 * hi, 0.18); sw(t + 0.16, 0.26, 2000 * hi, 700 * hi, 0.12); break;
+        case 'fin':
+          noise(out, t, 0.25, 'highpass', 3600, 0.6, 0.1); tone(out, t, 0.35, 'sine', 110, 55, 0.12);
+          [784, 988, 1175, 1568].forEach((f, i) => tone(out, t + 0.02 + i * 0.04, 0.9, st === 'void' ? 'triangle' : 'sine', f * hi * 0.75, f * hi * 0.75 * 1.003, 0.028)); glint(t + 0.18, 4, 0.016); break;
+        case 'flick': sw(t, 0.16, 700 * hi, 2100 * hi, 0.07); break;
+      }
     },
     // v22 근접 무기: swing = 휘두르는 바람(무거울수록 낮고 길게) · hit = 사람 맞음(칼: 베는 소리 · 팬: 쾅 울림 · 쇠지렛대: 둔탁 + 쇳소리) · wall = 벽·차에 맞음 · draw = 꺼내기
     melee(kind, id, pos, own) {
@@ -12516,7 +12555,8 @@ function setFist(A, w = 1) {
 }
 // 총 부품 위치(anchor)별 손 모양 / 손 방향(총 좌표계 기준 쿼터니언)
 const ANCHOR_FING = { grip: 'trig', fore: 'fore', well: 'mag', pouch: 'mag', pouchR: 'mag', charge: 'pinch', chargeBack: 'pinch', port: 'pinch', bolt: 'pinch', boltUp: 'pinch', boltBack: 'pinch', cover: 'claw', coverUp: 'claw', tray: 'flat', lever: 'grip', breech: 'pinch', foreOpen: 'fore',
-  vfore: 'grip', wellRock: 'mag', knock: 'mag', catch: 'flat', catchIn: 'flat', knob: 'pinch', knobBack: 'pinch', drum: 'claw', drumOut: 'claw', pan: 'claw', panOut: 'claw', stop: 'grip', gate: 'pinch', clip: 'pinch', clipPush: 'pinch' };
+  vfore: 'grip', wellRock: 'mag', knock: 'mag', catch: 'flat', catchIn: 'flat', knob: 'pinch', knobBack: 'pinch', drum: 'claw', drumOut: 'claw', pan: 'claw', panOut: 'claw', stop: 'grip', gate: 'pinch', clip: 'pinch', clipPush: 'pinch',
+  tap: 'flat', wopen: 'open', free: 'open' };   // v30.9 고급 스킨 장전 모션: 손바닥으로 탄창 치기 · 던진 탄창 받을 손(편 손) · 총을 놓고 편 손 (05_models_gskinrl.js)
 const GQ = {};   // 총 좌표계에서 손 방향
 (() => {
   const mk = (name, fd, pn, side) => { const q = new THREE.Quaternion(); handQuat(q, new THREE.Vector3().fromArray(fd), new THREE.Vector3().fromArray(pn), side); GQ[name + (side > 0 ? 'L' : 'R')] = q; };
@@ -12540,23 +12580,31 @@ const GQ = {};   // 총 좌표계에서 손 방향
   // 오른손: 슬라이드 멈치(엄지) · 장전구(손바닥이 총 오른쪽 옆면) · 클립(위에서 엄지로 누름)
   mk('stop', [0, -0.18, 0.98], [1, 0, 0], -1); mk('gate', [0.05, -0.15, 0.98], [1, 0, 0], -1);
   mk('clip', [0.35, -0.4, 0.85], [0.15, -0.95, 0.2], -1); mk('clipPush', [0.35, -0.4, 0.85], [0.15, -0.95, 0.2], -1);
+  // v30.9 고급 스킨 장전 모션 — 왼손: 탄창 바닥 아래 손바닥을 위로(치기) · 탄창 옆 편 손(던진 탄창 받기) · 총을 놓은 손 / 오른손: 손잡이를 놓고 편 손(총 돌리기)
+  mk('tap', [-0.15, 0.05, 0.99], [0.05, 1, 0], 1); mk('wopen', [0.0, 0.1, 0.99], [-0.85, 0.3, 0], 1); mk('free', [-0.1, 0.25, 0.96], [-0.6, 0.8, 0], 1); mk('free', [0, -0.28, 0.96], [1, 0, 0], -1);
 })();
 // 손바닥 가운데(손목 기준, 손 로컬) — 총 anchor는 손바닥 가운데 자리
 const PALM = { L: new THREE.Vector3(-0.012, -0.06, 0.004), R: new THREE.Vector3(0.012, -0.06, 0.004) };
 function gripQuat(out, info, side, gunQ) {
   const ka = GQ[info.a + (side > 0 ? 'L' : 'R')] || GQ[(side > 0 ? 'fore' : 'grip') + (side > 0 ? 'L' : 'R')];
   const kb = GQ[info.b + (side > 0 ? 'L' : 'R')] || ka;
-  out.copy(ka).slerp(kb, info.k); return out.premultiply(gunQ);
+  out.copy(ka).slerp(kb, info.k);
+  if (info.kc > 0) { const kc = GQ[info.c + (side > 0 ? 'L' : 'R')]; if (kc) out.slerp(kc, info.kc); }   // v30.9 세 번째 자세 — 앞 두 자세 사이 어디쯤이든 그 자리에서 이어서 (튀지 않게)
+  return out.premultiply(gunQ);
 }
 // 총 anchor(예전 떠 있는 손 모델 기준)를 관절 손에 맞게 보정: 왼손 받침은 총열 덮개 '아래'에 손바닥
 const ANCHOR_ADJ = { fore: [-0.022, -0.04, 0], foreOpen: [-0.022, -0.04, 0] };
 function anchorAdj(info, out) {
-  const a = ANCHOR_ADJ[info.a], b = ANCHOR_ADJ[info.b], ka = a ? 1 - info.k : 0, kb = b ? info.k : 0;
+  const a = ANCHOR_ADJ[info.a], b = ANCHOR_ADJ[info.b], kk = info.kc > 0 ? 1 - info.kc : 1, ka = a ? (1 - info.k) * kk : 0, kb = b ? info.k * kk : 0;
   if (a) { out.x += a[0] * ka; out.y += a[1] * ka; out.z += a[2] * ka; }
   if (b) { out.x += b[0] * kb; out.y += b[1] * kb; out.z += b[2] * kb; }
   return out;
 }
-function gripFing(info) { const fa = FING[ANCHOR_FING[info.a] || 'grip'], fb = FING[ANCHOR_FING[info.b] || 'grip']; return mixFing(fa, fb, info.k); }
+function gripFing(info) {
+  const fa = FING[ANCHOR_FING[info.a] || 'grip'], fb = FING[ANCHOR_FING[info.b] || 'grip'], o = mixFing(fa, fb, info.k);
+  if (info.kc > 0) { const fc = FING[ANCHOR_FING[info.c] || 'grip']; for (let i = 0; i < 5; i++) o[i] = lerp(o[i], fc[i], info.kc); }   // v30.9 세 번째 자세(c)로 kc 만큼 (고급 스킨 장전 모션: 탁 치기 · 총 놓기)
+  return o;
+}
 // 총 개머리판 끝(총 좌표 z 최솟값) — 총 모델별로 한 번 계산
 const _bb = new THREE.Box3();
 function gunButt(gun) {
@@ -12667,9 +12715,12 @@ function poseLobby(r, t, yaw, opts) {
   r.root.updateMatrixWorld(true);
   for (const A of [r.armL, r.armR]) { A.sh.rotation.set(0.02, 0, A.side * 0.08); A.el.rotation.set(-0.2, 0, 0); setFingers(A, FING.relax); }
   if (r.gunObj) {
-    _lobbyC.bodyYaw = yaw;
-    const A = weaponAnim(_lobbyC, r.gunObj.userData.meta), gq = placeGun(_lobbyC, r, _lobbyA, yaw, 0, A, 0);
+    const C = (opts && opts.rlc) || _lobbyC; C.bodyYaw = yaw;   // v30.9 창고·상점 장전 미리보기: 장전 중인 가짜 캐릭터 (05_models_gskinrl.js RlFx.pv)
+    const A = weaponAnim(C, r.gunObj.userData.meta);
+    if (C.rl) { GunSkin.rlMo(r.gunObj, A, C); applyParts(r.gunObj, A); }
+    const gq = placeGun(C, r, _lobbyA, yaw, 0, A, 0);
     handsOnGun(r, r.gunObj, A, gq, 1, true, 0, 0);
+    if (A.spin >= 0) RlFx.post(r.gunObj, A);
   }
 }
 
@@ -13011,13 +13062,14 @@ function animateChar(c, dt) {
   let A = null;
   if (gun && gunVis) {
     const near = c.isPlayer || camD < 45;
-    if (near && (c.rl || c.cycle || c.slideKick > 0 || (c.weapon && c.weapon.mag === 0))) { A = weaponAnim(c, gun.userData.meta); if (c.rl) GunSkin.rlMo(gun, A); applyParts(gun, A); gun.userData.posed = true; }
+    if (near && (c.rl || c.cycle || c.slideKick > 0 || (c.weapon && c.weapon.mag === 0))) { A = weaponAnim(c, gun.userData.meta); if (c.rl) GunSkin.rlMo(gun, A, c); applyParts(gun, A); gun.userData.posed = true; }
     else { if (gun.userData.posed) { applyParts(gun, weaponAnim({ rl: null, cycle: null, weapon: c.weapon, slideKick: 0 }, gun.userData.meta)); gun.userData.posed = false; } A = weaponAnim({ rl: null, cycle: null, weapon: c.weapon, slideKick: 0, fireCd: 0 }, gun.userData.meta); if (gun.userData.meta.openBolt) applyParts(gun, A); }
     const aimYaw = c.isPlayer || c.aiming || c.combatFacing || c.fireHold ? c.yaw : c.bodyYaw;
     const gq = placeGun(c, r, a, aimYaw, pitch, A, a.prone > 0.5 ? a.prone : 0);
     // 손 → 총 (anchor = 손바닥 가운데)
     const wL = armed * (1 - Math.max(a.fall, a.chute));
     if (wL > 0.01) handsOnGun(r, gun, A, gq, wL, fine, a.ready, a.prone);
+    if (A && A.spin >= 0) RlFx.post(gun, A);   // v30.9 총 돌리기: 손을 맞춘 뒤 총만 (손은 놓은 채)
   }
   // ----- 손 동작 (IK): 줍기·회복·투척·넘기·오르기·부활·스카이다이빙·낙하산·무기 꺼내기 -----
   const ik = (Ar, wpos, pole, q, w, fing) => { if (w <= 0.01) return; Ar.clav.updateMatrixWorld(true); armIK(Ar, wpos, pole, q, w); if (fine && fing) setFingers(Ar, FING[fing], w); };
@@ -18724,7 +18776,8 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
   // ----- 1인칭 자세 (09_player.js 가 살펴보기 기울이기 다음에 부름) -----
   //  tilt: 총과 손이 같이 달린 묶음 · A: 손 자리(총 기준) · insU/insE: 살펴보기 진행·세기 (09_player.js 의 기본 살펴보기 자세는 빼고 전용 자세로)
   // v28.7 UPGRADE 초월·피날레 장전: 손·탄창·기울기를 고침 (weaponAnim 바로 뒤 · 1인칭 09_player.js · 3인칭 04_motion.js)
-  function rlMo(g, A) { const I = g && g.userData.skin; if (I && I.upgX && I.upgX.lv >= 6 && typeof GunUpg !== 'undefined') GunUpg.rlMo(I, A, g.userData.meta); }
+  //  v30.9: 고급 총 스킨(패스 한정 · 울트라레어 · 테스터 · 엡실론 · EXCLUSIVE · UPGRADE)은 등급마다 다른 손놀림을 그 위에 (05_models_gskinrl.js RlFx.mo · c = 장전 중인 캐릭터)
+  function rlMo(g, A, c) { const I = g && g.userData.skin; if (!I) return; if (I.upgX && I.upgX.lv >= 6 && typeof GunUpg !== 'undefined') GunUpg.rlMo(I, A, g.userData.meta); if (c && typeof RlFx !== 'undefined') RlFx.mo(I, g, A, c); }
   function vmMo(g, tilt, A, insU, insE) {
     tilt.position.set(0, 0, 0);
     const I = g.userData.skin; if (!I || !(I.d.mo || I.d.upg)) return;
@@ -18915,6 +18968,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
     }
     idleUpdate(dt);
     adsFold(dt);
+    if (typeof RlFx !== 'undefined') RlFx.update(dt);   // v30.9 고급 스킨 장전: 지난 프레임에 쓰고 이번엔 안 쓴 총의 띄움·홀로그램 되돌리기 · 로비 미리보기
     SkinFx.update(dt);   // 맞힘·처치 효과 (입자를 내보낸 뒤 같은 프레임에 갱신)
     updateParticles(dt);
   }
@@ -19960,6 +20014,391 @@ const SkinFx = (() => {
   const kit = { add, glow, ring, decal, pillar, dome, beam, card, spinDecal, halo3, light, ground, lay, delayed, geo, addMat, sprMat, vplane, pool, E, bolt, arc,   // v30.8 bolt · arc: 투척 스킨 효과(05_models_iskin_tfx.js)
     tex: { glow: glowTex, ring: ringTex, star4: star4Tex, star5: star5Tex, flake: flakeTex, lava: lavaTex, swirl: swirlTex, stripe: stripeTex, trefoil: trefoilTex, disk: diskTex, fire: fireTex, ice: iceTex } };
   return { init, hit, kill, update, kit, KILL, HIT, _live: LIVE, _body: BODY };
+})();
+
+// ---------- 05_models_gskinrl.js ----------
+// ---------- v30.9 고급 총 스킨 장전 모션 (RlFx) ----------
+// 등급이 높을수록 같은 장전 시간 안에서 손동작·총 움직임·빛이 화려해짐 — 보이는 것만 바꿈
+//  장전 시간 · 탄이 채워지는 때(magIn …) · 이동·취소 규칙은 06_combat.js 그대로. 여기서는 weaponAnim 결과 A 의 손·탄창·기울기만 고치고
+//  소리·입자는 updateReload 가 부르는 tick 에서 (경기 판정에 쓰는 값은 읽기만)
+//  T1 패스 한정(희귀·영웅): 끝에 손목 털기 + 끼울 때 작은 불티
+//  T2 울트라레어: 새 탄창을 손가락으로 한 바퀴 돌려 가져옴 + 꼬리 빛 + 털기
+//  T3 테스터: 두 바퀴 + 손바닥으로 탄창 바닥을 '탁' + 빈 탄창 자리에 홀로그램 윤곽 + 스캔
+//  T4 엡실론: 새 탄창을 총 옆으로 던져 공중에서 한 바퀴 뒤집어 받음 + 탁 + 탄창 충전 빛
+//  T5 EXCLUSIVE: 더 높이 두 바퀴 + 탁 + 마지막에 총을 놓고 총열 축으로 한 바퀴 휙 돌려 다시 잡음 + 피날레
+//  UPGRADE: 단계마다 하나씩 (L0 털기 → L1 탁 → L2 돌리기 → L3 홀로그램 → L4 던지기 → L5 총 돌리기 · L6·L7 은 원래 재구성 장전 + 털기)
+//  1인칭(09_player.js) · 3인칭(04_motion.js, 가까울 때) · 창고·상점 미리보기(poseLobby) 가 같은 mo/post 를 씀
+//  총 좌표 기준: x+ = 총 왼쪽(왼손 쪽) · y+ = 위 · z+ = 총구 쪽 / 탄창 부품 원점 = 탄창 윗면(다 끼운 자리 = userData.home)
+const RlFx = (() => {
+  const sm = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  const TIER = [null,
+    { flick: 1, spark: 1 },
+    { tw: 1, flick: 1, spark: 1, trail: 1 },
+    { tw: 2, tap: 1, holo: 1, flick: 1, spark: 1, trail: 1, scan: 1 },
+    { toss: 1, tap: 1, charge: 1, flick: 1, spark: 1, trail: 1, scan: 1 },
+    { toss: 2, tap: 1, spin: 1, charge: 1, fin: 1, spark: 1, trail: 1, scan: 1 }];
+  // UPGRADE 단계 0–7 (L6·L7 recon = GunUpg.rlMo 의 재구성 장전을 그대로 두고 끝 털기만)
+  const UPG = [{ flick: 1 }, { flick: 1, tap: 1, spark: 1 }, { tw: 1, flick: 1, spark: 1, trail: 1 }, { tw: 1, tap: 1, holo: 1, flick: 1, spark: 1, trail: 1, scan: 1 },
+    { toss: 1, tap: 1, flick: 1, spark: 1, trail: 1, scan: 1 }, { toss: 1, tap: 1, spin: 1, fin: 1, spark: 1, trail: 1, scan: 1 }, { flick: 1, recon: 1 }, { flick: 1, recon: 1 }];
+  const UPT = [1, 1, 2, 3, 4, 5, 5, 5];
+  // 스킨 결: 입자 움직임·소리 높이
+  const STY = { ember: 'fire', flame: 'fire', molten: 'fire', infernal: 'fire', dusk: 'fire', apocalypse: 'fire', frost: 'ice', xsnow: 'ice', aurora: 'ice', lake: 'ice',
+    spark: 'elec', storm: 'elec', divine: 'elec', omega: 'elec', upgion: 'elec', glitch: 'glitch', zero: 'glitch', chaos: 'glitch',
+    void: 'void', voidr: 'void', horizon: 'void', upgnight: 'void', frontier: 'star', celestial: 'star', seraph: 'star', dynasty: 'star', xstar: 'star', xgift: 'star', upgprism: 'star' };
+  const OPT = { fire: { g: 0.5, drag: 2, grow: -0.3 }, ice: { g: -0.4, drag: 2.5, sq: 1 }, elec: { drag: 7 }, glitch: { sq: 1, drag: 9 }, void: { grow: -0.7, drag: 1.5, so: 0.5 }, star: { drag: 2.2, grow: 0.5 } };
+  const O_TRAIL = { drag: 3, grow: -0.5 }, O_CHG = { grow: -0.6 }, O_FLASH = { grow: 1.5 };
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _r = new THREE.Vector3();
+  const ACT = new Set(), SPUN = new Set(); let FRM = 0;
+
+  // ---------- 총마다 한 번: 등급 · 색 ----------
+  function stOf(g) {
+    const ud = g.userData; if (ud.rlx !== undefined) return ud.rlx;
+    const I = ud.skin, d = I && I.d; let X = null;
+    if (d && d.gun !== 'pzf' && ud.meta) {
+      let F = null, tier = 0;
+      if (d.upg) { const lv = clamp(Math.round((I.upgX ? I.upgX.lv : d.upg.lv) || 0), 0, 7); F = UPG[lv]; tier = UPT[lv]; }
+      else { tier = d.xm ? 5 : d.eps ? 4 : d.tester ? 3 : d.rar >= 5 && (d.fx || d.mo) ? 2 : d.pass ? 1 : 0; F = TIER[tier]; }
+      if (F) {
+        const fx = d.fx, kind = fx ? fx.kind : '';
+        const pal = fx ? (fx.pal || (fx.rainbow ? GunSkin.PRISM : [fx.c, fx.c2 || fx.c, 0xffffff])) : [d.en || 0xffc070, (d.glow && d.glow.c) || 0xffb060, 0xffd27a];
+        X = { I, d, F, tier, kind, sty: STY[kind] || (fx ? 'star' : 'fire'), pal, c1: fx ? fx.c : pal[0], c2: fx ? fx.c2 || fx.c : pal[1], frm: -9, sp: null, holo: null, chg: {}, hk: 0, ck: 0, part: 'mag' };
+        X.glitch = X.sty === 'glitch';
+      }
+    }
+    return (ud.rlx = X);
+  }
+  const col = (X) => X.pal[(Math.random() * X.pal.length) | 0];
+  // 탄창 부품의 상자 (부품 좌표 — 처음 한 번만)
+  function geoOf(g, name) {
+    const P = g.userData.parts, mg = P && P[name]; if (!mg) return null;
+    if (mg.userData.rlB) return mg.userData.rlB;
+    mg.updateWorldMatrix(true, true);
+    const inv = new THREE.Matrix4().copy(mg.matrixWorld).invert(), M = new THREE.Matrix4(), b = new THREE.Box3(), B = new THREE.Box3();
+    mg.traverse((o) => { const ge = o.isMesh && !o.userData.noSkin && o.geometry; if (!ge) return; if (!ge.boundingBox) ge.computeBoundingBox(); b.copy(ge.boundingBox).applyMatrix4(M.multiplyMatrices(inv, o.matrixWorld)); B.union(b); });
+    if (B.isEmpty()) B.min.set(-0.015, -0.12, -0.03), B.max.set(0.015, 0, 0.05);
+    const hy = (B.max.y - B.min.y) / 2, hz = (B.max.z - B.min.z) / 2;
+    return (mg.userData.rlB = { cx: (B.min.x + B.max.x) / 2, cy: (B.min.y + B.max.y) / 2, cz: (B.min.z + B.max.z) / 2, r: Math.hypot(hy, hz), hx: (B.max.x - B.min.x) / 2, bot: B.min.y });
+  }
+  // ---------- 장전 줄거리(RL_TL)에서 쓰는 때 (비율 · 줄거리마다 한 번) ----------
+  //  pm = 주머니에서 새 탄창을 쥔 때 · arr = 손이 탄창 우물(또는 쳐내기 자리)에 닿는 때 · inE = 새 탄창이 손을 따라 오는 기준 · seat = 맞물림 · rel = 손을 떼는 때
+  const SEAT = { magSeat: 1, magRock: 1, drumSeat: 1, panSeat: 1, boxSeat: 1 };
+  function keys(T) {
+    if (T._rk !== undefined) return T._rk;
+    const H = T.hand; let a = -1, b = -1, R = null;
+    for (let i = 0; i < H.length; i++) { if (H[i][1] === 'pouch') { if (a < 0) a = i; b = i; } else if (a >= 0) break; }
+    if (a >= 0 && b + 1 < H.length) {
+      let seat = -1; for (const e of T.ev) if (SEAT[e[1]] && e[0] > H[b][0]) { seat = e[0]; break; }
+      R = { ph0: H[a][0], ph1: H[b][0], arr: H[b + 1][0], an: H[b + 1][1], inE: T.spare ? T.spare[1] : T.inn ? T.inn[1] : H[b + 1][0], seat, rel: H[H.length - 2][0],
+        relR: T.handR ? T.handR[T.handR.length - 2][0] : 0, part: T.spare ? 'mag2' : 'mag', h0: T.drop ? T.drop[0] + 0.03 : T.out ? T.out[0] + 0.06 : T.hide ? T.hide[0] : H[a][0] };
+      R.pm = R.ph0 + 0.5 * (R.ph1 - R.ph0);
+      R.box = R.an === 'well' || R.an === 'knock' || R.an === 'wellRock';   // 아래로 끼우는 상자 탄창 (드럼·원판·탄통은 던지기·치기 없이 돌리기만)
+    }
+    return (T._rk = R);
+  }
+  const nToss = (X, rl, K) => (rl.kind === 'mag' && K.box ? X.F.toss || 0 : 0);
+  const nTw = (X, rl, K) => (rl.kind === 'mag' && !nToss(X, rl, K) ? X.F.tw || (X.F.toss ? 1 : 0) : 0);
+  const tapOn = (X, rl, K) => !!X.F.tap && rl.kind === 'mag' && K.box && K.seat > 0;
+  // 총 돌리기 구간 [st, st + D/tot] (D 초) — 손을 다 뗀 뒤 · 끝나기 전에 넉넉히 들어갈 때만
+  const SW = { st: 0, D: 0, ov: undefined, T: null, M: null };   // ov: 왼손이 오른쪽에서 출발하는지 (T·meta·st 가 같으면 다시 안 셈)
+  function spinWin(X, rl, K) {
+    if (!X.F.spin || !K) return null;
+    const tot = rl.total, st = Math.max(K.rel, K.relR, tapOn(X, rl, K) ? K.seat + 0.22 / tot : 0) + 0.02, D = Math.min(0.45, (0.95 - st) * tot);
+    if (D < 0.3) return null;
+    if (SW.st !== st) SW.ov = undefined;
+    SW.st = st; SW.D = D; return SW;
+  }
+  const setI = (info, a, b, k) => { info.a = a; info.b = b; info.k = k; };
+
+  // ---------- 동작 (weaponAnim 다음 · applyParts 전) ----------
+  function mo(I, g, A, c) {
+    const X = stOf(g); if (!X) return;
+    unspin(g);
+    const rl = c.rl; if (!rl) return;
+    X.frm = FRM; ACT.add(g); X.hk = X.ck = 0;
+    const meta = g.userData.meta, F = X.F, tot = rl.total;
+    if (rl.kind !== 'mag' && rl.kind !== 'belt') { if (F.flick) flick(A, (rl.t - (tot - 0.36)) / 0.32, 0.8); ovl(X, g); return; }
+    const T = rl.tl, K = T && keys(T), f = rl.t / tot;
+    if (!K || F.recon) { if (F.flick) flick(A, (f - (K ? K.rel : 0.8)) * tot / 0.3, 1); ovl(X, g); return; }
+    X.part = K.part;
+    const ntoss = nToss(X, rl, K), ntw = nTw(X, rl, K);
+    if ((ntoss || ntw) && f > K.pm && f < K.arr) carry(X, g, A, rl, T, K, meta, f, ntoss, ntw);
+    if (tapOn(X, rl, K)) tap(X, g, A, K, f, tot);
+    if (F.holo) { const h1 = K.seat > 0 ? K.seat : K.arr; X.hk = f > K.h0 && f < h1 + 0.12 / tot ? sm((f - K.h0) * tot / 0.12) * (1 - sm((f - h1) * tot / 0.12)) : 0; }
+    if (F.charge) { const s = K.seat > 0 ? K.seat : K.arr; X.ck = f <= K.pm || f >= s + 0.3 / tot ? 0 : f < s ? 0.15 + 0.6 * sm((f - K.pm) / (s - K.pm)) : (0.75 + 0.9 * Math.exp(-(f - s) * tot * 20)) * (1 - (f - s) * tot / 0.3); }
+    const W = spinWin(X, rl, K);
+    if (W) { if (W.ov === undefined || W.T !== T || W.M !== meta) { W.T = T; W.M = meta; track(T.hand, W.st, meta, _p); W.ov = _p.x < 0.06; } spin(A, meta, (f - W.st) * tot / W.D, W.ov); }
+    else if (F.flick || F.spin) flick(A, (f - K.rel) * tot / 0.3, 1);
+    ovl(X, g);
+  }
+  // 손목 털기: 손을 뗀 뒤 총을 한 번 휙 굴렸다 제자리 (두 손 다 총에 붙어 있어 같이 움직임)
+  function flick(A, x, k) {
+    if (x <= 0 || x >= 1) return;
+    const e = Math.exp(-4 * x) * (1 - x);
+    A.tiltZ += 0.6 * k * Math.sin(2.6 * Math.PI * x) * e; A.tiltX += 0.12 * k * Math.sin(2 * Math.PI * x) * e;
+  }
+  // 새 탄창: 손가락으로 돌리며 가져옴(ntw) / 총 옆으로 던져 뒤집어 받음(ntoss)
+  function carry(X, g, A, rl, T, K, meta, f, ntoss, ntw) {
+    const B = geoOf(g, K.part); if (!B) return;
+    const u = (f - K.pm) / (K.arr - K.pm), m2 = K.part === 'mag2', off = m2 ? A.mag2Off : A.magOff;
+    track(T.hand, K.inE, meta, _b);   // 손에 든 탄창의 기준 (weaponAnim 의 inn·spare 와 같음)
+    // 들어올 때의 젖힘 (AK식·로킹) — weaponAnim 은 inn 전에는 탄창을 숨기므로 그 앞은 들어올 때의 각도로
+    const rb = m2 ? A.mag2Rot : T.inn && f < T.inn[0] ? (T.rock ? T.rock.amt : rl.style === 'ak' ? -0.42 : 0) : A.magRot;
+    if (!m2) { A.magVis = true; A.magRot = rb; } else A.mag2Vis = true;
+    let fl = 0, ry = 0;
+    if (ntoss) {
+      // 0–0.3 손이 총 옆 아래(던질 자리)로 · 0.3–0.72 공중에서 뒤집힘(손은 비켜 펼침) · 0.72–0.8 받으며 살짝 내려감 · 0.8–0.9 안쪽으로 · 0.9–1 우물로 밀어 넣음
+      const hi = ntoss > 1, sx = hi ? 0.085 : 0.075;
+      anchorPos(meta, 'pouch', _a); anchorPos(meta, K.an, _c); _d.copy(_c); _d.x += sx; _d.y -= hi ? 0.12 : 0.1;
+      if (u < 0.3) { const v = sm(u / 0.3); A.left.copy(_a).lerp(_d, v); setI(A.li, 'pouch', K.an, v); off.copy(A.left).sub(_b); }
+      else if (u < 0.72) {
+        const v = (u - 0.3) / 0.42, w = Math.sin(Math.PI * v);
+        A.left.copy(_d); A.left.x += 0.016 * w; A.left.y -= 0.03 * w; setI(A.li, K.an, 'wopen', Math.min(1, w * 1.8));
+        off.copy(_d).sub(_b); off.y += (hi ? 0.2 : 0.15) * 4 * v * (1 - v); fl = TAU * ntoss * v;
+      } else if (u < 0.8) { A.left.copy(_d); A.left.y -= 0.012 * Math.sin(Math.PI * (u - 0.72) / 0.08); setI(A.li, K.an, K.an, 1); off.copy(A.left).sub(_b); }
+      else {
+        // 옆에서 바로 대각선으로 들어가면 탄창 윗면이 우물 테를 긁으니 ㄴ자로: 먼저 안쪽, 그다음 위로
+        const v1 = sm((u - 0.8) / 0.1), v2 = sm((u - 0.9) / 0.1);
+        A.left.set(lerp(_d.x, _c.x, v1), lerp(_d.y, _c.y, v2), lerp(_d.z, _c.z, v1)); setI(A.li, K.an, K.an, 1); off.copy(A.left).sub(_b);
+      }
+    } else {
+      off.copy(A.left).sub(_b);
+      ry = TAU * ntw * sm(u / 0.8);   // 우물 가까이 오기 전에 다 돎
+      // 쥔 채로 돌리면 탄창 모서리가 손가락을 뚫으니, 도는 동안 손바닥 위로 4.5cm 띄우고 손가락을 반쯤 폄 (손바닥 위에서 돌리기)
+      const e = sm(u / 0.15) * (1 - sm((u - 0.62) / 0.18)); off.y += 0.045 * e; A.li.c = 'wopen'; A.li.kc = 0.6 * e;
+      if (X.glitch && ry > 0 && ry < TAU * ntw) { ry = Math.round(ry / 0.7) * 0.7; if (Math.random() < 0.12) off.x += (Math.random() - 0.5) * 0.012; }
+    }
+    // 세로축 돌림(ry): 탄창 가운데 축 둘레로 · 뒤집기(fl): 가운데 점 둘레로 — 부품 원점(윗면)이 축이 아니니 위치를 보정
+    if (ry) {
+      const s = Math.sin(ry), cs = Math.cos(ry), vx = B.cx - B.cx * cs - B.cz * s, vz = B.cz + B.cx * s - B.cz * cs;
+      off.x += vx; off.y -= vz * Math.sin(rb); off.z += vz * Math.cos(rb);
+      if (m2) A.mag2Ry = ry; else A.magRy = ry;
+    }
+    if (fl) {
+      const c0 = Math.cos(rb), s0 = Math.sin(rb), c1 = Math.cos(rb + fl), s1 = Math.sin(rb + fl);
+      off.y += (B.cy * c0 - B.cz * s0) - (B.cy * c1 - B.cz * s1); off.z += (B.cy * s0 + B.cz * c0) - (B.cy * s1 + B.cz * c1);
+      if (m2) A.mag2Rot = rb + fl; else A.magRot = rb + fl;
+    }
+  }
+  // 손바닥으로 탄창 바닥을 '탁': 옆으로 비켜 내려간 뒤 바닥 아래로 → 맞물리는 순간 쳐 올림 → 옆으로 빠져 원래 길로
+  function tap(X, g, A, K, f, tot) {
+    const s0 = Math.max(K.arr, K.seat - 0.1 / tot), tp = K.seat, s1 = tp + 0.22 / tot;
+    if (f <= s0 || f >= s1) return;
+    const mg = g.userData.parts && g.userData.parts.mag, B = geoOf(g, 'mag'); if (!mg || !B) return;
+    const h = mg.userData.home, tx = h.x + B.cx, tz = h.z + B.cz, low = h.y + B.bot - 0.034, hitY = h.y + B.bot - 0.018;
+    let w, x, y;
+    if (f < tp) {
+      const q = (f - s0) / (tp - s0);
+      w = sm(q / 0.5); x = lerp(A.left.x + 0.022 * Math.sin(Math.PI * Math.min(1, q / 0.7)), tx, sm((q - 0.3) / 0.4)); y = lerp(low, hitY, sm((q - 0.72) / 0.28));
+    } else {
+      const q = (f - tp) * tot;
+      w = 1 - sm((q - 0.09) / 0.13); x = lerp(tx, A.left.x + 0.022, sm(q / 0.09)); y = hitY - 0.01 * sm(q / 0.05);
+      const e = Math.exp(-q * 16) * Math.sin(Math.min(1, q / 0.03) * Math.PI * 0.5); A.tiltX -= 0.07 * e * (X.tier >= 4 ? 1.3 : 1); A.tiltZ += 0.03 * e;   // 맞은 총이 살짝 튐
+    }
+    A.left.x = lerp(A.left.x, x, w); A.left.y = lerp(A.left.y, y, w); A.left.z = lerp(A.left.z, tz, w);
+    A.li.c = 'tap'; A.li.kc = w;   // 손 자세는 원래 길(우물 → 앞손잡이 사이 어디든) 위에 세 번째 자세로 얹음 — 끝날 때 튀지 않게
+  }
+  // 총 돌리기: 두 손을 놓고(오른손은 손잡이 아래, 왼손은 돌아가는 총이 닿지 않는 바깥) 총을 앞·가운데로 띄워 총열 축으로 한 바퀴 — 총 자체는 post 에서
+  //  (제자리에서 돌리면 1인칭에서 개머리판이 카메라 앞을 덮으므로 앞으로 0.2 · 화면 가운데 쪽으로 0.045 내밀었다가 돌아옴)
+  //  over: 왼손이 총 오른쪽(장전 손잡이 등)에서 출발 — 몸통을 가로지르지 않게 위로 넘어감 (x 는 늦게, y 는 들어 올림)
+  function spin(A, meta, u, over) {
+    if (u <= 0 || u >= 1) return;
+    const w = sm(u / 0.16) * (1 - sm((u - 0.84) / 0.16)), by = meta.boreY || 0.03;
+    anchorPos(meta, 'grip', _a); _a.y -= 0.09; _a.z -= 0.04; A.right.lerp(_a, w); A.ri.c = 'free'; A.ri.kc = w;
+    _c.set(0.3, by - 0.1, meta.forePos ? meta.forePos[2] - 0.06 : 0.18);
+    if (over && u < 0.5) { const wx = sm((w - 0.3) / 0.7); A.left.x = lerp(A.left.x, _c.x, wx); A.left.y = lerp(A.left.y, _c.y, w) + 0.22 * Math.sin(Math.PI * w); A.left.z = lerp(A.left.z, _c.z, w); }
+    else A.left.lerp(_c, w);
+    A.li.c = 'free'; A.li.kc = w;
+    A.spin = TAU * sm((u - 0.2) / 0.62); A.spinW = sm((u - 0.1) / 0.16) * (1 - sm((u - 0.78) / 0.14)); A.spinL = 0.04 * A.spinW;   // 손을 다 뗀 뒤에 내밀고, 손이 돌아오기 전에 제자리 (손 속으로 미끄러지지 않게)
+  }
+  // 손을 맞춘 뒤 총만 띄워 총열 축(0, boreY, z) 둘레로 돌림 — 다음 프레임 처음(update · mo)에 되돌림
+  function post(g, A) {
+    const X = g.userData.rlx; if (!X || !(A.spin >= 0)) return;
+    unspin(g);
+    const th = A.spin, by = g.userData.meta.boreY || 0.03, w = A.spinW || 0, S = X.sp || (X.sp = { on: false, x: 0, y: 0, z: 0, r: 0 });
+    S.x = by * Math.sin(th) + 0.045 * w; S.y = by * (1 - Math.cos(th)) + (A.spinL || 0); S.z = 0.2 * w; S.r = th;
+    g.position.x += S.x; g.position.y += S.y; g.position.z += S.z; g.rotation.z += S.r; S.on = true; SPUN.add(g);
+  }
+  function unspin(g) { const X = g.userData.rlx, S = X && X.sp; if (!S || !S.on) return; g.position.x -= S.x; g.position.y -= S.y; g.position.z -= S.z; g.rotation.z -= S.r; S.on = false; }
+
+  // ---------- 덧그림: 빈 탄창 자리 홀로그램 · 새 탄창 충전 빛 (처음 쓸 때 한 번 만들고 다시 씀) ----------
+  function mkHolo(X, g) {
+    const mg = g.userData.parts && g.userData.parts.mag; X.holo = { root: null, mat: null };
+    if (!mg || !mg.parent) return;
+    mg.updateWorldMatrix(true, true);
+    const inv = new THREE.Matrix4().copy(mg.matrixWorld).invert(), root = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color: X.c1, wireframe: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const ms = []; mg.traverse((o) => { if (o.isMesh && !o.userData.noSkin) ms.push(o); });
+    for (const o of ms) { const h = new THREE.Mesh(o.geometry, mat); h.matrixAutoUpdate = false; h.matrix.multiplyMatrices(inv, o.matrixWorld); h.userData.noSkin = true; h.renderOrder = 3; root.add(h); }
+    root.position.copy(mg.userData.home); root.visible = false; root.userData.noSkin = true; mg.parent.add(root);
+    X.holo.root = root; X.holo.mat = mat;
+  }
+  function mkChg(X, g, part) {
+    const mg = g.userData.parts && g.userData.parts[part], L = (X.chg[part] = []);
+    if (!mg) return;
+    X.chgMat = X.chgMat || new THREE.MeshBasicMaterial({ color: X.c2, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const ms = []; mg.traverse((o) => { if (o.isMesh && !o.userData.noSkin) ms.push(o); });
+    for (const o of ms) { const h = new THREE.Mesh(o.geometry, X.chgMat); h.scale.setScalar(1.035); h.visible = false; h.userData.noSkin = true; h.renderOrder = 2; o.add(h); L.push(h); }
+  }
+  function ovl(X, g) {
+    const tm = GunSkin.time;
+    if (X.hk > 0.002 && !X.holo) mkHolo(X, g);
+    if (X.holo && X.holo.root) {
+      const H = X.holo, on = X.hk > 0.002; H.root.visible = on;
+      if (on) { const fl = X.glitch ? (Math.random() < 0.18 ? 0.25 : 1) : 0.8 + 0.2 * Math.sin(tm * 31); H.mat.opacity = 0.6 * X.hk * fl; }
+    }
+    if (X.ck > 0.002 && !X.chg[X.part]) mkChg(X, g, X.part);
+    for (const k in X.chg) { const on = X.ck > 0.002 && k === X.part; for (const m of X.chg[k]) m.visible = on; }
+    if (X.chgMat) X.chgMat.opacity = Math.min(1, X.ck * (0.8 + 0.2 * Math.sin(tm * 24)));
+  }
+  function ovlOff(X) { X.hk = X.ck = 0; if (X.holo && X.holo.root) X.holo.root.visible = false; for (const k in X.chg) for (const m of X.chg[k]) m.visible = false; }
+
+  // ---------- 소리·입자 (06_combat.js updateReload — rl.t 를 더한 뒤 · 이번 프레임에 지난 때만) ----------
+  const hit = (fr, tot, t0, t1) => fr > 0 && t0 < fr * tot && t1 >= fr * tot;
+  const snd = (ph, X, pos, own) => { if (typeof Audio !== 'undefined' && Audio.rlFx) Audio.rlFx(ph, X.sty, pos, own, X.tier); };
+  function pe(X, P, pos, vx, vy, vz, sz, life) {
+    const s = X.sty, c = col(X), o = OPT[s];
+    if (s === 'elec') GunSkin.fx.emit(P, pos, vx * 1.8, vy * 1.8, vz * 1.8, Math.random() < 0.3 ? 0xffffff : c, sz * 0.8, life * 0.5, o);
+    else if (s === 'void') GunSkin.fx.emit(P, pos, -vx * 0.5, -vy * 0.5, -vz * 0.5, c, sz * 1.3, life, o);
+    else if (s === 'glitch') GunSkin.fx.emit(P, pos, vx, vy * 0.2, vz, c, sz * 1.2, life * 0.6, o);
+    else if (s === 'ice') GunSkin.fx.emit(P, pos, vx * 0.6, vy * 0.6, vz * 0.6, c, sz, life * 1.3, o);
+    else if (s === 'star') GunSkin.fx.emit(P, pos, vx, vy, vz, Math.random() < 0.35 ? 0xffffff : c, sz, life * 1.2, o);
+    else GunSkin.fx.emit(P, pos, vx, vy, vz, c, sz, life, o);
+  }
+  function burst(X, P, pos, n, spd, sz, life, k, kv) {
+    for (let i = 0; i < n; i++) { _r.set(Math.random() - 0.5, Math.random() - 0.35, Math.random() - 0.5).normalize().multiplyScalar(spd * kv * (0.5 + Math.random())); pe(X, P, pos, _r.x, _r.y, _r.z, (0.003 + Math.random() * 0.003) * k, life * (0.7 + Math.random() * 0.6)); }
+  }
+  // 총 좌표의 둘레(축 = 총 좌표 ax)로 퍼지는 고리
+  function ring(X, P, g, pos, n, spd, k, kv, ax) {
+    for (let i = 0; i < n; i++) {
+      const a = i / n * TAU; if (ax === 'z') _r.set(Math.cos(a), Math.sin(a), 0); else _r.set(Math.cos(a), 0, Math.sin(a));
+      _r.transformDirection(g.matrixWorld).multiplyScalar(spd * kv * (i % 2 ? 0.75 : 1));
+      GunSkin.fx.emit(P, pos, _r.x, _r.y, _r.z, i % 3 ? col(X) : 0xffffff, (0.0035 + Math.random() * 0.002) * k, 0.26 + Math.random() * 0.1, O_TRAIL);
+    }
+  }
+  function magC(g, part, out) { const mg = g.userData.parts && g.userData.parts[part], B = geoOf(g, part); if (!mg || !B) return null; out.set(B.cx, B.cy, B.cz); return mg.localToWorld(out); }
+  function tick(c, rl, dt) {
+    if (!c.pv && c.isPlayer && typeof VM !== 'undefined' && VM.active && VM.gun) tg(VM.gun, c, rl, dt, true);
+    const g = c.rig && c.rig.gunObj; if (g && g.userData.skin) tg(g, c, rl, dt, false);
+  }
+  function tg(g, c, rl, dt, vm) {
+    const X = stOf(g); if (!X || !GunSkin.shown(g)) return;
+    const sc = GunSkin.sceneOf(g); if (!sc) return;
+    if (!vm && !c.isPlayer && G.camera && Math.hypot(c.pos.x - G.camera.position.x, c.pos.z - G.camera.position.z) > 32) return;
+    const tot = rl.total, t1 = rl.t, t0 = t1 - dt, P = GunSkin.fx.pool(sc), k = vm ? 1 : 2.4, kv = vm ? 1 : 1.6, own = !!c.isPlayer, pos = own ? null : c.pos, F = X.F, m = g.userData.meta;
+    if (rl.kind !== 'mag' && rl.kind !== 'belt') {
+      // 한 발씩 넣는 총: 넣을 때마다 작은 불티 · 끝에 털기 · (T3+) 끝나면 스캔
+      for (let i = 0; i < rl.events.length; i++) {
+        const e = rl.events[i]; if (!(t0 < e[0] && t1 >= e[0])) continue;
+        if (X.tier >= 2 && (e[1] === 'shellIn' || e[1] === 'roundIn' || e[1] === 'gateIn' || e[1] === 'clipStrip')) {
+          const lp = m.loadPort || m.magPos || [0, 0, 0.1]; _p.fromArray(lp); g.localToWorld(_p); burst(X, P, _p, e[1] === 'clipStrip' ? 12 : 5, 0.25, k * 0.8, 0.3, k, kv);
+        }
+      }
+      if (F.flick && t0 < tot - 0.36 && t1 >= tot - 0.36) snd('flick', X, pos, own);
+      if (X.tier >= 3 && t0 < tot - 0.05 && t1 >= tot - 0.05) GunSkin.scan(X.I, 0.32, X.c1);
+      return;
+    }
+    const T = rl.tl, K = T && keys(T); if (!K) return;
+    const f = t1 / tot;
+    if (F.recon) { if (F.flick && hit(K.rel, tot, t0, t1)) snd('flick', X, pos, own); return; }
+    const ntoss = nToss(X, rl, K), ntw = nTw(X, rl, K), W = spinWin(X, rl, K);
+    if ((ntoss || ntw) && hit(K.pm, tot, t0, t1)) snd('whoosh', X, pos, own);
+    if (ntoss && hit(K.pm + 0.3 * (K.arr - K.pm), tot, t0, t1)) snd('toss', X, pos, own);
+    if (ntoss && hit(K.pm + 0.72 * (K.arr - K.pm), tot, t0, t1)) { snd('catch', X, pos, own); if (magC(g, K.part, _p)) burst(X, P, _p, 8, 0.3, 1, 0.3, k, kv); }
+    // 돌리는·나는 탄창 꼬리 빛
+    if (F.trail && (ntoss || ntw) && f > K.pm + 0.04 && f < K.arr - 0.01 && magC(g, K.part, _p)) {
+      for (let i = 0; i < (X.tier >= 4 ? 2 : 1); i++) GunSkin.fx.emit(P, _p, (Math.random() - 0.5) * 0.05 * kv, (Math.random() - 0.5) * 0.05 * kv, (Math.random() - 0.5) * 0.05 * kv, col(X), (0.003 + Math.random() * 0.0025) * k, 0.3 + Math.random() * 0.15, O_TRAIL);
+    }
+    // 충전: 새 탄창 둘레에서 알갱이가 빨려 듦
+    const sEnd = K.seat > 0 ? K.seat : K.arr;
+    if (F.charge && hit(K.pm, tot, t0, t1)) snd('charge', X, pos, own);
+    if (F.charge && f > K.pm && f < sEnd && magC(g, K.part, _p)) {
+      _r.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(0.05 * kv); _a.copy(_p).add(_r);
+      GunSkin.fx.emit(P, _a, -_r.x / 0.22, -_r.y / 0.22, -_r.z / 0.22, col(X), (0.0028 + Math.random() * 0.002) * k, 0.22, O_CHG);
+    }
+    // 맞물림: 탁(T3+·UPGRADE L1+) = 큰 불티 + 고리 / 그 아래는 작은 불티
+    if (K.seat > 0 && hit(K.seat, tot, t0, t1)) {
+      const mp = m.magPos || [0, -0.02, 0.1];
+      if (tapOn(X, rl, K)) {
+        const mg = g.userData.parts && g.userData.parts.mag, B = geoOf(g, 'mag');
+        if (mg && B) { _p.set(B.cx, B.bot - 0.01, B.cz); mg.localToWorld(_p); } else { _p.fromArray(mp); g.localToWorld(_p); }
+        snd('tap', X, pos, own); burst(X, P, _p, 8 + X.tier * 4, 0.45, 1, 0.32, k, kv); ring(X, P, g, _p, 10 + X.tier * 2, 0.55, k, kv, 'y');
+        GunSkin.fx.emit(P, _p, 0, 0, 0, 0xffffff, 0.03 * k, 0.12, O_FLASH);
+      } else if (F.spark) { _p.fromArray(mp); _p.y -= 0.02; g.localToWorld(_p); burst(X, P, _p, 4 + X.tier * 2, 0.3, 0.8, 0.25, k, kv); }
+      if (F.scan) GunSkin.scan(X.I, 0.32, X.c1);
+    }
+    if (F.holo && hit(K.h0, tot, t0, t1)) snd('holo', X, pos, own);
+    // 총 돌리기 · 피날레
+    if (W) {
+      if (hit(W.st + 0.1 * W.D / tot, tot, t0, t1)) snd('spin', X, pos, own);
+      if (F.fin && hit(W.st + 0.86 * W.D / tot, tot, t0, t1)) {
+        const I = X.I; _p.set(0, m.boreY || 0.03, (I.z0 + I.z1) * 0.5); g.localToWorld(_p);
+        snd('fin', X, pos, own); burst(X, P, _p, 26, 0.5, 1.2, 0.45, k, kv); ring(X, P, g, _p, 22, 0.7, k, kv, 'z');
+        GunSkin.fx.emit(P, _p, 0, 0, 0, 0xffffff, 0.05 * k, 0.16, O_FLASH); GunSkin.scan(I, 0.42, X.c1);
+      }
+    } else if ((F.flick || F.spin) && hit(K.rel, tot, t0, t1)) snd('flick', X, pos, own);
+  }
+  // ---------- 매 프레임 처음 (GunSkin.update): 지난 프레임에 띄운 총 되돌리기 · 장전이 끝난 총의 덧그림 끄기 ----------
+  function update() {
+    FRM++;
+    if (SPUN.size) { for (const g of SPUN) unspin(g); SPUN.clear(); }
+    if (ACT.size) for (const g of ACT) { const X = g.userData.rlx; if (!X || X.frm < FRM - 1) { if (X) ovlOff(X); ACT.delete(g); } }
+  }
+  // 상점·창고 표시용: 이 스킨의 장전 모션 등급 (0 = 없음) · UPGRADE 는 카드가 보여 주는 외형 단계(GunSnd.cardKind 와 같은 규칙)
+  function lvOf(d) { return d.upg.lv || (typeof Upg !== 'undefined' && Upg.owned && Upg.owned(d.upg.base) ? Upg.selected(d.upg.base) | 0 : 0); }
+  function tierOf(id) {
+    const d = typeof GSKINS !== 'undefined' && GSKINS[id]; if (!d || d.gun === 'pzf') return 0;
+    if (d.upg) return UPT[clamp(lvOf(d), 0, 7)];
+    return d.xm ? 5 : d.eps ? 4 : d.tester ? 3 : d.rar >= 5 && (d.fx || d.mo) ? 2 : d.pass ? 1 : 0;
+  }
+  const TNAME = ['', '손목 털기', '탄창 돌리기', '탄창 두 바퀴 · 탁 · 홀로그램', '탄창 던져 받기 · 충전 빛', '두 바퀴 던지기 · 총 돌리기 · 피날레'];
+  const UNAME = ['손목 털기', '탁 치기', '탄창 돌리기', '돌리기 · 탁 · 홀로그램', '탄창 던져 받기', '던지기 · 총 돌리기 · 피날레', '재구성 장전', '재구성 장전'];
+
+  // ---------- 창고·상점 미리보기: 로비 가운데 캐릭터가 이 스킨 총으로 전술 → 빈 탄창 장전을 한 번씩 (11_game.js Lobby.show({kind:'rl'})) ----------
+  //  경기와 같은 reloadPlan · weaponAnim · mo/post · tick 을 가짜 캐릭터로 — 탄이 채워지는 때도 같은 사건(magIn …)에서
+  function pvMake(spec, rig, g) {
+    const d = ITEMS[spec.gun], wi = newWeapon(spec.gun, d.mag);
+    const c = { pv: true, isPlayer: true, rl: null, cycle: null, slideKick: 0, fireCd: 0, bodyYaw: 0, rig, pos: null, weapon: wi, inv: { magSize: () => d.mag, count: () => 999 } };
+    return { c, g, rig, d, n: 0, wait: 0.6, tgt: new THREE.Vector3(), tv: new THREE.Vector3(), init: false, opts: { still: true, rlc: c } };
+  }
+  function pvStep(P, dt) {
+    const c = P.c, wi = c.weapon;
+    if (!c.rl) {
+      P.wait -= dt; if (P.wait > 0) return true;
+      if (P.n >= 2) return false;
+      wi.mag = P.n ? 0 : Math.max(1, Math.round(P.d.mag * 0.35)); c.rl = reloadPlan(c, wi, P.d); P.n++;
+      GunSkin.reload(c, 'start'); return true;
+    }
+    const rl = c.rl; rl.t += dt; tick(c, rl, dt);
+    while (c.rl && rl.ev < rl.events.length && rl.t >= rl.events[rl.ev][0]) {
+      const e = rl.events[rl.ev][1]; rl.ev++;
+      if (e === 'magIn' || e === 'magInAk' || e === 'boxIn' || e === 'drumIn' || e === 'panOn' || e === 'clipStrip') wi.mag = P.d.mag;
+      else if (e === 'shellIn' || e === 'roundIn' || e === 'gateIn') wi.mag = Math.min(P.d.mag, wi.mag + 1);
+      if (e === 'magFree' || e === 'magIn' || e === 'magInAk') GunSkin.reload(c, 'mag', e);
+      if (typeof Audio !== 'undefined' && Audio.mech) Audio.mech(e, null, wi.id, true);
+    }
+    if (rl.t >= rl.total) { c.rl = null; wi.mag = P.d.mag; GunSkin.reload(c, 'done'); P.wait = 0.8; }
+    return true;
+  }
+  function pvEnd(P) { if (!P) return; unspin(P.g); const X = P.g.userData.rlx; if (X) ovlOff(X); }
+  let pvT = 0;
+  function preview(id) {
+    const d = typeof GSKINS !== 'undefined' && GSKINS[id]; if (!d || typeof Lobby === 'undefined' || !Lobby.rig || performance.now() - pvT < 300) return;
+    pvT = performance.now(); if (typeof Audio !== 'undefined' && Audio.init) Audio.init();
+    let back = null; try { back = Lobby.scKey ? JSON.parse(Lobby.scKey) : null; } catch (e) { back = null; }
+    if (back && back.kind === 'rl') back = back.back || null;
+    Lobby.show({ kind: 'rl', gun: d.gun, skin: d.upg && !d.upg.lv && lvOf(d) ? `${d.upg.base}_l${lvOf(d)}` : id, back, n: pvT });
+  }
+  // 카드에 붙이는 작은 '장전 모션 보기' 단추 (🔊 총성 듣기 옆 · 버튼 안에도 들어가게 span role=button)
+  const ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 1 0-2.4 5.9"/><path d="M20.4 4.2v7.2h-7.2"/><rect x="10.1" y="8.6" width="3.8" height="7" rx=".7" fill="currentColor" stroke="none"/></svg>';
+  function btn(id) {
+    const t = tierOf(id), d = t && GSKINS[id]; if (!t || typeof Lobby === 'undefined') return null;
+    const b = document.createElement('span'); b.className = 'grl-btn t' + t; b.setAttribute('role', 'button'); b.tabIndex = 0; b.innerHTML = ICON;
+    b.title = '장전 모션 보기 — ' + (d.upg ? 'UPGRADE LV ' + clamp(lvOf(d), 0, 7) + ' · ' + UNAME[clamp(lvOf(d), 0, 7)] + ' (단계마다 바뀜)' : TNAME[t]); b.setAttribute('aria-label', b.title);
+    const go = (e) => { e.stopPropagation(); e.preventDefault(); b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); preview(id); };
+    b.addEventListener('click', go); b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') go(e); });
+    return b;
+  }
+  return { mo, post, tick, update, tierOf, stOf, keys, pvMake, pvStep, pvEnd, preview, btn, _act: ACT, _spun: SPUN };
 })();
 
 // ---------- 05_models_guns.js ----------
@@ -28231,6 +28670,7 @@ function updateReload(c, dt) {
   const rl = c.rl; if (!rl) return;
   if (!c.weapon) { c.rl = null; return; }
   rl.t += dt;
+  if (typeof RlFx !== 'undefined') RlFx.tick(c, rl, dt);   // v30.9 고급 총 스킨 장전 모션의 소리·입자 (보이는 것만 — 장전 시간·탄 처리는 아래 그대로)
   while (c.rl && rl.ev < rl.events.length && rl.t >= rl.events[rl.ev][0]) { const e = rl.events[rl.ev][1]; rl.ev++; reloadEvent(c, e); }
   if (c.rl && rl.t >= rl.total) { if ((rl.kind === 'mag' || rl.kind === 'belt') && !rl.loaded) loadMag(c); c.rl = null; if (typeof GunSkin !== 'undefined') GunSkin.reload(c, 'done'); }
 }
@@ -28349,15 +28789,15 @@ function shellKf(rl, kind) {
   return kf;
 }
 const CYC_BOLT_KF = [[0, 'grip'], [0.12, 'bolt'], [0.25, 'boltUp'], [0.42, 'boltBack'], [0.62, 'boltUp'], [0.78, 'bolt'], [1, 'grip']];
-const AN = { left: new THREE.Vector3(), right: new THREE.Vector3(), magOff: new THREE.Vector3(), magVis: true, magRot: 0, mag2Off: new THREE.Vector3(), mag2Vis: false, mag2Rot: 0, clipOff: new THREE.Vector3(), clipVis: false, clipPush: 0,
-  tiltX: 0, tiltZ: 0, rw: 0, rk: 'L', charge: 0, fold: 0, pump: 0, boltUp: 0, boltBack: 0, slide: 0, cover: 0, breakOpen: 0, lever: 0, shellL: false, shellR: false, li: { a: 'fore', b: 'fore', k: 0 }, ri: { a: 'grip', b: 'grip', k: 0 } };
+const AN = { left: new THREE.Vector3(), right: new THREE.Vector3(), magOff: new THREE.Vector3(), magVis: true, magRot: 0, magRy: 0, mag2Off: new THREE.Vector3(), mag2Vis: false, mag2Rot: 0, mag2Ry: 0, spin: -1, clipOff: new THREE.Vector3(), clipVis: false, clipPush: 0,
+  tiltX: 0, tiltZ: 0, rw: 0, rk: 'L', charge: 0, fold: 0, pump: 0, boltUp: 0, boltBack: 0, slide: 0, cover: 0, breakOpen: 0, lever: 0, shellL: false, shellR: false, li: { a: 'fore', b: 'fore', k: 0, c: '', kc: 0 }, ri: { a: 'grip', b: 'grip', k: 0, c: '', kc: 0 } };   // c·kc: v30.9 세 번째 손 자세 (05_models_gskinrl.js)
 const ss = (t, a, b) => smoothstep01(clamp((t - a) / (b - a), 0, 1));
 function weaponAnim(c, meta) {
   const A = AN, rl = c.rl, cy = c.cycle, wi = c.weapon;
   A.magOff.set(0, 0, 0); A.magVis = true; A.magRot = 0; A.tiltX = A.tiltZ = A.rw = 0; A.rk = 'L'; A.charge = A.fold = A.pump = A.boltUp = A.boltBack = A.slide = A.cover = A.breakOpen = A.lever = 0; A.shellL = A.shellR = false;
-  A.mag2Off.set(0, 0, 0); A.mag2Vis = false; A.mag2Rot = 0; A.clipOff.set(0, 0, 0); A.clipVis = false; A.clipPush = 0; A.headVis = !(wi && wi.mag <= 0);
+  A.mag2Off.set(0, 0, 0); A.mag2Vis = false; A.mag2Rot = 0; A.magRy = A.mag2Ry = 0; A.spin = -1; A.clipOff.set(0, 0, 0); A.clipVis = false; A.clipPush = 0; A.headVis = !(wi && wi.mag <= 0);
   anchorPos(meta, 'fore', A.left); anchorPos(meta, 'grip', A.right);
-  A.li.a = A.li.b = 'fore'; A.li.k = 0; A.ri.a = A.ri.b = 'grip'; A.ri.k = 0;
+  A.li.a = A.li.b = 'fore'; A.li.k = 0; A.ri.a = A.ri.b = 'grip'; A.ri.k = 0; A.li.kc = A.ri.kc = 0;
   if (rl && (rl.kind === 'mag' || rl.kind === 'belt')) {
     const T = rl.tl, f = rl.t / rl.total, inPh = (r) => r && f >= r[0] && f < r[1];
     track(T.hand, f, meta, A.left, A.li);
@@ -28455,8 +28895,8 @@ function weaponAnim(c, meta) {
 }
 function applyParts(gun, A) {
   const P = gun.userData.parts, m = gun.userData.meta;
-  if (P.mag) { P.mag.position.copy(P.mag.userData.home).add(A.magOff); P.mag.visible = A.magVis; P.mag.rotation.x = A.magRot; }
-  if (P.mag2) { P.mag2.visible = A.mag2Vis; if (A.mag2Vis) { P.mag2.position.copy(P.mag2.userData.home).add(A.mag2Off); P.mag2.rotation.x = A.mag2Rot; } }
+  if (P.mag) { P.mag.position.copy(P.mag.userData.home).add(A.magOff); P.mag.visible = A.magVis; P.mag.rotation.x = A.magRot; P.mag.rotation.y = A.magRy; }
+  if (P.mag2) { P.mag2.visible = A.mag2Vis; if (A.mag2Vis) { P.mag2.position.copy(P.mag2.userData.home).add(A.mag2Off); P.mag2.rotation.x = A.mag2Rot; P.mag2.rotation.y = A.mag2Ry; } }
   if (P.charge) { P.charge.position.copy(P.charge.userData.home); P.charge.position.z -= m.chargeTravel * A.charge; if (m.chargeFold) P.charge.rotation.y = m.chargeFold * A.fold; }
   if (P.pump) { P.pump.position.copy(P.pump.userData.home); P.pump.position.z -= m.pumpTravel * A.pump; }
   if (P.bolt) { P.bolt.position.copy(P.bolt.userData.home); P.bolt.position.z -= m.boltTravel * A.boltBack; P.bolt.rotation.z = -(m.boltLift || 1.25) * A.boltUp; }
@@ -32862,7 +33302,7 @@ function updateViewModel(dt, p, adsE) {
     if (swap || !VM.base) GunSkin.draw(VM.gun, 0.45, p);
     VM.base = base;
   }
-  const m = VM.gun.userData.meta; ANIM_VM = true; const A = weaponAnim(p, m); if (p.rl) GunSkin.rlMo(VM.gun, A); ANIM_VM = false;
+  const m = VM.gun.userData.meta; ANIM_VM = true; const A = weaponAnim(p, m); if (p.rl) GunSkin.rlMo(VM.gun, A, p); ANIM_VM = false;
   applyParts(VM.gun, A);
   // 장전 중: 총을 조금 들고 더 기울여 손동작이 보이게 — 왼손 장전은 왼쪽 옆면·탄창 우물, 오른손 장전(볼트·클립·장전구)은 오른쪽 옆면 쪽으로 (권총은 절반, 불펍은 그대로)
   const rw = A.rw * (1 - adsE) * (m.pistol ? 0.5 : 1);
@@ -32894,6 +33334,7 @@ function updateViewModel(dt, p, adsE) {
     else if (epsI && epsI.d.eps) VM.tilt.rotation.z += smoothstep01(clamp((insU - 0.4) / 0.2, 0, 1)) * TAU; }
   // v26 울트라레어 전용 모션(뇌운 사수·용광 심장): 꺼내기·살펴보기 자세 (GunSkin.vmMo — 기본 살펴보기 기울이기는 되돌리고 전용 자세로)
   if (VM.gun.userData.skin && (VM.gun.userData.skin.d.mo || VM.gun.userData.skin.d.upg)) GunSkin.vmMo(VM.gun, VM.tilt, A, insU, insE); else if (VM.tilt.position.lengthSq()) VM.tilt.position.set(0, 0, 0);
+  if (A.spin >= 0) RlFx.post(VM.gun, A);   // v30.9 고급 스킨 장전 — 총 돌리기: 손(VM.tilt 기준)은 놓은 채 총만 띄워 돌림
   VM.shellL.visible = A.shellL; if (A.shellL) { VM.shellL.position.copy(A.left).add(_hw.set(-0.01, 0.025, 0.02)); VM.shellL.rotation.set(0, 0, 0); }
   // 오른손에 든 탄: 무기 탄약에 맞는 모델(7.62 소총탄 · .45 권총탄 …)
   const ck = CASE_KIND[ITEMS[w.id].ammo] || '762', rk = 'rnd' + (ck === 'hull' ? '762' : ck);
@@ -37433,6 +37874,17 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v30.9', d: '2026-12-12', t: '고급 총기 스킨 전용 장전 모션', items: [
+    '고급 총기 스킨으로 장전하면 등급에 맞는 손동작과 빛이 나옵니다. 등급이 높을수록 화려합니다. 장전 시간, 탄이 채워지는 순간, 장전 중 이동·취소 규칙은 기본과 같고 같은 시간 안에서 모양만 바뀝니다',
+    '패스 한정(희귀·영웅) — 장전 끝에 손목으로 총을 휙 털고, 탄창이 맞물릴 때 작은 불티가 튑니다',
+    '울트라레어 — 새 탄창을 손가락으로 한 바퀴 돌려 가져오고 꼬리 빛이 남습니다',
+    '테스터 — 탄창을 두 바퀴 돌린 뒤 손바닥으로 바닥을 「탁」 쳐 끼웁니다. 빈 탄창 자리에 홀로그램 윤곽이 뜨고 스캔이 지나갑니다',
+    '엡실론 — 새 탄창을 총 옆으로 던져 공중에서 한 바퀴 뒤집어 받습니다. 충전되듯 빛나던 탄창을 「탁」 쳐 끼웁니다',
+    'EXCLUSIVE — 더 높이 던져 두 바퀴 뒤집어 받고, 장전이 끝나면 총을 놓아 총열 축으로 한 바퀴 돌린 뒤 다시 잡습니다. 그때 피날레가 터집니다',
+    'UPGRADE — 단계마다 하나씩 더해집니다: LEVEL 0 손목 털기 → 1 탁 치기 → 2 탄창 돌리기 → 3 홀로그램 → 4 던져 받기 → 5 총 돌리기·피날레 → 6·7 은 원래의 재구성 장전에 손목 털기',
+    '스킨 결마다 불꽃 · 얼음 · 전기 · 글리치 · 공허 · 별빛으로 입자와 소리가 다릅니다. 1인칭 · 3인칭 모두 보이고, 그 스킨을 든 봇도 똑같이 장전합니다',
+    '창고 총기 카드와 상점(교환소 · 오늘의 스킨)의 🔊 옆에 장전 단추가 생겼습니다. 누르면 로비 캐릭터가 그 총으로 전술 장전과 빈 탄창 장전을 한 번씩 보여 줍니다',
+  ] },
   { v: 'v30.8', d: '2026-12-12', t: '투척 무기 스킨 — 던질 때 · 터질 때 효과가 스킨마다', items: [
     '투척 무기 스킨 15종 모두 던질 때(손을 떠나는 순간 · 날아가는 꼬리)와 터질 때 모습이 스킨마다 다릅니다 — 폭발 불덩이와 충격파 색, 연막의 무늬와 떠다니는 알갱이, 화염병의 불꽃 · 바닥 웅덩이 · 그을음, 장판의 돔 · 물결 · 고리, 섬광의 빛 색과 전용 효과음까지',
     '예) 사막 파인애플은 모래 폭풍, 탄피 장식은 튀는 탄피와 종소리, 숲 안개는 포자, 스프레이 캔은 물감 얼룩, 와인 병은 붉은 웅덩이, 도가니 화염병은 쇳물, 크롬 실린더는 거울 조각, 카메라 플래시는 사진 플래시, 공명기는 소리 물결',
@@ -44248,6 +44700,7 @@ ${S.desc || ''}`; }   // 엡실론: 컬렉션 번호 + 계정마다 다른 소�
 ${S.lore || ''}`;
         }
         { const sb = id && GunSnd.btn(id); if (sb) b.appendChild(sb); }   // v30.6 고급 스킨 전용 총성 듣기
+        { const rb = id && typeof RlFx !== 'undefined' && RlFx.btn(id); if (rb) b.appendChild(rb); }   // v30.9 고급 스킨 장전 모션 보기 (로비 캐릭터가 그 총으로 장전)
         b.addEventListener('click', () => { whGun = gun; if (!on) Eco.equipGun(gun, id); else { SETTINGS.gshow = gun; saveSettings(); Lobby.setGun(false); } renderWarehouse(); showcase(); Audio.init(); Audio.ui(); });
         return b;
       };
@@ -53820,6 +54273,7 @@ const Shop = (() => {
       c.appendChild(pay);
       if (o.k === 'gskin') { const sb = GunSnd.btn(o.id); if (sb) c.appendChild(sb); }   // v30.6 고급 스킨 전용 총성 듣기
       else if (o.k === 'skin') { const tb = ThrowLab.btn(o.id); if (tb) c.appendChild(tb); }   // v30.8 투척 스킨 효과 보기
+      if (o.k === 'gskin' && typeof RlFx !== 'undefined') { const rb = RlFx.btn(o.id); if (rb) c.appendChild(rb); }   // v30.9 고급 스킨 장전 모션 보기
       c.addEventListener('click', () => { click(); selDs = o.i; render(); dsPreview(o); });
       c.addEventListener('keydown', (e) => { if (e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
       list.appendChild(c);
@@ -53924,6 +54378,7 @@ const Shop = (() => {
     b.addEventListener('click', (e) => { e.stopPropagation(); o.buy(); });
     card.appendChild(b);
     if (o.snd) { const sb = GunSnd.btn(o.snd); if (sb) card.appendChild(sb); }   // v30.6 고급 스킨 전용 총성 듣기
+    if (o.snd && typeof RlFx !== 'undefined') { const rb = RlFx.btn(o.snd); if (rb) card.appendChild(rb); }   // v30.9 고급 스킨 장전 모션 보기
     card.addEventListener('click', () => { click(); o.pick(); render(); showcase(); });
     return card;
   }
@@ -58851,10 +59306,21 @@ const Lobby = {
   show(spec) {
     const key = spec ? JSON.stringify(spec) : '';
     if (this.scKey === key) return; this.scKey = key;
-    if (this.sc) { this.scene.remove(this.sc.obj); this.sc = null; }
+    if (this.sc) { if (this.sc.pv) this.rlEnd(this.sc.pv); this.scene.remove(this.sc.obj); this.sc = null; }
     if (!spec) return;
     let obj, size;
-    let gun = null;
+    let gun = null, pv = null;
+    if (spec.kind === 'rl') {
+      // v30.9 고급 스킨 장전 미리보기 (창고·상점 카드의 장전 단추 → RlFx.preview): 가운데 캐릭터가 그 스킨 총을 들고 전술 → 빈 탄창 장전을 한 번씩
+      //  캐릭터가 들던 총은 잠시 빼 두었다가 끝나면(rlEnd) 다시 · 끝나면 spec.back(누르기 전 진열)으로 돌아감
+      const r = this.rig; if (!r || !ITEMS[spec.gun]) { this.scKey = ''; return; }
+      const att = {}; for (const s of ['x2', 'reddot']) if (attFits(s, spec.gun)) { att.scope = s; break; }
+      const g = buildGunMesh(spec.gun, att, spec.skin || null);
+      this.rlKeep = r.gunObj || null; if (r.gunObj) r.gunMount.remove(r.gunObj); r.gunObj = g; r.gunMount.add(g);
+      pv = RlFx.pvMake(spec, r, g); obj = new THREE.Group(); size = 1;
+      this.scene.add(obj); this.sc = { obj, size, t0: this.t, kind: 'rl', pv, back: spec.back || null };
+      return;
+    }
     if (spec.kind === 'crate') { this.crates = this.crates || {}; obj = (this.crates[spec.box] = this.crates[spec.box] || Shop.crate(spec.box)).root; obj.scale.setScalar(1.1); size = 1.9; }
     else if (spec.kind === 'gun') {
       // 총: 가운데를 축으로 돌도록 감싸서 받침대 위에 띄움
@@ -58876,12 +59342,38 @@ const Lobby = {
     this.scene.add(obj); this.sc = { obj, size, t0: this.t, kind: spec.kind };
     if (gun && spec.skin) { GunSkin.draw(gun, 0.8, null); GunSkin.inspect(gun, null, 1.4, 5.5); }   // 테스터 스킨: 진열장에서 살펴보기 연출을 몇 초마다
   },
+  // 장전 미리보기를 끝냄: 빼 두었던 총을 다시 들게 (그 사이 setLook·setGun 으로 리그·총이 바뀌었으면 그대로 둠)
+  rlEnd(pv) {
+    RlFx.pvEnd(pv);
+    const r = this.rig;
+    if (r && r === pv.rig && r.gunObj === pv.g) { r.gunMount.remove(pv.g); r.gunObj = this.rlKeep; if (this.rlKeep) r.gunMount.add(this.rlKeep); }
+    this.rlKeep = null;
+  },
+  // 장전 미리보기 한 프레임: 가짜 캐릭터의 장전을 진행하고(소리·입자 포함) 자세를 잡은 뒤, 왼쪽 어깨 너머에서 총(탄창 우물 쪽)을 내려다보는 카메라
+  //  (총 왼쪽 옆면은 몸 쪽을 향하므로 앞에서는 몸에 가림 — 1인칭과 비슷하게 어깨 너머에서 · 캐릭터는 로비 소품 쪽(-z)을 봄)
+  rlStep(dt, sc) {
+    const r = this.rig, pv = sc.pv, t = this.t;
+    if (r !== pv.rig || r.gunObj !== pv.g || !RlFx.pvStep(pv, dt)) { this.show(sc.back); return; }
+    for (const m of this.mates) m.root.visible = false;
+    if (typeof PartyFx !== 'undefined') PartyFx.update(dt, this);
+    r.setGear(this.gear ? this.gear[0] : 2, this.gear ? this.gear[1] : 2, this.gear ? this.gear[2] : 2);
+    const yaw = Math.PI - 0.25; poseLobby(r, t, yaw, pv.opts); OutfitFx.update(r, dt);
+    // 총 가운데쯤(탄창 우물 앞)을 부드럽게 따라감 — 장전 기울임에 카메라가 같이 흔들리지 않게 천천히
+    const m = pv.g.userData.meta, mp = m.magPos || [0, -0.02, 0.1]; pv.tv.set(0, mp[1] - 0.05, mp[2] + 0.04); r.gunMount.updateMatrixWorld(true); pv.g.localToWorld(pv.tv);
+    if (!pv.init) { pv.tgt.copy(pv.tv); pv.init = true; } else pv.tgt.lerp(pv.tv, clamp(dt * 3, 0, 1));
+    if (!(sc.fracT > t)) { const P = document.querySelector('.lb-left'), rr = P ? P.getBoundingClientRect().right : 0; sc.frac = clamp(rr / Math.max(1, window.innerWidth), 0, 0.7); sc.fracT = t + 0.5; }
+    const a = yaw + 0.36, fx = Math.sin(a), fz = Math.cos(a), lx = Math.cos(a), lz = -Math.sin(a);   // 총 앞 · 총 왼쪽 (수평)
+    const cx = -fx * 0.62 + lx * 0.5, cz = -fz * 0.62 + lz * 0.5, L = Math.hypot(cx, cz), ux = cx / L, uz = cz / L, D = Math.hypot(L, 0.5);
+    const xs = Math.min(0.8, sc.frac + (1 - sc.frac) * 0.5), off = (2 * xs - 1) * Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect * D;
+    const T = pv.tgt; this.cam.position.set(T.x + cx - uz * off, T.y + 0.5, T.z + cz + ux * off); this.cam.lookAt(T.x - uz * off, T.y, T.z + ux * off);
+  },
   update(dt) {
     this.t += dt; const r = this.rig, t = this.t;
     if (this.theme && this.theme.update) this.theme.update(dt, t);   // 로비 화면 움직임 (눈 · 전구 · 별 …)
     // 진열 중: 캐릭터·팀원 숨기고 진열품을 화면 오른쪽에 크게 (왼쪽은 상점 창)
-    const sc = this.sc; r.root.visible = !sc; if (this.moto) this.moto.root.visible = !sc;
+    const sc = this.sc; r.root.visible = !sc || !!sc.pv; if (this.moto) this.moto.root.visible = !sc;
     if (typeof Prof !== 'undefined') Prof.lobbyTags(this);   // 캐릭터 아래 칭호 (지난 프레임 카메라 기준 — 카메라는 천천히 움직임)
+    if (sc && sc.pv) { this.rlStep(dt, sc); return; }   // v30.9 장전 미리보기
     if (sc) {
       for (const m of this.mates) m.root.visible = false;
       if (typeof PartyFx !== 'undefined') PartyFx.update(dt, this);   // 진열 중에는 입장·퇴장 연출을 모두 멈추고 치움
@@ -59737,7 +60229,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));

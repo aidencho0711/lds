@@ -2133,7 +2133,8 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
   // ----- 1인칭 자세 (09_player.js 가 살펴보기 기울이기 다음에 부름) -----
   //  tilt: 총과 손이 같이 달린 묶음 · A: 손 자리(총 기준) · insU/insE: 살펴보기 진행·세기 (09_player.js 의 기본 살펴보기 자세는 빼고 전용 자세로)
   // v28.7 UPGRADE 초월·피날레 장전: 손·탄창·기울기를 고침 (weaponAnim 바로 뒤 · 1인칭 09_player.js · 3인칭 04_motion.js)
-  function rlMo(g, A) { const I = g && g.userData.skin; if (I && I.upgX && I.upgX.lv >= 6 && typeof GunUpg !== 'undefined') GunUpg.rlMo(I, A, g.userData.meta); }
+  //  v30.9: 고급 총 스킨(패스 한정 · 울트라레어 · 테스터 · 엡실론 · EXCLUSIVE · UPGRADE)은 등급마다 다른 손놀림을 그 위에 (05_models_gskinrl.js RlFx.mo · c = 장전 중인 캐릭터)
+  function rlMo(g, A, c) { const I = g && g.userData.skin; if (!I) return; if (I.upgX && I.upgX.lv >= 6 && typeof GunUpg !== 'undefined') GunUpg.rlMo(I, A, g.userData.meta); if (c && typeof RlFx !== 'undefined') RlFx.mo(I, g, A, c); }
   function vmMo(g, tilt, A, insU, insE) {
     tilt.position.set(0, 0, 0);
     const I = g.userData.skin; if (!I || !(I.d.mo || I.d.upg)) return;
@@ -2324,6 +2325,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
     }
     idleUpdate(dt);
     adsFold(dt);
+    if (typeof RlFx !== 'undefined') RlFx.update(dt);   // v30.9 고급 스킨 장전: 지난 프레임에 쓰고 이번엔 안 쓴 총의 띄움·홀로그램 되돌리기 · 로비 미리보기
     SkinFx.update(dt);   // 맞힘·처치 효과 (입자를 내보낸 뒤 같은 프레임에 갱신)
     updateParticles(dt);
   }

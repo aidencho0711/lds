@@ -3774,3 +3774,13 @@ body.tfl-on #lobby { visibility: hidden; }
 body.touch .tfl-bar button { min-width: 132px; height: 48px; }
 .wh-item .tfx-btn { left: auto; right: 6px; top: 6px; }
 @media (max-height: 500px) { .tfl-desc { max-width: 52vw; font-size: 0.72rem; padding: 6px 10px; margin-bottom: 6px; } .tfl-desc .tfl-fair { font-size: 0.64rem; } .tfl-name b { font-size: 1.1rem; } }
+/* v30.9 고급 총기 스킨 장전 모션 보기 (05_models_gskinrl.js RlFx.btn) — 🔊 단추 오른쪽 · 누르면 로비 캐릭터가 그 총으로 전술·빈 탄창 장전 · 등급이 높을수록 테두리가 밝게 빛남 */
+.grl-btn { position: absolute; top: 5px; left: 6px; z-index: 2; width: 26px; height: 24px; display: grid; place-items: center; line-height: 1; border: 1px solid color-mix(in srgb, var(--rc, #e2d6b8) 70%, transparent); border-radius: 4px; background: rgba(8, 10, 12, 0.78); color: #f3ead2; cursor: pointer; transition: transform 0.12s, background 0.12s; }
+.gsnd-btn + .grl-btn { left: 36px; }
+.grl-btn:hover, .grl-btn:focus-visible { background: color-mix(in srgb, var(--rc, #e2d6b8) 32%, rgba(8, 10, 12, 0.85)); transform: scale(1.08); outline: none; }
+.grl-btn.t4, .grl-btn.t5 { box-shadow: 0 0 6px color-mix(in srgb, var(--rc, #e2d6b8) 55%, transparent); }
+.grl-btn.t5 svg { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--rc, #ffe7a0) 90%, transparent)); }
+.grl-btn.on { animation: gsndPing 0.5s ease-out; } .grl-btn.on svg { animation: grlSpin 0.5s ease-out; }
+@keyframes grlSpin { from { transform: rotate(-200deg); } to { transform: rotate(0); } }
+.ds-card .grl-btn { top: 7px; left: 8px; } .ds-card .gsnd-btn + .grl-btn { left: 38px; }
+body.touch .grl-btn { width: 30px; height: 28px; } body.touch .gsnd-btn + .grl-btn { left: 40px; } body.touch .ds-card .gsnd-btn + .grl-btn { left: 42px; }
