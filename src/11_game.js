@@ -982,6 +982,7 @@ G.update = function (dt) {
     if (G.sun) { G.sun.target.position.set(focus.x, focus.y, focus.z); G.sun.position.set(focus.x + G.sunDir.x * 150, focus.y + G.sunDir.y * 150, focus.z + G.sunDir.z * 150); }
     Audio.setListener(G.camera.position.x, G.camera.position.y, G.camera.position.z, p.yaw, p.mode === 'ground' && isIndoor(p.pos.x, p.pos.z, p.pos.y));
   }
+  if (!G.training && !G.dm) ZoneFx.update(dt);   // v31.2 자기장 벽 전기 효과 — 카메라(관전 포함)를 옮긴 뒤 (08_zone_fx.js)
   if (!bg) HUD.update(dt);
   if (G.net) Net.tick(dt);
   if (!bg) Resume.tick(dt);   // 이어하기: 5초마다 경기 상태 저장
@@ -1136,6 +1137,7 @@ function loop(ts) {
         // 방장이 진 뒤에도 다른 팀 사람이 남아 있으면 경기를 계속 돌린다 (승부가 나거나 모두 나가면 멈춤)
         if (G.bgSim) { if (G.net && Net.isHost() && Net.othersPlaying() && aliveTeamCount() > 1) G.update(dt * G.timeScale); else G.bgSim = false; }
         VM.active = false; const a = performance.now() / 4000; G.camera.position.set(G.player.pos.x + Math.sin(a) * 10, G.player.pos.y + 6, G.player.pos.z + Math.cos(a) * 10); G.camera.lookAt(G.player.pos);
+        if (!G.bgSim && !G.training && !G.dm) ZoneFx.update(dt, true);   // v31.2 결산 화면: 자기장 벽 흐름만 (떠 있던 번개가 멈춘 채 남지 않게)
       }
       if (off) return;
       G.renderer.render(G.scene, G.camera);

@@ -643,6 +643,46 @@ const Audio = (() => {
     },
   };
 
+  // ---------- v31.2 자기장 벽 전기 (08_zone_fx.js) ----------
+  //  ZAP[k] = [길이, 합성] — 0 벽을 타고 기는 번개(파직파직) · 1 땅에 내리꽂는 방전(딱! + 지지직 + 쿵) · 2 하늘 번개(찢어지는 딱 + 천둥 우르릉)
+  //  처음 경기 때 OfflineAudioContext 로 종류마다 3가지씩 미리 만들어 bank 'zz0~2' 에 (playBuf 의 거리 감쇠·고역 감쇠·소리 지연 그대로)
+  function ocrack(oc, out, t0, dur, n, g0) { let t = t0; for (let i = 0; i < n && t < t0 + dur; i++) { t += 0.003 + Math.random() * Math.random() * 0.04; nz(oc, out, t, 0.003 + Math.random() * 0.012, 'highpass', 1800 + Math.random() * 6500, 1800, 0.7, g0 * (0.3 + Math.random() * 0.7), 0.0002); } }
+  // 끊겼다 이어지는 지지직 버즈: 톱니파 → 대역 필터 → 불규칙하게 켜고 끄는 문
+  function ogate(oc, out, t0, dur, f, g0, bp) {
+    const o = oc.createOscillator(), f1 = oc.createBiquadFilter(), g = oc.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t0); o.frequency.linearRampToValueAtTime(f * 0.7, t0 + dur);
+    f1.type = 'bandpass'; f1.frequency.value = bp; f1.Q.value = 0.9; g.gain.setValueAtTime(0, t0);
+    for (let t = t0; t < t0 + dur; t += 0.006 + Math.random() * 0.022) g.gain.setValueAtTime(Math.random() < 0.62 ? g0 * (0.4 + Math.random() * 0.6) : 0, t);
+    g.gain.setValueAtTime(0, t0 + dur); o.connect(f1); f1.connect(g); g.connect(out); o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  const ZAP = [
+    [0.5, (o, b) => { ocrack(o, b, 0, 0.3 + Math.random() * 0.12, 14 + (Math.random() * 9 | 0), 0.85); ogate(o, b, 0.01, 0.1 + Math.random() * 0.14, 80 + Math.random() * 70, 0.32, 2400 + Math.random() * 1200); }],
+    [1.0, (o, b) => { nz(o, b, 0, 0.035, 'highpass', 1400, 1400, 0.7, 1.0, 0.0003); ocrack(o, b, 0.01, 0.36, 24, 0.8); ogate(o, b, 0.005, 0.28 + Math.random() * 0.1, 55 + Math.random() * 30, 0.42, 1800); os(o, b, 0, 0.3, 'sine', 95, 38, 0.75, 0.002); nz(o, b, 0.01, 0.42, 'lowpass', 520, 160, 0.8, 0.5, 0.004); nz(o, b, 0.08, 0.55, 'highpass', 5200, 5200, 0.7, 0.1, 0.02); }],
+    [2.8, (o, b) => {
+      nz(o, b, 0, 0.06, 'highpass', 900, 900, 0.7, 1.0, 0.0004); ocrack(o, b, 0.02, 0.4, 28, 0.75); nz(o, b, 0.03, 0.5, 'bandpass', 900, 480, 0.8, 0.55, 0.005); os(o, b, 0.02, 1.3, 'sine', 58, 30, 0.45, 0.04);
+      for (let i = 0; i < 6; i++) nz(o, b, 0.08 + i * 0.27 + Math.random() * 0.15, 0.8 + Math.random() * 0.7, 'lowpass', 150 + Math.random() * 90, 60, 0.9, 0.62 * (1 - i * 0.12), 0.05 + Math.random() * 0.06);
+    }],
+  ];
+  let zapWarm = false, hum = null;
+  function humStop() {
+    const h = hum; if (!h || !ctx) return; hum = null; clearTimeout(h.to); clearTimeout(h.fd);
+    h.out.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+    setTimeout(() => { for (const n of h.nodes) try { n.stop(); } catch (e) { /* 이미 멈춤 */ } try { h.end.disconnect(); } catch (e) { /* 이미 끊김 */ } }, 600);
+  }
+  // 벽 가까이 웅웅: 낮은 톱니 두 개(저역 통과) + 11Hz 로 떨리는 고역 지지직 — 한 벌만 만들어 크기·좌우·밝기만 바꾼다
+  function humStart() {
+    const t = ctx.currentTime, out = ctx.createGain(); out.gain.value = 0;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; lp.Q.value = 3; lp.connect(out);
+    const nodes = [];
+    for (const [ty, f, g0] of [['sawtooth', 57, 0.5], ['sawtooth', 114.6, 0.35], ['square', 28.6, 0.25]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = ty; o.frequency.value = f; g.gain.value = g0; o.connect(g); g.connect(lp); o.start(t); nodes.push(o); }
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 0.9;
+    const ng = ctx.createGain(); ng.gain.value = 0.15; const am = ctx.createGain(); am.gain.value = 0.5;
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.type = 'square'; lfo.frequency.value = 11; lg.gain.value = 0.5; lfo.connect(lg); lg.connect(am.gain);
+    src.connect(bp); bp.connect(am); am.connect(ng); ng.connect(out); src.start(t); lfo.start(t); nodes.push(src, lfo);
+    let end = out; if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); out.connect(p); end = p; hum = { pan: p }; } else hum = {};
+    end.connect(sfxBus); Object.assign(hum, { out, lp, ng, nodes, end, to: 0, fd: 0 });
+  }
+
   const api = {
     init, applyVolumes, setListener,
     get ready() { return !!ctx; }, get bankReady() { return bankReady; }, get _bank() { return bank; },
@@ -870,6 +910,40 @@ const Audio = (() => {
       if (!ctx || geom(h).d > 38 || !voice(0.55)) return; const out = spatial(h, 0.3, 38); if (!out) return; const t = ctx.currentTime;
       tone(out, t, 0.52, 'sawtooth', 118, 118, 0.18); tone(out, t, 0.52, 'sine', 236, 236, 0.1); if (Math.random() < 0.6) noise(out, t + Math.random() * 0.4, 0.03, 'highpass', 2800, 1, 0.35);
     },
+    // v31.2 자기장 벽 전기 (08_zone_fx.js): 미리 만들기 · 파직(0 기는 번개 · 1 땅 방전 · 2 하늘 번개 · 3 축소 시작 — 자리 없음) · 웅웅
+    zoneWarm() {
+      if (!ctx || zapWarm || !(window.OfflineAudioContext || window.webkitOfflineAudioContext)) return; zapWarm = true;
+      (async () => { for (let v = 0; v < 3; v++) for (let k = 0; k < 3; k++) { const b = await render(ZAP[k][0], ZAP[k][1], 0.9); (bank['zz' + k] || (bank['zz' + k] = [])).push(b); } })().catch((e) => { zapWarm = false; console.warn('자기장 소리 렌더 실패', e); });
+    },
+    zoneZap(pos, kind) {
+      if (!ctx) return;
+      if (kind === 3) {
+        // 축소 시작: 낮게 차오르는 전원 상승 + 찢어지는 방전
+        if (!voice(1.6)) return; const t = ctx.currentTime;
+        swell(sfxBus, t, 0.9, 'sawtooth', 45, 140, 0.16, 900); sweep(sfxBus, t, 0.95, 'bandpass', 600, 4200, 2, 0.12, true);
+        noise(sfxBus, t + 0.9, 0.05, 'highpass', 1500, 0.7, 0.5); for (let i = 0; i < 12; i++) noise(sfxBus, t + 0.9 + Math.random() * 0.45, 0.008, 'highpass', 2500 + Math.random() * 5000, 0.8, 0.3 * Math.random() + 0.1);
+        return;
+      }
+      if (!zapWarm) api.zoneWarm();
+      const o = [[0.42, 75, 7, 0.045, 0.04, 25], [0.7, 200, 14, 0.1, 0.12, 40], [0.95, 900, 45, 0.25, 0.3, 140]][kind];
+      if (!throttle('zz' + kind, o[3])) return;
+      if (playBuf('zz' + kind, pos, o[0], { range: o[1], ref: o[2], send: o[4], lpRef: o[5], sonic: kind === 2, jitter: 0.2 })) return;
+      // 아직 미리 만들지 못함: 짧게 바로 합성
+      const out = spatial(pos, o[0] * 0.8, o[1]); if (!out || !voice(0.4)) return; const t = ctx.currentTime;
+      for (let i = 0; i < 6 + kind * 4; i++) noise(out, t + Math.random() * (0.15 + kind * 0.1), 0.006 + Math.random() * 0.01, 'highpass', 2200 + Math.random() * 5000, 0.8, 0.25 + Math.random() * 0.5);
+      if (kind) noise(out, t, 0.3 + kind * 0.5, 'lowpass', 200, 0.8, 0.4);
+    },
+    // k 0~1 크기(벽 거리) · s 축소 정도 · pos 가장 가까운 벽 — 0.6초 동안 다시 부르지 않으면(멈춤·경기 끝) 저절로 줄고 3초 뒤 멈춤
+    zoneHum(k, s, pos) {
+      if (!ctx) return;
+      if (!hum) { if (k < 0.01) return; humStart(); }
+      const t = ctx.currentTime, h = hum;
+      h.out.gain.setTargetAtTime(k * 0.24, t, 0.12); h.ng.gain.setTargetAtTime(0.12 + s * 0.55, t, 0.2); h.lp.frequency.setTargetAtTime(300 + s * 520, t, 0.2);
+      if (h.pan && pos) h.pan.pan.setTargetAtTime(geom(pos).pan, t, 0.15);
+      clearTimeout(h.fd); h.fd = setTimeout(() => { if (hum === h) h.out.gain.setTargetAtTime(0, ctx.currentTime, 0.25); }, 600);
+      if (k >= 0.01) { clearTimeout(h.to); h.to = setTimeout(() => { if (hum === h) humStop(); }, 3000); }   // 벽에서 멀어지면(0) 3초 뒤 소리 그래프를 정리
+    },
+    zoneHumStop() { humStop(); },
     hitmarker() { if (!ctx) return; const t = ctx.currentTime; tone(sfxBus, t, 0.06, 'square', 1800, 1500, 0.08); },
     headshot() { if (!ctx) return; const t = ctx.currentTime; tone(sfxBus, t, 0.09, 'square', 2600, 2200, 0.09); },
     hurt() { if (!ctx || !throttle('hurt', 0.12)) return; const t = ctx.currentTime; noise(sfxBus, t, 0.18, 'lowpass', 400, 1, 0.5); },

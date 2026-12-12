@@ -25,14 +25,14 @@ const Zone = {
     this.timer = Math.max(this.phases[0].wait * scale, MP.wait0Min || 0);
     this.next = this.pickNext(this.cur, this.phases[0].r);
     this.from = null;
-    // 구역 벽(원통) + 다음 구역 지면 링
-    const geo = new THREE.CylinderGeometry(1, 1, 1, 96, 1, true);
-    this.mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x3f8cff, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+    // 구역 벽(원통) + 다음 구역 지면 링 — v31.2 벽은 전기 셰이더 · 땅 경계 · 번개 (08_zone_fx.js, 원통·재질은 경기마다 다시 씀)
+    this.mesh = new THREE.Mesh(ZoneFx.wallGeo(), ZoneFx.wallMat());
     this.mesh.renderOrder = 5; scene.add(this.mesh);
     const pts = []; for (let i = 0; i <= 128; i++) pts.push(new THREE.Vector3());
     this.ring = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, fog: false }));
     this.ring.frustumCulled = false; scene.add(this.ring);
     this.updateMeshes(); this.updateRing();
+    ZoneFx.init(scene);
   },
   pickNext(c, r) {
     for (let i = 0; i < 40; i++) {
@@ -92,5 +92,5 @@ const Zone = {
     }
     p.needsUpdate = true;
   },
-  dispose(scene) { if (this.mesh) scene.remove(this.mesh); if (this.ring) scene.remove(this.ring); this.cur = this.next = null; },
+  dispose(scene) { if (this.mesh) scene.remove(this.mesh); if (this.ring) scene.remove(this.ring); ZoneFx.dispose(scene); this.cur = this.next = null; },
 };

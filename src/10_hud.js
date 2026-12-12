@@ -536,6 +536,7 @@ const HUD = (() => {
       const [zx, zy] = toPx(Zone.cur.x, Zone.cur.z);
       ctx.save(); ctx.fillStyle = 'rgba(30,70,170,0.32)'; ctx.beginPath(); ctx.rect(0, 0, S, S); ctx.arc(zx, zy, Zone.cur.r * scale, 0, TAU, true); ctx.fill('evenodd'); ctx.restore();
       ctx.strokeStyle = '#5aa2ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(zx, zy, Zone.cur.r * scale, 0, TAU); ctx.stroke();
+      ZoneFx.mapEdge(ctx, zx, zy, Zone.cur.r * scale, S);   // v31.2 축소 중 지지직 떨리는 테두리
     }
     if (Zone.next) { const [nx, ny] = toPx(Zone.next.x, Zone.next.z); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.setLineDash([]); ctx.beginPath(); ctx.arc(nx, ny, Zone.next.r * scale, 0, TAU); ctx.stroke(); }
     // 비행 경로
