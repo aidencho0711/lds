@@ -449,11 +449,11 @@ const HUD = (() => {
     const v = p.alive ? p.veh : null, vh = $('vehHud');
     vh.hidden = !v;
     if (v) {
-      const kmh = Math.round(Math.abs(v.f) * 3.6), hpP = Math.max(0, v.hp / v.T.hp * 100), key = v.type + p.seat + v.seats.map(Boolean).join();
+      const kmh = Math.round(Math.abs(v.f) * 3.6), hpP = Math.max(0, v.hp / v.T.hp * 100), key = v.type + p.seat + v.seats.map(Boolean).join() + (v.flip ? 'f' : '');
       if (vh.dataset.k !== key) {
         vh.dataset.k = key; const occ = v.seats.filter(Boolean).length;
         $('vehName').textContent = p.seat === 0 ? `${v.T.name} · 최고 ${v.T.kmh}km/h · ${occ}/${v.seats.length}명` : `${v.T.name} · ${p.seat + 1}번 좌석(동승) · ${occ}/${v.seats.length}명`;
-        $('vehKeys').textContent = p.seat === 0 ? 'W/S 가속·후진 · A/D 조향 · Space 핸드브레이크 · C 좌석 · F 하차' : '우클릭 조준 = 창밖으로 몸 내밀기 · 사격 · R 장전 · C 좌석 · F 하차';
+        $('vehKeys').textContent = p.seat === 0 && v.flip ? (IS_TOUCH ? '뒤집혔습니다 — 「세우기」 버튼으로 다시 세우기' : '뒤집혔습니다 — R 다시 세우기 · F 하차') : p.seat === 0 ? 'W/S 가속·후진 · A/D 조향 · Space 핸드브레이크 · C 좌석 · F 하차' : '우클릭 조준 = 창밖으로 몸 내밀기 · 사격 · R 장전 · C 좌석 · F 하차';
       }
       setT($('vehSpd'), String(kmh)); setSt($('vehHp'), 'width', Math.round(hpP * 10) / 10 + '%'); vh.classList.toggle('low', hpP < 30 || v.burnT > 0);
     }
@@ -462,12 +462,13 @@ const HUD = (() => {
     const km = free && !p.revive ? nearestKnockedMate(p, 1.9) : null;
     const rp = free && !km && !p.revive && !p.recall ? Recall.promptFor(p) : null;   // 리콜 타워 단말기 앞
     const nv = free && !km && !(rp && rp.act) ? Veh.nearestBoardable(p) : null, vp = $('vehPrompt');
-    const dh = free && !km && !rp && !nv && !p.revive && p.doorHint && (!focusItem() || p.doorHint.dist < 1.15) ? p.doorHint : null;   // v32 문 (09_player.js 와 같은 조건)
-    vp.hidden = !(nv || km || rp || dh);
-    if (!vp.hidden) { const fs = nv ? Veh.freeSeats(nv) : 0, t = dh ? `${IS_TOUCH ? '문 버튼' : 'F'} · ${dh.d.open ? '문 닫기' : '문 열기'}` : km ? `${IS_TOUCH ? '부활 버튼' : 'F'} · ${km.name} 부활 (${REVIVE_T}초)` : rp && (rp.act || !nv) ? rp.text : (IS_TOUCH ? '탑승 버튼' : 'F') + ' · ' + nv.T.name + ' ' + (!fs ? '동승 (봇 팀원과 자리 바꾸기)' : nv.seats[0] ? `동승 (빈자리 ${fs})` : '탑승'); if (vp.textContent !== t) vp.textContent = t; vp.classList.toggle('rc', !!rp && t === rp.text); }
+    const fv = free && !km && !(rp && rp.act) && !nv ? Veh.nearestFlipped(p) : null;   // v33 뒤집힌 차 옆
+    const dh = free && !km && !rp && !nv && !fv && !p.revive && p.doorHint && (!focusItem() || p.doorHint.dist < 1.15) ? p.doorHint : null;   // v32 문 (09_player.js 와 같은 조건)
+    vp.hidden = !(nv || km || rp || dh || fv);
+    if (!vp.hidden) { const fs = nv ? Veh.freeSeats(nv) : 0, t = dh ? `${IS_TOUCH ? '문 버튼' : 'F'} · ${dh.d.open ? '문 닫기' : '문 열기'}` : km ? `${IS_TOUCH ? '부활 버튼' : 'F'} · ${km.name} 부활 (${REVIVE_T}초)` : rp && (rp.act || !nv) ? rp.text : fv ? (IS_TOUCH ? '세우기 버튼' : 'F') + ' · 뒤집힌 ' + fv.T.name + ' 다시 세우기' : (IS_TOUCH ? '탑승 버튼' : 'F') + ' · ' + nv.T.name + ' ' + (!fs ? '동승 (봇 팀원과 자리 바꾸기)' : nv.seats[0] ? `동승 (빈자리 ${fs})` : '탑승'); if (vp.textContent !== t) vp.textContent = t; vp.classList.toggle('rc', !!rp && t === rp.text); }
     document.body.classList.toggle('driving', !!v && !riding); document.body.classList.toggle('riding', riding);
     // v22 모바일 버튼: 글자 대신 그림 (상황에 따라 그림이 바뀜 — 10_touch.js Touch.icon)
-    const ib = $('tb_interact'); if (ib) { const [ic, lb] = v ? ['exit', '하차'] : p.revive || p.recall ? ['cancel', '취소'] : km ? ['revive', '부활'] : rp && rp.act ? ['recall', '리콜'] : nv ? ['board', '탑승'] : dh ? ['door', dh.d.open ? '문 닫기' : '문 열기'] : ['pickup', '줍기']; Touch.setIcon(ib, ic, lb); }
+    const ib = $('tb_interact'); if (ib) { const [ic, lb] = v ? (v.flip && p.seat === 0 && !(v.burnT > 0) ? ['vright', '세우기'] : ['exit', '하차']) : p.revive || p.recall ? ['cancel', '취소'] : km ? ['revive', '부활'] : rp && rp.act ? ['recall', '리콜'] : nv ? ['board', '탑승'] : fv ? ['vright', '세우기'] : dh ? ['door', dh.d.open ? '문 닫기' : '문 열기'] : ['pickup', '줍기']; Touch.setIcon(ib, ic, lb); }
     if (IS_TOUCH || $('tb_jump')) {
       const jb = $('tb_jump'); if (p.mdep) Touch.setIcon(jb, 'mpack', '박격포 해체'); else Touch.setIcon(jb, p.vaultHint === 'vault' ? 'vault' : p.vaultHint === 'climb' ? 'climb' : 'jump', p.vaultHint === 'vault' ? '넘기' : p.vaultHint === 'climb' ? '오르기' : '점프'); if (jb) jb.classList.toggle('hint', !!p.vaultHint);
       Touch.setIcon($('tb_heal'), p.heal ? 'cancel' : 'heal', p.heal ? '회복 취소' : '회복'); Touch.setIcon($('tb_throw'), p.throwMode ? 'cancel' : 'throw', p.throwMode ? '투척 취소' : '투척');

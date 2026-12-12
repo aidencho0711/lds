@@ -3968,7 +3968,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v32.01</div>
+    <div class="bs-ver">v33</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -34350,6 +34350,16 @@ class Brain {
     const c = this.c, v = c.veh, T = v.T, C = v.ctrl, sp = Math.hypot(v.vx, v.vz);
     // 운전 목적지 없이 운전석에 있음(같이 하기: 운전하던 파티원이 나가 봇이 이어받음) → 세우고 내림
     if (!this.driveDest && !this.exitReq) this.exitReq = 'arrived';
+    // v33 뒤집힘: 잠깐 뒤 다시 세움 (불이 붙었으면 그냥 내림 · 30초 안에 세 번째면 그 차는 포기)
+    if ((v.flip || v.rightT > 0) && this.exitReq !== 'damaged') {
+      C.throttle = 0; C.steer = 0; C.hand = false; this.slowT = 0;
+      if (v.flip && (this.flipT = (this.flipT || 0) + dt) > 1.4) {
+        this.flipT = 0; if (G.time - (this.flipT0 || -99) > 30) { this.flipT0 = G.time; this.flipN = 0; }
+        if (++this.flipN >= 3) { this.exitReq = 'stuck'; this.flipN = 0; } else Veh.right(v, c);
+      }
+      if (!this.exitReq) return;
+    }
+    this.flipT = 0;
     if (this.exitReq) {
       C.throttle = sp > 1 ? -1 : 0; C.steer = 0; C.hand = sp > 1;
       if (sp < (this.exitReq === 'damaged' ? 99 : 3.5)) {
@@ -34394,6 +34404,11 @@ class Brain {
     const dc = probe(0);
     if (dc < L) { const dl = probe(0.5), dr = probe(-0.5); steer = dl >= dr ? -1 : 1; if (dc < 4 + sp * 0.35) thr = sp > 4 ? -0.8 : 0.6; }
     if (thr > 0.3 && sp < 0.8) { this.slowT += dt; if (this.slowT > 1.6) { this.slowT = 0; this.revT = 1.5; this.revSteer = steer >= 0 ? 1 : -1; this.stuckN++; } } else if (sp > 3) this.slowT = 0;
+    // v33 차체가 실제로 기울고 넘어지므로: 빠를 때 핸들을 덜 꺾고, 많이 기울면 더 기우는 쪽(들린 쪽)으로는 핸들을 덜 꺾고 힘을 뺌,
+    //  가파른 내리막은 속도를 줄임 (roll > 0 = 왼쪽이 들림 → 왼쪽으로 꺾으면 더 기움)
+    if (sp > 14) { const lim = clamp(1.6 - sp * 0.04, 0.45, 1) * (T.key === 'uaz' || T.key === 'pickup' ? 0.8 : 1); steer = clamp(steer, -lim, lim); if (Math.abs(err) > 0.35) thr = Math.min(thr, 0.2); }
+    const tilt = Math.abs(v.roll); if (tilt > 0.32) { if (steer * v.roll < 0) steer *= tilt > 0.55 ? 0.15 : 0.5; thr = Math.min(thr, 0.35 + (sp < 6 ? 0.4 : 0)); }
+    if (v.pitch < -0.32 && sp > 11) thr = Math.min(thr, -0.35);
     C.throttle = thr; C.steer = steer; C.hand = false;
   }
   zonePressure() {
@@ -36769,11 +36784,14 @@ const Recall = (() => {
 
 // ---------- 08_vehicle.js ----------
 // ============================================================
-// 08_vehicle.js — 차량: 말·오토바이·UAZ·세단·픽업트럭
-//  · 아케이드 물리: 앞뒤 가속/제동/후진, 속도에 따라 줄어드는 조향각(자전거 모델), 옆미끄러짐(접지력),
-//    핸드브레이크 드리프트, 비포장·모래·얕은 물 감속, 경사 중력, 바퀴 4점 지면 추종(기울기), 점프/착지
-//  · 충돌: 차체 = 회전 직사각형(OBB) ↔ 건물·나무·바위 상자(분리축), 차량끼리(운동량 교환), 사람(들이받기)
+// 08_vehicle.js — 차량: 말·오토바이·UAZ·세단·픽업트럭·BRDM
+//  · 물리(v33): 차체 강체 + 바퀴별 서스펜션·타이어 마찰 → 기울기·바퀴 들림·전복·공중 자세 (08_vehicle_phys.js VehPhys)
+//    말만 예전 방식: 다리 4점으로 땅을 따라감 (점프/착지 충격은 비탈에 수직인 속도만)
+//  · 충돌: 차체 = 회전 직사각형(OBB) ↔ 건물·나무·바위 상자(분리축), 차량끼리(운동량 교환 + 회전), 사람(들이받기)
+//    다른 모듈이 상자별로 끼어들기: Veh.onBoxHit(fn) — fn(v, 상자, 박히는 속도, nx, nz, 접점 x, y, z) 가 true 면 그 상자는 이번에 막지 않음
 //  · 피해: 총탄·수류탄·충돌·추락 → 연기 → 불 → 폭발(주변 피해·연쇄), 말은 쓰러짐
+//    충돌 피해는 진짜 충격만 — 벽·차에 박히는 속도, 서스펜션이 끝까지 눌리는 착지, 지붕·옆구리가 땅에 박힘(전복). 비탈을 달리는 속도는 충격이 아님
+//  · 뒤집힘: v.flip — 운전석 R(모바일 「세우기」) · 걸어서 F 로 다시 세움 (Veh.right)
 //  · 주차 중인 차량은 잠들어 계산하지 않는다 (8km 맵 170대)
 //  · 탑승자: mode는 'ground' 그대로, c.veh로 표시. 위치는 좌석에서 0.9m 아래 가상 발 위치
 //    → 히트박스·시야·자기장 피해가 그대로 맞는다 (머리 = 좌석 + 0.76m)
@@ -36811,6 +36829,8 @@ const Veh = (() => {
   let scene = null, list = [], nextId = 1, cullT = 0;
   const VG = 32; let VGN = 1; const grid = new Map();
   const _b = [], _v = new THREE.Vector3(), _w = new THREE.Vector3();
+  // 상자 충돌 콜백 (Veh.onBoxHit) — v32 마당 울타리(08_doors.js): 빠르면 부수고 지나감, 느리면 막힘 (울타리는 차 피해 없음 — physCtx)
+  const boxHooks = [(v, b) => { if (b.fence && Doors.smash(b, v)) { v.vx *= 0.9; v.vz *= 0.9; return true; } return false; }];
 
   // ---------- 공간 색인 ----------
   const cellOf = (x, z) => clamp(Math.floor((z + HALF) / VG), 0, VGN - 1) * VGN + clamp(Math.floor((x + HALF) / VG), 0, VGN - 1);
@@ -36842,7 +36862,8 @@ const Veh = (() => {
     const T = VEH_TYPES[type], P = VehModels.instance(type);
     const v = { id: nextId++, type, T, P, pos: new THREE.Vector3(x, heightAt(x, z), z), yaw, vx: 0, vz: 0, vy: 0, f: 0, steer: 0, yawRate: 0, pitch: 0, roll: 0, lean: 0,
       hp: T.hp, dead: false, burnT: 0, driver: null, seats: T.seats.map(() => null), lastDriver: null, lastHitBy: null, ctrl: { throttle: 0, steer: 0, hand: false },
-      awake: true, sleepT: 0, onGround: true, onBox: false, wheelRot: 0, phase: 0, fxT: 0, noiseT: 0, stepAcc: 0, cell: -1, slip: 0, deadT: 0 };
+      awake: true, sleepT: 0, onGround: true, onBox: false, wheelRot: 0, phase: 0, fxT: 0, noiseT: 0, stepAcc: 0, cell: -1, slip: 0, deadT: 0, flip: false };
+    if (!T.animal) VehPhys.setup(v);
     scene.add(P.root); list.push(v); regrid(v);
     settle(v); v.awake = false;
     return v;
@@ -36917,10 +36938,12 @@ const Veh = (() => {
 
   // ---------- 물리 ----------
   function settle(v) {
+    if (!v.T.animal) { VehPhys.settle(v); syncMesh(v); return; }
     ground(v, 0.016, true);
     v.pos.y = v.gy; v.vy = 0; v.pitch = v.pitchT; v.roll = v.rollT; v.onGround = true;
     syncMesh(v);
   }
+  // ----- 말: 다리 4점으로 땅을 따라감 (차는 08_vehicle_phys.js) -----
   const wheelGround = (x, z, feet) => groundAt(x, z, feet);
   function ground(v, dt, init) {
     const T = v.T, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw);
@@ -36994,7 +37017,7 @@ const Veh = (() => {
         if (b.y1 <= y0 || b.y0 >= y1) continue;
         const s = sat(v.pos.x + fx * T.zc, v.pos.z + fz * T.zc, fx, fz, rx, rz, T.hl, T.hw, b);
         if (!s) continue;
-        if (b.fence && Doors.smash(b, v)) { v.vx *= 0.9; v.vz *= 0.9; continue; }   // v32 마당 울타리: 빠르면 부수고 지나감 (느리면 아래처럼 막힘)
+        if (boxHooks.length) { const vn0 = -(v.vx * s.nx + v.vz * s.nz); let pass = false; for (const f of boxHooks) if (f(v, b, Math.max(0, vn0), s.nx, s.nz, v.pos.x, v.pos.y + 1, v.pos.z)) pass = true; if (pass) continue; }
         hit = true; v.pos.x += s.nx * s.o; v.pos.z += s.nz * s.o; v.lastBox = b;
         const vn = v.vx * s.nx + v.vz * s.nz;
         if (vn < 0) { if (!b.fence) impact(v, -vn, b); v.vx -= vn * s.nx * 1.25; v.vz -= vn * s.nz * 1.25; v.vx *= 0.96; v.vz *= 0.96; }
@@ -37009,12 +37032,42 @@ const Veh = (() => {
     if (G.time - (v.impT || -9) < 0.25 && sp < (v.impS || 0) + 3) return;
     v.impT = G.time; v.impS = sp;
     const dmg = Math.max(0, sp - 4) ** 2 * v.T.crash;
+    if (v.dbg) v.dbg.push([+G.time.toFixed(2), what ? 'box' : 'veh/water', +sp.toFixed(1), +dmg.toFixed(1), what ? [what.x0, what.z0, what.x1, what.z1, what.y0, what.y1].map((x) => +(+x).toFixed(1)).join(',') : '']);   // 시험용 기록 (v.dbg 를 배열로 두면)
     if (dmg > 0) damage(v, dmg, v.lastHitBy, 'crash');
     if (sp > 9) for (const r of riders(v)) applyDamage(r, (sp - 9) * 2.6 * (v.T.rideK || 1), 'impact', null, 'crash');   // v31 BRDM: 탑승자는 거의 안 다침
     Audio.crash && Audio.crash(v.pos, clamp(sp / 25, 0.15, 1), v.T.animal);
     if (G.player && G.player.veh === v) G.shake = Math.max(G.shake, clamp(sp / 30, 0.1, 0.9));
   }
+  // 땅에 박힌 충격 (VehPhys 가 잰 법선 속도): 서스펜션이 끝까지 눌린 착지 hitG · 차체(지붕·옆구리·범퍼)가 박힘 hitGr
+  //  정상 주행(요철·내리막)은 서스펜션이 받아 여기까지 오지 않음. 떨어지면 3m 0% · 6m 6% · 10m 26% 쯤 (세단, 중력 20 기준)
+  function groundHit(v, dt) {
+    // 옆·지붕으로 누워 미끄러지면 긁히는 속도만큼 조금씩 (시속 90km 전복 뒤 수십 m 긁으면 내구도의 15~25%)
+    if (v.scr > 0) {
+      damage(v, v.scr * 9 * v.T.crash * dt, v.lastHitBy, 'crash');
+      v.rScr = (v.rScr || 0) + v.scr * 0.9 * (v.T.rideK || 1) * dt;
+      if (v.rScr >= 4) { for (const r of riders(v)) applyDamage(r, v.rScr, 'impact', null, 'fall'); v.rScr = 0; }
+    }
+    // 바퀴 범프스톱 > 6m/s · 바닥 > 5m/s · 지붕/옆면 > 3m/s 로 박힌 만큼만 (울퉁불퉁한 길은 바퀴·서스펜션이 받아낸다)
+    //  바퀴가 끝까지 눌린 착지는 서스펜션이 이미 받아낸 뒤의 속도라 2.5배 · 차체가 땅에 박힌 건 벽에 박힌 것과 비슷하게 1.2배
+    const a = v.hitG > 6 ? v.hitG - 6 : 0, b = v.hitGr > 5 ? v.hitGr - 5 : 0, c = v.hitGs > 3 ? v.hitGs - 3 : 0, k = Math.max(a, b, c); if (k <= 0) return;
+    const sp = k + 6, hk = Math.max(b, c), dmg = Math.max(a * a * 2.5, hk * hk * 1.2) * v.T.crash;
+    if (G.time - (v.impT || -9) < 0.25 && sp < (v.impS || 0) + 3) return;
+    v.impT = G.time; v.impS = sp;
+    if (v.dbg) v.dbg.push([+G.time.toFixed(2), 'ground', +v.hitG.toFixed(1), +v.hitGr.toFixed(1), +v.hitGs.toFixed(1), +dmg.toFixed(1)]);
+    damage(v, dmg, v.lastHitBy, 'crash');
+    if (k > 2) for (const r of riders(v)) applyDamage(r, (k - 2) * 3.5 * (v.T.rideK || 1), 'impact', null, 'fall');   // 탄 사람도 같은 충격 기준 (BRDM 은 거의 안 다침)
+    Audio.crash && Audio.crash(v.pos, clamp(sp / 22, 0.15, 1), false);
+    if (G.player && G.player.veh === v) G.shake = Math.max(G.shake, clamp(sp / 26, 0.1, 0.9));
+  }
+  const physCtx = { impact: (v, sp, b) => { if (!(b && b.fence)) impact(v, sp, b); }, hooks: null };
   function physics(v, dt) {
+    if (!v.T.animal) {
+      physCtx.hooks = boxHooks;
+      VehPhys.step(v, dt, physCtx);
+      groundHit(v, dt);
+      regrid(v);
+      return;
+    }
     const sp = Math.hypot(v.vx, v.vz);
     const n = Math.max(1, Math.ceil(sp * dt / 0.45));
     for (let i = 0; i < n; i++) stepOnce(v, dt / n);
@@ -37024,20 +37077,22 @@ const Veh = (() => {
     v.vy -= GRAVITY * dt;
     v.pos.y += v.vy * dt;
     if (v.pos.y <= v.gy) {
-      if (!wasGround && vyBefore < -8) { const s = -vyBefore; damage(v, (s - 8) ** 2 * 6 * v.T.crash, v.lastHitBy, 'crash'); if (s > 12) for (const r of riders(v)) applyDamage(r, (s - 12) * 6 * (v.T.rideK || 1), 'impact', null, 'fall'); Audio.crash && Audio.crash(v.pos, clamp(s / 20, 0.2, 1), v.T.animal); }
+      // 착지 충격 = 비탈에 수직인 속도만 (내리막을 달리던 속도는 빼고) · 착지 뒤 수직 속도는 비탈을 따라 (0 으로 만들면 비탈에서 다시 떨어져 덜컹거림)
+      const slopeVy = (v.gy - (v.gyPrev !== undefined ? v.gyPrev : v.gy)) / Math.max(dt, 1e-3), rel = vyBefore - clamp(slopeVy, -25, 12);
+      if (!wasGround && rel < -8) { const s = -rel; damage(v, (s - 8) ** 2 * 6 * v.T.crash, v.lastHitBy, 'crash'); if (s > 12) for (const r of riders(v)) applyDamage(r, (s - 12) * 6 * (v.T.rideK || 1), 'impact', null, 'fall'); Audio.crash && Audio.crash(v.pos, clamp(s / 20, 0.2, 1), v.T.animal); }
       v.pos.y = v.gy;
-      v.vy = wasGround ? clamp((v.gy - prevY) / Math.max(dt, 1e-3), -25, 12) : 0;
+      v.vy = wasGround ? clamp((v.gy - prevY) / Math.max(dt, 1e-3), -25, 12) : clamp(slopeVy, -25, 0);
       v.onGround = true;
     } else v.onGround = false;
+    v.gyPrev = v.gy;
     const k = clamp(dt * (v.onGround ? 10 : 2), 0, 1);
     v.pitch += (v.pitchT - v.pitch) * k; v.roll += (v.rollT - v.roll) * k;
-    // 오토바이: 회전 방향으로 기울기
-    if (v.type === 'moto') v.lean = lerp(v.lean, clamp(v.yawRate * Math.abs(v.f) * 0.045, -0.55, 0.55) * (v.onGround ? 1 : 0.3), clamp(dt * 6, 0, 1));
     regrid(v);
   }
 
   // ---------- 차량끼리 ----------
   const _nn = [];
+  const LEV = [1, 0.12];   // 차끼리 충돌 지렛대: 무게중심 높이 차이 × 1, 12cm 까지 (BRDM·UAZ 가 세게 옆구리를 받으면 세단이 넘어감)
   function vehVeh(a) {
     const Ta = a.T;
     for (const b of near(a.pos.x, a.pos.z, Ta.R + 6, _nn)) {
@@ -37057,11 +37112,31 @@ const Veh = (() => {
       if (sep) continue;
       const ma = Ta.mass, mb = b.dead ? 1e6 : Tb.mass, ka = mb / (ma + mb), kb = ma / (ma + mb);
       a.pos.x += nx * best * ka; a.pos.z += nz * best * ka; b.pos.x -= nx * best * kb; b.pos.z -= nz * best * kb;
-      const vr = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
+      // v33 접점(두 차 사이)에서 충격량 — 모서리를 받히면 돈다. 높이는 각자 무게중심 가까이 (LEV):
+      // 범퍼·문짝이 찌그러지며 힘을 넓게 받으므로, 높이 차이만큼 다 지렛대를 주면 옆구리만 받혀도 통째로 굴러 버린다.
+      // 아주 세게 옆구리를 받히면 밀려 미끄러지는 타이어가 걸려 넘어간다
+      const rig = !Ta.animal && !Tb.animal && a.q && b.q;
+      const cy = rig ? (VehPhys.cgY(a) + VehPhys.cgY(b)) / 2 : a.pos.y + 0.8;
+      const ya = rig ? VehPhys.cgY(a) + clamp((cy - VehPhys.cgY(a)) * LEV[0], -LEV[1], LEV[1]) : cy, yb = rig ? VehPhys.cgY(b) + clamp((cy - VehPhys.cgY(b)) * LEV[0], -LEV[1], LEV[1]) : cy;
+      // 접점: a 가 b 쪽(-n)으로 가장 나간 모서리 (면이 거의 맞닿으면 그 면 가운데) + 겹친 깊이의 반
+      const an = fa[0] * nx + fa[1] * nz, rn = ra[0] * nx + ra[1] * nz, sf = Math.abs(an) < 0.25 ? 0 : an > 0 ? -1 : 1, sr = Math.abs(rn) < 0.25 ? 0 : rn > 0 ? -1 : 1;
+      const px = ca[0] + fa[0] * Ta.hl * sf + ra[0] * Ta.hw * sr + nx * best * 0.5, pz = ca[1] + fa[1] * Ta.hl * sf + ra[1] * Ta.hw * sr + nz * best * 0.5;
+      let vr;
+      if (rig) {
+        const va = [a.vx + a.w.y * (pz - a.pos.z) - a.w.z * (ya - VehPhys.cgY(a)), a.vz + a.w.x * (ya - VehPhys.cgY(a)) - a.w.y * (px - a.pos.x)];
+        const vb = [b.vx + b.w.y * (pz - b.pos.z) - b.w.z * (yb - VehPhys.cgY(b)), b.vz + b.w.x * (yb - VehPhys.cgY(b)) - b.w.y * (px - b.pos.x)];
+        vr = (va[0] - vb[0]) * nx + (va[1] - vb[1]) * nz;
+      } else vr = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
       if (vr < 0) {
-        const j = -(1.2 * vr) / (1 / ma + 1 / mb);
-        a.vx += j / ma * nx; a.vz += j / ma * nz; if (!b.dead) { b.vx -= j / mb * nx; b.vz -= j / mb * nz; }
-        impact(a, -vr * kb * 1.6, null); if (!b.dead) impact(b, -vr * ka * 1.6, null);
+        if (rig) {
+          const K = VehPhys.kAt(a, px, ya, pz, nx, 0, nz) + (b.dead ? 0 : VehPhys.kAt(b, px, yb, pz, nx, 0, nz)), j = -(1.2 * vr) / K;
+          VehPhys.impulse(a, px, ya, pz, nx * j, 0, nz * j); if (!b.dead) VehPhys.impulse(b, px, yb, pz, -nx * j, 0, -nz * j);
+        } else {
+          const j = -(1.2 * vr) / (1 / ma + 1 / mb);
+          a.vx += j / ma * nx; a.vz += j / ma * nz; if (!b.dead) { b.vx -= j / mb * nx; b.vz -= j / mb * nz; }
+        }
+        // 속도가 바뀌는 만큼 다친다: 가벼운 쪽이 많이 (예전엔 거꾸로라 BRDM 이 세단을 받으면 BRDM 이 더 세게 받은 걸로 쳤음)
+        impact(a, -vr * ka * 1.6, null); if (!b.dead) impact(b, -vr * kb * 1.6, null);
       }
       if (!b.dead) { b.awake = true; b.sleepT = 0; regrid(b); }
     }
@@ -37109,6 +37184,16 @@ const Veh = (() => {
 
   // ---------- 총탄·시야 ----------
   const _ray = { t: Infinity, v: null }, lo = new Float64Array(3), ld = new Float64Array(3);
+  // 차체 회전 행렬 (열 = 로컬 x·y·z 의 월드 방향) — 화면에 그린 자세(yaw·pitch·roll)와 같게
+  const _rm = new Float64Array(9), _re = new THREE.Euler(0, 0, 0, 'YXZ'), _rq = new THREE.Quaternion();
+  function rmat(v) {
+    _re.set(-v.pitch, v.yaw, v.roll + (v.lean || 0), 'YXZ'); _rq.setFromEuler(_re);
+    const x = _rq.x, y = _rq.y, z = _rq.z, w = _rq.w;
+    _rm[0] = 1 - 2 * (y * y + z * z); _rm[1] = 2 * (x * y + z * w); _rm[2] = 2 * (x * z - y * w);
+    _rm[3] = 2 * (x * y - z * w); _rm[4] = 1 - 2 * (x * x + z * z); _rm[5] = 2 * (y * z + x * w);
+    _rm[6] = 2 * (x * z + y * w); _rm[7] = 2 * (y * z - x * w); _rm[8] = 1 - 2 * (x * x + y * y);
+    return _rm;
+  }
   function ray(ox, oy, oz, dx, dy, dz, maxD, except) {
     _ray.t = Infinity; _ray.v = null;
     for (const v of list) {
@@ -37117,10 +37202,10 @@ const Veh = (() => {
       if (along < -T.R - 1 || along > maxD + T.R + 1) continue;
       const px = cx - dx * along, py = cy - dy * along, pz = cz - dz * along;
       if (px * px + py * py + pz * pz > (T.R + 1.2) ** 2) continue;
-      // 차량 로컬 좌표 (기울기는 무시)
-      const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw);
-      const qx = ox - v.pos.x, qz = oz - v.pos.z;
-      lo[0] = qx * rx + qz * rz; lo[1] = oy - v.pos.y; lo[2] = qx * fx + qz * fz; ld[0] = dx * rx + dz * rz; ld[1] = dy; ld[2] = dx * fx + dz * fz;
+      // 차량 로컬 좌표 (v33 기울기·뒤집힘까지 — 차체 회전의 역)
+      const m = rmat(v), qx = ox - v.pos.x, qy = oy - v.pos.y, qz = oz - v.pos.z;
+      lo[0] = qx * m[0] + qy * m[1] + qz * m[2]; lo[1] = qx * m[3] + qy * m[4] + qz * m[5]; lo[2] = qx * m[6] + qy * m[7] + qz * m[8];
+      ld[0] = dx * m[0] + dy * m[1] + dz * m[2]; ld[1] = dx * m[3] + dy * m[4] + dz * m[5]; ld[2] = dx * m[6] + dy * m[7] + dz * m[8];
       for (const hb of T.hitBoxes) {
         let t0 = 0, t1 = Math.min(maxD, _ray.t), ok = true;
         for (let a = 0; a < 3 && ok; a++) {
@@ -37159,7 +37244,7 @@ const Veh = (() => {
   }
   function explode(v) {
     if (G.net) Net.ev({ k: 'vboom', n: v.nid });
-    v.dead = true; v.burnT = 0; v.awake = false; v.vx = v.vz = 0;
+    v.dead = true; v.burnT = 0; v.awake = !v.T.animal; v.sleepT = 0; v.vx *= 0.3; v.vz *= 0.3;   // v33 부서진 차도 땅에 떨어져 멈출 때까지 (공중에서 터져도 떠 있지 않게)
     const x = v.pos.x, y = v.pos.y + 0.8, z = v.pos.z, by = v.lastHitBy;
     FX.blast(x, y, z, null, 1.15, true); Audio.explosion({ x, y, z }, 1.25);   // v21: 큰 폭발(불붙은 조각·잔불 많이)
     G.noises.push({ x, y, z, t: G.time, r: 300, by, kind: 'blast' });
@@ -37198,7 +37283,7 @@ const Veh = (() => {
   function nearestEnterable(c, r = 2.2) {
     let best = null, bd = r;
     for (const v of near(c.pos.x, c.pos.z, 8)) {
-      if (v.dead || !freeSeats(v) || v.burnT > 0) continue;
+      if (v.dead || !freeSeats(v) || v.burnT > 0 || v.flip || v.rightT > 0) continue;   // 뒤집힌 차는 먼저 세워야 탐
       const T = v.T, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw);
       const dx = c.pos.x - (v.pos.x + fx * T.zc), dz = c.pos.z - (v.pos.z + fz * T.zc), lz = dx * fx + dz * fz, lx = dx * rx + dz * rz;
       const ex = Math.max(0, Math.abs(lx) - T.hw), ez = Math.max(0, Math.abs(lz) - T.hl), d = Math.hypot(ex, ez);
@@ -37224,7 +37309,7 @@ const Veh = (() => {
     const v = nearestEnterable(c, r); if (v) return v;
     let best = null, bd = r;
     for (const o of near(c.pos.x, c.pos.z, 8)) {
-      if (o.dead || o.burnT > 0 || botSeatFor(o, c) < 0 || Math.abs(c.pos.y - o.pos.y) > 1.6) continue;
+      if (o.dead || o.burnT > 0 || o.flip || o.rightT > 0 || botSeatFor(o, c) < 0 || Math.abs(c.pos.y - o.pos.y) > 1.6) continue;
       const T = o.T, fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), rx = Math.cos(o.yaw), rz = -Math.sin(o.yaw);
       const dx = c.pos.x - (o.pos.x + fx * T.zc), dz = c.pos.z - (o.pos.z + fz * T.zc), lz = dx * fx + dz * fz, lx = dx * rx + dz * rz;
       const d = Math.hypot(Math.max(0, Math.abs(lx) - T.hw), Math.max(0, Math.abs(lz) - T.hl)); if (d < bd) { bd = d; best = o; }
@@ -37296,15 +37381,16 @@ const Veh = (() => {
     const st = T.seats[c.seat || 0] || T.seat, side = st[0] < 0 ? -1 : 1; // 내 좌석 쪽 문으로 먼저
     const cand = [[side * (T.hw + 0.7), st[2]], [-side * (T.hw + 0.7), st[2]], [0, T.zc + T.hl + 0.7], [0, T.zc - T.hl - 0.7], [T.hw + 1.4, 0], [-(T.hw + 1.4), 0]];
     let spot = null;
+    const vy = T.animal || !v.q ? v.pos.y : Math.min(v.pos.y, VehPhys.cgY(v) - 0.3);   // v33 뒤집히면 차체 원점이 지붕 쪽(땅 위 2m)이라 무게중심으로 잼
     for (const [lx, lz] of cand) {
-      const x = v.pos.x + rx * lx + fx * lz, z = v.pos.z + rz * lx + fz * lz, g = groundAt(x, z, v.pos.y + 0.6);
-      if (Math.abs(g - v.pos.y) > 1.5 || g < WATER_Y - 1.2) continue;
+      const x = v.pos.x + rx * lx + fx * lz, z = v.pos.z + rz * lx + fz * lz, g = groundAt(x, z, vy + 0.6);
+      if (Math.abs(g - vy) > 1.5 || g < WATER_Y - 1.2) continue;
       queryBoxes(x - 0.6, z - 0.6, x + 0.6, z + 0.6, _b);
       let ok = true; for (const b of _b) if (b.y1 > g + STEP_H && b.y0 < g + 1.7 && x > b.x0 - CHAR_R && x < b.x1 + CHAR_R && z > b.z0 - CHAR_R && z < b.z1 + CHAR_R) { ok = false; break; }
       if (ok) { spot = [x, g, z]; break; }
     }
     if (!spot && !forced) { if (c.isPlayer && !quiet) HUD.toast('내릴 자리가 없습니다', 'warn'); return false; }
-    if (!spot) spot = [v.pos.x, v.pos.y + T.H, v.pos.z];
+    if (!spot) spot = [v.pos.x, Math.max(v.pos.y, vy) + T.H, v.pos.z];
     const sp = Math.hypot(v.vx, v.vz);
     const si = c.seat || 0; if (v.seats[si] === c) v.seats[si] = null; c.veh = null; c.seat = 0;
     if (v.driver === c) { v.driver = null; v.ctrl.throttle = 0; v.ctrl.steer = 0; v.ctrl.hand = false; }
@@ -37336,6 +37422,8 @@ const Veh = (() => {
     const P = v.P;
     P.root.position.copy(v.pos); P.root.rotation.order = 'YXZ'; P.root.rotation.set(-v.pitch, v.yaw, v.roll + v.lean);
     if (v.T.animal) return;
+    if (v.dead) P.root.position.y -= 0.12;   // 부서진 차: 바퀴가 터져 주저앉음
+    VehPhys.wheelVis(v);   // 서스펜션만큼 바퀴가 오르내림
     for (const w of P.wheels) w.rotation.x = v.wheelRot;
     const ang = v.steer * (v.T.steerMax || 0.5);
     for (const s of P.steerPivots) s.rotation.y = -ang;
@@ -37389,6 +37477,7 @@ const Veh = (() => {
       if (G.net && Net.vehRemote(v)) { // 다른 기기가 움직이는 차량: 받은 상태 보간
         Net.vehInterp(v, dt);
         regrid(v);   // 받은 위치로 옮긴 차도 칸을 다시 — 안 하면 다른 사람이 몰고 간 차가 처음 칸에 남아 탑승(nearestEnterable)·밀림·폭발·차끼리 충돌에서 못 찾는다
+        if (!v.T.animal && v.awake && v.P.root.visible) VehPhys.wheelsRemote(v);   // 바퀴만 땅에 맞춤
         if (v.T.animal && (v.P.root.visible || v.driver)) animateHorse(v, dt);
         syncMesh(v);
         if (v.seats.some(Boolean)) syncRider(v);
@@ -37397,14 +37486,16 @@ const Veh = (() => {
       }
       if (v.burnT > 0) { v.burnT -= dt; if (v.burnT <= 0) explode(v); }
       if (v.T.animal && (v.P.root.visible || v.driver)) animateHorse(v, dt);
-      if (v.awake && !(v.dead && !v.T.animal)) {
+      if (v.awake) {   // v33 부서진 차도 멈출 때까지 (말은 쓰러지는 연출만)
         if (v.dead) { v.ctrl.throttle = 0; v.ctrl.steer = 0; }
         if (v.T.animal && v.dead) { v.vx *= Math.exp(-4 * dt); v.vz *= Math.exp(-4 * dt); v.f = 0; }
         physics(v, dt);
-        v.wheelRot += v.f * dt / v.P.wr;
-        if (!v.driver && Math.hypot(v.vx, v.vz) < 0.05 && v.onGround && v.burnT <= 0) { v.sleepT += dt; if (v.sleepT > 1.5) { v.awake = false; v.vx = v.vz = 0; } } else v.sleepT = 0;
+        if (!v.dead || !v.T.animal) v.wheelRot += v.f * dt / v.P.wr;
+        const still = Math.hypot(v.vx, v.vz) < 0.05 && Math.abs(v.vy) < 0.3 && (!v.w || v.w.lengthSq() < 0.003) && (v.onGround || v.nH) && !v.rightT;
+        if (!v.driver && still && v.burnT <= 0) { v.sleepT += dt; if (v.sleepT > 1.5) { v.awake = false; v.vx = v.vy = v.vz = 0; if (v.w) v.w.set(0, 0, 0); } } else v.sleepT = 0;
       }
       if (v.awake || (v.dead && v.T.animal && v.deadT < 1.5)) syncMesh(v);
+      if (v.flip && v.driver && v.driver.isPlayer) flipNote(v);
       if (v.seats.some(Boolean)) syncRider(v);
       if (v.burnT > 0 || v.smokeT > 0 || v.awake || v.hp < v.T.hp * 0.35) effects(v, dt);
       // 엔진 소리(봇 청각)
@@ -37438,13 +37529,40 @@ const Veh = (() => {
     }
     Audio.engineSweep(keep);
   }
+  // ---------- 뒤집힘 (v33) ----------
+  //  다시 세우기: 이 기기가 움직이는 차면 바로, 아니면 그 차를 움직이는 기기(운전자 · 빈 차는 방장)에게 부탁 ('vright')
+  function right(v, by) {
+    if (!v || v.dead || v.T.animal || !v.flip || v.rightT > 0) return false;
+    if (G.net && Net.vehRemote(v)) { Net.ev({ k: 'vright', n: v.nid, c: by ? by.id : -1 }, Net.vehOwnerOf(v)); if (by && by.isPlayer) HUD.toast(v.T.name + '을(를) 다시 세웁니다', 'ok'); return 'wait'; }   // 다른 기기가 움직이는 차: 그 기기에 부탁
+    const ok = VehPhys.right(v);
+    if (ok) { Audio.vehDoor && Audio.vehDoor(false); if (by && by.isPlayer) HUD.toast(v.T.name + '을(를) 다시 세웁니다', 'ok'); }
+    return ok;
+  }
+  // 걸어서 세울 수 있는 뒤집힌 차 (가까운 것)
+  function nearestFlipped(c, r = 2.6) {
+    let best = null, bd = r;
+    for (const v of near(c.pos.x, c.pos.z, 8)) {
+      if (!v.flip || v.dead || v.rightT > 0 || v.T.animal || Math.abs(c.pos.y - v.pos.y) > 2.2) continue;
+      const T = v.T, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw);
+      const dx = c.pos.x - (v.pos.x + fx * T.zc), dz = c.pos.z - (v.pos.z + fz * T.zc);
+      const d = Math.hypot(Math.max(0, Math.abs(dx * rx + dz * rz) - Math.max(T.hw, T.H * 0.6)), Math.max(0, Math.abs(dx * fx + dz * fz) - T.hl)); if (d < bd) { bd = d; best = v; }
+    }
+    return best;
+  }
+  // 운전자에게 한 번 알림 (HUD 가 버튼·글자를 보여 줌)
+  function flipNote(v) {
+    if (v.flipToldT && G.time - v.flipToldT < 8) return; v.flipToldT = G.time;
+    HUD.toast(v.T.name + '이(가) 뒤집혔습니다 — ' + (IS_TOUCH ? '「세우기」 버튼으로 다시 세우세요' : 'R 키로 다시 세우거나 F 로 내리세요'), 'warn');
+  }
   // 봇용: 가까운 탈 수 있는 차량
   function nearestFree(x, z, r, pred) {
     let best = null, bd = r;
-    for (const v of near(x, z, r)) { if (v.dead || v.seats.some(Boolean) || v.burnT > 0 || v.hp < v.T.hp * 0.3) continue; if (pred && !pred(v)) continue; const d = Math.hypot(v.pos.x - x, v.pos.z - z); if (d < bd) { bd = d; best = v; } }
+    for (const v of near(x, z, r)) { if (v.dead || v.seats.some(Boolean) || v.burnT > 0 || v.flip || v.hp < v.T.hp * 0.3) continue; if (pred && !pred(v)) continue; const d = Math.hypot(v.pos.x - x, v.pos.z - z); if (d < bd) { bd = d; best = v; } }
     return best;
   }
-  return { init, dispose, spawnAll, make, remove, update, ray, damage, blast, netBoom, pushChar, nearestEnterable, nearestBoardable, board, yieldSeat, botSeatFor, enter, exit, switchSeat, riders, freeSeats, animateRider, syncRider, nearestFree, near, setSkin, spotOk,
+  // 상자 충돌 콜백 붙이기: fn(v, 상자, 박히는 속도 m/s, nx, nz, 접점 x, y, z) → true = 이번엔 막지 않음 (예: 빠르게 들이받은 울타리가 부서짐)
+  function onBoxHit(fn) { if (typeof fn === 'function' && !boxHooks.includes(fn)) boxHooks.push(fn); }
+  return { right, nearestFlipped, onBoxHit, init, dispose, spawnAll, make, remove, update, ray, damage, blast, netBoom, pushChar, nearestEnterable, nearestBoardable, board, yieldSeat, botSeatFor, enter, exit, switchSeat, riders, freeSeats, animateRider, syncRider, nearestFree, near, setSkin, spotOk,
     get list() { return list; }, get active() { return list.length > 0; } };
 })();
 
@@ -37799,6 +37917,480 @@ const VehFx = (() => {
   });
   // 빠른 주행 잔상: 마그마 = 불씨(천천히 달려도) · 요새 = 하늘빛 불꽃
   Object.assign(VehFx.TRAIL, { bmagma: { th: 0.22, rate: [8, 22], cols: [0xff6a10, 0xffb040, 0xff3008] }, bastion: { th: 0.45, rate: [16, 36], cols: [0x6ff4ff, 0xffffff, 0x3a9cff] } });
+})();
+
+// ---------- 08_vehicle_phys.js ----------
+// ============================================================
+// 08_vehicle_phys.js — 차량 강체 물리 (v33 · 08_vehicle.js 의 Veh 가 부름)
+//  예전: 바퀴 4점 높이를 그대로 따라가는 방식 — 내리막에서 조금만 떠도 '수직 속도 전체'를 추락 충격으로 쳐서 피해,
+//        착지하면 수직 속도를 0 으로 만들어 비탈에서 다시 떨어짐(덜컹덜컹) → 가파른 내리막에서 차가 불타 폭발했다
+//  지금: 차체 = 강체 하나 (질량 · 관성 · 무게중심) — 위치 · 속도 · 자세(사원수) · 각속도를 적분
+//  · 바퀴마다 서스펜션(스프링 + 감쇠 + 스태빌라이저) → 수직항력 → 타이어 마찰(앞뒤 구동·제동 + 옆 접지, 마찰원 안에서)
+//    → 급회전하면 바깥으로 기울고, 접지력보다 무게중심이 높으면 안쪽 바퀴가 들리며 뒤집힘
+//  · 서스펜션이 끝까지 눌리면(범프 스톱) · 차체 꼭짓점이 땅에 닿으면(전복·지붕 착지) 충돌 — 충격 = 땅에 박히는 '법선 속도'만
+//    (비탈을 따라 달리는 속도는 충격이 아님) → Veh 가 받아 피해로 (08_vehicle.js groundHit)
+//  · 건물·나무·바위 = 수평 분리축(OBB) 충돌 + 회전까지 주는 충격량. 다른 모듈이 상자별로 끼어들 수 있음 (Veh.onBoxHit)
+//  · 뒤집힘: 많이 기운 채 바퀴가 땅에서 떨어져 멈추면 v.flip → 운전석 R(모바일 「세우기」) 또는 걸어서 F 로 다시 세움 (right)
+//  · 오토바이: 두 바퀴 + 균형(타는 사람이 기울여 버팀) — 크게 넘어지면 쓰러짐. 말은 예전 방식(다리로 땅을 따라감)
+//  같이 하기: 자세는 예전처럼 yaw·pitch·roll(YXZ 오일러)로 보냄 — 받는 쪽은 사원수로 보간 (10_net.js)
+// ============================================================
+const VPH = {
+  //  cg: 무게중심 높이(정지 때 땅에서, m) · hz: 서스펜션 고유 진동수 · zeta: 감쇠비 · droop/bump: 늘어나고 눌리는 한계(m)
+  //  arb: 스태빌라이저(스프링 대비 — 좌우 기울기를 줄임) · mu: 포장도로 타이어 마찰계수 · rwd: 뒷바퀴만 구동 · belly: 차체 바닥 높이
+  //  정적 안정 계수(반폭 tw / 무게중심 높이)가 마찰계수보다 작을수록 급회전에서 잘 뒤집힘: 세단 1.5 · 픽업 1.19 · UAZ 1.03 · BRDM 1.11
+  moto:   { cg: 0.62, hz: 2.1, zeta: 0.6, droop: 0.1, bump: 0.12, arb: 0, mu: 1.25, rwd: true, wr: 0.33 },
+  sedan:  { cg: 0.52, hz: 1.75, zeta: 0.5, droop: 0.16, bump: 0.13, arb: 0.6, mu: 1.1, wr: 0.33, belly: 0.24 },
+  pickup: { cg: 0.72, hz: 1.6, zeta: 0.5, droop: 0.2, bump: 0.16, arb: 0.5, mu: 1.05, wr: 0.42, belly: 0.36 },
+  uaz:    { cg: 0.78, hz: 1.5, zeta: 0.5, droop: 0.22, bump: 0.17, arb: 0.4, mu: 1.0, wr: 0.44, belly: 0.38 },
+  brdm:   { cg: 0.9, hz: 1.4, zeta: 0.55, droop: 0.2, bump: 0.18, arb: 0.6, mu: 1.0, wr: 0.55, belly: 0.42 },
+};
+const VehPhys = (() => {
+  const SUBH = 1 / 90;               // 작은 걸음 (프레임을 나눠 계산)
+  const _b = [], _gq = { y: 0, nx: 0, ny: 1, nz: 0, box: false }, _hp = [];
+  // ---------- 차종별 상수 (처음 한 번) ----------
+  function prep(T) {
+    if (T.ph) return T.ph;
+    const P = VPH[T.key], M = T.mass * 1000, cgz = T.zc, hy = T.H / 2, g = GRAVITY;
+    const moto = T.key === 'moto';
+    // 바퀴: [x, z, 앞바퀴] — 모델(05_models_veh.js)의 바퀴 순서와 같게: 앞+x · 앞-x · 뒤+x · 뒤-x (오토바이는 앞 · 뒤)
+    const wl = moto ? [[0, T.axF, 1], [0, T.axR, 0]] : [[T.tw, T.axF, 1], [-T.tw, T.axF, 1], [T.tw, T.axR, 0], [-T.tw, T.axR, 0]];
+    const fs = clamp((cgz - T.axR) / (T.axF - T.axR), 0.2, 0.8);   // 앞 축이 받는 무게 비율
+    const W = wl.map(([x, z, fr]) => {
+      const share = (fr ? fs : 1 - fs) / (moto ? 1 : 2), m = M * share, k = m * (2 * Math.PI * P.hz) ** 2;
+      return { x, z, fr: !!fr, F0: m * g, k, c: 2 * P.zeta * Math.sqrt(k * m), drive: !P.rwd || !fr };
+    });
+    // 차체 접촉점 (바닥 · 범퍼 모서리 · 지붕) — 뒤집히거나 바닥을 긁을 때 땅에 닿는 곳
+    const w = T.hw, l = T.hl, H = T.H, b = P.belly || 0.3;
+    const hull = moto
+      ? [[0, 0.95, 0.95], [0, 0.85, -1.0], [0.4, 1.05, 0.45], [-0.4, 1.05, 0.45], [0.26, 0.7, -0.35], [-0.26, 0.7, -0.35], [0, 0.22, 0.05], [0.18, 1.5, -0.25], [-0.18, 1.5, -0.25]]
+      : [[w * 0.92, b, cgz + l * 0.95], [-w * 0.92, b, cgz + l * 0.95], [w * 0.92, b, cgz - l * 0.95], [-w * 0.92, b, cgz - l * 0.95],
+        [w, H * 0.55, cgz + l], [-w, H * 0.55, cgz + l], [w, H * 0.55, cgz - l], [-w, H * 0.55, cgz - l],
+        [w * 0.84, H, cgz + l * 0.5], [-w * 0.84, H, cgz + l * 0.5], [w * 0.84, H, cgz - l * 0.55], [-w * 0.84, H, cgz - l * 0.55], [0, H, cgz]];
+    // 관성 (상자 근사, 무게가 가운데·아래에 몰려 있어 0.85배)
+    const ex = moto ? 0.32 : w, I = [M / 3 * (hy * hy + l * l) * 0.85, M / 3 * (ex * ex + l * l) * 0.85, M / 3 * (ex * ex + hy * hy) * 0.85];
+    hull.forEach((a, i) => { a[3] = moto ? (i === 6 ? 0 : 1) : i < 4 ? 0 : i < 8 ? 1 : 2; });   // [3] 0 바닥 · 1 범퍼 모서리 · 2 지붕 — 지붕이 닿거나 옆으로 누우면 전복
+    return (T.ph = { P, M, iM: 1 / M, cg: [0, P.cg, cgz], W, hull, iI: [1 / I[0], 1 / I[1], 1 / I[2]], moto, wr: P.wr });
+  }
+  // ---------- 상태 ----------
+  function setup(v) {
+    const S = prep(v.T);
+    v.q = new THREE.Quaternion(); v.w = new THREE.Vector3(); v.ws = S.W.map(() => ({ s: 0, c: false, N: 0 }));
+    v.flip = false; v.flipT = 0; v.rightT = 0; v.airT = 0; v.hitG = 0; v.hitGr = 0; v.hitGs = 0; v.scr = 0; v._e = null;
+    fromEuler(v);
+  }
+  const _eu = new THREE.Euler(0, 0, 0, 'YXZ');
+  function fromEuler(v) { _eu.set(-v.pitch, v.yaw, v.roll + (v.lean || 0), 'YXZ'); v.q.setFromEuler(_eu); v.lean = 0; v.roll = _eu.z; keep(v); }
+  function keep(v) { const e = v._e || (v._e = [0, 0, 0]); e[0] = v.yaw; e[1] = v.pitch; e[2] = v.roll; }
+  function toEuler(v) {
+    _eu.setFromQuaternion(v.q, 'YXZ');
+    v.yaw = _eu.y; v.pitch = -_eu.x; v.roll = _eu.z; v.lean = 0; keep(v);
+  }
+  // 바깥(같이 하기 보간·훈련장 배치)에서 자세를 바꿨으면 사원수를 다시 만든다 (각속도는 버림)
+  function syncIn(v) {
+    if (!v.q) setup(v);
+    const e = v._e; if (!e || e[0] !== v.yaw || e[1] !== v.pitch || e[2] !== v.roll || v.lean) { fromEuler(v); v.w.set(0, 0, 0); }
+  }
+  // ---------- 회전 행렬 (사원수 → 열 벡터: 왼쪽 x · 위 y · 앞 z) ----------
+  const R = new Float64Array(9);   // R[0..2] = 로컬 x 의 월드 방향, R[3..5] = 로컬 y, R[6..8] = 로컬 z
+  function mat(q) {
+    const x = q.x, y = q.y, z = q.z, w = q.w;
+    R[0] = 1 - 2 * (y * y + z * z); R[1] = 2 * (x * y + z * w); R[2] = 2 * (x * z - y * w);
+    R[3] = 2 * (x * y - z * w); R[4] = 1 - 2 * (x * x + z * z); R[5] = 2 * (y * z + x * w);
+    R[6] = 2 * (x * z + y * w); R[7] = 2 * (y * z - x * w); R[8] = 1 - 2 * (x * x + y * y);
+  }
+  // 로컬 점 → 월드 (pos 기준)
+  const lx = (a, b, c) => R[0] * a + R[3] * b + R[6] * c, ly = (a, b, c) => R[1] * a + R[4] * b + R[7] * c, lz = (a, b, c) => R[2] * a + R[5] * b + R[8] * c;
+  // 월드 역관성 곱: out = R · diag(iI) · Rᵀ · u
+  const _ii = [0, 0, 0];
+  function iIw(S, ux, uy, uz) {
+    const a0 = (R[0] * ux + R[1] * uy + R[2] * uz) * S.iI[0], a1 = (R[3] * ux + R[4] * uy + R[5] * uz) * S.iI[1], a2 = (R[6] * ux + R[7] * uy + R[8] * uz) * S.iI[2];
+    _ii[0] = R[0] * a0 + R[3] * a1 + R[6] * a2; _ii[1] = R[1] * a0 + R[4] * a1 + R[7] * a2; _ii[2] = R[2] * a0 + R[5] * a1 + R[8] * a2;
+    return _ii;
+  }
+  // 상태 묶음 (작은 걸음 안에서만): 무게중심 C · 속도 V · 각속도 Wv
+  const C = [0, 0, 0], V = [0, 0, 0], Wv = [0, 0, 0];
+  // 방향 d 로 점 r(무게중심 기준)에 충격량을 줄 때의 유효 질량 역수
+  function kOf(S, rx, ry, rz, dx, dy, dz) {
+    const cx = ry * dz - rz * dy, cy = rz * dx - rx * dz, cz = rx * dy - ry * dx, t = iIw(S, cx, cy, cz);
+    return S.iM + cx * t[0] + cy * t[1] + cz * t[2];
+  }
+  function push(S, rx, ry, rz, jx, jy, jz) {
+    V[0] += jx * S.iM; V[1] += jy * S.iM; V[2] += jz * S.iM;
+    const t = iIw(S, ry * jz - rz * jy, rz * jx - rx * jz, rx * jy - ry * jx); Wv[0] += t[0]; Wv[1] += t[1]; Wv[2] += t[2];
+  }
+  // 점 속도 (r = 점 - 무게중심)
+  const pvx = (rx, ry, rz) => V[0] + Wv[1] * rz - Wv[2] * ry, pvy = (rx, ry, rz) => V[1] + Wv[2] * rx - Wv[0] * rz, pvz = (rx, ry, rz) => V[2] + Wv[0] * ry - Wv[1] * rx;
+  // 땅 높이 + 법선 (지형은 높이맵 기울기, 상자 위·경사로는 위쪽)
+  function gq(x, z, feet) {
+    const g = groundAt(x, z, feet), th = heightAt(x, z); _gq.y = g;
+    if (g > th + 0.02) { _gq.nx = 0; _gq.ny = 1; _gq.nz = 0; _gq.box = true; return _gq; }
+    const e = 0.6, hx = heightAt(x + e, z) - heightAt(x - e, z), hz = heightAt(x, z + e) - heightAt(x, z - e), L = Math.hypot(hx, 2 * e, hz);
+    _gq.nx = -hx / L; _gq.ny = 2 * e / L; _gq.nz = -hz / L; _gq.box = false; return _gq;
+  }
+
+  // ---------- 정지 상태로 땅에 놓기 (생성·이어하기) ----------
+  function settle(v) {
+    if (!v.q) setup(v);
+    const T = v.T, S = prep(T), fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw);
+    const feet = heightAt(v.pos.x, v.pos.z) + 0.3, hs = [];
+    for (const w of S.W) hs.push(groundAt(v.pos.x + rx * w.x + fx * w.z, v.pos.z + rz * w.x + fz * w.z, feet));
+    let front, rear, left = 0, right = 0;
+    if (S.moto) { front = hs[0]; rear = hs[1]; } else { front = (hs[0] + hs[1]) / 2; rear = (hs[2] + hs[3]) / 2; left = hs[0] + hs[2]; right = hs[1] + hs[3]; }
+    const k = -T.axR / (T.axF - T.axR);
+    v.pos.y = rear + (front - rear) * k;
+    v.pitch = clamp(Math.atan2(front - rear, T.axF - T.axR), -0.7, 0.7);
+    v.roll = S.moto ? 0 : clamp(Math.atan2(left - right, 4 * T.tw), -0.5, 0.5); v.lean = 0;
+    v.vx = v.vy = v.vz = 0; v.w.set(0, 0, 0); fromEuler(v);
+    v.onGround = true; v.flip = false; v.flipT = 0; v.rightT = 0;
+    for (const s of v.ws) { s.s = 0; s.c = true; s.N = 0; }
+    derive(v);
+  }
+
+  // ---------- 한 프레임 ----------
+  //  ctx.impact(v, 속도, 상자) — 벽·나무 충돌 · ctx.hooks — 상자별 콜백 (true = 이번엔 막지 않음)
+  const _hit = { n: 0 };
+  function step(v, dt, ctx) {
+    syncIn(v);
+    const S = prep(v.T);
+    v.hitG = 0; v.hitGr = 0; v.hitGs = 0; v.scr = 0;
+    if (v.rightT > 0) { righting(v, dt, S); return; }
+    // 조향은 바로 꺾이지 않고 steerRate 로 따라간다 (steer > 0 = 오른쪽)
+    const T = v.T; v.steer += clamp(v.ctrl.steer - v.steer, -T.steerRate * dt, T.steerRate * dt);
+    const sp = Math.hypot(v.vx, v.vy, v.vz);
+    const n = clamp(Math.max(Math.ceil(dt / SUBH - 0.01), Math.ceil(sp * dt / 0.4)), 1, 12), h = dt / n;
+    pre(v, S);
+    for (let i = 0; i < n; i++) sub(v, S, h, ctx);
+    toEuler(v); derive(v);
+    flipCheck(v, dt, S);
+  }
+  // 프레임마다 한 번: 노면 · 물 깊이 · 엔진 힘
+  function pre(v, S) {
+    const T = v.T, sfc = surfaceAt(v.pos.x, v.pos.z), hc = heightAt(v.pos.x, v.pos.z);
+    v.onBox = v.pos.y > hc + 0.25 && groundAt(v.pos.x, v.pos.z, v.pos.y + 0.3) > hc + 0.05;
+    v.depth = v.onBox ? 0 : WATER_Y - hc;
+    const road = v.onBox || sfc === 4 || sfc === 5 || sfc === 11;   // 11: 정글 흙길(포장 도로와 같은 접지)
+    v.road = road;
+    v.sf = road ? 1 : sfc === 3 ? T.off * 0.82 : sfc === 2 ? T.off * 0.9 : T.off;   // 비포장 최고 속도 배율 (예전과 같음)
+    if (v.depth > 0.2) v.sf *= clamp(1 - v.depth / (T.wade * 1.25), 0.2, 1);
+    v.muK = (road ? 1 : sfc === 3 ? 0.72 : 0.86) * (v.depth > 0.3 ? 0.8 : 1);   // 노면 마찰 배율 (모래 · 흙 · 풀)
+  }
+  // 작은 걸음 하나
+  const _cn = [];   // 충돌 접점 (차체 · 범프 스톱)
+  function sub(v, S, h, ctx) {
+    const T = v.T, P = S.P, Cc = v.ctrl, g = GRAVITY;
+    mat(v.q);
+    const cg = S.cg;
+    C[0] = v.pos.x + lx(cg[0], cg[1], cg[2]); C[1] = v.pos.y + ly(cg[0], cg[1], cg[2]); C[2] = v.pos.z + lz(cg[0], cg[1], cg[2]);
+    V[0] = v.vx; V[1] = v.vy; V[2] = v.vz; Wv[0] = v.w.x; Wv[1] = v.w.y; Wv[2] = v.w.z;
+    const ux = R[3], uy = R[4], uz = R[5];   // 차 위쪽
+    const ox = v.pos.x, oz = v.pos.z;
+    // ----- 바퀴: 서스펜션 -----
+    const WS = v.ws, Wd = S.W; let nC = 0;
+    _cn.length = 0;
+    for (let i = 0; i < Wd.length; i++) {
+      const w = Wd[i], st = WS[i];
+      const ax = v.pos.x + lx(w.x, S.wr, w.z), ay = v.pos.y + ly(w.x, S.wr, w.z), az = v.pos.z + lz(w.x, S.wr, w.z);   // 바퀴 축(정지 위치)
+      st.c = false; st.N = 0;
+      if (uy < 0.25) { st.s = P.droop; continue; }   // 크게 기울면 바퀴가 땅을 향하지 않음
+      const qx = ax - ux * S.wr, qz = az - uz * S.wr, G = gq(qx, qz, ay - S.wr * uy - 0.05);
+      const nx = G.nx, ny = G.ny, nz = G.nz, un = ux * nx + uy * ny + uz * nz;
+      if (un < 0.3) { st.s = P.droop; continue; }
+      const dA = (ax - qx) * nx + (ay - G.y) * ny + (az - qz) * nz, s = (dA - S.wr) / un;   // 늘어난 길이 (정지 위치 기준, + = 바퀴가 더 내려감)
+      if (s > P.droop) { st.s = P.droop; continue; }
+      st.c = true; nC++;
+      const sc = Math.max(s, -P.bump); st.s = sc;
+      // 접지점 · 점 속도
+      const px = ax - ux * sc - nx * S.wr, py = ay - uy * sc - ny * S.wr, pz = az - uz * sc - nz * S.wr, rx = px - C[0], ry = py - C[1], rz = pz - C[2];
+      const vn = pvx(rx, ry, rz) * nx + pvy(rx, ry, rz) * ny + pvz(rx, ry, rz) * nz;
+      st.e = -sc; st.ed = -vn / un; st.px = px; st.py = py; st.pz = pz; st.nx = nx; st.ny = ny; st.nz = nz;
+      if (s < -P.bump) _cn.push({ px, py, pz, nx, ny, nz, d: (-P.bump - s) * un, e: 0.05, mu: 0, wi: i, j: 0 });   // 범프 스톱: 서스펜션 끝까지 눌림
+    }
+    // 스프링 힘 (스태빌라이저: 같은 축 좌우 눌림 차이만큼 옮김)
+    for (let i = 0; i < Wd.length; i++) {
+      const w = Wd[i], st = WS[i]; if (!st.c) continue;
+      let F = w.F0 + w.k * st.e + w.c * st.ed;
+      if (P.arb && !S.moto) { const o = WS[i ^ 1]; if (o.c) F += P.arb * w.k * (st.e - o.e); else F += P.arb * w.k * st.e * 0.5; }
+      F = clamp(F, 0, w.F0 * 9); st.N = F;
+      const j = F * h; push(S, st.px - C[0], st.py - C[1], st.pz - C[2], st.nx * j, st.ny * j, st.nz * j);
+    }
+    V[1] -= g * h;   // 중력은 스프링 감쇠를 잰 뒤에 (먼저 더하면 감쇠기가 이번 걸음의 중력 속도까지 받아 차가 떠오름)
+    // ----- 차체 꼭짓점 ↔ 땅 -----
+    const hull = S.hull; let nH = 0;
+    for (let i = 0; i < hull.length; i++) {
+      const a = hull[i], px = v.pos.x + lx(a[0], a[1], a[2]), py = v.pos.y + ly(a[0], a[1], a[2]), pz = v.pos.z + lz(a[0], a[1], a[2]);
+      const G = gq(px, pz, py - STEP_H + 0.15);   // 상자 윗면은 꼭짓점 바로 위(0.15m)까지만 — 옆에서 들이받은 담 위로 올라타지 않게
+      if (py >= G.y) continue;
+      nH++;
+      _cn.push({ px, py, pz, nx: G.nx, ny: G.ny, nz: G.nz, d: (G.y - py) * G.ny, e: 0.12, mu: 0.55, wi: -1, up: a[3], j: 0 });
+    }
+    // 접점 충격량 (두 번 돌려 서로 맞춤) — 박히는 속도는 충격으로 기록
+    for (let it = 0; it < 2; it++) for (const c of _cn) {
+      const rx = c.px - C[0], ry = c.py - C[1], rz = c.pz - C[2];
+      const vn = pvx(rx, ry, rz) * c.nx + pvy(rx, ry, rz) * c.ny + pvz(rx, ry, rz) * c.nz;
+      if (it === 0 && vn < 0) { if (c.wi >= 0) v.hitG = Math.max(v.hitG, -vn); else if (c.up === 2 || R[4] < 0.6) v.hitGs = Math.max(v.hitGs, -vn); else v.hitGr = Math.max(v.hitGr, -vn); }
+      const K = kOf(S, rx, ry, rz, c.nx, c.ny, c.nz), want = vn < -1.5 ? -(1 + c.e) * vn : -vn;
+      let jn = want / K; const j0 = c.j; c.j = Math.max(0, j0 + jn); jn = c.j - j0;
+      if (jn) push(S, rx, ry, rz, c.nx * jn, c.ny * jn, c.nz * jn);
+      if (c.mu && it === 1 && c.j > 0) {   // 차체가 땅을 긁는 마찰
+        const vx = pvx(rx, ry, rz), vy = pvy(rx, ry, rz), vz = pvz(rx, ry, rz), d = vx * c.nx + vy * c.ny + vz * c.nz;
+        const tx = vx - c.nx * d, ty = vy - c.ny * d, tz = vz - c.nz * d, tl = Math.hypot(tx, ty, tz);
+        if (tl > 1e-4) { const Kt = kOf(S, rx, ry, rz, tx / tl, ty / tl, tz / tl), jt = Math.min(tl / Kt, c.mu * c.j); push(S, rx, ry, rz, -tx / tl * jt, -ty / tl * jt, -tz / tl * jt); }
+        if (c.up && R[4] < 0.6 && tl > 5) v.scr = Math.max(v.scr, tl - 5);   // 옆·지붕으로 누워 땅을 긁으며 미끄러지는 속도
+      }
+    }
+    // ----- 타이어 마찰: 구동 · 제동 · 옆 접지 -----
+    const alive = !v.dead && !(T.animal), drv = alive && v.driver, thr = drv ? Cc.throttle : 0, hb = drv && Cc.hand, hand = hb && !S.moto;   // 오토바이는 뒷바퀴를 잠그면 넘어지므로 그냥 세게 제동
+    const fhx = R[6], fhz = R[8], fhl = Math.hypot(fhx, fhz) || 1, vf = (V[0] * fhx + V[2] * fhz) / fhl;   // 차 앞방향 속도 (수평)
+    const vmax = T.vmax * v.sf * (v.burnT > 0 && !T.animal ? 0.85 : 1);
+    // 엔진 힘(구동 바퀴 전체에 나눔) · 제동
+    let Fd = 0, brake = 0;
+    if (thr > 0.05) {
+      if (vf < -0.3) brake = T.brake * 1.5 * thr;
+      else Fd = T.acc * thr * Math.max(0, 1 - Math.pow(Math.max(0, vf) / vmax, 3)) * (vf < 3 ? 1.25 : 1);
+    } else if (thr < -0.05) {
+      if (vf > 0.3) brake = T.brake * 1.5 * -thr;
+      else { const rm = Math.max(2, vmax * T.rev); Fd = T.acc * 0.75 * thr * Math.max(0, 1 - (vf / rm) ** 2); }
+    }
+    let drag = 0;   // 엔진 브레이크 · 굴림 저항 · 최고 속도 넘김
+    if (Math.abs(thr) < 0.05) drag = (0.3 + (drv ? 1.1 : 3.2)) * (v.road ? 1 : 1.5);
+    else drag = 0.3 * (v.road ? 1 : 1.5);
+    if (v.depth > 0.2) drag += v.depth * 3;
+    if (Math.abs(vf) > vmax) drag += (Math.abs(vf) - vmax) * 1.4 + 1.5;
+    if (hb && S.moto) brake = Math.max(brake, T.brake * 1.1);
+    const hold = !drv || (Math.abs(thr) < 0.05 && Math.abs(vf) < 0.8 && !hand);   // 사람이 없거나 멈춰 서면 바퀴를 잡아 둠 (비탈에서 미끄러져 내려가지 않게)
+    // 구동 바퀴 수직항력 합 (들린 바퀴에는 힘이 가지 않음)
+    let Nd = 0; for (let i = 0; i < Wd.length; i++) if (WS[i].c && Wd[i].drive) Nd += WS[i].N;
+    const fspd = Math.abs(vf), ang = (drv ? v.steer : 0) * (T.steerMax || 0.5) / (1 + fspd / (T.steerFall || 10));
+    const sa = Math.sin(-ang), ca = Math.cos(-ang);
+    for (let i = 0; i < Wd.length; i++) {
+      const w = Wd[i], st = WS[i]; if (!st.c) continue;
+      let N = st.N; for (const c of _cn) if (c.wi === i) N += c.j / h;
+      if (N <= 0) continue;
+      N = Math.min(N, w.F0 * 3);   // 타이어가 버티는 힘은 무게가 쏠려도 끝없이 늘지 않음 (범프스톱 충격까지 마찰로 쓰면 연석처럼 걸려 넘어짐)
+      // 바퀴 방향 (앞바퀴는 조향만큼 돌림) → 땅 평면에 투영
+      const dl0 = w.fr ? sa : 0, dl2 = w.fr ? ca : 1;
+      let tx = R[0] * dl0 + R[6] * dl2, ty = R[1] * dl0 + R[7] * dl2, tz = R[2] * dl0 + R[8] * dl2;
+      const dn = tx * st.nx + ty * st.ny + tz * st.nz; tx -= st.nx * dn; ty -= st.ny * dn; tz -= st.nz * dn;
+      const tl = Math.hypot(tx, ty, tz); if (tl < 1e-4) continue; tx /= tl; ty /= tl; tz /= tl;
+      const sx = st.ny * tz - st.nz * ty, sy = st.nz * tx - st.nx * tz, sz = st.nx * ty - st.ny * tx;   // 옆 방향
+      const rx = st.px - C[0], ry = st.py - C[1], rz = st.pz - C[2];
+      const cvx = pvx(rx, ry, rz), cvy = pvy(rx, ry, rz), cvz = pvz(rx, ry, rz);
+      const vl = cvx * sx + cvy * sy + cvz * sz, vfw = cvx * tx + cvy * ty + cvz * tz;
+      // 옆으로 미끄러지기 시작하면 접지력이 떨어진다 (8m/s 이상 옆미끄럼이면 0.72배)
+      const avl = Math.abs(vl), mu = P.mu * v.muK * (hand && !w.fr ? 0.42 : 1) * (avl > 2 ? Math.max(0.72, 1 - (avl - 2) * 0.05) : 1), Bud = mu * N * h;
+      // 옆: 미끄러지는 속도를 거의 다 없앰 (마찰 한도 안에서)
+      const Kl = kOf(S, rx, ry, rz, sx, sy, sz); let jl = -vl / Kl * 0.85;
+      // 앞뒤
+      const Kf = kOf(S, rx, ry, rz, tx, ty, tz); let jf = 0;
+      const share = st.N / Math.max(1, Nd), Mw = S.M;
+      if (hold || (hand && !w.fr)) jf = -vfw / Kf;   // 바퀴 잠금 (주차 · 핸드브레이크 뒷바퀴)
+      else {
+        if (w.drive && Fd) jf += Fd * Mw * share * h;
+        const stop = (brake * Mw / Wd.length + drag * Mw * (w.drive ? share : 0)) * h;
+        if (stop > 0) { const need = -vfw / Kf - jf; jf += clamp(need, -stop, stop); }
+      }
+      // 마찰원: 앞뒤 + 옆이 한도를 넘으면 함께 줄임 (미끄러짐)
+      const tot = Math.hypot(jf, jl); if (tot > Bud) { const k = Bud / tot; jf *= k; jl *= k; }
+      st.sl = Math.abs(vl) > 1.5 && tot > Bud * 0.98;   // 미끄러지는 중 (타이어 소리 · 먼지)
+      push(S, rx, ry, rz, tx * jf + sx * jl, ty * jf + sy * jl, tz * jf + sz * jl);
+    }
+    // ----- 오토바이 균형: 타는 사람이 기울여 버팀 (돌 때는 안쪽으로 기울임) -----
+    if (S.moto && !v.fallen && !v.dead) {
+      const fwx = R[6], fwy = R[7], fwz = R[8], roll = Math.atan2(R[1], R[4]);   // 왼쪽(로컬 x)이 들린 만큼 +
+      const yr = -(Wv[0] * R[3] + Wv[1] * R[4] + Wv[2] * R[5]), tgt = nC ? clamp(Math.atan(yr * vf / g), -0.75, 0.75) : roll * 0.5;
+      const err = tgt - roll, wr = Wv[0] * fwx + Wv[1] * fwy + Wv[2] * fwz;
+      if (nC && Math.abs(err) > 1.15 && v.ws.some((s) => s.c)) v.fallen = true;
+      else {
+        const kp = nC ? 160 : 40, kd = nC ? 26 : 8, acc = (kp * err - kd * wr) * h;
+        Wv[0] += fwx * acc; Wv[1] += fwy * acc; Wv[2] += fwz * acc;   // 앞 축 둘레로 (각가속 그대로)
+      }
+    }
+    // ----- 공중 자세 (사람 운전자만 조금): 가속 = 앞으로 숙임 · 후진 = 들기 · 조향 = 옆으로 굴림 -----
+    if (!nC && !nH) {
+      if (v.airT > 0.12 && drv && v.driver.isPlayer && !T.animal) {
+        const lxw = R[0], lyw = R[1], lzw = R[2], fwx = R[6], fwy = R[7], fwz = R[8], k = 3.2 * h;
+        const wp = Wv[0] * lxw + Wv[1] * lyw + Wv[2] * lzw, wrl = Wv[0] * fwx + Wv[1] * fwy + Wv[2] * fwz;
+        if (Math.abs(thr) > 0.05 && wp * thr < 2) { Wv[0] += lxw * thr * k; Wv[1] += lyw * thr * k; Wv[2] += lzw * thr * k; }
+        if (Math.abs(Cc.steer) > 0.05 && -wrl * Cc.steer < 2) { Wv[0] += fwx * Cc.steer * k; Wv[1] += fwy * Cc.steer * k; Wv[2] += fwz * Cc.steer * k; }
+      }
+      const dmp = Math.exp(-0.15 * h); Wv[0] *= dmp; Wv[1] *= dmp; Wv[2] *= dmp;
+    }
+    // ----- 적분 -----
+    const wl = Math.hypot(Wv[0], Wv[1], Wv[2]); if (wl > 14) { Wv[0] *= 14 / wl; Wv[1] *= 14 / wl; Wv[2] *= 14 / wl; }
+    const vl2 = Math.hypot(V[0], V[1], V[2]); if (vl2 > 90) { V[0] *= 90 / vl2; V[1] *= 90 / vl2; V[2] *= 90 / vl2; }
+    C[0] += V[0] * h; C[1] += V[1] * h; C[2] += V[2] * h;
+    const q = v.q, hx = Wv[0] * h * 0.5, hy = Wv[1] * h * 0.5, hz = Wv[2] * h * 0.5;
+    const qx = q.x, qy = q.y, qz = q.z, qw = q.w;
+    q.set(qx + hx * qw + hy * qz - hz * qy, qy + hy * qw + hz * qx - hx * qz, qz + hz * qw + hx * qy - hy * qx, qw - hx * qx - hy * qy - hz * qz).normalize();
+    mat(q);
+    // 박힌 만큼 위로 밀어냄 (가장 깊은 접점 기준)
+    let pen = 0; for (const c of _cn) pen = Math.max(pen, c.d);
+    if (pen > 0.004) C[1] += Math.min(pen, 0.5) * 0.8;
+    v.pos.set(C[0] - lx(cg[0], cg[1], cg[2]), C[1] - ly(cg[0], cg[1], cg[2]), C[2] - lz(cg[0], cg[1], cg[2]));
+    v.vx = V[0]; v.vy = V[1]; v.vz = V[2]; v.w.set(Wv[0], Wv[1], Wv[2]);
+    v.nC = nC; v.nH = nH;
+    // ----- 건물·나무·바위 -----
+    collideWorld(v, S, ctx);
+    // 깊은 물: 들어가지 못하고 멈춘다
+    const hc = heightAt(v.pos.x, v.pos.z);
+    if (hc < WATER_Y - T.wade && groundAt(v.pos.x, v.pos.z, v.pos.y) <= hc + 0.05) {
+      v.pos.x = ox; v.pos.z = oz; v.waterBlock = (v.waterBlock || 0) + 1;
+      const s2 = Math.hypot(v.vx, v.vz); if (s2 > 6 && ctx) ctx.impact(v, s2 * 0.5, null);
+      v.vx = v.vz = 0;
+    }
+  }
+  // ---------- 상자 충돌 (수평 분리축) — 회전까지 주는 충격량 ----------
+  const _sat = { o: 0, nx: 0, nz: 0 };
+  function sat(cx, cz, fx, fz, rx, rz, hl, hw, b) {
+    const bx = (b.x0 + b.x1) / 2, bz = (b.z0 + b.z1) / 2, ex = (b.x1 - b.x0) / 2, ez = (b.z1 - b.z0) / 2, dx = cx - bx, dz = cz - bz;
+    let best = 1e9, nx = 0, nz = 0;
+    for (let k = 0; k < 4; k++) {
+      const ax = k === 0 ? 1 : k === 1 ? 0 : k === 2 ? fx : rx, az = k === 0 ? 0 : k === 1 ? 1 : k === 2 ? fz : rz;
+      const ro = Math.abs(fx * ax + fz * az) * hl + Math.abs(rx * ax + rz * az) * hw, rb = Math.abs(ax) * ex + Math.abs(az) * ez;
+      const d = dx * ax + dz * az, o = ro + rb - Math.abs(d);
+      if (o <= 0) return null;
+      if (o < best) { best = o; const sg = d < 0 ? -1 : 1; nx = ax * sg; nz = az * sg; }
+    }
+    _sat.o = best; _sat.nx = nx; _sat.nz = nz; return _sat;
+  }
+  // 차 직사각형에서 방향 (dx, dz) 로 가장 먼 곳 (두 모서리가 비슷하면 그 가운데 — 정면 충돌에 엉뚱하게 돌지 않게)
+  const _sp = [0, 0];
+  function support(cx, cz, fx, fz, rx, rz, hl, hw, dx, dz) {
+    const a = fx * dx + fz * dz, b = rx * dx + rz * dz;
+    const ff = Math.abs(a) < 0.25 ? 0 : a > 0 ? 1 : -1, rr = Math.abs(b) < 0.25 ? 0 : b > 0 ? 1 : -1;
+    _sp[0] = cx + fx * hl * ff + rx * hw * rr; _sp[1] = cz + fz * hl * ff + rz * hw * rr; return _sp;
+  }
+  function collideWorld(v, S, ctx) {
+    const T = v.T, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw), Rr = T.R + 0.5;
+    queryBoxes(v.pos.x - Rr, v.pos.z - Rr, v.pos.x + Rr, v.pos.z + Rr, _b);
+    if (!_b.length) return;
+    mat(v.q);
+    const cg = S.cg, cy = v.pos.y + ly(cg[0], cg[1], cg[2]);
+    const tilt = R[4];   // 위쪽이 하늘을 보는 정도 (뒤집히면 차체 높이 대신 폭이 세로)
+    const y0 = Math.min(v.pos.y + 0.5, cy - 0.3), y1 = Math.max(v.pos.y + T.H * Math.max(0.4, tilt), cy + 0.4);
+    for (let it = 0; it < 3; it++) {
+      let hit = false;
+      for (const b of _b) {
+        if (b.y1 <= y0 || b.y0 >= y1) continue;
+        const ccx = v.pos.x + fx * T.zc, ccz = v.pos.z + fz * T.zc;
+        const s = sat(ccx, ccz, fx, fz, rx, rz, T.hl, T.hw, b);
+        if (!s) continue;
+        const nx = s.nx, nz = s.nz, o = s.o;
+        // 접점 = 상자 쪽으로 가장 깊이 들어간 곳 (무게중심 높이)
+        const sp = support(ccx, ccz, fx, fz, rx, rz, T.hl, T.hw, -nx, -nz);
+        C[0] = v.pos.x + lx(cg[0], cg[1], cg[2]); C[1] = cy; C[2] = v.pos.z + lz(cg[0], cg[1], cg[2]);
+        V[0] = v.vx; V[1] = v.vy; V[2] = v.vz; Wv[0] = v.w.x; Wv[1] = v.w.y; Wv[2] = v.w.z;
+        const prx = sp[0] - C[0], pry = 0, prz = sp[1] - C[2];
+        const vn = pvx(prx, pry, prz) * nx + pvz(prx, pry, prz) * nz;
+        // 다른 모듈의 상자별 처리 (예: 울타리는 빠르면 부서짐) — true 면 이번엔 막지 않음
+        if (ctx && ctx.hooks.length) { let pass = false; for (const f of ctx.hooks) if (f(v, b, Math.max(0, -vn), nx, nz, sp[0], cy, sp[1])) pass = true; if (pass) continue; }
+        hit = true; v.pos.x += nx * o; v.pos.z += nz * o; v.lastBox = b;
+        if (vn < 0) {
+          if (ctx) ctx.impact(v, -vn, b);
+          const K = kOf(S, prx, pry, prz, nx, 0, nz), jn = -(1.25 * vn) / K;
+          push(S, prx, pry, prz, nx * jn, 0, nz * jn);
+          // 벽을 긁는 마찰
+          const tx = -nz, tz = nx, vt = pvx(prx, pry, prz) * tx + pvz(prx, pry, prz) * tz, Kt = kOf(S, prx, pry, prz, tx, 0, tz);
+          const jt = clamp(-vt / Kt, -0.3 * jn, 0.3 * jn); push(S, prx, pry, prz, tx * jt, 0, tz * jt);
+          v.vx = V[0]; v.vy = V[1]; v.vz = V[2]; v.w.set(Wv[0], Wv[1], Wv[2]);
+        }
+      }
+      if (!hit) break;
+    }
+    const lim = HALF - 6; v.pos.x = clamp(v.pos.x, -lim, lim); v.pos.z = clamp(v.pos.z, -lim, lim);
+  }
+  // 바깥(차량끼리 충돌)에서 주는 충격량: 점 (px, py, pz) 에 (jx, jy, jz)
+  function impulse(v, px, py, pz, jx, jy, jz) {
+    syncIn(v);   // 다른 기기가 움직이는 차는 오일러 각만 바뀌므로 맞춰 둠
+    const S = prep(v.T); mat(v.q);
+    const cg = S.cg;
+    C[0] = v.pos.x + lx(cg[0], cg[1], cg[2]); C[1] = v.pos.y + ly(cg[0], cg[1], cg[2]); C[2] = v.pos.z + lz(cg[0], cg[1], cg[2]);
+    V[0] = v.vx; V[1] = v.vy; V[2] = v.vz; Wv[0] = v.w.x; Wv[1] = v.w.y; Wv[2] = v.w.z;
+    push(S, px - C[0], py - C[1], pz - C[2], jx, jy, jz);
+    v.vx = V[0]; v.vy = V[1]; v.vz = V[2]; v.w.set(Wv[0], Wv[1], Wv[2]);
+  }
+  // 두 차가 맞닿은 점에서 법선 방향 유효 질량 역수
+  function kAt(v, px, py, pz, nx, ny, nz) {
+    syncIn(v);
+    const S = prep(v.T); mat(v.q); const cg = S.cg;
+    return kOf(S, px - (v.pos.x + lx(cg[0], cg[1], cg[2])), py - (v.pos.y + ly(cg[0], cg[1], cg[2])), pz - (v.pos.z + lz(cg[0], cg[1], cg[2])), nx, ny, nz);
+  }
+  function cgY(v) { syncIn(v); const S = prep(v.T); mat(v.q); return v.pos.y + ly(S.cg[0], S.cg[1], S.cg[2]); }
+
+  // ---------- 파생 값: 앞 속도 · 미끄러짐 · 접지 ----------
+  function derive(v) {
+    if (v.q) mat(v.q);
+    const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw);
+    v.f = v.vx * fx + v.vz * fz;
+    v.slip = Math.abs(v.vx * rx + v.vz * rz);
+    v.yawRate = v.w && v.q ? -(v.w.x * R[3] + v.w.y * R[4] + v.w.z * R[5]) : 0;   // 차 위쪽 축 둘레 (비탈에서 구르는 회전이 섞이지 않게)
+    let c = 0; if (v.ws) for (const s of v.ws) if (s.c) c++;
+    v.onGround = c > 0;
+  }
+  // ---------- 뒤집힘 ----------
+  //  많이 기울고(위쪽이 하늘에서 66° 넘게) 바퀴가 하나도 닿지 않은 채 거의 멈추면 뒤집힘 — 오토바이는 쓰러지면
+  function flipCheck(v, dt, S) {
+    mat(v.q);
+    const upY = R[4], slow = Math.hypot(v.vx, v.vy, v.vz) < 2.5 && v.w.length() < 1.6;
+    if (v.nC) v.airT = 0; else v.airT += dt;
+    const bad = S.moto ? (v.fallen || upY < 0.45) : (upY < 0.42 && !v.nC) || upY < 0;
+    if (bad && slow) v.flipT += dt; else if (!bad) { v.flipT = 0; if (S.moto && upY > 0.9) v.fallen = false; }
+    const was = v.flip; v.flip = v.flipT > 0.6;
+    if (v.flip && !was && v.onFlip) v.onFlip(v);
+  }
+  // 다시 세우기: 1.2초 동안 들어 올리며 바로 세운 뒤 내려놓음 (예전 방향 그대로)
+  const _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion();
+  function right(v) {
+    if (!v.q || v.rightT > 0 || v.dead) return false;
+    mat(v.q);
+    const fx = R[6], fz = R[8], yaw = Math.hypot(fx, fz) > 0.3 ? Math.atan2(fx, fz) : v.yaw;
+    v.rq0 = v.q.clone(); _eu.set(0, yaw, 0, 'YXZ'); v.rq1 = new THREE.Quaternion().setFromEuler(_eu);
+    // 무게중심을 축으로 돌려 세움 (가로 위치 그대로, 높이 = 땅 + 무게중심 + 0.3m)
+    const S = prep(v.T), cg = S.cg; v.rc = [v.pos.x + lx(cg[0], cg[1], cg[2]), v.pos.y + ly(cg[0], cg[1], cg[2]), v.pos.z + lz(cg[0], cg[1], cg[2])];
+    v.ry1 = groundAt(v.rc[0], v.rc[2], v.rc[1]) + cg[1] + 0.3;
+    v.rightT = 1.2; v.vx = v.vy = v.vz = 0; v.w.set(0, 0, 0); v.fallen = false; v.awake = true; v.sleepT = 0;
+    return true;
+  }
+  function righting(v, dt, S) {
+    v.rightT = Math.max(0, v.rightT - dt);
+    const k = smoothstep01(1 - v.rightT / 1.2);
+    v.q.copy(v.rq0).slerp(v.rq1, k); mat(v.q);
+    const cg = S.cg, cy = lerp(v.rc[1], v.ry1, Math.min(1, k * 1.5)) + Math.sin(k * Math.PI) * 0.35;
+    v.pos.set(v.rc[0] - lx(cg[0], cg[1], cg[2]), cy - ly(cg[0], cg[1], cg[2]), v.rc[2] - lz(cg[0], cg[1], cg[2]));
+    v.vx = v.vy = v.vz = 0; v.w.set(0, 0, 0);
+    toEuler(v); derive(v); v.flip = false; v.flipT = 0; v.airT = 0;
+    for (const s of v.ws) { s.c = false; s.s = S.P.droop; }
+    if (v.rightT <= 0) { v.onGround = false; }
+  }
+
+  // ---------- 바퀴 그림: 서스펜션만큼 오르내림 ----------
+  //  앞바퀴는 조향 축(pivot)을, 뒷바퀴는 바퀴를 옮김 — 오토바이·말은 그대로
+  function wheelVis(v) {
+    const P = v.P, T = v.T; if (T.animal || T.key === 'moto' || !v.ws) return;
+    let M = P.susp;
+    if (!M) {
+      M = P.susp = [];
+      for (let i = 0; i < P.wheels.length && i < 4; i++) { const w = P.wheels[i], node = w.parent && w.parent !== P.body ? w.parent : w; M.push({ node, y0: node.position.y }); }
+    }
+    const S = prep(T);
+    for (let i = 0; i < M.length && i < v.ws.length; i++) { const s = v.ws[i]; M[i].node.position.y = M[i].y0 - clamp(s.c ? s.s : S.P.droop, -S.P.bump, S.P.droop); }
+  }
+  // 다른 기기가 움직이는 차: 바퀴만 땅에 맞춰 보이게 (힘 계산 없음)
+  function wheelsRemote(v) {
+    if (v.T.animal || v.T.key === 'moto') return;
+    if (!v.q) setup(v);
+    const S = prep(v.T); syncIn(v); mat(v.q);
+    const ux = R[3], uy = R[4], uz = R[5];
+    for (let i = 0; i < S.W.length; i++) {
+      const w = S.W[i], st = v.ws[i];
+      const ax = v.pos.x + lx(w.x, S.wr, w.z), ay = v.pos.y + ly(w.x, S.wr, w.z), az = v.pos.z + lz(w.x, S.wr, w.z);
+      st.c = false; st.s = S.P.droop; if (uy < 0.25) continue;
+      const G = gq(ax - ux * S.wr, az - uz * S.wr, ay - S.wr * uy - 0.05), un = ux * G.nx + uy * G.ny + uz * G.nz; if (un < 0.3) continue;
+      const s = ((ax - (ax - ux * S.wr)) * G.nx + (ay - G.y) * G.ny + (az - (az - uz * S.wr)) * G.nz - S.wr) / un;
+      if (s <= S.P.droop) { st.c = true; st.s = Math.max(s, -S.P.bump); }
+    }
+  }
+  return { prep, setup, settle, step, right, impulse, kAt, cgY, wheelVis, wheelsRemote, syncIn, fromEuler, toEuler, derive, upY: (v) => { if (!v.q) return 1; mat(v.q); return R[4]; } };
 })();
 
 // ---------- 08_zone.js ----------
@@ -38894,12 +39486,13 @@ function updatePlayer(dt) {
   if (p.pendingBoard) { const pb = p.pendingBoard; if (p.veh || !p.alive || G.time > pb.until) p.pendingBoard = null; else if (Veh.freeSeats(pb.v) && Veh.nearestEnterable(p, 3) === pb.v) { p.pendingBoard = null; if (Veh.enter(p, pb.v)) HUD.setLoot([]); } }
   p.doorHint = Doors.count ? Doors.near(p) : null;   // v32 앞에 있는 문 (HUD 안내·모바일 버튼 그림)
   if (Input.consume('interact')) {
-    const km = !p.revive && nearestKnockedMate(p, 1.9), rp = !km && !p.revive && !p.recall && Recall.promptFor(p), v = !km && !(rp && rp.act) && Veh.nearestBoardable(p);
+    const km = !p.revive && nearestKnockedMate(p, 1.9), rp = !km && !p.revive && !p.recall && Recall.promptFor(p), v = !km && !(rp && rp.act) && Veh.nearestBoardable(p), fv = !km && !(rp && rp.act) && !v && Veh.nearestFlipped(p);
     if (p.revive) cancelRevive(p);
     else if (p.recall) Recall.cancel(p);
     else if (km) startRevive(p, km);
     else if (rp && rp.act) Recall.start(p, rp.tw);
     else if (v) { const r = Veh.board(p, v); if (r === 'in') HUD.setLoot([]); else if (r === 'wait') HUD.toast('봇 팀원이 자리를 비켜 줍니다…', 'info'); }
+    else if (fv) Veh.right(fv, p);   // v33 걸어서 뒤집힌 차 밀어 세우기
     else { const it = HUD.focusItem(), dh = p.doorHint; if (dh && (!it || dh.dist < 1.15)) { if (!Doors.act(dh.d, !dh.d.open, p) && dh.d.open) HUD.toast('문 앞에 누가 있어 닫을 수 없습니다', 'info'); } else if (it) doPickup(p, it); }   // v32 문 여닫기 (아이템이 있으면 문에 아주 가까울 때만)
   }
 }
@@ -38943,10 +39536,12 @@ function updateDriving(dt) {
   thr += Input.move.z; st += Input.move.x; // 모바일 조이스틱: 위/아래 = 가속/후진, 좌우 = 조향
   v.ctrl.throttle = clamp(thr, -1, 1); v.ctrl.steer = clamp(st, -1, 1); v.ctrl.hand = !!Input.keys.Space;
   p.fireHold = false; p.aiming = false; p.sprint = false; p.moving = sp > 0.5;
+  // v33 뒤집힌 차: R(장전 키) · 모바일은 「세우기」(상호작용 버튼, 불붙으면 하차)
+  if (v.flip && Input.consume('reload')) Veh.right(v, p);
   for (const k of DRIVE_IGNORE) Input.consume(k);
   if (Input.consume('heal')) { if (sp < 0.8) usePlayerHeal(p); else HUD.toast('차량을 멈춘 뒤 사용할 수 있습니다'); }
   if (Input.consume('drink')) { if (sp < 0.8) useBoost(p); else HUD.toast('차량을 멈춘 뒤 사용할 수 있습니다'); }
-  if (Input.consume('interact')) Veh.exit(p);
+  if (Input.consume('interact')) { if (IS_TOUCH && v.flip && !(v.burnT > 0)) Veh.right(v, p); else Veh.exit(p); }
   if (Input.consume('ping')) pingInputs(p);
   if (Input.consume('crouch') || Input.consume('seat')) Veh.switchSeat(p);
 }
@@ -43268,6 +43863,17 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v33', d: '2026-12-13', t: '차량 물리 전면 개편 — 바퀴별 서스펜션 · 기울어짐과 전복 · 다시 세우기 · 실제 충격만 피해', items: [
+    '가파른 내리막을 내려가면 차가 위아래로 덜컹이다 내구도가 다 닳아 터지던 문제를 고쳤습니다 — 예전 차는 땅 높이를 따라가는 점 하나라서, 내리막에서 살짝 뜰 때마다 내려가던 속도 전체를 「떨어진 속도」로 쳐서 피해가 계속 쌓였습니다',
+    '차 물리를 새로 만들었습니다 — 바퀴 4개(오토바이 2개)가 각자 스프링과 완충기로 땅을 디디고, 차체에 무게중심과 무게가 있습니다. 급하게 꺾으면 바깥으로 기울고, 브레이크를 밟으면 앞이 숙여지고, 턱을 넘으면 바퀴가 들립니다',
+    '차가 뒤집힙니다 — 빠른 속도로 급하게 꺾을 때(무게중심이 높은 UAZ · 픽업이 더 잘 넘어감), 아주 가파른 옆 비탈, 거꾸로 떨어진 착지, 무거운 차가 옆구리를 들이받을 때',
+    '뒤집힌 차 다시 세우기 — 운전석에서 R(모바일: 「세우기」 버튼), 또는 내려서 차 옆에서 F(모바일: 세우기 버튼)로 밀어 세웁니다. 그냥 F 로 내릴 수도 있고, 불이 붙은 차는 세울 수 없습니다',
+    '차 피해는 실제로 크게 부딪혔을 때만 — 높은 데서 떨어짐(세단 기준 3m 피해 없음 · 6m 약 6% · 10m 약 26%), 벽 · 나무 · 바위 정면 충돌, 구르면서 지붕 · 옆면이 땅에 박히거나 긁힘. 울퉁불퉁한 길과 보통 내리막은 서스펜션이 받아내 피해가 없습니다. 타고 있는 사람도 같은 기준으로만 다칩니다',
+    '차끼리 부딪히면 맞은 자리에 따라 돌고, 가벼운 차가 더 크게 다칩니다(예전에는 무거운 차가 더 다치던 계산 실수를 고침). BRDM 은 그대로 단단합니다 — 판처파우스트 직격 45%, 벽 충돌 피해 적음, 탄 사람 거의 안 다침',
+    '오토바이 핸드브레이크는 넘어지지 않게 강한 브레이크로 동작합니다',
+    '봇 운전: 빠를 때 핸들을 덜 꺾고, 차가 많이 기울면 속도를 줄이고, 뒤집히면 다시 세웁니다(자꾸 뒤집히면 내려서 걸어감)',
+    '같이 하기: 차의 기울기 · 뒤집힘이 파티원 모두에게 똑같이 보이고, 파티원이 몰던 차도 다시 세울 수 있습니다',
+  ] },
   { v: 'v32.01', d: '2026-12-13', t: '경기 고르기의 칼덴 섬 지도 그림을 새 섬으로', items: [
     '경기 고르기 · 로비의 칼덴 섬 미리보기 그림이 개편 전 섬(엇갈린 도로)으로 남아 있던 것을 새 칼덴 섬 지도로 바꿨습니다',
   ] },
@@ -49636,11 +50242,11 @@ const HUD = (() => {
     const v = p.alive ? p.veh : null, vh = $('vehHud');
     vh.hidden = !v;
     if (v) {
-      const kmh = Math.round(Math.abs(v.f) * 3.6), hpP = Math.max(0, v.hp / v.T.hp * 100), key = v.type + p.seat + v.seats.map(Boolean).join();
+      const kmh = Math.round(Math.abs(v.f) * 3.6), hpP = Math.max(0, v.hp / v.T.hp * 100), key = v.type + p.seat + v.seats.map(Boolean).join() + (v.flip ? 'f' : '');
       if (vh.dataset.k !== key) {
         vh.dataset.k = key; const occ = v.seats.filter(Boolean).length;
         $('vehName').textContent = p.seat === 0 ? `${v.T.name} · 최고 ${v.T.kmh}km/h · ${occ}/${v.seats.length}명` : `${v.T.name} · ${p.seat + 1}번 좌석(동승) · ${occ}/${v.seats.length}명`;
-        $('vehKeys').textContent = p.seat === 0 ? 'W/S 가속·후진 · A/D 조향 · Space 핸드브레이크 · C 좌석 · F 하차' : '우클릭 조준 = 창밖으로 몸 내밀기 · 사격 · R 장전 · C 좌석 · F 하차';
+        $('vehKeys').textContent = p.seat === 0 && v.flip ? (IS_TOUCH ? '뒤집혔습니다 — 「세우기」 버튼으로 다시 세우기' : '뒤집혔습니다 — R 다시 세우기 · F 하차') : p.seat === 0 ? 'W/S 가속·후진 · A/D 조향 · Space 핸드브레이크 · C 좌석 · F 하차' : '우클릭 조준 = 창밖으로 몸 내밀기 · 사격 · R 장전 · C 좌석 · F 하차';
       }
       setT($('vehSpd'), String(kmh)); setSt($('vehHp'), 'width', Math.round(hpP * 10) / 10 + '%'); vh.classList.toggle('low', hpP < 30 || v.burnT > 0);
     }
@@ -49649,12 +50255,13 @@ const HUD = (() => {
     const km = free && !p.revive ? nearestKnockedMate(p, 1.9) : null;
     const rp = free && !km && !p.revive && !p.recall ? Recall.promptFor(p) : null;   // 리콜 타워 단말기 앞
     const nv = free && !km && !(rp && rp.act) ? Veh.nearestBoardable(p) : null, vp = $('vehPrompt');
-    const dh = free && !km && !rp && !nv && !p.revive && p.doorHint && (!focusItem() || p.doorHint.dist < 1.15) ? p.doorHint : null;   // v32 문 (09_player.js 와 같은 조건)
-    vp.hidden = !(nv || km || rp || dh);
-    if (!vp.hidden) { const fs = nv ? Veh.freeSeats(nv) : 0, t = dh ? `${IS_TOUCH ? '문 버튼' : 'F'} · ${dh.d.open ? '문 닫기' : '문 열기'}` : km ? `${IS_TOUCH ? '부활 버튼' : 'F'} · ${km.name} 부활 (${REVIVE_T}초)` : rp && (rp.act || !nv) ? rp.text : (IS_TOUCH ? '탑승 버튼' : 'F') + ' · ' + nv.T.name + ' ' + (!fs ? '동승 (봇 팀원과 자리 바꾸기)' : nv.seats[0] ? `동승 (빈자리 ${fs})` : '탑승'); if (vp.textContent !== t) vp.textContent = t; vp.classList.toggle('rc', !!rp && t === rp.text); }
+    const fv = free && !km && !(rp && rp.act) && !nv ? Veh.nearestFlipped(p) : null;   // v33 뒤집힌 차 옆
+    const dh = free && !km && !rp && !nv && !fv && !p.revive && p.doorHint && (!focusItem() || p.doorHint.dist < 1.15) ? p.doorHint : null;   // v32 문 (09_player.js 와 같은 조건)
+    vp.hidden = !(nv || km || rp || dh || fv);
+    if (!vp.hidden) { const fs = nv ? Veh.freeSeats(nv) : 0, t = dh ? `${IS_TOUCH ? '문 버튼' : 'F'} · ${dh.d.open ? '문 닫기' : '문 열기'}` : km ? `${IS_TOUCH ? '부활 버튼' : 'F'} · ${km.name} 부활 (${REVIVE_T}초)` : rp && (rp.act || !nv) ? rp.text : fv ? (IS_TOUCH ? '세우기 버튼' : 'F') + ' · 뒤집힌 ' + fv.T.name + ' 다시 세우기' : (IS_TOUCH ? '탑승 버튼' : 'F') + ' · ' + nv.T.name + ' ' + (!fs ? '동승 (봇 팀원과 자리 바꾸기)' : nv.seats[0] ? `동승 (빈자리 ${fs})` : '탑승'); if (vp.textContent !== t) vp.textContent = t; vp.classList.toggle('rc', !!rp && t === rp.text); }
     document.body.classList.toggle('driving', !!v && !riding); document.body.classList.toggle('riding', riding);
     // v22 모바일 버튼: 글자 대신 그림 (상황에 따라 그림이 바뀜 — 10_touch.js Touch.icon)
-    const ib = $('tb_interact'); if (ib) { const [ic, lb] = v ? ['exit', '하차'] : p.revive || p.recall ? ['cancel', '취소'] : km ? ['revive', '부활'] : rp && rp.act ? ['recall', '리콜'] : nv ? ['board', '탑승'] : dh ? ['door', dh.d.open ? '문 닫기' : '문 열기'] : ['pickup', '줍기']; Touch.setIcon(ib, ic, lb); }
+    const ib = $('tb_interact'); if (ib) { const [ic, lb] = v ? (v.flip && p.seat === 0 && !(v.burnT > 0) ? ['vright', '세우기'] : ['exit', '하차']) : p.revive || p.recall ? ['cancel', '취소'] : km ? ['revive', '부활'] : rp && rp.act ? ['recall', '리콜'] : nv ? ['board', '탑승'] : fv ? ['vright', '세우기'] : dh ? ['door', dh.d.open ? '문 닫기' : '문 열기'] : ['pickup', '줍기']; Touch.setIcon(ib, ic, lb); }
     if (IS_TOUCH || $('tb_jump')) {
       const jb = $('tb_jump'); if (p.mdep) Touch.setIcon(jb, 'mpack', '박격포 해체'); else Touch.setIcon(jb, p.vaultHint === 'vault' ? 'vault' : p.vaultHint === 'climb' ? 'climb' : 'jump', p.vaultHint === 'vault' ? '넘기' : p.vaultHint === 'climb' ? '오르기' : '점프'); if (jb) jb.classList.toggle('hint', !!p.vaultHint);
       Touch.setIcon($('tb_heal'), p.heal ? 'cancel' : 'heal', p.heal ? '회복 취소' : '회복'); Touch.setIcon($('tb_throw'), p.throwMode ? 'cancel' : 'throw', p.throwMode ? '투척 취소' : '투척');
@@ -53991,6 +54598,7 @@ const Net = (() => {
       case 'vhit': { const v = N.vehs[e.n]; if (v && !vehRemote(v) && Number.isFinite(e.d)) Veh.damage(v, e.d, e.a >= 0 ? charById(e.a) : null, e.c); break; }   // 차량은 판처파우스트 직격(1e6)까지 받으므로 숫자인지만
       case 'vseat': { const v = N.vehs[e.n], who = charById(e.c); if (v && who) Veh.yieldSeat(v, who); break; }   // 파티원이 봇이 앉은 차에 타려 함 → 방장이 봇을 내리게 함
       case 'vboom': { const v = N.vehs[e.n]; if (v && vehRemote(v)) Veh.netBoom(v); break; }
+      case 'vright': { const v = N.vehs[e.n]; if (v && !vehRemote(v)) Veh.right(v, e.c >= 0 ? charById(e.c) : null); break; }   // v33 파티원이 뒤집힌 차를 세움 → 그 차를 움직이는 기기가 세움
       case 'zone': applyZone(e.z); break;
       case 'air': if (!N.host) Airdrop.launch(e.x, e.z, e.a, true); break;
       case 'score': if (G.dm) DM.applyScore(e.sc, e.over, e.win, e.t); break;
@@ -54310,21 +54918,24 @@ const Net = (() => {
   function indexVehicles() { if (!N) return; N.vehs = Veh.list.slice(); N.vehs.forEach((v, i) => { v.nid = i; }); }
   function vehOwner(v) { return v.seats[0] ? ownerOf(v.seats[0]) : N.cfg.host; }
   function vehRemote(v) { return !!N && vehOwner(v) !== N.me; }
-  function encVeh(v) { return [v.nid, r2(v.pos.x), r2(v.pos.y), r2(v.pos.z), r3(v.yaw), r3(v.pitch), r3(v.roll), r3(v.lean || 0), r2(v.vx), r2(v.vy), r2(v.vz), r2(v.f), r3(v.steer), Math.round(v.hp), (v.dead ? 1 : 0) | (v.burnT > 0 ? 2 : 0) | (v.onGround ? 4 : 0), r2(v.ctrl.throttle || 0)]; }
+  function encVeh(v) { return [v.nid, r2(v.pos.x), r2(v.pos.y), r2(v.pos.z), r3(v.yaw), r3(v.pitch), r3(v.roll), r3(v.lean || 0), r2(v.vx), r2(v.vy), r2(v.vz), r2(v.f), r3(v.steer), Math.round(v.hp), (v.dead ? 1 : 0) | (v.burnT > 0 ? 2 : 0) | (v.onGround ? 4 : 0) | (v.flip ? 8 : 0), r2(v.ctrl.throttle || 0)]; }   // 8 = v33 뒤집힘 (옛 기기는 무시)
   function applyVeh(a) {
     const v = N.vehs[a[0]]; if (!v || !vehRemote(v)) return;
     const vb = v.netBuf || (v.netBuf = []), t = now();
     vb.push({ t, x: a[1], y: a[2], z: a[3], yaw: a[4], pitch: a[5], roll: a[6], lean: a[7] }); if (vb.length > 8) vb.shift();
-    v.vx = a[8]; v.vy = a[9]; v.vz = a[10]; v.f = a[11]; v.steer = a[12]; v.hp = a[13]; v.ctrl.throttle = a[15]; v.onGround = !!(a[14] & 4); v.awake = true; v.netRxT = t;
+    v.vx = a[8]; v.vy = a[9]; v.vz = a[10]; v.f = a[11]; v.steer = a[12]; v.hp = a[13]; v.ctrl.throttle = a[15]; v.onGround = !!(a[14] & 4); v.flip = !!(a[14] & 8); v.awake = true; v.netRxT = t;
     const dead = !!(a[14] & 1);
     if (dead && !v.dead) { v.dead = true; v.deadT = 0; if (v.T.animal) for (const r of Veh.riders(v)) if (mine(r)) Veh.exit(r, false, true); }
     v.burnT = a[14] & 2 ? Math.max(v.burnT, 0.5) : 0;
   }
+  // v33 자세 보간은 사원수로 (뒤집히며 roll 이 ±180° 를 넘거나 pitch 가 90° 를 지날 때 오일러 각을 그냥 섞으면 차가 휙 돈다)
+  const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _ea = new THREE.Euler(0, 0, 0, 'YXZ');
+  const qOf = (s, q) => q.setFromEuler(_ea.set(-s.pitch, s.yaw, s.roll + (s.lean || 0), 'YXZ'));
   function vehInterp(v, dt) {
     const b = v.netBuf; if (!b || !b.length) return;
     const rt = now() - 0.11, L = b[b.length - 1];
     let s = L;
-    if (rt < L.t && b.length > 1) { let i = b.length - 2; while (i > 0 && b[i].t > rt) i--; const A = b[i], B = b[i + 1] || A, k = clamp((rt - A.t) / Math.max(1e-3, B.t - A.t), 0, 1); s = { x: lerp(A.x, B.x, k), y: lerp(A.y, B.y, k), z: lerp(A.z, B.z, k), yaw: A.yaw + angleDiff(A.yaw, B.yaw) * k, pitch: lerp(A.pitch, B.pitch, k), roll: lerp(A.roll, B.roll, k), lean: lerp(A.lean, B.lean, k) }; }
+    if (rt < L.t && b.length > 1) { let i = b.length - 2; while (i > 0 && b[i].t > rt) i--; const A = b[i], B = b[i + 1] || A, k = clamp((rt - A.t) / Math.max(1e-3, B.t - A.t), 0, 1); s = { x: lerp(A.x, B.x, k), y: lerp(A.y, B.y, k), z: lerp(A.z, B.z, k), yaw: 0, pitch: 0, roll: 0, lean: 0 }; qOf(A, _qa).slerp(qOf(B, _qb), k); _ea.setFromQuaternion(_qa, 'YXZ'); s.yaw = _ea.y; s.pitch = -_ea.x; s.roll = _ea.z; }
     else if (rt >= L.t) { const k = Math.min(rt - L.t, 0.25); s = Object.assign({}, L, { x: L.x + v.vx * k, z: L.z + v.vz * k }); }
     v.pos.set(s.x, s.y, s.z); v.yaw = s.yaw; v.pitch = s.pitch; v.roll = s.roll; v.lean = s.lean;
     v.wheelRot += v.f * dt / v.P.wr;
@@ -54756,7 +55367,7 @@ const Net = (() => {
   window.addEventListener('pagehide', () => { try { if (N) { Resume.save(); leave(); } } catch (e) { /* */ } });
   // v32 문·울타리 사건 (08_doors.js): 문 피해 'h' 는 방장에게만, 나머지는 모두에게 (방장이 넘김)
   function dz(e) { if (!N) return; e.k = 'dz'; ev(e, e.t === 'h' && !N.host ? N.cfg.host : undefined); }
-  return { makeConfig, join, ready, onParty, onLobby, probe, tick, active, isHost, isGuest, mine, held, ownerOf, dz, charNet, updateProxy, indexVehicles, vehRemote, vehInterp, vehHit, encVeh,
+  return { makeConfig, join, ready, onParty, onLobby, probe, tick, active, isHost, isGuest, mine, held, ownerOf, dz, charNet, updateProxy, indexVehicles, vehRemote, vehOwnerOf: vehOwner, vehInterp, vehHit, encVeh,
     vadd, remoteHit, killReq, sendKnock, sendDeath, sendRevive, sendShot, sendThrow, sendPunch, itemAdded, itemRemoved, itemCount, seeded, baseline, peerLeft: partyLeft, leave, close, othersPlaying, waiting, status, ev, flush, zoneSnap, applyZone,
     playing, hmac, rjKeys, devKey, ekOk, dkSave, get state() { return N; } };   // playing: 파티 채널 'bye' 확인 (10_social.js) · hmac: 채널 서명 (시험용) · rjKeys: 이어하기 저장에 남길 다시 들어오기 증명 키 (10_resume.js) · devKey·ekOk: v24.3 기기 키 (10_mm.js 줄 표) · dkSave: 이어하기 저장에 남길 그 경기 기기 키
 })();
@@ -61574,6 +62185,7 @@ const TOUCH_ICONS = {
   reload: '<path d="M20 11.5a8 8 0 1 0-2.4 5.9"/><path d="M20.4 4.2v7.2h-7.2"/><rect x="10.1" y="8.6" width="3.8" height="7" rx=".7" fill="currentColor" stroke="none"/>',
   pickup: '<path d="M12 2.8v10.4M7.4 8.8l4.6 4.6 4.6-4.6"/><path d="M4 13.8v6h16v-6"/>',
   board: _car + '<path d="M22 2.6l-4.6 4.6M17.2 3.2v4.2h4.2"/>',
+  vright: '<g transform="translate(0 25) scale(1 -1)">' + _car + '</g><path d="M19.4 4.4a7.6 7.6 0 0 1 1.4 10.4"/><path d="M17.4 13.4l3.4 1.5.9-3.5"/>',   // v33 뒤집힌 차 세우기
   exit: _car + '<path d="M17.4 7.2L22 2.6M18 2.6h4v4"/>',
   revive: '<path d="M12 20.4s-7.4-4.6-7.4-10.4a4.2 4.2 0 0 1 7.4-2.7A4.2 4.2 0 0 1 19.4 10c0 5.8-7.4 10.4-7.4 10.4z"/><path d="M12 9.2v6.4M8.8 12.4h6.4"/>',
   recall: '<rect x="2.8" y="9.2" width="12.4" height="10" rx="1.6"/><path d="M6 13.2h6M6 16h4"/><path d="M17.6 8.2a4.2 4.2 0 0 1 0 6.2M20.2 5.6a8 8 0 0 1 0 11.4"/>',

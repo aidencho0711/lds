@@ -592,12 +592,13 @@ function updatePlayer(dt) {
   if (p.pendingBoard) { const pb = p.pendingBoard; if (p.veh || !p.alive || G.time > pb.until) p.pendingBoard = null; else if (Veh.freeSeats(pb.v) && Veh.nearestEnterable(p, 3) === pb.v) { p.pendingBoard = null; if (Veh.enter(p, pb.v)) HUD.setLoot([]); } }
   p.doorHint = Doors.count ? Doors.near(p) : null;   // v32 앞에 있는 문 (HUD 안내·모바일 버튼 그림)
   if (Input.consume('interact')) {
-    const km = !p.revive && nearestKnockedMate(p, 1.9), rp = !km && !p.revive && !p.recall && Recall.promptFor(p), v = !km && !(rp && rp.act) && Veh.nearestBoardable(p);
+    const km = !p.revive && nearestKnockedMate(p, 1.9), rp = !km && !p.revive && !p.recall && Recall.promptFor(p), v = !km && !(rp && rp.act) && Veh.nearestBoardable(p), fv = !km && !(rp && rp.act) && !v && Veh.nearestFlipped(p);
     if (p.revive) cancelRevive(p);
     else if (p.recall) Recall.cancel(p);
     else if (km) startRevive(p, km);
     else if (rp && rp.act) Recall.start(p, rp.tw);
     else if (v) { const r = Veh.board(p, v); if (r === 'in') HUD.setLoot([]); else if (r === 'wait') HUD.toast('봇 팀원이 자리를 비켜 줍니다…', 'info'); }
+    else if (fv) Veh.right(fv, p);   // v33 걸어서 뒤집힌 차 밀어 세우기
     else { const it = HUD.focusItem(), dh = p.doorHint; if (dh && (!it || dh.dist < 1.15)) { if (!Doors.act(dh.d, !dh.d.open, p) && dh.d.open) HUD.toast('문 앞에 누가 있어 닫을 수 없습니다', 'info'); } else if (it) doPickup(p, it); }   // v32 문 여닫기 (아이템이 있으면 문에 아주 가까울 때만)
   }
 }
@@ -641,10 +642,12 @@ function updateDriving(dt) {
   thr += Input.move.z; st += Input.move.x; // 모바일 조이스틱: 위/아래 = 가속/후진, 좌우 = 조향
   v.ctrl.throttle = clamp(thr, -1, 1); v.ctrl.steer = clamp(st, -1, 1); v.ctrl.hand = !!Input.keys.Space;
   p.fireHold = false; p.aiming = false; p.sprint = false; p.moving = sp > 0.5;
+  // v33 뒤집힌 차: R(장전 키) · 모바일은 「세우기」(상호작용 버튼, 불붙으면 하차)
+  if (v.flip && Input.consume('reload')) Veh.right(v, p);
   for (const k of DRIVE_IGNORE) Input.consume(k);
   if (Input.consume('heal')) { if (sp < 0.8) usePlayerHeal(p); else HUD.toast('차량을 멈춘 뒤 사용할 수 있습니다'); }
   if (Input.consume('drink')) { if (sp < 0.8) useBoost(p); else HUD.toast('차량을 멈춘 뒤 사용할 수 있습니다'); }
-  if (Input.consume('interact')) Veh.exit(p);
+  if (Input.consume('interact')) { if (IS_TOUCH && v.flip && !(v.burnT > 0)) Veh.right(v, p); else Veh.exit(p); }
   if (Input.consume('ping')) pingInputs(p);
   if (Input.consume('crouch') || Input.consume('seat')) Veh.switchSeat(p);
 }

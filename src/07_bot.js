@@ -592,6 +592,16 @@ class Brain {
     const c = this.c, v = c.veh, T = v.T, C = v.ctrl, sp = Math.hypot(v.vx, v.vz);
     // 운전 목적지 없이 운전석에 있음(같이 하기: 운전하던 파티원이 나가 봇이 이어받음) → 세우고 내림
     if (!this.driveDest && !this.exitReq) this.exitReq = 'arrived';
+    // v33 뒤집힘: 잠깐 뒤 다시 세움 (불이 붙었으면 그냥 내림 · 30초 안에 세 번째면 그 차는 포기)
+    if ((v.flip || v.rightT > 0) && this.exitReq !== 'damaged') {
+      C.throttle = 0; C.steer = 0; C.hand = false; this.slowT = 0;
+      if (v.flip && (this.flipT = (this.flipT || 0) + dt) > 1.4) {
+        this.flipT = 0; if (G.time - (this.flipT0 || -99) > 30) { this.flipT0 = G.time; this.flipN = 0; }
+        if (++this.flipN >= 3) { this.exitReq = 'stuck'; this.flipN = 0; } else Veh.right(v, c);
+      }
+      if (!this.exitReq) return;
+    }
+    this.flipT = 0;
     if (this.exitReq) {
       C.throttle = sp > 1 ? -1 : 0; C.steer = 0; C.hand = sp > 1;
       if (sp < (this.exitReq === 'damaged' ? 99 : 3.5)) {
@@ -636,6 +646,11 @@ class Brain {
     const dc = probe(0);
     if (dc < L) { const dl = probe(0.5), dr = probe(-0.5); steer = dl >= dr ? -1 : 1; if (dc < 4 + sp * 0.35) thr = sp > 4 ? -0.8 : 0.6; }
     if (thr > 0.3 && sp < 0.8) { this.slowT += dt; if (this.slowT > 1.6) { this.slowT = 0; this.revT = 1.5; this.revSteer = steer >= 0 ? 1 : -1; this.stuckN++; } } else if (sp > 3) this.slowT = 0;
+    // v33 차체가 실제로 기울고 넘어지므로: 빠를 때 핸들을 덜 꺾고, 많이 기울면 더 기우는 쪽(들린 쪽)으로는 핸들을 덜 꺾고 힘을 뺌,
+    //  가파른 내리막은 속도를 줄임 (roll > 0 = 왼쪽이 들림 → 왼쪽으로 꺾으면 더 기움)
+    if (sp > 14) { const lim = clamp(1.6 - sp * 0.04, 0.45, 1) * (T.key === 'uaz' || T.key === 'pickup' ? 0.8 : 1); steer = clamp(steer, -lim, lim); if (Math.abs(err) > 0.35) thr = Math.min(thr, 0.2); }
+    const tilt = Math.abs(v.roll); if (tilt > 0.32) { if (steer * v.roll < 0) steer *= tilt > 0.55 ? 0.15 : 0.5; thr = Math.min(thr, 0.35 + (sp < 6 ? 0.4 : 0)); }
+    if (v.pitch < -0.32 && sp > 11) thr = Math.min(thr, -0.35);
     C.throttle = thr; C.steer = steer; C.hand = false;
   }
   zonePressure() {

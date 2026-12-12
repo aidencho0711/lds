@@ -60,6 +60,7 @@ const TOUCH_ICONS = {
   reload: '<path d="M20 11.5a8 8 0 1 0-2.4 5.9"/><path d="M20.4 4.2v7.2h-7.2"/><rect x="10.1" y="8.6" width="3.8" height="7" rx=".7" fill="currentColor" stroke="none"/>',
   pickup: '<path d="M12 2.8v10.4M7.4 8.8l4.6 4.6 4.6-4.6"/><path d="M4 13.8v6h16v-6"/>',
   board: _car + '<path d="M22 2.6l-4.6 4.6M17.2 3.2v4.2h4.2"/>',
+  vright: '<g transform="translate(0 25) scale(1 -1)">' + _car + '</g><path d="M19.4 4.4a7.6 7.6 0 0 1 1.4 10.4"/><path d="M17.4 13.4l3.4 1.5.9-3.5"/>',   // v33 뒤집힌 차 세우기
   exit: _car + '<path d="M17.4 7.2L22 2.6M18 2.6h4v4"/>',
   revive: '<path d="M12 20.4s-7.4-4.6-7.4-10.4a4.2 4.2 0 0 1 7.4-2.7A4.2 4.2 0 0 1 19.4 10c0 5.8-7.4 10.4-7.4 10.4z"/><path d="M12 9.2v6.4M8.8 12.4h6.4"/>',
   recall: '<rect x="2.8" y="9.2" width="12.4" height="10" rx="1.6"/><path d="M6 13.2h6M6 16h4"/><path d="M17.6 8.2a4.2 4.2 0 0 1 0 6.2M20.2 5.6a8 8 0 0 1 0 11.4"/>',

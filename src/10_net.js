@@ -612,6 +612,7 @@ const Net = (() => {
       case 'vhit': { const v = N.vehs[e.n]; if (v && !vehRemote(v) && Number.isFinite(e.d)) Veh.damage(v, e.d, e.a >= 0 ? charById(e.a) : null, e.c); break; }   // 차량은 판처파우스트 직격(1e6)까지 받으므로 숫자인지만
       case 'vseat': { const v = N.vehs[e.n], who = charById(e.c); if (v && who) Veh.yieldSeat(v, who); break; }   // 파티원이 봇이 앉은 차에 타려 함 → 방장이 봇을 내리게 함
       case 'vboom': { const v = N.vehs[e.n]; if (v && vehRemote(v)) Veh.netBoom(v); break; }
+      case 'vright': { const v = N.vehs[e.n]; if (v && !vehRemote(v)) Veh.right(v, e.c >= 0 ? charById(e.c) : null); break; }   // v33 파티원이 뒤집힌 차를 세움 → 그 차를 움직이는 기기가 세움
       case 'zone': applyZone(e.z); break;
       case 'air': if (!N.host) Airdrop.launch(e.x, e.z, e.a, true); break;
       case 'score': if (G.dm) DM.applyScore(e.sc, e.over, e.win, e.t); break;
@@ -931,21 +932,24 @@ const Net = (() => {
   function indexVehicles() { if (!N) return; N.vehs = Veh.list.slice(); N.vehs.forEach((v, i) => { v.nid = i; }); }
   function vehOwner(v) { return v.seats[0] ? ownerOf(v.seats[0]) : N.cfg.host; }
   function vehRemote(v) { return !!N && vehOwner(v) !== N.me; }
-  function encVeh(v) { return [v.nid, r2(v.pos.x), r2(v.pos.y), r2(v.pos.z), r3(v.yaw), r3(v.pitch), r3(v.roll), r3(v.lean || 0), r2(v.vx), r2(v.vy), r2(v.vz), r2(v.f), r3(v.steer), Math.round(v.hp), (v.dead ? 1 : 0) | (v.burnT > 0 ? 2 : 0) | (v.onGround ? 4 : 0), r2(v.ctrl.throttle || 0)]; }
+  function encVeh(v) { return [v.nid, r2(v.pos.x), r2(v.pos.y), r2(v.pos.z), r3(v.yaw), r3(v.pitch), r3(v.roll), r3(v.lean || 0), r2(v.vx), r2(v.vy), r2(v.vz), r2(v.f), r3(v.steer), Math.round(v.hp), (v.dead ? 1 : 0) | (v.burnT > 0 ? 2 : 0) | (v.onGround ? 4 : 0) | (v.flip ? 8 : 0), r2(v.ctrl.throttle || 0)]; }   // 8 = v33 뒤집힘 (옛 기기는 무시)
   function applyVeh(a) {
     const v = N.vehs[a[0]]; if (!v || !vehRemote(v)) return;
     const vb = v.netBuf || (v.netBuf = []), t = now();
     vb.push({ t, x: a[1], y: a[2], z: a[3], yaw: a[4], pitch: a[5], roll: a[6], lean: a[7] }); if (vb.length > 8) vb.shift();
-    v.vx = a[8]; v.vy = a[9]; v.vz = a[10]; v.f = a[11]; v.steer = a[12]; v.hp = a[13]; v.ctrl.throttle = a[15]; v.onGround = !!(a[14] & 4); v.awake = true; v.netRxT = t;
+    v.vx = a[8]; v.vy = a[9]; v.vz = a[10]; v.f = a[11]; v.steer = a[12]; v.hp = a[13]; v.ctrl.throttle = a[15]; v.onGround = !!(a[14] & 4); v.flip = !!(a[14] & 8); v.awake = true; v.netRxT = t;
     const dead = !!(a[14] & 1);
     if (dead && !v.dead) { v.dead = true; v.deadT = 0; if (v.T.animal) for (const r of Veh.riders(v)) if (mine(r)) Veh.exit(r, false, true); }
     v.burnT = a[14] & 2 ? Math.max(v.burnT, 0.5) : 0;
   }
+  // v33 자세 보간은 사원수로 (뒤집히며 roll 이 ±180° 를 넘거나 pitch 가 90° 를 지날 때 오일러 각을 그냥 섞으면 차가 휙 돈다)
+  const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _ea = new THREE.Euler(0, 0, 0, 'YXZ');
+  const qOf = (s, q) => q.setFromEuler(_ea.set(-s.pitch, s.yaw, s.roll + (s.lean || 0), 'YXZ'));
   function vehInterp(v, dt) {
     const b = v.netBuf; if (!b || !b.length) return;
     const rt = now() - 0.11, L = b[b.length - 1];
     let s = L;
-    if (rt < L.t && b.length > 1) { let i = b.length - 2; while (i > 0 && b[i].t > rt) i--; const A = b[i], B = b[i + 1] || A, k = clamp((rt - A.t) / Math.max(1e-3, B.t - A.t), 0, 1); s = { x: lerp(A.x, B.x, k), y: lerp(A.y, B.y, k), z: lerp(A.z, B.z, k), yaw: A.yaw + angleDiff(A.yaw, B.yaw) * k, pitch: lerp(A.pitch, B.pitch, k), roll: lerp(A.roll, B.roll, k), lean: lerp(A.lean, B.lean, k) }; }
+    if (rt < L.t && b.length > 1) { let i = b.length - 2; while (i > 0 && b[i].t > rt) i--; const A = b[i], B = b[i + 1] || A, k = clamp((rt - A.t) / Math.max(1e-3, B.t - A.t), 0, 1); s = { x: lerp(A.x, B.x, k), y: lerp(A.y, B.y, k), z: lerp(A.z, B.z, k), yaw: 0, pitch: 0, roll: 0, lean: 0 }; qOf(A, _qa).slerp(qOf(B, _qb), k); _ea.setFromQuaternion(_qa, 'YXZ'); s.yaw = _ea.y; s.pitch = -_ea.x; s.roll = _ea.z; }
     else if (rt >= L.t) { const k = Math.min(rt - L.t, 0.25); s = Object.assign({}, L, { x: L.x + v.vx * k, z: L.z + v.vz * k }); }
     v.pos.set(s.x, s.y, s.z); v.yaw = s.yaw; v.pitch = s.pitch; v.roll = s.roll; v.lean = s.lean;
     v.wheelRot += v.f * dt / v.P.wr;
@@ -1377,7 +1381,7 @@ const Net = (() => {
   window.addEventListener('pagehide', () => { try { if (N) { Resume.save(); leave(); } } catch (e) { /* */ } });
   // v32 문·울타리 사건 (08_doors.js): 문 피해 'h' 는 방장에게만, 나머지는 모두에게 (방장이 넘김)
   function dz(e) { if (!N) return; e.k = 'dz'; ev(e, e.t === 'h' && !N.host ? N.cfg.host : undefined); }
-  return { makeConfig, join, ready, onParty, onLobby, probe, tick, active, isHost, isGuest, mine, held, ownerOf, dz, charNet, updateProxy, indexVehicles, vehRemote, vehInterp, vehHit, encVeh,
+  return { makeConfig, join, ready, onParty, onLobby, probe, tick, active, isHost, isGuest, mine, held, ownerOf, dz, charNet, updateProxy, indexVehicles, vehRemote, vehOwnerOf: vehOwner, vehInterp, vehHit, encVeh,
     vadd, remoteHit, killReq, sendKnock, sendDeath, sendRevive, sendShot, sendThrow, sendPunch, itemAdded, itemRemoved, itemCount, seeded, baseline, peerLeft: partyLeft, leave, close, othersPlaying, waiting, status, ev, flush, zoneSnap, applyZone,
     playing, hmac, rjKeys, devKey, ekOk, dkSave, get state() { return N; } };   // playing: 파티 채널 'bye' 확인 (10_social.js) · hmac: 채널 서명 (시험용) · rjKeys: 이어하기 저장에 남길 다시 들어오기 증명 키 (10_resume.js) · devKey·ekOk: v24.3 기기 키 (10_mm.js 줄 표) · dkSave: 이어하기 저장에 남길 그 경기 기기 키
 })();
