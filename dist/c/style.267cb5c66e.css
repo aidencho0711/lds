@@ -3790,3 +3790,21 @@ body.touch .grl-btn { width: 30px; height: 28px; } body.touch .gsnd-btn + .grl-b
 .mortar-hud b { display: block; font-size: 22px; font-weight: 800; letter-spacing: .02em; color: #ffd27a; }
 .mortar-hud b.no { color: #ff6a4a; font-size: 18px; }
 .mortar-hud span { display: block; font-size: 12px; opacity: .88; margin-top: 1px; }
+/* v31.1 박격포 설치: 설치 안내 · 지도 조준 표시 · 발사 준비 상태 · 조작 안내 */
+.mortar-hud b.set { font-size: 16px; color: #ffe2a8; }
+.mortar-hud span em { font-style: normal; color: #ffe2a8; }
+.mortar-hud span em.ok { color: #9fe39a; }
+.mortar-hud span em.no { color: #ff7a5a; }
+.mortar-hud span i.lk { font-style: normal; font-weight: 700; color: #ff9a76; }
+.mortar-hud small { display: block; font-size: 10.5px; opacity: .62; margin-top: 3px; letter-spacing: .01em; }
+body.touch .mortar-hud { top: calc(50% + 40px); }
+#mapMortar { margin: 10px 0 2px; padding: 10px 11px 11px; border: 1px solid rgba(255,176,74,.45); border-radius: 8px; background: linear-gradient(180deg, rgba(255,176,74,.13), rgba(255,176,74,.04)); }
+#mapMortar .mm-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11px; letter-spacing: .08em; color: #ffb04a; font-weight: 700; }
+#mapMortar .mm-h span { letter-spacing: 0; font-weight: 500; color: #e9dfc8; opacity: .8; }
+#mmInfo { font-size: 12.5px; margin: 6px 0 8px; color: #f2ecd8; line-height: 1.35; }
+#mmInfo b { font-size: 17px; color: #ffd27a; }
+#mmInfo em { font-style: normal; color: #9fe39a; }
+#mapMortar .mm-b { display: flex; gap: 6px; }
+#mapMortar .mm-b .btn { flex: 1; }
+#mmFire { background: linear-gradient(180deg, #e8742f, #b9481c); border-color: #ff9a5a; color: #fff; font-weight: 800; }
+#mmFire:disabled { filter: grayscale(.8) brightness(.7); }

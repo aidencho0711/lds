@@ -41,9 +41,10 @@ const ITEMS = {
   pzf: { type: 'weapon', name: '판처파우스트', cls: 'RL', slot: 'primary', ammo: null, dmg: 999, rpm: 30, modes: ['single'], mag: 1, rocket: true, rv: 90, rg: 1.6, blastR: 10, spread: 0.35, recoil: 5.2, range: 180, zoom: 1.12, tier: 5, supply: true, noExt: true, noScope: true, noMuzzle: true, moveMul: 0.9, adsMul: 1.35, color: 0x4a5230 },
   // v31 박격포: 60mm 손잡이형 박격포 — 조준점이 가리키는 땅(30~350m)으로 높은 포물선을 그리며 날아가 터진다 (lob: 06_combat.js fireRocket · 땅에 떨어질 자리 표시)
   //  · 지붕 아래·차 안에서는 못 쏨 · 한 발씩 포구에 넣어 장전(rKind 'shell') · 피해는 폭발만(반경 blastR · BLAST_DMG.mortar)
+  //  · v31.1 땅에 설치해야 쏨(06_combat_lob.js Mortar — 손조준 · 지도 조준) · 사거리 30~1000m · 반경 12m · 사람·차 직격은 판처파우스트처럼
   //  · 바닥에서 아주 드물게(군사 지역) + 보급상자 덤. 봇은 줍지 않음
-  mortar: { type: 'weapon', name: '박격포', cls: 'RL', slot: 'primary', ammo: 'a60', dmg: 190, rpm: 24, modes: ['single'], mag: 1, rKind: 'shell', rOpen: 0.3, rShell: 1.05, rClose: 0.3, rCloseEmpty: 0, noPump: true,
-    lob: true, rg: 9.8, blastR: 9, rMin: 30, rMax: 350, spread: 0, recoil: 3.4, range: 350, zoom: 1.0, tier: 5, noExt: true, noScope: true, noMuzzle: true, moveMul: 0.82, adsMul: 1.2, color: 0x4e5638 },
+  mortar: { type: 'weapon', name: '박격포', cls: 'RL', slot: 'primary', ammo: 'a60', dmg: 320, rpm: 24, modes: ['single'], mag: 1, rKind: 'shell', rOpen: 0.3, rShell: 1.05, rClose: 0.3, rCloseEmpty: 0, noPump: true,
+    lob: true, rg: 9.8, blastR: 12, rMin: 30, rMax: 1000, spread: 0, recoil: 3.4, range: 1000, zoom: 1.0, tier: 5, noExt: true, noScope: true, noMuzzle: true, moveMul: 0.82, adsMul: 1.2, color: 0x4e5638 },
   // v31 플레어건: 하늘로 쏘면 신호탄이 떠오른 자리로 수송기가 와서 BRDM 장갑차를 낙하산으로 떨어뜨린다 (08_flaredrop.js)
   //  · 바닥에서 매우 드물게(한 경기에 한두 자루) · 1발 쓰고 버림(rocket) · 위로(35° 이상) 쏴야 보급이 옴 · 사람에게 피해 없음
   flare: { type: 'weapon', name: '플레어건', cls: 'PISTOL', slot: 'secondary', ammo: null, dmg: 0, rpm: 30, modes: ['single'], mag: 1, rocket: true, flare: true, rv: 46, rg: 9.8,

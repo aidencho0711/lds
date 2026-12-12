@@ -46,7 +46,10 @@ const TOUCH_BTNS = [
 const _bul = (x, y = 5, s = 1) => `<path d="M${x} ${y}c${1.3 * s} ${1.1 * s} ${1.9 * s} ${2.6 * s} ${1.9 * s} ${4.3 * s}V${y + 12 * s}h${-3.8 * s}V${y + 4.3 * s}c0-${1.7 * s} ${0.6 * s}-${3.2 * s} ${1.9 * s}-${4.3 * s}z" fill="currentColor" stroke="none"/><path d="M${x - 1.9 * s} ${y + 13 * s}h${3.8 * s}v${1.6 * s}h${-3.8 * s}z" fill="currentColor" stroke="none"/>`;
 const _car = '<path d="M2.5 16.5v-3.2l2.4-4.8h9.7l2.4 4.8v3.2z"/><circle cx="6.3" cy="17.3" r="1.7" fill="currentColor" stroke="none"/><circle cx="13.2" cy="17.3" r="1.7" fill="currentColor" stroke="none"/>';
 const _lean = '<circle cx="8.6" cy="5" r="2.3" fill="currentColor" stroke="none"/><path d="M9.6 8.4l3.2 6.6M12.8 15l-2.4 6M12.8 15l3.8 5.6M10.9 10.9l4.6 1.1"/><path d="M5.6 3.2L2.4 6l3.2 2.8"/>';
+const _mtr = '<path d="M2.5 21h13"/><path d="M4.6 19.2h6.8"/><path d="M7.6 18.4L13.8 6.6" stroke-width="3.6"/><path d="M12.6 5.9l2.6 1.4"/><path d="M10.8 13.2l-2.6 5.6"/>';   // v31.1 박격포(받침판·관·다리)
 const TOUCH_ICONS = {
+  mset: _mtr + '<path d="M19.4 3.2v8.2M16.6 8.6l2.8 2.8 2.8-2.8"/>',    // 박격포 설치
+  mpack: _mtr + '<path d="M19.4 11.4V3.2M16.6 6l2.8-2.8L22.2 6"/>',     // 박격포 해체
   fire: `<g transform="rotate(35 12 12)">${_bul(12, 2.5, 1.25)}</g>`,
   aim: '<circle cx="12" cy="12" r="7.5"/><path d="M12 1.8v5.4M12 16.8v5.4M1.8 12h5.4M16.8 12h5.4"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
   jump: '<path d="M12 2.8l6.2 6.6h-3.9v5.8H9.7V9.4H5.8z" fill="currentColor" stroke="none"/><path d="M4 20h16"/>',

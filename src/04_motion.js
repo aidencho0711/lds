@@ -189,7 +189,7 @@ function footPath(u, S, df, lift, run) {
 // ---------- 총 자세 ----------
 // 가슴 뼈 로컬: 오른쪽 어깨 개머리판 자리 / 질주 때 가슴 앞
 const POCKET = new THREE.Vector3(-0.135, 0.165, 0.11), PORT = new THREE.Vector3(0.0, 0.02, 0.27);
-const _gq = new THREE.Quaternion(), _gq2 = new THREE.Quaternion(), _gp = new THREE.Vector3(), _gp2 = new THREE.Vector3(), _gb = new THREE.Vector3(), _cw = new THREE.Quaternion();
+const _gqD = new THREE.Quaternion(), _gpD = new THREE.Vector3(), _gq = new THREE.Quaternion(), _gq2 = new THREE.Quaternion(), _gp = new THREE.Vector3(), _gp2 = new THREE.Vector3(), _gb = new THREE.Vector3(), _cw = new THREE.Quaternion();
 // c: 캐릭터, r: 리그, a: 애니메이션 상태, aimYaw/aimPitch: 겨눌 방향(월드), A: weaponAnim 결과
 function placeGun(c, r, a, aimYaw, aimPitch, A, prone) {
   const gun = r.gunObj, meta = gun.userData.meta, pistol = !!meta.pistol;
@@ -222,6 +222,8 @@ function placeGun(c, r, a, aimYaw, aimPitch, A, prone) {
   }
   // 총 원점 = 기준점 - 회전 × 기준점의 총 좌표
   _t2.copy(_gb).applyQuaternion(_gq); _gp.sub(_t2);
+  // v31.1 설치한 박격포: 받침판을 몸 앞 땅에 (06_combat_lob.js Mortar.pose) — 장전 기울임 없이
+  if (a.dep > 0.001 && a.dAz !== undefined && Mortar.pose(c, a, gun, _gqD, _gpD)) { _gq.slerp(_gqD, a.dep); _gp.lerp(_gpD, a.dep); }
   // 월드 → 가슴 로컬
   _mi.copy(r.chest.matrixWorld).invert(); r.gunMount.position.copy(_gp).applyMatrix4(_mi);
   r.gunMount.quaternion.copy(_cw).invert().multiply(_gq);
@@ -229,6 +231,14 @@ function placeGun(c, r, a, aimYaw, aimPitch, A, prone) {
   return _gq;
 }
 
+// v31.1 땅에 설치한 박격포: 손잡이는 땅에 너무 가까워 무릎 꿇은 팔이 닿지 않음 → 오른손은 관 가운데 옆, 왼손은 관 위쪽(장전 중에는 포탄을 넣는 원래 손 길)
+const _dh = new THREE.Vector3();
+function depHands(c, A, meta, w) {
+  const T = meta.tube; if (!T) return;
+  const at = (s, up, x, o) => o.set(x, T[0] + Math.sin(T[2]) * s + Math.cos(T[2]) * up, T[1] + Math.cos(T[2]) * s - Math.sin(T[2]) * up);
+  A.right.lerp(at(0.36, 0.0, -0.05, _dh), w);
+  if (!c.rl) A.left.lerp(at(0.58, 0.012, 0.046, _dh), w);
+}
 // 두 손을 총의 anchor(weaponAnim 결과 A)로: 총 월드 회전 gq, 섞기 w
 function handsOnGun(r, gun, A, gq, w, fine, rd, prone) {
   for (const [Ar, anc, info, P] of [[r.armR, A.right, A.ri, PALM.R], [r.armL, A.left, A.li, PALM.L]]) {
@@ -465,6 +475,9 @@ function animateChar(c, dt) {
   const tm = c.throwMode, nadeOn = c.alive && !c.knocked && (!!tm || c.throwAnim > 0);
   a.nade = lerp(a.nade || 0, nadeOn ? 1 : 0, clamp(dt * 12, 0, 1)); if (tm) a.nadeId = tm.type;
   const rv = c.revive && c.revive.tgt; a.rev = lerp(a.rev || 0, rv ? 1 : 0, clamp(dt * 6, 0, 1));
+  // v31.1 박격포 설치(06_combat_lob.js Mortar): 무릎 꿇고 몸 앞 땅에 놓은 박격포를 잡음 — 관 방향·고각은 풀 때도 쓰도록 기억 (봇이 이어 맡으면 없음)
+  const mdp = c.mdep && c.alive && !c.knocked && c.mode === 'ground' && !c.veh && !(c.brain && !c.isPlayer) && c.weapon && ITEMS[c.weapon.id].lob ? c.mdep : null;
+  a.dep = lerp(a.dep || 0, mdp && mdp.on ? 1 : 0, clamp(dt * (mdp && mdp.on ? 3 / MORTAR_SET : 3 / MORTAR_PACK), 0, 1)); if (mdp) { const k2 = clamp(dt * 12, 0, 1); if (a.dAz === undefined || a.dep < 0.05) { a.dAz = mdp.az; a.dEl = mdp.el; } else { a.dAz += angleDiff(a.dAz, mdp.az) * k2; a.dEl += (mdp.el - a.dEl) * k2; } } else if (a.dep < 0.02) a.dep = 0;
   // v22 근접 무기: 들고 있음(a.mel) · 휘두르는 중(sw)
   const md = c.alive && !c.knocked && c.mode === 'ground' && !c.veh ? c.melee : null, sw = md && c.swing && c.swing.id === md ? c.swing : null;
   a.mel = lerp(a.mel || 0, md && (c.equipT <= 0.15 || KAnim.on(c)) ? 1 : 0, clamp(dt * 10, 0, 1)); if (md) a.melId = md;   // v23 나비 나이프·카람빗은 꺼내는 동작이 바로 보이게
@@ -502,6 +515,7 @@ function animateChar(c, dt) {
   if (c.nadeQ || (tm && tm.pin) || c.throwAnim > 0) targetYaw = c.yaw;   // 던질 때도 던지는 쪽으로
   if (rv) targetYaw = Math.atan2(rv.pos.x - c.pos.x, rv.pos.z - c.pos.z);
   if (V) targetYaw = Math.atan2(V.dx, V.dz); else if (c.rollT > 0) targetYaw = c.rollYaw;
+  if (a.dep > 0.05) targetYaw = a.dAz;   // v31.1 설치한 박격포 쪽으로
   c.bodyYaw += angleDiff(c.bodyYaw, targetYaw) * clamp(dt * (a.prone > 0.5 ? 4 : V || c.rollT > 0 ? 20 : 11), 0, 1);
   c.root.position.copy(c.pos); c.root.rotation.set(0, c.bodyYaw, 0);
   resetPose(r);
@@ -515,14 +529,14 @@ function animateChar(c, dt) {
   const ph = a.phase, sph = Math.sin(ph), cph = Math.cos(ph);
   // ----- 골반·허리·목 -----
   const stoop = pk * (1 - a.prone);
-  const kneel = a.rev * (1 - a.prone);
+  const kneel = Math.max(a.rev, a.dep) * (1 - a.prone);
   let hipsY = 0.962 - crouchW * 0.36 - a.land * 0.22 - stoop * 0.3 - kneel * 0.42 - run * 0.04 * gait;
   hipsY += gait * ((run > 0.5 ? -0.03 * Math.abs(cph) : 0.014 * Math.cos(2 * ph)) - lerp(0.045, 0.07, run));
   r.hips.position.y = hipsY;
   r.hips.position.z = -crouchW * 0.05 - stoop * 0.08;
   r.hips.rotation.set(crouchW * 0.25 + run * 0.08 * gait, 0.14 * gait * sph * (1 - run * 0.4), 0.05 * gait * cph * (1 - run));
   const blade = -(0.12 * (1 - a.ready) + 0.38 * a.ready) * armed * (1 - a.prone) * (1 - a.dead) * (1 - a.sprint);
-  const lean = crouchW * 0.18 + run * 0.18 * gait + stoop * 0.75 + kneel * 0.3 + a.heal * 0.1 + (V ? vk * (climb ? 0.2 : 0.35) : 0) + rk * 0.5 - a.air * 0.08;
+  const lean = crouchW * 0.18 + run * 0.18 * gait + stoop * 0.75 + kneel * 0.3 + a.dep * 0.22 + a.heal * 0.1 + (V ? vk * (climb ? 0.2 : 0.35) : 0) + rk * 0.5 - a.air * 0.08;
   r.spine.rotation.set(lean - pitch * 0.25 * (1 - a.prone) * (armed > 0.5 ? 1 : 0.5), blade * 0.5 - r.hips.rotation.y * 0.7, a.flinch * 0.3 * a.flinchDir);
   r.chest.rotation.set(-pitch * 0.2 * (1 - a.prone) * (armed > 0.5 ? 1 : 0.4) + 0.012 * Math.sin(T * 1.7), blade * 0.5 - r.hips.rotation.y * 0.3, 0);
   // 머리: 바라보는 방향 (몸 회전과 차이만큼 목을 돌림)
@@ -618,6 +632,7 @@ function animateChar(c, dt) {
     else { if (gun.userData.posed) { applyParts(gun, weaponAnim({ rl: null, cycle: null, weapon: c.weapon, slideKick: 0 }, gun.userData.meta)); gun.userData.posed = false; } A = weaponAnim({ rl: null, cycle: null, weapon: c.weapon, slideKick: 0, fireCd: 0 }, gun.userData.meta); if (gun.userData.meta.openBolt) applyParts(gun, A); }
     const aimYaw = c.isPlayer || c.aiming || c.combatFacing || c.fireHold ? c.yaw : c.bodyYaw;
     const gq = placeGun(c, r, a, aimYaw, pitch, A, a.prone > 0.5 ? a.prone : 0);
+    if (a.dep > 0.01) depHands(c, A, gun.userData.meta, a.dep);   // v31.1 땅에 놓은 박격포: 두 손이 관을 잡음
     // 손 → 총 (anchor = 손바닥 가운데)
     const wL = armed * (1 - Math.max(a.fall, a.chute));
     if (wL > 0.01) handsOnGun(r, gun, A, gq, wL, fine, a.ready, a.prone);

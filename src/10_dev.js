@@ -471,7 +471,7 @@ const Dev = (() => {
     const tg = (row, k, label, needMatch = true) => btn(row, label + (F[k] ? ' 켬' : ' 끔'), () => { F[k] = !F[k]; save(); refresh(); return `${label} ${F[k] ? '켬' : '끔'}`; }, { on: F[k], dis: needMatch && !!G.net });
     let render2 = () => {};
     const L = levelFromXp(STATS.xp || 0), own = (o, all) => `${o}/${all}`;
-    box.appendChild(h('div', 'dev-who', `${roleName()} 계정: ${Cloud.name} · 옷 ${own(Eco.ownedSkins().size, Object.keys(Body.SKINS).length)} · 차량 ${own((STATS.vskins || []).length, Object.keys(VSKINS).length)} · 총기 ${own(Eco.gskinsOwned().length, Object.keys(GSKINS).length)}`));
+    box.appendChild(h('div', 'dev-who', `${roleName()} 계정: ${Cloud.name} · 옷 ${own(Eco.ownedSkins().size, Object.keys(Body.SKINS).length)} · 차량 ${own((STATS.vskins || []).length, Object.keys(VSKINS).length)} · 총기 ${own(Eco.gskinsOwned().length, Object.keys(GSKINS).filter((id) => !(GSKINS[id].upg && GSKINS[id].upg.lv) && (!GSKINS[id].tester || Eco.isBeta())).length)}`));
     // 재화·레벨·미션 (로비·경기 어디서나)
     let r = sec('재화', `골드 탄피 ${Eco.gold.toLocaleString()} · 차량 코인 ${Eco.coin} · 총기 코인 ${Eco.gcoin}`);
     btn(r, `${GOLD_NAME} +10,000`, () => { Eco.devAdd('gold', 10000); return `${GOLD_NAME} +10,000`; });

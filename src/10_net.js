@@ -805,7 +805,7 @@ const Net = (() => {
   }
 
   // ---------- 상태 인코딩 ----------
-  const FL = { alive: 1, knocked: 2, aiming: 4, sprint: 8, ground: 16, water: 32, ready: 64, heal: 128, nade: 256, crouch: 512, prone: 1024, fall: 2048, chute: 4096, plane: 8192, pin: 16384, reload: 32768, leanL: 65536, leanR: 131072 };
+  const FL = { alive: 1, knocked: 2, aiming: 4, sprint: 8, ground: 16, water: 32, ready: 64, heal: 128, nade: 256, crouch: 512, prone: 1024, fall: 2048, chute: 4096, plane: 8192, pin: 16384, reload: 32768, leanL: 65536, leanR: 131072, mortar: 262144 };   // v31.1 mortar: 박격포를 땅에 설치함 (관 방향·고각은 끝에 덧붙임 — 옛 화면은 무시)
   function encChar(c) {
     let f = 0;
     if (c.alive) f |= FL.alive; if (c.knocked) f |= FL.knocked; if (c.aiming) f |= FL.aiming; if (c.sprint) f |= FL.sprint; if (c.onGround) f |= FL.ground; if (c.inWater) f |= FL.water;
@@ -814,12 +814,15 @@ const Net = (() => {
     if (c.stance === 'crouch') f |= FL.crouch; else if (c.stance === 'prone') f |= FL.prone;
     if (c.lean < 0) f |= FL.leanL; else if (c.lean > 0) f |= FL.leanR;   // 기울이기
     if (c.mode === 'fall') f |= FL.fall; else if (c.mode === 'chute') f |= FL.chute; else if (c.mode === 'plane') f |= FL.plane;
+    const md = c.mdep && c.mdep.on ? c.mdep : null; if (md) f |= FL.mortar;
     const w = c.weapon, a = w && w.att;
     // v22 근접 무기: 총을 들었으면 6번째 칸에(허리에 찬 모습) · 총이 없으면 'm.<id>' (손에 듦)
     const wk = w && c.equipT <= 0.25 ? [w.id, a.scope || '', a.muzzle || '', a.mag || '', a.grip || '', c.inv.melee || ''].join('.') : c.inv.melee ? 'm.' + c.inv.melee : '';
     const g = c.inv.gear, gk = (g.helmet ? ITEMS[g.helmet.id].lvl : 0) * 100 + (g.vest ? ITEMS[g.vest.id].lvl : 0) * 10 + (g.bag ? ITEMS[g.bag.id].lvl : 0);
     const x = c.heal ? c.heal.id : c.throwMode ? c.throwMode.type : 0;
-    return [c.id, r2(c.pos.x), r2(c.pos.y), r2(c.pos.z), r3(c.yaw), r3(c.pitch), f, Math.round(c.hp * 10) / 10, wk, gk, c.veh && c.veh.nid !== undefined ? c.veh.nid : -1, c.seat || 0, c.life || 0, x, c.kills, c.knocks || 0];
+    const out = [c.id, r2(c.pos.x), r2(c.pos.y), r2(c.pos.z), r3(c.yaw), r3(c.pitch), f, Math.round(c.hp * 10) / 10, wk, gk, c.veh && c.veh.nid !== undefined ? c.veh.nid : -1, c.seat || 0, c.life || 0, x, c.kills, c.knocks || 0];
+    if (md) out.push(r3(md.az), r3(md.el));
+    return out;
   }
   function applyChar(a, p) {
     let c = charById(a[0]); if (!c) return;
@@ -838,6 +841,7 @@ const Net = (() => {
     c.knocked = !!(f & FL.knocked) && alive; c.aiming = !!(f & FL.aiming); c.sprint = !!(f & FL.sprint); c.onGround = !!(f & FL.ground); c.inWater = !!(f & FL.water);
     c.combatFacing = !!(f & FL.ready); if (f & FL.ready) c.lastShotT = Math.max(c.lastShotT || -99, G.time - 1.2);
     c.stance = f & FL.prone ? 'prone' : f & FL.crouch ? 'crouch' : 'stand'; c.lean = f & FL.leanL ? -1 : f & FL.leanR ? 1 : 0; c.leanCap = 1;
+    if (f & FL.mortar && Number.isFinite(a[16]) && Number.isFinite(a[17])) { const m = c.mdep || (c.mdep = { on: true, t: 1, az: a[16], el: a[17] }); m.on = true; m.t = 1; m.az = a[16]; m.el = clamp(a[17], 0.6, 1.5); } else c.mdep = null;   // v31.1 설치한 박격포
     const mode = f & FL.plane ? 'plane' : f & FL.chute ? 'chute' : f & FL.fall ? 'fall' : 'ground';
     if (c.mode !== mode) {
       const was = c.mode; c.mode = mode; if (mode !== 'plane') c.root.visible = true;

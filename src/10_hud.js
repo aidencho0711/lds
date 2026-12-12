@@ -468,9 +468,10 @@ const HUD = (() => {
     // v22 모바일 버튼: 글자 대신 그림 (상황에 따라 그림이 바뀜 — 10_touch.js Touch.icon)
     const ib = $('tb_interact'); if (ib) { const [ic, lb] = v ? ['exit', '하차'] : p.revive || p.recall ? ['cancel', '취소'] : km ? ['revive', '부활'] : rp && rp.act ? ['recall', '리콜'] : nv ? ['board', '탑승'] : ['pickup', '줍기']; Touch.setIcon(ib, ic, lb); }
     if (IS_TOUCH || $('tb_jump')) {
-      const jb = $('tb_jump'); Touch.setIcon(jb, p.vaultHint === 'vault' ? 'vault' : p.vaultHint === 'climb' ? 'climb' : 'jump', p.vaultHint === 'vault' ? '넘기' : p.vaultHint === 'climb' ? '오르기' : '점프'); if (jb) jb.classList.toggle('hint', !!p.vaultHint);
+      const jb = $('tb_jump'); if (p.mdep) Touch.setIcon(jb, 'mpack', '박격포 해체'); else Touch.setIcon(jb, p.vaultHint === 'vault' ? 'vault' : p.vaultHint === 'climb' ? 'climb' : 'jump', p.vaultHint === 'vault' ? '넘기' : p.vaultHint === 'climb' ? '오르기' : '점프'); if (jb) jb.classList.toggle('hint', !!p.vaultHint);
       Touch.setIcon($('tb_heal'), p.heal ? 'cancel' : 'heal', p.heal ? '회복 취소' : '회복'); Touch.setIcon($('tb_throw'), p.throwMode ? 'cancel' : 'throw', p.throwMode ? '투척 취소' : '투척');
-      const [fi, fl] = p.throwMode ? (p.throwMode.pin ? ['toss', '던지기'] : ['pin', '핀 뽑기']) : p.weapon ? ['fire', '사격'] : p.melee ? ['slash', '휘두르기'] : ['fist', '주먹'];
+      const mo = !p.throwMode && p.weapon && ITEMS[p.weapon.id].lob;   // v31.1 박격포: 설치 → 포격 · 점프 칸 = 해체
+      const [fi, fl] = p.throwMode ? (p.throwMode.pin ? ['toss', '던지기'] : ['pin', '핀 뽑기']) : mo ? (p.mdep ? ['fire', '포격'] : ['mset', '설치']) : p.weapon ? ['fire', '사격'] : p.melee ? ['slash', '휘두르기'] : ['fist', '주먹'];
       Touch.setIcon($('tb_fire'), fi, fl); Touch.setIcon($('tb_fire2'), fi, fl);
       const fm = p.weapon ? fireMode(p.weapon) : 'single'; Touch.setIcon($('tb_mode'), 'mode_' + fm, '사격 모드: ' + modeName(p.weapon ? p.weapon.id : 'm416', fm));
       $('tbtns').classList.toggle('throwing', !!p.throwMode);
@@ -507,6 +508,7 @@ const HUD = (() => {
     let prog = null;
     if (p.revive) prog = [`${p.revive.tgt.name} 부활 중 · 움직이면 취소`, p.revive.t / p.revive.total];
     else if (p.recall) prog = ['리콜 등록 중 · 움직이면 취소', p.recall.t / p.recall.total];
+    else if (p.mdep && (!p.mdep.on || p.mdep.t < 1)) prog = [p.mdep.on ? '박격포 설치' : '박격포 해체', p.mdep.on ? p.mdep.t : 1 - p.mdep.t];   // v31.1
     else if (p.rl) prog = [p.rl.kind === 'mag' || p.rl.kind === 'belt' ? '재장전' : `장전 ${p.weapon ? p.weapon.mag : 0}/${p.weapon ? p.inv.magSize(p.weapon) : 0}`, p.rl.t / p.rl.total];
     else if (p.heal) prog = [ITEMS[p.heal.id].name + ' 사용 중', 1 - p.heal.t / p.heal.total];
     $('progress').hidden = !prog;
@@ -596,6 +598,7 @@ const HUD = (() => {
       ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.stroke();
       if (opts.labels) { ctx.fillStyle = '#111'; ctx.font = `700 ${r * 1.6}px 'Saira Condensed', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(m.slot + 1), x, y + 0.5); ctx.textBaseline = 'alphabetic'; }
     }
+    Mortar.drawMap(ctx, toPx, scale, opts);   // v31.1 박격포를 들었으면 사거리 · 겨눈 자리 · 날아가는 포탄
     // 플레이어 (위치 + 방향)
     if (p && p.alive) {
       const src = p.mode === 'plane' ? planeOf(p).pos : p.pos, [x, y] = toPx(src.x, src.z);
@@ -646,7 +649,19 @@ const HUD = (() => {
     ctx.drawImage(img, (x0 + HALF) * k, (z0 + HALF) * k, span * k, span * k, 0, 0, S, S);
     drawMapLayer(ctx, S, (x, z) => [(x - x0) * scale, (z - z0) * scale], scale, { labels: true, cone: 0, span });
     const mo = $('mapOrder'), showMo = G.teamSize > 1 && !!G.marker && !!G.player && G.player.alive; if (mo.hidden === showMo) mo.hidden = !showMo;
+    mortarPanel();
     const zv = $('mapZoomVal'), t = '×' + (MV.z < 10 ? MV.z.toFixed(1).replace(/\.0$/, '') : Math.round(MV.z)); if (zv.textContent !== t) zv.textContent = t;
+  }
+  // v31.1 지도 옆 박격포 칸: 지도 조준 거리 · 포격(설치 안 했으면 설치부터) · 조준 풀기
+  let mpK = '';
+  function mortarPanel() {
+    const P = Mortar.panel(), box = $('mapMortar'); if (!box) return;
+    if (box.hidden === P.on) box.hidden = !P.on; if (!P.on) { mpK = ''; return; }
+    const k = [P.lock, P.dep, P.d, P.ammo, P.q].join('|'); if (k === mpK) return; mpK = k;
+    $('mmInfo').innerHTML = P.lock ? `<b>${P.d}m</b> · 비행 ${P.t.toFixed(1)}초${P.q ? ' · <em>곧 발사</em>' : ''}` : P.dep ? `손조준 <b>${P.d}m</b> · 지도를 눌러 정밀 조준` : '지도를 눌러 포격 지점을 찍으세요';
+    $('mmAmmo').textContent = `포탄 ${P.ammo}발`;
+    $('mmFire').disabled = !P.ammo || (!P.lock && !P.dep); $('mmFire').textContent = P.dep ? '포격' : '설치하고 포격';
+    $('mmClear').hidden = !P.lock;
   }
   function setupMapClick() {
     const cv = $('bigmap'), ptrs = new Map(); let drag = null, pinch = null;
@@ -684,6 +699,7 @@ const HUD = (() => {
         if (drag && !drag.moved && e.type === 'pointerup') {
           const [fx, fy] = frac(e), [x, z] = viewToWorld(fx, fy), near = 14 / Math.max(1, MV.z * 0.6);
           if (Dev.mapTap(x, z)) { drag = null; return; }   // 개발자 도구: 순간이동
+          if (Mortar.mapTap(x, z, near * (SIZE / 700))) { drawBig(); mortarPanel(); Audio.ui(); drag = null; return; }   // v31.1 박격포를 들었으면 그 자리를 겨눔(지도 조준)
           if (G.marker && Math.hypot(G.marker.x - x, G.marker.z - z) < near * (SIZE / 700)) G.marker = null; else G.marker = { x, z };
           G.updateMarker(); drawBig(); Audio.ui();
         }
@@ -697,6 +713,8 @@ const HUD = (() => {
       if (k === 'in') zoomAt(1.6, 0.5, 0.5); else if (k === 'out') zoomAt(1 / 1.6, 0.5, 0.5);
       else { const v = G.viewChar ? G.viewChar() : G.player, src = v && v.mode === 'plane' && G.plane ? G.plane.pos : v && v.pos; if (src) { if (MV.z < 2) MV.z = Math.min(4, mapMaxZ()); centerOn(src.x, src.z); drawBig(); } }
     }));
+    $('mmFire').addEventListener('click', (e) => { e.stopPropagation(); Audio.ui(); Mortar.mapFire(); mpK = ''; mortarPanel(); });
+    $('mmClear').addEventListener('click', (e) => { e.stopPropagation(); Audio.ui(); Mortar.clearLock(); mpK = ''; drawBig(); });
     // 지도 마커 → 팀원 이동 지시
     $('mapOrder').addEventListener('click', (e) => { e.stopPropagation(); if (G.marker && G.player) { setTeamOrder({ kind: 'move', x: G.marker.x, z: G.marker.z, y: heightAt(G.marker.x, G.marker.z) }); drawBig(); } });
     // 미니맵을 누르면 전체 지도

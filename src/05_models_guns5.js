@@ -30,8 +30,16 @@
     for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; A(g, BX(0.0018, 0.023, 0.055), dk, Math.cos(a) * 0.022, Math.sin(a) * 0.022, -0.185, 0, 0, a - Math.PI / 2); }
     A(g, CY(0.0075, 0.0075, 0.012, 10), br, 0, 0, -0.219);
   }
+  // v31.1 설치(04_motion.js placeGun · 06_combat_lob.js Mortar.pose): 받침판 모서리 + 아래 날 끝(총 좌표) — 땅에 놓을 때 가장 낮은 점을 땅 높이에 맞춘다
+  const PLATE = (() => {
+    const T = new THREE.Object3D(), b = new THREE.Object3D(); T.position.set(0, BY, BZ); T.rotation.x = -EL; b.position.set(0, 0.006, -0.082); b.rotation.x = -0.12; T.add(b); T.updateMatrixWorld(true);
+    const o = [], v = new THREE.Vector3();
+    for (const x of [-0.065, 0.065]) for (const y of [-0.05, 0.05]) for (const z of [-0.008, 0.008]) { v.set(x, y, z); b.localToWorld(v); o.push([+v.x.toFixed(4), +v.y.toFixed(4), +v.z.toFixed(4)]); }
+    for (const x of [-0.055, 0.055]) { v.set(x, -0.056, -0.02); b.localToWorld(v); o.push([+v.x.toFixed(4), +v.y.toFixed(4), +v.z.toFixed(4)]); }
+    return o;
+  })();
   G.mortar = {
-    meta: { railY: 0.14, scopeZ: 0, ironY: 0.16, ironRearZ: 0.0, ironRelief: 0.42, muzzleZ: P(LT)[2], boreY: 0.2, buttZ: -0.33, muzZ: P(LT)[2], tipPos: P(LT + 0.02),
+    meta: { el: EL, plate: PLATE, tube: [BY, BZ, EL], railY: 0.14, scopeZ: 0, ironY: 0.16, ironRearZ: 0.0, ironRelief: 0.42, muzzleZ: P(LT)[2], boreY: 0.2, buttZ: -0.33, muzZ: P(LT)[2], tipPos: P(LT + 0.02),
       gripPos: [0, -0.05, -0.024], forePos: [0.03, P(0.4)[1] - R0 / CE + 0.025, P(0.4)[2]], loadPort: P(LT + 0.02, 0.035, 0.03), ejectPos: P(0), hip: [0.21, -0.36, -0.5], noMag: true },
     body(g) {
       const od = M('anod', 0x4e5638), od2 = M('anod', 0x3c4330), dk = M('gunmetal', 0x22241f), bk = M('polymer', 0x161714), rb = M('rubber', 0x272823), rb2 = M('rubber', 0x1b1c18),

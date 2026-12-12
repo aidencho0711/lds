@@ -3795,6 +3795,24 @@ body.touch .grl-btn { width: 30px; height: 28px; } body.touch .gsnd-btn + .grl-b
 .mortar-hud b { display: block; font-size: 22px; font-weight: 800; letter-spacing: .02em; color: #ffd27a; }
 .mortar-hud b.no { color: #ff6a4a; font-size: 18px; }
 .mortar-hud span { display: block; font-size: 12px; opacity: .88; margin-top: 1px; }
+/* v31.1 박격포 설치: 설치 안내 · 지도 조준 표시 · 발사 준비 상태 · 조작 안내 */
+.mortar-hud b.set { font-size: 16px; color: #ffe2a8; }
+.mortar-hud span em { font-style: normal; color: #ffe2a8; }
+.mortar-hud span em.ok { color: #9fe39a; }
+.mortar-hud span em.no { color: #ff7a5a; }
+.mortar-hud span i.lk { font-style: normal; font-weight: 700; color: #ff9a76; }
+.mortar-hud small { display: block; font-size: 10.5px; opacity: .62; margin-top: 3px; letter-spacing: .01em; }
+body.touch .mortar-hud { top: calc(50% + 40px); }
+#mapMortar { margin: 10px 0 2px; padding: 10px 11px 11px; border: 1px solid rgba(255,176,74,.45); border-radius: 8px; background: linear-gradient(180deg, rgba(255,176,74,.13), rgba(255,176,74,.04)); }
+#mapMortar .mm-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11px; letter-spacing: .08em; color: #ffb04a; font-weight: 700; }
+#mapMortar .mm-h span { letter-spacing: 0; font-weight: 500; color: #e9dfc8; opacity: .8; }
+#mmInfo { font-size: 12.5px; margin: 6px 0 8px; color: #f2ecd8; line-height: 1.35; }
+#mmInfo b { font-size: 17px; color: #ffd27a; }
+#mmInfo em { font-style: normal; color: #9fe39a; }
+#mapMortar .mm-b { display: flex; gap: 6px; }
+#mapMortar .mm-b .btn { flex: 1; }
+#mmFire { background: linear-gradient(180deg, #e8742f, #b9481c); border-color: #ff9a5a; color: #fff; font-weight: 800; }
+#mmFire:disabled { filter: grayscale(.8) brightness(.7); }
 </style>
 <div id="app">
   <!-- v23 게임 로고 — 기호(symbol)만 여기 한 곳에 정의하고 첫 화면·로딩·로비·앱 아이콘이 <svg><use href="#ldr-…"/></svg> 로 쓴다 (글자도 패스라 웹 글꼴 없이 똑같이 그려짐)
@@ -3950,7 +3968,7 @@ body.touch .grl-btn { width: 30px; height: 28px; } body.touch .gsnd-btn + .grl-b
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v31.01</div>
+    <div class="bs-ver">v31.1</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -4688,7 +4706,7 @@ body.touch .grl-btn { width: 30px; height: 28px; } body.touch .gsnd-btn + .grl-b
   <section id="mapPanel" class="overlay" hidden>
     <button class="map-x" type="button" data-ui="closeMap" aria-label="지도 닫기" title="지도 닫기 (M)">✕</button>
     <div class="map-wrap"><canvas id="bigmap"></canvas>
-      <div class="map-side"><div class="eyebrow">전체 지도</div><div class="map-zoom"><button class="btn" type="button" data-mz="in" title="확대">+</button><button class="btn" type="button" data-mz="out" title="축소">−</button><button class="btn" type="button" data-mz="me">내 위치</button><span id="mapZoomVal">×1</span></div><button class="btn amber" type="button" id="mapOrder" hidden>팀원 이동 지시</button><p class="micro" id="mapHelp">휠로 확대·축소, 끌어서 이동. 지도를 눌러 마커를 찍고, 같은 곳을 다시 누르면 지웁니다.</p><div id="mapLegend"></div><button class="btn" data-ui="closeMap">닫기 <kbd>M</kbd></button></div>
+      <div class="map-side"><div class="eyebrow">전체 지도</div><div class="map-zoom"><button class="btn" type="button" data-mz="in" title="확대">+</button><button class="btn" type="button" data-mz="out" title="축소">−</button><button class="btn" type="button" data-mz="me">내 위치</button><span id="mapZoomVal">×1</span></div><button class="btn amber" type="button" id="mapOrder" hidden>팀원 이동 지시</button><div id="mapMortar" hidden><div class="mm-h">박격포 지도 조준<span id="mmAmmo"></span></div><div id="mmInfo"></div><div class="mm-b"><button class="btn" type="button" id="mmFire">포격</button><button class="btn" type="button" id="mmClear" hidden>조준 풀기</button></div></div><p class="micro" id="mapHelp">휠로 확대·축소, 끌어서 이동. 지도를 눌러 마커를 찍고, 같은 곳을 다시 누르면 지웁니다.</p><div id="mapLegend"></div><button class="btn" data-ui="closeMap">닫기 <kbd>M</kbd></button></div>
     </div>
   </section>
 
@@ -12681,7 +12699,7 @@ function footPath(u, S, df, lift, run) {
 // ---------- 총 자세 ----------
 // 가슴 뼈 로컬: 오른쪽 어깨 개머리판 자리 / 질주 때 가슴 앞
 const POCKET = new THREE.Vector3(-0.135, 0.165, 0.11), PORT = new THREE.Vector3(0.0, 0.02, 0.27);
-const _gq = new THREE.Quaternion(), _gq2 = new THREE.Quaternion(), _gp = new THREE.Vector3(), _gp2 = new THREE.Vector3(), _gb = new THREE.Vector3(), _cw = new THREE.Quaternion();
+const _gqD = new THREE.Quaternion(), _gpD = new THREE.Vector3(), _gq = new THREE.Quaternion(), _gq2 = new THREE.Quaternion(), _gp = new THREE.Vector3(), _gp2 = new THREE.Vector3(), _gb = new THREE.Vector3(), _cw = new THREE.Quaternion();
 // c: 캐릭터, r: 리그, a: 애니메이션 상태, aimYaw/aimPitch: 겨눌 방향(월드), A: weaponAnim 결과
 function placeGun(c, r, a, aimYaw, aimPitch, A, prone) {
   const gun = r.gunObj, meta = gun.userData.meta, pistol = !!meta.pistol;
@@ -12714,6 +12732,8 @@ function placeGun(c, r, a, aimYaw, aimPitch, A, prone) {
   }
   // 총 원점 = 기준점 - 회전 × 기준점의 총 좌표
   _t2.copy(_gb).applyQuaternion(_gq); _gp.sub(_t2);
+  // v31.1 설치한 박격포: 받침판을 몸 앞 땅에 (06_combat_lob.js Mortar.pose) — 장전 기울임 없이
+  if (a.dep > 0.001 && a.dAz !== undefined && Mortar.pose(c, a, gun, _gqD, _gpD)) { _gq.slerp(_gqD, a.dep); _gp.lerp(_gpD, a.dep); }
   // 월드 → 가슴 로컬
   _mi.copy(r.chest.matrixWorld).invert(); r.gunMount.position.copy(_gp).applyMatrix4(_mi);
   r.gunMount.quaternion.copy(_cw).invert().multiply(_gq);
@@ -12721,6 +12741,14 @@ function placeGun(c, r, a, aimYaw, aimPitch, A, prone) {
   return _gq;
 }
 
+// v31.1 땅에 설치한 박격포: 손잡이는 땅에 너무 가까워 무릎 꿇은 팔이 닿지 않음 → 오른손은 관 가운데 옆, 왼손은 관 위쪽(장전 중에는 포탄을 넣는 원래 손 길)
+const _dh = new THREE.Vector3();
+function depHands(c, A, meta, w) {
+  const T = meta.tube; if (!T) return;
+  const at = (s, up, x, o) => o.set(x, T[0] + Math.sin(T[2]) * s + Math.cos(T[2]) * up, T[1] + Math.cos(T[2]) * s - Math.sin(T[2]) * up);
+  A.right.lerp(at(0.36, 0.0, -0.05, _dh), w);
+  if (!c.rl) A.left.lerp(at(0.58, 0.012, 0.046, _dh), w);
+}
 // 두 손을 총의 anchor(weaponAnim 결과 A)로: 총 월드 회전 gq, 섞기 w
 function handsOnGun(r, gun, A, gq, w, fine, rd, prone) {
   for (const [Ar, anc, info, P] of [[r.armR, A.right, A.ri, PALM.R], [r.armL, A.left, A.li, PALM.L]]) {
@@ -12957,6 +12985,9 @@ function animateChar(c, dt) {
   const tm = c.throwMode, nadeOn = c.alive && !c.knocked && (!!tm || c.throwAnim > 0);
   a.nade = lerp(a.nade || 0, nadeOn ? 1 : 0, clamp(dt * 12, 0, 1)); if (tm) a.nadeId = tm.type;
   const rv = c.revive && c.revive.tgt; a.rev = lerp(a.rev || 0, rv ? 1 : 0, clamp(dt * 6, 0, 1));
+  // v31.1 박격포 설치(06_combat_lob.js Mortar): 무릎 꿇고 몸 앞 땅에 놓은 박격포를 잡음 — 관 방향·고각은 풀 때도 쓰도록 기억 (봇이 이어 맡으면 없음)
+  const mdp = c.mdep && c.alive && !c.knocked && c.mode === 'ground' && !c.veh && !(c.brain && !c.isPlayer) && c.weapon && ITEMS[c.weapon.id].lob ? c.mdep : null;
+  a.dep = lerp(a.dep || 0, mdp && mdp.on ? 1 : 0, clamp(dt * (mdp && mdp.on ? 3 / MORTAR_SET : 3 / MORTAR_PACK), 0, 1)); if (mdp) { const k2 = clamp(dt * 12, 0, 1); if (a.dAz === undefined || a.dep < 0.05) { a.dAz = mdp.az; a.dEl = mdp.el; } else { a.dAz += angleDiff(a.dAz, mdp.az) * k2; a.dEl += (mdp.el - a.dEl) * k2; } } else if (a.dep < 0.02) a.dep = 0;
   // v22 근접 무기: 들고 있음(a.mel) · 휘두르는 중(sw)
   const md = c.alive && !c.knocked && c.mode === 'ground' && !c.veh ? c.melee : null, sw = md && c.swing && c.swing.id === md ? c.swing : null;
   a.mel = lerp(a.mel || 0, md && (c.equipT <= 0.15 || KAnim.on(c)) ? 1 : 0, clamp(dt * 10, 0, 1)); if (md) a.melId = md;   // v23 나비 나이프·카람빗은 꺼내는 동작이 바로 보이게
@@ -12994,6 +13025,7 @@ function animateChar(c, dt) {
   if (c.nadeQ || (tm && tm.pin) || c.throwAnim > 0) targetYaw = c.yaw;   // 던질 때도 던지는 쪽으로
   if (rv) targetYaw = Math.atan2(rv.pos.x - c.pos.x, rv.pos.z - c.pos.z);
   if (V) targetYaw = Math.atan2(V.dx, V.dz); else if (c.rollT > 0) targetYaw = c.rollYaw;
+  if (a.dep > 0.05) targetYaw = a.dAz;   // v31.1 설치한 박격포 쪽으로
   c.bodyYaw += angleDiff(c.bodyYaw, targetYaw) * clamp(dt * (a.prone > 0.5 ? 4 : V || c.rollT > 0 ? 20 : 11), 0, 1);
   c.root.position.copy(c.pos); c.root.rotation.set(0, c.bodyYaw, 0);
   resetPose(r);
@@ -13007,14 +13039,14 @@ function animateChar(c, dt) {
   const ph = a.phase, sph = Math.sin(ph), cph = Math.cos(ph);
   // ----- 골반·허리·목 -----
   const stoop = pk * (1 - a.prone);
-  const kneel = a.rev * (1 - a.prone);
+  const kneel = Math.max(a.rev, a.dep) * (1 - a.prone);
   let hipsY = 0.962 - crouchW * 0.36 - a.land * 0.22 - stoop * 0.3 - kneel * 0.42 - run * 0.04 * gait;
   hipsY += gait * ((run > 0.5 ? -0.03 * Math.abs(cph) : 0.014 * Math.cos(2 * ph)) - lerp(0.045, 0.07, run));
   r.hips.position.y = hipsY;
   r.hips.position.z = -crouchW * 0.05 - stoop * 0.08;
   r.hips.rotation.set(crouchW * 0.25 + run * 0.08 * gait, 0.14 * gait * sph * (1 - run * 0.4), 0.05 * gait * cph * (1 - run));
   const blade = -(0.12 * (1 - a.ready) + 0.38 * a.ready) * armed * (1 - a.prone) * (1 - a.dead) * (1 - a.sprint);
-  const lean = crouchW * 0.18 + run * 0.18 * gait + stoop * 0.75 + kneel * 0.3 + a.heal * 0.1 + (V ? vk * (climb ? 0.2 : 0.35) : 0) + rk * 0.5 - a.air * 0.08;
+  const lean = crouchW * 0.18 + run * 0.18 * gait + stoop * 0.75 + kneel * 0.3 + a.dep * 0.22 + a.heal * 0.1 + (V ? vk * (climb ? 0.2 : 0.35) : 0) + rk * 0.5 - a.air * 0.08;
   r.spine.rotation.set(lean - pitch * 0.25 * (1 - a.prone) * (armed > 0.5 ? 1 : 0.5), blade * 0.5 - r.hips.rotation.y * 0.7, a.flinch * 0.3 * a.flinchDir);
   r.chest.rotation.set(-pitch * 0.2 * (1 - a.prone) * (armed > 0.5 ? 1 : 0.4) + 0.012 * Math.sin(T * 1.7), blade * 0.5 - r.hips.rotation.y * 0.3, 0);
   // 머리: 바라보는 방향 (몸 회전과 차이만큼 목을 돌림)
@@ -13110,6 +13142,7 @@ function animateChar(c, dt) {
     else { if (gun.userData.posed) { applyParts(gun, weaponAnim({ rl: null, cycle: null, weapon: c.weapon, slideKick: 0 }, gun.userData.meta)); gun.userData.posed = false; } A = weaponAnim({ rl: null, cycle: null, weapon: c.weapon, slideKick: 0, fireCd: 0 }, gun.userData.meta); if (gun.userData.meta.openBolt) applyParts(gun, A); }
     const aimYaw = c.isPlayer || c.aiming || c.combatFacing || c.fireHold ? c.yaw : c.bodyYaw;
     const gq = placeGun(c, r, a, aimYaw, pitch, A, a.prone > 0.5 ? a.prone : 0);
+    if (a.dep > 0.01) depHands(c, A, gun.userData.meta, a.dep);   // v31.1 땅에 놓은 박격포: 두 손이 관을 잡음
     // 손 → 총 (anchor = 손바닥 가운데)
     const wL = armed * (1 - Math.max(a.fall, a.chute));
     if (wL > 0.01) handsOnGun(r, gun, A, gq, wL, fine, a.ready, a.prone);
@@ -13640,9 +13673,10 @@ const ITEMS = {
   pzf: { type: 'weapon', name: '판처파우스트', cls: 'RL', slot: 'primary', ammo: null, dmg: 999, rpm: 30, modes: ['single'], mag: 1, rocket: true, rv: 90, rg: 1.6, blastR: 10, spread: 0.35, recoil: 5.2, range: 180, zoom: 1.12, tier: 5, supply: true, noExt: true, noScope: true, noMuzzle: true, moveMul: 0.9, adsMul: 1.35, color: 0x4a5230 },
   // v31 박격포: 60mm 손잡이형 박격포 — 조준점이 가리키는 땅(30~350m)으로 높은 포물선을 그리며 날아가 터진다 (lob: 06_combat.js fireRocket · 땅에 떨어질 자리 표시)
   //  · 지붕 아래·차 안에서는 못 쏨 · 한 발씩 포구에 넣어 장전(rKind 'shell') · 피해는 폭발만(반경 blastR · BLAST_DMG.mortar)
+  //  · v31.1 땅에 설치해야 쏨(06_combat_lob.js Mortar — 손조준 · 지도 조준) · 사거리 30~1000m · 반경 12m · 사람·차 직격은 판처파우스트처럼
   //  · 바닥에서 아주 드물게(군사 지역) + 보급상자 덤. 봇은 줍지 않음
-  mortar: { type: 'weapon', name: '박격포', cls: 'RL', slot: 'primary', ammo: 'a60', dmg: 190, rpm: 24, modes: ['single'], mag: 1, rKind: 'shell', rOpen: 0.3, rShell: 1.05, rClose: 0.3, rCloseEmpty: 0, noPump: true,
-    lob: true, rg: 9.8, blastR: 9, rMin: 30, rMax: 350, spread: 0, recoil: 3.4, range: 350, zoom: 1.0, tier: 5, noExt: true, noScope: true, noMuzzle: true, moveMul: 0.82, adsMul: 1.2, color: 0x4e5638 },
+  mortar: { type: 'weapon', name: '박격포', cls: 'RL', slot: 'primary', ammo: 'a60', dmg: 320, rpm: 24, modes: ['single'], mag: 1, rKind: 'shell', rOpen: 0.3, rShell: 1.05, rClose: 0.3, rCloseEmpty: 0, noPump: true,
+    lob: true, rg: 9.8, blastR: 12, rMin: 30, rMax: 1000, spread: 0, recoil: 3.4, range: 1000, zoom: 1.0, tier: 5, noExt: true, noScope: true, noMuzzle: true, moveMul: 0.82, adsMul: 1.2, color: 0x4e5638 },
   // v31 플레어건: 하늘로 쏘면 신호탄이 떠오른 자리로 수송기가 와서 BRDM 장갑차를 낙하산으로 떨어뜨린다 (08_flaredrop.js)
   //  · 바닥에서 매우 드물게(한 경기에 한두 자루) · 1발 쓰고 버림(rocket) · 위로(35° 이상) 쏴야 보급이 옴 · 사람에게 피해 없음
   flare: { type: 'weapon', name: '플레어건', cls: 'PISTOL', slot: 'secondary', ammo: null, dmg: 0, rpm: 30, modes: ['single'], mag: 1, rocket: true, flare: true, rv: 46, rg: 9.8,
@@ -22476,8 +22510,16 @@ const RlFx = (() => {
     for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; A(g, BX(0.0018, 0.023, 0.055), dk, Math.cos(a) * 0.022, Math.sin(a) * 0.022, -0.185, 0, 0, a - Math.PI / 2); }
     A(g, CY(0.0075, 0.0075, 0.012, 10), br, 0, 0, -0.219);
   }
+  // v31.1 설치(04_motion.js placeGun · 06_combat_lob.js Mortar.pose): 받침판 모서리 + 아래 날 끝(총 좌표) — 땅에 놓을 때 가장 낮은 점을 땅 높이에 맞춘다
+  const PLATE = (() => {
+    const T = new THREE.Object3D(), b = new THREE.Object3D(); T.position.set(0, BY, BZ); T.rotation.x = -EL; b.position.set(0, 0.006, -0.082); b.rotation.x = -0.12; T.add(b); T.updateMatrixWorld(true);
+    const o = [], v = new THREE.Vector3();
+    for (const x of [-0.065, 0.065]) for (const y of [-0.05, 0.05]) for (const z of [-0.008, 0.008]) { v.set(x, y, z); b.localToWorld(v); o.push([+v.x.toFixed(4), +v.y.toFixed(4), +v.z.toFixed(4)]); }
+    for (const x of [-0.055, 0.055]) { v.set(x, -0.056, -0.02); b.localToWorld(v); o.push([+v.x.toFixed(4), +v.y.toFixed(4), +v.z.toFixed(4)]); }
+    return o;
+  })();
   G.mortar = {
-    meta: { railY: 0.14, scopeZ: 0, ironY: 0.16, ironRearZ: 0.0, ironRelief: 0.42, muzzleZ: P(LT)[2], boreY: 0.2, buttZ: -0.33, muzZ: P(LT)[2], tipPos: P(LT + 0.02),
+    meta: { el: EL, plate: PLATE, tube: [BY, BZ, EL], railY: 0.14, scopeZ: 0, ironY: 0.16, ironRearZ: 0.0, ironRelief: 0.42, muzzleZ: P(LT)[2], boreY: 0.2, buttZ: -0.33, muzZ: P(LT)[2], tipPos: P(LT + 0.02),
       gripPos: [0, -0.05, -0.024], forePos: [0.03, P(0.4)[1] - R0 / CE + 0.025, P(0.4)[2]], loadPort: P(LT + 0.02, 0.035, 0.03), ejectPos: P(0), hip: [0.21, -0.36, -0.5], noMag: true },
     body(g) {
       const od = M('anod', 0x4e5638), od2 = M('anod', 0x3c4330), dk = M('gunmetal', 0x22241f), bk = M('polymer', 0x161714), rb = M('rubber', 0x272823), rb2 = M('rubber', 0x1b1c18),
@@ -30282,6 +30324,7 @@ function fireWeapon(c, origin, dir) {
   if (wi.mag <= 0) { if (c.isPlayer) Audio.dryfire(); return false; }
   if (c.veh && (c.veh.T.closed || d.lob || d.flare)) return false;   // v31 닫힌 장갑차 안 · 박격포·플레어건은 차에서 못 씀
   if ((d.lob || d.flare) && c.brain && !c.isPlayer) return false;   // 봇(봇이 이어 맡은 사람 캐릭터 포함)은 박격포·플레어건을 쏘지 않음
+  if (d.lob && c.isPlayer && !Mortar.ready(c)) return false;   // v31.1 내 박격포는 땅에 설치해야 쏨 (06_combat_lob.js Mortar)
   if (d.lob && !mortarSky(c)) { if (c.isPlayer && G.time - (c.mortarTold || -9) > 2) { c.mortarTold = G.time; HUD.toast('지붕 아래에서는 박격포를 쏠 수 없습니다', 'warn'); } return false; }
   // 남은 시간을 이어 받아 프레임 단위 반올림으로 연사 속도가 떨어지지 않게 한다
   if (!(c.isPlayer && Dev.cheat('ammo'))) wi.mag--;   // 개발자 도구: 무한 탄약
@@ -30396,7 +30439,7 @@ function spawnRocket(c, start, D, vis, id, remote, sp) {
   if (fc) fl.material.color.setHex(fc);
   G.scene.add(mesh);
   const v = sp || d.rv || 80, r = { id, owner: c, x: start.x, y: start.y, z: start.z, vx: D.x * v, vy: D.y * v, vz: D.z * v, g: d.rg || 2.2, t: 0, mesh, fl, remote, trailT: 0, flyT: 0, sk, st, jT: 0,
-    life: id === 'mortar' ? 16 : id === 'flare' ? 9 : 2.8, ox: vis.x - start.x, oy: vis.y - start.y, oz: vis.z - start.z,
+    life: id === 'mortar' ? 22 : id === 'flare' ? 9 : 2.8, ox: vis.x - start.x, oy: vis.y - start.y, oz: vis.z - start.z,
     up: id === 'flare' && D.y > Math.sin(35 * DEG) };   // 신호탄: 35° 넘게 위로 쏜 것만 꼭대기에서 터짐 (다른 기기에서 받은 것도 같은 규칙)
   ROCKETS.push(r); placeRocket(r);
   return r;
@@ -31260,7 +31303,7 @@ function stepProjectiles(dt) {
 }
 // 폭발 피해 (바로 옆 최대): 수류탄 · 충격 수류탄 · 손에 쥔 채 터짐 · 판처파우스트 폭발 · 폭발한 차량에 탄 사람 · 그 둘레 (08_vehicle.js)
 //  같이 하기에서 받은 피해의 상한(10_net.js NET_HIT_MAX)도 이 값들로 계산한다
-const BLAST_DMG = { frag: 160, impact: 132, held: 400, pzf: 240, veh: 400, vehNear: 150, mortar: 190 };   // v31 mortar: 박격포탄 폭발 한가운데 (반경 9m)
+const BLAST_DMG = { frag: 160, impact: 132, held: 400, pzf: 240, veh: 400, vehNear: 150, mortar: 320 };   // v31.1 mortar: 박격포탄 폭발 한가운데 (반경 12m · 판처파우스트 240/10m 보다 셈)
 // 터짐: 종류별 효과
 function detonate(p) {
   switch (p.type) {
@@ -31704,14 +31747,161 @@ function mortarAim(c, out) {
   out.y = groundAt(out.x, out.z, 999); if (out.y < WATER_Y && heightAt(out.x, out.z) < WATER_Y) out.y = WATER_Y;
   return out;
 }
+// ---------- v31.1 박격포 설치 · 조준 ----------
+//  들고 사격 = 그 자리에 설치(MORTAR_SET초 · 무릎 꿇고 받침판을 몸 앞 땅에) → 설치된 동안은 움직이지 않고:
+//   · 겨눌 자리 = 카메라 방향 + 거리(스틱·W/S 위아래 · 휠) 또는 지도에서 찍은 자리(지도 조준 — 카메라를 돌려도 그대로 · 스틱을 움직이면 그 자리에서 이어서 손조준)
+//   · 스틱·A/D 좌우 = 방향 미세 조정 · 관은 거리에 따라 세움(가까울수록 높이 — el)
+//   · 사격 = 포탄을 넣어 발사 → 포탄이 있으면 바로 다음 포탄 장전 · 장전·설치 중에 누르면 끝나는 대로 쏨
+//  해체: 점프(모바일 해체 버튼) · 달리기 → MORTAR_PACK초 / 무기 바꾸기 · 기절 · 죽음 · 차 · 물 → 바로
+//  c.mdep = { on, t(설치 진행 0~1), az(관 방향), el(관 고각) } — 다른 기기 캐릭터는 10_net.js 가 채움(FL.mortar) · 04_motion.js 가 무릎 꿇은 자세 + 땅에 놓인 박격포
+const MORTAR_SET = 0.9, MORTAR_PACK = 0.6;
+const mortarT = (d) => 2.8 + d / 120;          // 비행 시간(초): 100m 3.6 · 500m 7 · 1000m 11.1
+const mortarSpread = (d) => 0.6 + d * 0.004;   // 떨어지는 자리 흩어짐 반지름(m): 100m 1 · 1000m 4.6
+const Mortar = (() => {
+  const S = { d: 150, lock: null, q: false, wheel: 0 }, _a = {}, _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _o = new THREE.Vector3(), _dv = new THREE.Vector3();
+  const FWD = 0.36, SIDE = 0.05;   // 받침판 자리: 몸 앞 · 조금 왼쪽 (왼손이 관을 잡음)
+  const D = () => ITEMS.mortar;
+  const held = (p) => !!(p && p.weapon && ITEMS[p.weapon.id].lob);
+  const ready = (c) => !!(c && c.mdep && c.mdep.on && c.mdep.t >= 1);
+  // 관 고각: 가까울수록 세움 (약 76° → 47°)
+  function el(d) { const m = D(); return 1.32 - 0.5 * clamp((d - m.rMin) / (m.rMax - m.rMin), 0, 1); }
+  // 설치할 수 없으면 까닭 ('wait' = 잠깐 뒤에)
+  function why(p) {
+    if (p.veh || p.mode !== 'ground') return '여기서는 설치할 수 없습니다';
+    if (p.inWater) return '물속에서는 설치할 수 없습니다';
+    if (!p.onGround || p.vault) return '땅을 딛고 설치하세요';
+    if (p.equipT > 0 || p.rl || p.heal || p.throwMode) return 'wait';
+    if (!mortarSky(p)) return '지붕 아래에서는 박격포를 설치할 수 없습니다';
+    return '';
+  }
+  function deploy(p) {
+    const w = why(p);
+    if (w) { if (w !== 'wait' && G.time - (p.mortarTold || -9) > 1.5) { p.mortarTold = G.time; HUD.toast(w, 'warn'); } return false; }
+    aim(p, _a); p.mdep = { on: true, t: 0, az: _a.az, el: el(_a.d) }; p.stance = 'stand'; p.sprint = false; p.lean = 0; p.inspectT = 0;
+    Audio.mech('equip', null, 'mortar', true);
+    return true;
+  }
+  function pack(p, now) {
+    if (!p || !p.mdep) return; S.q = false;
+    if (now) { p.mdep = null; return; }
+    if (p.mdep.on) { p.mdep.on = false; p.mdep.t = Math.min(p.mdep.t, 1); Audio.mech('equip', null, 'mortar', true); }
+  }
+  // 내 박격포가 지금 겨눈 자리 → out {x, y, z, d, az, clamped, lock}
+  function aim(p, out) {
+    const m = D(); let x, z, d;
+    if (S.lock) { x = S.lock.x - p.pos.x; z = S.lock.z - p.pos.z; d = Math.hypot(x, z); if (d < 0.5) { x = Math.sin(p.yaw); z = Math.cos(p.yaw); d = 1; } else { x /= d; z /= d; } }
+    else { x = Math.sin(p.yaw); z = Math.cos(p.yaw); d = S.d; }
+    const dc = clamp(d, m.rMin, m.rMax);
+    out.x = p.pos.x + x * dc; out.z = p.pos.z + z * dc; out.d = dc; out.clamped = Math.abs(dc - d) > 0.5; out.az = Math.atan2(x, z); out.lock = !!S.lock;
+    out.y = groundAt(out.x, out.z, 999); if (out.y < WATER_Y && heightAt(out.x, out.z) < WATER_Y) out.y = WATER_Y;
+    return out;
+  }
+  // 매 프레임 (09_player.js updatePlayer · 지도를 연 동안은 11_game.js 가 입력 없이): 설치(해체) 중이면 true — 이동 입력은 조준에 씀
+  function step(p, dt, mx, mz, jump, sprint) {
+    const m = p.mdep;
+    if (m && (!held(p) || p.veh || p.inWater || p.knocked || p.mode !== 'ground')) { pack(p, true); return false; }
+    if (!m) { S.q = false; S.wheel = 0; return false; }
+    if (!m.on) { m.t -= dt / MORTAR_PACK; if (m.t <= 0) p.mdep = null; return true; }
+    m.t = Math.min(1, m.t + dt / MORTAR_SET);
+    if (jump || sprint) { pack(p); return true; }
+    const wh = S.wheel; S.wheel = 0;
+    if (Math.abs(mz) > 0.05 || Math.abs(mx) > 0.05 || wh) {
+      if (S.lock) { aim(p, _a); p.yaw = _a.az; S.d = _a.d; S.lock = null; }   // 지도 조준에서 이어서 손조준
+      const md = D();
+      S.d = clamp(S.d + mz * (30 + S.d * 0.35) * dt - Math.sign(wh) * Math.max(5, Math.round(S.d * 0.04)), md.rMin, md.rMax);
+      p.yaw -= mx * 0.45 * dt;
+    }
+    aim(p, _a); m.az += angleDiff(m.az, _a.az) * clamp(dt * 9, 0, 1); m.el += (el(_a.d) - m.el) * clamp(dt * 5, 0, 1);
+    if (S.q && m.t >= 1) fire(p);
+    return true;
+  }
+  // 사격 버튼 (09_player.js playerFire): 설치 전이면 설치, 설치됐으면 쏨
+  function input(p) {
+    p.fireHold = false;
+    const press = Input.fire && !p.firedThisPress; if (Input.fire) p.firedThisPress = true; else p.firedThisPress = false;
+    if (!press) return;
+    if (!p.mdep) { deploy(p); return; }
+    if (!p.mdep.on) return;
+    fire(p);
+  }
+  function fire(p) {
+    S.q = false;
+    const wi = p.weapon; if (!wi || !held(p) || !p.mdep || !p.mdep.on) return false;
+    if (p.mdep.t < 1 || p.rl || p.cycle || p.equipT > 0 || p.fireCd > 0) { S.q = true; return false; }   // 설치·장전이 끝나면 쏨
+    if (wi.mag <= 0) { if (startReload(p)) S.q = true; else { Audio.dryfire(); HUD.toast('박격포탄(60mm)이 없습니다', 'warn'); } return false; }
+    p.eye(_o); _dv.set(Math.sin(p.mdep.az), 1, Math.cos(p.mdep.az)).normalize();
+    if (!fireWeapon(p, _o, _dv)) return false;
+    p.lastShotT = G.time;
+    if (wi.mag <= 0) startReload(p);   // 바로 다음 포탄
+    return true;
+  }
+  // 설치된 박격포의 총 월드 회전 q · 원점 o (04_motion.js placeGun) — 관 방향 a.dAz · 고각 a.dEl, 받침판의 가장 낮은 점을 몸 앞 땅에
+  function pose(c, a, gun, q, o) {
+    const meta = gun.userData.meta, P = meta.plate; if (!P) return false;
+    _e.set(-(a.dEl - (meta.el || 0.8)), a.dAz, 0); q.setFromEuler(_e);
+    const s = Math.sin(a.dAz), co = Math.cos(a.dAz), bx = c.pos.x + s * FWD + co * SIDE, bz = c.pos.z + co * FWD - s * SIDE;
+    let lo = 1e9, cx = 0, cz = 0;
+    for (const v of P) { _p.fromArray(v).applyQuaternion(q); if (_p.y < lo) lo = _p.y; cx += _p.x; cz += _p.z; }
+    cx /= P.length; cz /= P.length;
+    o.set(bx - cx, groundAt(bx, bz, c.pos.y + 0.8) - lo - 0.012, bz - cz);
+    return true;
+  }
+  // 지도 (10_hud.js drawMapLayer): 박격포를 들었으면 사거리 원 · 겨눈 자리 · 날아가는 내 포탄
+  function drawMap(ctx, toPx, scale, opts) {
+    const p = G.player; if (!held(p) || !p.alive || p.mode !== 'ground' || p.veh) return;
+    const m = D(), [px, py] = toPx(p.pos.x, p.pos.z), big = !!opts.labels;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,176,74,0.07)'; ctx.beginPath(); ctx.arc(px, py, m.rMax * scale, 0, TAU); ctx.arc(px, py, m.rMin * scale, 0, TAU, true); ctx.fill('evenodd');
+    ctx.setLineDash([7, 5]); ctx.strokeStyle = 'rgba(255,176,74,0.95)'; ctx.lineWidth = big ? 2 : 1.2; ctx.beginPath(); ctx.arc(px, py, m.rMax * scale, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(224,69,58,0.3)'; ctx.beginPath(); ctx.arc(px, py, Math.max(2, m.rMin * scale), 0, TAU); ctx.fill();
+    if (big) { ctx.font = `600 ${Math.max(11, Math.round(ctx.canvas.width / 64))}px 'IBM Plex Sans KR', sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,0.6)'; const ty = py - m.rMax * scale - 6; ctx.fillText(`박격포 최대 ${m.rMax}m`, px + 1, ty + 1); ctx.fillStyle = '#ffb04a'; ctx.fillText(`박격포 최대 ${m.rMax}m`, px, ty); }
+    if (p.mdep || S.lock) {
+      const A = aim(p, _a), [tx, ty] = toPx(A.x, A.z), r = Math.max(big ? 8 : 4, m.blastR * scale), lk = A.lock;
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(255,240,200,0.75)'; ctx.lineWidth = big ? 1.5 : 1; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = lk ? 'rgba(255,80,50,0.28)' : 'rgba(255,190,80,0.22)'; ctx.strokeStyle = lk ? '#ff5a3a' : '#ffc860'; ctx.lineWidth = big ? 2.2 : 1.4;
+      ctx.beginPath(); ctx.arc(tx, ty, r, 0, TAU); ctx.fill(); ctx.stroke();
+      const k = r + (big ? 7 : 3); ctx.beginPath(); ctx.moveTo(tx - k, ty); ctx.lineTo(tx - r * 0.35, ty); ctx.moveTo(tx + r * 0.35, ty); ctx.lineTo(tx + k, ty); ctx.moveTo(tx, ty - k); ctx.lineTo(tx, ty - r * 0.35); ctx.moveTo(tx, ty + r * 0.35); ctx.lineTo(tx, ty + k); ctx.stroke();
+      if (big) { const t = `${Math.round(A.d)}m · ${mortarT(A.d).toFixed(1)}초`; ctx.font = `700 ${Math.max(12, Math.round(ctx.canvas.width / 56))}px 'IBM Plex Sans KR', sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillText(t, tx + 1, ty - k - 5); ctx.fillStyle = lk ? '#ff8a6a' : '#ffd27a'; ctx.fillText(t, tx, ty - k - 6); }
+    }
+    for (const r of ROCKETS) if (r.id === 'mortar' && r.owner === p) { const [sx, sy] = toPx(r.x, r.z); ctx.fillStyle = '#fff2c8'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx, sy, big ? 3.5 : 2, 0, TAU); ctx.fill(); ctx.stroke(); }
+    ctx.restore();
+  }
+  // 지도를 누름 (10_hud.js): 박격포를 들었으면 그 자리를 겨눔(지도 조준) — 찍은 자리를 다시 누르면 풂. 다른 마커는 그대로
+  function mapTap(x, z, near) {
+    const p = G.player; if (!held(p) || !p.alive || p.mode !== 'ground' || p.veh) return false;
+    const m = D(), d = Math.hypot(x - p.pos.x, z - p.pos.z);
+    if (S.lock && Math.hypot(S.lock.x - x, S.lock.z - z) < near) { S.lock = null; HUD.toast('지도 조준을 풀었습니다 — 카메라 방향으로 겨눕니다'); return true; }
+    if (d > m.rMax) { HUD.toast(`사거리 밖입니다 (${Math.round(d)}m · 최대 ${m.rMax}m)`, 'warn'); return true; }
+    if (d < m.rMin) { HUD.toast(`너무 가깝습니다 (최소 ${m.rMin}m)`, 'warn'); return true; }
+    S.lock = { x, z }; S.d = d; p.yaw = Math.atan2(x - p.pos.x, z - p.pos.z);
+    return true;
+  }
+  // 지도 옆 단추 (10_hud.js): 포격 = 안 했으면 설치부터 · 끝나는 대로 쏨
+  function mapFire() {
+    const p = G.player; if (!held(p) || !p.alive) return;
+    if (!S.lock && !p.mdep) { HUD.toast('지도를 눌러 포격 지점을 먼저 찍으세요', 'warn'); return; }
+    if (!p.mdep && !deploy(p)) return;
+    if (p.mdep && p.mdep.on) S.q = true;
+  }
+  // 지도 옆 글 · 단추 상태
+  function panel() {
+    const p = G.player, on = held(p) && p.alive && p.mode === 'ground' && !p.veh, A = on && (p.mdep || S.lock) ? aim(p, _a) : null, wi = on ? p.weapon : null;
+    const ammo = wi ? wi.mag + p.inv.count('a60') : 0;
+    return { on, lock: !!S.lock, dep: !!(on && p.mdep && p.mdep.on), d: A ? Math.round(A.d) : 0, t: A ? mortarT(A.d) : 0, ammo, q: S.q };
+  }
+  function clearLock() { S.lock = null; }
+  function wheel(dy) { if (G.player && G.player.mdep && G.player.mdep.on) S.wheel += dy > 0 ? 1 : -1; }
+  function reset() { S.lock = null; S.q = false; S.wheel = 0; }
+  return { el, deploy, pack, aim, step, input, fire, pose, drawMap, mapTap, mapFire, panel, clearLock, wheel, reset, ready, get queued() { return S.q; } };
+})();
 function fireLob(c, wi, d, id, origin, dir, g, meta) {
   const tl = meta && meta.tipPos, tip = tl ? gunWorldPoint(c, tl[0], tl[1], tl[2], new THREE.Vector3()) : null;
   const start = tip && tip.distanceTo(origin) < 3 ? tip.clone() : origin.clone().addScaledVector(dir, 0.6);
   let D, sp;
   if (d.lob) {
-    const A = mortarAim(c, {}), e = (1 + A.d * 0.012) * Math.sqrt(Math.random()), ea = Math.random() * TAU;
+    const A = c.isPlayer && c.mdep ? Mortar.aim(c, {}) : mortarAim(c, {}), e = mortarSpread(A.d) * Math.sqrt(Math.random()), ea = Math.random() * TAU;   // v31.1 설치한 박격포: 겨눈 자리(손조준·지도 조준)
     const tx = A.x + Math.cos(ea) * e, tz = A.z + Math.sin(ea) * e, ty = Math.max(groundAt(tx, tz, 999), WATER_Y - 0.3);
-    const T = 2.6 + A.d / 60, gg = d.rg, vx = (tx - start.x) / T, vz = (tz - start.z) / T, vy = (ty - start.y + 0.5 * gg * T * T) / T;
+    const T = mortarT(A.d), gg = d.rg, vx = (tx - start.x) / T, vz = (tz - start.z) / T, vy = (ty - start.y + 0.5 * gg * T * T) / T;
     sp = Math.hypot(vx, vy, vz); D = new THREE.Vector3(vx / sp, vy / sp, vz / sp);
   } else {
     const s = weaponSpread(c) * DEG * 0.5, a = Math.random() * TAU, r = Math.sqrt(Math.random()) * Math.tan(s);
@@ -31769,18 +31959,21 @@ function lobStep(r, dt, dx, dy, dz) {
 // 박격포탄 폭발 (피해는 쏜 사람 기기에서만)
 function mortarBoom(r, x, y, z, hit) {
   const big = r.st && LOB_BIG[r.st];   // 핵미사일 스킨 등: 더 큰 폭발 모양(크기 k) — 피해는 같음
-  FX.blast(x, y, z, r.st, big || 0.85); Audio.rocket('boom', { x, y, z }, false, r.st);
+  FX.blast(x, y, z, r.st, big || 1.05); Audio.rocket('boom', { x, y, z }, false, r.st);
   G.noises.push({ x, y, z, t: G.time, r: 320, by: r.owner, kind: 'blast' });
-  if (G.player && G.player.alive) { const R = big ? 160 : 60, dd = Math.hypot(G.player.pos.x - x, G.player.pos.z - z); if (dd < R) G.shake = Math.max(G.shake || 0, (1 - dd / R) * (big ? 2.4 : 1.4)); }
+  if (G.player && G.player.alive) { const R = big ? 160 : 75, dd = Math.hypot(G.player.pos.x - x, G.player.pos.z - z); if (dd < R) G.shake = Math.max(G.shake || 0, (1 - dd / R) * (big ? 2.4 : 1.4)); }
   if (r.remote) return;
-  const own = r.owner, R = ITEMS.mortar.blastR, dveh = hit && hit.type === 'veh' ? hit.veh : null;
+  // v31.1 판처파우스트보다 강하게: 사람 직격 = 즉사 · 차 직격 = 판처파우스트와 같음(BRDM 은 45%) · 폭발 반경 12m(판처파우스트 10m) · 가운데 320(240) · 차량 2000(1400)
+  const own = r.owner, R = ITEMS.mortar.blastR, direct = hit && hit.type === 'char' ? hit.char : null, dveh = hit && hit.type === 'veh' ? hit.veh : null;
+  if (direct && !sealed(direct)) rocketLethal(direct, own);
+  if (dveh) { if (!dveh.T.closed) for (const d of Veh.riders(dveh)) rocketLethal(d, own); Veh.damage(dveh, 1e6, own, 'mortar'); }
   for (const ch of CHARS) {
-    if (!ch.alive || ch.mode !== 'ground' || sealed(ch)) continue;
+    if (!ch.alive || ch === direct || ch.mode !== 'ground' || sealed(ch)) continue;
     ch.chest(_v1); const dd = _v1.distanceTo(_v2.set(x, y + 0.2, z)); if (dd > R) continue;
     const cover = losClear(x, y + 0.3, z, _v1.x, _v1.y, _v1.z, dveh) ? 1 : 0.2;
-    applyDamage(ch, BLAST_DMG.mortar * Math.pow(1 - dd / R, 1.05) * cover, 'blast', own, 'mortar');
+    applyDamage(ch, BLAST_DMG.mortar * Math.pow(1 - dd / R, 0.9) * cover, 'blast', own, 'mortar');
   }
-  Veh.blast(x, y, z, R, 900, own, null);
+  Veh.blast(x, y, z, R, 2000, own, dveh);
 }
 const LOB_BIG = {};   // 스킨 fx.kind → 폭발 모양 크기 (기본 0.85)
 // 신호탄이 터짐: 꼭대기(top)에서 터졌고 위로 쏜 것이면 보급 요청 (쏜 사람 기기에서만)
@@ -31875,12 +32068,22 @@ const MortarMark = (() => {
     const p = G.player, wi = p && p.weapon, held = !!(p && G.scene && wi && wi.id === 'mortar' && p.alive && !p.knocked && !p.veh && p.mode === 'ground');
     // 들고 있으면 관을 들어 겨눈 자세 (달릴 때는 내림) — 바꿀 때만 손댐 (내 캐릭터는 다른 곳에서 combatFacing 을 쓰지 않음)
     if (p) { const cf = held && !p.sprint; if (!!p.mortarCF !== cf) { p.mortarCF = cf; p.combatFacing = cf; } }
+    if (p && p.mdep && (!held || p.inWater)) Mortar.pack(p, true);   // v31.1 들고 있지 않으면 설치도 없음
     vmShell(held);
     if (!held) { hide(); return; }
+    // v31.1 설치하기 전·해체 중: 땅 표시 없이 글자만 (설치 진행은 10_hud.js 진행 고리)
+    const dep = !!(p.mdep && p.mdep.on);
+    if (!dep) {
+      if (O && O.ring.visible) for (const o of O.list) o.visible = false;
+      if (!el) { el = document.createElement('div'); el.className = 'mortar-hud'; document.body.appendChild(el); }
+      el.hidden = HUD.modalOpen();   /* v31.1 지도·가방을 연 동안은 숨김 */ const pk = Mortar.panel(), key = 'set|' + (p.mdep ? 'out' : '') + '|' + (pk.lock ? pk.d : '');
+      if (key !== hudK) { hudK = key; el.innerHTML = p.mdep ? '<b class="set">해체 중</b>' : `<b class="set">박격포</b><span>${IS_TOUCH ? '사격 버튼' : '좌클릭'}으로 땅에 설치한 뒤 쏠 수 있습니다${pk.lock ? ` · 지도 조준 ${pk.d}m` : ''}</span>`; }
+      return;
+    }
     if (!O) build();
     if (O.ring.parent !== G.scene) for (const o of O.list) G.scene.add(o);
     const t = G.time || 0; if (!(Math.abs(t - skyT) < 0.2)) { skyT = t; sky = mortarSky(p); }   // 지붕 검사는 0.2초마다
-    const A = mortarAim(p, _o), d = ITEMS.mortar, T = 2.6 + A.d / 60, spr = 1 + A.d * 0.012, cam = G.camera.position;
+    const A = Mortar.aim(p, _o), d = ITEMS.mortar, T = mortarT(A.d), spr = mortarSpread(A.d), cam = G.camera.position;
     tint(!sky);
     const dc = Math.max(4, Math.hypot(A.x - cam.x, A.y - cam.y, A.z - cam.z));
     // 땅 고리 · 폭발 반경 · 퍼져 나가는 고리 (1.4초마다)
@@ -31911,9 +32114,15 @@ const MortarMark = (() => {
     for (const o of O.list) o.visible = true;
     // 글자 (바뀔 때만 다시 씀)
     if (!el) { el = document.createElement('div'); el.className = 'mortar-hud'; document.body.appendChild(el); }
-    el.hidden = false;
-    const key = sky ? Math.round(A.d) + '|' + T.toFixed(1) + '|' + spr.toFixed(1) + '|' + (A.clamped ? (A.d <= d.rMin + 0.5 ? 1 : 2) : 0) : 'no';
-    if (key !== hudK) { hudK = key; el.innerHTML = sky ? `<b>${Math.round(A.d)}m</b><span>비행 ${T.toFixed(1)}초 · 오차 ±${spr.toFixed(1)}m${A.clamped ? ' · ' + (A.d <= d.rMin + 0.5 ? '최소' : '최대') + ' 사거리' : ''}</span>` : `<b class="no">지붕 아래</b><span>하늘이 트인 곳에서 쏘세요</span>`; }
+    el.hidden = HUD.modalOpen();   /* v31.1 지도·가방을 연 동안은 숨김 */
+    const rl = !!p.rl, ammo = p.weapon.mag + p.inv.count('a60'), q = Mortar.queued;
+    const key = sky ? Math.round(A.d) + '|' + T.toFixed(1) + '|' + spr.toFixed(1) + '|' + (A.clamped ? (A.d <= d.rMin + 0.5 ? 1 : 2) : 0) + '|' + A.lock + '|' + rl + '|' + ammo + '|' + q : 'no';
+    if (key !== hudK) {
+      hudK = key;
+      const st = !ammo ? '<em class="no">포탄 없음</em>' : rl ? '<em>장전 중' + (q ? ' · 끝나면 발사' : '') + '</em>' : '<em class="ok">발사 준비</em>';
+      const help = IS_TOUCH ? '스틱 ↕ 거리 · ↔ 방향 · 미니맵을 눌러 지도 조준 · 해체 버튼' : 'W/S·휠 거리 · A/D 방향 · M 지도 조준 · Space 해체';
+      el.innerHTML = sky ? `<b>${Math.round(A.d)}m</b><span>${A.lock ? '<i class="lk">지도 조준</i> · ' : ''}비행 ${T.toFixed(1)}초 · 오차 ±${spr.toFixed(1)}m${A.clamped ? ' · ' + (A.d <= d.rMin + 0.5 ? '최소' : '최대') + ' 사거리' : ''} · ${st}</span><small>${help}</small>` : `<b class="no">지붕 아래</b><span>하늘이 트인 곳에서 쏘세요</span>`;
+    }
   }
   return { update, hide };
 })();
@@ -35139,7 +35348,8 @@ const Veh = (() => {
   function damage(v, dmg, attacker, cause) {
     if (v.dead || dmg <= 0) return;
     if (G.net && Net.vehRemote(v)) { Net.vehHit(v, dmg, attacker, cause); return; } // 다른 기기가 움직이는 차량: 그 기기가 판정
-    if (v.T.pzfK && cause === 'pzf') dmg = v.T.hp * v.T.pzfK;   // v31 BRDM: 판처파우스트 직격도 한 번에 터지지 않음
+    const rk = cause === 'pzf' || (cause === 'mortar' && dmg >= 1e5);   // v31.1 박격포탄 직격(1e6)도 판처파우스트 직격처럼
+    if (v.T.pzfK && rk) dmg = v.T.hp * v.T.pzfK;   // v31 BRDM: 판처파우스트 직격도 한 번에 터지지 않음
     else if (v.T.armor && cause !== 'crash') dmg *= v.T.armor;  // 장갑: 총탄·폭발 피해를 줄임 (충돌은 crash 계수로 따로)
     v.hp -= dmg; if (attacker) v.lastHitBy = attacker;
     v.awake = true; v.sleepT = 0;
@@ -35147,7 +35357,7 @@ const Veh = (() => {
     if (v.hp <= 0) {
       v.hp = 0;
       if (v.T.animal) { kill(v); return; }
-      if (cause === 'pzf' && !v.T.pzfK) { explode(v); return; }   // 판처파우스트 직격: 불붙는 시간 없이 바로 폭발
+      if (rk && !v.T.pzfK) { explode(v); return; }   // 판처파우스트 직격: 불붙는 시간 없이 바로 폭발
       if (v.burnT <= 0) { v.burnT = 3.6; if (G.player && G.player.veh === v) HUD.toast('차량에 불이 붙었습니다! 곧 폭발합니다 — 내리세요 (F)', 'warn'); }
     }
   }
@@ -35914,6 +36124,7 @@ const INSPECT_DUR = 2.4;   // 총 살펴보기 길이(초)
 
 function setupInput(canvas) {
   const inGame = () => G.state === 'play' && !G.paused && !HUD.modalOpen();
+  window.addEventListener('wheel', (e) => { if (inGame() && G.player && G.player.mdep) Mortar.wheel(e.deltaY); }, { passive: true });   // v31.1 설치한 박격포: 휠 = 거리
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
     // 경기 중 문자 (10_chat.js): Enter 로 입력창 — 받을 파티원·관전자가 있을 때만
@@ -36209,7 +36420,7 @@ function updateCamera(dt) {
   if (adsE > 0.05 && !Cam.wasAds) { Audio.mech('aimIn', null, p.weapon ? p.weapon.id : 'm416', true); Cam.wasAds = true; }
   if (adsE < 0.02) Cam.wasAds = false;
   Cam.zoom = lerp(1, si.zoom, adsE);
-  const fppBase = G.firstPerson && p.mode === 'ground' && p.alive;
+  const fppBase = G.firstPerson && p.mode === 'ground' && p.alive && !p.mdep;   // v31.1 박격포를 설치한 동안은 3인칭 (땅에 놓인 박격포와 날아갈 길을 봄)
   const PK = pickTick(dt, p, fppBase && !p.veh && !p.knocked);   // v23 1인칭 줍기 진행
   // v29.2 시야각 설정: 3인칭 72° 기준의 차이를 더함 — 정조준할수록 줄여 조준경 배율은 그대로
   cam.fov = ((fppBase ? 78 : lerp(72, 78, adsE)) + ((SETTINGS.fov || 72) - 72) * (1 - adsE)) / Cam.zoom; cam.updateProjectionMatrix();
@@ -36228,8 +36439,9 @@ function updateCamera(dt) {
   else {
     const aimK = 0;
     let up = p.mode === 'ground' ? 1.58 - p.anim.crouch * 0.45 - p.anim.prone * 1.0 : 1.2;
-    const dist = p.mode === 'ground' ? 3.3 * (p.stance === 'prone' ? 1.1 : 1) : 7;
+    const dist = p.mode === 'ground' ? 3.3 * (p.stance === 'prone' ? 1.1 : 1) * (1 + 0.22 * (p.anim.dep || 0)) : 7;
     let side = p.mode === 'ground' ? 0.62 : 0;
+    const mk = p.anim.dep || 0; if (mk > 0.001) { up += 0.55 * mk; side += 0.25 * mk; }   // v31.1 설치한 박격포: 조금 높고 바깥에서
     const rx = -Math.cos(yaw), rz = Math.sin(yaw);
     // 기울이기: 오른쪽이면 어깨 너머 카메라가 더 바깥으로, 왼쪽이면 왼쪽 어깨 너머로 넘어간다. 그 사이에 벽이 있으면 벽 앞에서 멈춤
     if (p.leanA) { side += p.leanA * (p.leanA > 0 ? 0.6 : 1.5); up -= Math.abs(p.leanA) * 0.05; const sd = side < 0 ? -1 : 1, hs = rayBoxes(p.pos.x, p.pos.y + up, p.pos.z, rx * sd, 0, rz * sd, Math.abs(side) + 0.25, true); if (hs.t < Math.abs(side) + 0.25) side = sd * Math.max(0, hs.t - 0.25); }
@@ -36382,8 +36594,8 @@ function updatePlayer(dt) {
   p.pitch = clamp(p.pitch, -1.35, 1.35);
   Input.lookX = Input.lookY = 0;
   // 단발 입력
-  if (Input.consume('crouch')) p.stance = p.stance === 'crouch' ? 'stand' : 'crouch';
-  if (Input.consume('prone')) { if (p.stance === 'prone') p.stance = 'crouch'; else if (!p.inWater) p.stance = 'prone'; }
+  if (Input.consume('crouch') && !p.mdep) p.stance = p.stance === 'crouch' ? 'stand' : 'crouch';   // v31.1 박격포를 설치한 동안은 무릎 꿇은 그대로
+  if (Input.consume('prone') && !p.mdep) { if (p.stance === 'prone') p.stance = 'crouch'; else if (!p.inWater) p.stance = 'prone'; }
   if (Input.consume('reload')) { if (p.throwMode) exitThrow(p, true); startReload(p); }
   for (const [k, i] of [['w1', 0], ['w2', 1], ['w3', 2]]) if (Input.consume(k)) { if (p.throwMode) exitThrow(p, true); switchWeapon(p, i); }
   if (Input.consume('w4')) { if (p.throwMode) exitThrow(p, true); drawMelee(p, true); }   // v22 근접 무기 (4)
@@ -36461,6 +36673,8 @@ function updatePlayer(dt) {
   speed *= clamp(analog, 0, 1);
   // 점프 버튼: 앞에 넘을 수 있는 창문·담·턱이 있으면 넘기/오르기, 없으면 점프
   let jump = Input.consume('jump');
+  // v31.1 박격포 설치 중: 움직이지 않고 스틱·WASD 로 조준(06_combat_lob.js Mortar.step) · 점프·달리기 버튼(Shift) = 해체
+  if (Mortar.step(p, dt, mx, mz, jump, !!(Input.keys.ShiftLeft || Input.keys.ShiftRight || Input.touchSprintBtn))) { jump = false; speed = 0; p.sprint = false; }
   p.vaultHint = null;
   if (!p.vault && p.onGround && !p.inWater && p.stance !== 'prone' && !p.revive) {
     p.vaultT = (p.vaultT || 0) - dt;
@@ -36472,7 +36686,7 @@ function updatePlayer(dt) {
     p.vaultHint = p.vaultPlanC ? p.vaultPlanC.kind : null;
     if (jump && p.vaultPlanC) { const pl = vaultPlan(p, p.vaultPlanC.dx, p.vaultPlanC.dz); if (pl) { if (p.throwMode && !p.throwMode.pin) exitThrow(p, true); startVault(p, pl); jump = false; p.vaultPlanC = null; } }
   } else p.vaultPlanC = null;
-  p.moving = analog > 0.05;
+  p.moving = analog > 0.05 && speed > 0;
   stepPhysics(p, dt, wx, wz, p.vault ? 0 : speed, jump);
   if (p.throwMode) updateThrow(p, dt);
   else if (!p.vault) {
@@ -36627,6 +36841,7 @@ function updateTeamOrder() {
 }
 // 사격 입력 처리 (걸을 때·동승석 공용)
 function playerFire(p) {
+  if (p.weapon && ITEMS[p.weapon.id].lob) { Mortar.input(p); return; }   // v31.1 박격포: 누르면 설치 → 설치됐으면 발사 (06_combat_lob.js)
   p.fireHold = Input.fire;
   // 산탄총·볼트액션은 한 발씩 넣는 중에도 쏘면 장전을 멈추고 바로 사격
   if (Input.fire && p.rl && p.rl.canCancel && p.weapon && p.weapon.mag > 0 && !p.firedThisPress) cancelReload(p);
@@ -40860,6 +41075,16 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v31.1', d: '2026-12-12', t: '박격포 설치 · 지도 조준 · 사거리 1000m · 판처파우스트보다 강하게', items: [
+    '박격포는 이제 땅에 설치해야 쏩니다 — 들고 사격 버튼을 누르면 무릎을 꿇고 받침판을 몸 앞 땅에 내려놓습니다(약 0.9초). 설치한 동안은 움직이지 않고, 관은 거리에 맞춰 세워집니다(가까울수록 높이)',
+    '손조준 — 설치한 뒤 이동 스틱(PC: W/S · 마우스 휠)을 위아래로 밀면 거리가, 좌우로 밀면(A/D) 방향이 조금씩 바뀝니다. 겨눈 자리에는 땅 고리 · 빛기둥 · 날아갈 곡선이 보이고, 아래에 거리 · 비행 시간 · 오차 · 발사 준비 상태가 나옵니다',
+    '지도 정밀 조준 — 박격포를 들고 지도(미니맵 누르기 · M)를 열면 사거리 원이 보이고, 지도를 누른 자리를 그대로 겨눕니다. 지도 옆 「포격」 단추로 지도를 보면서 바로 쏠 수 있고(설치하지 않았으면 설치부터), 날아가는 내 포탄도 지도에 점으로 보입니다. 같은 자리를 다시 누르거나 「조준 풀기」로 풉니다',
+    '사거리 30~350m → 30~1000m. 비행 시간은 100m 약 3.6초 · 1000m 약 11초로 줄었고, 흩어짐도 1000m 에서 약 ±4.6m 로 좁아졌습니다',
+    '피해를 판처파우스트보다 강하게 — 폭발 반경 9m → 12m(판처파우스트 10m), 한가운데 피해 190 → 320(240), 차량 폭발 피해 900 → 2000(1400). 사람이나 차에 직접 맞으면 판처파우스트처럼 즉사 · 바로 폭발합니다(BRDM 은 45%)',
+    '쏘면 포탄이 있는 한 바로 다음 포탄을 넣고, 장전 · 설치 중에 누르면 끝나는 대로 쏩니다. 점프(모바일: 해체 버튼) · 달리기로 해체하고(0.6초), 무기를 바꾸거나 차에 타면 바로 해체됩니다',
+    '설치한 동안은 1인칭이어도 3인칭으로 조금 높고 바깥에서 보며, 파티원 화면에도 무릎 꿇고 박격포를 잡은 모습과 관 방향 · 각도가 그대로 보입니다',
+    '개발자 창의 「총기 85/106」 — UPGRADE 총기 스킨의 단계 외형(강화~피날레 · 3종 × 7단계 = 21개)을 따로 센 숫자였습니다. 이제 실제로 가질 수 있는 스킨만 세어 모두 가졌으면 85/85 로 나옵니다',
+  ] },
   { v: 'v31.01', d: '2026-12-12', t: '고급 총기 스킨 장전 모션 다듬기 — 총 돌리기 대신 「보여 주기」 · 덜 서두르게 · 손목 털기 크게', items: [
     'EXCLUSIVE · UPGRADE LEVEL 5 의 「총 돌리기」(두 손을 놓고 총열 축으로 한 바퀴)를 뺐습니다. 대신 두 손으로 쥔 채 총을 크게 눕혀 스킨 옆면을 보여 주고, 잠깐 멈췄다가 제자리로 돌아오며 피날레가 터집니다. 엡실론은 조금 덜 눕힙니다',
     '같은 장전 시간 안에서 동작이 너무 빨랐던 것을 고쳤습니다. 탄창 던지기는 한 바퀴만, 그 시간에 실제로 떨어지는 높이(약 9cm)로 던집니다. 탄창 돌리기도 한 바퀴만 돌립니다. 손이 주머니에서 머뭇거리지 않고 바로 나와 탄창을 나르는 시간이 길어졌습니다',
@@ -43194,7 +43419,7 @@ const Dev = (() => {
     const tg = (row, k, label, needMatch = true) => btn(row, label + (F[k] ? ' 켬' : ' 끔'), () => { F[k] = !F[k]; save(); refresh(); return `${label} ${F[k] ? '켬' : '끔'}`; }, { on: F[k], dis: needMatch && !!G.net });
     let render2 = () => {};
     const L = levelFromXp(STATS.xp || 0), own = (o, all) => `${o}/${all}`;
-    box.appendChild(h('div', 'dev-who', `${roleName()} 계정: ${Cloud.name} · 옷 ${own(Eco.ownedSkins().size, Object.keys(Body.SKINS).length)} · 차량 ${own((STATS.vskins || []).length, Object.keys(VSKINS).length)} · 총기 ${own(Eco.gskinsOwned().length, Object.keys(GSKINS).length)}`));
+    box.appendChild(h('div', 'dev-who', `${roleName()} 계정: ${Cloud.name} · 옷 ${own(Eco.ownedSkins().size, Object.keys(Body.SKINS).length)} · 차량 ${own((STATS.vskins || []).length, Object.keys(VSKINS).length)} · 총기 ${own(Eco.gskinsOwned().length, Object.keys(GSKINS).filter((id) => !(GSKINS[id].upg && GSKINS[id].upg.lv) && (!GSKINS[id].tester || Eco.isBeta())).length)}`));
     // 재화·레벨·미션 (로비·경기 어디서나)
     let r = sec('재화', `골드 탄피 ${Eco.gold.toLocaleString()} · 차량 코인 ${Eco.coin} · 총기 코인 ${Eco.gcoin}`);
     btn(r, `${GOLD_NAME} +10,000`, () => { Eco.devAdd('gold', 10000); return `${GOLD_NAME} +10,000`; });
@@ -47183,9 +47408,10 @@ const HUD = (() => {
     // v22 모바일 버튼: 글자 대신 그림 (상황에 따라 그림이 바뀜 — 10_touch.js Touch.icon)
     const ib = $('tb_interact'); if (ib) { const [ic, lb] = v ? ['exit', '하차'] : p.revive || p.recall ? ['cancel', '취소'] : km ? ['revive', '부활'] : rp && rp.act ? ['recall', '리콜'] : nv ? ['board', '탑승'] : ['pickup', '줍기']; Touch.setIcon(ib, ic, lb); }
     if (IS_TOUCH || $('tb_jump')) {
-      const jb = $('tb_jump'); Touch.setIcon(jb, p.vaultHint === 'vault' ? 'vault' : p.vaultHint === 'climb' ? 'climb' : 'jump', p.vaultHint === 'vault' ? '넘기' : p.vaultHint === 'climb' ? '오르기' : '점프'); if (jb) jb.classList.toggle('hint', !!p.vaultHint);
+      const jb = $('tb_jump'); if (p.mdep) Touch.setIcon(jb, 'mpack', '박격포 해체'); else Touch.setIcon(jb, p.vaultHint === 'vault' ? 'vault' : p.vaultHint === 'climb' ? 'climb' : 'jump', p.vaultHint === 'vault' ? '넘기' : p.vaultHint === 'climb' ? '오르기' : '점프'); if (jb) jb.classList.toggle('hint', !!p.vaultHint);
       Touch.setIcon($('tb_heal'), p.heal ? 'cancel' : 'heal', p.heal ? '회복 취소' : '회복'); Touch.setIcon($('tb_throw'), p.throwMode ? 'cancel' : 'throw', p.throwMode ? '투척 취소' : '투척');
-      const [fi, fl] = p.throwMode ? (p.throwMode.pin ? ['toss', '던지기'] : ['pin', '핀 뽑기']) : p.weapon ? ['fire', '사격'] : p.melee ? ['slash', '휘두르기'] : ['fist', '주먹'];
+      const mo = !p.throwMode && p.weapon && ITEMS[p.weapon.id].lob;   // v31.1 박격포: 설치 → 포격 · 점프 칸 = 해체
+      const [fi, fl] = p.throwMode ? (p.throwMode.pin ? ['toss', '던지기'] : ['pin', '핀 뽑기']) : mo ? (p.mdep ? ['fire', '포격'] : ['mset', '설치']) : p.weapon ? ['fire', '사격'] : p.melee ? ['slash', '휘두르기'] : ['fist', '주먹'];
       Touch.setIcon($('tb_fire'), fi, fl); Touch.setIcon($('tb_fire2'), fi, fl);
       const fm = p.weapon ? fireMode(p.weapon) : 'single'; Touch.setIcon($('tb_mode'), 'mode_' + fm, '사격 모드: ' + modeName(p.weapon ? p.weapon.id : 'm416', fm));
       $('tbtns').classList.toggle('throwing', !!p.throwMode);
@@ -47222,6 +47448,7 @@ const HUD = (() => {
     let prog = null;
     if (p.revive) prog = [`${p.revive.tgt.name} 부활 중 · 움직이면 취소`, p.revive.t / p.revive.total];
     else if (p.recall) prog = ['리콜 등록 중 · 움직이면 취소', p.recall.t / p.recall.total];
+    else if (p.mdep && (!p.mdep.on || p.mdep.t < 1)) prog = [p.mdep.on ? '박격포 설치' : '박격포 해체', p.mdep.on ? p.mdep.t : 1 - p.mdep.t];   // v31.1
     else if (p.rl) prog = [p.rl.kind === 'mag' || p.rl.kind === 'belt' ? '재장전' : `장전 ${p.weapon ? p.weapon.mag : 0}/${p.weapon ? p.inv.magSize(p.weapon) : 0}`, p.rl.t / p.rl.total];
     else if (p.heal) prog = [ITEMS[p.heal.id].name + ' 사용 중', 1 - p.heal.t / p.heal.total];
     $('progress').hidden = !prog;
@@ -47311,6 +47538,7 @@ const HUD = (() => {
       ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.stroke();
       if (opts.labels) { ctx.fillStyle = '#111'; ctx.font = `700 ${r * 1.6}px 'Saira Condensed', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(m.slot + 1), x, y + 0.5); ctx.textBaseline = 'alphabetic'; }
     }
+    Mortar.drawMap(ctx, toPx, scale, opts);   // v31.1 박격포를 들었으면 사거리 · 겨눈 자리 · 날아가는 포탄
     // 플레이어 (위치 + 방향)
     if (p && p.alive) {
       const src = p.mode === 'plane' ? planeOf(p).pos : p.pos, [x, y] = toPx(src.x, src.z);
@@ -47361,7 +47589,19 @@ const HUD = (() => {
     ctx.drawImage(img, (x0 + HALF) * k, (z0 + HALF) * k, span * k, span * k, 0, 0, S, S);
     drawMapLayer(ctx, S, (x, z) => [(x - x0) * scale, (z - z0) * scale], scale, { labels: true, cone: 0, span });
     const mo = $('mapOrder'), showMo = G.teamSize > 1 && !!G.marker && !!G.player && G.player.alive; if (mo.hidden === showMo) mo.hidden = !showMo;
+    mortarPanel();
     const zv = $('mapZoomVal'), t = '×' + (MV.z < 10 ? MV.z.toFixed(1).replace(/\.0$/, '') : Math.round(MV.z)); if (zv.textContent !== t) zv.textContent = t;
+  }
+  // v31.1 지도 옆 박격포 칸: 지도 조준 거리 · 포격(설치 안 했으면 설치부터) · 조준 풀기
+  let mpK = '';
+  function mortarPanel() {
+    const P = Mortar.panel(), box = $('mapMortar'); if (!box) return;
+    if (box.hidden === P.on) box.hidden = !P.on; if (!P.on) { mpK = ''; return; }
+    const k = [P.lock, P.dep, P.d, P.ammo, P.q].join('|'); if (k === mpK) return; mpK = k;
+    $('mmInfo').innerHTML = P.lock ? `<b>${P.d}m</b> · 비행 ${P.t.toFixed(1)}초${P.q ? ' · <em>곧 발사</em>' : ''}` : P.dep ? `손조준 <b>${P.d}m</b> · 지도를 눌러 정밀 조준` : '지도를 눌러 포격 지점을 찍으세요';
+    $('mmAmmo').textContent = `포탄 ${P.ammo}발`;
+    $('mmFire').disabled = !P.ammo || (!P.lock && !P.dep); $('mmFire').textContent = P.dep ? '포격' : '설치하고 포격';
+    $('mmClear').hidden = !P.lock;
   }
   function setupMapClick() {
     const cv = $('bigmap'), ptrs = new Map(); let drag = null, pinch = null;
@@ -47399,6 +47639,7 @@ const HUD = (() => {
         if (drag && !drag.moved && e.type === 'pointerup') {
           const [fx, fy] = frac(e), [x, z] = viewToWorld(fx, fy), near = 14 / Math.max(1, MV.z * 0.6);
           if (Dev.mapTap(x, z)) { drag = null; return; }   // 개발자 도구: 순간이동
+          if (Mortar.mapTap(x, z, near * (SIZE / 700))) { drawBig(); mortarPanel(); Audio.ui(); drag = null; return; }   // v31.1 박격포를 들었으면 그 자리를 겨눔(지도 조준)
           if (G.marker && Math.hypot(G.marker.x - x, G.marker.z - z) < near * (SIZE / 700)) G.marker = null; else G.marker = { x, z };
           G.updateMarker(); drawBig(); Audio.ui();
         }
@@ -47412,6 +47653,8 @@ const HUD = (() => {
       if (k === 'in') zoomAt(1.6, 0.5, 0.5); else if (k === 'out') zoomAt(1 / 1.6, 0.5, 0.5);
       else { const v = G.viewChar ? G.viewChar() : G.player, src = v && v.mode === 'plane' && G.plane ? G.plane.pos : v && v.pos; if (src) { if (MV.z < 2) MV.z = Math.min(4, mapMaxZ()); centerOn(src.x, src.z); drawBig(); } }
     }));
+    $('mmFire').addEventListener('click', (e) => { e.stopPropagation(); Audio.ui(); Mortar.mapFire(); mpK = ''; mortarPanel(); });
+    $('mmClear').addEventListener('click', (e) => { e.stopPropagation(); Audio.ui(); Mortar.clearLock(); mpK = ''; drawBig(); });
     // 지도 마커 → 팀원 이동 지시
     $('mapOrder').addEventListener('click', (e) => { e.stopPropagation(); if (G.marker && G.player) { setTeamOrder({ kind: 'move', x: G.marker.x, z: G.marker.z, y: heightAt(G.marker.x, G.marker.z) }); drawBig(); } });
     // 미니맵을 누르면 전체 지도
@@ -51675,7 +51918,7 @@ const Net = (() => {
   }
 
   // ---------- 상태 인코딩 ----------
-  const FL = { alive: 1, knocked: 2, aiming: 4, sprint: 8, ground: 16, water: 32, ready: 64, heal: 128, nade: 256, crouch: 512, prone: 1024, fall: 2048, chute: 4096, plane: 8192, pin: 16384, reload: 32768, leanL: 65536, leanR: 131072 };
+  const FL = { alive: 1, knocked: 2, aiming: 4, sprint: 8, ground: 16, water: 32, ready: 64, heal: 128, nade: 256, crouch: 512, prone: 1024, fall: 2048, chute: 4096, plane: 8192, pin: 16384, reload: 32768, leanL: 65536, leanR: 131072, mortar: 262144 };   // v31.1 mortar: 박격포를 땅에 설치함 (관 방향·고각은 끝에 덧붙임 — 옛 화면은 무시)
   function encChar(c) {
     let f = 0;
     if (c.alive) f |= FL.alive; if (c.knocked) f |= FL.knocked; if (c.aiming) f |= FL.aiming; if (c.sprint) f |= FL.sprint; if (c.onGround) f |= FL.ground; if (c.inWater) f |= FL.water;
@@ -51684,12 +51927,15 @@ const Net = (() => {
     if (c.stance === 'crouch') f |= FL.crouch; else if (c.stance === 'prone') f |= FL.prone;
     if (c.lean < 0) f |= FL.leanL; else if (c.lean > 0) f |= FL.leanR;   // 기울이기
     if (c.mode === 'fall') f |= FL.fall; else if (c.mode === 'chute') f |= FL.chute; else if (c.mode === 'plane') f |= FL.plane;
+    const md = c.mdep && c.mdep.on ? c.mdep : null; if (md) f |= FL.mortar;
     const w = c.weapon, a = w && w.att;
     // v22 근접 무기: 총을 들었으면 6번째 칸에(허리에 찬 모습) · 총이 없으면 'm.<id>' (손에 듦)
     const wk = w && c.equipT <= 0.25 ? [w.id, a.scope || '', a.muzzle || '', a.mag || '', a.grip || '', c.inv.melee || ''].join('.') : c.inv.melee ? 'm.' + c.inv.melee : '';
     const g = c.inv.gear, gk = (g.helmet ? ITEMS[g.helmet.id].lvl : 0) * 100 + (g.vest ? ITEMS[g.vest.id].lvl : 0) * 10 + (g.bag ? ITEMS[g.bag.id].lvl : 0);
     const x = c.heal ? c.heal.id : c.throwMode ? c.throwMode.type : 0;
-    return [c.id, r2(c.pos.x), r2(c.pos.y), r2(c.pos.z), r3(c.yaw), r3(c.pitch), f, Math.round(c.hp * 10) / 10, wk, gk, c.veh && c.veh.nid !== undefined ? c.veh.nid : -1, c.seat || 0, c.life || 0, x, c.kills, c.knocks || 0];
+    const out = [c.id, r2(c.pos.x), r2(c.pos.y), r2(c.pos.z), r3(c.yaw), r3(c.pitch), f, Math.round(c.hp * 10) / 10, wk, gk, c.veh && c.veh.nid !== undefined ? c.veh.nid : -1, c.seat || 0, c.life || 0, x, c.kills, c.knocks || 0];
+    if (md) out.push(r3(md.az), r3(md.el));
+    return out;
   }
   function applyChar(a, p) {
     let c = charById(a[0]); if (!c) return;
@@ -51708,6 +51954,7 @@ const Net = (() => {
     c.knocked = !!(f & FL.knocked) && alive; c.aiming = !!(f & FL.aiming); c.sprint = !!(f & FL.sprint); c.onGround = !!(f & FL.ground); c.inWater = !!(f & FL.water);
     c.combatFacing = !!(f & FL.ready); if (f & FL.ready) c.lastShotT = Math.max(c.lastShotT || -99, G.time - 1.2);
     c.stance = f & FL.prone ? 'prone' : f & FL.crouch ? 'crouch' : 'stand'; c.lean = f & FL.leanL ? -1 : f & FL.leanR ? 1 : 0; c.leanCap = 1;
+    if (f & FL.mortar && Number.isFinite(a[16]) && Number.isFinite(a[17])) { const m = c.mdep || (c.mdep = { on: true, t: 1, az: a[16], el: a[17] }); m.on = true; m.t = 1; m.az = a[16]; m.el = clamp(a[17], 0.6, 1.5); } else c.mdep = null;   // v31.1 설치한 박격포
     const mode = f & FL.plane ? 'plane' : f & FL.chute ? 'chute' : f & FL.fall ? 'fall' : 'ground';
     if (c.mode !== mode) {
       const was = c.mode; c.mode = mode; if (mode !== 'plane') c.root.visible = true;
@@ -58978,7 +59225,10 @@ const TOUCH_BTNS = [
 const _bul = (x, y = 5, s = 1) => `<path d="M${x} ${y}c${1.3 * s} ${1.1 * s} ${1.9 * s} ${2.6 * s} ${1.9 * s} ${4.3 * s}V${y + 12 * s}h${-3.8 * s}V${y + 4.3 * s}c0-${1.7 * s} ${0.6 * s}-${3.2 * s} ${1.9 * s}-${4.3 * s}z" fill="currentColor" stroke="none"/><path d="M${x - 1.9 * s} ${y + 13 * s}h${3.8 * s}v${1.6 * s}h${-3.8 * s}z" fill="currentColor" stroke="none"/>`;
 const _car = '<path d="M2.5 16.5v-3.2l2.4-4.8h9.7l2.4 4.8v3.2z"/><circle cx="6.3" cy="17.3" r="1.7" fill="currentColor" stroke="none"/><circle cx="13.2" cy="17.3" r="1.7" fill="currentColor" stroke="none"/>';
 const _lean = '<circle cx="8.6" cy="5" r="2.3" fill="currentColor" stroke="none"/><path d="M9.6 8.4l3.2 6.6M12.8 15l-2.4 6M12.8 15l3.8 5.6M10.9 10.9l4.6 1.1"/><path d="M5.6 3.2L2.4 6l3.2 2.8"/>';
+const _mtr = '<path d="M2.5 21h13"/><path d="M4.6 19.2h6.8"/><path d="M7.6 18.4L13.8 6.6" stroke-width="3.6"/><path d="M12.6 5.9l2.6 1.4"/><path d="M10.8 13.2l-2.6 5.6"/>';   // v31.1 박격포(받침판·관·다리)
 const TOUCH_ICONS = {
+  mset: _mtr + '<path d="M19.4 3.2v8.2M16.6 8.6l2.8 2.8 2.8-2.8"/>',    // 박격포 설치
+  mpack: _mtr + '<path d="M19.4 11.4V3.2M16.6 6l2.8-2.8L22.2 6"/>',     // 박격포 해체
   fire: `<g transform="rotate(35 12 12)">${_bul(12, 2.5, 1.25)}</g>`,
   aim: '<circle cx="12" cy="12" r="7.5"/><path d="M12 1.8v5.4M12 16.8v5.4M1.8 12h5.4M16.8 12h5.4"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
   jump: '<path d="M12 2.8l6.2 6.6h-3.9v5.8H9.7V9.4H5.8z" fill="currentColor" stroke="none"/><path d="M4 20h16"/>',
@@ -62786,7 +63036,7 @@ function disposeMatch() {
   MeleeFx.dispose();
   Body.fogMax.value = 1; CV.objR = 0; CAPV.clear();   // v23 캐릭터 안개 상한·건물 표시 거리 되돌림 (로비·상점 화면의 캐릭터는 지형과 같은 안개) · 안개 상한을 씌운 차 목록
   if (!G.scene) return;
-  Zone.dispose(G.scene); Airdrop.dispose(); FlareDrop.dispose(); MortarMark.hide(); Recall.dispose(); Veh.dispose(); XmasFx.dispose(); TeamPing.reset();   // 핑 점·링을 장면에서 뗌 (지난 장면이 메모리에 남지 않게)
+  Zone.dispose(G.scene); Airdrop.dispose(); FlareDrop.dispose(); MortarMark.hide(); Mortar.reset(); Recall.dispose(); Veh.dispose(); XmasFx.dispose(); TeamPing.reset();   // 핑 점·링을 장면에서 뗌 (지난 장면이 메모리에 남지 않게)
   G.scene.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); });
   for (const c of CHARS) if (c.rig && c.rig.skel) c.rig.skel.dispose();   // 뼈대 텍스처(GPU) 해제
   if (G.botLooks) { const ml = myLook(); BotSkin.purge(G.botLooks, CHARS.filter((c) => c.human || c.isPlayer).map((c) => c.look).concat([Body.makeLook(ml.eq, ml.body)])); G.botLooks = null; }   // 봇 옷 묶음 몸 메시(CPU) 정리
@@ -63004,7 +63254,7 @@ G.update = function (dt) {
       if (!modal) { p.yaw -= Input.lookX * 0.0023 * SETTINGS.lookSens; p.pitch = clamp(p.pitch - Input.lookY * 0.0023 * SETTINGS.lookSens, -1.3, 0.8); }
       Input.lookX = Input.lookY = 0; stepPhysics(p, dt, 0, 0, 0, false);
     } else if (!modal) { if (p.veh) updateDriving(dt); else updatePlayer(dt); }
-    else { Input.lookX = Input.lookY = 0; if (p.veh) { p.veh.ctrl.throttle = 0; p.veh.ctrl.steer = 0; } else stepPhysics(p, dt, 0, 0, 0, false); }
+    else { Input.lookX = Input.lookY = 0; if (p.veh) { p.veh.ctrl.throttle = 0; p.veh.ctrl.steer = 0; } else { if (p.mdep) Mortar.step(p, dt, 0, 0, false, false); stepPhysics(p, dt, 0, 0, 0, false); } }   // v31.1 지도를 연 동안에도 박격포 설치·장전·지도에서 누른 포격
   }
   // 봇 (대형 맵: 카메라에서 600m 밖의 봇은 두 프레임에 한 번, 누적 dt로 갱신 — 봇마다 번갈아 부하 분산)
   //  v22: 작은 맵도 봇 표시 거리 밖(화면에 그리지 않는 거리, 최소 220m)이면 같게. 단 싸우는 중(COMBAT)이거나
@@ -63324,7 +63574,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));

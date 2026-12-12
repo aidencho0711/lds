@@ -14,6 +14,7 @@ const INSPECT_DUR = 2.4;   // 총 살펴보기 길이(초)
 
 function setupInput(canvas) {
   const inGame = () => G.state === 'play' && !G.paused && !HUD.modalOpen();
+  window.addEventListener('wheel', (e) => { if (inGame() && G.player && G.player.mdep) Mortar.wheel(e.deltaY); }, { passive: true });   // v31.1 설치한 박격포: 휠 = 거리
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
     // 경기 중 문자 (10_chat.js): Enter 로 입력창 — 받을 파티원·관전자가 있을 때만
@@ -309,7 +310,7 @@ function updateCamera(dt) {
   if (adsE > 0.05 && !Cam.wasAds) { Audio.mech('aimIn', null, p.weapon ? p.weapon.id : 'm416', true); Cam.wasAds = true; }
   if (adsE < 0.02) Cam.wasAds = false;
   Cam.zoom = lerp(1, si.zoom, adsE);
-  const fppBase = G.firstPerson && p.mode === 'ground' && p.alive;
+  const fppBase = G.firstPerson && p.mode === 'ground' && p.alive && !p.mdep;   // v31.1 박격포를 설치한 동안은 3인칭 (땅에 놓인 박격포와 날아갈 길을 봄)
   const PK = pickTick(dt, p, fppBase && !p.veh && !p.knocked);   // v23 1인칭 줍기 진행
   // v29.2 시야각 설정: 3인칭 72° 기준의 차이를 더함 — 정조준할수록 줄여 조준경 배율은 그대로
   cam.fov = ((fppBase ? 78 : lerp(72, 78, adsE)) + ((SETTINGS.fov || 72) - 72) * (1 - adsE)) / Cam.zoom; cam.updateProjectionMatrix();
@@ -328,8 +329,9 @@ function updateCamera(dt) {
   else {
     const aimK = 0;
     let up = p.mode === 'ground' ? 1.58 - p.anim.crouch * 0.45 - p.anim.prone * 1.0 : 1.2;
-    const dist = p.mode === 'ground' ? 3.3 * (p.stance === 'prone' ? 1.1 : 1) : 7;
+    const dist = p.mode === 'ground' ? 3.3 * (p.stance === 'prone' ? 1.1 : 1) * (1 + 0.22 * (p.anim.dep || 0)) : 7;
     let side = p.mode === 'ground' ? 0.62 : 0;
+    const mk = p.anim.dep || 0; if (mk > 0.001) { up += 0.55 * mk; side += 0.25 * mk; }   // v31.1 설치한 박격포: 조금 높고 바깥에서
     const rx = -Math.cos(yaw), rz = Math.sin(yaw);
     // 기울이기: 오른쪽이면 어깨 너머 카메라가 더 바깥으로, 왼쪽이면 왼쪽 어깨 너머로 넘어간다. 그 사이에 벽이 있으면 벽 앞에서 멈춤
     if (p.leanA) { side += p.leanA * (p.leanA > 0 ? 0.6 : 1.5); up -= Math.abs(p.leanA) * 0.05; const sd = side < 0 ? -1 : 1, hs = rayBoxes(p.pos.x, p.pos.y + up, p.pos.z, rx * sd, 0, rz * sd, Math.abs(side) + 0.25, true); if (hs.t < Math.abs(side) + 0.25) side = sd * Math.max(0, hs.t - 0.25); }
@@ -482,8 +484,8 @@ function updatePlayer(dt) {
   p.pitch = clamp(p.pitch, -1.35, 1.35);
   Input.lookX = Input.lookY = 0;
   // 단발 입력
-  if (Input.consume('crouch')) p.stance = p.stance === 'crouch' ? 'stand' : 'crouch';
-  if (Input.consume('prone')) { if (p.stance === 'prone') p.stance = 'crouch'; else if (!p.inWater) p.stance = 'prone'; }
+  if (Input.consume('crouch') && !p.mdep) p.stance = p.stance === 'crouch' ? 'stand' : 'crouch';   // v31.1 박격포를 설치한 동안은 무릎 꿇은 그대로
+  if (Input.consume('prone') && !p.mdep) { if (p.stance === 'prone') p.stance = 'crouch'; else if (!p.inWater) p.stance = 'prone'; }
   if (Input.consume('reload')) { if (p.throwMode) exitThrow(p, true); startReload(p); }
   for (const [k, i] of [['w1', 0], ['w2', 1], ['w3', 2]]) if (Input.consume(k)) { if (p.throwMode) exitThrow(p, true); switchWeapon(p, i); }
   if (Input.consume('w4')) { if (p.throwMode) exitThrow(p, true); drawMelee(p, true); }   // v22 근접 무기 (4)
@@ -561,6 +563,8 @@ function updatePlayer(dt) {
   speed *= clamp(analog, 0, 1);
   // 점프 버튼: 앞에 넘을 수 있는 창문·담·턱이 있으면 넘기/오르기, 없으면 점프
   let jump = Input.consume('jump');
+  // v31.1 박격포 설치 중: 움직이지 않고 스틱·WASD 로 조준(06_combat_lob.js Mortar.step) · 점프·달리기 버튼(Shift) = 해체
+  if (Mortar.step(p, dt, mx, mz, jump, !!(Input.keys.ShiftLeft || Input.keys.ShiftRight || Input.touchSprintBtn))) { jump = false; speed = 0; p.sprint = false; }
   p.vaultHint = null;
   if (!p.vault && p.onGround && !p.inWater && p.stance !== 'prone' && !p.revive) {
     p.vaultT = (p.vaultT || 0) - dt;
@@ -572,7 +576,7 @@ function updatePlayer(dt) {
     p.vaultHint = p.vaultPlanC ? p.vaultPlanC.kind : null;
     if (jump && p.vaultPlanC) { const pl = vaultPlan(p, p.vaultPlanC.dx, p.vaultPlanC.dz); if (pl) { if (p.throwMode && !p.throwMode.pin) exitThrow(p, true); startVault(p, pl); jump = false; p.vaultPlanC = null; } }
   } else p.vaultPlanC = null;
-  p.moving = analog > 0.05;
+  p.moving = analog > 0.05 && speed > 0;
   stepPhysics(p, dt, wx, wz, p.vault ? 0 : speed, jump);
   if (p.throwMode) updateThrow(p, dt);
   else if (!p.vault) {
@@ -727,6 +731,7 @@ function updateTeamOrder() {
 }
 // 사격 입력 처리 (걸을 때·동승석 공용)
 function playerFire(p) {
+  if (p.weapon && ITEMS[p.weapon.id].lob) { Mortar.input(p); return; }   // v31.1 박격포: 누르면 설치 → 설치됐으면 발사 (06_combat_lob.js)
   p.fireHold = Input.fire;
   // 산탄총·볼트액션은 한 발씩 넣는 중에도 쏘면 장전을 멈추고 바로 사격
   if (Input.fire && p.rl && p.rl.canCancel && p.weapon && p.weapon.mag > 0 && !p.firedThisPress) cancelReload(p);

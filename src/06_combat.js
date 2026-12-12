@@ -129,6 +129,7 @@ function fireWeapon(c, origin, dir) {
   if (wi.mag <= 0) { if (c.isPlayer) Audio.dryfire(); return false; }
   if (c.veh && (c.veh.T.closed || d.lob || d.flare)) return false;   // v31 닫힌 장갑차 안 · 박격포·플레어건은 차에서 못 씀
   if ((d.lob || d.flare) && c.brain && !c.isPlayer) return false;   // 봇(봇이 이어 맡은 사람 캐릭터 포함)은 박격포·플레어건을 쏘지 않음
+  if (d.lob && c.isPlayer && !Mortar.ready(c)) return false;   // v31.1 내 박격포는 땅에 설치해야 쏨 (06_combat_lob.js Mortar)
   if (d.lob && !mortarSky(c)) { if (c.isPlayer && G.time - (c.mortarTold || -9) > 2) { c.mortarTold = G.time; HUD.toast('지붕 아래에서는 박격포를 쏠 수 없습니다', 'warn'); } return false; }
   // 남은 시간을 이어 받아 프레임 단위 반올림으로 연사 속도가 떨어지지 않게 한다
   if (!(c.isPlayer && Dev.cheat('ammo'))) wi.mag--;   // 개발자 도구: 무한 탄약
@@ -243,7 +244,7 @@ function spawnRocket(c, start, D, vis, id, remote, sp) {
   if (fc) fl.material.color.setHex(fc);
   G.scene.add(mesh);
   const v = sp || d.rv || 80, r = { id, owner: c, x: start.x, y: start.y, z: start.z, vx: D.x * v, vy: D.y * v, vz: D.z * v, g: d.rg || 2.2, t: 0, mesh, fl, remote, trailT: 0, flyT: 0, sk, st, jT: 0,
-    life: id === 'mortar' ? 16 : id === 'flare' ? 9 : 2.8, ox: vis.x - start.x, oy: vis.y - start.y, oz: vis.z - start.z,
+    life: id === 'mortar' ? 22 : id === 'flare' ? 9 : 2.8, ox: vis.x - start.x, oy: vis.y - start.y, oz: vis.z - start.z,
     up: id === 'flare' && D.y > Math.sin(35 * DEG) };   // 신호탄: 35° 넘게 위로 쏜 것만 꼭대기에서 터짐 (다른 기기에서 받은 것도 같은 규칙)
   ROCKETS.push(r); placeRocket(r);
   return r;
@@ -1107,7 +1108,7 @@ function stepProjectiles(dt) {
 }
 // 폭발 피해 (바로 옆 최대): 수류탄 · 충격 수류탄 · 손에 쥔 채 터짐 · 판처파우스트 폭발 · 폭발한 차량에 탄 사람 · 그 둘레 (08_vehicle.js)
 //  같이 하기에서 받은 피해의 상한(10_net.js NET_HIT_MAX)도 이 값들로 계산한다
-const BLAST_DMG = { frag: 160, impact: 132, held: 400, pzf: 240, veh: 400, vehNear: 150, mortar: 190 };   // v31 mortar: 박격포탄 폭발 한가운데 (반경 9m)
+const BLAST_DMG = { frag: 160, impact: 132, held: 400, pzf: 240, veh: 400, vehNear: 150, mortar: 320 };   // v31.1 mortar: 박격포탄 폭발 한가운데 (반경 12m · 판처파우스트 240/10m 보다 셈)
 // 터짐: 종류별 효과
 function detonate(p) {
   switch (p.type) {

@@ -368,7 +368,8 @@ const Veh = (() => {
   function damage(v, dmg, attacker, cause) {
     if (v.dead || dmg <= 0) return;
     if (G.net && Net.vehRemote(v)) { Net.vehHit(v, dmg, attacker, cause); return; } // 다른 기기가 움직이는 차량: 그 기기가 판정
-    if (v.T.pzfK && cause === 'pzf') dmg = v.T.hp * v.T.pzfK;   // v31 BRDM: 판처파우스트 직격도 한 번에 터지지 않음
+    const rk = cause === 'pzf' || (cause === 'mortar' && dmg >= 1e5);   // v31.1 박격포탄 직격(1e6)도 판처파우스트 직격처럼
+    if (v.T.pzfK && rk) dmg = v.T.hp * v.T.pzfK;   // v31 BRDM: 판처파우스트 직격도 한 번에 터지지 않음
     else if (v.T.armor && cause !== 'crash') dmg *= v.T.armor;  // 장갑: 총탄·폭발 피해를 줄임 (충돌은 crash 계수로 따로)
     v.hp -= dmg; if (attacker) v.lastHitBy = attacker;
     v.awake = true; v.sleepT = 0;
@@ -376,7 +377,7 @@ const Veh = (() => {
     if (v.hp <= 0) {
       v.hp = 0;
       if (v.T.animal) { kill(v); return; }
-      if (cause === 'pzf' && !v.T.pzfK) { explode(v); return; }   // 판처파우스트 직격: 불붙는 시간 없이 바로 폭발
+      if (rk && !v.T.pzfK) { explode(v); return; }   // 판처파우스트 직격: 불붙는 시간 없이 바로 폭발
       if (v.burnT <= 0) { v.burnT = 3.6; if (G.player && G.player.veh === v) HUD.toast('차량에 불이 붙었습니다! 곧 폭발합니다 — 내리세요 (F)', 'warn'); }
     }
   }
