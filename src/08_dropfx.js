@@ -2,14 +2,15 @@
 // 08_dropfx.js — v31.3 강하 효과
 //  · 모두: 자유낙하 중 두 손끝 비행운(카메라 가까운 16명) · 내 화면 바람 줄(떨어지는 속도만큼 위로 스침) · 낙하산 펼침(공기 고리 + 펑) · 착지 흙먼지
 //  · 입장 연출 칭호(10_partyfx.js ENT — 새 티어 4종 · 어려운 칭호 · 개발자): 수송기에서 뛰어내릴 때 터지고, 떨어지는 동안 칭호 색 꼬리 + 칭호마다 다른 장식
-//    (날개 · 천구 고리 · 시계 · 일식 · 칼날 · 왕관 · 번개 · 혜성 · 불꽃 · 연기 · 불똥 · 노란 글리치) · 낙하산 펼칠 때 꽃 · 착지할 때 빛기둥과 충격파
+//    (날개 · 천구 고리 · 시계 · 일식 · 칼날 · 왕관 · 번개 · 혜성 · 불꽃 · 연기 · 불똥 · 노란 글리치 · v33.1 보석 금고 — 여섯 등급 보석이 도는 금 고리와 금빛·보석 가루, 착지 때 금화 같은 금빛 비) · 낙하산 펼칠 때 꽃 · 착지할 때 빛기둥과 충격파
 //  · 칭호는 사람만(내 캐릭터는 PartyFx.mine · 파티원·같은 경기 사람은 myLook().ent 목록을 PartyFx.valid 로 확인 — 11_game.js c.entL)
 //  · 캐릭터 모드 변화(plane → fall → chute → ground)를 프레임마다 보고 터뜨림 → 봇 · 다른 기기 사람도 같은 규칙, 따로 보내는 것 없음
 // ============================================================
 const DropFx = (() => {
   let scene = null, wind = null, wk = 0;
   const ST = new Map(), UP = new THREE.Vector3(0, 1, 0), NS = { jump: 0, chute: 0, land: 0 };   // NS: 시험용 횟수
-  const STY = { dev: 'bolt', champ_tier: 'crown', zenith: 'orbit', madman: 'glitch', champ_hc: 'fire', eclipse: 'eclipse', champ_lv: 'smoke', shredder: 'sparks', celestial: 'wings', nova: 'comet', hc_overlord: 'fire', tier_eternal: 'clock', br_all: 'glitch', wargod: 'blades' };
+  const GEM6 = [0x5ec46e, 0x4d8fff, 0xa46bff, 0xff5fb4, 0xff3d3d, 0xffd36b];   // 등급 색 (고급 수집가)
+  const STY = { dev: 'bolt', champ_tier: 'crown', zenith: 'orbit', madman: 'glitch', champ_hc: 'fire', eclipse: 'eclipse', champ_lv: 'smoke', shredder: 'sparks', celestial: 'wings', nova: 'comet', hc_overlord: 'fire', tier_eternal: 'clock', br_all: 'glitch', wargod: 'blades', gcollector: 'vault' };
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _t = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color(), _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3();
   // ---------- 그림 ----------
   const TX = {};
@@ -129,6 +130,9 @@ const DropFx = (() => {
     } else if (s === 'blades') {
       A.g = add(new THREE.Group()); A.bl = [];
       for (let i = 0; i < 4; i++) { const b = new THREE.Group(), mt = addM(null, c0); b.add(new THREE.Mesh(new THREE.BoxGeometry(0.17, 1.9, 0.03).translate(0, -0.15, 0), mt)); b.add(new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.35, 4).rotateX(Math.PI).translate(0, -1.27, 0), mt)); const gd = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.09, 0.06), addM(null, c2)); gd.position.y = 0.82; b.add(gd); const gl = spr(glowMap(), c0); gl.scale.set(0.9, 2.4, 1); b.add(gl); A.g.add(b); A.bl.push(b); }
+    } else if (s === 'vault') {   // v33.1 고급 수집가: 떨어지는 축을 도는 금 고리 두 겹 + 여섯 등급 보석(빛 + 흰 심)
+      A.g = add(new THREE.Group()); A.rg = [1.35, 1.6].map((r, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, i ? 0.018 : 0.035, 6, 64), addM(null, i ? c2 : c0)); A.g.add(m); return m; });
+      A.gems = GEM6.map((col) => { const sp = spr(glowMap(), col), co = spr(discTex(), 0xffffff); sp.scale.setScalar(1.25); co.scale.setScalar(0.3); A.g.add(sp); A.g.add(co); return [sp, co]; });
     } else if (s === 'crown') { A.crg = add(spr(glowMap(), c0)); A.crg.scale.setScalar(2.2); A.cr = add(spr(crownTex(), c0, true)); A.cr.scale.set(1.0, 0.75, 1); }
     else if (s === 'comet') { A.head = add(spr(glowMap(), c2)); A.head.scale.setScalar(2.2); }
     A.rib = ribbon(22, c0, c1, s === 'comet' ? 1.1 : 0.55, s === 'comet' ? 0.75 : 0.5, 0.5, s === 'smoke' ? 1 : 0.7);
@@ -146,11 +150,13 @@ const DropFx = (() => {
     if (A.cor) { _t.subVectors(pos, cam).normalize(); A.cor.position.copy(pos).addScaledVector(_t, 2.1).y += 1.0; A.dk.position.copy(pos).addScaledVector(_t, 2.05).y += 1.0; A.cor.material.rotation = t * 0.3; A.cor.scale.setScalar(3.6 + Math.sin(t * 5) * 0.22); }
     if (A.bl) { A.g.position.copy(pos); A.g.quaternion.setFromUnitVectors(UP, ax); A.bl.forEach((b, i) => { const a = t * 2.4 + i / 4 * TAU; b.position.set(Math.cos(a) * 1.3, 0.3, Math.sin(a) * 1.3); b.rotation.y = -a; }); }
     if (A.cr) { (c.rig && cam.distanceToSquared(pos) < 6400 ? c.rig.head.getWorldPosition(A.cr.position) : A.cr.position.copy(pos)).add(_t.set(0, 0.62 + Math.sin(t * 3) * 0.06, 0)); A.crg.position.copy(A.cr.position); A.crg.material.opacity = 0.55 * pul; }
+    if (A.gems) { A.g.position.copy(pos); A.g.quaternion.setFromUnitVectors(UP, ax); A.rg.forEach((m, i) => { m.rotation.set(Math.PI / 2 + (i ? -0.42 : 0.42) + Math.sin(t * 1.3 + i) * 0.16, (i ? 0.3 : -0.3), t * (i ? -0.8 : 0.5)); m.material.opacity = (i ? 0.45 : 0.7) * pul; });
+      A.gems.forEach(([sp, co], i) => { const an = t * 2.1 + i / 6 * TAU; sp.position.set(Math.cos(an) * 1.45, Math.sin(an * 2 + t) * 0.35, Math.sin(an) * 1.45); co.position.copy(sp.position); sp.material.opacity = 0.75 + 0.25 * Math.sin(t * 6 + i); }); }
     if (A.head) { A.head.position.copy(pos); A.head.scale.setScalar(2.0 + Math.sin(t * 9) * 0.3); }
     // 입자 (카메라 바로 앞에는 뿌리지 않음)
     if (cam.distanceToSquared(pos) < 9) return;
     // 입자는 몸 속도의 대부분을 물려받고 공기에 밀려 천천히 뒤처짐 → 몸 바로 뒤로 짙게 흘러나감 (속도 0 으로 두면 초속 50m 낙하에 띄엄띄엄 흩어짐)
-    const far = cam.distanceToSquared(pos) > 120 * 120, rate = far ? 20 : s === 'smoke' || s === 'fire' || s === 'sparks' ? 75 : 50, iv = A.own ? 0.62 : 0.78;
+    const far = cam.distanceToSquared(pos) > 120 * 120, rate = far ? 20 : s === 'vault' ? 60 : s === 'smoke' || s === 'fire' || s === 'sparks' ? 75 : 50, iv = A.own ? 0.62 : 0.78;
     A.acc = (A.acc || 0) + dt * rate; const Q = P(), j = (k) => (Math.random() - 0.5) * k, bv = c.vel;
     const EV = (vx, vy, vz, col, sz, life, o) => EM(Q, _p, bv.x * iv + vx, bv.y * iv + vy, bv.z * iv + vz, col, sz, life, o);
     while (A.acc >= 1) {
@@ -161,6 +167,7 @@ const DropFx = (() => {
         case 'sparks': EV(j(16), j(16), j(16), Math.random() < 0.75 ? pk(E) : 0xc9ced4, Math.random() < 0.3 ? 0.24 : 0.13, 0.5, { drag: 2.6, sq: Math.random() < 0.3, so: 0.3 }); break;
         case 'glitch': _p.add(_t.set(j(1.6), j(1.6), j(1.6))); EV(0, 0, 0, pk(E), 0.3 + Math.random() * 0.35, 0.35, { sq: true, so: 0.7, drag: 3 }); break;
         case 'crown': EV(j(5), j(5), j(5), pk(E), 0.22, 1.1, { sq: true, drag: 2, g: -2, so: 0.7 }); break;
+        case 'vault': EV(j(3), j(3), j(3), Math.random() < 0.55 ? 0xffd98a : GEM6[(Math.random() * 6) | 0], Math.random() < 0.25 ? 0.2 : 0.12, 0.9, { sq: Math.random() < 0.6, drag: 2, so: 0.5 }); break;
         case 'bolt': EV(j(4), j(4), j(4), pk(E), 0.22, 0.5, { drag: 2.6 }); break;
         default: EV(j(3), j(3), j(3), pk(E), s === 'comet' ? 0.4 : 0.28, 0.8, { grow: 0.8, drag: 2, so: 0.25 });
       }
@@ -192,6 +199,7 @@ const DropFx = (() => {
     if (!E) return;
     // 빛기둥은 멀리서 볼 때만 (바로 위 카메라는 기둥 속에 들어가 화면이 물듦)
     if (k) { k.ring(gp, E.c[0], 8.5, 1.0); k.ring(gp, E.c[1], 5, 0.8, null, 0.12); if (!wet && cam.distanceToSquared(p) > 14 * 14) k.pillar(gp, E.c[0], 1.1, 18, 1.5); k.glow(_p.set(p.x, p.y + 1, p.z), E.c[2], 7, 0.6); }
+    if (STY[E.id] === 'vault') { _p.set(p.x, p.y + 0.3, p.z); for (let i = 0; i < 36; i++) { const a = i / 36 * TAU, v = 2.5 + Math.random() * 3; EM(Q, _p, Math.cos(a) * v, 3 + Math.random() * 5, Math.sin(a) * v, i % 3 ? 0xffd98a : GEM6[i % 6], 0.16, 1.2, { sq: true, g: -9, drag: 0.8, so: 0.7 }); } if (k) k.ring(gp, GEM6[(Math.random() * 6) | 0], 3.2, 0.7, null, 0.2); }   // v33.1 금화 같은 금빛 비 + 등급 색 고리
     _p.set(p.x, p.y + 0.5, p.z); for (let i = 0; i < 40; i++) { const a = Math.random() * TAU, v = 4 + Math.random() * 6; EM(Q, _p, Math.cos(a) * v, 4 + Math.random() * 8, Math.sin(a) * v, pk(E), 0.3, 1.1, { drag: 1.4, g: -6 }); }
     if (typeof Audio !== 'undefined' && Audio.dropFx) Audio.dropFx('eland', p, c.isPlayer);
   }

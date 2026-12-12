@@ -1441,6 +1441,31 @@ const Audio = (() => {
           }
           break;
         }
+        // 고급 수집가: 카펫 펼침 · 금 기둥 딩 · 금빛이 모이는 하프 · 금고 쿵 · 바퀴 톱니 · 빗장 여덟 · 문이 열리는 낮은 끼익과 화음 · 발소리 · 유리 상자 종 · 모여 오르는 소리 → 터짐 · 금화 / 문 닫힘 · 거꾸로 잠김 · 흩어지는 하프
+        case 'vaultIn': case 'vaultOut': {
+          const inn = kind === 'vaultIn', s0 = inn ? 0.2 : 0.12, thud = inn ? 1.05 : 0.85, w0 = inn ? 1.2 : 0.9, w1 = inn ? 1.95 : 1.3, b0 = inn ? 1.62 : 1.14, op = inn ? 2.05 : 1.32;
+          const harp = (t0, up, n = 12, g = 0.022) => { const sc = [523, 659, 784, 988, 1046, 1318, 1568, 1976, 2093, 2637, 3136, 3951]; for (let i = 0; i < n; i++) { const f = sc[up ? i : n - 1 - i]; tone(o, t0 + i * 0.055, 0.6, 'triangle', f, f, g); tone(o, t0 + i * 0.055, 0.35, 'sine', f * 2, f * 2, g * 0.4); } };
+          const ratchet = (t0, d, n) => { for (let i = 0; i < n; i++) { noise(o, t0 + i * d / n, 0.02, 'bandpass', 2300 + (i % 2) * 500, 4, 0.13); tone(o, t0 + i * d / n, 0.02, 'square', 900, 700, 0.012); } };
+          const clack = (t0) => { noise(o, t0, 0.04, 'bandpass', 1500, 3, 0.18); tone(o, t0, 0.07, 'square', 240, 120, 0.03); };
+          const vthud = (t0, k) => { boom(t0, k); noise(o, t0, 0.08, 'bandpass', 900, 2, 0.22 * k); tone(o, t0 + 0.01, 0.5, 'sine', 523, 520, 0.02 * k); };
+          const steps = (t0, n) => { for (let i = 0; i < n; i++) noise(o, t0 + i * 0.36, 0.05, 'lowpass', 650, 1, 0.16); };
+          const jingle = (t0, n, d) => { for (let i = 0; i < n; i++) { const tt = t0 + Math.random() * d, f = 3200 + Math.random() * 2800; tone(o, tt, 0.12, 'triangle', f, f * 0.995, 0.018); tone(o, tt + 0.01, 0.08, 'sine', f * 1.5, f * 1.49, 0.008); } };
+          whoosh(t + (inn ? 0.05 : 0.1), 0.6, 180, 650, 0.1); for (const tt of [0.32, 0.4]) tone(o, t + tt + (inn ? 0 : 0.2), 0.5, 'triangle', 1760, 1755, 0.02);
+          harp(t + s0, true); pad(t + s0, [262, 330, 392, 523], 1.0, 0.03); vthud(t + thud, inn ? 0.75 : 0.6);
+          ratchet(t + w0, w1 - w0, inn ? 14 : 8); for (let i = 0; i < 8; i++) clack(t + b0 + i * (inn ? 0.05 : 0.025));
+          tone(o, t + op, 0.7, 'sawtooth', 92, 64, 0.035); whoosh(t + op, 0.7, 300, 1200, 0.14); pad(t + op + 0.05, [523, 659, 784, 1046, 1318], inn ? 2.4 : 1.8, 0.04); chord(t + op + 0.08, [2093, 2637, 3136, 4186], 1.2, 'sine', 0.018, 0.06);
+          if (inn) {
+            steps(t + 2.3, 4); chord(t + 3.68, [2093, 2349, 2637, 3136, 3520, 4186], 0.7, 'sine', 0.022, 0.07);
+            whoosh(t + 4.55, 0.43, 400, 3200, 0.16); tone(o, t + 4.55, 0.43, 'sine', 700, 2100, 0.03);
+            boom(t + 4.98, 0.55); chord(t + 4.99, [1046, 1318, 1568, 2093], 1.3, 'triangle', 0.045, 0.02); jingle(t + 5.0, 30, 1.4); vthud(t + 5.0, 0.35);
+            chord(t + 5.35, [784, 988, 1175, 1568], 1.3, 'sine', 0.035, 0.05); harp(t + 5.5, false, 8, 0.016);
+          } else {
+            chord(t + 0.65, [1568, 1976, 2349], 0.6, 'sine', 0.02, 0.05); steps(t + 1.75, 3);
+            vthud(t + 3.28, 0.8); jingle(t + 3.3, 8, 0.5); ratchet(t + 3.3, 0.42, 8); for (let i = 0; i < 8; i++) clack(t + 3.42 + i * 0.02); tone(o, t + 3.72, 0.3, 'sine', 1046, 1040, 0.03);
+            harp(t + 3.88, false, 12, 0.02); noise(o, t + 3.9, 0.6, 'highpass', 5000, 0.7, 0.05);
+          }
+          break;
+        }
         case 'back': chord(t + 0.4, [1318, 1568, 2093], 0.9, 'sine', 0.035, 0.07); noise(o, t + 0.42, 0.5, 'highpass', 4500, 0.8, 0.05); break;
       }
       const cut = () => { try { o.disconnect(); } catch (e) { /* 이미 끊김 */ } }, tm = setTimeout(cut, 9000);   // 가장 긴 연출 소리(약 6초)가 끝난 뒤 출력 정리

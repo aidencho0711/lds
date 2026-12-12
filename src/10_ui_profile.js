@@ -63,6 +63,7 @@ const Prof = (() => {
     { id: 'none', name: '기본', kind: 'base', desc: '처음부터' },
     ...['iron', 'bronze', 'silver', 'gold', 'platinum', 'diamond', 'master', 'grandmaster', 'legend', 'eternal', 'nova', 'celestial', 'eclipse', 'zenith'].map((id, t) => ({ id, name: '', kind: 'tier', t, desc: '' })),   // v23: 상위 티어 4종 (pfx — 새 효과 테두리)
     { id: 'collector', name: '수집가', kind: 'title', title: 'collector', desc: '칭호 「수집가」' },
+    { id: 'gcollector', name: '고급 수집가', kind: 'title', title: 'gcollector', desc: '칭호 「고급 수집가」(전체 스킨 90% 이상)' },   // v33.1
     { id: 'wargod', name: '전쟁의 신', kind: 'title', title: 'wargod', desc: '칭호 「전쟁의 신」' },
     // 하드코어 랭크 상위 3티어 (최고 도달 기준) · 베타 테스터
     ...[2, 3, 4].map((t) => ({ id: 'hc_' + HC_TIERS[t].id, name: HC_TIERS[t].name, kind: 'hc', t, desc: `하드코어 ${HC_TIERS[t].name} 도달` })),
@@ -204,8 +205,34 @@ const Prof = (() => {
     + `<path d="M18 5l-3-14 8 6 9-12 9 12 8-6-3 14z" fill="url(#pxg-zen)" stroke="#7a4e05" stroke-width="1"/>` + flow('M18 5l-3-14 8 6 9-12 9 12 8-6-3 14z')
     + `<circle cx="15" cy="-9" r="1.9" fill="#fff"/><circle cx="32" cy="-15" r="2.2" fill="#fff"/><circle cx="49" cy="-9" r="1.9" fill="#fff"/>` + gemD(32, 0, 3.8, '#ff9bf0') + gemD(23.5, 1.5, 2.4, '#7fe0ff') + gemD(40.5, 1.5, 2.4, '#7fe0ff')
     + `<path d="M15 62h34l-4 5.5 4 5.5H15l4-5.5z" fill="#2a1060" stroke="#ffd76a" stroke-width="1.1"/><text x="32" y="69.6" text-anchor="middle" font-family="Saira Condensed,Arial Narrow,Arial,sans-serif" font-weight="900" font-size="7" fill="#fff3c4" letter-spacing=".9">ZENITH</text>`;
+  // v33.1 고급 수집가: 샴페인 금 세공 — 바깥 금 알 줄(보석 받침) · 둘레에 여섯 등급 보석(금 받침 · 네 발톱 · 깎은 면 · 빛점)
+  //  위: 금빛 햇살 위 브릴리언트 컷 큰 다이아 + 양옆 금 소용돌이 덩굴(빛이 흐름) · 아래: 버건디 벨벳 명판 「COLLECTOR」 양끝 금 알
+  //  그라데이션은 index.html 전역 defs(gcg-*) · 뒤의 도는 글자 고리 「GRAND COLLECTOR」와 여섯 보석 궤도는 PXF.gcollector
+  ORN.gcollector = (() => {
+    const C = 32, oct = (x, y, r) => Array.from({ length: 8 }, (_, i) => { const a = (i + 0.5) / 8 * Math.PI * 2; return `${i ? 'L' : 'M'}${f1(x + Math.cos(a) * r)} ${f1(y + Math.sin(a) * r)}`; }).join('') + 'z';
+    const gem = (x, y, r, c, c2) => {
+      let s = `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r + 1.5)}" fill="url(#gcg-gold)" stroke="#4a2c06" stroke-width=".6"/>`;
+      for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; s += `<circle cx="${f1(x + Math.cos(a) * (r + 0.9))}" cy="${f1(y + Math.sin(a) * (r + 0.9))}" r=".9" fill="#fff3c4" stroke="#6b4a10" stroke-width=".35"/>`; }
+      s += `<path d="${oct(x, y, r)}" fill="${c}" stroke="#fff" stroke-width=".45"/><path d="${oct(x, y, r * 0.52)}" fill="${c2}"/>`;
+      let fl = ''; for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; fl += `M${f1(x + Math.cos(a) * r * 0.52)} ${f1(y + Math.sin(a) * r * 0.52)}L${f1(x + Math.cos(a) * r)} ${f1(y + Math.sin(a) * r)}`; }
+      return s + `<path d="${fl}" stroke="#fff" stroke-width=".3" opacity=".55"/><path d="M${f1(x - r * 0.55)} ${f1(y - r * 0.1)}l${f1(r * 0.35)}-${f1(r * 0.38)}" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".9"/>`;
+    };
+    let beads = ''; for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2 - Math.PI / 2, d = Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2))); if (d < 0.62 || d > Math.PI - 0.5) continue; beads += `<circle cx="${f1(C + Math.cos(a) * 38.6)}" cy="${f1(C + Math.sin(a) * 38.6)}" r="${i % 2 ? 0.8 : 1.2}" fill="url(#gcg-gold)"/>`; }
+    const G6 = [['#5ec46e', '#c8ffd0'], ['#4d8fff', '#cfe0ff'], ['#a46bff', '#ead8ff'], ['#ff5fb4', '#ffd6ec'], ['#ff3d3d', '#ffd0c8'], ['#ffd36b', '#fffbe0']];
+    const gems = [-58, -94, -130, 58, 94, 130].map((d, i) => { const a = (d - 90) * Math.PI / 180; return gem(C + Math.cos(a) * 32.4, C + Math.sin(a) * 32.4, 3.4, G6[i][0], G6[i][1]); }).join('');
+    const rays = Array.from({ length: 11 }, (_, i) => { const a = Math.PI + (i + 0.5) / 11 * Math.PI, L = i % 2 ? 9 : 14; return `<path d="M${f1(32 + Math.cos(a) * 5)} ${f1(-6 + Math.sin(a) * 5)}L${f1(32 + Math.cos(a) * L)} ${f1(-6 + Math.sin(a) * L)}" stroke="#ffe7a0" stroke-width="${i % 2 ? 0.8 : 1.3}" stroke-linecap="round" opacity=".85"/>`; }).join('');
+    const scroll = 'M23 -4C15 -5 9 -1 7 5C6 9 9.5 11 11.5 8.6C13 6.6 11 4.6 9.6 6M21 -8C15 -13 8 -12 6 -7.5C5 -4.5 8 -3.2 9.2 -5.4';
+    const dia = '<path d="M26.4 -13H37.6L42 -7.2H22z" fill="url(#gcg-dia)" stroke="#fffdf3" stroke-width=".7"/><path d="M22 -7.2H42L32 5z" fill="url(#gcg-dia2)" stroke="#fffdf3" stroke-width=".7"/>'
+      + '<path d="M26.4 -13L29 -7.2L32 -13L35 -7.2L37.6 -13M22 -7.2L29 -7.2L32 5L35 -7.2M29 -7.2L32 5M27 -7.2L32 5L37 -7.2" fill="none" stroke="#ffffff" stroke-width=".45" opacity=".7"/><path d="M27.6 -11.6l2 -.2" stroke="#fff" stroke-width="1" stroke-linecap="round"/>';
+    return beads + gems + rays + mirror(`<path d="${scroll}" fill="none" stroke="#4a2c06" stroke-width="2.6" stroke-linecap="round"/><path d="${scroll}" fill="none" stroke="url(#gcg-gold)" stroke-width="1.6" stroke-linecap="round"/>` + leaf(14, -9.6, -2.2, 5, 1.8, 'url(#gcg-gold)', '#5a3a08') + leaf(10, 2, 2.3, 4.6, 1.6, 'url(#gcg-gold)', '#5a3a08') + flow(scroll))
+      + dia + star4(43.5, -14, 3.2, '#ffffff')
+      + `<path d="M8 62h48l-4.5 6 4.5 6H8l4.5-6z" fill="url(#gcg-vel)" stroke="url(#gcg-gold)" stroke-width="1.3"/><path d="M13 63.6h38M13 72.4h38" stroke="#ffe7a0" stroke-width=".4" opacity=".6"/>`
+      + `<text x="32" y="70.4" text-anchor="middle" font-family="Saira Condensed,Arial Narrow,Arial,sans-serif" font-weight="900" font-size="6.6" fill="#ffecb8" letter-spacing=".7">COLLECTOR</text>` + gemD(8, 68, 2.4, '#ffd36b') + gemD(56, 68, 2.4, '#ffd36b');
+  })();
   const PXF = {};
   for (const id of ['nova', 'celestial', 'eclipse', 'zenith']) { const en = RANK_TIERS.find((T) => T.id === id).en, n = Math.max(3, Math.round(50 / (en.length + 3))); PXF[id] = `<i class="px-aura"></i><i class="px-sig"><svg viewBox="0 0 100 100" aria-hidden="true"><text><textPath href="#pxc">${(en + ' ✦ ').repeat(n)}</textPath></text></svg></i>`; }
+  // v33.1 고급 수집가: 상위 티어와 같은 효과 묶음(pfx) + 바깥을 천천히 도는 여섯 등급 보석(gc-gems — 작은 크기에선 셋만)
+  PXF.gcollector = `<i class="px-aura"></i><i class="px-sig"><svg viewBox="0 0 100 100" aria-hidden="true"><text><textPath href="#pxc">${'GRAND COLLECTOR ◆ '.repeat(3)}</textPath></text></svg></i><i class="gc-gems">${'<b></b>'.repeat(6)}</i>`;
   const PX_TOP = '<i class="px-glint"></i><i class="px-orbit"><b></b></i><i class="px-orbit b"><b></b></i><i class="px-spk s1"></i><i class="px-spk s2"></i><i class="px-spk s3"></i><i class="px-spk s4"></i>';
   function frameHTML(fr, av, size = 44, extra = '') {
     const f = FR.find((x) => x.id === fr) || FR[0], o = ORN[f.id], px = PXF[f.id];
@@ -220,10 +247,27 @@ const Prof = (() => {
     for (const id of STATS.gskins || []) if (typeof GSKINS !== 'undefined' && GSKINS[id] && (GSKINS[id].rar === 5 || GSKINS[id].rar === 7)) n++;   // 엡실론도 셈
     return n;
   };
+  // v33.1 고급 수집가: 전체 스킨의 COL_PCT% 이상 — 옷·투척·회복·근접(Body.SKINS, 기본 옷 제외) · 차량 · 총기(UPGRADE 단계 외형·테스터 스킨 제외) · 수송기
+  //  분모는 지금 판의 스킨 목록을 그때그때 센다 → 업데이트로 새 스킨이 생기면 다시 계산되어, 90% 아래로 내려가면 칭호·테두리·연출도 다시 잠긴다
+  //  (개발자 계정 「모두 지급」 devGrantAll 과 같은 기준) · 보유 기록이나 목록이 바뀔 때만 다시 센다
+  const COL_PCT = 90;
+  let colKey = null, colVal = null;
+  function collection() {
+    const S = STATS.skins || [], V = STATS.vskins || [], Gs = STATS.gskins || [], Pl = STATS.planes || [], nG = typeof GSKINS !== 'undefined' ? Object.keys(GSKINS).length : 0;
+    const k = [S, V, Gs, Pl, S.length, V.length, Gs.length, Pl.length, Object.keys(Body.SKINS).length, nG];
+    if (colKey && colKey.every((x, i) => x === k[i])) return colVal;
+    let all = 0, own = 0; const sS = new Set(S), sV = new Set(V), sG = new Set(Gs), sP = new Set(Pl);
+    for (const id in Body.SKINS) if (!/_basic$/.test(id)) { all++; if (sS.has(id)) own++; }
+    if (typeof VSKINS !== 'undefined') for (const id in VSKINS) { all++; if (sV.has(id)) own++; }
+    if (typeof GSKINS !== 'undefined') for (const id in GSKINS) { const d = GSKINS[id]; if (d.tester || (d.upg && d.upg.lv)) continue; all++; if (sG.has(id)) own++; }
+    if (typeof PLANE_SKINS !== 'undefined') for (const id in PLANE_SKINS) { all++; if (sP.has(id)) own++; }
+    colKey = k; return (colVal = { own, all, pct: all ? own / all * 100 : 0, need: Math.ceil(all * COL_PCT / 100 - 1e-9) });
+  }
   const peakT = () => Rank.peakTier().t;   // v23: 통과한 승급전 수까지 따져서
   const placedOk = () => Rank.placed();
   const TI = [
     { id: 'collector', name: '수집가', desc: '울트라레어 스킨 3종 이상 보유', prog: () => `${Math.min(3, ultraOwned())} / 3`, ok: () => ultraOwned() >= 3, fr: 'collector' },
+    { id: 'gcollector', name: '고급 수집가', desc: `전체 스킨의 ${COL_PCT}% 이상 보유 — 옷·아이템·근접·차량·총기·수송기 (새 스킨이 나오면 다시 계산 · 테두리·입장 연출·강하 효과 함께)`, prog: () => { const c = collection(); return `${c.own} / ${c.all}종 (${c.pct.toFixed(1)}%) · ${COL_PCT}%는 ${c.need}종`; }, ok: () => { const c = collection(); return c.all > 0 && c.own >= c.need; }, fr: 'gcollector' },
     { id: 'wargod', name: '전쟁의 신', desc: '승률 20% 초과 (10판 이상)', prog: () => STATS.matches ? `${(STATS.wins / STATS.matches * 100).toFixed(1)}% · ${STATS.matches}판` : '0판', ok: () => STATS.matches >= 10 && STATS.wins / STATS.matches > 0.2, fr: 'wargod' },
     ...[6, 7, 8, 9, 10, 11, 12, 13].map((t) => ({ id: 'tier_' + RANK_TIERS[t].id, name: RANK_TIERS[t].name, desc: RANK_TIERS[t].sup ? `랭크 ${RANK_TIERS[t].name} 도달 — 승급전 통과 (전용 테두리 함께)` : `랭크 ${RANK_TIERS[t].name} 도달`, prog: () => placedOk() ? `최고 ${RANK_TIERS[peakT()].name}` : '배치고사 전', ok: () => placedOk() && peakT() >= t, fr: RANK_TIERS[t].id, tier: t })),
     // 하드코어 랭크 상위 3티어 (최고 도달) — 칭호와 같은 이름의 테두리
@@ -307,7 +351,7 @@ const Prof = (() => {
     if (tab === 'stats') {
       const S = STATS, D = S.dm || DM_STATS0, wr = S.matches ? (S.wins / S.matches * 100).toFixed(1) + '%' : '-';
       const g = document.createElement('div'); g.className = 'stat-grid prof-stats';
-      for (const [k, v] of [['경기', S.matches], ['우승', S.wins], ['처치', S.kills], ['최고 순위', S.matches ? '#' + S.best : '-'], ['우승률', wr], ['경기당 처치', S.matches ? (S.kills / S.matches).toFixed(1) : '-'], ['랭크', rs.label], ['하드코어', Rank.hcOk() ? Rank.hcStatus().label : '잠김'], ['데스매치 승 / 판', D.matches ? `${D.wins} / ${D.matches}` : '-'], ['레벨', lv()], ['울트라레어 스킨', ultraOwned() + '종']]) {
+      for (const [k, v] of [['경기', S.matches], ['우승', S.wins], ['처치', S.kills], ['최고 순위', S.matches ? '#' + S.best : '-'], ['우승률', wr], ['경기당 처치', S.matches ? (S.kills / S.matches).toFixed(1) : '-'], ['랭크', rs.label], ['하드코어', Rank.hcOk() ? Rank.hcStatus().label : '잠김'], ['데스매치 승 / 판', D.matches ? `${D.wins} / ${D.matches}` : '-'], ['레벨', lv()], ['울트라레어 스킨', ultraOwned() + '종'], ['스킨 수집', (() => { const c = collection(); return `${c.own} / ${c.all} · ${c.pct.toFixed(1)}%`; })()]]) {
         const d = document.createElement('div'); d.innerHTML = `<span>${k}</span><b>${v}</b>`; g.appendChild(d);
       }
       B.appendChild(g);
@@ -424,5 +468,5 @@ const Prof = (() => {
     $('profPanel').addEventListener('click', (e) => { if (e.target === $('profPanel')) close(); });
     renderChip();
   }
-  return { AV, FR, TI, my, set, refresh: changed, open, close, render, renderChip, setup, lobbyTags, frameHTML, avatarSVG, titleHTML, titleName, ultraOwned, earned: () => TI.filter((t) => t.ok()).map((t) => t.id) };
+  return { AV, FR, TI, my, set, refresh: changed, open, close, render, renderChip, setup, lobbyTags, frameHTML, avatarSVG, titleHTML, titleName, ultraOwned, collection, earned: () => TI.filter((t) => t.ok()).map((t) => t.id) };
 })();

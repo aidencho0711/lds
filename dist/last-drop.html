@@ -1529,6 +1529,8 @@ body.app #appBtn, body.app #appDot, body.app #appMoreDot { display: none !import
 /* 계정 칩: 사진·테두리(맨 왼쪽) + 이름 · 칭호 */
 .acct-chip { height: 50px; max-width: 230px; gap: 9px; padding: 0 14px 0 5px; }
 .acct-chip .ac-pf { flex: none; display: grid; place-items: center; }
+/* v33.1 테두리 장식이 칩 안에서 잘리던 것: 글자용 .acct-chip span { overflow: hidden } 이 테두리(.pf)와 장식(.pf-orn) 칸에도 걸려 가운데만 보였음 — 사진(.pf-av)만 둥글게 자르고 나머지는 밖으로 */
+.acct-chip .ac-pf, .acct-chip .pf, .acct-chip .pf-ring, .acct-chip .pf-orn, .acct-chip .pf-spk { overflow: visible; text-overflow: clip; }
 .acct-chip .pf svg, .prof .pf svg, .lbtag .pf svg { width: 100%; height: 100%; fill: initial; stroke: none; flex: none; }
 .ac-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
 .ac-txt b { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.95rem; line-height: 1.05; }
@@ -3813,6 +3815,24 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
 #mapMortar .mm-b .btn { flex: 1; }
 #mmFire { background: linear-gradient(180deg, #e8742f, #b9481c); border-color: #ff9a5a; color: #fff; font-weight: 800; }
 #mmFire:disabled { filter: grayscale(.8) brightness(.7); }
+/* v33.1 고급 수집가 — 테두리: 샴페인 금·버건디 고리에 상위 티어 효과 묶음(pfx) · 등급 색이 번갈아 도는 후광 · 바깥을 천천히 도는 여섯 등급 보석(장식 뒤로 지나감)
+   칭호: 버건디 벨벳 끝에서 가운데 샴페인 금으로 · 위아래 금실 두 줄 · 등급 색 보석 머리 · 지나가는 금빛 반사광 */
+.fr-gcollector { --rg: conic-gradient(from 0deg, #fff6d6, #e8c470 9%, #7a5212 17%, #f3dc98 26%, #6a1a2e 33%, #f3dc98 40%, #fff6d6 50%, #e8c470 59%, #7a5212 67%, #f3dc98 76%, #6a1a2e 83%, #f3dc98 90%, #fff6d6); --w: calc(var(--s) * 0.135); --gl: rgba(255, 214, 140, 0.95); --p1: #fff3cf; --p2: #f0c96a; --p3: #8a1f3c; --pt: rgba(255, 230, 170, 1); }
+.fr-gcollector .pf-ring { animation: pfSpin 11s linear infinite; }
+.fr-gcollector .px-aura { background: conic-gradient(from 0deg, #ffe7a0, #5ec46e, #ffe7a0, #4d8fff, #ffe7a0, #a46bff, #ffe7a0, #ff5fb4, #ffe7a0, #ff3d3d, #ffe7a0, #ffd36b, #ffe7a0); }
+.fr-gcollector .px-flow { stroke: #fff6d6; }
+.gc-gems { position: absolute; inset: -22%; z-index: 2; pointer-events: none; animation: pfSpin 18s linear infinite; }
+.gc-gems b { position: absolute; left: 50%; top: 50%; width: 7%; height: 7%; margin: -3.5% 0 0 -3.5%; transform: rotate(var(--a)) translateY(-680%) rotate(45deg); border: 1px solid rgba(255, 240, 200, 0.95);
+  background: linear-gradient(135deg, #ffffff 0 16%, var(--c) 46%, color-mix(in srgb, var(--c) 55%, #000)); box-shadow: 0 0 calc(var(--s) * 0.09) var(--c); animation: gcTw 2.6s ease-in-out infinite; }
+.gc-gems b:nth-child(1) { --a: 0deg; --c: #5ec46e; } .gc-gems b:nth-child(2) { --a: 60deg; --c: #4d8fff; animation-delay: -0.43s; } .gc-gems b:nth-child(3) { --a: 120deg; --c: #a46bff; animation-delay: -0.87s; }
+.gc-gems b:nth-child(4) { --a: 180deg; --c: #ff5fb4; animation-delay: -1.3s; } .gc-gems b:nth-child(5) { --a: 240deg; --c: #ff3d3d; animation-delay: -1.73s; } .gc-gems b:nth-child(6) { --a: 300deg; --c: #ffd36b; animation-delay: -2.17s; }
+.pf-sm .gc-gems b:nth-child(even) { display: none; }
+@keyframes gcTw { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.9) saturate(1.2); } }
+.ttl-gcollector { position: relative; overflow: hidden; background: linear-gradient(90deg, rgba(28, 4, 11, 0), #1c040b 8%, #5a1428 25%, #a9792a 41%, #f6dfa0 50%, #a9792a 59%, #5a1428 75%, #1c040b 92%, rgba(28, 4, 11, 0));
+  border-color: rgba(255, 226, 150, 0.95); color: #fff8e2; text-shadow: 0 1px 2px #2a0610, 0 0 7px rgba(255, 210, 120, 0.85); box-shadow: inset 0 2px 0 -1px rgba(255, 236, 180, 0.5), inset 0 -2px 0 -1px rgba(255, 236, 180, 0.5); }
+.ttl-gcollector::before { content: '◆'; background: linear-gradient(90deg, #5ec46e, #4d8fff, #a46bff, #ff5fb4, #ff3d3d, #ffd36b); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 0 3px rgba(255, 230, 160, 0.9)); }
+.ttl-gcollector::after { content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; background: linear-gradient(100deg, transparent, rgba(255, 246, 214, 0.85), transparent); animation: ttlShine 3s ease-in-out infinite; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .ttl-gcollector::after, .gc-gems, .gc-gems b { animation: none; } }
 </style>
 <div id="app">
   <!-- v23 게임 로고 — 기호(symbol)만 여기 한 곳에 정의하고 첫 화면·로딩·로비·앱 아이콘이 <svg><use href="#ldr-…"/></svg> 로 쓴다 (글자도 패스라 웹 글꼴 없이 똑같이 그려짐)
@@ -3968,7 +3988,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v33</div>
+    <div class="bs-ver">v33.1</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -4809,6 +4829,11 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <linearGradient id="pxg-zen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#ffe08a"/><stop offset="1" stop-color="#9a6a08"/></linearGradient>
       <linearGradient id="pxg-prism" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9be8"/><stop offset=".3" stop-color="#a99bff"/><stop offset=".55" stop-color="#7fe0ff"/><stop offset=".8" stop-color="#fff08a"/><stop offset="1" stop-color="#ffb36b"/></linearGradient>
       <path id="pxc" d="M50 6a44 44 0 1 1 0 88a44 44 0 1 1 0-88"/>
+      <!-- v33.1 고급 수집가 테두리 (10_ui_profile.js ORN.gcollector): 샴페인 금 · 다이아 윗면(무지갯빛) · 다이아 아랫면 · 버건디 벨벳 -->
+      <linearGradient id="gcg-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6d6"/><stop offset=".35" stop-color="#e8c470"/><stop offset=".6" stop-color="#b8862a"/><stop offset=".8" stop-color="#f3dc98"/><stop offset="1" stop-color="#7a5212"/></linearGradient>
+      <linearGradient id="gcg-dia" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#d8f4ff"/><stop offset=".55" stop-color="#ffe0f4"/><stop offset=".8" stop-color="#e6f0ff"/><stop offset="1" stop-color="#b8d8ff"/></linearGradient>
+      <linearGradient id="gcg-dia2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4fbff"/><stop offset=".45" stop-color="#a9d4ff"/><stop offset=".75" stop-color="#d9b8ff"/><stop offset="1" stop-color="#6f8fd8"/></linearGradient>
+      <linearGradient id="gcg-vel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a1a2e"/><stop offset=".5" stop-color="#3a0a18"/><stop offset="1" stop-color="#1c040b"/></linearGradient>
       <!-- v24.2 우로보로스 테두리 (칭호 「광인」 — 10_ui_profile.js ORN.madman): 비늘 모양(+x 가 꼬리 쪽) · 비늘·머리·눈 그라데이션 · 글자 고리 경로 -->
       <path id="oro-k" d="M-.5 0Q-.45 .5-.08 .5Q.32 .32.5 0Q.32-.32-.08-.5Q-.45-.5-.5 0z" stroke="#06080a" stroke-width=".07"/>
       <linearGradient id="oro-s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".42" stop-color="#d3d9df"/><stop offset="1" stop-color="#5a6168"/></linearGradient>
@@ -6760,6 +6785,31 @@ const Audio = (() => {
             noise(o, t + 0.3, 0.2, 'lowpass', 900, 0.8, 0.12); noise(o, t + 0.86, 0.12, 'bandpass', 1400, 1.5, 0.15); grind(t + 0.9, 1.6, 0.22); whoosh(t + 1.05, 0.5, 1800, 200, 0.2);
             for (let i = 0; i < 26; i++) noise(o, t + 1.15 + Math.random() * 1.1, 0.03, 'bandpass', 2400 + Math.random() * 3000, 4, 0.08);
             boom(t + 2.42, 0.5); noise(o, t + 2.42, 0.06, 'bandpass', 1800, 2, 0.22); tone(o, t + 2.55, 0.6, 'sine', 520, 500, 0.04);
+          }
+          break;
+        }
+        // 고급 수집가: 카펫 펼침 · 금 기둥 딩 · 금빛이 모이는 하프 · 금고 쿵 · 바퀴 톱니 · 빗장 여덟 · 문이 열리는 낮은 끼익과 화음 · 발소리 · 유리 상자 종 · 모여 오르는 소리 → 터짐 · 금화 / 문 닫힘 · 거꾸로 잠김 · 흩어지는 하프
+        case 'vaultIn': case 'vaultOut': {
+          const inn = kind === 'vaultIn', s0 = inn ? 0.2 : 0.12, thud = inn ? 1.05 : 0.85, w0 = inn ? 1.2 : 0.9, w1 = inn ? 1.95 : 1.3, b0 = inn ? 1.62 : 1.14, op = inn ? 2.05 : 1.32;
+          const harp = (t0, up, n = 12, g = 0.022) => { const sc = [523, 659, 784, 988, 1046, 1318, 1568, 1976, 2093, 2637, 3136, 3951]; for (let i = 0; i < n; i++) { const f = sc[up ? i : n - 1 - i]; tone(o, t0 + i * 0.055, 0.6, 'triangle', f, f, g); tone(o, t0 + i * 0.055, 0.35, 'sine', f * 2, f * 2, g * 0.4); } };
+          const ratchet = (t0, d, n) => { for (let i = 0; i < n; i++) { noise(o, t0 + i * d / n, 0.02, 'bandpass', 2300 + (i % 2) * 500, 4, 0.13); tone(o, t0 + i * d / n, 0.02, 'square', 900, 700, 0.012); } };
+          const clack = (t0) => { noise(o, t0, 0.04, 'bandpass', 1500, 3, 0.18); tone(o, t0, 0.07, 'square', 240, 120, 0.03); };
+          const vthud = (t0, k) => { boom(t0, k); noise(o, t0, 0.08, 'bandpass', 900, 2, 0.22 * k); tone(o, t0 + 0.01, 0.5, 'sine', 523, 520, 0.02 * k); };
+          const steps = (t0, n) => { for (let i = 0; i < n; i++) noise(o, t0 + i * 0.36, 0.05, 'lowpass', 650, 1, 0.16); };
+          const jingle = (t0, n, d) => { for (let i = 0; i < n; i++) { const tt = t0 + Math.random() * d, f = 3200 + Math.random() * 2800; tone(o, tt, 0.12, 'triangle', f, f * 0.995, 0.018); tone(o, tt + 0.01, 0.08, 'sine', f * 1.5, f * 1.49, 0.008); } };
+          whoosh(t + (inn ? 0.05 : 0.1), 0.6, 180, 650, 0.1); for (const tt of [0.32, 0.4]) tone(o, t + tt + (inn ? 0 : 0.2), 0.5, 'triangle', 1760, 1755, 0.02);
+          harp(t + s0, true); pad(t + s0, [262, 330, 392, 523], 1.0, 0.03); vthud(t + thud, inn ? 0.75 : 0.6);
+          ratchet(t + w0, w1 - w0, inn ? 14 : 8); for (let i = 0; i < 8; i++) clack(t + b0 + i * (inn ? 0.05 : 0.025));
+          tone(o, t + op, 0.7, 'sawtooth', 92, 64, 0.035); whoosh(t + op, 0.7, 300, 1200, 0.14); pad(t + op + 0.05, [523, 659, 784, 1046, 1318], inn ? 2.4 : 1.8, 0.04); chord(t + op + 0.08, [2093, 2637, 3136, 4186], 1.2, 'sine', 0.018, 0.06);
+          if (inn) {
+            steps(t + 2.3, 4); chord(t + 3.68, [2093, 2349, 2637, 3136, 3520, 4186], 0.7, 'sine', 0.022, 0.07);
+            whoosh(t + 4.55, 0.43, 400, 3200, 0.16); tone(o, t + 4.55, 0.43, 'sine', 700, 2100, 0.03);
+            boom(t + 4.98, 0.55); chord(t + 4.99, [1046, 1318, 1568, 2093], 1.3, 'triangle', 0.045, 0.02); jingle(t + 5.0, 30, 1.4); vthud(t + 5.0, 0.35);
+            chord(t + 5.35, [784, 988, 1175, 1568], 1.3, 'sine', 0.035, 0.05); harp(t + 5.5, false, 8, 0.016);
+          } else {
+            chord(t + 0.65, [1568, 1976, 2349], 0.6, 'sine', 0.02, 0.05); steps(t + 1.75, 3);
+            vthud(t + 3.28, 0.8); jingle(t + 3.3, 8, 0.5); ratchet(t + 3.3, 0.42, 8); for (let i = 0; i < 8; i++) clack(t + 3.42 + i * 0.02); tone(o, t + 3.72, 0.3, 'sine', 1046, 1040, 0.03);
+            harp(t + 3.88, false, 12, 0.02); noise(o, t + 3.9, 0.6, 'highpass', 5000, 0.7, 0.05);
           }
           break;
         }
@@ -35689,14 +35739,15 @@ const Doors = (() => {
 // 08_dropfx.js — v31.3 강하 효과
 //  · 모두: 자유낙하 중 두 손끝 비행운(카메라 가까운 16명) · 내 화면 바람 줄(떨어지는 속도만큼 위로 스침) · 낙하산 펼침(공기 고리 + 펑) · 착지 흙먼지
 //  · 입장 연출 칭호(10_partyfx.js ENT — 새 티어 4종 · 어려운 칭호 · 개발자): 수송기에서 뛰어내릴 때 터지고, 떨어지는 동안 칭호 색 꼬리 + 칭호마다 다른 장식
-//    (날개 · 천구 고리 · 시계 · 일식 · 칼날 · 왕관 · 번개 · 혜성 · 불꽃 · 연기 · 불똥 · 노란 글리치) · 낙하산 펼칠 때 꽃 · 착지할 때 빛기둥과 충격파
+//    (날개 · 천구 고리 · 시계 · 일식 · 칼날 · 왕관 · 번개 · 혜성 · 불꽃 · 연기 · 불똥 · 노란 글리치 · v33.1 보석 금고 — 여섯 등급 보석이 도는 금 고리와 금빛·보석 가루, 착지 때 금화 같은 금빛 비) · 낙하산 펼칠 때 꽃 · 착지할 때 빛기둥과 충격파
 //  · 칭호는 사람만(내 캐릭터는 PartyFx.mine · 파티원·같은 경기 사람은 myLook().ent 목록을 PartyFx.valid 로 확인 — 11_game.js c.entL)
 //  · 캐릭터 모드 변화(plane → fall → chute → ground)를 프레임마다 보고 터뜨림 → 봇 · 다른 기기 사람도 같은 규칙, 따로 보내는 것 없음
 // ============================================================
 const DropFx = (() => {
   let scene = null, wind = null, wk = 0;
   const ST = new Map(), UP = new THREE.Vector3(0, 1, 0), NS = { jump: 0, chute: 0, land: 0 };   // NS: 시험용 횟수
-  const STY = { dev: 'bolt', champ_tier: 'crown', zenith: 'orbit', madman: 'glitch', champ_hc: 'fire', eclipse: 'eclipse', champ_lv: 'smoke', shredder: 'sparks', celestial: 'wings', nova: 'comet', hc_overlord: 'fire', tier_eternal: 'clock', br_all: 'glitch', wargod: 'blades' };
+  const GEM6 = [0x5ec46e, 0x4d8fff, 0xa46bff, 0xff5fb4, 0xff3d3d, 0xffd36b];   // 등급 색 (고급 수집가)
+  const STY = { dev: 'bolt', champ_tier: 'crown', zenith: 'orbit', madman: 'glitch', champ_hc: 'fire', eclipse: 'eclipse', champ_lv: 'smoke', shredder: 'sparks', celestial: 'wings', nova: 'comet', hc_overlord: 'fire', tier_eternal: 'clock', br_all: 'glitch', wargod: 'blades', gcollector: 'vault' };
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _t = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color(), _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3();
   // ---------- 그림 ----------
   const TX = {};
@@ -35816,6 +35867,9 @@ const DropFx = (() => {
     } else if (s === 'blades') {
       A.g = add(new THREE.Group()); A.bl = [];
       for (let i = 0; i < 4; i++) { const b = new THREE.Group(), mt = addM(null, c0); b.add(new THREE.Mesh(new THREE.BoxGeometry(0.17, 1.9, 0.03).translate(0, -0.15, 0), mt)); b.add(new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.35, 4).rotateX(Math.PI).translate(0, -1.27, 0), mt)); const gd = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.09, 0.06), addM(null, c2)); gd.position.y = 0.82; b.add(gd); const gl = spr(glowMap(), c0); gl.scale.set(0.9, 2.4, 1); b.add(gl); A.g.add(b); A.bl.push(b); }
+    } else if (s === 'vault') {   // v33.1 고급 수집가: 떨어지는 축을 도는 금 고리 두 겹 + 여섯 등급 보석(빛 + 흰 심)
+      A.g = add(new THREE.Group()); A.rg = [1.35, 1.6].map((r, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, i ? 0.018 : 0.035, 6, 64), addM(null, i ? c2 : c0)); A.g.add(m); return m; });
+      A.gems = GEM6.map((col) => { const sp = spr(glowMap(), col), co = spr(discTex(), 0xffffff); sp.scale.setScalar(1.25); co.scale.setScalar(0.3); A.g.add(sp); A.g.add(co); return [sp, co]; });
     } else if (s === 'crown') { A.crg = add(spr(glowMap(), c0)); A.crg.scale.setScalar(2.2); A.cr = add(spr(crownTex(), c0, true)); A.cr.scale.set(1.0, 0.75, 1); }
     else if (s === 'comet') { A.head = add(spr(glowMap(), c2)); A.head.scale.setScalar(2.2); }
     A.rib = ribbon(22, c0, c1, s === 'comet' ? 1.1 : 0.55, s === 'comet' ? 0.75 : 0.5, 0.5, s === 'smoke' ? 1 : 0.7);
@@ -35833,11 +35887,13 @@ const DropFx = (() => {
     if (A.cor) { _t.subVectors(pos, cam).normalize(); A.cor.position.copy(pos).addScaledVector(_t, 2.1).y += 1.0; A.dk.position.copy(pos).addScaledVector(_t, 2.05).y += 1.0; A.cor.material.rotation = t * 0.3; A.cor.scale.setScalar(3.6 + Math.sin(t * 5) * 0.22); }
     if (A.bl) { A.g.position.copy(pos); A.g.quaternion.setFromUnitVectors(UP, ax); A.bl.forEach((b, i) => { const a = t * 2.4 + i / 4 * TAU; b.position.set(Math.cos(a) * 1.3, 0.3, Math.sin(a) * 1.3); b.rotation.y = -a; }); }
     if (A.cr) { (c.rig && cam.distanceToSquared(pos) < 6400 ? c.rig.head.getWorldPosition(A.cr.position) : A.cr.position.copy(pos)).add(_t.set(0, 0.62 + Math.sin(t * 3) * 0.06, 0)); A.crg.position.copy(A.cr.position); A.crg.material.opacity = 0.55 * pul; }
+    if (A.gems) { A.g.position.copy(pos); A.g.quaternion.setFromUnitVectors(UP, ax); A.rg.forEach((m, i) => { m.rotation.set(Math.PI / 2 + (i ? -0.42 : 0.42) + Math.sin(t * 1.3 + i) * 0.16, (i ? 0.3 : -0.3), t * (i ? -0.8 : 0.5)); m.material.opacity = (i ? 0.45 : 0.7) * pul; });
+      A.gems.forEach(([sp, co], i) => { const an = t * 2.1 + i / 6 * TAU; sp.position.set(Math.cos(an) * 1.45, Math.sin(an * 2 + t) * 0.35, Math.sin(an) * 1.45); co.position.copy(sp.position); sp.material.opacity = 0.75 + 0.25 * Math.sin(t * 6 + i); }); }
     if (A.head) { A.head.position.copy(pos); A.head.scale.setScalar(2.0 + Math.sin(t * 9) * 0.3); }
     // 입자 (카메라 바로 앞에는 뿌리지 않음)
     if (cam.distanceToSquared(pos) < 9) return;
     // 입자는 몸 속도의 대부분을 물려받고 공기에 밀려 천천히 뒤처짐 → 몸 바로 뒤로 짙게 흘러나감 (속도 0 으로 두면 초속 50m 낙하에 띄엄띄엄 흩어짐)
-    const far = cam.distanceToSquared(pos) > 120 * 120, rate = far ? 20 : s === 'smoke' || s === 'fire' || s === 'sparks' ? 75 : 50, iv = A.own ? 0.62 : 0.78;
+    const far = cam.distanceToSquared(pos) > 120 * 120, rate = far ? 20 : s === 'vault' ? 60 : s === 'smoke' || s === 'fire' || s === 'sparks' ? 75 : 50, iv = A.own ? 0.62 : 0.78;
     A.acc = (A.acc || 0) + dt * rate; const Q = P(), j = (k) => (Math.random() - 0.5) * k, bv = c.vel;
     const EV = (vx, vy, vz, col, sz, life, o) => EM(Q, _p, bv.x * iv + vx, bv.y * iv + vy, bv.z * iv + vz, col, sz, life, o);
     while (A.acc >= 1) {
@@ -35848,6 +35904,7 @@ const DropFx = (() => {
         case 'sparks': EV(j(16), j(16), j(16), Math.random() < 0.75 ? pk(E) : 0xc9ced4, Math.random() < 0.3 ? 0.24 : 0.13, 0.5, { drag: 2.6, sq: Math.random() < 0.3, so: 0.3 }); break;
         case 'glitch': _p.add(_t.set(j(1.6), j(1.6), j(1.6))); EV(0, 0, 0, pk(E), 0.3 + Math.random() * 0.35, 0.35, { sq: true, so: 0.7, drag: 3 }); break;
         case 'crown': EV(j(5), j(5), j(5), pk(E), 0.22, 1.1, { sq: true, drag: 2, g: -2, so: 0.7 }); break;
+        case 'vault': EV(j(3), j(3), j(3), Math.random() < 0.55 ? 0xffd98a : GEM6[(Math.random() * 6) | 0], Math.random() < 0.25 ? 0.2 : 0.12, 0.9, { sq: Math.random() < 0.6, drag: 2, so: 0.5 }); break;
         case 'bolt': EV(j(4), j(4), j(4), pk(E), 0.22, 0.5, { drag: 2.6 }); break;
         default: EV(j(3), j(3), j(3), pk(E), s === 'comet' ? 0.4 : 0.28, 0.8, { grow: 0.8, drag: 2, so: 0.25 });
       }
@@ -35879,6 +35936,7 @@ const DropFx = (() => {
     if (!E) return;
     // 빛기둥은 멀리서 볼 때만 (바로 위 카메라는 기둥 속에 들어가 화면이 물듦)
     if (k) { k.ring(gp, E.c[0], 8.5, 1.0); k.ring(gp, E.c[1], 5, 0.8, null, 0.12); if (!wet && cam.distanceToSquared(p) > 14 * 14) k.pillar(gp, E.c[0], 1.1, 18, 1.5); k.glow(_p.set(p.x, p.y + 1, p.z), E.c[2], 7, 0.6); }
+    if (STY[E.id] === 'vault') { _p.set(p.x, p.y + 0.3, p.z); for (let i = 0; i < 36; i++) { const a = i / 36 * TAU, v = 2.5 + Math.random() * 3; EM(Q, _p, Math.cos(a) * v, 3 + Math.random() * 5, Math.sin(a) * v, i % 3 ? 0xffd98a : GEM6[i % 6], 0.16, 1.2, { sq: true, g: -9, drag: 0.8, so: 0.7 }); } if (k) k.ring(gp, GEM6[(Math.random() * 6) | 0], 3.2, 0.7, null, 0.2); }   // v33.1 금화 같은 금빛 비 + 등급 색 고리
     _p.set(p.x, p.y + 0.5, p.z); for (let i = 0; i < 40; i++) { const a = Math.random() * TAU, v = 4 + Math.random() * 6; EM(Q, _p, Math.cos(a) * v, 4 + Math.random() * 8, Math.sin(a) * v, pk(E), 0.3, 1.1, { drag: 1.4, g: -6 }); }
     if (typeof Audio !== 'undefined' && Audio.dropFx) Audio.dropFx('eland', p, c.isPlayer);
   }
@@ -43863,6 +43921,14 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v33.1', d: '2026-12-13', t: '새 칭호 「고급 수집가」 — 전체 스킨 90% 보유 · 금고 입장 연출 · 보석 강하 효과 · 보석 테두리', items: [
+    '새 칭호 「고급 수집가」 — 옷 · 아이템 · 근접 · 차량 · 총기 · 수송기 스킨을 모두 합쳐 90% 이상 가지면 얻습니다. 업데이트로 새 스킨이 나오면 그 스킨도 넣어 다시 셉니다 (지금 몇 종인지는 칭호 목록과 프로필 「스킨 수집」에서 볼 수 있음)',
+    '전용 테두리 — 샴페인 금빛 고리에 버건디 띠, 여섯 등급 색 보석이 금 받침에 박혀 있고, 위에는 금빛 덩굴 위의 큰 다이아몬드, 아래에는 COLLECTOR 명판. 둘레를 등급 색 보석이 천천히 돕니다',
+    '파티 입장 연출 「금고」 — 레드 카펫이 굴러 펼쳐지고 금 기둥과 벨벳 줄이 솟은 뒤, 둥근 금고 문이 나타나 손잡이가 돌고 빗장이 풀리며 열립니다. 금괴가 쌓인 금고 안에서 걸어 나오면 여섯 등급 보석 진열 상자가 뒤에 펼쳐졌다가 머리 위로 모여 터지고, 금화가 쏟아지며 인사합니다',
+    '파티 퇴장 연출 — 인사하고 돌아서 금고 안으로 걸어 들어가면 문이 닫혀 잠기고 금고가 보석 빛으로 사라집니다',
+    '강하 효과 — 떨어지는 동안 금 고리 두 겹이 자이로처럼 돌고 여섯 등급 보석이 둘레를 돕니다. 착지할 때 금빛 · 보석 빛이 튑니다',
+    '로비 왼쪽 위 계정 칸에서 테두리 장식(왕관 · 날개 · 보석 등)이 잘려 가운데만 보이던 것을 고쳤습니다 — 이제 모든 테두리가 통째로 보입니다',
+  ] },
   { v: 'v33', d: '2026-12-13', t: '차량 물리 전면 개편 — 바퀴별 서스펜션 · 기울어짐과 전복 · 다시 세우기 · 실제 충격만 피해', items: [
     '가파른 내리막을 내려가면 차가 위아래로 덜컹이다 내구도가 다 닳아 터지던 문제를 고쳤습니다 — 예전 차는 땅 높이를 따라가는 점 하나라서, 내리막에서 살짝 뜰 때마다 내려가던 속도 전체를 「떨어진 속도」로 쳐서 피해가 계속 쌓였습니다',
     '차 물리를 새로 만들었습니다 — 바퀴 4개(오토바이 2개)가 각자 스프링과 완충기로 땅을 디디고, 차체에 무게중심과 무게가 있습니다. 급하게 꺾으면 바깥으로 기울고, 브레이크를 밟으면 앞이 숙여지고, 턱을 넘으면 바퀴가 들립니다',
@@ -55830,6 +55896,7 @@ const PartyFx = (() => {
     { id: 'champ_hc', name: '하드코어 패왕', mo: ['crater', 'devour'], c: [0xff3a1e, 0xffa030, 0xffe2c8], pal: [0xff3a1e, 0xff7a20, 0xffc04a, 0xffe2c8] },
     { id: 'eclipse', t: 12, name: '이클립스', mo: ['eclipse', 'umbra'], c: [0xff4a2e, 0x8a0c1a, 0xffd8c8], pal: [0xff4a2e, 0xff8a5a, 0xffd0b0, 0xc8102a] },
     { id: 'champ_lv', name: '정점의 베테랑', mo: ['smokeIn', 'smokeOut'], c: [0xcfe4ff, 0x7fb8ff, 0xffffff], pal: [0xcfe4ff, 0x9fd0ff, 0xffffff, 0xffe9a8] },
+    { id: 'gcollector', name: '고급 수집가', mo: ['vaultIn', 'vaultOut'], c: [0xf0c96a, 0x8a1f3c, 0xfff3cf], pal: [0xf0c96a, 0xfff3cf, 0xffd98a, 0x5ec46e, 0x4d8fff, 0xa46bff, 0xff5fb4, 0xff3d3d] },   // v33.1 전체 스킨 90% 이상
     { id: 'shredder', name: '파쇄기', mo: ['shredIn', 'shredOut'], c: [0xff8a1e, 0xc9ced4, 0xfff0d0], pal: [0xff8a1e, 0xffc04a, 0xfff0d0, 0xc9ced4] },   // v24.2 한 경기 근접 처치 8명
     { id: 'celestial', t: 11, name: '셀레스티얼', mo: ['wingsIn', 'wingsOut'], c: [0xf3d98b, 0xfff4d8, 0xffffff], pal: [0xf3d98b, 0xffe9b0, 0xfffaf0, 0xffffff] },
     { id: 'nova', t: 10, name: '노바', mo: ['nova', 'novaOut'], c: [0x8fe3ff, 0x2f86ff, 0xffffff], pal: [0x8fe3ff, 0x4fb0ff, 0xd8f6ff, 0xffffff] },
@@ -56071,7 +56138,7 @@ const PartyFx = (() => {
   function warm(L) {
     if (warmed || !L.scene || !G.renderer) return; warmed = true; SC = L.scene; CAM = L.cam;
     const g = kit().geo(), objs = [new THREE.Mesh(g.plane, mat(sigilTex(), 0)), new THREE.Mesh(g.col, mat(colTex(), 0)), new THREE.Sprite(kit().sprMat(0)), new THREE.Mesh(kit().vplane(), mat(tex().ring(), 0))];
-    for (const t of [wardTex, hazTex, stripTex, trailTex, glyTex8, crownTex, corridorTex, frameTex, pitTex, sqTex, coronaTex, discTex, boltTex, podTex, curtainTex, featherTex, clockTex, beamTex]) objs.push(new THREE.Mesh(g.plane, mat(t(), 0)));
+    for (const t of [wardTex, hazTex, stripTex, trailTex, glyTex8, crownTex, corridorTex, frameTex, pitTex, sqTex, coronaTex, discTex, boltTex, podTex, curtainTex, featherTex, clockTex, beamTex, carpetTex, sealTex, () => caseTex(0)]) objs.push(new THREE.Mesh(g.plane, mat(t(), 0)));
     objs.push(new THREE.Mesh(handGeo().box, new THREE.MeshBasicMaterial({ color: 0 })));   // 백룸 손 재료(지도 없는 단색)와 같은 셰이더
     for (const t of ['star4', 'star5', 'flake', 'lava', 'swirl', 'fire', 'ice', 'glow']) if (tex()[t]) objs.push(new THREE.Mesh(g.plane, mat(tex()[t](), 0)));
     const grp = new THREE.Group(); for (const o of objs) { o.frustumCulled = false; o.material.opacity = 0; o.scale.setScalar(0.001); grp.add(o); }
@@ -57250,6 +57317,184 @@ const PartyFx = (() => {
     tick(a, r, t, dt) { if (t > 0.9 && t < 2.4) sparkGush(a, dt, t < 1.2 ? 90 : 180); } };
   // 닫힌 뚜껑 위에 달아오르는 「8」
   const glyTex8 = () => ctex('gly8', 64, 64, (g) => { g.font = 'bold 56px ' + CODEFONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ff8a1e'; g.shadowBlur = 10; g.fillStyle = '#fff'; g.fillText('8', 32, 36); });
+  // ===== 고급 수집가 (전체 스킨 90% 이상): 금고에서 걸어 나오는 큐레이터 =====
+  //  입장: 버건디 벨벳 카펫이 굴러 펼쳐지고 양옆에 금 기둥과 벨벳 줄이 솟음 → 뒤에서 금빛 소용돌이가 모여 둥근 금고 문이 빚어짐(쿵)
+  //   → 손잡이 바퀴가 돌고 빗장 여덟이 차례로 풀린 뒤 문이 활짝 열려 금빛이 쏟아짐 → 한 손을 등 뒤에 둔 채 빛 속에서 카펫을 따라 걸어 나옴
+  //   → 오른손을 펼쳐 소개하면 여섯 등급 색 진열 유리 상자가 둘레를 돌고 → 두 손을 들면 상자가 머리 위로 모여 보석으로 터지며 금화가 쏟아짐
+  //   → 가슴에 손을 얹고 정중히 인사 · 바닥에 여섯 보석 문장 · 금고 문은 닫힌 뒤 빛으로 흩어짐
+  //  퇴장: 인사 → 뒤에 금고가 빚어져 열림 → 돌아서 카펫을 따라 금고 안으로 걸어 들어감 → 문이 닫히고 바퀴가 거꾸로 돌아 잠긴 뒤 보석 빛으로 흩어짐
+  const GC6 = [0x5ec46e, 0x4d8fff, 0xa46bff, 0xff5fb4, 0xff3d3d, 0xffd36b], hex6 = (c) => '#' + c.toString(16).padStart(6, '0');
+  // 벨벳 카펫: 버건디 결 · 양옆 금실 두 줄 · 가운데 마름모 무늬와 금 점
+  const carpetTex = () => ctex('gcCarpet', 128, 256, (g, W, H) => {
+    const v = g.createLinearGradient(0, 0, W, 0); v.addColorStop(0, '#34081a'); v.addColorStop(0.5, '#6a1a2e'); v.addColorStop(1, '#34081a'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    const R = mulberry32(71); for (let i = 0; i < 900; i++) { g.fillStyle = R() < 0.5 ? `rgba(20,0,6,${0.08 + R() * 0.1})` : `rgba(255,170,190,${0.03 + R() * 0.05})`; g.fillRect(R() * W, R() * H, 1.5, 1.5); }
+    g.strokeStyle = 'rgba(240,201,106,0.95)'; g.lineWidth = 5; g.beginPath(); g.moveTo(9, 0); g.lineTo(9, H); g.moveTo(W - 9, 0); g.lineTo(W - 9, H); g.stroke();
+    g.lineWidth = 1.5; g.beginPath(); g.moveTo(17, 0); g.lineTo(17, H); g.moveTo(W - 17, 0); g.lineTo(W - 17, H); g.stroke();
+    g.strokeStyle = 'rgba(240,201,106,0.3)'; g.lineWidth = 1.2; for (let y = -32; y < H + 32; y += 32) { g.beginPath(); g.moveTo(24, y); g.lineTo(W / 2, y + 16); g.lineTo(W - 24, y); g.moveTo(24, y + 16); g.lineTo(W / 2, y); g.lineTo(W - 24, y + 16); g.stroke(); }
+    g.fillStyle = 'rgba(255,226,150,0.6)'; for (let y = 8; y < H; y += 32) { g.beginPath(); g.moveTo(W / 2, y - 4); g.lineTo(W / 2 + 3, y); g.lineTo(W / 2, y + 4); g.lineTo(W / 2 - 3, y); g.closePath(); g.fill(); }
+  });
+  // 바닥 문장: 겹 금 고리 · 금 알 줄 · 여섯 등급 보석과 사이 덩굴 · 가운데 위에서 본 브릴리언트 컷 (더하기 혼합 — 색 그대로)
+  const sealTex = () => ctex('gcSeal', 256, 256, (g) => {
+    g.translate(128, 128); g.lineCap = 'round'; const gold = '#ffd98a'; g.strokeStyle = gold; g.fillStyle = gold;
+    g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 120, 0, TAU); g.stroke(); g.lineWidth = 1.6; for (const r of [110, 70]) { g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); }
+    for (let i = 0; i < 48; i++) { const an = i / 48 * TAU; g.beginPath(); g.arc(Math.cos(an) * 115, Math.sin(an) * 115, i % 2 ? 1.4 : 2.4, 0, TAU); g.fill(); }
+    g.lineWidth = 2.2; for (let i = 0; i < 6; i++) { const a0 = -Math.PI / 2 + (i + 0.2) / 6 * TAU, a1 = -Math.PI / 2 + (i + 0.8) / 6 * TAU, am = (a0 + a1) / 2; g.beginPath(); g.moveTo(Math.cos(a0) * 90, Math.sin(a0) * 90); g.quadraticCurveTo(Math.cos(am) * 106, Math.sin(am) * 106, Math.cos(am) * 90, Math.sin(am) * 90); g.quadraticCurveTo(Math.cos(am) * 74, Math.sin(am) * 74, Math.cos(a1) * 90, Math.sin(a1) * 90); g.stroke(); }
+    GC6.forEach((c, i) => { const an = -Math.PI / 2 + i / 6 * TAU; g.save(); g.translate(Math.cos(an) * 90, Math.sin(an) * 90); g.fillStyle = hex6(c); g.beginPath(); for (let k = 0; k < 8; k++) { const b = (k + 0.5) / 8 * TAU; g.lineTo(Math.cos(b) * 13, Math.sin(b) * 13); } g.closePath(); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); g.restore(); });
+    g.strokeStyle = '#fff6d6'; g.lineWidth = 3; g.beginPath(); for (let k = 0; k < 8; k++) { const b = k / 8 * TAU; g.lineTo(Math.cos(b) * 50, Math.sin(b) * 50); } g.closePath(); g.stroke();
+    g.lineWidth = 1.6; g.beginPath(); for (let k = 0; k < 8; k++) { const b = k / 8 * TAU + TAU / 16; g.lineTo(Math.cos(b) * 26, Math.sin(b) * 26); } g.closePath(); g.stroke();
+    for (let k = 0; k < 8; k++) { const b = k / 8 * TAU, c = b + TAU / 16; g.beginPath(); g.moveTo(Math.cos(b) * 50, Math.sin(b) * 50); g.lineTo(Math.cos(c) * 26, Math.sin(c) * 26); g.lineTo(Math.cos(b + TAU / 8) * 50, Math.sin(b + TAU / 8) * 50); g.stroke(); }
+  });
+  // 진열 유리 상자 (등급 i): 어두운 유리 · 금 테 두 겹 · 옆에서 본 브릴리언트 컷 보석과 금 받침 · 아래 등급 점 · 유리 반사
+  const caseTex = (i) => ctex('gcCase' + i, 96, 128, (g, W, H) => {
+    const c = hex6(GC6[i]), cx = W / 2, cy = H * 0.44;
+    const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    rr(6, 6, W - 12, H - 12, 10); const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, 'rgba(46,14,26,0.9)'); bg.addColorStop(1, 'rgba(14,4,8,0.94)'); g.fillStyle = bg; g.fill();
+    const hl = g.createRadialGradient(cx, cy, 4, cx, cy, 46); hl.addColorStop(0, c); hl.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = 0.55; g.fillStyle = hl; g.fillRect(8, 8, W - 16, H - 16); g.globalAlpha = 1;
+    g.lineWidth = 4; g.strokeStyle = '#e8c470'; rr(6, 6, W - 12, H - 12, 10); g.stroke(); g.lineWidth = 1.2; g.strokeStyle = '#fff3cf'; rr(12, 12, W - 24, H - 24, 7); g.stroke();
+    g.fillStyle = c; g.beginPath(); g.moveTo(cx - 14, cy - 14); g.lineTo(cx + 14, cy - 14); g.lineTo(cx + 24, cy - 4); g.lineTo(cx, cy + 26); g.lineTo(cx - 24, cy - 4); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.4; g.stroke(); g.beginPath(); g.moveTo(cx - 24, cy - 4); g.lineTo(cx + 24, cy - 4); g.moveTo(cx - 14, cy - 14); g.lineTo(cx - 6, cy - 4); g.lineTo(cx, cy + 26); g.lineTo(cx + 6, cy - 4); g.lineTo(cx + 14, cy - 14); g.moveTo(cx - 6, cy - 4); g.lineTo(cx, cy - 14); g.lineTo(cx + 6, cy - 4); g.stroke();
+    g.fillStyle = '#fff'; g.beginPath(); g.ellipse(cx - 8, cy - 9, 4, 1.6, -0.4, 0, TAU); g.fill();
+    g.fillStyle = '#e8c470'; g.fillRect(cx - 18, cy + 32, 36, 4); g.fillRect(cx - 12, cy + 36, 24, 3);
+    for (let k = 0; k <= i; k++) { g.fillStyle = c; g.beginPath(); g.arc(cx + (k - i / 2) * 9, H - 20, 2.6, 0, TAU); g.fill(); }
+    g.globalAlpha = 0.18; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(16, 14); g.lineTo(42, 14); g.lineTo(16, 64); g.closePath(); g.fill(); g.globalAlpha = 1;
+  });
+  // 금고 안 (문 너머로 보이는 둥근 방): 가운데가 밝은 금빛 · 선반 세 줄에 쌓인 금괴 · 등급 색 보석 반짝 · 가장자리는 깊은 호박색
+  const vaultInTex = () => ctex('gcIn', 256, 256, (g, W) => {
+    const r0 = g.createRadialGradient(128, 120, 6, 128, 128, 128); r0.addColorStop(0, '#fffbe8'); r0.addColorStop(0.35, '#ffd98a'); r0.addColorStop(0.75, '#b8741c'); r0.addColorStop(1, '#3a1606'); g.fillStyle = r0; g.fillRect(0, 0, W, W);
+    const R = mulberry32(93);
+    for (const [y, sh] of [[78, 0.55], [138, 0.45], [198, 0.6]]) { g.fillStyle = `rgba(70,30,6,${sh})`; g.fillRect(0, y, W, 7); g.fillStyle = 'rgba(255,240,200,0.35)'; g.fillRect(0, y, W, 1.5);
+      for (let x = 14; x < W - 20; x += 22) { if (R() < 0.18) continue; const n = 1 + ((R() * 3) | 0); for (let k = 0; k < n; k++) { const yy = y - 8 - k * 8, xx = x + k * 3; g.fillStyle = k % 2 ? '#f6d27a' : '#e2b04a'; g.beginPath(); g.moveTo(xx + 3, yy); g.lineTo(xx + 15, yy); g.lineTo(xx + 18, yy + 8); g.lineTo(xx, yy + 8); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,240,0.7)'; g.fillRect(xx + 4, yy + 1, 10, 1.4); } } }
+    GC6.forEach((c) => { const x = 30 + R() * 196, y = 30 + R() * 196, gr = g.createRadialGradient(x, y, 0, x, y, 9); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.3, hex6(c)); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - 9, y - 9, 18, 18); });
+  });
+  // 카펫 (캐릭터 기준 dz 의 문 아래에서 앞으로 len) — unroll(t) 0~1 펼침 · fade(t) 불투명도 · 앞 끝에 말린 두루마리가 굴러가며 가늘어짐
+  function carpet(a, dz, len, t0, dur, unroll, fade) {
+    const g = grpAt(a, dz), geo = new THREE.PlaneGeometry(1.0, len).translate(0, -len / 2, 0).rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: carpetTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.userData.own = true; m.position.y = 0.012; m.renderOrder = 2; g.add(m);
+    const roll = solid(new THREE.CylinderGeometry(1, 1, 1.0, 14).rotateZ(Math.PI / 2), 0x5a1428, g);
+    add(g, dur, (e) => { const t = t0 + e.t, k = clamp(unroll(t), 0, 1), f = clamp(fade(t), 0, 1); m.scale.set(1, 1, Math.max(0.001, k)); m.material.opacity = f;
+      const rr = lerp(0.085, 0.012, k); roll.visible = k < 0.98 && f > 0.5; roll.scale.set(1, rr, rr); roll.position.set(0, rr + 0.005, len * k); roll.rotation.x = k * len / 0.05; }, t0);
+  }
+  // 금 기둥 넷과 벨벳 줄 둘 (카펫 양옆) — rise(t) 0~1 솟음
+  function stanchions(a, t0, dur, rise) {
+    const g = grpAt(a), pg = mergeGeo([[new THREE.CylinderGeometry(0.14, 0.16, 0.04, 16), xf(0, 0.02, 0)], [new THREE.CylinderGeometry(0.028, 0.038, 0.84, 10), xf(0, 0.46, 0)], [new THREE.SphereGeometry(0.058, 12, 8), xf(0, 0.92, 0)], [new THREE.TorusGeometry(0.04, 0.012, 6, 14), xf(0, 0.86, 0, Math.PI / 2)]]);
+    for (const [x, z] of [[-0.74, -0.5], [-0.74, 0.8], [0.74, -0.5], [0.74, 0.8]]) solid(pg, 0xe0b354, g, x, 0, z);
+    for (const x of [-0.74, 0.74]) solid(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(x, 0.86, -0.5), new THREE.Vector3(x, 0.46, 0.15), new THREE.Vector3(x, 0.86, 0.8)), 18, 0.024, 6), 0x7a1430, g);
+    add(g, dur, (e) => { const k = clamp(rise(t0 + e.t), 0, 1); g.scale.set(1, Math.max(0.001, k), 1); g.visible = k > 0.002; }, t0);
+  }
+  // 둥근 금고 문 (캐릭터 기준 dz · 문 가운데 높이 Y · 반지름 R): 금 틀 · 어두운 안쪽과 금빛 · 경첩 문(쇠 + 금 테·징) · 손잡이 바퀴 · 빗장 여덟
+  //  set(open 0~1, wheel 각, bolt(i) 0 나옴~1 들어감, glow 0~1)
+  function vault(a, dz) {
+    const g = grpAt(a, dz), R = 0.95, Y = 1.12;
+    solid(mergeGeo([[new THREE.TorusGeometry(R + 0.06, 0.085, 10, 48), xf(0, Y, 0)], [new THREE.TorusGeometry(R + 0.18, 0.028, 6, 48), xf(0, Y, -0.02)], [new THREE.BoxGeometry(0.62, 0.1, 0.34), xf(0, 0.05, -0.02)]]), 0xd9a93e, g);
+    const back = new THREE.Mesh(new THREE.CircleGeometry(R + 0.03, 40), new THREE.MeshBasicMaterial({ map: vaultInTex(), color: 0xffffff })); back.userData.own = true; back.position.set(0, Y, -0.09); g.add(back);
+    const glowIn = new THREE.Mesh(new THREE.PlaneGeometry(R * 2.6, R * 2.6), mat(tex().glow(), 0xffb850)); glowIn.userData.own = true; glowIn.renderOrder = 6; glowIn.position.set(0, Y, -0.04); glowIn.material.opacity = 0; g.add(glowIn);
+    const hinge = new THREE.Group(); hinge.position.set(-R, Y, 0); g.add(hinge); const door = new THREE.Group(); door.position.set(R, 0, 0); hinge.add(door);
+    solid(new THREE.CylinderGeometry(R - 0.03, R - 0.03, 0.14, 40).rotateX(Math.PI / 2), 0x353942, door);
+    const trim = [[new THREE.TorusGeometry(R - 0.09, 0.035, 6, 40), xf(0, 0, 0.075)], [new THREE.TorusGeometry(0.6, 0.022, 6, 36), xf(0, 0, 0.075)], [new THREE.CylinderGeometry(0.15, 0.17, 0.08, 20).rotateX(Math.PI / 2), xf(0, 0, 0.1)]];
+    for (let i = 0; i < 16; i++) { const an = i / 16 * TAU; trim.push([new THREE.CylinderGeometry(0.032, 0.032, 0.04, 8).rotateX(Math.PI / 2), xf(Math.cos(an) * 0.76, Math.sin(an) * 0.76, 0.08)]); }
+    solid(mergeGeo(trim), 0xd9a93e, door);
+    const bk = [[new THREE.TorusGeometry(R - 0.09, 0.03, 6, 40), xf(0, 0, -0.075)], [new THREE.TorusGeometry(0.45, 0.02, 6, 32), xf(0, 0, -0.075)], [new THREE.CylinderGeometry(0.2, 0.22, 0.05, 20).rotateX(Math.PI / 2), xf(0, 0, -0.085)]];   // 뒷면: 금 고리 둘 · 가운데 금 축 · 고리 사이 금 살 여덟 (열린 문 안쪽이 보일 때)
+    for (let i = 0; i < 8; i++) { const an = i / 8 * TAU; bk.push([new THREE.BoxGeometry(0.4, 0.03, 0.02), xf(Math.cos(an) * 0.66, Math.sin(an) * 0.66, -0.078, 0, 0, an)]); }
+    solid(mergeGeo(bk), 0xd9a93e, door);
+    solid(mergeGeo([[new THREE.CylinderGeometry(0.055, 0.055, 0.32, 10), xf(0, 0.45, 0.06)], [new THREE.CylinderGeometry(0.055, 0.055, 0.32, 10), xf(0, -0.45, 0.06)]]), 0xd9a93e, hinge);
+    const wh = [[new THREE.TorusGeometry(0.42, 0.028, 6, 32), xf(0, 0, 0)]];
+    for (let i = 0; i < 6; i++) { const an = i / 6 * TAU; wh.push([new THREE.BoxGeometry(0.5, 0.032, 0.032), xf(Math.cos(an) * 0.25, Math.sin(an) * 0.25, 0, 0, 0, an)], [new THREE.SphereGeometry(0.048, 8, 6), xf(Math.cos(an) * 0.47, Math.sin(an) * 0.47, 0)]); }
+    const wheel = solid(mergeGeo(wh), 0xf0d27a, door); wheel.position.z = 0.16;
+    const gem = lit(new THREE.OctahedronGeometry(0.075), 0xfff3cf, door, 0, 0, 0.17, 0.9);
+    const bolts = Array.from({ length: 8 }, (_, i) => { const an = i / 8 * TAU + TAU / 16, b = solid(new THREE.CylinderGeometry(0.042, 0.042, 0.26, 10), 0xc8ccd2, door); b.rotation.z = an - Math.PI / 2; return { b, an }; });
+    const V = { g, Y, R, door, set(open, wa, bolt, gl) {
+      hinge.rotation.y = -2.05 * open; wheel.rotation.z = wa; gem.rotation.z = -wa;
+      bolts.forEach((o, i) => { const r = lerp(R + 0.02, R - 0.16, clamp(bolt(i), 0, 1)); o.b.position.set(Math.cos(o.an) * r, Math.sin(o.an) * r, 0); });
+      glowIn.material.opacity = 0.75 * gl; back.visible = open > 0.01 || gl > 0.01; } };
+    return V;
+  }
+  // 금화: from 에서 흩뿌려져 떨어지고 튀었다가 바닥에 눕고, 끝에 작아지며 사라짐
+  function coins(a, t0, n, from, spd = 1) {
+    const g = new THREE.Group(), geo = new THREE.CylinderGeometry(0.055, 0.055, 0.012, 14), C = [];
+    for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo, lam(i % 5 ? 0xf0c96a : 0xfff0b8)); m.userData.keep = true; if (!i) m.userData.own = true; m.castShadow = true; m.visible = false; g.add(m); C.push({ m, p: new THREE.Vector3(), v: new THREE.Vector3(), w: new THREE.Vector3(rnd(-14, 14), rnd(-6, 6), rnd(-14, 14)), t: Math.random() * 0.45, on: false, rest: false }); }
+    add(g, 2.8, (e) => { const dt = e.dt;
+      for (const c of C) { if (e.t < c.t) continue;
+        if (!c.on) { c.on = true; c.m.visible = true; c.p.copy(from).add(_a.set(rnd(-0.15, 0.15), rnd(-0.1, 0.1), rnd(-0.15, 0.15))); c.v.set(rnd(-1.9, 1.9) * spd, rnd(0.2, 1.7) * spd, rnd(-1.9, 1.9) * spd); }
+        if (!c.rest) { c.v.y -= 9.8 * dt; c.p.addScaledVector(c.v, dt); c.m.rotation.x += c.w.x * dt; c.m.rotation.y += c.w.y * dt; c.m.rotation.z += c.w.z * dt;
+          if (c.p.y < a.gp.y + 0.007) { c.p.y = a.gp.y + 0.007; if (c.v.y < -1.3) { c.v.y *= -0.32; c.v.x *= 0.55; c.v.z *= 0.55; c.w.multiplyScalar(0.5); } else { c.rest = true; c.m.rotation.set(0, Math.random() * TAU, 0); } } }
+        c.m.position.copy(c.p); c.m.scale.setScalar(Math.max(0.001, 1 - sstep(2.3, 2.8, e.t))); } }, t0);
+  }
+  // 등 뒤로 돌린 왼손 (허리 뒤)
+  const behind = (r) => hand(r, r.armL, r.body, [0.05, 0.98, -0.2], null, null, [0.6, 0.15, -0.45], 'relax');
+  Object.assign(KP, {
+    // 한 손은 등 뒤에 두고 느긋하게 걸음 (o.t 로 걸음 — 몸 채널로 앞으로 움직임)
+    gcStroll(r, o) { const w = o.t * TAU * 0.95, s = Math.sin(w); r.hips.position.set(0, 0.935 + Math.abs(Math.cos(w)) * 0.015, 0); spineSet(r, [0.02, s * 0.05], [-0.02, s * 0.04], [-0.05, -s * 0.06], [-0.04], [-0.06]); up(r);
+      lfk(r.legL, -0.38 * s, 0.03, Math.max(0, s) * 0.65 + 0.06, 0.1); lfk(r.legR, 0.38 * s, 0.03, Math.max(0, -s) * 0.65 + 0.06, 0.1); fk(r.armR, -0.28 * s, 0, 0.12, -0.3, 'relax'); behind(r); },
+    // 오른손을 펼쳐 소개 (손바닥 위) · 왼손은 등 뒤
+    gcPresent(r) { r.hips.position.set(0, 0.95, 0); spineSet(r, [0, -0.06], [-0.03, -0.08], [-0.05, -0.12], [-0.05, -0.12], [-0.1, -0.15]); up(r); legsStand(r, 0.12, 0.06, -0.02);
+      hand(r, r.armR, r.chest, [-0.52, -0.02, 0.34], [-0.55, 0.15, 0.8], [0, 1, 0], [-0.75, -0.3, -0.2], 'open'); behind(r); },
+    // 두 손을 머리 위로 들어 모이는 상자를 받듦
+    gcLift(r) { r.hips.position.set(0, 0.95, 0); spineSet(r, [0], [-0.1], [-0.1], [-0.22], [-0.3]); up(r); legsStand(r, 0.14); hands(r, r.chest, [-0.34, 0.52, 0.16], [-0.25, 0.5, 0.8], [0.6, 0.6, 0], [-0.6, 0.2, -0.2], 'open'); },
+    // 가슴에 오른손을 얹고 정중히 인사 · 왼손은 등 뒤
+    gcBow(r) { r.hips.position.set(0, 0.93, -0.04); spineSet(r, [-0.04], [0.3], [0.2], [0.14], [0.12]); up(r); legsStand(r, 0.09, 0.05, -0.04);
+      hand(r, r.armR, r.chest, [0.04, 0.02, 0.2], [1, 0.15, 0.1], [0, 0, -1], [-0.55, -0.35, 0.15], 'flat'); behind(r); },
+  });
+  const GC_D = -1.15;   // 금고 문 자리 (캐릭터 뒤)
+  // 금고 문 가운데 (월드)
+  const doorAt = (a, out) => loc(a, 0, 1.12, GC_D, out);
+  // 문에서 앞으로 퍼지는 금빛 줄기
+  function gcRays(a, t0) { const A = doorAt(a, new THREE.Vector3()); for (let i = 0; i < 9; i++) { const B = loc(a, (i - 4) * 0.42, 1.12 + rnd(0.2, 1.1), GC_D + 4, new THREE.Vector3()); beam(A, B, dim(0xffd27a, 0.55), 0.42, 1.8, t0 + i * 0.02); } }
+  // 금빛 소용돌이가 문 자리로 모여듦 / 문에서 보석 빛으로 흩어짐
+  function gcSwirl(a, dt, rate, out) { const Q = P(), n = Math.ceil(dt * rate); doorAt(a, _c);
+    for (let i = 0; i < n; i++) { const an = Math.random() * TAU, rr = out ? rnd(0.2, 0.9) : rnd(1.2, 1.7); loc(a, Math.cos(an) * rr, 1.12 + Math.sin(an) * rr, GC_D + rnd(-0.05, 0.1), _b); const life = rnd(0.45, 0.8);
+      if (out) EM(Q, _b, Math.cos(an) * rnd(0.6, 1.6), Math.sin(an) * rnd(0.6, 1.6) + 0.4, rnd(-0.3, 0.6), Math.random() < 0.5 ? 0xffd98a : GC6[(Math.random() * 6) | 0], rnd(0.03, 0.06), life, { sq: 1, drag: 1.5, so: 0.55 });
+      else EM(Q, _b, (_c.x - _b.x) / life + rnd(-0.4, 0.4), (_c.y - _b.y) / life, (_c.z - _b.z) / life + rnd(-0.4, 0.4), Math.random() < 0.75 ? 0xffd98a : 0xfff3cf, rnd(0.025, 0.05), life, { sq: 1, so: 0.5 }); } }
+  // 금고 안에서 흘러나오는 금빛 먼지
+  function gcMotes(a, dt, rate) { const Q = P(), n = Math.ceil(dt * rate); for (let i = 0; i < n; i++) { const an = Math.random() * TAU, rr = Math.sqrt(Math.random()) * 0.85; loc(a, Math.cos(an) * rr, 1.12 + Math.sin(an) * rr, GC_D + 0.05, _b); _a.set(rnd(-0.3, 0.3), rnd(-0.05, 0.35), rnd(0.6, 1.5)); const dx = _a.x, dz = _a.z, c = Math.cos(a.yaw), s = Math.sin(a.yaw);
+      EM(Q, _b, c * dx + s * dz, _a.y, -s * dx + c * dz, Math.random() < 0.8 ? 0xffd98a : 0xfff3cf, rnd(0.018, 0.035), rnd(0.8, 1.4), { sq: 1, drag: 0.6, so: 0.45 }); } }
+  // 진열 상자 여섯: T0 에 카펫에서 솟아 캐릭터 뒤에 진열장처럼 활 모양으로 펼쳐져(얼굴을 가리지 않게 — 가운데가 높은 아치) 떠 있다가 T1 에 소용돌이치며 머리 위로 모임 · a.gcP = 상자 자리 (반짝이 꼬리용)
+  function showcase(a, T0, T1) {
+    a.gcP = GC6.map(() => new THREE.Vector3()); a.gcK = GC6.map(() => 0);
+    GC6.forEach((c, i) => { const th0 = Math.PI + (i + 0.5) / 6 * Math.PI, arch = Math.sin((i + 0.5) / 6 * Math.PI) * 0.28;
+      card(new THREE.Vector3(), caseTex(i), 0xffffff, T1 - T0, (m, u, e) => { const t = T0 + e.t, ui = eout(seg(t, T0 + i * 0.07, T0 + 0.5 + i * 0.07)), con = ein(seg(t, T1 - 0.42, T1)), th = th0 + Math.sin(t * 0.9 + i) * 0.05 + con * 3.0, rx = lerp(1.12, 0.04, con), rz = lerp(0.62, 0.04, con), y = lerp(0.3, 1.62 + arch, ui) + con * 0.95 + Math.sin(t * 2.4 + i) * 0.04;
+        loc(a, Math.cos(th) * rx, y, Math.sin(th) * rz, m.position); const k = ui * (1 - con * 0.75); m.scale.set(Math.max(0.001, 0.42 * k), Math.max(0.001, 0.56 * k), 1); m.material.opacity = Math.min(1, ui * 1.5) * (1 - sstep(0.9, 1, u)); a.gcP[i].copy(m.position); a.gcK[i] = ui * (1 - sstep(0.9, 1, u)); }, T0, true); });
+  }
+  // 상자가 모여 터짐: 등급 색 보석 · 금빛 · 금화 · 바닥 고리
+  function gcBurst(a, y, nCoin) { const p = loc(a, 0, y, 0, new THREE.Vector3()), Q = P(); glow(p, 0xfff3cf, 3.0, 0.5); glow(p, 0xffc860, 5.5, 0.9); flash(1.4, 0.45); shake(0.03);
+    for (let i = 0; i < 96; i++) { _a.set(rnd(-1, 1), rnd(-0.4, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(1.4, 4.4)); EM(Q, p, _a.x, _a.y, _a.z, i % 3 ? GC6[i % 6] : 0xfff3cf, rnd(0.04, 0.08), rnd(0.6, 1.2), { sq: 1, g: -3, drag: 1.4, so: 0.6 }); }
+    if (nCoin) coins(a, 0, nCoin, p); ring(a.gp, 0xffd98a, 2.4, 0.7); ring(a.gp, 0xffffff, 1.3, 0.4, 0.04); }
+  MOT.vaultIn = { kind: 'in', dur: 6.6, keys: [[0, 'gcStroll'], [3.4, 'gcStroll'], [3.72, 'gcPresent', 0.32], [4.4, 'gcPresent'], [4.62, 'gcLift', 0.24], [5.05, 'gcLift'], [5.32, 'gcBow', 0.3], [6.05, 'gcBow']],
+    body(t, B) { B.vis = t > 2.18; B.z = GC_D * (1 - sstep(2.18, 3.55, t)); },
+    fx(a) {
+      const E = a.E, gp = a.gp, V = vault(a, GC_D);
+      carpet(a, GC_D, 2.4, 0, 6.5, (t) => eout(seg(t, 0.05, 0.65)), (t) => 1 - sstep(5.7, 6.4, t));
+      stanchions(a, 0, 6.5, (t) => eout(seg(t, 0.3, 0.8)) * (1 - sstep(5.6, 6.2, t)));
+      add(V.g, 6.3, (e) => { const t = e.t, mk = eout(seg(t, 0.2, 1.05)) * (1 - ein(seg(t, 5.45, 6.1))); V.g.scale.setScalar(Math.max(0.001, mk)); V.g.rotation.y = a.yaw + (1 - eout(seg(t, 0.2, 1.05))) * 2.4;
+        V.set(eout(seg(t, 2.05, 2.65)) * (1 - ein(seg(t, 4.6, 5.0))), TAU * 1.5 * sstep(1.2, 1.95, t) - TAU * sstep(5.0, 5.4, t), (i) => sstep(1.58 + i * 0.05, 1.68 + i * 0.05, t) * (1 - sstep(5.05, 5.25, t)), sstep(1.95, 2.35, t) * (1 - sstep(4.7, 5.0, t))); });
+      at(0.2, () => { ring(gpOf(a, doorAt(a, _c)), 0xffd98a, 1.8, 0.8); });
+      at(1.05, () => { shake(0.035); const d = gpOf(a, doorAt(a, _c)); ring(d, 0xffd98a, 2.0, 0.6); glow(doorAt(a, new THREE.Vector3()), 0xfff3cf, 2.6, 0.35); });
+      for (let i = 0; i < 8; i++) at(1.66 + i * 0.05, () => { const an = i / 8 * TAU + TAU / 16; glow(loc(a, Math.cos(an) * 0.92, 1.12 + Math.sin(an) * 0.92, GC_D + 0.1, new THREE.Vector3()), 0xfff3cf, 0.5, 0.18); });
+      at(2.05, () => { flash(1.35, 0.6); glow(doorAt(a, new THREE.Vector3()), 0xffe2a0, 4.6, 0.8); }); gcRays(a, 2.08);
+      showcase(a, 3.68, 4.98);
+      at(4.98, () => gcBurst(a, 2.62, 26));
+      at(5.0, () => { shake(0.02); }); sigil(gp, sealTex(), 3.3, 1.7, 0xffffff, 0.35, 4.98, 0.06);
+      label(E, gp, 5.1, 1.9);
+      at(5.45, () => { const p = doorAt(a, new THREE.Vector3()); glow(p, 0xffd98a, 3.4, 0.6); });
+    },
+    tick(a, r, t, dt) {
+      if (t > 0.2 && t < 1.05) gcSwirl(a, dt, 90, false); else if (t > 2.05 && t < 3.6) gcMotes(a, dt, 70); else if (t > 5.45 && t < 6.05) gcSwirl(a, dt, 140, true);
+      if (a.gcP && t > 3.7 && t < 4.98) { const Q = P(); for (let i = 0; i < 6; i++) if (a.gcK[i] > 0.3 && Math.random() < dt * 22) EM(Q, a.gcP[i], rnd(-0.2, 0.2), rnd(-0.4, 0.1), rnd(-0.2, 0.2), Math.random() < 0.6 ? GC6[i] : 0xfff3cf, rnd(0.02, 0.04), rnd(0.4, 0.8), { sq: 1, so: 0.5 }); } } };
+  MOT.vaultOut = { kind: 'out', dur: 4.6, keys: [[0, 'stand'], [0.3, 'stand', 0.3], [0.62, 'gcBow', 0.3], [1.3, 'gcBow'], [1.58, 'gcStroll', 0.26], [2.95, 'gcStroll']],
+    body(t, B) { B.ry = Math.PI * sstep(1.42, 1.78, t); B.z = GC_D * 1.08 * sstep(1.7, 2.88, t); B.vis = t < 2.86; },
+    fx(a) {
+      const E = a.E, gp = a.gp, V = vault(a, GC_D);
+      carpet(a, GC_D, 2.4, 0.1, 4.4, (t) => eout(seg(t, 0.1, 0.65)), (t) => 1 - sstep(3.75, 4.4, t));
+      stanchions(a, 0.2, 4.3, (t) => eout(seg(t, 0.3, 0.8)) * (1 - sstep(3.7, 4.3, t)));
+      add(V.g, 4.5, (e) => { const t = e.t, mk = eout(seg(t, 0.12, 0.85)) * (1 - ein(seg(t, 3.85, 4.45))); V.g.scale.setScalar(Math.max(0.001, mk)); V.g.rotation.y = a.yaw + (1 - eout(seg(t, 0.12, 0.85))) * 2.4;
+        V.set(eout(seg(t, 1.32, 1.8)) * (1 - ein(seg(t, 2.95, 3.28))), TAU * sstep(0.9, 1.3, t) - TAU * 1.25 * sstep(3.3, 3.72, t), (i) => sstep(1.12 + i * 0.025, 1.18 + i * 0.025, t) * (1 - sstep(3.42 + i * 0.02, 3.48 + i * 0.02, t)), sstep(1.25, 1.6, t) * (1 - sstep(2.95, 3.25, t))); });
+      at(0.85, () => { shake(0.03); ring(gpOf(a, doorAt(a, _c)), 0xffd98a, 2.0, 0.6); });
+      at(1.32, () => { flash(1.3, 0.5); glow(doorAt(a, new THREE.Vector3()), 0xffe2a0, 4.2, 0.7); }); gcRays(a, 1.35);
+      at(3.28, () => { shake(0.04); glow(doorAt(a, new THREE.Vector3()), 0xfff3cf, 2.2, 0.3); coins(a, 0, 8, loc(a, 0, 0.4, GC_D + 0.25, new THREE.Vector3()), 0.6); });
+      at(3.72, () => glow(loc(a, 0, 1.12, GC_D + 0.25, new THREE.Vector3()), 0xffffff, 1.2, 0.3));
+      at(3.88, () => { const p = doorAt(a, new THREE.Vector3()), Q = P(); glow(p, 0xffd98a, 3.6, 0.7); for (let i = 0; i < 60; i++) { _a.set(rnd(-1, 1), rnd(-0.6, 1), rnd(-0.4, 1)).normalize().multiplyScalar(rnd(1, 3)); EM(Q, p, _a.x, _a.y, _a.z, i % 2 ? GC6[i % 6] : 0xffd98a, rnd(0.035, 0.07), rnd(0.6, 1.1), { sq: 1, g: -2, drag: 1.4, so: 0.6 }); } });
+      sigil(gp, sealTex(), 2.6, 1.2, 0xffffff, 0.5, 3.9, 0.04);
+    },
+    tick(a, r, t, dt) { if (t > 0.12 && t < 0.85) gcSwirl(a, dt, 90, false); else if (t > 1.35 && t < 2.95) gcMotes(a, dt, 60); else if (t > 3.88 && t < 4.4) gcSwirl(a, dt, 120, true); } };
   // 내 캐릭터의 퇴장이 끝난 뒤(파티에서 나왔을 때 · 퇴장 미리 보기) 다시 나타남: 빛 속에서 작게 → 원래 크기
   MOT.back = { kind: 'in', dur: 1.0, keys: [[0, 'stand']], body(t, B) { B.s = Math.max(0.01, eout(seg(t, 0.05, 0.45))); B.vis = t > 0.05; },
     fx(a) { const E = a.E, gp = a.gp; glow(hipsAt(a, 0.9).clone(), E.c[2], 2.4, 0.4); ring(gp, E.c[0], 1.6, 0.5);
@@ -57410,11 +57655,13 @@ const PartyFx = (() => {
   const MOVE = { ceremony: '시상식 — 솟아오른 1위 시상대 · 하늘에서 내려온 트로피를 번쩍 · 조명 · 색종이', armillary: '세 겹 혼천의 고리에 싸여 강하 · 착지하면 고리가 별 왕관으로', crater: '불꼬리 낙하 · 주먹으로 땅을 쳐 바위판이 분화구처럼 솟음 · 목을 꺾어 풂', eclipse: '해를 가리는 달 · 개기일식의 그림자에서 솟아 다이아몬드 링과 함께 팔을 펼침', smokeIn: '연막탄 연기 속에서 걸어 나와 경례 · 가슴에 훈장 셋',
     madIn: '바랜 군 병원 바닥을 빙빙 도는 사이 은빛 우로보로스가 자라 제 꼬리를 물고, 머리를 감싸 쥔 웃음 끝에 「쉿」',
     shredIn: '파쇄기 롤러 사이로 솟아 일곱 번 베고(처치 표시 卌 III) 여덟 번째에 땅을 내려찍음',
+    vaultIn: '벨벳 카펫 끝의 둥근 금고 문이 바퀴를 돌려 열리고, 금빛 속에서 걸어 나와 여섯 등급 진열 상자를 머리 위로 모아 보석·금화로 터뜨린 뒤 가슴에 손을 얹고 인사',
     devIn: '편집기에 끌어다 놓은 T 자세 모델에 텍스처가 입혀지고, ▶ 실행에 깨어나 허공의 자판으로 명령을 실행',
     wingsIn: '큰 날개로 날갯짓하며 강림 · 날개가 깃털로 흩어지고 광륜', nova: '별이 부풀어 노바로 터지고 그 조각이 떨어져 착지 · 푸른 수정이 솟음', throne: '용암에서 솟는 쇠 옥좌에 턱을 괴고 앉아 있다 일어섬', clockIn: '거꾸로 도는 큰 시계 · ∞ 빛이 감기며 몸이 빚어짐 · 열두 시 종', escape: '백룸 복도 문틈에서 몸을 던져 탈출 · 낚아채려는 검은 손', bladeRain: '하늘에서 붉은 칼이 비처럼 꽂히고 번개 속에 나타나 포효' };
   const MOVE_OUT = { curtain: '커튼콜 — 인사하고 손을 흔들면 붉은 커튼이 닫혔다 열리고 빈자리', ascendStar: '별 왕관이 혼천의로 펼쳐져 빠르게 돌고 별이 되어 하늘로', devour: '땅을 치면 바위판이 이빨처럼 덮쳐 불길과 함께 삼킴', umbra: '다시 일식 — 팔짱 낀 채 그림자 속으로 가라앉음', smokeOut: '마지막 경례 · 연막 속으로 돌아서 걸어가고 군번줄만 반짝',
     madOut: '발밑의 우로보로스가 몸을 조이며 발끝부터 머리까지 삼키고 한 점으로 사라짐',
     shredOut: '칼을 어깨에 걸친 채 파쇄기 속으로 떨어지고 쇳조각·불티가 뿜어짐 · 뚜껑 위에 「8」',
+    vaultOut: '정중히 인사하고 돌아서 카펫을 따라 금고 안으로 걸어 들어감 · 문이 닫히고 바퀴가 잠긴 뒤 보석 빛으로 흩어짐',
     devOut: '■ 정지에 T 자세로 굳어 철사 모델이 되고, 커서에 집혀 나가면 글자 커서만 깜빡',
     wingsOut: '광륜과 날개를 펴고 날갯짓하며 빛기둥을 따라 날아오름', novaOut: '가슴에 빛을 모아 솟구치고 하늘에서 다시 별로 터짐', throneOut: '옥좌에 앉아 턱을 괸 채 용암 속으로 가라앉음', clockOut: '시계가 빨리 돌고 몸이 보랏빛 모래로 흘러내림', noclip: '바닥에 열린 백룸 구멍으로 떨어짐', swordOut: '꽂힌 큰 검을 뽑아 치켜들자 번개를 맞고 사라짐' };
 
@@ -63411,6 +63658,7 @@ const Prof = (() => {
     { id: 'none', name: '기본', kind: 'base', desc: '처음부터' },
     ...['iron', 'bronze', 'silver', 'gold', 'platinum', 'diamond', 'master', 'grandmaster', 'legend', 'eternal', 'nova', 'celestial', 'eclipse', 'zenith'].map((id, t) => ({ id, name: '', kind: 'tier', t, desc: '' })),   // v23: 상위 티어 4종 (pfx — 새 효과 테두리)
     { id: 'collector', name: '수집가', kind: 'title', title: 'collector', desc: '칭호 「수집가」' },
+    { id: 'gcollector', name: '고급 수집가', kind: 'title', title: 'gcollector', desc: '칭호 「고급 수집가」(전체 스킨 90% 이상)' },   // v33.1
     { id: 'wargod', name: '전쟁의 신', kind: 'title', title: 'wargod', desc: '칭호 「전쟁의 신」' },
     // 하드코어 랭크 상위 3티어 (최고 도달 기준) · 베타 테스터
     ...[2, 3, 4].map((t) => ({ id: 'hc_' + HC_TIERS[t].id, name: HC_TIERS[t].name, kind: 'hc', t, desc: `하드코어 ${HC_TIERS[t].name} 도달` })),
@@ -63552,8 +63800,34 @@ const Prof = (() => {
     + `<path d="M18 5l-3-14 8 6 9-12 9 12 8-6-3 14z" fill="url(#pxg-zen)" stroke="#7a4e05" stroke-width="1"/>` + flow('M18 5l-3-14 8 6 9-12 9 12 8-6-3 14z')
     + `<circle cx="15" cy="-9" r="1.9" fill="#fff"/><circle cx="32" cy="-15" r="2.2" fill="#fff"/><circle cx="49" cy="-9" r="1.9" fill="#fff"/>` + gemD(32, 0, 3.8, '#ff9bf0') + gemD(23.5, 1.5, 2.4, '#7fe0ff') + gemD(40.5, 1.5, 2.4, '#7fe0ff')
     + `<path d="M15 62h34l-4 5.5 4 5.5H15l4-5.5z" fill="#2a1060" stroke="#ffd76a" stroke-width="1.1"/><text x="32" y="69.6" text-anchor="middle" font-family="Saira Condensed,Arial Narrow,Arial,sans-serif" font-weight="900" font-size="7" fill="#fff3c4" letter-spacing=".9">ZENITH</text>`;
+  // v33.1 고급 수집가: 샴페인 금 세공 — 바깥 금 알 줄(보석 받침) · 둘레에 여섯 등급 보석(금 받침 · 네 발톱 · 깎은 면 · 빛점)
+  //  위: 금빛 햇살 위 브릴리언트 컷 큰 다이아 + 양옆 금 소용돌이 덩굴(빛이 흐름) · 아래: 버건디 벨벳 명판 「COLLECTOR」 양끝 금 알
+  //  그라데이션은 index.html 전역 defs(gcg-*) · 뒤의 도는 글자 고리 「GRAND COLLECTOR」와 여섯 보석 궤도는 PXF.gcollector
+  ORN.gcollector = (() => {
+    const C = 32, oct = (x, y, r) => Array.from({ length: 8 }, (_, i) => { const a = (i + 0.5) / 8 * Math.PI * 2; return `${i ? 'L' : 'M'}${f1(x + Math.cos(a) * r)} ${f1(y + Math.sin(a) * r)}`; }).join('') + 'z';
+    const gem = (x, y, r, c, c2) => {
+      let s = `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r + 1.5)}" fill="url(#gcg-gold)" stroke="#4a2c06" stroke-width=".6"/>`;
+      for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; s += `<circle cx="${f1(x + Math.cos(a) * (r + 0.9))}" cy="${f1(y + Math.sin(a) * (r + 0.9))}" r=".9" fill="#fff3c4" stroke="#6b4a10" stroke-width=".35"/>`; }
+      s += `<path d="${oct(x, y, r)}" fill="${c}" stroke="#fff" stroke-width=".45"/><path d="${oct(x, y, r * 0.52)}" fill="${c2}"/>`;
+      let fl = ''; for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; fl += `M${f1(x + Math.cos(a) * r * 0.52)} ${f1(y + Math.sin(a) * r * 0.52)}L${f1(x + Math.cos(a) * r)} ${f1(y + Math.sin(a) * r)}`; }
+      return s + `<path d="${fl}" stroke="#fff" stroke-width=".3" opacity=".55"/><path d="M${f1(x - r * 0.55)} ${f1(y - r * 0.1)}l${f1(r * 0.35)}-${f1(r * 0.38)}" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".9"/>`;
+    };
+    let beads = ''; for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2 - Math.PI / 2, d = Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2))); if (d < 0.62 || d > Math.PI - 0.5) continue; beads += `<circle cx="${f1(C + Math.cos(a) * 38.6)}" cy="${f1(C + Math.sin(a) * 38.6)}" r="${i % 2 ? 0.8 : 1.2}" fill="url(#gcg-gold)"/>`; }
+    const G6 = [['#5ec46e', '#c8ffd0'], ['#4d8fff', '#cfe0ff'], ['#a46bff', '#ead8ff'], ['#ff5fb4', '#ffd6ec'], ['#ff3d3d', '#ffd0c8'], ['#ffd36b', '#fffbe0']];
+    const gems = [-58, -94, -130, 58, 94, 130].map((d, i) => { const a = (d - 90) * Math.PI / 180; return gem(C + Math.cos(a) * 32.4, C + Math.sin(a) * 32.4, 3.4, G6[i][0], G6[i][1]); }).join('');
+    const rays = Array.from({ length: 11 }, (_, i) => { const a = Math.PI + (i + 0.5) / 11 * Math.PI, L = i % 2 ? 9 : 14; return `<path d="M${f1(32 + Math.cos(a) * 5)} ${f1(-6 + Math.sin(a) * 5)}L${f1(32 + Math.cos(a) * L)} ${f1(-6 + Math.sin(a) * L)}" stroke="#ffe7a0" stroke-width="${i % 2 ? 0.8 : 1.3}" stroke-linecap="round" opacity=".85"/>`; }).join('');
+    const scroll = 'M23 -4C15 -5 9 -1 7 5C6 9 9.5 11 11.5 8.6C13 6.6 11 4.6 9.6 6M21 -8C15 -13 8 -12 6 -7.5C5 -4.5 8 -3.2 9.2 -5.4';
+    const dia = '<path d="M26.4 -13H37.6L42 -7.2H22z" fill="url(#gcg-dia)" stroke="#fffdf3" stroke-width=".7"/><path d="M22 -7.2H42L32 5z" fill="url(#gcg-dia2)" stroke="#fffdf3" stroke-width=".7"/>'
+      + '<path d="M26.4 -13L29 -7.2L32 -13L35 -7.2L37.6 -13M22 -7.2L29 -7.2L32 5L35 -7.2M29 -7.2L32 5M27 -7.2L32 5L37 -7.2" fill="none" stroke="#ffffff" stroke-width=".45" opacity=".7"/><path d="M27.6 -11.6l2 -.2" stroke="#fff" stroke-width="1" stroke-linecap="round"/>';
+    return beads + gems + rays + mirror(`<path d="${scroll}" fill="none" stroke="#4a2c06" stroke-width="2.6" stroke-linecap="round"/><path d="${scroll}" fill="none" stroke="url(#gcg-gold)" stroke-width="1.6" stroke-linecap="round"/>` + leaf(14, -9.6, -2.2, 5, 1.8, 'url(#gcg-gold)', '#5a3a08') + leaf(10, 2, 2.3, 4.6, 1.6, 'url(#gcg-gold)', '#5a3a08') + flow(scroll))
+      + dia + star4(43.5, -14, 3.2, '#ffffff')
+      + `<path d="M8 62h48l-4.5 6 4.5 6H8l4.5-6z" fill="url(#gcg-vel)" stroke="url(#gcg-gold)" stroke-width="1.3"/><path d="M13 63.6h38M13 72.4h38" stroke="#ffe7a0" stroke-width=".4" opacity=".6"/>`
+      + `<text x="32" y="70.4" text-anchor="middle" font-family="Saira Condensed,Arial Narrow,Arial,sans-serif" font-weight="900" font-size="6.6" fill="#ffecb8" letter-spacing=".7">COLLECTOR</text>` + gemD(8, 68, 2.4, '#ffd36b') + gemD(56, 68, 2.4, '#ffd36b');
+  })();
   const PXF = {};
   for (const id of ['nova', 'celestial', 'eclipse', 'zenith']) { const en = RANK_TIERS.find((T) => T.id === id).en, n = Math.max(3, Math.round(50 / (en.length + 3))); PXF[id] = `<i class="px-aura"></i><i class="px-sig"><svg viewBox="0 0 100 100" aria-hidden="true"><text><textPath href="#pxc">${(en + ' ✦ ').repeat(n)}</textPath></text></svg></i>`; }
+  // v33.1 고급 수집가: 상위 티어와 같은 효과 묶음(pfx) + 바깥을 천천히 도는 여섯 등급 보석(gc-gems — 작은 크기에선 셋만)
+  PXF.gcollector = `<i class="px-aura"></i><i class="px-sig"><svg viewBox="0 0 100 100" aria-hidden="true"><text><textPath href="#pxc">${'GRAND COLLECTOR ◆ '.repeat(3)}</textPath></text></svg></i><i class="gc-gems">${'<b></b>'.repeat(6)}</i>`;
   const PX_TOP = '<i class="px-glint"></i><i class="px-orbit"><b></b></i><i class="px-orbit b"><b></b></i><i class="px-spk s1"></i><i class="px-spk s2"></i><i class="px-spk s3"></i><i class="px-spk s4"></i>';
   function frameHTML(fr, av, size = 44, extra = '') {
     const f = FR.find((x) => x.id === fr) || FR[0], o = ORN[f.id], px = PXF[f.id];
@@ -63568,10 +63842,27 @@ const Prof = (() => {
     for (const id of STATS.gskins || []) if (typeof GSKINS !== 'undefined' && GSKINS[id] && (GSKINS[id].rar === 5 || GSKINS[id].rar === 7)) n++;   // 엡실론도 셈
     return n;
   };
+  // v33.1 고급 수집가: 전체 스킨의 COL_PCT% 이상 — 옷·투척·회복·근접(Body.SKINS, 기본 옷 제외) · 차량 · 총기(UPGRADE 단계 외형·테스터 스킨 제외) · 수송기
+  //  분모는 지금 판의 스킨 목록을 그때그때 센다 → 업데이트로 새 스킨이 생기면 다시 계산되어, 90% 아래로 내려가면 칭호·테두리·연출도 다시 잠긴다
+  //  (개발자 계정 「모두 지급」 devGrantAll 과 같은 기준) · 보유 기록이나 목록이 바뀔 때만 다시 센다
+  const COL_PCT = 90;
+  let colKey = null, colVal = null;
+  function collection() {
+    const S = STATS.skins || [], V = STATS.vskins || [], Gs = STATS.gskins || [], Pl = STATS.planes || [], nG = typeof GSKINS !== 'undefined' ? Object.keys(GSKINS).length : 0;
+    const k = [S, V, Gs, Pl, S.length, V.length, Gs.length, Pl.length, Object.keys(Body.SKINS).length, nG];
+    if (colKey && colKey.every((x, i) => x === k[i])) return colVal;
+    let all = 0, own = 0; const sS = new Set(S), sV = new Set(V), sG = new Set(Gs), sP = new Set(Pl);
+    for (const id in Body.SKINS) if (!/_basic$/.test(id)) { all++; if (sS.has(id)) own++; }
+    if (typeof VSKINS !== 'undefined') for (const id in VSKINS) { all++; if (sV.has(id)) own++; }
+    if (typeof GSKINS !== 'undefined') for (const id in GSKINS) { const d = GSKINS[id]; if (d.tester || (d.upg && d.upg.lv)) continue; all++; if (sG.has(id)) own++; }
+    if (typeof PLANE_SKINS !== 'undefined') for (const id in PLANE_SKINS) { all++; if (sP.has(id)) own++; }
+    colKey = k; return (colVal = { own, all, pct: all ? own / all * 100 : 0, need: Math.ceil(all * COL_PCT / 100 - 1e-9) });
+  }
   const peakT = () => Rank.peakTier().t;   // v23: 통과한 승급전 수까지 따져서
   const placedOk = () => Rank.placed();
   const TI = [
     { id: 'collector', name: '수집가', desc: '울트라레어 스킨 3종 이상 보유', prog: () => `${Math.min(3, ultraOwned())} / 3`, ok: () => ultraOwned() >= 3, fr: 'collector' },
+    { id: 'gcollector', name: '고급 수집가', desc: `전체 스킨의 ${COL_PCT}% 이상 보유 — 옷·아이템·근접·차량·총기·수송기 (새 스킨이 나오면 다시 계산 · 테두리·입장 연출·강하 효과 함께)`, prog: () => { const c = collection(); return `${c.own} / ${c.all}종 (${c.pct.toFixed(1)}%) · ${COL_PCT}%는 ${c.need}종`; }, ok: () => { const c = collection(); return c.all > 0 && c.own >= c.need; }, fr: 'gcollector' },
     { id: 'wargod', name: '전쟁의 신', desc: '승률 20% 초과 (10판 이상)', prog: () => STATS.matches ? `${(STATS.wins / STATS.matches * 100).toFixed(1)}% · ${STATS.matches}판` : '0판', ok: () => STATS.matches >= 10 && STATS.wins / STATS.matches > 0.2, fr: 'wargod' },
     ...[6, 7, 8, 9, 10, 11, 12, 13].map((t) => ({ id: 'tier_' + RANK_TIERS[t].id, name: RANK_TIERS[t].name, desc: RANK_TIERS[t].sup ? `랭크 ${RANK_TIERS[t].name} 도달 — 승급전 통과 (전용 테두리 함께)` : `랭크 ${RANK_TIERS[t].name} 도달`, prog: () => placedOk() ? `최고 ${RANK_TIERS[peakT()].name}` : '배치고사 전', ok: () => placedOk() && peakT() >= t, fr: RANK_TIERS[t].id, tier: t })),
     // 하드코어 랭크 상위 3티어 (최고 도달) — 칭호와 같은 이름의 테두리
@@ -63655,7 +63946,7 @@ const Prof = (() => {
     if (tab === 'stats') {
       const S = STATS, D = S.dm || DM_STATS0, wr = S.matches ? (S.wins / S.matches * 100).toFixed(1) + '%' : '-';
       const g = document.createElement('div'); g.className = 'stat-grid prof-stats';
-      for (const [k, v] of [['경기', S.matches], ['우승', S.wins], ['처치', S.kills], ['최고 순위', S.matches ? '#' + S.best : '-'], ['우승률', wr], ['경기당 처치', S.matches ? (S.kills / S.matches).toFixed(1) : '-'], ['랭크', rs.label], ['하드코어', Rank.hcOk() ? Rank.hcStatus().label : '잠김'], ['데스매치 승 / 판', D.matches ? `${D.wins} / ${D.matches}` : '-'], ['레벨', lv()], ['울트라레어 스킨', ultraOwned() + '종']]) {
+      for (const [k, v] of [['경기', S.matches], ['우승', S.wins], ['처치', S.kills], ['최고 순위', S.matches ? '#' + S.best : '-'], ['우승률', wr], ['경기당 처치', S.matches ? (S.kills / S.matches).toFixed(1) : '-'], ['랭크', rs.label], ['하드코어', Rank.hcOk() ? Rank.hcStatus().label : '잠김'], ['데스매치 승 / 판', D.matches ? `${D.wins} / ${D.matches}` : '-'], ['레벨', lv()], ['울트라레어 스킨', ultraOwned() + '종'], ['스킨 수집', (() => { const c = collection(); return `${c.own} / ${c.all} · ${c.pct.toFixed(1)}%`; })()]]) {
         const d = document.createElement('div'); d.innerHTML = `<span>${k}</span><b>${v}</b>`; g.appendChild(d);
       }
       B.appendChild(g);
@@ -63772,7 +64063,7 @@ const Prof = (() => {
     $('profPanel').addEventListener('click', (e) => { if (e.target === $('profPanel')) close(); });
     renderChip();
   }
-  return { AV, FR, TI, my, set, refresh: changed, open, close, render, renderChip, setup, lobbyTags, frameHTML, avatarSVG, titleHTML, titleName, ultraOwned, earned: () => TI.filter((t) => t.ok()).map((t) => t.id) };
+  return { AV, FR, TI, my, set, refresh: changed, open, close, render, renderChip, setup, lobbyTags, frameHTML, avatarSVG, titleHTML, titleName, ultraOwned, collection, earned: () => TI.filter((t) => t.ok()).map((t) => t.id) };
 })();
 
 // ---------- 10_upg.js ----------

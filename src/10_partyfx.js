@@ -27,6 +27,7 @@ const PartyFx = (() => {
     { id: 'champ_hc', name: '하드코어 패왕', mo: ['crater', 'devour'], c: [0xff3a1e, 0xffa030, 0xffe2c8], pal: [0xff3a1e, 0xff7a20, 0xffc04a, 0xffe2c8] },
     { id: 'eclipse', t: 12, name: '이클립스', mo: ['eclipse', 'umbra'], c: [0xff4a2e, 0x8a0c1a, 0xffd8c8], pal: [0xff4a2e, 0xff8a5a, 0xffd0b0, 0xc8102a] },
     { id: 'champ_lv', name: '정점의 베테랑', mo: ['smokeIn', 'smokeOut'], c: [0xcfe4ff, 0x7fb8ff, 0xffffff], pal: [0xcfe4ff, 0x9fd0ff, 0xffffff, 0xffe9a8] },
+    { id: 'gcollector', name: '고급 수집가', mo: ['vaultIn', 'vaultOut'], c: [0xf0c96a, 0x8a1f3c, 0xfff3cf], pal: [0xf0c96a, 0xfff3cf, 0xffd98a, 0x5ec46e, 0x4d8fff, 0xa46bff, 0xff5fb4, 0xff3d3d] },   // v33.1 전체 스킨 90% 이상
     { id: 'shredder', name: '파쇄기', mo: ['shredIn', 'shredOut'], c: [0xff8a1e, 0xc9ced4, 0xfff0d0], pal: [0xff8a1e, 0xffc04a, 0xfff0d0, 0xc9ced4] },   // v24.2 한 경기 근접 처치 8명
     { id: 'celestial', t: 11, name: '셀레스티얼', mo: ['wingsIn', 'wingsOut'], c: [0xf3d98b, 0xfff4d8, 0xffffff], pal: [0xf3d98b, 0xffe9b0, 0xfffaf0, 0xffffff] },
     { id: 'nova', t: 10, name: '노바', mo: ['nova', 'novaOut'], c: [0x8fe3ff, 0x2f86ff, 0xffffff], pal: [0x8fe3ff, 0x4fb0ff, 0xd8f6ff, 0xffffff] },
@@ -268,7 +269,7 @@ const PartyFx = (() => {
   function warm(L) {
     if (warmed || !L.scene || !G.renderer) return; warmed = true; SC = L.scene; CAM = L.cam;
     const g = kit().geo(), objs = [new THREE.Mesh(g.plane, mat(sigilTex(), 0)), new THREE.Mesh(g.col, mat(colTex(), 0)), new THREE.Sprite(kit().sprMat(0)), new THREE.Mesh(kit().vplane(), mat(tex().ring(), 0))];
-    for (const t of [wardTex, hazTex, stripTex, trailTex, glyTex8, crownTex, corridorTex, frameTex, pitTex, sqTex, coronaTex, discTex, boltTex, podTex, curtainTex, featherTex, clockTex, beamTex]) objs.push(new THREE.Mesh(g.plane, mat(t(), 0)));
+    for (const t of [wardTex, hazTex, stripTex, trailTex, glyTex8, crownTex, corridorTex, frameTex, pitTex, sqTex, coronaTex, discTex, boltTex, podTex, curtainTex, featherTex, clockTex, beamTex, carpetTex, sealTex, () => caseTex(0)]) objs.push(new THREE.Mesh(g.plane, mat(t(), 0)));
     objs.push(new THREE.Mesh(handGeo().box, new THREE.MeshBasicMaterial({ color: 0 })));   // 백룸 손 재료(지도 없는 단색)와 같은 셰이더
     for (const t of ['star4', 'star5', 'flake', 'lava', 'swirl', 'fire', 'ice', 'glow']) if (tex()[t]) objs.push(new THREE.Mesh(g.plane, mat(tex()[t](), 0)));
     const grp = new THREE.Group(); for (const o of objs) { o.frustumCulled = false; o.material.opacity = 0; o.scale.setScalar(0.001); grp.add(o); }
@@ -1447,6 +1448,184 @@ const PartyFx = (() => {
     tick(a, r, t, dt) { if (t > 0.9 && t < 2.4) sparkGush(a, dt, t < 1.2 ? 90 : 180); } };
   // 닫힌 뚜껑 위에 달아오르는 「8」
   const glyTex8 = () => ctex('gly8', 64, 64, (g) => { g.font = 'bold 56px ' + CODEFONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ff8a1e'; g.shadowBlur = 10; g.fillStyle = '#fff'; g.fillText('8', 32, 36); });
+  // ===== 고급 수집가 (전체 스킨 90% 이상): 금고에서 걸어 나오는 큐레이터 =====
+  //  입장: 버건디 벨벳 카펫이 굴러 펼쳐지고 양옆에 금 기둥과 벨벳 줄이 솟음 → 뒤에서 금빛 소용돌이가 모여 둥근 금고 문이 빚어짐(쿵)
+  //   → 손잡이 바퀴가 돌고 빗장 여덟이 차례로 풀린 뒤 문이 활짝 열려 금빛이 쏟아짐 → 한 손을 등 뒤에 둔 채 빛 속에서 카펫을 따라 걸어 나옴
+  //   → 오른손을 펼쳐 소개하면 여섯 등급 색 진열 유리 상자가 둘레를 돌고 → 두 손을 들면 상자가 머리 위로 모여 보석으로 터지며 금화가 쏟아짐
+  //   → 가슴에 손을 얹고 정중히 인사 · 바닥에 여섯 보석 문장 · 금고 문은 닫힌 뒤 빛으로 흩어짐
+  //  퇴장: 인사 → 뒤에 금고가 빚어져 열림 → 돌아서 카펫을 따라 금고 안으로 걸어 들어감 → 문이 닫히고 바퀴가 거꾸로 돌아 잠긴 뒤 보석 빛으로 흩어짐
+  const GC6 = [0x5ec46e, 0x4d8fff, 0xa46bff, 0xff5fb4, 0xff3d3d, 0xffd36b], hex6 = (c) => '#' + c.toString(16).padStart(6, '0');
+  // 벨벳 카펫: 버건디 결 · 양옆 금실 두 줄 · 가운데 마름모 무늬와 금 점
+  const carpetTex = () => ctex('gcCarpet', 128, 256, (g, W, H) => {
+    const v = g.createLinearGradient(0, 0, W, 0); v.addColorStop(0, '#34081a'); v.addColorStop(0.5, '#6a1a2e'); v.addColorStop(1, '#34081a'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    const R = mulberry32(71); for (let i = 0; i < 900; i++) { g.fillStyle = R() < 0.5 ? `rgba(20,0,6,${0.08 + R() * 0.1})` : `rgba(255,170,190,${0.03 + R() * 0.05})`; g.fillRect(R() * W, R() * H, 1.5, 1.5); }
+    g.strokeStyle = 'rgba(240,201,106,0.95)'; g.lineWidth = 5; g.beginPath(); g.moveTo(9, 0); g.lineTo(9, H); g.moveTo(W - 9, 0); g.lineTo(W - 9, H); g.stroke();
+    g.lineWidth = 1.5; g.beginPath(); g.moveTo(17, 0); g.lineTo(17, H); g.moveTo(W - 17, 0); g.lineTo(W - 17, H); g.stroke();
+    g.strokeStyle = 'rgba(240,201,106,0.3)'; g.lineWidth = 1.2; for (let y = -32; y < H + 32; y += 32) { g.beginPath(); g.moveTo(24, y); g.lineTo(W / 2, y + 16); g.lineTo(W - 24, y); g.moveTo(24, y + 16); g.lineTo(W / 2, y); g.lineTo(W - 24, y + 16); g.stroke(); }
+    g.fillStyle = 'rgba(255,226,150,0.6)'; for (let y = 8; y < H; y += 32) { g.beginPath(); g.moveTo(W / 2, y - 4); g.lineTo(W / 2 + 3, y); g.lineTo(W / 2, y + 4); g.lineTo(W / 2 - 3, y); g.closePath(); g.fill(); }
+  });
+  // 바닥 문장: 겹 금 고리 · 금 알 줄 · 여섯 등급 보석과 사이 덩굴 · 가운데 위에서 본 브릴리언트 컷 (더하기 혼합 — 색 그대로)
+  const sealTex = () => ctex('gcSeal', 256, 256, (g) => {
+    g.translate(128, 128); g.lineCap = 'round'; const gold = '#ffd98a'; g.strokeStyle = gold; g.fillStyle = gold;
+    g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 120, 0, TAU); g.stroke(); g.lineWidth = 1.6; for (const r of [110, 70]) { g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); }
+    for (let i = 0; i < 48; i++) { const an = i / 48 * TAU; g.beginPath(); g.arc(Math.cos(an) * 115, Math.sin(an) * 115, i % 2 ? 1.4 : 2.4, 0, TAU); g.fill(); }
+    g.lineWidth = 2.2; for (let i = 0; i < 6; i++) { const a0 = -Math.PI / 2 + (i + 0.2) / 6 * TAU, a1 = -Math.PI / 2 + (i + 0.8) / 6 * TAU, am = (a0 + a1) / 2; g.beginPath(); g.moveTo(Math.cos(a0) * 90, Math.sin(a0) * 90); g.quadraticCurveTo(Math.cos(am) * 106, Math.sin(am) * 106, Math.cos(am) * 90, Math.sin(am) * 90); g.quadraticCurveTo(Math.cos(am) * 74, Math.sin(am) * 74, Math.cos(a1) * 90, Math.sin(a1) * 90); g.stroke(); }
+    GC6.forEach((c, i) => { const an = -Math.PI / 2 + i / 6 * TAU; g.save(); g.translate(Math.cos(an) * 90, Math.sin(an) * 90); g.fillStyle = hex6(c); g.beginPath(); for (let k = 0; k < 8; k++) { const b = (k + 0.5) / 8 * TAU; g.lineTo(Math.cos(b) * 13, Math.sin(b) * 13); } g.closePath(); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); g.restore(); });
+    g.strokeStyle = '#fff6d6'; g.lineWidth = 3; g.beginPath(); for (let k = 0; k < 8; k++) { const b = k / 8 * TAU; g.lineTo(Math.cos(b) * 50, Math.sin(b) * 50); } g.closePath(); g.stroke();
+    g.lineWidth = 1.6; g.beginPath(); for (let k = 0; k < 8; k++) { const b = k / 8 * TAU + TAU / 16; g.lineTo(Math.cos(b) * 26, Math.sin(b) * 26); } g.closePath(); g.stroke();
+    for (let k = 0; k < 8; k++) { const b = k / 8 * TAU, c = b + TAU / 16; g.beginPath(); g.moveTo(Math.cos(b) * 50, Math.sin(b) * 50); g.lineTo(Math.cos(c) * 26, Math.sin(c) * 26); g.lineTo(Math.cos(b + TAU / 8) * 50, Math.sin(b + TAU / 8) * 50); g.stroke(); }
+  });
+  // 진열 유리 상자 (등급 i): 어두운 유리 · 금 테 두 겹 · 옆에서 본 브릴리언트 컷 보석과 금 받침 · 아래 등급 점 · 유리 반사
+  const caseTex = (i) => ctex('gcCase' + i, 96, 128, (g, W, H) => {
+    const c = hex6(GC6[i]), cx = W / 2, cy = H * 0.44;
+    const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    rr(6, 6, W - 12, H - 12, 10); const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, 'rgba(46,14,26,0.9)'); bg.addColorStop(1, 'rgba(14,4,8,0.94)'); g.fillStyle = bg; g.fill();
+    const hl = g.createRadialGradient(cx, cy, 4, cx, cy, 46); hl.addColorStop(0, c); hl.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = 0.55; g.fillStyle = hl; g.fillRect(8, 8, W - 16, H - 16); g.globalAlpha = 1;
+    g.lineWidth = 4; g.strokeStyle = '#e8c470'; rr(6, 6, W - 12, H - 12, 10); g.stroke(); g.lineWidth = 1.2; g.strokeStyle = '#fff3cf'; rr(12, 12, W - 24, H - 24, 7); g.stroke();
+    g.fillStyle = c; g.beginPath(); g.moveTo(cx - 14, cy - 14); g.lineTo(cx + 14, cy - 14); g.lineTo(cx + 24, cy - 4); g.lineTo(cx, cy + 26); g.lineTo(cx - 24, cy - 4); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.4; g.stroke(); g.beginPath(); g.moveTo(cx - 24, cy - 4); g.lineTo(cx + 24, cy - 4); g.moveTo(cx - 14, cy - 14); g.lineTo(cx - 6, cy - 4); g.lineTo(cx, cy + 26); g.lineTo(cx + 6, cy - 4); g.lineTo(cx + 14, cy - 14); g.moveTo(cx - 6, cy - 4); g.lineTo(cx, cy - 14); g.lineTo(cx + 6, cy - 4); g.stroke();
+    g.fillStyle = '#fff'; g.beginPath(); g.ellipse(cx - 8, cy - 9, 4, 1.6, -0.4, 0, TAU); g.fill();
+    g.fillStyle = '#e8c470'; g.fillRect(cx - 18, cy + 32, 36, 4); g.fillRect(cx - 12, cy + 36, 24, 3);
+    for (let k = 0; k <= i; k++) { g.fillStyle = c; g.beginPath(); g.arc(cx + (k - i / 2) * 9, H - 20, 2.6, 0, TAU); g.fill(); }
+    g.globalAlpha = 0.18; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(16, 14); g.lineTo(42, 14); g.lineTo(16, 64); g.closePath(); g.fill(); g.globalAlpha = 1;
+  });
+  // 금고 안 (문 너머로 보이는 둥근 방): 가운데가 밝은 금빛 · 선반 세 줄에 쌓인 금괴 · 등급 색 보석 반짝 · 가장자리는 깊은 호박색
+  const vaultInTex = () => ctex('gcIn', 256, 256, (g, W) => {
+    const r0 = g.createRadialGradient(128, 120, 6, 128, 128, 128); r0.addColorStop(0, '#fffbe8'); r0.addColorStop(0.35, '#ffd98a'); r0.addColorStop(0.75, '#b8741c'); r0.addColorStop(1, '#3a1606'); g.fillStyle = r0; g.fillRect(0, 0, W, W);
+    const R = mulberry32(93);
+    for (const [y, sh] of [[78, 0.55], [138, 0.45], [198, 0.6]]) { g.fillStyle = `rgba(70,30,6,${sh})`; g.fillRect(0, y, W, 7); g.fillStyle = 'rgba(255,240,200,0.35)'; g.fillRect(0, y, W, 1.5);
+      for (let x = 14; x < W - 20; x += 22) { if (R() < 0.18) continue; const n = 1 + ((R() * 3) | 0); for (let k = 0; k < n; k++) { const yy = y - 8 - k * 8, xx = x + k * 3; g.fillStyle = k % 2 ? '#f6d27a' : '#e2b04a'; g.beginPath(); g.moveTo(xx + 3, yy); g.lineTo(xx + 15, yy); g.lineTo(xx + 18, yy + 8); g.lineTo(xx, yy + 8); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,240,0.7)'; g.fillRect(xx + 4, yy + 1, 10, 1.4); } } }
+    GC6.forEach((c) => { const x = 30 + R() * 196, y = 30 + R() * 196, gr = g.createRadialGradient(x, y, 0, x, y, 9); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.3, hex6(c)); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - 9, y - 9, 18, 18); });
+  });
+  // 카펫 (캐릭터 기준 dz 의 문 아래에서 앞으로 len) — unroll(t) 0~1 펼침 · fade(t) 불투명도 · 앞 끝에 말린 두루마리가 굴러가며 가늘어짐
+  function carpet(a, dz, len, t0, dur, unroll, fade) {
+    const g = grpAt(a, dz), geo = new THREE.PlaneGeometry(1.0, len).translate(0, -len / 2, 0).rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: carpetTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.userData.own = true; m.position.y = 0.012; m.renderOrder = 2; g.add(m);
+    const roll = solid(new THREE.CylinderGeometry(1, 1, 1.0, 14).rotateZ(Math.PI / 2), 0x5a1428, g);
+    add(g, dur, (e) => { const t = t0 + e.t, k = clamp(unroll(t), 0, 1), f = clamp(fade(t), 0, 1); m.scale.set(1, 1, Math.max(0.001, k)); m.material.opacity = f;
+      const rr = lerp(0.085, 0.012, k); roll.visible = k < 0.98 && f > 0.5; roll.scale.set(1, rr, rr); roll.position.set(0, rr + 0.005, len * k); roll.rotation.x = k * len / 0.05; }, t0);
+  }
+  // 금 기둥 넷과 벨벳 줄 둘 (카펫 양옆) — rise(t) 0~1 솟음
+  function stanchions(a, t0, dur, rise) {
+    const g = grpAt(a), pg = mergeGeo([[new THREE.CylinderGeometry(0.14, 0.16, 0.04, 16), xf(0, 0.02, 0)], [new THREE.CylinderGeometry(0.028, 0.038, 0.84, 10), xf(0, 0.46, 0)], [new THREE.SphereGeometry(0.058, 12, 8), xf(0, 0.92, 0)], [new THREE.TorusGeometry(0.04, 0.012, 6, 14), xf(0, 0.86, 0, Math.PI / 2)]]);
+    for (const [x, z] of [[-0.74, -0.5], [-0.74, 0.8], [0.74, -0.5], [0.74, 0.8]]) solid(pg, 0xe0b354, g, x, 0, z);
+    for (const x of [-0.74, 0.74]) solid(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(x, 0.86, -0.5), new THREE.Vector3(x, 0.46, 0.15), new THREE.Vector3(x, 0.86, 0.8)), 18, 0.024, 6), 0x7a1430, g);
+    add(g, dur, (e) => { const k = clamp(rise(t0 + e.t), 0, 1); g.scale.set(1, Math.max(0.001, k), 1); g.visible = k > 0.002; }, t0);
+  }
+  // 둥근 금고 문 (캐릭터 기준 dz · 문 가운데 높이 Y · 반지름 R): 금 틀 · 어두운 안쪽과 금빛 · 경첩 문(쇠 + 금 테·징) · 손잡이 바퀴 · 빗장 여덟
+  //  set(open 0~1, wheel 각, bolt(i) 0 나옴~1 들어감, glow 0~1)
+  function vault(a, dz) {
+    const g = grpAt(a, dz), R = 0.95, Y = 1.12;
+    solid(mergeGeo([[new THREE.TorusGeometry(R + 0.06, 0.085, 10, 48), xf(0, Y, 0)], [new THREE.TorusGeometry(R + 0.18, 0.028, 6, 48), xf(0, Y, -0.02)], [new THREE.BoxGeometry(0.62, 0.1, 0.34), xf(0, 0.05, -0.02)]]), 0xd9a93e, g);
+    const back = new THREE.Mesh(new THREE.CircleGeometry(R + 0.03, 40), new THREE.MeshBasicMaterial({ map: vaultInTex(), color: 0xffffff })); back.userData.own = true; back.position.set(0, Y, -0.09); g.add(back);
+    const glowIn = new THREE.Mesh(new THREE.PlaneGeometry(R * 2.6, R * 2.6), mat(tex().glow(), 0xffb850)); glowIn.userData.own = true; glowIn.renderOrder = 6; glowIn.position.set(0, Y, -0.04); glowIn.material.opacity = 0; g.add(glowIn);
+    const hinge = new THREE.Group(); hinge.position.set(-R, Y, 0); g.add(hinge); const door = new THREE.Group(); door.position.set(R, 0, 0); hinge.add(door);
+    solid(new THREE.CylinderGeometry(R - 0.03, R - 0.03, 0.14, 40).rotateX(Math.PI / 2), 0x353942, door);
+    const trim = [[new THREE.TorusGeometry(R - 0.09, 0.035, 6, 40), xf(0, 0, 0.075)], [new THREE.TorusGeometry(0.6, 0.022, 6, 36), xf(0, 0, 0.075)], [new THREE.CylinderGeometry(0.15, 0.17, 0.08, 20).rotateX(Math.PI / 2), xf(0, 0, 0.1)]];
+    for (let i = 0; i < 16; i++) { const an = i / 16 * TAU; trim.push([new THREE.CylinderGeometry(0.032, 0.032, 0.04, 8).rotateX(Math.PI / 2), xf(Math.cos(an) * 0.76, Math.sin(an) * 0.76, 0.08)]); }
+    solid(mergeGeo(trim), 0xd9a93e, door);
+    const bk = [[new THREE.TorusGeometry(R - 0.09, 0.03, 6, 40), xf(0, 0, -0.075)], [new THREE.TorusGeometry(0.45, 0.02, 6, 32), xf(0, 0, -0.075)], [new THREE.CylinderGeometry(0.2, 0.22, 0.05, 20).rotateX(Math.PI / 2), xf(0, 0, -0.085)]];   // 뒷면: 금 고리 둘 · 가운데 금 축 · 고리 사이 금 살 여덟 (열린 문 안쪽이 보일 때)
+    for (let i = 0; i < 8; i++) { const an = i / 8 * TAU; bk.push([new THREE.BoxGeometry(0.4, 0.03, 0.02), xf(Math.cos(an) * 0.66, Math.sin(an) * 0.66, -0.078, 0, 0, an)]); }
+    solid(mergeGeo(bk), 0xd9a93e, door);
+    solid(mergeGeo([[new THREE.CylinderGeometry(0.055, 0.055, 0.32, 10), xf(0, 0.45, 0.06)], [new THREE.CylinderGeometry(0.055, 0.055, 0.32, 10), xf(0, -0.45, 0.06)]]), 0xd9a93e, hinge);
+    const wh = [[new THREE.TorusGeometry(0.42, 0.028, 6, 32), xf(0, 0, 0)]];
+    for (let i = 0; i < 6; i++) { const an = i / 6 * TAU; wh.push([new THREE.BoxGeometry(0.5, 0.032, 0.032), xf(Math.cos(an) * 0.25, Math.sin(an) * 0.25, 0, 0, 0, an)], [new THREE.SphereGeometry(0.048, 8, 6), xf(Math.cos(an) * 0.47, Math.sin(an) * 0.47, 0)]); }
+    const wheel = solid(mergeGeo(wh), 0xf0d27a, door); wheel.position.z = 0.16;
+    const gem = lit(new THREE.OctahedronGeometry(0.075), 0xfff3cf, door, 0, 0, 0.17, 0.9);
+    const bolts = Array.from({ length: 8 }, (_, i) => { const an = i / 8 * TAU + TAU / 16, b = solid(new THREE.CylinderGeometry(0.042, 0.042, 0.26, 10), 0xc8ccd2, door); b.rotation.z = an - Math.PI / 2; return { b, an }; });
+    const V = { g, Y, R, door, set(open, wa, bolt, gl) {
+      hinge.rotation.y = -2.05 * open; wheel.rotation.z = wa; gem.rotation.z = -wa;
+      bolts.forEach((o, i) => { const r = lerp(R + 0.02, R - 0.16, clamp(bolt(i), 0, 1)); o.b.position.set(Math.cos(o.an) * r, Math.sin(o.an) * r, 0); });
+      glowIn.material.opacity = 0.75 * gl; back.visible = open > 0.01 || gl > 0.01; } };
+    return V;
+  }
+  // 금화: from 에서 흩뿌려져 떨어지고 튀었다가 바닥에 눕고, 끝에 작아지며 사라짐
+  function coins(a, t0, n, from, spd = 1) {
+    const g = new THREE.Group(), geo = new THREE.CylinderGeometry(0.055, 0.055, 0.012, 14), C = [];
+    for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo, lam(i % 5 ? 0xf0c96a : 0xfff0b8)); m.userData.keep = true; if (!i) m.userData.own = true; m.castShadow = true; m.visible = false; g.add(m); C.push({ m, p: new THREE.Vector3(), v: new THREE.Vector3(), w: new THREE.Vector3(rnd(-14, 14), rnd(-6, 6), rnd(-14, 14)), t: Math.random() * 0.45, on: false, rest: false }); }
+    add(g, 2.8, (e) => { const dt = e.dt;
+      for (const c of C) { if (e.t < c.t) continue;
+        if (!c.on) { c.on = true; c.m.visible = true; c.p.copy(from).add(_a.set(rnd(-0.15, 0.15), rnd(-0.1, 0.1), rnd(-0.15, 0.15))); c.v.set(rnd(-1.9, 1.9) * spd, rnd(0.2, 1.7) * spd, rnd(-1.9, 1.9) * spd); }
+        if (!c.rest) { c.v.y -= 9.8 * dt; c.p.addScaledVector(c.v, dt); c.m.rotation.x += c.w.x * dt; c.m.rotation.y += c.w.y * dt; c.m.rotation.z += c.w.z * dt;
+          if (c.p.y < a.gp.y + 0.007) { c.p.y = a.gp.y + 0.007; if (c.v.y < -1.3) { c.v.y *= -0.32; c.v.x *= 0.55; c.v.z *= 0.55; c.w.multiplyScalar(0.5); } else { c.rest = true; c.m.rotation.set(0, Math.random() * TAU, 0); } } }
+        c.m.position.copy(c.p); c.m.scale.setScalar(Math.max(0.001, 1 - sstep(2.3, 2.8, e.t))); } }, t0);
+  }
+  // 등 뒤로 돌린 왼손 (허리 뒤)
+  const behind = (r) => hand(r, r.armL, r.body, [0.05, 0.98, -0.2], null, null, [0.6, 0.15, -0.45], 'relax');
+  Object.assign(KP, {
+    // 한 손은 등 뒤에 두고 느긋하게 걸음 (o.t 로 걸음 — 몸 채널로 앞으로 움직임)
+    gcStroll(r, o) { const w = o.t * TAU * 0.95, s = Math.sin(w); r.hips.position.set(0, 0.935 + Math.abs(Math.cos(w)) * 0.015, 0); spineSet(r, [0.02, s * 0.05], [-0.02, s * 0.04], [-0.05, -s * 0.06], [-0.04], [-0.06]); up(r);
+      lfk(r.legL, -0.38 * s, 0.03, Math.max(0, s) * 0.65 + 0.06, 0.1); lfk(r.legR, 0.38 * s, 0.03, Math.max(0, -s) * 0.65 + 0.06, 0.1); fk(r.armR, -0.28 * s, 0, 0.12, -0.3, 'relax'); behind(r); },
+    // 오른손을 펼쳐 소개 (손바닥 위) · 왼손은 등 뒤
+    gcPresent(r) { r.hips.position.set(0, 0.95, 0); spineSet(r, [0, -0.06], [-0.03, -0.08], [-0.05, -0.12], [-0.05, -0.12], [-0.1, -0.15]); up(r); legsStand(r, 0.12, 0.06, -0.02);
+      hand(r, r.armR, r.chest, [-0.52, -0.02, 0.34], [-0.55, 0.15, 0.8], [0, 1, 0], [-0.75, -0.3, -0.2], 'open'); behind(r); },
+    // 두 손을 머리 위로 들어 모이는 상자를 받듦
+    gcLift(r) { r.hips.position.set(0, 0.95, 0); spineSet(r, [0], [-0.1], [-0.1], [-0.22], [-0.3]); up(r); legsStand(r, 0.14); hands(r, r.chest, [-0.34, 0.52, 0.16], [-0.25, 0.5, 0.8], [0.6, 0.6, 0], [-0.6, 0.2, -0.2], 'open'); },
+    // 가슴에 오른손을 얹고 정중히 인사 · 왼손은 등 뒤
+    gcBow(r) { r.hips.position.set(0, 0.93, -0.04); spineSet(r, [-0.04], [0.3], [0.2], [0.14], [0.12]); up(r); legsStand(r, 0.09, 0.05, -0.04);
+      hand(r, r.armR, r.chest, [0.04, 0.02, 0.2], [1, 0.15, 0.1], [0, 0, -1], [-0.55, -0.35, 0.15], 'flat'); behind(r); },
+  });
+  const GC_D = -1.15;   // 금고 문 자리 (캐릭터 뒤)
+  // 금고 문 가운데 (월드)
+  const doorAt = (a, out) => loc(a, 0, 1.12, GC_D, out);
+  // 문에서 앞으로 퍼지는 금빛 줄기
+  function gcRays(a, t0) { const A = doorAt(a, new THREE.Vector3()); for (let i = 0; i < 9; i++) { const B = loc(a, (i - 4) * 0.42, 1.12 + rnd(0.2, 1.1), GC_D + 4, new THREE.Vector3()); beam(A, B, dim(0xffd27a, 0.55), 0.42, 1.8, t0 + i * 0.02); } }
+  // 금빛 소용돌이가 문 자리로 모여듦 / 문에서 보석 빛으로 흩어짐
+  function gcSwirl(a, dt, rate, out) { const Q = P(), n = Math.ceil(dt * rate); doorAt(a, _c);
+    for (let i = 0; i < n; i++) { const an = Math.random() * TAU, rr = out ? rnd(0.2, 0.9) : rnd(1.2, 1.7); loc(a, Math.cos(an) * rr, 1.12 + Math.sin(an) * rr, GC_D + rnd(-0.05, 0.1), _b); const life = rnd(0.45, 0.8);
+      if (out) EM(Q, _b, Math.cos(an) * rnd(0.6, 1.6), Math.sin(an) * rnd(0.6, 1.6) + 0.4, rnd(-0.3, 0.6), Math.random() < 0.5 ? 0xffd98a : GC6[(Math.random() * 6) | 0], rnd(0.03, 0.06), life, { sq: 1, drag: 1.5, so: 0.55 });
+      else EM(Q, _b, (_c.x - _b.x) / life + rnd(-0.4, 0.4), (_c.y - _b.y) / life, (_c.z - _b.z) / life + rnd(-0.4, 0.4), Math.random() < 0.75 ? 0xffd98a : 0xfff3cf, rnd(0.025, 0.05), life, { sq: 1, so: 0.5 }); } }
+  // 금고 안에서 흘러나오는 금빛 먼지
+  function gcMotes(a, dt, rate) { const Q = P(), n = Math.ceil(dt * rate); for (let i = 0; i < n; i++) { const an = Math.random() * TAU, rr = Math.sqrt(Math.random()) * 0.85; loc(a, Math.cos(an) * rr, 1.12 + Math.sin(an) * rr, GC_D + 0.05, _b); _a.set(rnd(-0.3, 0.3), rnd(-0.05, 0.35), rnd(0.6, 1.5)); const dx = _a.x, dz = _a.z, c = Math.cos(a.yaw), s = Math.sin(a.yaw);
+      EM(Q, _b, c * dx + s * dz, _a.y, -s * dx + c * dz, Math.random() < 0.8 ? 0xffd98a : 0xfff3cf, rnd(0.018, 0.035), rnd(0.8, 1.4), { sq: 1, drag: 0.6, so: 0.45 }); } }
+  // 진열 상자 여섯: T0 에 카펫에서 솟아 캐릭터 뒤에 진열장처럼 활 모양으로 펼쳐져(얼굴을 가리지 않게 — 가운데가 높은 아치) 떠 있다가 T1 에 소용돌이치며 머리 위로 모임 · a.gcP = 상자 자리 (반짝이 꼬리용)
+  function showcase(a, T0, T1) {
+    a.gcP = GC6.map(() => new THREE.Vector3()); a.gcK = GC6.map(() => 0);
+    GC6.forEach((c, i) => { const th0 = Math.PI + (i + 0.5) / 6 * Math.PI, arch = Math.sin((i + 0.5) / 6 * Math.PI) * 0.28;
+      card(new THREE.Vector3(), caseTex(i), 0xffffff, T1 - T0, (m, u, e) => { const t = T0 + e.t, ui = eout(seg(t, T0 + i * 0.07, T0 + 0.5 + i * 0.07)), con = ein(seg(t, T1 - 0.42, T1)), th = th0 + Math.sin(t * 0.9 + i) * 0.05 + con * 3.0, rx = lerp(1.12, 0.04, con), rz = lerp(0.62, 0.04, con), y = lerp(0.3, 1.62 + arch, ui) + con * 0.95 + Math.sin(t * 2.4 + i) * 0.04;
+        loc(a, Math.cos(th) * rx, y, Math.sin(th) * rz, m.position); const k = ui * (1 - con * 0.75); m.scale.set(Math.max(0.001, 0.42 * k), Math.max(0.001, 0.56 * k), 1); m.material.opacity = Math.min(1, ui * 1.5) * (1 - sstep(0.9, 1, u)); a.gcP[i].copy(m.position); a.gcK[i] = ui * (1 - sstep(0.9, 1, u)); }, T0, true); });
+  }
+  // 상자가 모여 터짐: 등급 색 보석 · 금빛 · 금화 · 바닥 고리
+  function gcBurst(a, y, nCoin) { const p = loc(a, 0, y, 0, new THREE.Vector3()), Q = P(); glow(p, 0xfff3cf, 3.0, 0.5); glow(p, 0xffc860, 5.5, 0.9); flash(1.4, 0.45); shake(0.03);
+    for (let i = 0; i < 96; i++) { _a.set(rnd(-1, 1), rnd(-0.4, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(1.4, 4.4)); EM(Q, p, _a.x, _a.y, _a.z, i % 3 ? GC6[i % 6] : 0xfff3cf, rnd(0.04, 0.08), rnd(0.6, 1.2), { sq: 1, g: -3, drag: 1.4, so: 0.6 }); }
+    if (nCoin) coins(a, 0, nCoin, p); ring(a.gp, 0xffd98a, 2.4, 0.7); ring(a.gp, 0xffffff, 1.3, 0.4, 0.04); }
+  MOT.vaultIn = { kind: 'in', dur: 6.6, keys: [[0, 'gcStroll'], [3.4, 'gcStroll'], [3.72, 'gcPresent', 0.32], [4.4, 'gcPresent'], [4.62, 'gcLift', 0.24], [5.05, 'gcLift'], [5.32, 'gcBow', 0.3], [6.05, 'gcBow']],
+    body(t, B) { B.vis = t > 2.18; B.z = GC_D * (1 - sstep(2.18, 3.55, t)); },
+    fx(a) {
+      const E = a.E, gp = a.gp, V = vault(a, GC_D);
+      carpet(a, GC_D, 2.4, 0, 6.5, (t) => eout(seg(t, 0.05, 0.65)), (t) => 1 - sstep(5.7, 6.4, t));
+      stanchions(a, 0, 6.5, (t) => eout(seg(t, 0.3, 0.8)) * (1 - sstep(5.6, 6.2, t)));
+      add(V.g, 6.3, (e) => { const t = e.t, mk = eout(seg(t, 0.2, 1.05)) * (1 - ein(seg(t, 5.45, 6.1))); V.g.scale.setScalar(Math.max(0.001, mk)); V.g.rotation.y = a.yaw + (1 - eout(seg(t, 0.2, 1.05))) * 2.4;
+        V.set(eout(seg(t, 2.05, 2.65)) * (1 - ein(seg(t, 4.6, 5.0))), TAU * 1.5 * sstep(1.2, 1.95, t) - TAU * sstep(5.0, 5.4, t), (i) => sstep(1.58 + i * 0.05, 1.68 + i * 0.05, t) * (1 - sstep(5.05, 5.25, t)), sstep(1.95, 2.35, t) * (1 - sstep(4.7, 5.0, t))); });
+      at(0.2, () => { ring(gpOf(a, doorAt(a, _c)), 0xffd98a, 1.8, 0.8); });
+      at(1.05, () => { shake(0.035); const d = gpOf(a, doorAt(a, _c)); ring(d, 0xffd98a, 2.0, 0.6); glow(doorAt(a, new THREE.Vector3()), 0xfff3cf, 2.6, 0.35); });
+      for (let i = 0; i < 8; i++) at(1.66 + i * 0.05, () => { const an = i / 8 * TAU + TAU / 16; glow(loc(a, Math.cos(an) * 0.92, 1.12 + Math.sin(an) * 0.92, GC_D + 0.1, new THREE.Vector3()), 0xfff3cf, 0.5, 0.18); });
+      at(2.05, () => { flash(1.35, 0.6); glow(doorAt(a, new THREE.Vector3()), 0xffe2a0, 4.6, 0.8); }); gcRays(a, 2.08);
+      showcase(a, 3.68, 4.98);
+      at(4.98, () => gcBurst(a, 2.62, 26));
+      at(5.0, () => { shake(0.02); }); sigil(gp, sealTex(), 3.3, 1.7, 0xffffff, 0.35, 4.98, 0.06);
+      label(E, gp, 5.1, 1.9);
+      at(5.45, () => { const p = doorAt(a, new THREE.Vector3()); glow(p, 0xffd98a, 3.4, 0.6); });
+    },
+    tick(a, r, t, dt) {
+      if (t > 0.2 && t < 1.05) gcSwirl(a, dt, 90, false); else if (t > 2.05 && t < 3.6) gcMotes(a, dt, 70); else if (t > 5.45 && t < 6.05) gcSwirl(a, dt, 140, true);
+      if (a.gcP && t > 3.7 && t < 4.98) { const Q = P(); for (let i = 0; i < 6; i++) if (a.gcK[i] > 0.3 && Math.random() < dt * 22) EM(Q, a.gcP[i], rnd(-0.2, 0.2), rnd(-0.4, 0.1), rnd(-0.2, 0.2), Math.random() < 0.6 ? GC6[i] : 0xfff3cf, rnd(0.02, 0.04), rnd(0.4, 0.8), { sq: 1, so: 0.5 }); } } };
+  MOT.vaultOut = { kind: 'out', dur: 4.6, keys: [[0, 'stand'], [0.3, 'stand', 0.3], [0.62, 'gcBow', 0.3], [1.3, 'gcBow'], [1.58, 'gcStroll', 0.26], [2.95, 'gcStroll']],
+    body(t, B) { B.ry = Math.PI * sstep(1.42, 1.78, t); B.z = GC_D * 1.08 * sstep(1.7, 2.88, t); B.vis = t < 2.86; },
+    fx(a) {
+      const E = a.E, gp = a.gp, V = vault(a, GC_D);
+      carpet(a, GC_D, 2.4, 0.1, 4.4, (t) => eout(seg(t, 0.1, 0.65)), (t) => 1 - sstep(3.75, 4.4, t));
+      stanchions(a, 0.2, 4.3, (t) => eout(seg(t, 0.3, 0.8)) * (1 - sstep(3.7, 4.3, t)));
+      add(V.g, 4.5, (e) => { const t = e.t, mk = eout(seg(t, 0.12, 0.85)) * (1 - ein(seg(t, 3.85, 4.45))); V.g.scale.setScalar(Math.max(0.001, mk)); V.g.rotation.y = a.yaw + (1 - eout(seg(t, 0.12, 0.85))) * 2.4;
+        V.set(eout(seg(t, 1.32, 1.8)) * (1 - ein(seg(t, 2.95, 3.28))), TAU * sstep(0.9, 1.3, t) - TAU * 1.25 * sstep(3.3, 3.72, t), (i) => sstep(1.12 + i * 0.025, 1.18 + i * 0.025, t) * (1 - sstep(3.42 + i * 0.02, 3.48 + i * 0.02, t)), sstep(1.25, 1.6, t) * (1 - sstep(2.95, 3.25, t))); });
+      at(0.85, () => { shake(0.03); ring(gpOf(a, doorAt(a, _c)), 0xffd98a, 2.0, 0.6); });
+      at(1.32, () => { flash(1.3, 0.5); glow(doorAt(a, new THREE.Vector3()), 0xffe2a0, 4.2, 0.7); }); gcRays(a, 1.35);
+      at(3.28, () => { shake(0.04); glow(doorAt(a, new THREE.Vector3()), 0xfff3cf, 2.2, 0.3); coins(a, 0, 8, loc(a, 0, 0.4, GC_D + 0.25, new THREE.Vector3()), 0.6); });
+      at(3.72, () => glow(loc(a, 0, 1.12, GC_D + 0.25, new THREE.Vector3()), 0xffffff, 1.2, 0.3));
+      at(3.88, () => { const p = doorAt(a, new THREE.Vector3()), Q = P(); glow(p, 0xffd98a, 3.6, 0.7); for (let i = 0; i < 60; i++) { _a.set(rnd(-1, 1), rnd(-0.6, 1), rnd(-0.4, 1)).normalize().multiplyScalar(rnd(1, 3)); EM(Q, p, _a.x, _a.y, _a.z, i % 2 ? GC6[i % 6] : 0xffd98a, rnd(0.035, 0.07), rnd(0.6, 1.1), { sq: 1, g: -2, drag: 1.4, so: 0.6 }); } });
+      sigil(gp, sealTex(), 2.6, 1.2, 0xffffff, 0.5, 3.9, 0.04);
+    },
+    tick(a, r, t, dt) { if (t > 0.12 && t < 0.85) gcSwirl(a, dt, 90, false); else if (t > 1.35 && t < 2.95) gcMotes(a, dt, 60); else if (t > 3.88 && t < 4.4) gcSwirl(a, dt, 120, true); } };
   // 내 캐릭터의 퇴장이 끝난 뒤(파티에서 나왔을 때 · 퇴장 미리 보기) 다시 나타남: 빛 속에서 작게 → 원래 크기
   MOT.back = { kind: 'in', dur: 1.0, keys: [[0, 'stand']], body(t, B) { B.s = Math.max(0.01, eout(seg(t, 0.05, 0.45))); B.vis = t > 0.05; },
     fx(a) { const E = a.E, gp = a.gp; glow(hipsAt(a, 0.9).clone(), E.c[2], 2.4, 0.4); ring(gp, E.c[0], 1.6, 0.5);
@@ -1607,11 +1786,13 @@ const PartyFx = (() => {
   const MOVE = { ceremony: '시상식 — 솟아오른 1위 시상대 · 하늘에서 내려온 트로피를 번쩍 · 조명 · 색종이', armillary: '세 겹 혼천의 고리에 싸여 강하 · 착지하면 고리가 별 왕관으로', crater: '불꼬리 낙하 · 주먹으로 땅을 쳐 바위판이 분화구처럼 솟음 · 목을 꺾어 풂', eclipse: '해를 가리는 달 · 개기일식의 그림자에서 솟아 다이아몬드 링과 함께 팔을 펼침', smokeIn: '연막탄 연기 속에서 걸어 나와 경례 · 가슴에 훈장 셋',
     madIn: '바랜 군 병원 바닥을 빙빙 도는 사이 은빛 우로보로스가 자라 제 꼬리를 물고, 머리를 감싸 쥔 웃음 끝에 「쉿」',
     shredIn: '파쇄기 롤러 사이로 솟아 일곱 번 베고(처치 표시 卌 III) 여덟 번째에 땅을 내려찍음',
+    vaultIn: '벨벳 카펫 끝의 둥근 금고 문이 바퀴를 돌려 열리고, 금빛 속에서 걸어 나와 여섯 등급 진열 상자를 머리 위로 모아 보석·금화로 터뜨린 뒤 가슴에 손을 얹고 인사',
     devIn: '편집기에 끌어다 놓은 T 자세 모델에 텍스처가 입혀지고, ▶ 실행에 깨어나 허공의 자판으로 명령을 실행',
     wingsIn: '큰 날개로 날갯짓하며 강림 · 날개가 깃털로 흩어지고 광륜', nova: '별이 부풀어 노바로 터지고 그 조각이 떨어져 착지 · 푸른 수정이 솟음', throne: '용암에서 솟는 쇠 옥좌에 턱을 괴고 앉아 있다 일어섬', clockIn: '거꾸로 도는 큰 시계 · ∞ 빛이 감기며 몸이 빚어짐 · 열두 시 종', escape: '백룸 복도 문틈에서 몸을 던져 탈출 · 낚아채려는 검은 손', bladeRain: '하늘에서 붉은 칼이 비처럼 꽂히고 번개 속에 나타나 포효' };
   const MOVE_OUT = { curtain: '커튼콜 — 인사하고 손을 흔들면 붉은 커튼이 닫혔다 열리고 빈자리', ascendStar: '별 왕관이 혼천의로 펼쳐져 빠르게 돌고 별이 되어 하늘로', devour: '땅을 치면 바위판이 이빨처럼 덮쳐 불길과 함께 삼킴', umbra: '다시 일식 — 팔짱 낀 채 그림자 속으로 가라앉음', smokeOut: '마지막 경례 · 연막 속으로 돌아서 걸어가고 군번줄만 반짝',
     madOut: '발밑의 우로보로스가 몸을 조이며 발끝부터 머리까지 삼키고 한 점으로 사라짐',
     shredOut: '칼을 어깨에 걸친 채 파쇄기 속으로 떨어지고 쇳조각·불티가 뿜어짐 · 뚜껑 위에 「8」',
+    vaultOut: '정중히 인사하고 돌아서 카펫을 따라 금고 안으로 걸어 들어감 · 문이 닫히고 바퀴가 잠긴 뒤 보석 빛으로 흩어짐',
     devOut: '■ 정지에 T 자세로 굳어 철사 모델이 되고, 커서에 집혀 나가면 글자 커서만 깜빡',
     wingsOut: '광륜과 날개를 펴고 날갯짓하며 빛기둥을 따라 날아오름', novaOut: '가슴에 빛을 모아 솟구치고 하늘에서 다시 별로 터짐', throneOut: '옥좌에 앉아 턱을 괸 채 용암 속으로 가라앉음', clockOut: '시계가 빨리 돌고 몸이 보랏빛 모래로 흘러내림', noclip: '바닥에 열린 백룸 구멍으로 떨어짐', swordOut: '꽂힌 큰 검을 뽑아 치켜들자 번개를 맞고 사라짐' };
 
