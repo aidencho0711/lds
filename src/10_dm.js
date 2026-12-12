@@ -48,6 +48,7 @@ const DM = (() => {
     const prog = Loading.prog;
     disposeMatch();
     G.netCfg = cfg.roster && !cfg.resume && G.net ? G.net.cfg : null;   // 이어하기 저장용 (같이 하기)
+    if (typeof ThrowLab !== 'undefined') ThrowLab.close();   // v30.8 효과 미리보기가 열려 있으면 먼저 닫음 (땅 높이·효과 장면을 되돌린 뒤 월드를 만든다)
     const sc = new THREE.Scene(); G.scene = sc;
     const t = TIMES[SETTINGS.time], Q = QUALITY[SETTINGS.quality], far = Math.min(Q.far, 300);
     G.sky = skyDome(t, far * 0.92); sc.add(G.sky); sc.fog = new THREE.Fog(t.fog, far * 0.35, far); G.fogK = [0.35, 1];

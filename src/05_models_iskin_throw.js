@@ -24,7 +24,7 @@ ISHAPE.f_desert = { item: 'frag', build(g, K) {
   isFuse(g, K, 0.075, 0.033, [M('gunmetal', 0x6a6248), M('gunmetal', 0x8a8168), M('metal', 0xb8b2a0)]);
 } };
 // 탄피 장식: 검은 몸통에 녹인 탄피 조각(놋쇠 원통) 열두 개가 박힘 · 놋쇠 신관·스푼
-ISHAPE.f_brass = { item: 'frag', build(g, K) {
+ISHAPE.f_brass = { item: 'frag', trail: [0xffd27a, 0xd9a441], spark: 0xfff2c0, tail: 0.06, toss: { c: [0xffd27a, 0xd9a441, 0xfff2c0], n: 10, flash: 0xffc84a }, build(g, K) {
   const { put, M, SPH, CY, TOR } = K, bk = M('polymer', 0x1c1d1f), br = M('brass', 0xd9a441), dbr = M('brass', 0x9a7428);
   const s = SPH(0.03, 18, 14); s.scale(1, 1.15, 1); put(g, s, bk, 0, 0.035, 0);
   const up = new THREE.Vector3(0, 1, 0);
@@ -36,7 +36,7 @@ ISHAPE.f_brass = { item: 'frag', build(g, K) {
   isFuse(g, K, 0.075, 0.033, [br, dbr, M('brass', 0xf0c45a)]);
 } };
 // 폭풍 씨앗: 짙은 회색 쇠 창(가로 고리 둘 · 세로 갈비 넷) 사이로 유리 속 구름 한 점이 보임 · 신관에 청백 빛 띠
-ISHAPE.f_seed = { item: 'frag', trail: [0x9fe8ff, 0xdff4ff], spark: 0xffffff, tail: 0.085, burst: { c: 0x9fd8ff, c2: 0xe8f6ff, n: 10, r: 2.2 }, build(g, K) {
+ISHAPE.f_seed = { item: 'frag', trail: [0x9fe8ff, 0xdff4ff], spark: 0xffffff, tail: 0.085, toss: { c: [0x9fe8ff, 0xdff4ff, 0xffffff], n: 10, flash: 0xbfe6ff }, burst: { c: 0x9fd8ff, c2: 0xe8f6ff, n: 10, r: 2.2 }, build(g, K) {
   const { put, M, SPH, TOR, glow, glass } = K, st = M('gunmetal', 0x454b53), lt = M('metal', 0x8a939e);
   put(g, SPH(0.0175, 12, 10), glow(0xcfe8ff), 0, 0.036, 0); put(g, SPH(0.012, 10, 8), glow(0xf4fbff), 0.009, 0.042, 0.004); put(g, SPH(0.011, 10, 8), glow(0xa9d8ff), -0.008, 0.03, -0.004);
   const gl = SPH(0.0285, 18, 14); gl.scale(1, 1.15, 1); put(g, gl, glass, 0, 0.035, 0);
@@ -48,7 +48,7 @@ ISHAPE.f_seed = { item: 'frag', trail: [0x9fe8ff, 0xdff4ff], spark: 0xffffff, ta
 } };
 // 뇌운 코어(울트라레어): 유리 구슬 속 먹구름이 천천히 돌고 번개가 번쩍임 · 쇠 고리 두 개가 구슬을 감쌈 · 바깥 고리 = 핀(비틀어 뺌)
 //  채널: 0 고리 빼기(위로) · 1 번개 번쩍(크게) · 2 고리 비틀기 · 3 고리 숨김(빠진 뒤)
-ISHAPE.f_core = { item: 'frag', trail: [0x9fe8ff, 0xe8f6ff, 0x6fc0ff], spark: 0xffffff, tail: 0.1, burst: { c: 0x9fd8ff, c2: 0xffffff, n: 16, r: 2.8, flash: 0xbfe6ff, scorch: 0x1a1c22 }, parts: {
+ISHAPE.f_core = { item: 'frag', trail: [0x9fe8ff, 0xe8f6ff, 0x6fc0ff], spark: 0xffffff, tail: 0.1, toss: { c: [0x6fc0ff, 0xe8f6ff, 0x9fe8ff], n: 14, flash: 0x8fd0ff }, burst: { c: 0x9fd8ff, c2: 0xffffff, n: 16, r: 2.8, flash: 0xbfe6ff, scorch: 0x1a1c22 }, parts: {
   body: { build(g, K) {
     const { put, M, SPH, TOR, CY, glass, glow } = K, st = M('gunmetal', 0x3a4048), cu = M('brass', 0xb87333);
     const gl = SPH(0.031, 20, 16); gl.scale(1, 1.08, 1); put(g, gl, glass, 0, 0.036, 0);
@@ -89,7 +89,7 @@ ISHAPE.s_moss = { item: 'smoke', smoke: 0xc9d4bf, build(g, K) {
   put(g, TOR(0.011, 0.0018, 6, 16), M('metal', 0xa8a8a2), 0.018, 0.125, 0, 0, Math.PI / 2, 0);
 } };
 // 스프레이 캔(슈퍼레어): 흰 캔에 분홍·하늘 물감이 흘러내림 · 둥근 어깨 + 분사 꼭지 · 분홍 기가 도는 연기 · 살펴보기 = 흔들어 '딸깍'
-ISHAPE.s_spray = { item: 'smoke', smoke: 0xe2d2df, trail: [0xff6fb0, 0x46c8ff], tail: 0.06, build(g, K) {
+ISHAPE.s_spray = { item: 'smoke', smoke: 0xe2d2df, trail: [0xff6fb0, 0x46c8ff], tail: 0.06, toss: { c: [0xff6fb0, 0x46c8ff], n: 10 }, build(g, K) {
   const { put, M, CY, SPH, TOR, lathe } = K, wh = M('alu', 0xe8e4ee), pk = M('polymer', 0xff4f9e), cy = M('polymer', 0x2ec4f0), yl = M('polymer', 0xffd23a), bk = M('polymer', 0x1c1c22);
   put(g, CY(0.03, 0.03, 0.095, 20, 'y'), wh, 0, 0.0475, 0);
   put(g, lathe([[0.03, 0.095], [0.028, 0.104], [0.021, 0.112], [0.012, 0.116], [0, 0.117]], 20), wh);
@@ -102,7 +102,7 @@ ISHAPE.s_spray = { item: 'smoke', smoke: 0xe2d2df, trail: [0xff6fb0, 0x46c8ff], 
 } };
 
 // ---------- 화염병 ----------
-ISHAPE.m_wine = { item: 'molotov', build(g, K) {
+ISHAPE.m_wine = { item: 'molotov', trail: [0xb0103a, 0xff4a7a], spark: 0xffd27a, tail: 0.07, toss: { c: [0xff4a7a, 0xb0103a, 0xffd27a], n: 10, flash: 0xff4a7a }, build(g, K) {
   const { put, M, CY, SPH, lathe } = K, gl = M('metal', 0x1a3320), au = M('brass', 0xd9b453), cr = M('paper', 0xefe6cc), rd = M('cloth', 0x9a1a22), ck = M('wood', 0x8a6238);
   put(g, lathe([[0.031, 0], [0.033, 0.004], [0.033, 0.12], [0.03, 0.135], [0.02, 0.15], [0.0125, 0.165], [0.0115, 0.2], [0.0135, 0.203], [0.0135, 0.208], [0.011, 0.21]], 20), gl);
   put(g, CY(0.0336, 0.0336, 0.045, 20, 'y', true), cr, 0, 0.065, 0); put(g, CY(0.0337, 0.0337, 0.006, 20, 'y', true), au, 0, 0.09, 0); put(g, CY(0.0337, 0.0337, 0.004, 20, 'y', true), au, 0, 0.04, 0);
@@ -113,7 +113,7 @@ ISHAPE.m_wine = { item: 'molotov', build(g, K) {
 } };
 // 도가니 화염병(울트라레어): 쇠 그물로 감싼 두꺼운 병 속에 주황 쇳물이 출렁 · 목에 쇠 고리와 부싯돌 바퀴 · 심지에 불씨
 //  채널: 0 부싯돌 바퀴 돌리기 · 1 쇳물 출렁(기울임) · 2 심지 불꽃(보임) · 3 병 속 쇳물 밝기(크게)
-ISHAPE.m_crucible = { item: 'molotov', trail: [0xffa040, 0xff6a1a, 0xffd27a], spark: 0xffe0a0, tail: 0.11, burst: { c: 0xff8a2a, c2: 0xffd27a, n: 14, r: 3.4 }, parts: {
+ISHAPE.m_crucible = { item: 'molotov', trail: [0xffa040, 0xff6a1a, 0xffd27a], spark: 0xffe0a0, tail: 0.11, toss: { c: [0xffe0a0, 0xffa040, 0xff6a1a], n: 14, flash: 0xffc060 }, burst: { c: 0xff8a2a, c2: 0xffd27a, n: 14, r: 3.4 }, parts: {
   body: { build(g, K) {
     const { put, M, CY, lathe, rod, TOR, glass } = K, ir = M('gunmetal', 0x26211e), ir2 = M('gunmetal', 0x3a312a);
     put(g, lathe([[0.032, 0], [0.034, 0.004], [0.034, 0.118], [0.03, 0.134], [0.018, 0.152], [0.013, 0.17], [0.013, 0.192], [0, 0.193]], 22), glass);
@@ -150,7 +150,7 @@ ISHAPE.l_chrome = { item: 'flash', build(g, K) {
   put(g, CY(0.011, 0.013, 0.02, 12, 'y'), ch, 0, 0.115, 0); put(g, K.BX(0.014, 0.08, 0.005), ch, 0, 0.078, 0.028); put(g, TOR(0.011, 0.0018, 6, 16), M('metal', 0xf4f6f8), 0.018, 0.12, 0, 0, Math.PI / 2, 0);
 } };
 // 카메라 플래시(슈퍼레어): 검은 손잡이 통 위에 은빛 반사갓과 유리 전구 · 살펴보기 = 들어 올려 '번쩍'(채널 1 필라멘트)
-ISHAPE.l_bulb = { item: 'flash', burst: { c: 0xfff6d8, c2: 0xffffff, n: 8, r: 1.6 }, parts: {
+ISHAPE.l_bulb = { item: 'flash', trail: [0xfff6d8, 0xffffff], tail: 0.05, toss: { c: [0xfff6d8, 0xffffff], n: 8 }, burst: { c: 0xfff6d8, c2: 0xffffff, n: 8, r: 1.6 }, parts: {
   body: { build(g, K) {
     const { put, M, CY, lathe, TOR, glass } = K, bk = M('rubber', 0x18181a), sv = M('metal', 0xd8dde2), br = M('brass', 0xc9a24a);
     put(g, CY(0.022, 0.024, 0.066, 18, 'y'), bk, 0, 0.033, 0);
@@ -165,7 +165,7 @@ ISHAPE.l_bulb = { item: 'flash', burst: { c: 0xfff6d8, c2: 0xffffff, n: 8, r: 1.
 
 // ---------- 충격 수류탄 ----------
 // 경고 줄무늬: 노란 몸통에 검은 사선 띠 다섯 · 빨간 신관 캡
-ISHAPE.i_hazard = { item: 'impact', build(g, K) {
+ISHAPE.i_hazard = { item: 'impact', trail: [0xffd23a, 0xff8a1a], tail: 0.06, toss: { c: [0xffd23a, 0xff8a1a], n: 10, flash: 0xffc800 }, build(g, K) {
   const { put, M, SPH, TOR, CY } = K, yl = M('polymer', 0xf0c21e), bk = M('polymer', 0x15161a), rd = M('polymer', 0xd42a22);
   const s = SPH(0.0268, 18, 14); s.scale(1, 1.08, 1); put(g, s, yl, 0, 0.03, 0);
   for (let i = 0; i < 5; i++) { const y = 0.012 + i * 0.0085, r = Math.sqrt(Math.max(0, 1 - Math.pow((y - 0.03) / 0.029, 2))) * 0.0272; if (r > 0.006) put(g, TOR(r, 0.0024, 4, 22), bk, 0, y, 0, Math.PI / 2 + 0.45, 0, 0); }
@@ -174,7 +174,7 @@ ISHAPE.i_hazard = { item: 'impact', build(g, K) {
   put(g, K.BX(0.012, 0.055, 0.005), bk, 0, 0.045, 0.029, 0.15, 0, 0); put(g, TOR(0.01, 0.0017, 6, 16), M('metal', 0xa8a8a2), 0.017, 0.07, 0, 0, Math.PI / 2, 0);
 } };
 // 망치 머리(슈퍼레어): 팔각으로 깎은 무쇠 망치 머리 + 주황으로 달아오른 신관 · 불똥 꼬리 · 살펴보기 = 던졌다 받기
-ISHAPE.i_hammer = { item: 'impact', trail: [0xff8a2a, 0xffc060], spark: 0xffe0a0, tail: 0.08, burst: { c: 0xff8a2a, c2: 0xffd27a, n: 10, r: 2.2 }, build(g, K) {
+ISHAPE.i_hammer = { item: 'impact', trail: [0xff8a2a, 0xffc060], spark: 0xffe0a0, tail: 0.08, toss: { c: [0xffe0a0, 0xff8a2a], n: 10, flash: 0xffb060 }, burst: { c: 0xff8a2a, c2: 0xffd27a, n: 10, r: 2.2 }, build(g, K) {
   const { put, M, CY, SPH, TOR, glow } = K, ir = M('gunmetal', 0x2e2a27), ir2 = M('gunmetal', 0x4a433c), lt = M('cloth', 0x5a3a22);
   put(g, CY(0.022, 0.022, 0.062, 8, 'x'), ir, 0, 0.03, 0, Math.PI / 8, 0, 0);
   for (const s of [-1, 1]) { put(g, CY(0.0235, 0.0235, 0.006, 8, 'x'), ir2, s * 0.028, 0.03, 0, Math.PI / 8, 0, 0); put(g, CY(0.017, 0.0215, 0.004, 8, 'x'), ir, s * 0.0325, 0.03, 0, Math.PI / 8, 0, 0); }
@@ -187,7 +187,7 @@ ISHAPE.i_hammer = { item: 'impact', trail: [0xff8a2a, 0xffc060], spark: 0xffe0a0
 
 // ---------- 자기장 수류탄 ----------
 // 공명기: 투명 몸통 안에서 기울기가 다른 빛 고리 셋이 따로 돎 · 남색 금속 마개 위아래
-ISHAPE.z_reson = { item: 'zonegren', parts: {
+ISHAPE.z_reson = { item: 'zonegren', trail: [0x8a5cff, 0xd0b8ff], spark: 0x7ae0ff, tail: 0.06, toss: { c: [0x8a5cff, 0xd0b8ff, 0x7ae0ff], n: 12, flash: 0xb08cff }, parts: {
   body: { build(g, K) {
     const { put, M, CY, TOR, glass, glow } = K, nv = M('anod', 0x1c2a44), lt = M('metal', 0x9fb4cc);
     put(g, CY(0.0285, 0.0285, 0.074, 22, 'y', true), glass, 0, 0.05, 0);

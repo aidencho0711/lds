@@ -14,7 +14,7 @@ function s2Bands(g, K, r, y0, y1, seg, rev) {
 // ---------- 세열 수류탄: 석양 구슬 ----------
 //  남색 구슬 아래쪽에 노을 띠가 차오름 · 가운데 금빛 지평선 고리 · 신관 위에 작은 해 원반
 ISHAPE.f_dusk = { item: 'frag', trail: [0xff8a3d, 0xe0457b, 0xffb45a], spark: 0xffd27a, tail: 0.075,
-  toss: { c: [0xffd27a, 0xff8a3d, 0xe0457b], n: 12, flash: 0xffb45a },
+  toss: { c: [0xffd27a, 0xff8a3d, 0xe0457b], n: 12, flash: 0xffb45a, dusk: 1 },
   // 터질 때: 땅에 지는 해(금빛 → 장밋빛 → 보라로 식음) · 햇살 열 줄 · 노을 고리 두 겹 · 떠오르는 첫 별
   burst: { c: 0xff8a3d, c2: 0xffd27a, n: 14, r: 2.4, flash: 0xffb45a, sun: { c: 0xffc35a, c2: 0x6b3fa0, r: 2.6, life: 1.6 }, rays: { c: 0xffd27a, c2: 0xe0457b, n: 10, len: 4.2, life: 1.3 }, ring: { c: 0xff8a3d, c2: 0x6b3fa0, r: 5.5, life: 1.1, n: 2 }, stars: { c: [0xfff2d0, 0xffd27a], n: 10, r: 3, h: 2.2 } }, build(g, K) {
   const { put, M, SPH, TOR, glow } = K, nt = M('polymer', 0x1b1530), au = M('brass', 0xffc35a);
@@ -33,7 +33,7 @@ ISHAPE.f_dusk = { item: 'frag', trail: [0xff8a3d, 0xe0457b, 0xffb45a], spark: 0x
 // ---------- 연막탄: 보랏빛 저녁 ----------
 //  아래는 주황 지평선, 위로 갈수록 남색 밤 · 금빛 반쪽 해 문양 · 장밋빛이 도는 보라 연기
 ISHAPE.s_dusk = { item: 'smoke', smoke: 0xd8bfd8, trail: [0xe0457b, 0x6b3fa0, 0xff8a3d], spark: 0xffd27a, tail: 0.06,
-  toss: { c: [0xe0457b, 0x9a3f9a, 0xffd27a], n: 10, flash: 0xe0457b },
+  toss: { c: [0xe0457b, 0x9a3f9a, 0xffd27a], n: 10, flash: 0xe0457b, dusk: 1 },
   // 터질 때: 연기 둘레로 퍼지는 금빛 지평선 고리 · 장밋빛 불티 · 연기 속에서 천천히 떠오르는 별 (연기 짙기·크기·시간은 그대로)
   burst: { c: 0xe0457b, c2: 0xffb45a, n: 10, r: 2.0, ring: { c: 0xffd27a, c2: 0x6b3fa0, r: 6.5, life: 1.6, n: 3 }, stars: { c: [0xfff2d0, 0xffd27a, 0xe8b8ff], n: 14, r: 3.2, h: 2.8 } }, build(g, K) {
   const { put, M, CY, TOR, glow } = K, nt = M('polymer', 0x1b1530), au = M('brass', 0xffc35a);

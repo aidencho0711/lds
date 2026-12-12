@@ -929,6 +929,22 @@ const Audio = (() => {
       if (!B) { [1318, 1760, 2093].forEach((f, i) => tone(out, t + i * 0.045, 0.38, 'sine', f, f * 1.01, 0.1)); noise(out, t, 0.22, 'highpass', 5200, 0.8, 0.05); }
       else { [784, 659, 587, 494, 392].forEach((f, i) => tone(out, t + 0.12 + i * 0.09, 1.5, 'triangle', f, f * 0.98, 0.07)); tone(out, t + 0.05, 1.3, 'sine', 196, 165, 0.1); noise(out, t + 0.1, 1.2, 'bandpass', 2600, 1.4, 0.035); }
     },
+    // v30.8 투척 무기 스킨 소리 (05_models_iskin_tfx.js): toss = 손을 떠날 때 짧게 · burst = 기본 폭발·연막·불 소리 위에 얹는 테마 층
+    throwFx(kind, ph, pos) {
+      if (!ctx) return; const B = ph === 'burst', out = spatial(pos, B ? 0.4 : 0.24, B ? 120 : 40); if (!out) return; const t = ctx.currentTime;
+      switch (kind) {
+        case 'brass': if (!B) { tone(out, t, 0.12, 'sine', 3400, 3300, 0.05); tone(out, t + 0.05, 0.14, 'sine', 4200, 4100, 0.04); } else for (let i = 0; i < 9; i++) { const f = 2600 + ((i * 733) % 1900); tone(out, t + 0.35 + i * 0.09 + (i % 3) * 0.03, 0.09, 'sine', f, f * 0.97, 0.035); } break;   // 탄피 짤랑
+        case 'storm': if (!B) { noise(out, t, 0.06, 'highpass', 4000, 0.8, 0.12); } else { noise(out, t + 0.2, 1.6, 'lowpass', 300, 0.7, 0.3); for (let i = 0; i < 3; i++) noise(out, t + 0.2 + i * 0.35, 0.12, 'highpass', 2500, 0.7, 0.25); noise(out, t + 0.3, 1.4, 'bandpass', 5200, 0.6, 0.05); } break;   // 천둥 · 빗소리
+        case 'thunder': if (!B) { noise(out, t, 0.08, 'highpass', 3500, 0.8, 0.2); tone(out, t, 0.12, 'square', 1600, 300, 0.04); } else { noise(out, t, 0.06, 'highpass', 2000, 0.7, 0.5); noise(out, t + 0.04, 2.2, 'lowpass', 180, 0.8, 0.45); tone(out, t + 0.02, 1.6, 'sine', 70, 38, 0.25); } break;   // 낙뢰
+        case 'hazard': if (!B) tone(out, t, 0.1, 'square', 1200, 1200, 0.04); else for (let i = 0; i < 4; i++) tone(out, t + 0.15 + i * 0.22, 0.16, 'square', i % 2 ? 660 : 880, i % 2 ? 660 : 880, 0.05); break;   // 경고음
+        case 'anvil': if (!B) { tone(out, t, 0.2, 'triangle', 2100, 2080, 0.05); } else { tone(out, t + 0.02, 1.4, 'triangle', 1180, 1170, 0.1); tone(out, t + 0.02, 1.1, 'sine', 1770, 1760, 0.06); tone(out, t + 0.02, 0.8, 'sine', 2950, 2940, 0.03); } break;   // 모루 땡
+        case 'spray': if (!B) { noise(out, t, 0.28, 'highpass', 5000, 0.7, 0.12); } else { noise(out, t, 0.9, 'highpass', 4200, 0.7, 0.12); for (let i = 0; i < 5; i++) noise(out, t + 0.05 + i * 0.07, 0.03, 'bandpass', 2200, 3, 0.15); } break;   // 칙 · 딸깍딸깍
+        case 'glass': if (!B) tone(out, t, 0.14, 'sine', 2600, 2500, 0.035); else { noise(out, t, 0.25, 'highpass', 3800, 1, 0.3); for (let i = 0; i < 7; i++) { const f = 3000 + ((i * 911) % 2600); tone(out, t + 0.03 + i * 0.05, 0.18, 'sine', f, f * 0.98, 0.03); } } break;   // 병 깨짐
+        case 'molten': if (!B) noise(out, t, 0.2, 'bandpass', 3000, 1.5, 0.08); else { noise(out, t, 1.6, 'bandpass', 2600, 0.8, 0.12); tone(out, t, 0.8, 'sine', 120, 70, 0.12); for (let i = 0; i < 6; i++) noise(out, t + 0.2 + i * 0.18, 0.04, 'highpass', 4500, 1, 0.12); } break;   // 쉬익 · 지글지글
+        case 'shutter': if (!B) { tone(out, t, 0.5, 'sine', 2400, 7600, 0.025); } else { noise(out, t, 0.03, 'bandpass', 2600, 2, 0.3); noise(out, t + 0.06, 0.03, 'bandpass', 1900, 2, 0.25); tone(out, t + 0.1, 0.9, 'sine', 7800, 2200, 0.02); } break;   // 충전 삐이 · 찰칵
+        case 'reson': if (!B) { tone(out, t, 0.3, 'sine', 523, 530, 0.04); tone(out, t, 0.3, 'sine', 784, 792, 0.03); } else { for (const [f, g] of [[262, 0.08], [392, 0.06], [523, 0.05], [659, 0.04]]) { tone(out, t + 0.05, 2.2, 'sine', f, f * 1.003, g); tone(out, t + 0.05, 2.2, 'sine', f * 1.006, f * 1.006, g * 0.6); } } break;   // 맥놀이 화음
+      }
+    },
     spoon(pos, own = true) { if (!ctx) return; playBuf('spoon', own ? null : pos, own ? 0.55 : 0.5, { own, range: 25, ref: 3 }); },
     nadeBounce(pos) { if (!ctx || !throttle('nb', 0.06)) return; playBuf('nadeBounce', pos, 0.6, { range: 40, ref: 5, send: 0.1 }); },
     // 회복: phase 'start'(아이템별) / 'done'

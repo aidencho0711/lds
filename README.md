@@ -30,6 +30,7 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 | 05_models_mskin_knife/machete/pan/crowbar.js | **v23** 근접 무기 스킨 모양 18종 생성기 (무기별 파일, 손 좌표계) |
 | 05_models_mskinfx.js | **v23** 근접 무기 스킨 처치 효과·킬 로그 `MeleeFx` — 울트라레어 다섯 주제 효과(판 메시 풀) · 슈퍼레어 약한 고리 · 킬 로그 스킨 정보(`ofKill`) · 상점·창고 혜택 문구 |
 | 05_models_iskin.js | **v26** 투척 무기·회복 아이템 스킨(모양이 바뀜): 모양 등록표 `ISHAPE` · `ItemSkin`(model·setParts·warm·ofChar — 움직이는 부품 채널 4개) · `ItemFx`(날아가는 꼬리 · 터질 때 장식 · 회복 완료 맥박 · 1인칭 불꽃) |
+| 05_models_iskin_tfx.js | **v30.8** 투척 무기 스킨 던질 때·터질 때 효과 `ThrowFx` — 모양마다 주제 표 `TH`(폭발 색 · 연막 무늬 · 불꽃 · 장판 · 섬광 · 효과음) · 연막 무늬/불꽃 텍스처 · `palette`(밝기 맞춤 `fair`) · `toss` · `burst` · 연막/불/장판 매 프레임 움직임(할당 없음). 모습만 — 판정·수치는 건드리지 않음 |
 | 05_models_iskin_throw.js · _heal.js | **v26** 투척 무기 13종 · 회복 아이템 12종 모양 생성기 (기본 아이템 모델 좌표 그대로) |
 | 05_models_veh.js | 차량 5종 모델(말·오토바이·UAZ·세단·픽업트럭). 종류별 지오메트리 1벌을 모든 차량이 공유, 옆모습 윤곽 돌출+바퀴 아치, 회전 바퀴·조향 축·오토바이 핸들 뭉치·말 다리 관절, 불탄 잔해 재질 |
 | 05_models_gskin.js | 총기 스킨 30종 목록(`GSKINS`)·무늬 텍스처(캔버스 생성)·스킨 재질(정점별 재질 종류 + 삼평면 무늬 + 빛 지도 셰이더)·울트라레어 효과(사격·꺼내기·넣기, 점 구름 입자) — `GunSkin` |
@@ -80,6 +81,7 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 | 05_models_gupgx.js | **v28** UPGRADE 시체 상자(`UpgCrate`): 상자 key 끝 '.i3' 같은 테마로 ION 캡슐 · PRISM 크리스털 함 · NIGHTFALL 장갑 상자 — 단계별 모양 · 등장 효과 · 지속 입자 · 완성 연출 |
 | 10_evo_gun.js | **v28** 총기 3종을 공통 코어에 등록(`Evo.define` kind 'gun' · 단계 이름·설명 · v28.9 비용 `UPG_COST`) + 어댑터(보유·장착·썸네일 · 공방소 → UPGRADE LAB) |
 | 10_upg.js | **v28** UPGRADE 총기 진행(`Upg`): 단계는 `Evo.lv` · 고른 외형 `STATS.upg` · 외형 선택 · 비용 연결부(`cost()` → currencyId · amount · nextLevel · canUpgrade · upgradeCallback) · 서버 함수 `upg_level_up` |
+| 10_throwlab.js | **v30.8** 투척 무기 스킨 효과 미리보기(`ThrowLab`): 창고·상점 카드의 💥 → 평평한 무대에서 던지고 터뜨림 · 다시 던지기 · 기본과 비교. 열 때 `groundAt`·장면·`SMOKES` 를 잠시 바꾸고 닫거나 경기가 시작되면 되돌림 |
 | 10_upglab.js | **v28** UPGRADE LAB(`UpgLab`): 총마다 색이 다른 금속 실험실 · 회전/확대/각도/단계 비교 · 다음 단계 설계 · LOCKED 미리보기 · 업그레이드 연출 · L5 컷신 |
 | 10_evo_veh.js | **v27** 차량 업그레이드 정의 (AURELION GT L0~L5 이름·파츠·효과·비용) + 차량 LAB 어댑터(시동 · 검사 · 전시) |
 | 05_models_vskin_evo.js | **v27** 차량 진화 외형 모듈 (`VehEvo`): AURELION 단계별 파츠(같은 해석적 차체 표면에 붙임 · 좌우 대칭) · 휠 교체 · L5 도장 · L4/L5 빛 애니메이션 |
@@ -2675,3 +2677,12 @@ v30.6 의 고급 스킨 전용 총성(`GunSnd`)에 UPGRADE 총기 스킨 3종을
 - **원인** — 10_tutorial.js `askCheck` 는 `HUD.modalOpen()`(패널 목록)만 보고 기다렸는데, 로비를 덮는 전체 화면 — UPGRADE LAB(`body.upg-on`) · EPSILON LAB(`body.evo-on`) · 상자 열기 연출(`Cutscene.active`) · 티어 승급 컷신(`RankFx.active`) — 은 그 목록에 없다. `#lobby` 도 CSS(visibility)로만 가려져 `hidden` 검사에 걸리지 않음
 - **고침** — `overLobby()` 를 기다림 조건에 더함: 떠 있는 동안은 `lobbyT` 를 0 으로 → 닫힌 뒤 다시 2.5초. `HUD.modals` 에 넣지 않은 까닭: 그 목록은 경기 조작 막기 등 다른 곳에서도 씀
 - **검증** (headless Chrome 실시간 915×510 · 새 프로필 · 부팅 화면이 끝난 뒤 LAB 을 열고 1초마다 5번 확인) — 예전 빌드(v30.71): 약 4초 뒤 LAB 위에 뜸 / 고친 빌드: UPGRADE LAB · EPSILON LAB 모두 떠 있는 5초 동안 안 뜨고, 닫은 뒤 1.2초엔 아직 · 4.7초 뒤 뜸 · 오류 0
+
+## v30.8 — 투척 무기 스킨 던질 때·터질 때 효과
+
+- **무엇** — 투척 무기 스킨 15종(모양 15개) 모두 던질 때(손을 떠나는 순간 · 꼬리)와 터질 때 모습이 다르다. 새 `05_models_iskin_tfx.js` `ThrowFx` 의 주제 표 `TH`(모양 id → 주제): `boom`(불덩이 색 단계 · 연기 색상 · 불꽃 · 흙 · 먼지 · 충격파 고리 · 섬광 · 그을음) · `smk`(연막 무늬 텍스처 · 색 · 떠다니는 알갱이) · `fire`(불꽃 텍스처 · 불 색 · 웅덩이 — 와인/쇳물) · `field`(장판 돔 · 고리 · 번개 · 물결 · 궤도 고리) · `flash` · `sig`(전용 터짐 효과) · `snd`(`Audio.throwFx` 효과음 10종).
+- **어디에 끼웠나** — `06_boom.js` 폭발은 모듈 팔레트 `PL`(기본 `DEF`)을 `blast({ th })` 동안만 스킨 팔레트로 바꾸고 `finally` 로 되돌림 · `06_combat.js` `explode`/`flashBang`/`FX.smoke`/`Hazard.fire·field` 가 `ThrowFx.of(p)` 를 넘김 · `ItemFx.toss/burst` → `ThrowFx.toss/burst`. 다른 플레이어·봇: 이미 동기화되는 투사체 `skin` 을 그대로 씀(망 데이터 추가 없음).
+- **공정** — 피해 · 범위 · 지속 시간 · 판정 코드는 한 줄도 안 바뀜(효과는 판정 뒤에 붙는 그림만). 연막: 스프라이트 16장 · 투명도 · 크기 그대로, 무늬 텍스처는 기본 연기 텍스처를 복사해 `source-atop` 으로만 칠해 알파가 같음(16,384 픽셀 중 다른 것 0) · 연막/먼지/불 연기 색은 `fair()` 로 기본과 밝기(휘도)를 맞춤. 섬광의 눈멂은 기존 로직 그대로, 빛 색만 바뀜. 던질 때 손 섬광(`FX.flashBurst` — 깊이 검사 없음)과 장면 빛(`muzzleLight`)은 벽 너머로도 보여 던진 사람 위치를 알려 주므로 **내가 던질 때만** 그림(시즌 2 노을 두 스킨 포함) — 남이 던진 것은 꼬리·연기만.
+- **성능** — 낮은 화질은 알갱이 수 절반(`QN`), 카메라에서 160m 넘으면 전용 효과 생략(매 프레임 움직임은 90m) · 매 프레임 함수는 고정 옵션 객체만 써서 할당 없음 · 처음 쓸 때 텍스처 만들기(~0.1초)를 `ItemSkin.warm` → `ThrowFx.warm` 으로 미리.
+- **미리보기** (`10_throwlab.js` `ThrowLab`) — 창고·상점 투척 스킨 카드의 💥. 로비 위 전체 화면 무대(평평한 바닥: `groundAt`/`heightAt` 을 0 으로 잠시 바꿈 · 새 장면 · `FX.init`) · 다시 던지기 · 기본과 비교 · 설명에 「모습만 다름」. 닫거나 경기 · 훈련장 · 데스매치가 시작되면(장면을 만들기 전에 `ThrowLab.close()`) 모두 되돌림.
+- **검증** (headless Chrome · CDP) — 미리보기 15종 모두 그려지고 닫은 뒤 원래 상태 · 같은 자리 같은 투척으로 기본 vs 15종: 수류탄 피해(거리 4곳) · 화염병 시간별 피해 · 불/장판 반경 · 연막 반경 · 투명도 합 · 크기 합 · 섬광 눈멂 시간 모두 같음 · 실제 지형 경기(높음/낮음 화질)에서 `throwItem` 으로 던져 그려짐 · 오류 0.

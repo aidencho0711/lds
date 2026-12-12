@@ -69,7 +69,7 @@ const ItemSkin = (() => {
   // 경기 시작(로딩 화면): 이번 경기에 나오는 스킨 모양을 미리 만듦 (주울 때·던질 때 끊기지 않게)
   function warm(chars) {
     const seen = new Set();
-    for (const c of chars || []) for (const it of ITEMS_) { const s = ofChar(c, it); if (s && !seen.has(s)) { seen.add(s); model(it, s); } }
+    for (const c of chars || []) for (const it of ITEMS_) { const s = ofChar(c, it); if (s && !seen.has(s)) { seen.add(s); model(it, s); if (typeof ThrowFx !== 'undefined') ThrowFx.warm(s); } }   // v30.8 터질 때 그림도
   }
   return { model, setParts, warm, ofChar, ofLook, skinOf, slotOf, shapeOf, THROWS: TH, HEALS: HE, ITEMS: ITEMS_ };
 })();
@@ -88,12 +88,13 @@ const ItemFx = (() => {
   }
   // 터질 때 장식 (기본 폭발·불·연막은 그대로, 둘레에 스킨 색 불똥·고리만)
   function burst(p) {
-    const D = p.skin && ItemSkin.shapeOf(p.skin), B = D && D.burst; if (!B) return;
+    const D = p.skin && ItemSkin.shapeOf(p.skin), B = D && D.burst; if (!B) { if (D && typeof ThrowFx !== 'undefined') ThrowFx.burst(p); return; }
     if (G.player && Math.hypot(p.x - G.player.pos.x, p.z - G.player.pos.z) > 160) return;
     const n = B.n || 10, r = B.r || 2.2;
     for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd(-0.2, 0.2), d = r * rnd(0.6, 1); FX.puff(p.x + Math.cos(a) * d, p.y + rnd(0.1, 0.5), p.z + Math.sin(a) * d, i % 2 ? B.c : (B.c2 || B.c), rnd(0.25, 0.45), rnd(0.35, 0.7), 2.2, rnd(0.2, 1.2)); }
     if (B.flash && FX.flashBurst) FX.flashBurst(p.x, p.y + 0.3, p.z, B.flash, 0.5);
     if (B.sun || B.ring || B.rays || B.stars) bigBurst(p, B);   // v29
+    if (typeof ThrowFx !== 'undefined') ThrowFx.burst(p);   // v30.8 스킨마다 다른 터질 때 장식 (05_models_iskin_tfx.js)
     if (B.scorch) { let x = p.x, z = p.z, a = Math.random() * TAU; for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) { a += rnd(-0.9, 0.9); x += Math.cos(a) * 0.32; z += Math.sin(a) * 0.32; FX.puff(x, groundAt(x, z, p.y + 0.5) + 0.05, z, B.scorch, 0.22, 2.2, 0.3, 0); if (j === 4) { x = p.x; z = p.z; a = i * 1.6 + Math.random(); } } }   // 바닥에 번개 모양 그을음 (2초)
   }
   // ---------- v29 던질 때 · 터질 때 큰 효과 (시즌 2 패스 투척 스킨 — 모양 표의 toss · burst.sun · burst.ring · burst.stars) ----------
@@ -101,12 +102,13 @@ const ItemFx = (() => {
   // 던지는 순간: 손을 떠나는 자리(1인칭이면 조금 앞)에 스킨 색 불똥 고리 · 작은 번쩍임 · 짧은 반짝 소리
   function toss(p) {
     const D = p.skin && ItemSkin.shapeOf(p.skin), T = D && D.toss; if (!T || !G.camera) return;
+    if (typeof ThrowFx !== 'undefined') ThrowFx.toss(p);   // v30.8 스킨마다 다른 던질 때 효과
     if (Math.hypot(p.x - G.camera.position.x, p.z - G.camera.position.z) > 60) return;
     const sp = Math.hypot(p.vx, p.vy, p.vz) || 1, fx = p.vx / sp, fy = p.vy / sp, fz = p.vz / sp, f = p.owner && p.owner.isPlayer ? 0.55 : 0.12, n = T.n || 10;
     const x = p.x + fx * f, y = p.y + fy * f, z = p.z + fz * f;
     for (let i = 0; i < n; i++) { const a = i / n * TAU, c = T.c[i % T.c.length]; FX.puff(x + Math.cos(a) * 0.16, y + Math.sin(a) * 0.16, z - Math.cos(a) * 0.05, c, rnd(0.05, 0.09), rnd(0.25, 0.42), 1.8, rnd(-0.2, 0.6)); }
-    if (T.flash && FX.flashBurst) FX.flashBurst(x, y, z, T.flash, 0.22);
-    if (Audio.duskFx) Audio.duskFx('toss', p.owner && p.owner.isPlayer ? null : { x: p.x, y: p.y, z: p.z });
+    if (T.flash && FX.flashBurst && (p.lab || (p.owner && p.owner.isPlayer))) FX.flashBurst(x, y, z, T.flash, 0.22);   // v30.8 손 섬광은 벽 너머로도 보여(깊이 검사 없음) 내가 던질 때만 — 남의 위치를 알려 주지 않게
+    if (T.dusk && Audio.duskFx) Audio.duskFx('toss', p.owner && p.owner.isPlayer ? null : { x: p.x, y: p.y, z: p.z });   // v30.8 노을 소리는 시즌 2 두 스킨만 (나머지는 ThrowFx 소리)
   }
   const GFX = [], GFX_MAX = 36; let gGeo = null;
   const gMat = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });   // 보통 섞기 — 밝은 땅(콘크리트·모래)에서도 노을 색이 하얗게 날아가지 않게
@@ -126,7 +128,7 @@ const ItemFx = (() => {
     if (B.ring) { const R = B.ring, c0 = new THREE.Color(R.c), c1 = new THREE.Color(R.c2 || R.c);
       for (let j = 0; j < (R.n || 1); j++) gAdd(gGeo.ring, R.c, p.x, y + 0.02 + j * 0.005, p.z, R.life + j * 0.25, (m, k) => { const kk = Math.max(0, k - j * 0.12) / (1 - j * 0.12); m.scale.setScalar(Math.max(0.01, R.r * (0.15 + 0.85 * ease(kk)))); m.material.opacity = (kk > 0 ? 0.9 : 0) * (1 - kk); m.material.color.copy(c0).lerp(c1, kk); }); }
     if (B.stars) { const S = B.stars; for (let i = 0; i < S.n; i++) { const a = rnd(0, TAU), d = rnd(0.3, S.r || 2.2); FX.puff(p.x + Math.cos(a) * d, y + rnd(0.3, S.h || 1.6), p.z + Math.sin(a) * d, S.c[i % S.c.length], rnd(0.05, 0.1), rnd(1.0, 1.8), 0.6, rnd(0.25, 0.7)); } }
-    if (Audio.duskFx) Audio.duskFx('burst', { x: p.x, y: p.y, z: p.z });
+    if (B.sun || B.stars) if (Audio.duskFx) Audio.duskFx('burst', { x: p.x, y: p.y, z: p.z });
   }
   function gUpdate(dt) {
     for (let i = GFX.length - 1; i >= 0; i--) { const e = GFX[i]; e.t += dt; const k = e.t / e.life; if (k >= 1 || !e.m.parent) { if (e.m.parent) e.m.parent.remove(e.m); e.m.material.dispose(); GFX.splice(i, 1); continue; } e.fn(e.m, k); }

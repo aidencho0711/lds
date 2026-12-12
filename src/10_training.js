@@ -27,6 +27,7 @@ const Training = (() => {
     else Loading.show({ title: MAPS.training.name, sub: `훈련 · 자유 사격 · ${SETTINGS.view === 'fpp' ? '1인칭' : '3인칭'}`, tip: '훈련장: 무기고에서 총을 고르고 사격선에서 더미를 쏴 보세요. 차량과 장애물 코스도 있습니다.', mapId: 'training', kind: 'training' });   // v23 로딩 화면 (10_loading.js)
     const prog = Loading.prog;
     disposeMatch();
+    if (typeof ThrowLab !== 'undefined') ThrowLab.close();   // v30.8 효과 미리보기가 열려 있으면 먼저 닫음 (땅 높이·효과 장면을 되돌린 뒤 월드를 만든다)
     const sc = new THREE.Scene(); G.scene = sc;
     const t = TIMES[SETTINGS.time], far = viewFar();
     G.sky = skyDome(t, far * 0.92); sc.add(G.sky); sc.fog = new THREE.Fog(t.fog, far * 0.3, far);

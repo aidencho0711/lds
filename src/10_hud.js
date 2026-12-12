@@ -969,6 +969,7 @@ const HUD = (() => {
       if (mt) b.appendChild(h('em', 'wh-perk', mt === 2 ? '처치 효과 · 킬 로그' : '약한 처치 효과'));
       const ip = slot.item && S ? Shop.itemPerk(id) : '';   // v26 투척·회복 스킨 혜택: 울트라레어 = 전용 동작 · 슈퍼레어 = 살펴보기
       if (ip) b.appendChild(h('em', 'wh-perk', ip));
+      if (slot.item && id) { const tb = ThrowLab.btn(id); if (tb) b.appendChild(tb); }   // v30.8 투척 스킨: 던질 때·터질 때 효과 보기
       b.title = S ? `${S.name} — ${S.desc || ''}` + (slot.gear ? ' (경기에서 주운 모든 레벨의 ' + slot.name + '에 적용)' : slot.item ? ` (경기에서 ${slot.name}을 들면 이 모양 · 사용 시간·효과·범위는 같음)` : slot.melee ? ` (경기에서 ${slot.name}을 들면 이 모양 · 피해·거리는 같음${mt === 2 ? ' · 처치하면 쓰러진 자리에 전용 효과 · 꾸민 킬 로그 · 조준점 휘장' : mt === 1 ? ' · 처치하면 스킨 색의 약한 효과' : ''})` : '') : base ? `기본 ${slot.name} 모습` : `${slot.name} 벗기`;
       b.addEventListener('click', () => { if (!on) equipSkin(slot.id, id || null); });
       return b;

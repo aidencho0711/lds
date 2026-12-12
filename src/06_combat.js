@@ -1094,12 +1094,25 @@ function detonate(p) {
     case 'molotov': Hazard.fire(p); break;
     case 'zonegren': Hazard.field(p); break;
     case 'flash': flashBang(p); break;
-    default: { const D = p.skin && ItemSkin.shapeOf(p.skin); SMOKES.push(FX.smoke(p.x, p.y, p.z, D && D.smoke)); }   // v26 연막탄 스킨: 연기 색만 (짙기·크기·시간은 같음)
+    default: { const D = p.skin && ItemSkin.shapeOf(p.skin); SMOKES.push(FX.smoke(p.x, p.y, p.z, D && D.smoke, ThrowFx.of(p))); }   // v26 연막탄 스킨: 연기 색만 (짙기·크기·시간은 같음) · v30.8 색·무늬(알파 그대로)·작은 장식
   }
+}
+// v30.8 창고 미리보기(10_throwlab.js): 피해·소음·눈멀기 판정 없이 터지는 모습과 소리만 — 불·자기장은 remote(피해 계산은 던진 기기만 하는 길)로
+function detonateLook(p) {
+  p.remote = true; const th = ThrowFx.of(p);
+  switch (p.type) {
+    case 'frag': FX.explosion(p.x, p.y, p.z, 0.62, th); Audio.explosion(p, 1); break;
+    case 'impact': FX.explosion(p.x, p.y, p.z, 0.5, th); Audio.explosion(p, 0.85); break;
+    case 'molotov': Hazard.fire(p); break;
+    case 'zonegren': Hazard.field(p); break;
+    case 'flash': FX.flashBurst(p.x, p.y + 0.2, p.z, th && th.flash || 0xffffff); Audio.flashbang(p); break;
+    default: { const D = p.skin && ItemSkin.shapeOf(p.skin); SMOKES.push(FX.smoke(p.x, p.y, p.z, D && D.smoke, th)); }
+  }
+  if (p.skin) ItemFx.burst(p);
 }
 // R: 피해 반경 · dmg: 바로 옆 최대 피해 · vR·vD: 차량 피해 반경·크기 · k: 폭발 모양 크기
 function explode(p, R = 9, dmg = BLAST_DMG.frag, vR = 8, vD = 420, k = 0.62) {
-  FX.explosion(p.x, p.y, p.z, k); Audio.explosion(p, k < 0.6 ? 0.85 : 1);
+  FX.explosion(p.x, p.y, p.z, k, ThrowFx.of(p)); Audio.explosion(p, k < 0.6 ? 0.85 : 1);   // v30.8 투척 스킨: 폭발 색만 (피해 아래 그대로)
   G.noises.push({ x: p.x, y: p.y, z: p.z, t: G.time, r: 220, by: p.owner, kind: 'blast' });
   if (G.player && G.player.alive) { const d = Math.hypot(G.player.pos.x - p.x, G.player.pos.z - p.z); if (d < 40) G.shake = Math.max(G.shake, (1 - d / 40) * 1.2 * (R / 9)); }
   if (p.remote) return; // 다른 기기 수류탄: 피해는 던진 쪽이 판정
@@ -1116,7 +1129,7 @@ function explode(p, R = 9, dmg = BLAST_DMG.frag, vR = 8, vD = 420, k = 0.62) {
 // 섬광탄 (v22): 번쩍 + 귀 울림 · 25m 안에서 터진 곳이 보이면(벽·연막 없이) 거리·바라보는 방향에 따라 최대 5.5초 눈이 멂 (등지면 짧게)
 //  내 캐릭터는 화면이 하얗게(HUD.flash), 봇은 그동안 아무것도 못 본다(07_bot.js perceive). 피해는 없다 · 같이 하기: 기기마다 자기 캐릭터만
 function flashBang(p) {
-  FX.flashBurst(p.x, p.y + 0.2, p.z); Audio.flashbang(p);
+  { const th = ThrowFx.of(p); FX.flashBurst(p.x, p.y + 0.2, p.z, th && th.flash || 0xffffff); } Audio.flashbang(p);   // v30.8 스킨 번쩍 색 (눈멀기는 아래 그대로)
   G.noises.push({ x: p.x, y: p.y, z: p.z, t: G.time, r: 140, by: p.owner, kind: 'blast' });
   for (const c of CHARS) {
     if (!c.alive || c.mode !== 'ground' || (G.net && !Net.mine(c))) continue;
@@ -1145,7 +1158,7 @@ const Hazard = (() => {
     g.fillStyle = gr; g.beginPath(); g.moveTo(32, 0); g.quadraticCurveTo(62, 70, 52, 108); g.quadraticCurveTo(32, 128, 12, 108); g.quadraticCurveTo(2, 70, 32, 0); g.fill();
     return (fTex = new THREE.CanvasTexture(c));
   }
-  function init(sc) { for (const h of list) if (h.g.parent) h.g.parent.remove(h.g); list = []; scene = sc; }
+  function init(sc) { for (const h of list) { if (h.g.parent) h.g.parent.remove(h.g); if (h.th) ThrowFx.hazardEnd(h); } list = []; scene = sc; }
   function fire(p) {
     if (!scene) return;
     const gy = groundAt(p.x, p.z, p.y + 0.4);
@@ -1160,7 +1173,9 @@ const Hazard = (() => {
     const scorch = new THREE.Mesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0c0a08, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     scorch.position.y = 0.03; g.add(scorch);
     g.position.set(p.x, gy, p.z); scene.add(g);
-    list.push({ kind: 'fire', x: p.x, y: gy, z: p.z, r: 0.8, R: FIRE.r, t: 0, life: FIRE.life, owner: p.owner, remote: !!p.remote, g, fl, scorch, tick: 0, smokeT: 0, sndT: 0 });
+    const h = { kind: 'fire', x: p.x, y: gy, z: p.z, r: 0.8, R: FIRE.r, t: 0, life: FIRE.life, owner: p.owner, remote: !!p.remote, g, fl, scorch, tick: 0, smokeT: 0, sndT: 0, th: null };
+    const th = ThrowFx.of(p); if (th && th.fire) { h.th = th; ThrowFx.fireLook(h, th, g); }   // v30.8 스킨 불꽃 색 · 바닥 (반경·피해·시간 그대로)
+    list.push(h);
     G.noises.push({ x: p.x, y: gy, z: p.z, t: G.time, r: 90, by: p.owner, kind: 'blast' });
   }
   function field(p) {
@@ -1173,8 +1188,10 @@ const Hazard = (() => {
     const arcs = [];
     for (let i = 0; i < 4; i++) { const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(8 * 3), 3)); const l = new THREE.Line(ag, new THREE.LineBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); l.frustumCulled = false; g.add(l); arcs.push(l); }
     g.position.set(p.x, gy, p.z); scene.add(g);
-    FX.flashBurst(p.x, gy + 0.6, p.z, 0x6fb4ff, 0.6); Audio.zoneBurst(p);
-    list.push({ kind: 'field', x: p.x, y: gy, z: p.z, r: 0.5, R: FIELD.r, t: 0, life: FIELD.life, owner: p.owner, remote: !!p.remote, g, dome, ring, arcs, tick: 0, arcT: 0, sndT: 0 });
+    const h = { kind: 'field', x: p.x, y: gy, z: p.z, r: 0.5, R: FIELD.r, t: 0, life: FIELD.life, owner: p.owner, remote: !!p.remote, g, dome, ring, arcs, tick: 0, arcT: 0, sndT: 0, th: null };
+    const th = ThrowFx.of(p); if (th && th.field) { h.th = th; ThrowFx.fieldLook(h, th, g); }   // v30.8 스킨 자기장 색 · 공명 물결 (반경·피해·시간 그대로)
+    FX.flashBurst(p.x, gy + 0.6, p.z, h.th ? th.field.burst : 0x6fb4ff, 0.6); Audio.zoneBurst(p);
+    list.push(h);
     G.noises.push({ x: p.x, y: gy, z: p.z, t: G.time, r: 80, by: p.owner, kind: 'blast' });
   }
   const zig = (l, h) => {
@@ -1202,7 +1219,8 @@ const Hazard = (() => {
             s.visible = true; s.position.set(px - h.x, fy - h.y + 0.62 * fk, pz - h.z); s.scale.set(1.15 * fk, 1.55 * fk, 1); s.material.opacity = 0.9 * Math.min(1, h.t * 6) * fade;
           }
           h.scorch.scale.setScalar(h.r * 1.05); h.scorch.material.opacity = 0.55 * Math.min(1, h.t * 2);
-          h.smokeT -= dt; if (h.smokeT <= 0) { h.smokeT = 0.12; const a = Math.random() * TAU, rr = Math.sqrt(Math.random()) * h.r; FX.puff(h.x + Math.cos(a) * rr, h.y + 0.8, h.z + Math.sin(a) * rr, Math.random() < 0.3 ? 0x5a4a3a : 0x3a3532, rnd(0.6, 1.1), rnd(1.4, 2.2), 2.4, rnd(1.2, 2)); }
+          h.smokeT -= dt; if (h.smokeT <= 0) { h.smokeT = 0.12; const a = Math.random() * TAU, rr = Math.sqrt(Math.random()) * h.r; FX.puff(h.x + Math.cos(a) * rr, h.y + 0.8, h.z + Math.sin(a) * rr, h.th ? ThrowFx.fireSmoke(h.th, Math.random() >= 0.3) : Math.random() < 0.3 ? 0x5a4a3a : 0x3a3532, rnd(0.6, 1.1), rnd(1.4, 2.2), 2.4, rnd(1.2, 2)); }
+          if (h.th) ThrowFx.fireTick(h, dt, fade);
           if (G.muzzleLight && Math.random() < 0.25 && cam && Math.hypot(cam.x - h.x, cam.z - h.z) < 45) { G.muzzleLight.position.set(h.x, h.y + 1, h.z); G.muzzleLight.intensity = Math.max(G.muzzleLight.intensity, 1.4 * fade); }
         }
         h.sndT -= dt; if (h.sndT <= 0) { h.sndT = 0.45; Audio.fireLoop(h); }
@@ -1225,6 +1243,7 @@ const Hazard = (() => {
           const fl = 0.75 + 0.25 * Math.sin(G.time * 17) * Math.sin(G.time * 5.3);
           h.dome.scale.setScalar(h.r); h.dome.material.opacity = (0.13 * fl + 0.06) * fade; h.ring.scale.setScalar(h.r); h.ring.material.opacity = 0.75 * fade;
           h.arcT -= dt; if (h.arcT <= 0) { h.arcT = 0.07; for (const l of h.arcs) { zig(l, h); l.visible = Math.random() < 0.8; l.material.opacity = 0.9 * fade; } }
+          if (h.th) ThrowFx.fieldTick(h, dt, fade);
         }
         h.sndT -= dt; if (h.sndT <= 0) { h.sndT = 0.5; Audio.zoneField(h); }
         if (!h.remote) {
@@ -1239,7 +1258,7 @@ const Hazard = (() => {
           }
         }
       }
-      if (h.t >= h.life) { if (h.g.parent) h.g.parent.remove(h.g); list.splice(i, 1); }
+      if (h.t >= h.life) { if (h.g.parent) h.g.parent.remove(h.g); if (h.th) ThrowFx.hazardEnd(h); list.splice(i, 1); }
     }
   }
   // 이 점이 불·자기장 안인가 (봇이 피함 · HUD 화면 가장자리) — pad: 여유(m)
@@ -1423,8 +1442,8 @@ const FX = (() => {
     P.needsUpdate = true; C.needsUpdate = true;
   }
   // 수류탄 폭발 — v21: 06_boom.js 의 제대로 된 폭발(작게). 효과 장면이 없을 때만 예전 연기 몇 개 · k: 크기(v22 충격 수류탄은 작게)
-  function explosion(x, y, z, k = 0.62) {
-    if (typeof Boom !== 'undefined' && Boom.blast(x, y, z, { k })) return;
+  function explosion(x, y, z, k = 0.62, th = null) {
+    if (typeof Boom !== 'undefined' && Boom.blast(x, y, z, { k, th })) return;   // v30.8 th: 투척 스킨 테마(색만)
     puff(x, y + 0.6, z, 0xffb050, 3.5, 0.25, 2.5, 0); puff(x, y + 1, z, 0xff7020, 2.2, 0.35, 2, 1);
     for (let i = 0; i < 6; i++) puff(x + rnd(-1.5, 1.5), y + rnd(0.3, 1.5), z + rnd(-1.5, 1.5), 0x4a4440, 2, 1.6, 2.2, 1.2);
   }
@@ -1439,20 +1458,22 @@ const FX = (() => {
     if (G.muzzleLight) { G.muzzleLight.position.set(x, y + 1.5, z); G.muzzleLight.intensity = 9; }
   }
   function grenadeMesh(type, skin) { const m = skin ? ItemSkin.model(type, skin) : Models.display(type); if (skin) IAnim.fly(m, skin); scene.add(m); return m; }
-  function smoke(x, y, z, tint) {
-    const g = new THREE.Group(), parts = [];
+  //  v30.8 th: 투척 스킨 테마 — 입자 색(기본과 같은 밝기)·그림의 색 무늬만 다름. 입자 수 · 크기 · 불투명도 · 그림의 알파 · 반경 · 시간은 그대로 (가림이 같다)
+  function smoke(x, y, z, tint, th) {
+    const g = new THREE.Group(), parts = [], T = th && th.smk ? th : null, map = T ? ThrowFx.smokeMap(T.smk, smokeTex) : smokeTex;
     for (let i = 0; i < 16; i++) {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: tint || 0xd8dad6, transparent: true, opacity: 0, depthWrite: false }));
-      const a = Math.random() * TAU, r = Math.random();
-      s.userData = { ox: Math.cos(a) * r, oz: Math.sin(a) * r, oy: Math.random() * 0.8 }; g.add(s); parts.push(s);
+      const a = Math.random() * TAU, r = Math.random(), oy = Math.random() * 0.8;
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: T ? ThrowFx.smokeTint(T, i, oy) : tint || 0xd8dad6, transparent: true, opacity: 0, depthWrite: false }));
+      s.userData = { ox: Math.cos(a) * r, oz: Math.sin(a) * r, oy }; g.add(s); parts.push(s);
     }
     g.position.set(x, y, z); scene.add(g);
-    return { x, y, z, r: 0, t: 0, life: 18, g, parts };
+    return { x, y, z, r: 0, t: 0, life: 18, g, parts, th: T };
   }
   function updateSmoke(s, dt) {
     s.t += dt; const grow = clamp(s.t / 2.5, 0, 1), fade = s.t > s.life - 3 ? (s.life - s.t) / 3 : 1;
     s.r = 6.5 * grow * (fade > 0.4 ? 1 : fade / 0.4);
     for (const p of s.parts) { const u = p.userData; p.position.set(u.ox * s.r * 0.8, 0.8 + u.oy * s.r * 0.6, u.oz * s.r * 0.8); p.scale.setScalar(2 + s.r * 1.2); p.material.opacity = 0.85 * grow * fade; }
+    if (s.th) ThrowFx.smokeTick(s, dt);   // v30.8 연기 속 작은 장식
     if (s.t >= s.life) { scene.remove(s.g); return false; }
     return true;
   }

@@ -348,7 +348,7 @@ const Shop = (() => {
   function itemImgEl(item, id) { const im = document.createElement('img'); im.dataset.th = itKey(item, id); im.src = itemSrc(item, id); im.alt = ''; return im; }
   const itemOfSlot = (slot) => (/^[th]_/.test(slot || '') ? slot.slice(2) : null);
   // v26 투척·회복 스킨 혜택 글: 울트라레어 = 전용 동작 · 슈퍼레어 = 살펴보기 · 그 밖에 꼬리·연기·회복 효과가 있으면 효과
-  const itemPerk = (id) => { const S = Body.SKINS[id], D = S && ISHAPE[S.shape]; if (!D) return ''; const A = IAnim.SPEC[S.shape]; return A && A.full ? '전용 동작 · 효과' : A ? '살펴보기 · 효과' : D.trail || D.burst || D.heal || D.smoke ? '효과' : ''; };
+  const itemPerk = (id) => { const S = Body.SKINS[id], D = S && ISHAPE[S.shape]; if (!D) return ''; const A = IAnim.SPEC[S.shape], tf = typeof ThrowFx !== 'undefined' && ThrowFx.ofSkin(id), fx = tf && (tf.toss || D.toss) ? '던질 때·터질 때 효과' : tf ? '터질 때 효과' : '효과'; return A && A.full ? '전용 동작 · ' + fx : A ? '살펴보기 · ' + fx : tf || D.trail || D.burst || D.heal || D.smoke ? fx : ''; };   // v30.8 투척 스킨 효과
   function pump() { if (!TQ.length) return; const [k, make] = TQ.shift(), src = make() || BLANK; if (THUMB[k] === undefined) { TQ.unshift([k, make]); return; } document.querySelectorAll(`img[data-th="${k}"]`).forEach((im) => { im.src = src; }); }   // 못 그렸으면(화면이 끊김) 다음에 다시
   // ---------- 아이콘 ----------
   const SLOT_NAME = { hat: '모자', top: '상의', bottom: '하의', shoes: '신발', gloves: '장갑', chute: '낙하산', helmet: '헬멧 스킨 · 모든 레벨', pack: '가방 스킨 · 모든 레벨',
@@ -481,6 +481,7 @@ const Shop = (() => {
       }
       c.appendChild(pay);
       if (o.k === 'gskin') { const sb = GunSnd.btn(o.id); if (sb) c.appendChild(sb); }   // v30.6 고급 스킨 전용 총성 듣기
+      else if (o.k === 'skin') { const tb = ThrowLab.btn(o.id); if (tb) c.appendChild(tb); }   // v30.8 투척 스킨 효과 보기
       c.addEventListener('click', () => { click(); selDs = o.i; render(); dsPreview(o); });
       c.addEventListener('keydown', (e) => { if (e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
       list.appendChild(c);

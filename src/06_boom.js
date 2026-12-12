@@ -44,6 +44,10 @@ const Boom = (() => {
   const NUKE = ST([[0, 0xfff2c0], [0.15, 0xffb040], [0.35, 0xd0581a], [0.55, 0x6a3a24], [0.8, 0x5a4c44], [1, 0x6e6660]]);
   function stops(S, u, out) { for (let i = 1; i < S.length; i++) if (u <= S[i][0]) { const a = S[i - 1], b = S[i]; return out.copy(a[1]).lerp(b[1], (u - a[0]) / (b[0] - a[0])); } return out.copy(S[S.length - 1][1]); }
   const DIRT = [0x3a3026, 0x5a4a38, 0x2a2622, 0x6a5a44], SPARK = [0xffd27a, 0xff9a3a, 0xfff2c0], XM = [0xff3a4a, 0x3aff7a, 0xffd65a, 0xffffff, 0x4aa8ff];
+  // v30.8 투척 스킨 폭발 색(05_models_iskin_tfx.js ThrowFx.palette): 기본 색표 DEF 를 테마가 바꾼 것 — 모양·크기·개수·시간은 그대로, 연기·흙먼지는 같은 밝기
+  //  PL: 지금 만드는 폭발의 색표 (blast 의 main 이 도는 동안만) — 각 부품은 만들 때 색을 잡아 둔다
+  const DEF = { fire: FIRE, smoke: SMOKE, smokeHex: [[0, 0x6a3418], [0.15, 0x2a2522], [0.6, 0x4a4542], [1, 0x77716c]], dirt: DIRT, spark: SPARK, dust: 0x9a8a70, ember: [0xff8a2a, 0xffc060], ring: 0xfff0d8, core: [0xfff2c8, 0xffa040], flame: 0xff9a3a, flash: 0, scr: null };
+  let PL = DEF;
   // 덮어 그리는 덩이(불꽃·연기·먼지 — FX 연기 점과 같은 셰이더) / 더해 그리는 빛(SkinFx 빛 번짐과 같은 셰이더)
   const solid = (map, col, ro) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: col, transparent: true, depthWrite: false })); s.renderOrder = ro; s.visible = false; return s; };
   const glowS = (map, col, ro) => { const s = new THREE.Sprite(K.sprMat(col)); if (map) s.material.map = map; s.renderOrder = ro; return s; };
@@ -67,18 +71,19 @@ const Boom = (() => {
     fl.style.transition = 'none'; fl.style.opacity = a.toFixed(2); void fl.offsetWidth; fl.style.transition = 'opacity .55s ease-out'; fl.style.opacity = '0';
   }
   function flash(c, k, col, scr) {
-    K.glow(c, col || 0xfff4dc, 12 * k, 0.24); K.glow(c, 0xffb050, 7 * k, 0.5);
+    K.glow(c, col || 0xfff4dc, 12 * k, 0.24); K.glow(c, PL.core !== DEF.core ? PL.core[1] : 0xffb050, 7 * k, 0.5);
     K.card(c, K.tex.star4(), 0xffe6b8, 0.2, (m, u) => { m.scale.setScalar(8 * k * (0.4 + 0.6 * u)); m.material.opacity = (1 - u) * (1 - u); });
     lightUp(_a.set(c.x, c.y + 1.5, c.z), col || 0xffa050, 16 * Math.sqrt(k), 0.8, 26 * k);
     screenFlash(c, k, scr);
   }
   // 불덩이 속 뜨거운 빛 (더하기)
   function core(c, k) {
-    for (const [col, sz, dur] of [[0xfff2c8, 8, 0.35], [0xffa040, 11, 0.65]]) { const s = glowS(null, col, 7); s.position.set(c.x, c.y + 0.6 * k, c.z); K.add(s, dur, (e, u) => { s.scale.setScalar(sz * k * (0.5 + 0.5 * Math.sqrt(u))); s.material.opacity = (1 - u) * (1 - u) * 0.9; }); }
+    for (const [col, sz, dur] of [[PL.core[0], 8, 0.35], [PL.core[1], 11, 0.65]]) { const s = glowS(null, col, 7); s.position.set(c.x, c.y + 0.6 * k, c.z); K.add(s, dur, (e, u) => { s.scale.setScalar(sz * k * (0.5 + 0.5 * Math.sqrt(u))); s.material.opacity = (1 - u) * (1 - u) * 0.9; }); }
   }
 
   // ---------- 불덩이 · 연기 · 먼지 ----------
   function fireball(c, k, n) {
+    const FS = PL.fire;
     for (let i = 0; i < n; i++) {
       const s = solid(fireTex(), 0xffffff, 6), dir = new THREE.Vector3(rnd(-1, 1), rnd(0, 1.4), rnd(-1, 1)).normalize(), sp = rnd(3, 8) * k, life = rnd(0.6, 1.1), s0 = rnd(1.8, 2.8) * k, s1 = rnd(4.6, 6.8) * k, rot = rnd(0, TAU), spin = rnd(-1.2, 1.2), delay = i < 3 ? 0 : rnd(0, 0.06);
       const p0 = c.clone().addScaledVector(dir, rnd(0.2, 0.8) * k);
@@ -87,12 +92,13 @@ const Boom = (() => {
         const u = clamp(t / life, 0, 1), ease = 1 - Math.pow(1 - u, 3), d = sp * (1 - Math.exp(-t * 4)) / 4;
         s.position.copy(p0).addScaledVector(dir, d); s.position.y += t * t * 1.8 * k;   // 뜨거워서 위로
         s.scale.setScalar(s0 + (s1 - s0) * ease); s.material.rotation = rot + spin * t;
-        stops(FIRE, u, s.material.color); s.material.opacity = (u < 0.06 ? u / 0.06 : 1) * (u > 0.55 ? Math.max(0, 1 - (u - 0.55) / 0.45) : 1);
+        stops(FS, u, s.material.color); s.material.opacity = (u < 0.06 ? u / 0.06 : 1) * (u > 0.55 ? Math.max(0, 1 - (u - 0.55) / 0.45) : 1);
       });
     }
   }
   // 검은 연기 기둥: 불덩이가 식을 즈음 나타나 솟으며 퍼지고 옅어짐 (처음엔 불빛을 받아 붉음) · 바람에 조금 흘러감
   function smoke(c, k, n, wind) {
+    const SS = PL.smoke;
     for (let i = 0; i < n; i++) {
       const s = solid(puffTex(), 0x2a2522, 5), delay = rnd(0.05, 0.35), life = rnd(4, 7), up = rnd(1.8, 3.6) * k, out = rnd(0.6, 1.8) * k, a = rnd(0, TAU), s0 = rnd(2.6, 3.8) * k, s1 = rnd(8, 12) * k, rot = rnd(0, TAU), spin = rnd(-0.3, 0.3), dk = rnd(0.75, 1.15);
       const p0 = new THREE.Vector3(c.x + Math.cos(a) * rnd(0, 1) * k, c.y + rnd(0.2, 1.2) * k, c.z + Math.sin(a) * rnd(0, 1) * k);
@@ -101,12 +107,12 @@ const Boom = (() => {
         const u = clamp(t / life, 0, 1), ease = 1 - (1 - u) * (1 - u);
         s.position.set(p0.x + Math.cos(a) * out * ease + wind.x * t, p0.y + up * (1 - Math.exp(-t * 0.6)) / 0.6, p0.z + Math.sin(a) * out * ease + wind.z * t);
         s.scale.setScalar(s0 + (s1 - s0) * ease); s.material.rotation = rot + spin * t;
-        stops(SMOKE, u, s.material.color).multiplyScalar(dk); s.material.opacity = (u < 0.08 ? u / 0.08 : 1) * Math.pow(1 - u, 1.3) * 0.88;
+        stops(SS, u, s.material.color).multiplyScalar(dk); s.material.opacity = (u < 0.08 ? u / 0.08 : 1) * Math.pow(1 - u, 1.3) * 0.88;
       });
     }
   }
   // 흙먼지 고리: 바닥을 따라 바깥으로 빠르게 퍼졌다가 멈추며 옅어짐
-  function dust(gp, k, n, col = 0x9a8a70) {
+  function dust(gp, k, n, col = PL.dust) {
     for (let i = 0; i < n; i++) {
       const s = solid(puffTex(), col, 5), a = i / n * TAU + rnd(-0.2, 0.2), sp = rnd(7, 12) * k, life = rnd(1.4, 2.2), s0 = rnd(1, 1.6) * k, s1 = rnd(3.5, 5.5) * k, rot = rnd(0, TAU);
       K.add(s, life, (e) => {
@@ -120,12 +126,12 @@ const Boom = (() => {
 
   // ---------- 파편 · 불티 · 잔불 ----------
   function debris(c, k, nChunk, nSpark, air) {
-    const P = K.pool();
+    const P = K.pool(), DIRT = PL.dirt, SPARK = PL.spark;
     for (let i = 0; i < nChunk; i++) { _v.set(rnd(-1, 1), air ? rnd(-1, 1) : rnd(0.35, 1.3), rnd(-1, 1)).normalize().multiplyScalar(rnd(5, 13) * k); K.E(P, c, _v.x, _v.y, _v.z, DIRT[(Math.random() * 4) | 0], rnd(0.08, 0.16) * k, rnd(1.1, 1.9), { sq: 1, g: -11, drag: 0.4, so: 1 }); }
     for (let i = 0; i < nSpark; i++) { _v.set(rnd(-1, 1), rnd(-0.3, 1.2), rnd(-1, 1)).normalize().multiplyScalar(rnd(8, 22) * k); K.E(P, c, _v.x, _v.y, _v.z, SPARK[(Math.random() * 3) | 0], rnd(0.04, 0.08) * k, rnd(0.35, 1.0), { g: -7, drag: 2.2, so: 0.35 }); }
   }
   // 떠오르는 불씨
-  function embers(c, k, n) { const P = K.pool(); for (let i = 0; i < n; i++) { _a.set(c.x + rnd(-1.5, 1.5) * k, c.y + rnd(0, 1.5) * k, c.z + rnd(-1.5, 1.5) * k); K.E(P, _a, rnd(-0.6, 0.6), rnd(0.5, 2.2), rnd(-0.6, 0.6), Math.random() < 0.6 ? 0xff8a2a : 0xffc060, rnd(0.03, 0.06) * k, rnd(1.4, 2.6), { g: 0.4, drag: 0.8, so: 0.5 }); } }
+  function embers(c, k, n) { const P = K.pool(), EM = PL.ember; for (let i = 0; i < n; i++) { _a.set(c.x + rnd(-1.5, 1.5) * k, c.y + rnd(0, 1.5) * k, c.z + rnd(-1.5, 1.5) * k); K.E(P, _a, rnd(-0.6, 0.6), rnd(0.5, 2.2), rnd(-0.6, 0.6), Math.random() < 0.6 ? EM[0] : EM[1], rnd(0.03, 0.06) * k, rnd(1.4, 2.6), { g: 0.4, drag: 0.8, so: 0.5 }); } }
   // 불붙은 조각: 포물선으로 날아가며 연기 꼬리와 불꽃을 남기고, 땅에 닿으면 꺼짐
   function trails(c, k, n) {
     const P = K.pool();
@@ -142,7 +148,7 @@ const Boom = (() => {
   function fires(gp, k, n) {
     const P = K.pool();
     for (let i = 0; i < n; i++) {
-      const a = rnd(0, TAU), r = rnd(0.6, 2.6) * k, x = gp.x + Math.cos(a) * r, z = gp.z + Math.sin(a) * r, y = groundAt(x, z, gp.y + 1) + 0.05, life = rnd(1.6, 3.2), sz = rnd(0.5, 0.9) * k, s = glowS(fireTex(), 0xff9a3a, 7); let acc = 0;
+      const a = rnd(0, TAU), r = rnd(0.6, 2.6) * k, x = gp.x + Math.cos(a) * r, z = gp.z + Math.sin(a) * r, y = groundAt(x, z, gp.y + 1) + 0.05, life = rnd(1.6, 3.2), sz = rnd(0.5, 0.9) * k, s = glowS(fireTex(), PL.flame, 7); let acc = 0;
       s.position.set(x, y + sz * 0.45, z);
       K.add(s, life, (e, u, dt) => {
         const f = 0.75 + 0.25 * Math.sin(e.t * 23 + i * 7) * Math.sin(e.t * 13 + i); s.scale.set(sz * f, sz * 1.5 * f, 1); s.material.opacity = (u < 0.1 ? u / 0.1 : 1) * (1 - u) * 0.9;
@@ -346,7 +352,7 @@ const Boom = (() => {
   }
 
   // ---------- 폭발 ----------
-  //  o: { k 크기(로켓 1 · 수류탄 0.62 · 차량 1.15), style 'nuke'|'xsanta'|'horizon'(판처파우스트 스킨), car(차량 — 불붙은 조각·잔불이 더 많이) }
+  //  o: { k 크기(로켓 1 · 수류탄 0.62 · 차량 1.15), style 'nuke'|'xsanta'|'horizon'(판처파우스트 스킨), car(차량 — 불붙은 조각·잔불이 더 많이), th(v30.8 투척 스킨 테마 — 색만) }
   //  스킨 폭발 중 블랙홀(1.5초)·선물 상자(0.9초)는 그 뒤에 진짜 폭발이 이어진다 — 모양만, 피해는 맞은 순간 그대로
   function blast(x, y, z, o = {}) {
     if (!G.scene || !G.camera || typeof SkinFx === 'undefined' || !SkinFx.kit) return false;
@@ -355,14 +361,18 @@ const Boom = (() => {
     const lod = d > 320 ? 0 : d > 140 ? 1 : 2, gh = groundAt(x, z, y + 1), wet = y < WATER_Y + 0.8 && heightAt(x, z) < WATER_Y - 0.2, air = !wet && y - gh > 3.2 * k;
     const gp = wet ? { x, y: WATER_Y, z, n: UP } : K.ground(x, Math.min(y, gh + 0.5), z), st = o.style;
     const wa = rnd(0, TAU), wind = { x: Math.cos(wa) * 0.35, z: Math.sin(wa) * 0.35 };
+    const pal = o.th && typeof ThrowFx !== 'undefined' ? ThrowFx.palette(o.th, DEF) : DEF;
     const main = (cc) => {
-      const c = cc || c0;
-      flash(c, k, st === 'nuke' ? 0xf2ffe0 : st === 'horizon' ? 0xf0e6ff : 0, st === 'nuke' ? 'rgba(235,255,215,0.95)' : st === 'horizon' ? 'rgba(235,220,255,0.95)' : null);
+      const c = cc || c0; PL = pal;
+      try { mainFx(c); } finally { PL = DEF; }
+    };
+    const mainFx = (c) => {
+      flash(c, k, st === 'nuke' ? 0xf2ffe0 : st === 'horizon' ? 0xf0e6ff : PL.flash, st === 'nuke' ? 'rgba(235,255,215,0.95)' : st === 'horizon' ? 'rgba(235,220,255,0.95)' : PL.scr);
       if (wet) { water(c, k, lod); fireball(c, k * 0.55, lod > 1 ? 4 : 2); core(c, k * 0.6); if (lod) debris(c, k, 0, lod > 1 ? 20 : 8, true); }
       else {
         fireball(c, k * (st === 'nuke' ? 1.3 : 1), lod > 1 ? 9 : lod ? 6 : 3); core(c, k);
         if (st !== 'nuke') smoke(c, k, lod > 1 ? 12 : lod ? 7 : 4, wind);
-        if (!air && lod) { dust(gp, k, lod > 1 ? 10 : 6); scorch(gp, k * (st === 'nuke' ? 1.4 : 1)); K.ring(gp, 0xfff0d8, 10 * k, 0.5); }
+        if (!air && lod) { dust(gp, k, lod > 1 ? 10 : 6); scorch(gp, k * (st === 'nuke' ? 1.4 : 1)); K.ring(gp, PL.ring, 10 * k, 0.5); }
         if (lod) debris(c, k, lod > 1 ? 28 : 12, lod > 1 ? 36 : 16, air);
         if (lod > 1) { embers(c, k, 18); trails(c, k, o.car ? 6 : 4); if (!air) fires(gp, k, o.car ? 6 : 4); }
       }

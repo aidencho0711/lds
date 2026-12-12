@@ -3755,6 +3755,30 @@ body.touch .tut-ck { width: 20px; height: 20px; line-height: 20px; font-size: 0.
 @keyframes gsndPing { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--rc, #e2d6b8) 80%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
 .ds-card .gsnd-btn { top: 7px; left: 8px; }
 body.touch .gsnd-btn { width: 30px; height: 28px; font-size: 0.86rem; }
+/* ===== v30.8 투척 무기 스킨 효과 미리보기 (10_throwlab.js) — 창고·오늘의 스킨 카드의 💥 단추 · 로비 3D 대신 시험장 ===== */
+.tfx-btn { font-size: 0.74rem; }
+body.tfl-on #lobby { visibility: hidden; }
+#tfLab { position: fixed; inset: 0; z-index: 30; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); color: #fff; font-family: inherit; }
+#tfLab[hidden] { display: none; }
+#tfLab > * { pointer-events: auto; }
+.tfl-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; pointer-events: none !important; }
+.tfl-name { pointer-events: auto; padding: 8px 14px 9px; border-left: 4px solid var(--rc, #e2d6b8); background: linear-gradient(90deg, rgba(8, 10, 14, 0.86), rgba(8, 10, 14, 0.2)); border-radius: 2px 8px 8px 2px; }
+.tfl-name b { display: block; font: 800 1.35rem 'Saira Condensed', sans-serif; letter-spacing: 0.04em; text-shadow: 0 0 14px color-mix(in srgb, var(--rc, #fff) 55%, transparent); }
+.tfl-name small { display: block; margin-top: 2px; font-size: 0.78rem; color: var(--rc, #e2d6b8); letter-spacing: 0.06em; }
+.tfl-x { pointer-events: auto; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(8, 10, 14, 0.8); color: #fff; font-size: 1.1rem; cursor: pointer; }
+.tfl-x:hover { background: rgba(60, 64, 72, 0.9); }
+.tfl-desc { align-self: flex-start; max-width: min(460px, 60vw); margin-top: auto; margin-bottom: 10px; padding: 9px 13px; border-radius: 8px; background: rgba(8, 10, 14, 0.72); border: 1px solid rgba(255, 255, 255, 0.1); font-size: 0.82rem; line-height: 1.45; }
+.tfl-desc p { margin: 0 0 4px; }
+.tfl-desc p:empty { display: none; }
+.tfl-desc .tfl-fair { margin: 6px 0 0; font-size: 0.72rem; color: #b8c2cc; }
+.tfl-bar { display: flex; gap: 10px; justify-content: center; }
+.tfl-bar button { min-width: 150px; height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--rc, #e2d6b8) 70%, transparent); background: linear-gradient(180deg, rgba(30, 34, 42, 0.92), rgba(10, 12, 16, 0.92)); color: #fff; font: 700 0.95rem inherit; letter-spacing: 0.04em; cursor: pointer; }
+.tfl-bar button:hover { background: color-mix(in srgb, var(--rc, #e2d6b8) 28%, rgba(10, 12, 16, 0.92)); }
+.tfl-bar .tfl-go { background: linear-gradient(180deg, color-mix(in srgb, var(--rc, #e2d6b8) 55%, #111), color-mix(in srgb, var(--rc, #e2d6b8) 25%, #080a0e)); }
+.tfl-bar .tfl-cmp.on { border-color: #fff; }
+body.touch .tfl-bar button { min-width: 132px; height: 48px; }
+.wh-item .tfx-btn { left: auto; right: 6px; top: 6px; }
+@media (max-height: 500px) { .tfl-desc { max-width: 52vw; font-size: 0.72rem; padding: 6px 10px; margin-bottom: 6px; } .tfl-desc .tfl-fair { font-size: 0.64rem; } .tfl-name b { font-size: 1.1rem; } }
 </style>
 <div id="app">
   <!-- v23 게임 로고 — 기호(symbol)만 여기 한 곳에 정의하고 첫 화면·로딩·로비·앱 아이콘이 <svg><use href="#ldr-…"/></svg> 로 쓴다 (글자도 패스라 웹 글꼴 없이 똑같이 그려짐)
@@ -3910,7 +3934,7 @@ body.touch .gsnd-btn { width: 30px; height: 28px; font-size: 0.86rem; }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v30.72</div>
+    <div class="bs-ver">v30.8</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -6183,6 +6207,22 @@ const Audio = (() => {
       if (!ctx) return; const B = kind === 'burst', out = spatial(pos, B ? 0.42 : 0.26, B ? 140 : 40); if (!out) return; const t = ctx.currentTime;
       if (!B) { [1318, 1760, 2093].forEach((f, i) => tone(out, t + i * 0.045, 0.38, 'sine', f, f * 1.01, 0.1)); noise(out, t, 0.22, 'highpass', 5200, 0.8, 0.05); }
       else { [784, 659, 587, 494, 392].forEach((f, i) => tone(out, t + 0.12 + i * 0.09, 1.5, 'triangle', f, f * 0.98, 0.07)); tone(out, t + 0.05, 1.3, 'sine', 196, 165, 0.1); noise(out, t + 0.1, 1.2, 'bandpass', 2600, 1.4, 0.035); }
+    },
+    // v30.8 투척 무기 스킨 소리 (05_models_iskin_tfx.js): toss = 손을 떠날 때 짧게 · burst = 기본 폭발·연막·불 소리 위에 얹는 테마 층
+    throwFx(kind, ph, pos) {
+      if (!ctx) return; const B = ph === 'burst', out = spatial(pos, B ? 0.4 : 0.24, B ? 120 : 40); if (!out) return; const t = ctx.currentTime;
+      switch (kind) {
+        case 'brass': if (!B) { tone(out, t, 0.12, 'sine', 3400, 3300, 0.05); tone(out, t + 0.05, 0.14, 'sine', 4200, 4100, 0.04); } else for (let i = 0; i < 9; i++) { const f = 2600 + ((i * 733) % 1900); tone(out, t + 0.35 + i * 0.09 + (i % 3) * 0.03, 0.09, 'sine', f, f * 0.97, 0.035); } break;   // 탄피 짤랑
+        case 'storm': if (!B) { noise(out, t, 0.06, 'highpass', 4000, 0.8, 0.12); } else { noise(out, t + 0.2, 1.6, 'lowpass', 300, 0.7, 0.3); for (let i = 0; i < 3; i++) noise(out, t + 0.2 + i * 0.35, 0.12, 'highpass', 2500, 0.7, 0.25); noise(out, t + 0.3, 1.4, 'bandpass', 5200, 0.6, 0.05); } break;   // 천둥 · 빗소리
+        case 'thunder': if (!B) { noise(out, t, 0.08, 'highpass', 3500, 0.8, 0.2); tone(out, t, 0.12, 'square', 1600, 300, 0.04); } else { noise(out, t, 0.06, 'highpass', 2000, 0.7, 0.5); noise(out, t + 0.04, 2.2, 'lowpass', 180, 0.8, 0.45); tone(out, t + 0.02, 1.6, 'sine', 70, 38, 0.25); } break;   // 낙뢰
+        case 'hazard': if (!B) tone(out, t, 0.1, 'square', 1200, 1200, 0.04); else for (let i = 0; i < 4; i++) tone(out, t + 0.15 + i * 0.22, 0.16, 'square', i % 2 ? 660 : 880, i % 2 ? 660 : 880, 0.05); break;   // 경고음
+        case 'anvil': if (!B) { tone(out, t, 0.2, 'triangle', 2100, 2080, 0.05); } else { tone(out, t + 0.02, 1.4, 'triangle', 1180, 1170, 0.1); tone(out, t + 0.02, 1.1, 'sine', 1770, 1760, 0.06); tone(out, t + 0.02, 0.8, 'sine', 2950, 2940, 0.03); } break;   // 모루 땡
+        case 'spray': if (!B) { noise(out, t, 0.28, 'highpass', 5000, 0.7, 0.12); } else { noise(out, t, 0.9, 'highpass', 4200, 0.7, 0.12); for (let i = 0; i < 5; i++) noise(out, t + 0.05 + i * 0.07, 0.03, 'bandpass', 2200, 3, 0.15); } break;   // 칙 · 딸깍딸깍
+        case 'glass': if (!B) tone(out, t, 0.14, 'sine', 2600, 2500, 0.035); else { noise(out, t, 0.25, 'highpass', 3800, 1, 0.3); for (let i = 0; i < 7; i++) { const f = 3000 + ((i * 911) % 2600); tone(out, t + 0.03 + i * 0.05, 0.18, 'sine', f, f * 0.98, 0.03); } } break;   // 병 깨짐
+        case 'molten': if (!B) noise(out, t, 0.2, 'bandpass', 3000, 1.5, 0.08); else { noise(out, t, 1.6, 'bandpass', 2600, 0.8, 0.12); tone(out, t, 0.8, 'sine', 120, 70, 0.12); for (let i = 0; i < 6; i++) noise(out, t + 0.2 + i * 0.18, 0.04, 'highpass', 4500, 1, 0.12); } break;   // 쉬익 · 지글지글
+        case 'shutter': if (!B) { tone(out, t, 0.5, 'sine', 2400, 7600, 0.025); } else { noise(out, t, 0.03, 'bandpass', 2600, 2, 0.3); noise(out, t + 0.06, 0.03, 'bandpass', 1900, 2, 0.25); tone(out, t + 0.1, 0.9, 'sine', 7800, 2200, 0.02); } break;   // 충전 삐이 · 찰칵
+        case 'reson': if (!B) { tone(out, t, 0.3, 'sine', 523, 530, 0.04); tone(out, t, 0.3, 'sine', 784, 792, 0.03); } else { for (const [f, g] of [[262, 0.08], [392, 0.06], [523, 0.05], [659, 0.04]]) { tone(out, t + 0.05, 2.2, 'sine', f, f * 1.003, g); tone(out, t + 0.05, 2.2, 'sine', f * 1.006, f * 1.006, g * 0.6); } } break;   // 맥놀이 화음
+      }
     },
     spoon(pos, own = true) { if (!ctx) return; playBuf('spoon', own ? null : pos, own ? 0.55 : 0.5, { own, range: 25, ref: 3 }); },
     nadeBounce(pos) { if (!ctx || !throttle('nb', 0.06)) return; playBuf('nadeBounce', pos, 0.6, { range: 40, ref: 5, send: 0.1 }); },
@@ -19917,7 +19957,7 @@ const SkinFx = (() => {
     if (LIGHT) updateLight(dt);
   }
   // v21: 폭발 효과(06_boom.js)가 같은 도구·그림을 쓴다
-  const kit = { add, glow, ring, decal, pillar, dome, beam, card, spinDecal, halo3, light, ground, lay, delayed, geo, addMat, sprMat, vplane, pool, E,
+  const kit = { add, glow, ring, decal, pillar, dome, beam, card, spinDecal, halo3, light, ground, lay, delayed, geo, addMat, sprMat, vplane, pool, E, bolt, arc,   // v30.8 bolt · arc: 투척 스킨 효과(05_models_iskin_tfx.js)
     tex: { glow: glowTex, ring: ringTex, star4: star4Tex, star5: star5Tex, flake: flakeTex, lava: lavaTex, swirl: swirlTex, stripe: stripeTex, trefoil: trefoilTex, disk: diskTex, fire: fireTex, ice: iceTex } };
   return { init, hit, kill, update, kit, KILL, HIT, _live: LIVE, _body: BODY };
 })();
@@ -23001,7 +23041,7 @@ const ItemSkin = (() => {
   // 경기 시작(로딩 화면): 이번 경기에 나오는 스킨 모양을 미리 만듦 (주울 때·던질 때 끊기지 않게)
   function warm(chars) {
     const seen = new Set();
-    for (const c of chars || []) for (const it of ITEMS_) { const s = ofChar(c, it); if (s && !seen.has(s)) { seen.add(s); model(it, s); } }
+    for (const c of chars || []) for (const it of ITEMS_) { const s = ofChar(c, it); if (s && !seen.has(s)) { seen.add(s); model(it, s); if (typeof ThrowFx !== 'undefined') ThrowFx.warm(s); } }   // v30.8 터질 때 그림도
   }
   return { model, setParts, warm, ofChar, ofLook, skinOf, slotOf, shapeOf, THROWS: TH, HEALS: HE, ITEMS: ITEMS_ };
 })();
@@ -23020,12 +23060,13 @@ const ItemFx = (() => {
   }
   // 터질 때 장식 (기본 폭발·불·연막은 그대로, 둘레에 스킨 색 불똥·고리만)
   function burst(p) {
-    const D = p.skin && ItemSkin.shapeOf(p.skin), B = D && D.burst; if (!B) return;
+    const D = p.skin && ItemSkin.shapeOf(p.skin), B = D && D.burst; if (!B) { if (D && typeof ThrowFx !== 'undefined') ThrowFx.burst(p); return; }
     if (G.player && Math.hypot(p.x - G.player.pos.x, p.z - G.player.pos.z) > 160) return;
     const n = B.n || 10, r = B.r || 2.2;
     for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd(-0.2, 0.2), d = r * rnd(0.6, 1); FX.puff(p.x + Math.cos(a) * d, p.y + rnd(0.1, 0.5), p.z + Math.sin(a) * d, i % 2 ? B.c : (B.c2 || B.c), rnd(0.25, 0.45), rnd(0.35, 0.7), 2.2, rnd(0.2, 1.2)); }
     if (B.flash && FX.flashBurst) FX.flashBurst(p.x, p.y + 0.3, p.z, B.flash, 0.5);
     if (B.sun || B.ring || B.rays || B.stars) bigBurst(p, B);   // v29
+    if (typeof ThrowFx !== 'undefined') ThrowFx.burst(p);   // v30.8 스킨마다 다른 터질 때 장식 (05_models_iskin_tfx.js)
     if (B.scorch) { let x = p.x, z = p.z, a = Math.random() * TAU; for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) { a += rnd(-0.9, 0.9); x += Math.cos(a) * 0.32; z += Math.sin(a) * 0.32; FX.puff(x, groundAt(x, z, p.y + 0.5) + 0.05, z, B.scorch, 0.22, 2.2, 0.3, 0); if (j === 4) { x = p.x; z = p.z; a = i * 1.6 + Math.random(); } } }   // 바닥에 번개 모양 그을음 (2초)
   }
   // ---------- v29 던질 때 · 터질 때 큰 효과 (시즌 2 패스 투척 스킨 — 모양 표의 toss · burst.sun · burst.ring · burst.stars) ----------
@@ -23033,12 +23074,13 @@ const ItemFx = (() => {
   // 던지는 순간: 손을 떠나는 자리(1인칭이면 조금 앞)에 스킨 색 불똥 고리 · 작은 번쩍임 · 짧은 반짝 소리
   function toss(p) {
     const D = p.skin && ItemSkin.shapeOf(p.skin), T = D && D.toss; if (!T || !G.camera) return;
+    if (typeof ThrowFx !== 'undefined') ThrowFx.toss(p);   // v30.8 스킨마다 다른 던질 때 효과
     if (Math.hypot(p.x - G.camera.position.x, p.z - G.camera.position.z) > 60) return;
     const sp = Math.hypot(p.vx, p.vy, p.vz) || 1, fx = p.vx / sp, fy = p.vy / sp, fz = p.vz / sp, f = p.owner && p.owner.isPlayer ? 0.55 : 0.12, n = T.n || 10;
     const x = p.x + fx * f, y = p.y + fy * f, z = p.z + fz * f;
     for (let i = 0; i < n; i++) { const a = i / n * TAU, c = T.c[i % T.c.length]; FX.puff(x + Math.cos(a) * 0.16, y + Math.sin(a) * 0.16, z - Math.cos(a) * 0.05, c, rnd(0.05, 0.09), rnd(0.25, 0.42), 1.8, rnd(-0.2, 0.6)); }
-    if (T.flash && FX.flashBurst) FX.flashBurst(x, y, z, T.flash, 0.22);
-    if (Audio.duskFx) Audio.duskFx('toss', p.owner && p.owner.isPlayer ? null : { x: p.x, y: p.y, z: p.z });
+    if (T.flash && FX.flashBurst && (p.lab || (p.owner && p.owner.isPlayer))) FX.flashBurst(x, y, z, T.flash, 0.22);   // v30.8 손 섬광은 벽 너머로도 보여(깊이 검사 없음) 내가 던질 때만 — 남의 위치를 알려 주지 않게
+    if (T.dusk && Audio.duskFx) Audio.duskFx('toss', p.owner && p.owner.isPlayer ? null : { x: p.x, y: p.y, z: p.z });   // v30.8 노을 소리는 시즌 2 두 스킨만 (나머지는 ThrowFx 소리)
   }
   const GFX = [], GFX_MAX = 36; let gGeo = null;
   const gMat = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });   // 보통 섞기 — 밝은 땅(콘크리트·모래)에서도 노을 색이 하얗게 날아가지 않게
@@ -23058,7 +23100,7 @@ const ItemFx = (() => {
     if (B.ring) { const R = B.ring, c0 = new THREE.Color(R.c), c1 = new THREE.Color(R.c2 || R.c);
       for (let j = 0; j < (R.n || 1); j++) gAdd(gGeo.ring, R.c, p.x, y + 0.02 + j * 0.005, p.z, R.life + j * 0.25, (m, k) => { const kk = Math.max(0, k - j * 0.12) / (1 - j * 0.12); m.scale.setScalar(Math.max(0.01, R.r * (0.15 + 0.85 * ease(kk)))); m.material.opacity = (kk > 0 ? 0.9 : 0) * (1 - kk); m.material.color.copy(c0).lerp(c1, kk); }); }
     if (B.stars) { const S = B.stars; for (let i = 0; i < S.n; i++) { const a = rnd(0, TAU), d = rnd(0.3, S.r || 2.2); FX.puff(p.x + Math.cos(a) * d, y + rnd(0.3, S.h || 1.6), p.z + Math.sin(a) * d, S.c[i % S.c.length], rnd(0.05, 0.1), rnd(1.0, 1.8), 0.6, rnd(0.25, 0.7)); } }
-    if (Audio.duskFx) Audio.duskFx('burst', { x: p.x, y: p.y, z: p.z });
+    if (B.sun || B.stars) if (Audio.duskFx) Audio.duskFx('burst', { x: p.x, y: p.y, z: p.z });
   }
   function gUpdate(dt) {
     for (let i = GFX.length - 1; i >= 0; i--) { const e = GFX[i]; e.t += dt; const k = e.t / e.life; if (k >= 1 || !e.m.parent) { if (e.m.parent) e.m.parent.remove(e.m); e.m.material.dispose(); GFX.splice(i, 1); continue; } e.fn(e.m, k); }
@@ -23302,7 +23344,7 @@ function s2Bands(g, K, r, y0, y1, seg, rev) {
 // ---------- 세열 수류탄: 석양 구슬 ----------
 //  남색 구슬 아래쪽에 노을 띠가 차오름 · 가운데 금빛 지평선 고리 · 신관 위에 작은 해 원반
 ISHAPE.f_dusk = { item: 'frag', trail: [0xff8a3d, 0xe0457b, 0xffb45a], spark: 0xffd27a, tail: 0.075,
-  toss: { c: [0xffd27a, 0xff8a3d, 0xe0457b], n: 12, flash: 0xffb45a },
+  toss: { c: [0xffd27a, 0xff8a3d, 0xe0457b], n: 12, flash: 0xffb45a, dusk: 1 },
   // 터질 때: 땅에 지는 해(금빛 → 장밋빛 → 보라로 식음) · 햇살 열 줄 · 노을 고리 두 겹 · 떠오르는 첫 별
   burst: { c: 0xff8a3d, c2: 0xffd27a, n: 14, r: 2.4, flash: 0xffb45a, sun: { c: 0xffc35a, c2: 0x6b3fa0, r: 2.6, life: 1.6 }, rays: { c: 0xffd27a, c2: 0xe0457b, n: 10, len: 4.2, life: 1.3 }, ring: { c: 0xff8a3d, c2: 0x6b3fa0, r: 5.5, life: 1.1, n: 2 }, stars: { c: [0xfff2d0, 0xffd27a], n: 10, r: 3, h: 2.2 } }, build(g, K) {
   const { put, M, SPH, TOR, glow } = K, nt = M('polymer', 0x1b1530), au = M('brass', 0xffc35a);
@@ -23321,7 +23363,7 @@ ISHAPE.f_dusk = { item: 'frag', trail: [0xff8a3d, 0xe0457b, 0xffb45a], spark: 0x
 // ---------- 연막탄: 보랏빛 저녁 ----------
 //  아래는 주황 지평선, 위로 갈수록 남색 밤 · 금빛 반쪽 해 문양 · 장밋빛이 도는 보라 연기
 ISHAPE.s_dusk = { item: 'smoke', smoke: 0xd8bfd8, trail: [0xe0457b, 0x6b3fa0, 0xff8a3d], spark: 0xffd27a, tail: 0.06,
-  toss: { c: [0xe0457b, 0x9a3f9a, 0xffd27a], n: 10, flash: 0xe0457b },
+  toss: { c: [0xe0457b, 0x9a3f9a, 0xffd27a], n: 10, flash: 0xe0457b, dusk: 1 },
   // 터질 때: 연기 둘레로 퍼지는 금빛 지평선 고리 · 장밋빛 불티 · 연기 속에서 천천히 떠오르는 별 (연기 짙기·크기·시간은 그대로)
   burst: { c: 0xe0457b, c2: 0xffb45a, n: 10, r: 2.0, ring: { c: 0xffd27a, c2: 0x6b3fa0, r: 6.5, life: 1.6, n: 3 }, stars: { c: [0xfff2d0, 0xffd27a, 0xe8b8ff], n: 14, r: 3.2, h: 2.8 } }, build(g, K) {
   const { put, M, CY, TOR, glow } = K, nt = M('polymer', 0x1b1530), au = M('brass', 0xffc35a);
@@ -23361,6 +23403,340 @@ ISHAPE.a_dusk = { item: 'firstaid', heal: 0xff7aa0, build(g, K) {
   for (const x of [-0.07, 0.07]) put(g, BX(0.02, 0.022, 0.006), au, x, 0.078, 0.087);
 } };
 
+// ---------- 05_models_iskin_tfx.js ----------
+// ============================================================
+// 05_models_iskin_tfx.js — v30.8 투척 무기 스킨: 던질 때 · 터진 뒤 효과를 스킨마다 다르게 (순수 외형)
+//  · 표(TH)는 스킨 모양 id(ISHAPE 열쇠) → 테마. 15종 모두 터진 뒤 모습(폭발 불덩이·연기 기둥·파편 색 · 연막 색·무늬 · 불꽃 색 · 섬광 · 자기장)이 다르다
+//    고급(초희귀 이상 — rar 3·4·5)은 던질 때 효과(손을 떠나는 자리)와 날아가는 꼬리 · 터질 때 큰 장식 · 전용 소리까지
+//    희귀(rar 1)는 색 · 무늬 · 작은 장식만
+//  · 경기 영향 없음: 피해 · 범위 · 지속 시간 · 신관 · 연막의 가림(입자 수 · 크기 · 불투명도 · 그림의 알파) · 불 · 자기장의 반경 · 섬광의 눈멀기는 06_combat.js 가 기본 그대로 계산
+//    연막 · 연기 기둥 · 흙먼지 · 불 연기 색은 기본 색과 밝기(휘도)를 맞춘다 — 더 어둡거나 밝아서 더 가리거나 덜 가리지 않게 (fair)
+//    연막 무늬는 그림의 색 채널에만 (알파는 기본 연기 그림을 그대로 복사)
+//  · 다른 사람 · 봇: 던진 사람의 c.look 스킨(같이 하기에서 이미 동기화 · 봇은 07_bot_skin.js)으로 같은 모습 — 투척물 p.skin
+//  · 성능: 품질 낮음이면 입자 절반 · 멀면 장식 생략(160m) · 오래 가는 효과(연막 · 불 · 자기장)의 틱은 미리 만든 옵션 객체만 씀(프레임마다 새 객체 없음)
+//  · 난수는 Math.random (효과만) — 월드 rng 와 무관
+// ============================================================
+const ThrowFx = (() => {
+  const TEX = {}, _c = new THREE.Color(), _d = new THREE.Color(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0);
+  const K = () => SkinFx.kit, E = (P, pos, vx, vy, vz, col, size, life, o) => GunSkin.fx.emit(P, pos, vx, vy, vz, col, size, life, o);   // 나머지 인자 배열 없이 (틱마다 할당 X)
+  const low = () => typeof SETTINGS !== 'undefined' && SETTINGS.quality === 'low';
+  const QN = (n) => Math.max(1, Math.round(n * (low() ? 0.5 : 1)));
+  const camD = (x, z) => (G.camera ? Math.hypot(x - G.camera.position.x, z - G.camera.position.z) : 0);
+  const ctex = (key, W, H, fn) => { if (TEX[key]) return TEX[key]; const c = document.createElement('canvas'); c.width = W; c.height = H || W; fn(c.getContext('2d'), W, H || W); return (TEX[key] = new THREE.CanvasTexture(c)); };
+
+  // ---------- 밝기 맞춤 (fair) ----------
+  const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  // hue 색을 ref 색과 같은 휘도로 (넘치면 흰색 쪽으로 섞어 맞춤)
+  function fair(hue, ref) {
+    _c.setHex(hue); _d.setHex(ref); const L = lum(_d), l0 = lum(_c) || 1e-4;
+    _c.multiplyScalar(L / l0); const m = Math.max(_c.r, _c.g, _c.b);
+    if (m > 1) { _c.r = Math.min(1, _c.r); _c.g = Math.min(1, _c.g); _c.b = Math.min(1, _c.b); const l1 = lum(_c); if (l1 < L) { const t = (L - l1) / (1 - l1); _c.lerp(_d.setRGB(1, 1, 1), t); } }
+    return _c.getHex();
+  }
+  // 기본 색 ref 에 테마 색을 k 만큼 섞은 뒤 ref 휘도로
+  const tint = (ref, hue, k) => { _c.setHex(ref).lerp(_d.setHex(hue), k); return fair(_c.getHex(), ref); };
+
+  // ---------- 그림 ----------
+  // 연막 무늬: 기본 연기 그림(06_combat.js FX smokeTex)을 그대로 복사한 뒤 'source-atop' 으로 색만 칠함 → 알파(가림)는 한 점도 다르지 않다
+  function smokeMap(T, base) {
+    const key = 'smk:' + T.pat; if (TEX[key]) return TEX[key];
+    const img = base && base.image; if (!img) return base;
+    const S = img.width, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+    g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-atop';
+    const R = mulberry32(T.pat.length * 977 + 13);
+    if (T.pat === 'moss') {   // 이끼 얼룩: 옅은 녹색 · 회색 덩이
+      for (let i = 0; i < 26; i++) { const x = R() * S, y = R() * S, r = S * (0.06 + R() * 0.12), v = 0.84 + R() * 0.16; g.fillStyle = `rgba(${(255 * v * 0.92) | 0},${(255 * v) | 0},${(255 * v * 0.86) | 0},0.55)`; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+    } else if (T.pat === 'spray') {   // 물감이 흩뿌려진 연기: 가는 스프레이 점 · 흘러내린 줄
+      for (let i = 0; i < 260; i++) { const x = R() * S, y = R() * S, v = 0.84 + R() * 0.16; g.fillStyle = `rgba(${(255 * v) | 0},${(255 * v) | 0},${(255 * v) | 0},0.7)`; g.fillRect(x, y, 1 + R() * 2, 1 + R() * 2); }
+      g.strokeStyle = 'rgba(232,232,232,0.5)'; g.lineWidth = 2; for (let i = 0; i < 6; i++) { const x = S * (0.2 + R() * 0.6), y = S * (0.3 + R() * 0.3); g.beginPath(); g.moveTo(x, y); g.lineTo(x + R() * 3 - 1.5, y + S * (0.1 + R() * 0.25)); g.stroke(); }
+    } else if (T.pat === 'dusk') {   // 노을 결: 위로 갈수록 어두운 가로 띠
+      for (let y = 0; y < S; y += 4) { const v = 0.86 + 0.14 * Math.sin(y * 0.21 + R() * 0.6); g.fillStyle = `rgba(${(255 * v) | 0},${(255 * v * 0.97) | 0},${(255 * v) | 0},0.5)`; g.fillRect(0, y, S, 4); }
+    }
+    g.globalCompositeOperation = 'source-over';
+    return (TEX[key] = new THREE.CanvasTexture(c));
+  }
+  // 불꽃 그림: 06_combat.js Hazard flameTex 와 같은 윤곽 · 테마 색 세 단계
+  const flameTex = (F) => ctex('flame:' + F.key, 64, 128, (g) => {
+    const gr = g.createRadialGradient(32, 92, 2, 32, 80, 60); gr.addColorStop(0, F.c0); gr.addColorStop(0.25, F.c1); gr.addColorStop(0.6, F.c2); gr.addColorStop(1, F.c3);
+    g.fillStyle = gr; g.beginPath(); g.moveTo(32, 0); g.quadraticCurveTo(62, 70, 52, 108); g.quadraticCurveTo(32, 128, 12, 108); g.quadraticCurveTo(2, 70, 32, 0); g.fill();
+  });
+  const halo = (g, S, r0, cols) => { const r = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, r0); cols.forEach(([s, c]) => r.addColorStop(s, c)); g.fillStyle = r; g.fillRect(0, 0, S, S); };
+  // 번개 그을음(뇌운 코어): 가운데에서 갈라지는 청백 금
+  const lichTex = () => ctex('lich', 256, 256, (g) => {
+    halo(g, 256, 90, [[0, 'rgba(220,240,255,0.9)'], [0.3, 'rgba(90,160,255,0.35)'], [1, 'rgba(40,90,255,0)']]);
+    const R = mulberry32(71); g.lineCap = 'round';
+    for (let i = 0; i < 9; i++) { let x = 128, y = 128, a = i / 9 * TAU + R() * 0.4; const pts = [[x, y]]; for (let j = 0; j < 12; j++) { a += (R() - 0.5) * 1.2; x += Math.cos(a) * 9; y += Math.sin(a) * 9; pts.push([x, y]); }
+      for (const [w, c] of [[6, 'rgba(80,150,255,0.6)'], [1.8, 'rgba(235,248,255,1)']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts) g.lineTo(p[0], p[1]); g.stroke(); } }
+  });
+  // 경고 고리(경고 줄무늬): 노랑 · 검정 사선이 도는 원
+  const hazTex = () => ctex('haz', 256, 256, (g) => {
+    g.translate(128, 128);
+    for (let i = 0; i < 24; i++) { const a0 = i / 24 * TAU, a1 = a0 + TAU / 24; g.fillStyle = i % 2 ? 'rgba(20,20,20,0.85)' : 'rgba(255,215,40,1)'; g.beginPath(); g.arc(0, 0, 124, a0, a1); g.arc(0, 0, 100, a1 + 0.08, a0 + 0.08, true); g.closePath(); g.fill(); }
+    g.strokeStyle = 'rgba(255,215,40,0.9)'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 84, 0, TAU); g.stroke();
+    g.fillStyle = 'rgba(255,215,40,0.95)'; for (let i = 0; i < 3; i++) { g.rotate(TAU / 3); g.beginPath(); g.moveTo(0, -70); g.lineTo(14, -44); g.lineTo(-14, -44); g.closePath(); g.fill(); }
+  });
+  // 그래피티 얼룩(스프레이 캔): 분홍 · 하늘 물감 덩이와 흘러내린 자국 · 별 낙서
+  const splatTex = () => ctex('splat', 256, 256, (g) => {
+    const R = mulberry32(5);
+    for (let i = 0; i < 34; i++) { const a = R() * TAU, d = Math.pow(R(), 0.7) * 104, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, r = 4 + R() * (22 - d * 0.14); g.fillStyle = i % 2 ? 'rgba(255,90,170,0.95)' : 'rgba(60,200,255,0.95)'; g.beginPath(); g.arc(x, y, Math.max(2, r), 0, TAU); g.fill(); }
+    g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + i / 10 * TAU, r = i % 2 ? 18 : 40; g.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); } g.stroke();
+  });
+  // 포도주 얼룩(와인 병): 짙은 붉은 웅덩이 · 금빛 가장자리
+  const wineTex = () => ctex('wine', 256, 256, (g) => {
+    const R = mulberry32(9);
+    for (let i = 0; i < 22; i++) { const a = R() * TAU, d = Math.pow(R(), 0.8) * 92, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, r = 10 + R() * 30; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(120,10,40,0.85)'); gr.addColorStop(0.8, 'rgba(90,5,30,0.6)'); gr.addColorStop(1, 'rgba(90,5,30,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  });
+  // 사진 틀(카메라 플래시): 둥근 모서리 흰 틀 + 모서리 눈금
+  const frameTex = () => ctex('frame', 256, 256, (g) => {
+    g.strokeStyle = 'rgba(255,255,255,1)'; g.lineWidth = 10; g.strokeRect(22, 22, 212, 212);
+    g.lineWidth = 3; for (const [x, y, dx, dy] of [[8, 8, 1, 1], [248, 8, -1, 1], [8, 248, 1, -1], [248, 248, -1, -1]]) { g.beginPath(); g.moveTo(x, y + dy * 34); g.lineTo(x, y); g.lineTo(x + dx * 34, y); g.stroke(); }
+    g.lineWidth = 2; g.beginPath(); g.arc(128, 128, 26, 0, TAU); g.moveTo(98, 128); g.lineTo(158, 128); g.moveTo(128, 98); g.lineTo(128, 158); g.stroke();
+  });
+  // 즉석 사진(카메라 플래시): 흰 테두리 · 하얗게 날아간 사진
+  const photoTex = () => ctex('photo', 128, 160, (g) => {
+    g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, 128, 160); const gr = g.createRadialGradient(64, 60, 4, 64, 60, 70); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.5, '#d8dde8'); gr.addColorStop(1, '#7a8aa8'); g.fillStyle = gr; g.fillRect(10, 10, 108, 104);
+    g.fillStyle = 'rgba(60,70,90,0.55)'; g.beginPath(); g.ellipse(64, 104, 26, 9, 0, 0, TAU); g.fill();
+  });
+  // 먹구름(폭풍 씨앗): 위가 밝은 둥근 덩이 여럿 (덮어 그리기)
+  const cloudTex = () => ctex('cloud', 256, 128, (g) => {
+    const R = mulberry32(17);
+    for (let i = 0; i < 26; i++) { const x = 40 + R() * 176, y = 50 + R() * 40, r = 18 + R() * 26, v = (150 + (90 - y) * 1.2) | 0, gr = g.createRadialGradient(x, y - r * 0.3, 2, x, y, r); gr.addColorStop(0, `rgba(${v},${v + 8},${v + 20},0.85)`); gr.addColorStop(1, `rgba(${v},${v + 8},${v + 20},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  });
+  // 공명 고리(공명기): 겹친 가는 원 · 눈금
+  const resTex = () => ctex('reson', 256, 256, (g) => {
+    g.translate(128, 128); g.strokeStyle = 'rgba(255,255,255,0.95)';
+    for (const [r, w] of [[120, 4], [106, 1.5], [92, 1]]) { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); }
+    g.lineWidth = 2; for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, r0 = i % 4 ? 112 : 98; g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); g.lineTo(Math.cos(a) * 120, Math.sin(a) * 120); g.stroke(); }
+  });
+
+  // ---------- 테마 표 ----------
+  //  tier: 스킨 등급 (1 희귀 · 3 초희귀 · 4 슈퍼레어 · 5 울트라레어) · snd: 소리 종류(01_audio.js throwFx)
+  //  boom: 폭발 색 (06_boom.js) — fire 불덩이 단계 · smoke 연기 기둥 색조 · spark 불티 · dirt 파편 · dust 흙먼지 · flash 섬광 · scr 화면 번쩍 · ring 바닥 고리 · core 속빛 · ember 잔불씨 · flame 잔불
+  //  smk: 연막 — tint 입자 색(높이 순 · 기본 밝기로 맞춤) · pat 무늬 · mote 연기 속 작은 장식
+  //  fire: 불 — 불꽃 그림 색 · smoke 불 연기 색조 · scorch 바닥 · ember 위로 오르는 불티
+  //  field: 자기장 — dome · ring · arc 색 · burst 처음 번쩍
+  //  flash: 섬광탄 번쩍 색 (눈멀기 판정·화면 하얘짐은 그대로)
+  const TH = {
+    // ----- 세열 -----
+    f_desert: { tier: 1, boom: { fire: [[0, 0xfff6dc], [0.12, 0xffd27a], [0.3, 0xe8963a], [0.55, 0xa8622a], [0.8, 0x5a3a20], [1, 0x3a2a1c]], smoke: 0xb89870, dust: 0xd8bf90, dirt: [0xc8a878, 0xa88a5a, 0xe0c898, 0x8a6a44], spark: [0xffe0a0, 0xffc060, 0xfff2c8] }, sig: 'sand' },
+    f_brass: { tier: 3, snd: 'brass', boom: { fire: [[0, 0xfffbe0], [0.12, 0xffe07a], [0.3, 0xf0a830], [0.55, 0xa86a14], [0.8, 0x4a3414], [1, 0x2a2016]], smoke: 0x8a6a2a, spark: [0xffe08a, 0xffc84a, 0xfff6d0], dirt: [0xd9a441, 0x9a7428, 0x3a3026, 0xffd27a], ring: 0xffd27a, ember: [0xffd27a, 0xffb43a] }, sig: 'brass', toss: 'brass' },
+    f_seed: { tier: 4, snd: 'storm', boom: { fire: [[0, 0xf4fbff], [0.12, 0xbfe6ff], [0.3, 0x8fb4e8], [0.55, 0x4a5a8a], [0.8, 0x2a3044], [1, 0x1c2030]], smoke: 0x5a6a8a, spark: [0xdff4ff, 0x9fe8ff, 0xffffff], ring: 0xbfe6ff, core: [0xeaf8ff, 0x6fb4ff], ember: [0x9fe8ff, 0xdff4ff], flame: 0x6fb4ff, flash: 0xe0f2ff, scr: 'rgba(215,235,255,0.95)' }, sig: 'storm', toss: 'zap' },
+    f_core: { tier: 5, snd: 'thunder', boom: { fire: [[0, 0xffffff], [0.1, 0xcfeaff], [0.28, 0x6fb4ff], [0.5, 0x3a4ab8], [0.78, 0x22244a], [1, 0x16182a]], smoke: 0x3a4a7a, spark: [0xffffff, 0x9fe8ff, 0x6fc0ff], dirt: [0x2a2e3a, 0x4a5068, 0x1a1c22, 0x6a7088], ring: 0x9fd8ff, core: [0xffffff, 0x4a9aff], ember: [0x6fc0ff, 0xe8f6ff], flame: 0x4a9aff, flash: 0xdfefff, scr: 'rgba(205,228,255,0.95)' }, sig: 'core', toss: 'core' },
+    f_dusk: { tier: 3, boom: { fire: [[0, 0xfff2d0], [0.12, 0xffc35a], [0.3, 0xff8a3d], [0.55, 0xe0457b], [0.8, 0x6b3fa0], [1, 0x2c2150]], smoke: 0x6b3fa0, spark: [0xffd27a, 0xff8a3d, 0xe0457b], ring: 0xffb45a, ember: [0xff8a3d, 0xe0457b], flame: 0xff7a5a, flash: 0xffe0c0, scr: 'rgba(255,215,190,0.95)' } },
+    // ----- 충격 -----
+    i_hazard: { tier: 3, snd: 'hazard', boom: { fire: [[0, 0xfffbd8], [0.12, 0xffe23a], [0.3, 0xffb41a], [0.55, 0xb86a0e], [0.8, 0x3a2a14], [1, 0x1c1a16]], smoke: 0x5a5030, spark: [0xffe23a, 0xffffff, 0xff9a1a], ring: 0xffd23a, ember: [0xffd23a, 0xff8a1a] }, sig: 'hazard', toss: 'hazard' },
+    i_hammer: { tier: 4, snd: 'anvil', boom: { fire: [[0, 0xffffff], [0.1, 0xffe2a0], [0.3, 0xff8a2a], [0.55, 0xc0400e], [0.8, 0x4a1a0c], [1, 0x241410]], smoke: 0x4a3028, spark: [0xffe0a0, 0xffb060, 0xffffff], dirt: [0x2a2a2e, 0x4a4a50, 0x6a6a70, 0x1a1a1e], ring: 0xffc080, ember: [0xff8a2a, 0xffe0a0] }, sig: 'anvil', toss: 'anvil' },
+    // ----- 연막 -----
+    s_moss: { tier: 1, smk: { tint: [0xa8c890, 0xb8d0a0, 0xc8d8b8], pat: 'moss', mote: 'spore' }, sig: 'leaf' },
+    s_spray: { tier: 4, snd: 'spray', smk: { tint: [0xff8ac0, 0x7ad8ff, 0xffb0d8, 0x9ae6ff], mix: 1, pat: 'spray', mote: 'paint' }, sig: 'graffiti', toss: 'spray' },
+    s_dusk: { tier: 3, smk: { tint: [0xffb07a, 0xf08ab0, 0xc89ad8, 0xa8a0e0], pat: 'dusk', mote: 'star' } },
+    // ----- 화염병 -----
+    m_wine: { tier: 3, snd: 'glass', fire: { key: 'wine', c0: 'rgba(255,230,240,1)', c1: 'rgba(255,80,130,0.9)', c2: 'rgba(190,20,70,0.5)', c3: 'rgba(120,0,40,0)', smoke: 0x6a2a4a, ember: [0xffd27a, 0xff6a9a], scorch: 'wine' }, sig: 'glass', toss: 'wine' },
+    m_crucible: { tier: 5, snd: 'molten', fire: { key: 'cruc', c0: 'rgba(255,255,245,1)', c1: 'rgba(255,236,150,0.95)', c2: 'rgba(255,170,40,0.5)', c3: 'rgba(255,110,0,0)', smoke: 0x6a5034, ember: [0xffe0a0, 0xffffff, 0xffb040], scorch: 'molten' }, sig: 'molten', toss: 'molten' },
+    // ----- 섬광 -----
+    l_chrome: { tier: 1, flash: 0xeaf4ff, sig: 'glint' },
+    l_bulb: { tier: 4, snd: 'shutter', flash: 0xfff2d8, sig: 'photo', toss: 'bulb' },
+    // ----- 자기장 -----
+    z_reson: { tier: 3, snd: 'reson', field: { dome: 0x8a5cff, ring: 0xd0b8ff, arc: 0xe8d8ff, burst: 0xb08cff, rip: 0xb89cff, orb: 0x7ae0ff }, sig: 'reson', toss: 'reson' },
+  };
+  for (const k in TH) TH[k].id = k;
+  // 이 투척물(p.skin)의 테마
+  const ofSkin = (skin) => { const S = skin && Body.SKINS[skin]; return S ? TH[S.shape] || null : null; };
+  const of = (p) => (p && p.skin ? ofSkin(p.skin) : null);
+
+  // ---------- 폭발 색 (06_boom.js blast 의 o.th) — 연기 · 흙먼지 색은 기본 밝기로 ----------
+  function palette(t, D) {
+    if (t._pl) return t._pl;
+    const B = t.boom || {}, ST = (a) => a.map(([u, h]) => [u, new THREE.Color(h)]);
+    const pl = Object.assign({}, D);
+    if (B.fire) pl.fire = ST(B.fire);
+    if (B.smoke) pl.smoke = ST(D.smokeHex.map(([u, h]) => [u, tint(h, B.smoke, u < 0.1 ? 0.35 : 0.6)]));
+    if (B.dust) pl.dust = tint(D.dust, B.dust, 0.85);
+    for (const k of ['spark', 'dirt', 'ring', 'core', 'ember', 'flame', 'flash', 'scr']) if (B[k] !== undefined) pl[k] = B[k];
+    return (t._pl = pl);
+  }
+
+  // ---------- 연막 (06_combat.js FX.smoke · updateSmoke) ----------
+  //  입자 색: 기본 연기(0xd8dad6)와 같은 밝기 — 높이(oy)에 따라 tint 순서로
+  function smokeTint(t, i, oy) { const L = t.smk.tint, j = t.smk.mix ? i % L.length : Math.min(L.length - 1, Math.floor(oy / 0.8 * L.length)); return fair(L[j], 0xd8dad6); }
+  const O_SPORE = { g: 0.12, drag: 0.8, so: 0.55 }, O_PAINT = { g: -5, drag: 0.4, sq: 1, so: 0.85 }, O_STAR = { grow: -0.3, so: 0.2 }, O_EMB = { g: 0.6, drag: 0.9, so: 0.35 }, O_SPK = { g: -6, drag: 1.4, so: 0.3 }, O_MOTE = { g: 0.2, drag: 1.2, so: 0.3 };
+  // 연기 속 작은 장식 (연막이 퍼진 뒤 · 연기 반경 안쪽에서 · 가림에 거의 영향 없는 작은 점)
+  function smokeTick(s, dt) {
+    const t = s.th; if (!t || !t.smk || s.r < 1 || s.t > s.life - 2.5) return;
+    if (camD(s.x, s.z) > 90) return;
+    s.mAcc = (s.mAcc || 0) + dt * (low() ? 3 : 6);
+    if (s.mAcc < 1) return; s.mAcc -= 1;
+    const P = K().pool(), a = Math.random() * TAU, rr = Math.sqrt(Math.random()) * s.r * 0.9;
+    _v.set(s.x + Math.cos(a) * rr, s.y + 0.4 + Math.random() * s.r * 0.7, s.z + Math.sin(a) * rr);
+    const m = t.smk.mote;
+    if (m === 'spore') E(P, _v, rnd(-0.2, 0.2), rnd(0.1, 0.4), rnd(-0.2, 0.2), Math.random() < 0.5 ? 0xc8f0a0 : 0x9ad870, 0.05, rnd(1.6, 2.6), O_SPORE);
+    else if (m === 'paint') E(P, _v, rnd(-0.3, 0.3), rnd(0, 0.5), rnd(-0.3, 0.3), Math.random() < 0.5 ? 0xff4aa8 : 0x3ac8ff, 0.06, rnd(0.8, 1.3), O_PAINT);
+    else if (m === 'star') E(P, _v, 0, rnd(0.05, 0.25), 0, Math.random() < 0.6 ? 0xfff2d0 : 0xffd27a, rnd(0.05, 0.09), rnd(0.8, 1.5), O_STAR);
+  }
+
+  // ---------- 불 (06_combat.js Hazard.fire) ----------
+  function fireLook(h, t, g) {
+    const F = t.fire; h.flameMap = flameTex(F);
+    for (const s of h.fl) s.material.map = h.flameMap;
+    if (F.scorch === 'wine') { h.scorch.material.color.setHex(0x2a0614); }
+    if (F.scorch === 'molten') {   // 쇳물 웅덩이: 빛나는 금 (더하기) — 불이 꺼질 때 같이 식음
+      const m = new THREE.Mesh(K().geo().plane, K().addMat(K().tex.lava(), 0xfff0c0)); m.position.y = 0.05; m.renderOrder = 3; m.material.opacity = 0; g.add(m); h.pool = m;
+    }
+    if (F.scorch === 'wine') {
+      const m = new THREE.Mesh(K().geo().plane, new THREE.MeshBasicMaterial({ map: wineTex(), transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })); m.position.y = 0.04; m.rotation.y = Math.random() * TAU; m.renderOrder = 2; g.add(m); h.pool = m;
+    }
+  }
+  // 불 연기 색 (기본 두 색과 같은 밝기)
+  const fireSmoke = (t, dark) => (t._fs || (t._fs = [fair(t.fire.smoke, 0x3a3532), fair(tint(0x5a4a3a, t.fire.smoke, 0.7), 0x5a4a3a)]))[dark ? 0 : 1];
+  function fireTick(h, dt, fade) {
+    const t = h.th, F = t.fire;
+    if (h.pool) { h.pool.scale.setScalar(h.r * (F.scorch === 'wine' ? 2.5 : 1.9)); h.pool.material.opacity = (F.scorch === 'wine' ? 0.8 : 0.85) * Math.min(1, h.t * 3) * fade; if (F.scorch === 'molten') { const c = h.pool.material.color, k = clamp(h.t / h.life, 0, 1); c.setRGB(1, 0.94 - k * 0.35, 0.75 - k * 0.6); } }
+    h.eAcc = (h.eAcc || 0) + dt * (low() ? 5 : 10); if (h.eAcc < 1) return; h.eAcc -= 1;
+    const P = K().pool(), a = Math.random() * TAU, rr = Math.sqrt(Math.random()) * h.r;
+    _v.set(h.x + Math.cos(a) * rr, h.y + 0.3, h.z + Math.sin(a) * rr);
+    const c = F.ember[(Math.random() * F.ember.length) | 0];
+    if (F.scorch === 'molten' && Math.random() < 0.18) { for (let i = 0; i < QN(8); i++) E(P, _v, rnd(-1.2, 1.2), rnd(3, 6), rnd(-1.2, 1.2), F.ember[i % 3], rnd(0.04, 0.07), rnd(0.6, 1.1), O_SPK); }   // 쇳물이 튀어 오름
+    else E(P, _v, rnd(-0.3, 0.3), rnd(0.8, 2), rnd(-0.3, 0.3), c, rnd(0.04, 0.07), rnd(0.9, 1.6), O_EMB);
+  }
+
+  // ---------- 자기장 (06_combat.js Hazard.field) ----------
+  function fieldLook(h, t, g) {
+    const F = t.field; h.dome.material.color.setHex(F.dome); h.ring.material.color.setHex(F.ring); for (const l of h.arcs) l.material.color.setHex(F.arc);
+    // 공명 물결 3겹 · 공중에 기운 궤도 고리 2개 — 미리 만들어 매 프레임 크기·투명도만
+    h.rip = []; for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(K().geo().plane, K().addMat(resTex(), F.rip)); m.position.y = 0.07 + i * 0.01; m.renderOrder = 4; m.material.opacity = 0; g.add(m); h.rip.push(m); }
+    h.orb = []; for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(K().geo().plane, K().addMat(K().tex.ring(), F.orb)); m.renderOrder = 5; m.material.opacity = 0; g.add(m); h.orb.push(m); }
+  }
+  function fieldTick(h, dt, fade) {
+    const F = h.th.field;
+    for (let i = 0; i < h.rip.length; i++) { const m = h.rip[i], u = (h.t * 0.7 + i / 3) % 1; m.scale.setScalar(Math.max(0.01, h.r * 2 * u)); m.rotation.y = h.t * (i % 2 ? -0.6 : 0.6); m.material.opacity = 0.7 * (1 - u) * fade; }
+    for (let i = 0; i < h.orb.length; i++) { const m = h.orb[i]; m.position.y = h.r * (0.35 + 0.2 * i) + Math.sin(h.t * 1.3 + i) * 0.15; m.rotation.set(0.5 * (i ? -1 : 1) + Math.sin(h.t * 0.8) * 0.15, h.t * (i ? -1.4 : 1.1), 0); m.scale.setScalar(h.r * (1.1 - i * 0.35)); m.material.opacity = 0.55 * fade; }
+    h.eAcc = (h.eAcc || 0) + dt * (low() ? 4 : 8); if (h.eAcc < 1 || camD(h.x, h.z) > 90) return; h.eAcc -= 1;
+    const a = Math.random() * TAU; _v.set(h.x + Math.cos(a) * h.r * 0.95, h.y + 0.2, h.z + Math.sin(a) * h.r * 0.95);
+    E(K().pool(), _v, 0, rnd(1, 2.2), 0, Math.random() < 0.5 ? F.rip : F.orb, rnd(0.05, 0.08), rnd(0.8, 1.2), O_MOTE);
+  }
+  function hazardEnd(h) { for (const o of [h.pool].concat(h.rip || [], h.orb || [])) if (o) o.material.dispose(); }
+
+  // ---------- 던질 때 (ItemFx.toss 뒤) ----------
+  const O_THR = { g: -9.8, drag: 0.3, sq: 1, so: 0.9 }, O_DRIP = { g: -9.8, drag: 0.2, so: 0.4 }, O_FAN = { g: -4, drag: 2, so: 0.3 };
+  function toss(p) {
+    const t = of(p); if (!t || !t.toss || !G.camera || camD(p.x, p.z) > 60) return;
+    const sp = Math.hypot(p.vx, p.vy, p.vz) || 1, own = p.owner && p.owner.isPlayer, f = own ? 0.55 : 0.12;
+    _v.set(p.x + p.vx / sp * f, p.y + p.vy / sp * f, p.z + p.vz / sp * f); const P = K().pool(), dx = p.vx / sp, dy = p.vy / sp, dz = p.vz / sp;
+    switch (t.toss) {
+      case 'brass': for (let i = 0; i < QN(5); i++) E(P, _v, rnd(-1.5, 1.5), rnd(2, 4), rnd(-1.5, 1.5), i % 2 ? 0xd9a441 : 0xffd27a, 0.035, 0.9, O_THR); break;   // 탄피가 튕겨 나감
+      case 'zap': case 'core': {
+        const n = t.toss === 'core' ? 3 : 1; for (let i = 0; i < n; i++) { _w.set(_v.x - dx * 0.4 + rnd(-0.2, 0.2), _v.y - dy * 0.4 + rnd(-0.2, 0.2), _v.z - dz * 0.4 + rnd(-0.2, 0.2)); K().arc(_w, _v, i ? 0x9fd8ff : 0xe8f6ff, own ? 0.02 : 0.04, 0.22); }
+        if (t.toss === 'core') { K().glow(_v, 0x8fd0ff, own ? 0.8 : 1.6, 0.25); if (own || p.lab) K().light(_v, 0x8fd0ff, 4, 0.25); }   // 빛은 벽 너머 표면도 밝혀 내가 던질 때만 break;
+      }
+      case 'hazard': K().glow(_v, 0xffc800, own ? 0.6 : 1.2, 0.18); K().delayed(0.16, () => K().glow(_v.clone(), 0xff8a1a, own ? 0.5 : 1, 0.16)); break;   // 경고등 두 번 깜빡
+      case 'anvil': for (let i = 0; i < QN(14); i++) E(P, _v, dx * rnd(3, 7) + rnd(-2, 2), dy * rnd(3, 7) + rnd(-0.5, 2), dz * rnd(3, 7) + rnd(-2, 2), i % 3 ? 0xffb060 : 0xffffff, rnd(0.02, 0.04), rnd(0.25, 0.5), O_FAN); break;   // 모루를 친 듯 불똥 부채
+      case 'spray': for (let i = 0; i < QN(8); i++) FX.puff(_v.x + dx * i * 0.12 + rnd(-0.06, 0.06), _v.y + dy * i * 0.12, _v.z + dz * i * 0.12 + rnd(-0.06, 0.06), i % 2 ? 0xff6fb0 : 0x46c8ff, 0.05 + i * 0.02, 0.35 + i * 0.04, 2.2, 0.1); break;   // 칙 — 스프레이 한 번
+      case 'wine': for (let i = 0; i < QN(6); i++) E(P, _v, rnd(-1, 1), rnd(0.5, 2), rnd(-1, 1), i % 2 ? 0xb0103a : 0xffd27a, 0.03, 0.6, O_DRIP); break;
+      case 'molten': for (let i = 0; i < QN(8); i++) E(P, _v, dx * 2 + rnd(-1, 1), rnd(0, 1.5), dz * 2 + rnd(-1, 1), i % 2 ? 0xffe0a0 : 0xff8a2a, rnd(0.03, 0.05), rnd(0.5, 0.8), O_DRIP); K().glow(_v, 0xffc060, own ? 0.5 : 1, 0.2); break;   // 쇳물 방울 · 부싯돌 불빛
+      case 'bulb': K().glow(_v, 0xff3a3a, own ? 0.35 : 0.7, 0.3); K().glow(_v, 0xfff6d8, own ? 0.7 : 1.4, 0.12); break;   // 충전등 · 작은 번쩍
+      case 'reson': for (let i = 0; i < QN(12); i++) { const a = i / 12 * TAU; E(P, _v, Math.cos(a) * 1.4, Math.sin(a) * 1.4, -Math.cos(a) * 0.5, i % 2 ? 0x8a5cff : 0xd0b8ff, 0.03, 0.4, O_MOTE); } break;
+    }
+    if (t.snd && Audio.throwFx) Audio.throwFx(t.snd, 'toss', own ? null : { x: p.x, y: p.y, z: p.z });
+  }
+
+  // ---------- 터질 때 장식 (ItemFx.burst 뒤 · 기본 폭발·연막·불·섬광·자기장 위에) ----------
+  const O_CASE = { g: -11, drag: 0.3, sq: 1, so: 1 }, O_SAND = { g: -9, drag: 0.6, sq: 1, so: 0.95 }, O_RAIN = { g: -6, drag: 0, sq: 1, so: 0.4 }, O_SHARD = { g: -10, drag: 0.4, sq: 1, so: 0.7 }, O_GLINT = { g: -7, drag: 0.6, sq: 1, so: 0.15 }, O_LEAF = { g: -1.2, drag: 1.4, sq: 1, so: 0.9 };
+  function ringOn(gp, c, r, dur, tex, delay) { K().ring(gp, c, r, dur, tex, delay || 0); }
+  // 바닥에 덮어 그리는 자국 (그래피티) — 더하기가 아니라 덮어 그리기
+  function stain(gp, tex, size, dur) {
+    const m = new THREE.Mesh(K().geo().plane, new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+    K().lay(m, gp, 0.04); m.rotateY(Math.random() * TAU); m.scale.setScalar(size); m.renderOrder = 2;
+    K().add(m, dur, (e, u) => { m.material.opacity = Math.min(1, u * 30) * (u < 0.85 ? 0.92 : 0.92 * (1 - (u - 0.85) / 0.15)); });
+  }
+  function burst(p) {
+    const t = of(p); if (!t || !t.sig || typeof SkinFx === 'undefined' || !SkinFx.kit) return;
+    const d = camD(p.x, p.z); if (d > 160) return;
+    const kit = K(), gp = kit.ground(p.x, p.y, p.z), c = new THREE.Vector3(p.x, gp.y + 0.6, p.z), P = kit.pool(), near = d < 70;
+    switch (t.sig) {
+      case 'sand': {   // 모래 폭풍 고리 · 모래알
+        ringOn(gp, 0xe8d0a0, 7, 0.8);
+        for (let i = 0; i < QN(near ? 24 : 10); i++) E(P, c, rnd(-6, 6), rnd(2, 7), rnd(-6, 6), [0xd8bf90, 0xc8a878, 0xe8d8b0][i % 3], rnd(0.04, 0.07), rnd(0.9, 1.5), O_SAND);
+        break;
+      }
+      case 'brass': {   // 탄피 비 · 금빛 고리 · 반짝
+        ringOn(gp, 0xffd27a, 6.5, 0.6); kit.card(c.clone().setY(c.y + 0.6), kit.tex.star4(), 0xffe6a0, 0.4, (m, u) => { m.scale.setScalar(4 * (0.3 + u)); m.material.opacity = (1 - u) * (1 - u); m.rotateZ(0.04); });
+        for (let i = 0; i < QN(near ? 30 : 12); i++) E(P, c, rnd(-4, 4), rnd(6, 11), rnd(-4, 4), [0xd9a441, 0xffd27a, 0x9a7428][i % 3], rnd(0.045, 0.06), rnd(1.4, 2), O_CASE);
+        break;
+      }
+      case 'storm': {   // 머리 위 먹구름 → 작은 번개 셋 · 비 · 바닥 소용돌이
+        const top = new THREE.Vector3(p.x, gp.y + 5.5, p.z), cl = new THREE.Mesh(kit.vplane(), new THREE.MeshBasicMaterial({ map: cloudTex(), color: 0x7a86a0, transparent: true, opacity: 0, depthWrite: false })); cl.position.copy(top); cl.renderOrder = 6;
+        kit.add(cl, 2.4, (e, u) => { if (G.camera) cl.quaternion.copy(G.camera.quaternion); cl.scale.set(9 * (0.5 + 0.5 * Math.min(1, u * 4)), 4.5 * (0.5 + 0.5 * Math.min(1, u * 4)), 1); cl.material.opacity = 0.85 * Math.min(1, u * 5) * (u > 0.7 ? (1 - u) / 0.3 : 1);
+          if (e.dt && u < 0.75) { e.acc = (e.acc || 0) + e.dt * (low() ? 25 : 50); while (e.acc > 1) { e.acc--; _w.set(p.x + rnd(-3, 3), top.y - 0.8, p.z + rnd(-3, 3)); E(kit.pool(), _w, 0, -14, 0, 0xbfd8ff, 0.025, 0.35, O_RAIN); } } });
+        for (let i = 0; i < 3; i++) kit.delayed(0.2 + i * 0.35, () => { _w.set(p.x + rnd(-2.5, 2.5), gp.y, p.z + rnd(-2.5, 2.5)); kit.bolt(new THREE.Vector3(p.x + rnd(-1.5, 1.5), top.y - 0.5, p.z + rnd(-1.5, 1.5)), _w.clone(), { c: 0x9fd8ff }, 0.3); kit.glow(_w.clone().setY(_w.y + 0.4), 0xbfe6ff, 2.5, 0.25); });
+        kit.spinDecal(gp, kit.tex.swirl(), 5, 1.8, 0x9fd8ff, 1.6, 0.3);
+        break;
+      }
+      case 'core': {   // 하늘에서 내려꽂는 낙뢰 · 전기 돔 · 번개 그을음 · 바닥을 달리는 전기
+        kit.bolt(new THREE.Vector3(p.x + rnd(-4, 4), gp.y + 38, p.z + rnd(-4, 4)), c.clone().setY(gp.y + 0.1), { c: 0x6fc0ff }, 0.55);
+        kit.dome(c, 0x6fc0ff, 4.8, 0.9); kit.decal(gp, lichTex(), 6.5, 3.2, 0xdff0ff, 0x1a3a6a); kit.light(c, 0x8fd0ff, 12, 0.7);
+        ringOn(gp, 0xbfe6ff, 8, 0.6); ringOn(gp, 0x4a9aff, 5, 0.9, null, 0.12);
+        for (let i = 0; i < (low() ? 3 : 6); i++) kit.delayed(i * 0.16, () => { const a = Math.random() * TAU, r = rnd(1.5, 4.5); _v.set(p.x + Math.cos(a) * r, gp.y + 0.15, p.z + Math.sin(a) * r); _w.set(p.x + Math.cos(a + rnd(0.5, 1.4)) * rnd(0.5, 3), gp.y + 0.15, p.z + Math.sin(a + rnd(0.5, 1.4)) * rnd(0.5, 3)); kit.arc(_v, _w, Math.random() < 0.5 ? 0xe8f6ff : 0x6fc0ff, 0.08, 0.25); });
+        break;
+      }
+      case 'hazard': {   // 도는 경고 고리 · 노란 경광 두 번
+        kit.spinDecal(gp, hazTex(), 6, 1.6, 0xffffff, 1.4, 0.35); ringOn(gp, 0xffd23a, 5.5, 0.5);
+        kit.glow(c, 0xffc800, 5, 0.22); kit.delayed(0.28, () => kit.glow(c, 0xff8a1a, 4, 0.22));
+        break;
+      }
+      case 'anvil': {   // 모루 불똥 부채 · 달아오른 금 · 충격 고리 둘
+        kit.decal(gp, kit.tex.lava(), 3.6, 2.6, 0xffd090, 0x3a0800); ringOn(gp, 0xffb060, 6, 0.45); ringOn(gp, 0xffe0a0, 3.5, 0.5, null, 0.08); kit.glow(c, 0xff9a3a, 4, 0.5);
+        for (let i = 0; i < QN(near ? 56 : 20); i++) { const a = Math.random() * TAU, s = rnd(8, 16); E(P, c, Math.cos(a) * s, rnd(0.5, 3.5), Math.sin(a) * s, [0xffe0a0, 0xffb060, 0xffffff][i % 3], rnd(0.03, 0.05), rnd(0.4, 0.8), O_FAN); }
+        break;
+      }
+      case 'leaf': {   // 이끼 잎이 흩날림
+        ringOn(gp, 0x9fd88a, 4.5, 1);
+        for (let i = 0; i < QN(14); i++) E(P, c, rnd(-2.5, 2.5), rnd(1.5, 3.5), rnd(-2.5, 2.5), [0x6a9a4a, 0x8ab85a, 0xa8c878][i % 3], rnd(0.05, 0.08), rnd(1.6, 2.4), O_LEAF);
+        break;
+      }
+      case 'graffiti': {   // 바닥 물감 얼룩(연막 시간 동안) · 물감 방울
+        stain(gp, splatTex(), 6.5, 17); ringOn(gp, 0xff6fb0, 5, 0.7); ringOn(gp, 0x46c8ff, 6.5, 0.8, null, 0.1);
+        for (let i = 0; i < QN(near ? 30 : 12); i++) E(P, c, rnd(-4, 4), rnd(2, 6), rnd(-4, 4), i % 2 ? 0xff4aa8 : 0x3ac8ff, rnd(0.05, 0.08), rnd(0.8, 1.3), O_PAINT);
+        break;
+      }
+      case 'glass': {   // 깨진 녹색 병 조각 · 포도주 방울 · 금빛 반짝
+        for (let i = 0; i < QN(near ? 24 : 10); i++) E(P, c, rnd(-4, 4), rnd(1.5, 5), rnd(-4, 4), i % 4 ? 0x2f6b3a : 0xbfe8c8, rnd(0.03, 0.05), rnd(0.6, 1), O_SHARD);
+        for (let i = 0; i < QN(14); i++) E(P, c, rnd(-3, 3), rnd(1, 3.5), rnd(-3, 3), i % 3 ? 0xa0103a : 0xffd27a, rnd(0.04, 0.06), rnd(0.5, 0.9), O_DRIP);
+        ringOn(gp, 0xff4a7a, 4.5, 0.6);
+        break;
+      }
+      case 'molten': {   // 쇳물이 터져 포물선 · 금빛 고리 · 뜨거운 빛
+        for (let i = 0; i < QN(near ? 30 : 12); i++) { const a = Math.random() * TAU, s = rnd(2, 6); E(P, c, Math.cos(a) * s, rnd(3, 7), Math.sin(a) * s, [0xffffff, 0xffe0a0, 0xffa040][i % 3], rnd(0.05, 0.08), rnd(0.8, 1.3), O_DRIP); }
+        ringOn(gp, 0xffd27a, 5.5, 0.6); kit.glow(c, 0xffc060, 5, 0.6); kit.light(c, 0xffb050, 8, 0.8);
+        break;
+      }
+      case 'glint': {   // 거울 같은 네 갈래 반짝 · 은빛 조각
+        kit.card(c.clone().setY(c.y + 0.4), kit.tex.star4(), 0xeaf4ff, 0.5, (m, u) => { m.scale.setScalar(7 * (0.2 + u)); m.material.opacity = (1 - u) * (1 - u); m.rotateZ(0.05); });
+        for (let i = 0; i < QN(16); i++) E(P, c, rnd(-3, 3), rnd(1, 4), rnd(-3, 3), i % 2 ? 0xffffff : 0xb8c8d8, rnd(0.03, 0.05), rnd(0.5, 0.9), O_GLINT);
+        break;
+      }
+      case 'photo': {   // 사진기 셔터: 커지는 사진 틀 · 마그네슘 연기 · 즉석 사진 한 장이 팔랑이며 떨어짐
+        kit.card(c.clone().setY(c.y + 0.5), frameTex(), 0xffffff, 0.45, (m, u) => { m.scale.setScalar(2 + u * 6); m.material.opacity = 1 - u; });
+        for (let i = 0; i < 4; i++) FX.puff(p.x + rnd(-0.4, 0.4), gp.y + 0.6 + i * 0.25, p.z + rnd(-0.4, 0.4), 0xf4f0e8, rnd(0.5, 0.8), rnd(1.2, 1.8), 2.2, 0.5);
+        for (let i = 0; i < QN(12); i++) E(P, c, rnd(-2.5, 2.5), rnd(1, 3.5), rnd(-2.5, 2.5), 0xffffff, rnd(0.025, 0.04), rnd(0.4, 0.8), O_GLINT);
+        if (near) { const ph = new THREE.Mesh(kit.vplane(), new THREE.MeshBasicMaterial({ map: photoTex(), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); const y0 = gp.y + 2.4, a0 = Math.random() * TAU; ph.renderOrder = 6;
+          kit.add(ph, 2.6, (e, u) => { ph.position.set(p.x + Math.sin(e.t * 2.6 + a0) * 0.5, Math.max(gp.y + 0.05, y0 - e.t * 0.9), p.z + Math.cos(e.t * 2.1 + a0) * 0.4); ph.rotation.set(Math.sin(e.t * 3) * 0.6 - (ph.position.y <= gp.y + 0.06 ? 1.5 : 0), a0 + e.t * 1.2, Math.sin(e.t * 2.2) * 0.4); ph.scale.set(0.28, 0.35, 1); ph.material.opacity = Math.min(1, u * 8) * (u > 0.8 ? (1 - u) / 0.2 : 1); }); }
+        break;
+      }
+      case 'reson': {   // 공명 고리가 퍼지고 둘레로 빛 기둥
+        kit.spinDecal(gp, resTex(), 5.5, 1.2, 0xb08cff, -1.2, 0.4); ringOn(gp, 0xd0b8ff, 7, 0.7); kit.glow(c, 0x8a5cff, 3.5, 0.4);
+        break;
+      }
+    }
+    if (t.snd && Audio.throwFx) Audio.throwFx(t.snd, 'burst', { x: p.x, y: p.y, z: p.z });
+  }
+  // 경기 시작(로딩 화면 — ItemSkin.warm): 이번 경기에 나오는 스킨의 그림을 미리 그려 둠 (처음 터질 때 끊기지 않게)
+  const SIGTEX = { core: [lichTex], hazard: [hazTex], graffiti: [splatTex], photo: [frameTex, photoTex], storm: [cloudTex], reson: [resTex] };
+  function warm(skin) { const t = ofSkin(skin); if (!t) return; try { if (t.fire) flameTex(t.fire); if (t.fire && t.fire.scorch === 'wine') wineTex(); for (const f of SIGTEX[t.sig] || []) f(); if (t.field) resTex(); } catch (e) { console.warn(e); } }
+  // 창고 미리보기 · 디버그
+  const list = () => Object.keys(TH);
+  return { TH, of, ofSkin, palette, fair, smokeMap, smokeTint, smokeTick, fireLook, fireSmoke, fireTick, fieldLook, fieldTick, hazardEnd, toss, burst, warm, list };
+})();
+
 // ---------- 05_models_iskin_throw.js ----------
 // ============================================================
 // 05_models_iskin_throw.js — v26 투척 무기 스킨 모양 13종 (05_models_iskin.js 의 ISHAPE 에 등록)
@@ -23388,7 +23764,7 @@ ISHAPE.f_desert = { item: 'frag', build(g, K) {
   isFuse(g, K, 0.075, 0.033, [M('gunmetal', 0x6a6248), M('gunmetal', 0x8a8168), M('metal', 0xb8b2a0)]);
 } };
 // 탄피 장식: 검은 몸통에 녹인 탄피 조각(놋쇠 원통) 열두 개가 박힘 · 놋쇠 신관·스푼
-ISHAPE.f_brass = { item: 'frag', build(g, K) {
+ISHAPE.f_brass = { item: 'frag', trail: [0xffd27a, 0xd9a441], spark: 0xfff2c0, tail: 0.06, toss: { c: [0xffd27a, 0xd9a441, 0xfff2c0], n: 10, flash: 0xffc84a }, build(g, K) {
   const { put, M, SPH, CY, TOR } = K, bk = M('polymer', 0x1c1d1f), br = M('brass', 0xd9a441), dbr = M('brass', 0x9a7428);
   const s = SPH(0.03, 18, 14); s.scale(1, 1.15, 1); put(g, s, bk, 0, 0.035, 0);
   const up = new THREE.Vector3(0, 1, 0);
@@ -23400,7 +23776,7 @@ ISHAPE.f_brass = { item: 'frag', build(g, K) {
   isFuse(g, K, 0.075, 0.033, [br, dbr, M('brass', 0xf0c45a)]);
 } };
 // 폭풍 씨앗: 짙은 회색 쇠 창(가로 고리 둘 · 세로 갈비 넷) 사이로 유리 속 구름 한 점이 보임 · 신관에 청백 빛 띠
-ISHAPE.f_seed = { item: 'frag', trail: [0x9fe8ff, 0xdff4ff], spark: 0xffffff, tail: 0.085, burst: { c: 0x9fd8ff, c2: 0xe8f6ff, n: 10, r: 2.2 }, build(g, K) {
+ISHAPE.f_seed = { item: 'frag', trail: [0x9fe8ff, 0xdff4ff], spark: 0xffffff, tail: 0.085, toss: { c: [0x9fe8ff, 0xdff4ff, 0xffffff], n: 10, flash: 0xbfe6ff }, burst: { c: 0x9fd8ff, c2: 0xe8f6ff, n: 10, r: 2.2 }, build(g, K) {
   const { put, M, SPH, TOR, glow, glass } = K, st = M('gunmetal', 0x454b53), lt = M('metal', 0x8a939e);
   put(g, SPH(0.0175, 12, 10), glow(0xcfe8ff), 0, 0.036, 0); put(g, SPH(0.012, 10, 8), glow(0xf4fbff), 0.009, 0.042, 0.004); put(g, SPH(0.011, 10, 8), glow(0xa9d8ff), -0.008, 0.03, -0.004);
   const gl = SPH(0.0285, 18, 14); gl.scale(1, 1.15, 1); put(g, gl, glass, 0, 0.035, 0);
@@ -23412,7 +23788,7 @@ ISHAPE.f_seed = { item: 'frag', trail: [0x9fe8ff, 0xdff4ff], spark: 0xffffff, ta
 } };
 // 뇌운 코어(울트라레어): 유리 구슬 속 먹구름이 천천히 돌고 번개가 번쩍임 · 쇠 고리 두 개가 구슬을 감쌈 · 바깥 고리 = 핀(비틀어 뺌)
 //  채널: 0 고리 빼기(위로) · 1 번개 번쩍(크게) · 2 고리 비틀기 · 3 고리 숨김(빠진 뒤)
-ISHAPE.f_core = { item: 'frag', trail: [0x9fe8ff, 0xe8f6ff, 0x6fc0ff], spark: 0xffffff, tail: 0.1, burst: { c: 0x9fd8ff, c2: 0xffffff, n: 16, r: 2.8, flash: 0xbfe6ff, scorch: 0x1a1c22 }, parts: {
+ISHAPE.f_core = { item: 'frag', trail: [0x9fe8ff, 0xe8f6ff, 0x6fc0ff], spark: 0xffffff, tail: 0.1, toss: { c: [0x6fc0ff, 0xe8f6ff, 0x9fe8ff], n: 14, flash: 0x8fd0ff }, burst: { c: 0x9fd8ff, c2: 0xffffff, n: 16, r: 2.8, flash: 0xbfe6ff, scorch: 0x1a1c22 }, parts: {
   body: { build(g, K) {
     const { put, M, SPH, TOR, CY, glass, glow } = K, st = M('gunmetal', 0x3a4048), cu = M('brass', 0xb87333);
     const gl = SPH(0.031, 20, 16); gl.scale(1, 1.08, 1); put(g, gl, glass, 0, 0.036, 0);
@@ -23453,7 +23829,7 @@ ISHAPE.s_moss = { item: 'smoke', smoke: 0xc9d4bf, build(g, K) {
   put(g, TOR(0.011, 0.0018, 6, 16), M('metal', 0xa8a8a2), 0.018, 0.125, 0, 0, Math.PI / 2, 0);
 } };
 // 스프레이 캔(슈퍼레어): 흰 캔에 분홍·하늘 물감이 흘러내림 · 둥근 어깨 + 분사 꼭지 · 분홍 기가 도는 연기 · 살펴보기 = 흔들어 '딸깍'
-ISHAPE.s_spray = { item: 'smoke', smoke: 0xe2d2df, trail: [0xff6fb0, 0x46c8ff], tail: 0.06, build(g, K) {
+ISHAPE.s_spray = { item: 'smoke', smoke: 0xe2d2df, trail: [0xff6fb0, 0x46c8ff], tail: 0.06, toss: { c: [0xff6fb0, 0x46c8ff], n: 10 }, build(g, K) {
   const { put, M, CY, SPH, TOR, lathe } = K, wh = M('alu', 0xe8e4ee), pk = M('polymer', 0xff4f9e), cy = M('polymer', 0x2ec4f0), yl = M('polymer', 0xffd23a), bk = M('polymer', 0x1c1c22);
   put(g, CY(0.03, 0.03, 0.095, 20, 'y'), wh, 0, 0.0475, 0);
   put(g, lathe([[0.03, 0.095], [0.028, 0.104], [0.021, 0.112], [0.012, 0.116], [0, 0.117]], 20), wh);
@@ -23466,7 +23842,7 @@ ISHAPE.s_spray = { item: 'smoke', smoke: 0xe2d2df, trail: [0xff6fb0, 0x46c8ff], 
 } };
 
 // ---------- 화염병 ----------
-ISHAPE.m_wine = { item: 'molotov', build(g, K) {
+ISHAPE.m_wine = { item: 'molotov', trail: [0xb0103a, 0xff4a7a], spark: 0xffd27a, tail: 0.07, toss: { c: [0xff4a7a, 0xb0103a, 0xffd27a], n: 10, flash: 0xff4a7a }, build(g, K) {
   const { put, M, CY, SPH, lathe } = K, gl = M('metal', 0x1a3320), au = M('brass', 0xd9b453), cr = M('paper', 0xefe6cc), rd = M('cloth', 0x9a1a22), ck = M('wood', 0x8a6238);
   put(g, lathe([[0.031, 0], [0.033, 0.004], [0.033, 0.12], [0.03, 0.135], [0.02, 0.15], [0.0125, 0.165], [0.0115, 0.2], [0.0135, 0.203], [0.0135, 0.208], [0.011, 0.21]], 20), gl);
   put(g, CY(0.0336, 0.0336, 0.045, 20, 'y', true), cr, 0, 0.065, 0); put(g, CY(0.0337, 0.0337, 0.006, 20, 'y', true), au, 0, 0.09, 0); put(g, CY(0.0337, 0.0337, 0.004, 20, 'y', true), au, 0, 0.04, 0);
@@ -23477,7 +23853,7 @@ ISHAPE.m_wine = { item: 'molotov', build(g, K) {
 } };
 // 도가니 화염병(울트라레어): 쇠 그물로 감싼 두꺼운 병 속에 주황 쇳물이 출렁 · 목에 쇠 고리와 부싯돌 바퀴 · 심지에 불씨
 //  채널: 0 부싯돌 바퀴 돌리기 · 1 쇳물 출렁(기울임) · 2 심지 불꽃(보임) · 3 병 속 쇳물 밝기(크게)
-ISHAPE.m_crucible = { item: 'molotov', trail: [0xffa040, 0xff6a1a, 0xffd27a], spark: 0xffe0a0, tail: 0.11, burst: { c: 0xff8a2a, c2: 0xffd27a, n: 14, r: 3.4 }, parts: {
+ISHAPE.m_crucible = { item: 'molotov', trail: [0xffa040, 0xff6a1a, 0xffd27a], spark: 0xffe0a0, tail: 0.11, toss: { c: [0xffe0a0, 0xffa040, 0xff6a1a], n: 14, flash: 0xffc060 }, burst: { c: 0xff8a2a, c2: 0xffd27a, n: 14, r: 3.4 }, parts: {
   body: { build(g, K) {
     const { put, M, CY, lathe, rod, TOR, glass } = K, ir = M('gunmetal', 0x26211e), ir2 = M('gunmetal', 0x3a312a);
     put(g, lathe([[0.032, 0], [0.034, 0.004], [0.034, 0.118], [0.03, 0.134], [0.018, 0.152], [0.013, 0.17], [0.013, 0.192], [0, 0.193]], 22), glass);
@@ -23514,7 +23890,7 @@ ISHAPE.l_chrome = { item: 'flash', build(g, K) {
   put(g, CY(0.011, 0.013, 0.02, 12, 'y'), ch, 0, 0.115, 0); put(g, K.BX(0.014, 0.08, 0.005), ch, 0, 0.078, 0.028); put(g, TOR(0.011, 0.0018, 6, 16), M('metal', 0xf4f6f8), 0.018, 0.12, 0, 0, Math.PI / 2, 0);
 } };
 // 카메라 플래시(슈퍼레어): 검은 손잡이 통 위에 은빛 반사갓과 유리 전구 · 살펴보기 = 들어 올려 '번쩍'(채널 1 필라멘트)
-ISHAPE.l_bulb = { item: 'flash', burst: { c: 0xfff6d8, c2: 0xffffff, n: 8, r: 1.6 }, parts: {
+ISHAPE.l_bulb = { item: 'flash', trail: [0xfff6d8, 0xffffff], tail: 0.05, toss: { c: [0xfff6d8, 0xffffff], n: 8 }, burst: { c: 0xfff6d8, c2: 0xffffff, n: 8, r: 1.6 }, parts: {
   body: { build(g, K) {
     const { put, M, CY, lathe, TOR, glass } = K, bk = M('rubber', 0x18181a), sv = M('metal', 0xd8dde2), br = M('brass', 0xc9a24a);
     put(g, CY(0.022, 0.024, 0.066, 18, 'y'), bk, 0, 0.033, 0);
@@ -23529,7 +23905,7 @@ ISHAPE.l_bulb = { item: 'flash', burst: { c: 0xfff6d8, c2: 0xffffff, n: 8, r: 1.
 
 // ---------- 충격 수류탄 ----------
 // 경고 줄무늬: 노란 몸통에 검은 사선 띠 다섯 · 빨간 신관 캡
-ISHAPE.i_hazard = { item: 'impact', build(g, K) {
+ISHAPE.i_hazard = { item: 'impact', trail: [0xffd23a, 0xff8a1a], tail: 0.06, toss: { c: [0xffd23a, 0xff8a1a], n: 10, flash: 0xffc800 }, build(g, K) {
   const { put, M, SPH, TOR, CY } = K, yl = M('polymer', 0xf0c21e), bk = M('polymer', 0x15161a), rd = M('polymer', 0xd42a22);
   const s = SPH(0.0268, 18, 14); s.scale(1, 1.08, 1); put(g, s, yl, 0, 0.03, 0);
   for (let i = 0; i < 5; i++) { const y = 0.012 + i * 0.0085, r = Math.sqrt(Math.max(0, 1 - Math.pow((y - 0.03) / 0.029, 2))) * 0.0272; if (r > 0.006) put(g, TOR(r, 0.0024, 4, 22), bk, 0, y, 0, Math.PI / 2 + 0.45, 0, 0); }
@@ -23538,7 +23914,7 @@ ISHAPE.i_hazard = { item: 'impact', build(g, K) {
   put(g, K.BX(0.012, 0.055, 0.005), bk, 0, 0.045, 0.029, 0.15, 0, 0); put(g, TOR(0.01, 0.0017, 6, 16), M('metal', 0xa8a8a2), 0.017, 0.07, 0, 0, Math.PI / 2, 0);
 } };
 // 망치 머리(슈퍼레어): 팔각으로 깎은 무쇠 망치 머리 + 주황으로 달아오른 신관 · 불똥 꼬리 · 살펴보기 = 던졌다 받기
-ISHAPE.i_hammer = { item: 'impact', trail: [0xff8a2a, 0xffc060], spark: 0xffe0a0, tail: 0.08, burst: { c: 0xff8a2a, c2: 0xffd27a, n: 10, r: 2.2 }, build(g, K) {
+ISHAPE.i_hammer = { item: 'impact', trail: [0xff8a2a, 0xffc060], spark: 0xffe0a0, tail: 0.08, toss: { c: [0xffe0a0, 0xff8a2a], n: 10, flash: 0xffb060 }, burst: { c: 0xff8a2a, c2: 0xffd27a, n: 10, r: 2.2 }, build(g, K) {
   const { put, M, CY, SPH, TOR, glow } = K, ir = M('gunmetal', 0x2e2a27), ir2 = M('gunmetal', 0x4a433c), lt = M('cloth', 0x5a3a22);
   put(g, CY(0.022, 0.022, 0.062, 8, 'x'), ir, 0, 0.03, 0, Math.PI / 8, 0, 0);
   for (const s of [-1, 1]) { put(g, CY(0.0235, 0.0235, 0.006, 8, 'x'), ir2, s * 0.028, 0.03, 0, Math.PI / 8, 0, 0); put(g, CY(0.017, 0.0215, 0.004, 8, 'x'), ir, s * 0.0325, 0.03, 0, Math.PI / 8, 0, 0); }
@@ -23551,7 +23927,7 @@ ISHAPE.i_hammer = { item: 'impact', trail: [0xff8a2a, 0xffc060], spark: 0xffe0a0
 
 // ---------- 자기장 수류탄 ----------
 // 공명기: 투명 몸통 안에서 기울기가 다른 빛 고리 셋이 따로 돎 · 남색 금속 마개 위아래
-ISHAPE.z_reson = { item: 'zonegren', parts: {
+ISHAPE.z_reson = { item: 'zonegren', trail: [0x8a5cff, 0xd0b8ff], spark: 0x7ae0ff, tail: 0.06, toss: { c: [0x8a5cff, 0xd0b8ff, 0x7ae0ff], n: 12, flash: 0xb08cff }, parts: {
   body: { build(g, K) {
     const { put, M, CY, TOR, glass, glow } = K, nv = M('anod', 0x1c2a44), lt = M('metal', 0x9fb4cc);
     put(g, CY(0.0285, 0.0285, 0.074, 22, 'y', true), glass, 0, 0.05, 0);
@@ -26923,6 +27299,10 @@ const Boom = (() => {
   const NUKE = ST([[0, 0xfff2c0], [0.15, 0xffb040], [0.35, 0xd0581a], [0.55, 0x6a3a24], [0.8, 0x5a4c44], [1, 0x6e6660]]);
   function stops(S, u, out) { for (let i = 1; i < S.length; i++) if (u <= S[i][0]) { const a = S[i - 1], b = S[i]; return out.copy(a[1]).lerp(b[1], (u - a[0]) / (b[0] - a[0])); } return out.copy(S[S.length - 1][1]); }
   const DIRT = [0x3a3026, 0x5a4a38, 0x2a2622, 0x6a5a44], SPARK = [0xffd27a, 0xff9a3a, 0xfff2c0], XM = [0xff3a4a, 0x3aff7a, 0xffd65a, 0xffffff, 0x4aa8ff];
+  // v30.8 투척 스킨 폭발 색(05_models_iskin_tfx.js ThrowFx.palette): 기본 색표 DEF 를 테마가 바꾼 것 — 모양·크기·개수·시간은 그대로, 연기·흙먼지는 같은 밝기
+  //  PL: 지금 만드는 폭발의 색표 (blast 의 main 이 도는 동안만) — 각 부품은 만들 때 색을 잡아 둔다
+  const DEF = { fire: FIRE, smoke: SMOKE, smokeHex: [[0, 0x6a3418], [0.15, 0x2a2522], [0.6, 0x4a4542], [1, 0x77716c]], dirt: DIRT, spark: SPARK, dust: 0x9a8a70, ember: [0xff8a2a, 0xffc060], ring: 0xfff0d8, core: [0xfff2c8, 0xffa040], flame: 0xff9a3a, flash: 0, scr: null };
+  let PL = DEF;
   // 덮어 그리는 덩이(불꽃·연기·먼지 — FX 연기 점과 같은 셰이더) / 더해 그리는 빛(SkinFx 빛 번짐과 같은 셰이더)
   const solid = (map, col, ro) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: col, transparent: true, depthWrite: false })); s.renderOrder = ro; s.visible = false; return s; };
   const glowS = (map, col, ro) => { const s = new THREE.Sprite(K.sprMat(col)); if (map) s.material.map = map; s.renderOrder = ro; return s; };
@@ -26946,18 +27326,19 @@ const Boom = (() => {
     fl.style.transition = 'none'; fl.style.opacity = a.toFixed(2); void fl.offsetWidth; fl.style.transition = 'opacity .55s ease-out'; fl.style.opacity = '0';
   }
   function flash(c, k, col, scr) {
-    K.glow(c, col || 0xfff4dc, 12 * k, 0.24); K.glow(c, 0xffb050, 7 * k, 0.5);
+    K.glow(c, col || 0xfff4dc, 12 * k, 0.24); K.glow(c, PL.core !== DEF.core ? PL.core[1] : 0xffb050, 7 * k, 0.5);
     K.card(c, K.tex.star4(), 0xffe6b8, 0.2, (m, u) => { m.scale.setScalar(8 * k * (0.4 + 0.6 * u)); m.material.opacity = (1 - u) * (1 - u); });
     lightUp(_a.set(c.x, c.y + 1.5, c.z), col || 0xffa050, 16 * Math.sqrt(k), 0.8, 26 * k);
     screenFlash(c, k, scr);
   }
   // 불덩이 속 뜨거운 빛 (더하기)
   function core(c, k) {
-    for (const [col, sz, dur] of [[0xfff2c8, 8, 0.35], [0xffa040, 11, 0.65]]) { const s = glowS(null, col, 7); s.position.set(c.x, c.y + 0.6 * k, c.z); K.add(s, dur, (e, u) => { s.scale.setScalar(sz * k * (0.5 + 0.5 * Math.sqrt(u))); s.material.opacity = (1 - u) * (1 - u) * 0.9; }); }
+    for (const [col, sz, dur] of [[PL.core[0], 8, 0.35], [PL.core[1], 11, 0.65]]) { const s = glowS(null, col, 7); s.position.set(c.x, c.y + 0.6 * k, c.z); K.add(s, dur, (e, u) => { s.scale.setScalar(sz * k * (0.5 + 0.5 * Math.sqrt(u))); s.material.opacity = (1 - u) * (1 - u) * 0.9; }); }
   }
 
   // ---------- 불덩이 · 연기 · 먼지 ----------
   function fireball(c, k, n) {
+    const FS = PL.fire;
     for (let i = 0; i < n; i++) {
       const s = solid(fireTex(), 0xffffff, 6), dir = new THREE.Vector3(rnd(-1, 1), rnd(0, 1.4), rnd(-1, 1)).normalize(), sp = rnd(3, 8) * k, life = rnd(0.6, 1.1), s0 = rnd(1.8, 2.8) * k, s1 = rnd(4.6, 6.8) * k, rot = rnd(0, TAU), spin = rnd(-1.2, 1.2), delay = i < 3 ? 0 : rnd(0, 0.06);
       const p0 = c.clone().addScaledVector(dir, rnd(0.2, 0.8) * k);
@@ -26966,12 +27347,13 @@ const Boom = (() => {
         const u = clamp(t / life, 0, 1), ease = 1 - Math.pow(1 - u, 3), d = sp * (1 - Math.exp(-t * 4)) / 4;
         s.position.copy(p0).addScaledVector(dir, d); s.position.y += t * t * 1.8 * k;   // 뜨거워서 위로
         s.scale.setScalar(s0 + (s1 - s0) * ease); s.material.rotation = rot + spin * t;
-        stops(FIRE, u, s.material.color); s.material.opacity = (u < 0.06 ? u / 0.06 : 1) * (u > 0.55 ? Math.max(0, 1 - (u - 0.55) / 0.45) : 1);
+        stops(FS, u, s.material.color); s.material.opacity = (u < 0.06 ? u / 0.06 : 1) * (u > 0.55 ? Math.max(0, 1 - (u - 0.55) / 0.45) : 1);
       });
     }
   }
   // 검은 연기 기둥: 불덩이가 식을 즈음 나타나 솟으며 퍼지고 옅어짐 (처음엔 불빛을 받아 붉음) · 바람에 조금 흘러감
   function smoke(c, k, n, wind) {
+    const SS = PL.smoke;
     for (let i = 0; i < n; i++) {
       const s = solid(puffTex(), 0x2a2522, 5), delay = rnd(0.05, 0.35), life = rnd(4, 7), up = rnd(1.8, 3.6) * k, out = rnd(0.6, 1.8) * k, a = rnd(0, TAU), s0 = rnd(2.6, 3.8) * k, s1 = rnd(8, 12) * k, rot = rnd(0, TAU), spin = rnd(-0.3, 0.3), dk = rnd(0.75, 1.15);
       const p0 = new THREE.Vector3(c.x + Math.cos(a) * rnd(0, 1) * k, c.y + rnd(0.2, 1.2) * k, c.z + Math.sin(a) * rnd(0, 1) * k);
@@ -26980,12 +27362,12 @@ const Boom = (() => {
         const u = clamp(t / life, 0, 1), ease = 1 - (1 - u) * (1 - u);
         s.position.set(p0.x + Math.cos(a) * out * ease + wind.x * t, p0.y + up * (1 - Math.exp(-t * 0.6)) / 0.6, p0.z + Math.sin(a) * out * ease + wind.z * t);
         s.scale.setScalar(s0 + (s1 - s0) * ease); s.material.rotation = rot + spin * t;
-        stops(SMOKE, u, s.material.color).multiplyScalar(dk); s.material.opacity = (u < 0.08 ? u / 0.08 : 1) * Math.pow(1 - u, 1.3) * 0.88;
+        stops(SS, u, s.material.color).multiplyScalar(dk); s.material.opacity = (u < 0.08 ? u / 0.08 : 1) * Math.pow(1 - u, 1.3) * 0.88;
       });
     }
   }
   // 흙먼지 고리: 바닥을 따라 바깥으로 빠르게 퍼졌다가 멈추며 옅어짐
-  function dust(gp, k, n, col = 0x9a8a70) {
+  function dust(gp, k, n, col = PL.dust) {
     for (let i = 0; i < n; i++) {
       const s = solid(puffTex(), col, 5), a = i / n * TAU + rnd(-0.2, 0.2), sp = rnd(7, 12) * k, life = rnd(1.4, 2.2), s0 = rnd(1, 1.6) * k, s1 = rnd(3.5, 5.5) * k, rot = rnd(0, TAU);
       K.add(s, life, (e) => {
@@ -26999,12 +27381,12 @@ const Boom = (() => {
 
   // ---------- 파편 · 불티 · 잔불 ----------
   function debris(c, k, nChunk, nSpark, air) {
-    const P = K.pool();
+    const P = K.pool(), DIRT = PL.dirt, SPARK = PL.spark;
     for (let i = 0; i < nChunk; i++) { _v.set(rnd(-1, 1), air ? rnd(-1, 1) : rnd(0.35, 1.3), rnd(-1, 1)).normalize().multiplyScalar(rnd(5, 13) * k); K.E(P, c, _v.x, _v.y, _v.z, DIRT[(Math.random() * 4) | 0], rnd(0.08, 0.16) * k, rnd(1.1, 1.9), { sq: 1, g: -11, drag: 0.4, so: 1 }); }
     for (let i = 0; i < nSpark; i++) { _v.set(rnd(-1, 1), rnd(-0.3, 1.2), rnd(-1, 1)).normalize().multiplyScalar(rnd(8, 22) * k); K.E(P, c, _v.x, _v.y, _v.z, SPARK[(Math.random() * 3) | 0], rnd(0.04, 0.08) * k, rnd(0.35, 1.0), { g: -7, drag: 2.2, so: 0.35 }); }
   }
   // 떠오르는 불씨
-  function embers(c, k, n) { const P = K.pool(); for (let i = 0; i < n; i++) { _a.set(c.x + rnd(-1.5, 1.5) * k, c.y + rnd(0, 1.5) * k, c.z + rnd(-1.5, 1.5) * k); K.E(P, _a, rnd(-0.6, 0.6), rnd(0.5, 2.2), rnd(-0.6, 0.6), Math.random() < 0.6 ? 0xff8a2a : 0xffc060, rnd(0.03, 0.06) * k, rnd(1.4, 2.6), { g: 0.4, drag: 0.8, so: 0.5 }); } }
+  function embers(c, k, n) { const P = K.pool(), EM = PL.ember; for (let i = 0; i < n; i++) { _a.set(c.x + rnd(-1.5, 1.5) * k, c.y + rnd(0, 1.5) * k, c.z + rnd(-1.5, 1.5) * k); K.E(P, _a, rnd(-0.6, 0.6), rnd(0.5, 2.2), rnd(-0.6, 0.6), Math.random() < 0.6 ? EM[0] : EM[1], rnd(0.03, 0.06) * k, rnd(1.4, 2.6), { g: 0.4, drag: 0.8, so: 0.5 }); } }
   // 불붙은 조각: 포물선으로 날아가며 연기 꼬리와 불꽃을 남기고, 땅에 닿으면 꺼짐
   function trails(c, k, n) {
     const P = K.pool();
@@ -27021,7 +27403,7 @@ const Boom = (() => {
   function fires(gp, k, n) {
     const P = K.pool();
     for (let i = 0; i < n; i++) {
-      const a = rnd(0, TAU), r = rnd(0.6, 2.6) * k, x = gp.x + Math.cos(a) * r, z = gp.z + Math.sin(a) * r, y = groundAt(x, z, gp.y + 1) + 0.05, life = rnd(1.6, 3.2), sz = rnd(0.5, 0.9) * k, s = glowS(fireTex(), 0xff9a3a, 7); let acc = 0;
+      const a = rnd(0, TAU), r = rnd(0.6, 2.6) * k, x = gp.x + Math.cos(a) * r, z = gp.z + Math.sin(a) * r, y = groundAt(x, z, gp.y + 1) + 0.05, life = rnd(1.6, 3.2), sz = rnd(0.5, 0.9) * k, s = glowS(fireTex(), PL.flame, 7); let acc = 0;
       s.position.set(x, y + sz * 0.45, z);
       K.add(s, life, (e, u, dt) => {
         const f = 0.75 + 0.25 * Math.sin(e.t * 23 + i * 7) * Math.sin(e.t * 13 + i); s.scale.set(sz * f, sz * 1.5 * f, 1); s.material.opacity = (u < 0.1 ? u / 0.1 : 1) * (1 - u) * 0.9;
@@ -27225,7 +27607,7 @@ const Boom = (() => {
   }
 
   // ---------- 폭발 ----------
-  //  o: { k 크기(로켓 1 · 수류탄 0.62 · 차량 1.15), style 'nuke'|'xsanta'|'horizon'(판처파우스트 스킨), car(차량 — 불붙은 조각·잔불이 더 많이) }
+  //  o: { k 크기(로켓 1 · 수류탄 0.62 · 차량 1.15), style 'nuke'|'xsanta'|'horizon'(판처파우스트 스킨), car(차량 — 불붙은 조각·잔불이 더 많이), th(v30.8 투척 스킨 테마 — 색만) }
   //  스킨 폭발 중 블랙홀(1.5초)·선물 상자(0.9초)는 그 뒤에 진짜 폭발이 이어진다 — 모양만, 피해는 맞은 순간 그대로
   function blast(x, y, z, o = {}) {
     if (!G.scene || !G.camera || typeof SkinFx === 'undefined' || !SkinFx.kit) return false;
@@ -27234,14 +27616,18 @@ const Boom = (() => {
     const lod = d > 320 ? 0 : d > 140 ? 1 : 2, gh = groundAt(x, z, y + 1), wet = y < WATER_Y + 0.8 && heightAt(x, z) < WATER_Y - 0.2, air = !wet && y - gh > 3.2 * k;
     const gp = wet ? { x, y: WATER_Y, z, n: UP } : K.ground(x, Math.min(y, gh + 0.5), z), st = o.style;
     const wa = rnd(0, TAU), wind = { x: Math.cos(wa) * 0.35, z: Math.sin(wa) * 0.35 };
+    const pal = o.th && typeof ThrowFx !== 'undefined' ? ThrowFx.palette(o.th, DEF) : DEF;
     const main = (cc) => {
-      const c = cc || c0;
-      flash(c, k, st === 'nuke' ? 0xf2ffe0 : st === 'horizon' ? 0xf0e6ff : 0, st === 'nuke' ? 'rgba(235,255,215,0.95)' : st === 'horizon' ? 'rgba(235,220,255,0.95)' : null);
+      const c = cc || c0; PL = pal;
+      try { mainFx(c); } finally { PL = DEF; }
+    };
+    const mainFx = (c) => {
+      flash(c, k, st === 'nuke' ? 0xf2ffe0 : st === 'horizon' ? 0xf0e6ff : PL.flash, st === 'nuke' ? 'rgba(235,255,215,0.95)' : st === 'horizon' ? 'rgba(235,220,255,0.95)' : PL.scr);
       if (wet) { water(c, k, lod); fireball(c, k * 0.55, lod > 1 ? 4 : 2); core(c, k * 0.6); if (lod) debris(c, k, 0, lod > 1 ? 20 : 8, true); }
       else {
         fireball(c, k * (st === 'nuke' ? 1.3 : 1), lod > 1 ? 9 : lod ? 6 : 3); core(c, k);
         if (st !== 'nuke') smoke(c, k, lod > 1 ? 12 : lod ? 7 : 4, wind);
-        if (!air && lod) { dust(gp, k, lod > 1 ? 10 : 6); scorch(gp, k * (st === 'nuke' ? 1.4 : 1)); K.ring(gp, 0xfff0d8, 10 * k, 0.5); }
+        if (!air && lod) { dust(gp, k, lod > 1 ? 10 : 6); scorch(gp, k * (st === 'nuke' ? 1.4 : 1)); K.ring(gp, PL.ring, 10 * k, 0.5); }
         if (lod) debris(c, k, lod > 1 ? 28 : 12, lod > 1 ? 36 : 16, air);
         if (lod > 1) { embers(c, k, 18); trails(c, k, o.car ? 6 : 4); if (!air) fires(gp, k, o.car ? 6 : 4); }
       }
@@ -28352,12 +28738,25 @@ function detonate(p) {
     case 'molotov': Hazard.fire(p); break;
     case 'zonegren': Hazard.field(p); break;
     case 'flash': flashBang(p); break;
-    default: { const D = p.skin && ItemSkin.shapeOf(p.skin); SMOKES.push(FX.smoke(p.x, p.y, p.z, D && D.smoke)); }   // v26 연막탄 스킨: 연기 색만 (짙기·크기·시간은 같음)
+    default: { const D = p.skin && ItemSkin.shapeOf(p.skin); SMOKES.push(FX.smoke(p.x, p.y, p.z, D && D.smoke, ThrowFx.of(p))); }   // v26 연막탄 스킨: 연기 색만 (짙기·크기·시간은 같음) · v30.8 색·무늬(알파 그대로)·작은 장식
   }
+}
+// v30.8 창고 미리보기(10_throwlab.js): 피해·소음·눈멀기 판정 없이 터지는 모습과 소리만 — 불·자기장은 remote(피해 계산은 던진 기기만 하는 길)로
+function detonateLook(p) {
+  p.remote = true; const th = ThrowFx.of(p);
+  switch (p.type) {
+    case 'frag': FX.explosion(p.x, p.y, p.z, 0.62, th); Audio.explosion(p, 1); break;
+    case 'impact': FX.explosion(p.x, p.y, p.z, 0.5, th); Audio.explosion(p, 0.85); break;
+    case 'molotov': Hazard.fire(p); break;
+    case 'zonegren': Hazard.field(p); break;
+    case 'flash': FX.flashBurst(p.x, p.y + 0.2, p.z, th && th.flash || 0xffffff); Audio.flashbang(p); break;
+    default: { const D = p.skin && ItemSkin.shapeOf(p.skin); SMOKES.push(FX.smoke(p.x, p.y, p.z, D && D.smoke, th)); }
+  }
+  if (p.skin) ItemFx.burst(p);
 }
 // R: 피해 반경 · dmg: 바로 옆 최대 피해 · vR·vD: 차량 피해 반경·크기 · k: 폭발 모양 크기
 function explode(p, R = 9, dmg = BLAST_DMG.frag, vR = 8, vD = 420, k = 0.62) {
-  FX.explosion(p.x, p.y, p.z, k); Audio.explosion(p, k < 0.6 ? 0.85 : 1);
+  FX.explosion(p.x, p.y, p.z, k, ThrowFx.of(p)); Audio.explosion(p, k < 0.6 ? 0.85 : 1);   // v30.8 투척 스킨: 폭발 색만 (피해 아래 그대로)
   G.noises.push({ x: p.x, y: p.y, z: p.z, t: G.time, r: 220, by: p.owner, kind: 'blast' });
   if (G.player && G.player.alive) { const d = Math.hypot(G.player.pos.x - p.x, G.player.pos.z - p.z); if (d < 40) G.shake = Math.max(G.shake, (1 - d / 40) * 1.2 * (R / 9)); }
   if (p.remote) return; // 다른 기기 수류탄: 피해는 던진 쪽이 판정
@@ -28374,7 +28773,7 @@ function explode(p, R = 9, dmg = BLAST_DMG.frag, vR = 8, vD = 420, k = 0.62) {
 // 섬광탄 (v22): 번쩍 + 귀 울림 · 25m 안에서 터진 곳이 보이면(벽·연막 없이) 거리·바라보는 방향에 따라 최대 5.5초 눈이 멂 (등지면 짧게)
 //  내 캐릭터는 화면이 하얗게(HUD.flash), 봇은 그동안 아무것도 못 본다(07_bot.js perceive). 피해는 없다 · 같이 하기: 기기마다 자기 캐릭터만
 function flashBang(p) {
-  FX.flashBurst(p.x, p.y + 0.2, p.z); Audio.flashbang(p);
+  { const th = ThrowFx.of(p); FX.flashBurst(p.x, p.y + 0.2, p.z, th && th.flash || 0xffffff); } Audio.flashbang(p);   // v30.8 스킨 번쩍 색 (눈멀기는 아래 그대로)
   G.noises.push({ x: p.x, y: p.y, z: p.z, t: G.time, r: 140, by: p.owner, kind: 'blast' });
   for (const c of CHARS) {
     if (!c.alive || c.mode !== 'ground' || (G.net && !Net.mine(c))) continue;
@@ -28403,7 +28802,7 @@ const Hazard = (() => {
     g.fillStyle = gr; g.beginPath(); g.moveTo(32, 0); g.quadraticCurveTo(62, 70, 52, 108); g.quadraticCurveTo(32, 128, 12, 108); g.quadraticCurveTo(2, 70, 32, 0); g.fill();
     return (fTex = new THREE.CanvasTexture(c));
   }
-  function init(sc) { for (const h of list) if (h.g.parent) h.g.parent.remove(h.g); list = []; scene = sc; }
+  function init(sc) { for (const h of list) { if (h.g.parent) h.g.parent.remove(h.g); if (h.th) ThrowFx.hazardEnd(h); } list = []; scene = sc; }
   function fire(p) {
     if (!scene) return;
     const gy = groundAt(p.x, p.z, p.y + 0.4);
@@ -28418,7 +28817,9 @@ const Hazard = (() => {
     const scorch = new THREE.Mesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0c0a08, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     scorch.position.y = 0.03; g.add(scorch);
     g.position.set(p.x, gy, p.z); scene.add(g);
-    list.push({ kind: 'fire', x: p.x, y: gy, z: p.z, r: 0.8, R: FIRE.r, t: 0, life: FIRE.life, owner: p.owner, remote: !!p.remote, g, fl, scorch, tick: 0, smokeT: 0, sndT: 0 });
+    const h = { kind: 'fire', x: p.x, y: gy, z: p.z, r: 0.8, R: FIRE.r, t: 0, life: FIRE.life, owner: p.owner, remote: !!p.remote, g, fl, scorch, tick: 0, smokeT: 0, sndT: 0, th: null };
+    const th = ThrowFx.of(p); if (th && th.fire) { h.th = th; ThrowFx.fireLook(h, th, g); }   // v30.8 스킨 불꽃 색 · 바닥 (반경·피해·시간 그대로)
+    list.push(h);
     G.noises.push({ x: p.x, y: gy, z: p.z, t: G.time, r: 90, by: p.owner, kind: 'blast' });
   }
   function field(p) {
@@ -28431,8 +28832,10 @@ const Hazard = (() => {
     const arcs = [];
     for (let i = 0; i < 4; i++) { const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(8 * 3), 3)); const l = new THREE.Line(ag, new THREE.LineBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); l.frustumCulled = false; g.add(l); arcs.push(l); }
     g.position.set(p.x, gy, p.z); scene.add(g);
-    FX.flashBurst(p.x, gy + 0.6, p.z, 0x6fb4ff, 0.6); Audio.zoneBurst(p);
-    list.push({ kind: 'field', x: p.x, y: gy, z: p.z, r: 0.5, R: FIELD.r, t: 0, life: FIELD.life, owner: p.owner, remote: !!p.remote, g, dome, ring, arcs, tick: 0, arcT: 0, sndT: 0 });
+    const h = { kind: 'field', x: p.x, y: gy, z: p.z, r: 0.5, R: FIELD.r, t: 0, life: FIELD.life, owner: p.owner, remote: !!p.remote, g, dome, ring, arcs, tick: 0, arcT: 0, sndT: 0, th: null };
+    const th = ThrowFx.of(p); if (th && th.field) { h.th = th; ThrowFx.fieldLook(h, th, g); }   // v30.8 스킨 자기장 색 · 공명 물결 (반경·피해·시간 그대로)
+    FX.flashBurst(p.x, gy + 0.6, p.z, h.th ? th.field.burst : 0x6fb4ff, 0.6); Audio.zoneBurst(p);
+    list.push(h);
     G.noises.push({ x: p.x, y: gy, z: p.z, t: G.time, r: 80, by: p.owner, kind: 'blast' });
   }
   const zig = (l, h) => {
@@ -28460,7 +28863,8 @@ const Hazard = (() => {
             s.visible = true; s.position.set(px - h.x, fy - h.y + 0.62 * fk, pz - h.z); s.scale.set(1.15 * fk, 1.55 * fk, 1); s.material.opacity = 0.9 * Math.min(1, h.t * 6) * fade;
           }
           h.scorch.scale.setScalar(h.r * 1.05); h.scorch.material.opacity = 0.55 * Math.min(1, h.t * 2);
-          h.smokeT -= dt; if (h.smokeT <= 0) { h.smokeT = 0.12; const a = Math.random() * TAU, rr = Math.sqrt(Math.random()) * h.r; FX.puff(h.x + Math.cos(a) * rr, h.y + 0.8, h.z + Math.sin(a) * rr, Math.random() < 0.3 ? 0x5a4a3a : 0x3a3532, rnd(0.6, 1.1), rnd(1.4, 2.2), 2.4, rnd(1.2, 2)); }
+          h.smokeT -= dt; if (h.smokeT <= 0) { h.smokeT = 0.12; const a = Math.random() * TAU, rr = Math.sqrt(Math.random()) * h.r; FX.puff(h.x + Math.cos(a) * rr, h.y + 0.8, h.z + Math.sin(a) * rr, h.th ? ThrowFx.fireSmoke(h.th, Math.random() >= 0.3) : Math.random() < 0.3 ? 0x5a4a3a : 0x3a3532, rnd(0.6, 1.1), rnd(1.4, 2.2), 2.4, rnd(1.2, 2)); }
+          if (h.th) ThrowFx.fireTick(h, dt, fade);
           if (G.muzzleLight && Math.random() < 0.25 && cam && Math.hypot(cam.x - h.x, cam.z - h.z) < 45) { G.muzzleLight.position.set(h.x, h.y + 1, h.z); G.muzzleLight.intensity = Math.max(G.muzzleLight.intensity, 1.4 * fade); }
         }
         h.sndT -= dt; if (h.sndT <= 0) { h.sndT = 0.45; Audio.fireLoop(h); }
@@ -28483,6 +28887,7 @@ const Hazard = (() => {
           const fl = 0.75 + 0.25 * Math.sin(G.time * 17) * Math.sin(G.time * 5.3);
           h.dome.scale.setScalar(h.r); h.dome.material.opacity = (0.13 * fl + 0.06) * fade; h.ring.scale.setScalar(h.r); h.ring.material.opacity = 0.75 * fade;
           h.arcT -= dt; if (h.arcT <= 0) { h.arcT = 0.07; for (const l of h.arcs) { zig(l, h); l.visible = Math.random() < 0.8; l.material.opacity = 0.9 * fade; } }
+          if (h.th) ThrowFx.fieldTick(h, dt, fade);
         }
         h.sndT -= dt; if (h.sndT <= 0) { h.sndT = 0.5; Audio.zoneField(h); }
         if (!h.remote) {
@@ -28497,7 +28902,7 @@ const Hazard = (() => {
           }
         }
       }
-      if (h.t >= h.life) { if (h.g.parent) h.g.parent.remove(h.g); list.splice(i, 1); }
+      if (h.t >= h.life) { if (h.g.parent) h.g.parent.remove(h.g); if (h.th) ThrowFx.hazardEnd(h); list.splice(i, 1); }
     }
   }
   // 이 점이 불·자기장 안인가 (봇이 피함 · HUD 화면 가장자리) — pad: 여유(m)
@@ -28681,8 +29086,8 @@ const FX = (() => {
     P.needsUpdate = true; C.needsUpdate = true;
   }
   // 수류탄 폭발 — v21: 06_boom.js 의 제대로 된 폭발(작게). 효과 장면이 없을 때만 예전 연기 몇 개 · k: 크기(v22 충격 수류탄은 작게)
-  function explosion(x, y, z, k = 0.62) {
-    if (typeof Boom !== 'undefined' && Boom.blast(x, y, z, { k })) return;
+  function explosion(x, y, z, k = 0.62, th = null) {
+    if (typeof Boom !== 'undefined' && Boom.blast(x, y, z, { k, th })) return;   // v30.8 th: 투척 스킨 테마(색만)
     puff(x, y + 0.6, z, 0xffb050, 3.5, 0.25, 2.5, 0); puff(x, y + 1, z, 0xff7020, 2.2, 0.35, 2, 1);
     for (let i = 0; i < 6; i++) puff(x + rnd(-1.5, 1.5), y + rnd(0.3, 1.5), z + rnd(-1.5, 1.5), 0x4a4440, 2, 1.6, 2.2, 1.2);
   }
@@ -28697,20 +29102,22 @@ const FX = (() => {
     if (G.muzzleLight) { G.muzzleLight.position.set(x, y + 1.5, z); G.muzzleLight.intensity = 9; }
   }
   function grenadeMesh(type, skin) { const m = skin ? ItemSkin.model(type, skin) : Models.display(type); if (skin) IAnim.fly(m, skin); scene.add(m); return m; }
-  function smoke(x, y, z, tint) {
-    const g = new THREE.Group(), parts = [];
+  //  v30.8 th: 투척 스킨 테마 — 입자 색(기본과 같은 밝기)·그림의 색 무늬만 다름. 입자 수 · 크기 · 불투명도 · 그림의 알파 · 반경 · 시간은 그대로 (가림이 같다)
+  function smoke(x, y, z, tint, th) {
+    const g = new THREE.Group(), parts = [], T = th && th.smk ? th : null, map = T ? ThrowFx.smokeMap(T.smk, smokeTex) : smokeTex;
     for (let i = 0; i < 16; i++) {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: tint || 0xd8dad6, transparent: true, opacity: 0, depthWrite: false }));
-      const a = Math.random() * TAU, r = Math.random();
-      s.userData = { ox: Math.cos(a) * r, oz: Math.sin(a) * r, oy: Math.random() * 0.8 }; g.add(s); parts.push(s);
+      const a = Math.random() * TAU, r = Math.random(), oy = Math.random() * 0.8;
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: T ? ThrowFx.smokeTint(T, i, oy) : tint || 0xd8dad6, transparent: true, opacity: 0, depthWrite: false }));
+      s.userData = { ox: Math.cos(a) * r, oz: Math.sin(a) * r, oy }; g.add(s); parts.push(s);
     }
     g.position.set(x, y, z); scene.add(g);
-    return { x, y, z, r: 0, t: 0, life: 18, g, parts };
+    return { x, y, z, r: 0, t: 0, life: 18, g, parts, th: T };
   }
   function updateSmoke(s, dt) {
     s.t += dt; const grow = clamp(s.t / 2.5, 0, 1), fade = s.t > s.life - 3 ? (s.life - s.t) / 3 : 1;
     s.r = 6.5 * grow * (fade > 0.4 ? 1 : fade / 0.4);
     for (const p of s.parts) { const u = p.userData; p.position.set(u.ox * s.r * 0.8, 0.8 + u.oy * s.r * 0.6, u.oz * s.r * 0.8); p.scale.setScalar(2 + s.r * 1.2); p.material.opacity = 0.85 * grow * fade; }
+    if (s.th) ThrowFx.smokeTick(s, dt);   // v30.8 연기 속 작은 장식
     if (s.t >= s.life) { scene.remove(s.g); return false; }
     return true;
   }
@@ -37026,6 +37433,14 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v30.8', d: '2026-12-12', t: '투척 무기 스킨 — 던질 때 · 터질 때 효과가 스킨마다', items: [
+    '투척 무기 스킨 15종 모두 던질 때(손을 떠나는 순간 · 날아가는 꼬리)와 터질 때 모습이 스킨마다 다릅니다 — 폭발 불덩이와 충격파 색, 연막의 무늬와 떠다니는 알갱이, 화염병의 불꽃 · 바닥 웅덩이 · 그을음, 장판의 돔 · 물결 · 고리, 섬광의 빛 색과 전용 효과음까지',
+    '예) 사막 파인애플은 모래 폭풍, 탄피 장식은 튀는 탄피와 종소리, 숲 안개는 포자, 스프레이 캔은 물감 얼룩, 와인 병은 붉은 웅덩이, 도가니 화염병은 쇳물, 크롬 실린더는 거울 조각, 카메라 플래시는 사진 플래시, 공명기는 소리 물결',
+    '모습만 바뀝니다 — 피해 · 범위 · 지속 시간 · 연막이 가리는 정도(크기 · 짙기) · 섬광에 눈이 머는 시간은 기본과 모두 같습니다. 연막 색은 밝기를 기본에 맞춰서 더 잘 보이거나 덜 가리는 스킨이 없습니다',
+    '다른 플레이어 · 봇이 던진 것도 그 스킨 모습으로 보입니다 (던질 때 손에서 번쩍이는 빛은 벽 너머로 위치가 드러나지 않게 내가 던질 때만)',
+    '창고 · 상점의 투척 무기 스킨 카드에 💥 버튼 — 누르면 던지는 장면을 미리 보고 「기본과 비교」로 기본 모습과 번갈아 볼 수 있습니다',
+    '휴대폰 · 낮은 화질에서는 알갱이 수를 반으로 줄이고, 멀리서 터진 것은 가벼운 효과만 그립니다',
+  ] },
   { v: 'v30.72', d: '2026-12-12', t: '「튜토리얼을 하시겠습니까?」가 UPGRADE LAB 위에 뜨던 것', items: [
     '업데이트 뒤 처음 들어와 곧바로 UPGRADE LAB 이나 EPSILON LAB 을 열면 「튜토리얼을 하시겠습니까?」 창이 그 위에 떴습니다 — 이제 LAB · 상자 열기 연출 · 티어 승급 컷신이 떠 있는 동안은 묻지 않고, 닫고 로비로 돌아온 뒤 잠시 있다가 묻습니다',
   ] },
@@ -40490,6 +40905,7 @@ const DM = (() => {
     const prog = Loading.prog;
     disposeMatch();
     G.netCfg = cfg.roster && !cfg.resume && G.net ? G.net.cfg : null;   // 이어하기 저장용 (같이 하기)
+    if (typeof ThrowLab !== 'undefined') ThrowLab.close();   // v30.8 효과 미리보기가 열려 있으면 먼저 닫음 (땅 높이·효과 장면을 되돌린 뒤 월드를 만든다)
     const sc = new THREE.Scene(); G.scene = sc;
     const t = TIMES[SETTINGS.time], Q = QUALITY[SETTINGS.quality], far = Math.min(Q.far, 300);
     G.sky = skyDome(t, far * 0.92); sc.add(G.sky); sc.fog = new THREE.Fog(t.fog, far * 0.35, far); G.fogK = [0.35, 1];
@@ -43795,6 +44211,7 @@ const HUD = (() => {
       if (mt) b.appendChild(h('em', 'wh-perk', mt === 2 ? '처치 효과 · 킬 로그' : '약한 처치 효과'));
       const ip = slot.item && S ? Shop.itemPerk(id) : '';   // v26 투척·회복 스킨 혜택: 울트라레어 = 전용 동작 · 슈퍼레어 = 살펴보기
       if (ip) b.appendChild(h('em', 'wh-perk', ip));
+      if (slot.item && id) { const tb = ThrowLab.btn(id); if (tb) b.appendChild(tb); }   // v30.8 투척 스킨: 던질 때·터질 때 효과 보기
       b.title = S ? `${S.name} — ${S.desc || ''}` + (slot.gear ? ' (경기에서 주운 모든 레벨의 ' + slot.name + '에 적용)' : slot.item ? ` (경기에서 ${slot.name}을 들면 이 모양 · 사용 시간·효과·범위는 같음)` : slot.melee ? ` (경기에서 ${slot.name}을 들면 이 모양 · 피해·거리는 같음${mt === 2 ? ' · 처치하면 쓰러진 자리에 전용 효과 · 꾸민 킬 로그 · 조준점 휘장' : mt === 1 ? ' · 처치하면 스킨 색의 약한 효과' : ''})` : '') : base ? `기본 ${slot.name} 모습` : `${slot.name} 벗기`;
       b.addEventListener('click', () => { if (!on) equipSkin(slot.id, id || null); });
       return b;
@@ -53269,7 +53686,7 @@ const Shop = (() => {
   function itemImgEl(item, id) { const im = document.createElement('img'); im.dataset.th = itKey(item, id); im.src = itemSrc(item, id); im.alt = ''; return im; }
   const itemOfSlot = (slot) => (/^[th]_/.test(slot || '') ? slot.slice(2) : null);
   // v26 투척·회복 스킨 혜택 글: 울트라레어 = 전용 동작 · 슈퍼레어 = 살펴보기 · 그 밖에 꼬리·연기·회복 효과가 있으면 효과
-  const itemPerk = (id) => { const S = Body.SKINS[id], D = S && ISHAPE[S.shape]; if (!D) return ''; const A = IAnim.SPEC[S.shape]; return A && A.full ? '전용 동작 · 효과' : A ? '살펴보기 · 효과' : D.trail || D.burst || D.heal || D.smoke ? '효과' : ''; };
+  const itemPerk = (id) => { const S = Body.SKINS[id], D = S && ISHAPE[S.shape]; if (!D) return ''; const A = IAnim.SPEC[S.shape], tf = typeof ThrowFx !== 'undefined' && ThrowFx.ofSkin(id), fx = tf && (tf.toss || D.toss) ? '던질 때·터질 때 효과' : tf ? '터질 때 효과' : '효과'; return A && A.full ? '전용 동작 · ' + fx : A ? '살펴보기 · ' + fx : tf || D.trail || D.burst || D.heal || D.smoke ? fx : ''; };   // v30.8 투척 스킨 효과
   function pump() { if (!TQ.length) return; const [k, make] = TQ.shift(), src = make() || BLANK; if (THUMB[k] === undefined) { TQ.unshift([k, make]); return; } document.querySelectorAll(`img[data-th="${k}"]`).forEach((im) => { im.src = src; }); }   // 못 그렸으면(화면이 끊김) 다음에 다시
   // ---------- 아이콘 ----------
   const SLOT_NAME = { hat: '모자', top: '상의', bottom: '하의', shoes: '신발', gloves: '장갑', chute: '낙하산', helmet: '헬멧 스킨 · 모든 레벨', pack: '가방 스킨 · 모든 레벨',
@@ -53402,6 +53819,7 @@ const Shop = (() => {
       }
       c.appendChild(pay);
       if (o.k === 'gskin') { const sb = GunSnd.btn(o.id); if (sb) c.appendChild(sb); }   // v30.6 고급 스킨 전용 총성 듣기
+      else if (o.k === 'skin') { const tb = ThrowLab.btn(o.id); if (tb) c.appendChild(tb); }   // v30.8 투척 스킨 효과 보기
       c.addEventListener('click', () => { click(); selDs = o.i; render(); dsPreview(o); });
       c.addEventListener('keydown', (e) => { if (e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
       list.appendChild(c);
@@ -54805,6 +55223,164 @@ const Party = (() => {
     get state() { return P; }, get present() { return present; }, get silent() { return silent; }, members: () => (P ? P.members : []), ownSet: () => own };   // ownSet: 파티원일 때 방장 설정에 가려 둔 내 설정 (10_cloud.js 가 내 설정으로 저장)
 })();
 
+// ---------- 10_throwlab.js ----------
+// ============================================================
+// 10_throwlab.js — v30.8 투척 무기 스킨 효과 미리보기 (창고 · 오늘의 스킨 카드의 💥 단추)
+//  · 로비 3D 대신 작은 시험장을 그린다 (11_game.js 로비 루프 — UpgLab 과 같은 자리): 평평한 바닥 · 왼쪽에서 던져 가운데에 떨어짐
+//  · 경기와 같은 코드로 그린다 — 던질 때(ItemFx.toss) · 날아가는 꼬리(ItemFx.proj) · 터짐(06_combat.js detonateLook: 피해·소음 판정 없이 모습과 소리만) · 터질 때 장식(ItemFx.burst)
+//  · 열려 있는 동안만 효과 장면(FX · SkinFx · Hazard)을 이 시험장에 두고, 땅 높이(groundAt · heightAt)는 0 — 닫으면 모두 되돌림 (경기 중에는 열리지 않음)
+//  · '기본과 비교' 는 같은 던지기를 스킨 없이 (피해·범위·연막 크기는 같고 모습만 다름을 바로 견줘 봄)
+// ============================================================
+const ThrowLab = (() => {
+  let el = null, sc = null, stage = null, open = false, saved = null, skin = null, item = null, plain = false, P = null, t = 0, auto = 0;
+  // 효과 설명 (모양 id → [던질 때, 터진 뒤])
+  const DESC = {
+    f_desert: [null, '모래빛 불덩이 · 모래 먼지 고리 · 흩날리는 모래알'],
+    f_brass: ['금빛 고리 · 탄피가 튕겨 나감 · 짤랑 소리', '금빛 불덩이 · 하늘에서 쏟아지는 탄피 비 · 반짝이는 별 · 탄피 소리'],
+    f_seed: ['손끝에서 튀는 작은 번개', '청백 불덩이 · 머리 위 먹구름에서 번개 세 줄기 · 비 · 바닥 소용돌이 · 천둥'],
+    f_core: ['번개 세 갈래 · 푸른 번쩍임', '하늘에서 내려꽂는 낙뢰 · 전기 돔 · 번개 그을음 · 바닥을 달리는 전기 · 낙뢰 소리'],
+    f_dusk: ['노을 불똥 고리 · 종소리', '노을빛 불덩이 · 땅에 지는 해와 햇살 · 노을 고리 · 떠오르는 별'],
+    i_hazard: ['노랑 · 주황 경고등이 두 번 깜빡', '노란 불덩이 · 도는 경고 줄무늬 고리 · 경광 두 번 · 경고음'],
+    i_hammer: ['모루를 친 듯 불똥 부채', '쇳빛 파편 · 불똥 부채 · 달아오른 금 · 충격 고리 둘 · 모루 소리'],
+    s_moss: [null, '같은 밝기의 이끼 녹색 연기(얼룩 무늬) · 흩날리는 잎 · 떠다니는 포자'],
+    s_spray: ['칙 — 분홍 · 하늘 스프레이', '분홍 · 하늘이 섞인 연기(같은 밝기) · 바닥 그래피티 얼룩 · 물감 방울'],
+    s_dusk: ['노을 불똥 고리 · 종소리', '노을 띠 연기(같은 밝기) · 지평선 고리 · 연기 속 반짝이는 별'],
+    m_wine: ['포도주 방울 · 붉은 고리', '진홍 · 자홍 불꽃 · 깨진 녹색 병 조각 · 바닥에 번진 포도주 · 금빛 불티 · 병 깨지는 소리'],
+    m_crucible: ['쇳물 방울 · 부싯돌 불빛', '흰 금빛 불꽃 · 빛나는 쇳물 웅덩이(식어 감) · 튀어 오르는 쇳물 · 지글지글'],
+    l_chrome: [null, '차가운 은빛 번쩍 · 네 갈래 반짝 · 거울 조각'],
+    l_bulb: ['충전등 · 작은 번쩍 · 충전 소리', '사진 틀 번쩍 · 마그네슘 연기 · 즉석 사진 한 장이 팔랑이며 떨어짐 · 셔터 소리'],
+    z_reson: ['보랏빛 고리 · 화음', '보라 · 청록 자기장 · 퍼지는 공명 물결 · 공중의 궤도 고리 · 맥놀이 화음'],
+  };
+  const FUSE_LOOK = { frag: 0.7, smoke: 0.5, flash: 0.5, zonegren: 0.3 };   // 땅에 닿은 뒤 터질 때까지 (미리보기용 짧게)
+  const css = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0').slice(-6);
+
+  function build() {
+    stage = new THREE.Group();
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(256, 256, 0, 256, 256, 256); gr.addColorStop(0, '#5a5f66'); gr.addColorStop(0.6, '#3a3e44'); gr.addColorStop(1, '#14161a'); g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+    g.strokeStyle = 'rgba(255,255,255,0.07)'; g.lineWidth = 1; for (let i = 0; i <= 512; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.moveTo(0, i); g.lineTo(512, i); g.stroke(); }
+    g.strokeStyle = 'rgba(255,210,120,0.35)'; g.lineWidth = 2; for (const r of [60, 130]) { g.beginPath(); g.arc(256, 256, r, 0, TAU); g.stroke(); }
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }));
+    stage.add(floor);
+    stage.add(new THREE.HemisphereLight(0xcfd8ff, 0x2a2420, 0.9));
+    const d = new THREE.DirectionalLight(0xffffff, 0.8); d.position.set(-6, 10, 6); stage.add(d);
+  }
+  function makeDom() {
+    el = document.createElement('div'); el.id = 'tfLab'; el.hidden = true;
+    el.innerHTML = '<div class="tfl-top"><div class="tfl-name"><b></b><small></small></div><button type="button" class="tfl-x" aria-label="닫기">✕</button></div>'
+      + '<div class="tfl-desc"><p class="tfl-d1"></p><p class="tfl-d2"></p><p class="tfl-fair">피해 · 범위 · 지속 시간 · 연막이 가리는 정도 · 섬광 효과는 모든 스킨이 같습니다 (모습만 다름)</p></div>'
+      + '<div class="tfl-bar"><button type="button" class="tfl-go">▶ 다시 던지기</button><button type="button" class="tfl-cmp">기본과 비교</button></div>';
+    document.body.appendChild(el);
+    el.querySelector('.tfl-x').addEventListener('click', () => { Audio.ui(); close(); });
+    el.querySelector('.tfl-go').addEventListener('click', () => { Audio.init(); Audio.ui(); plain = false; ui(); throwOne(); });
+    el.querySelector('.tfl-cmp').addEventListener('click', () => { Audio.init(); Audio.ui(); plain = !plain; ui(); throwOne(); });
+  }
+  function ui() {
+    const S = Body.SKINS[skin], R = RARITY[S.rar | 0] || RARITY[0], D = DESC[S.shape] || [null, ''];
+    el.style.setProperty('--rc', R.color);
+    el.querySelector('.tfl-name b').textContent = plain ? `기본 ${ITEMS[item].name}` : S.name;
+    el.querySelector('.tfl-name small').textContent = plain ? '비교 — 스킨 없는 모습' : `${R.name} · ${ITEMS[item].name} 스킨`;
+    el.querySelector('.tfl-d1').textContent = plain ? '' : D[0] ? '던질 때 — ' + D[0] : '던질 때 — (초희귀 이상 스킨에만 있음)';
+    el.querySelector('.tfl-d2').textContent = plain ? '' : '터진 뒤 — ' + D[1];
+    el.querySelector('.tfl-cmp').classList.toggle('on', plain); el.querySelector('.tfl-cmp').textContent = plain ? '스킨으로 보기' : '기본과 비교';
+  }
+
+  // ---------- 장면 빌려 쓰기 ----------
+  function hook() {
+    const cam = G.camera;
+    saved = { ga: groundAt, ha: heightAt, sc: G.scene, time: G.time, noises: G.noises, cp: cam.position.clone(), cq: cam.quaternion.clone(), fov: cam.fov, near: cam.near, far: cam.far, smokes: SMOKES };
+    groundAt = () => 0; heightAt = () => 0;   // 평평한 시험장
+    sc = new THREE.Scene(); sc.background = new THREE.Color(0x101318); sc.add(stage);
+    G.scene = sc; G.time = 0; G.noises = []; SMOKES = [];
+    cam.fov = 55; cam.near = 0.1; cam.far = 200; cam.position.set(0, 3.6, 10); cam.lookAt(0, 1.2, 0); cam.updateProjectionMatrix();
+    FX.init(sc);
+    if (Audio.setListener) Audio.setListener(0, 3.6, 10, Math.PI, false);
+  }
+  //  땅 높이는 언제나 되돌림. 효과 장면 · G.scene · 연막 목록은 아직 이 시험장 것일 때만 (그 사이 다른 장면이 들어왔으면 건드리지 않음)
+  function unhook() {
+    if (!saved) return;
+    groundAt = saved.ga; heightAt = saved.ha;
+    const mine = G.scene === sc;
+    clearP();
+    if (mine) Hazard.init(null);
+    labDrop();
+    if (mine) {
+      for (const s of SMOKES) if (s.g.parent) s.g.parent.remove(s.g);
+      SkinFx.init(null); if (typeof MeleeFx !== 'undefined' && MeleeFx.dispose) MeleeFx.dispose();
+      G.scene = saved.sc; G.time = saved.time; G.noises = saved.noises; SMOKES = saved.smokes;
+      const cam = G.camera; cam.position.copy(saved.cp); cam.quaternion.copy(saved.cq); cam.fov = saved.fov; cam.near = saved.near; cam.far = saved.far; cam.updateProjectionMatrix();
+    }
+    if (sc) sc.remove(stage);
+    saved = null; sc = null;
+  }
+  // 무대에서 끝난 불·자기장의 지오메트리·재질 버리기 (경기와 달리 몇 초마다 다시 던지므로) — 공유 판(kit plane)·스프라이트 지오메트리·텍스처는 남김
+  const HZ = [];
+  function labFree(h) { const pl = SkinFx.kit.geo().plane; h.g.traverse((o) => { if (o.material) o.material.dispose(); if (o.geometry && !o.isSprite && o.geometry !== pl) o.geometry.dispose(); }); }
+  function labHz() { const L = Hazard.list; for (let i = HZ.length - 1; i >= 0; i--) if (L.indexOf(HZ[i]) < 0) { labFree(HZ[i]); HZ.splice(i, 1); } for (const h of L) if (HZ.indexOf(h) < 0) HZ.push(h); }
+  function labDrop() { for (const h of HZ) labFree(h); HZ.length = 0; }
+  function clearP() { if (P && P.mesh && P.mesh.parent) P.mesh.parent.remove(P.mesh); P = null; }
+  // 한 번 던지기: 왼쪽 앞에서 포물선으로 가운데에 — 지난 불·자기장·연막은 지움
+  function throwOne() {
+    if (!open) return;
+    clearP(); Hazard.init(sc); labDrop(); for (const s of SMOKES) if (s.g.parent) s.g.parent.remove(s.g); SMOKES.length = 0;
+    const T = 1.0, x0 = -6.5, y0 = 1.7, z0 = 2.6, gy = GRAVITY * 0.9;
+    P = { type: item, lab: 1, owner: { isPlayer: false }, x: x0, y: y0, z: z0, vx: -x0 / T, vy: (0.08 - y0 + 0.5 * gy * T * T) / T, vz: -z0 / T, t: 0, fuse: 99, skin: plain ? null : skin, landed: -1 };
+    P.mesh = FX.grenadeMesh(item, P.skin); P.mesh.position.set(P.x, P.y, P.z);
+    if (P.skin) ItemFx.toss(P);
+    if (Audio.spoon) Audio.spoon({ x: x0, y: y0, z: z0 }, false);
+    auto = 0;
+  }
+  function step(dt) {
+    const p = P; if (!p) return;
+    p.t += dt; const imp = !!ITEMS[p.type].impact;
+    if (p.landed < 0) {
+      p.vy -= GRAVITY * 0.9 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (p.y <= 0.08) { p.y = 0.08; p.landed = p.t; if (!imp) { if (Audio.nadeBounce) Audio.nadeBounce(p); p.vx *= 0.25; p.vz *= 0.25; p.vy = 0; } }
+      p.mesh.rotation.x += dt * (p.type === 'molotov' ? 11 : 8); if (p.type === 'molotov') p.mesh.rotation.z += dt * 3;
+    } else { p.x += p.vx * dt; p.z += p.vz * dt; p.vx *= Math.max(0, 1 - dt * 4); p.vz *= Math.max(0, 1 - dt * 4); }
+    p.mesh.position.set(p.x, p.y, p.z);
+    if (p.skin) ItemFx.proj(p, dt);
+    if (p.landed >= 0 && (imp || p.t - p.landed >= (FUSE_LOOK[p.type] || 0.5))) { clearP(); detonateLook(p); }
+  }
+  function update(dt) {
+    if (!open) return;
+    if (G.state !== 'lobby') { close(); return; }
+    dt = Math.min(dt, 0.05); t += dt; G.time += dt;
+    const cam = G.camera, cv = G.renderer.domElement, asp = (cv.clientWidth || innerWidth) / (cv.clientHeight || innerHeight);
+    if (Math.abs(cam.aspect - asp) > 0.001) { cam.aspect = asp; cam.updateProjectionMatrix(); }
+    const a = Math.sin(t * 0.15) * 0.12, dd = cv.clientWidth && cv.clientWidth < cv.clientHeight * 1.2 ? 13 : 10; cam.position.set(Math.sin(a) * dd, 3.6, Math.cos(a) * dd); cam.lookAt(0, 1.2, 0);
+    step(dt);
+    for (let i = SMOKES.length - 1; i >= 0; i--) if (!FX.updateSmoke(SMOKES[i], dt)) SMOKES.splice(i, 1);
+    Hazard.update(dt); labHz(); FX.update(dt);
+    // 효과가 다 끝나면 저절로 한 번 더 (연막·불·자기장은 끝까지 보여 줌)
+    if (!P && !SMOKES.length && !Hazard.list.length) { auto += dt; if (auto > 1.6) throwOne(); }
+  }
+  function render(R) { if (!open || !sc) return false; R.render(sc, G.camera); return true; }
+
+  function openLab(id) {
+    const S = id && Body.SKINS[id], it = S && /^t_/.test(S.slot) ? S.slot.slice(2) : null;
+    if (!it || !ItemSkin.skinOf(it, id) || G.state !== 'lobby' || open) return false;
+    if (!stage) build(); if (!el) makeDom();
+    skin = id; item = it; plain = false; t = 0; open = true;
+    hook(); el.hidden = false; document.body.classList.add('tfl-on'); ui();
+    throwOne(); return true;
+  }
+  function close() {
+    if (!open) return;
+    open = false; unhook(); if (el) el.hidden = true; document.body.classList.remove('tfl-on');
+  }
+  // 창고 · 오늘의 스킨 카드의 작은 단추 (투척 무기 스킨만)
+  function btn(id) {
+    const S = id && Body.SKINS[id]; if (!S || !/^t_/.test(S.slot) || !ThrowFx.ofSkin(id)) return null;
+    const b = document.createElement('span'); b.className = 'gsnd-btn tfx-btn'; b.setAttribute('role', 'button'); b.tabIndex = 0; b.textContent = '💥';
+    b.title = `던질 때 · 터질 때 효과 보기 — ${S.name}`; b.setAttribute('aria-label', b.title);
+    const go = (e) => { e.stopPropagation(); e.preventDefault(); Audio.init(); Audio.ui(); openLab(id); };
+    b.addEventListener('click', go); b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') go(e); });
+    return b;
+  }
+  return { open: openLab, close, update, render, btn, throwOne, get active() { return open; }, get state() { return { skin, item, plain, p: !!P, smokes: SMOKES.length, hz: Hazard.list.length }; } };
+})();
+
 // ---------- 10_touch.js ----------
 // ============================================================
 // 10_touch.js — 모바일 터치 조작
@@ -55210,6 +55786,7 @@ const Training = (() => {
     else Loading.show({ title: MAPS.training.name, sub: `훈련 · 자유 사격 · ${SETTINGS.view === 'fpp' ? '1인칭' : '3인칭'}`, tip: '훈련장: 무기고에서 총을 고르고 사격선에서 더미를 쏴 보세요. 차량과 장애물 코스도 있습니다.', mapId: 'training', kind: 'training' });   // v23 로딩 화면 (10_loading.js)
     const prog = Loading.prog;
     disposeMatch();
+    if (typeof ThrowLab !== 'undefined') ThrowLab.close();   // v30.8 효과 미리보기가 열려 있으면 먼저 닫음 (땅 높이·효과 장면을 되돌린 뒤 월드를 만든다)
     const sc = new THREE.Scene(); G.scene = sc;
     const t = TIMES[SETTINGS.time], far = viewFar();
     G.sky = skyDome(t, far * 0.92); sc.add(G.sky); sc.fog = new THREE.Fog(t.fog, far * 0.3, far);
@@ -58142,7 +58719,7 @@ const GLX = {
 // 지금 화면을 한 장 그림 (GL 복구 직후 — GLX.up)
 function drawNow() {
   const r = G.renderer;
-  if (G.state === 'lobby' || G.state === 'loading') { if (Cutscene.active) Cutscene.render(r); else if (EvoLab.active) EvoLab.render(r); else if (UpgLab.active) UpgLab.render(r); else if (!Watch.viewing()) r.render(Lobby.scene, Lobby.cam); }
+  if (G.state === 'lobby' || G.state === 'loading') { if (Cutscene.active) Cutscene.render(r); else if (EvoLab.active) EvoLab.render(r); else if (UpgLab.active) UpgLab.render(r); else if (ThrowLab.active) ThrowLab.render(r); else if (!Watch.viewing()) r.render(Lobby.scene, Lobby.cam); }
   else if (G.scene) { r.render(G.scene, G.camera); if (G.state === 'play') renderViewModel(); }
 }
 function skyDome(t, R = 1500) {
@@ -58488,6 +59065,7 @@ async function startMatch(cfg) {
   const prog = Loading.prog;
   disposeMatch();
   G.netCfg = net ? cfg : null;   // 이어하기 저장용 (창을 닫을 때 10_net.js 가 먼저 나가도 남아 있게)
+  if (typeof ThrowLab !== 'undefined') ThrowLab.close();   // v30.8 효과 미리보기가 열려 있으면 먼저 닫음 (땅 높이·효과 장면을 되돌린 뒤 월드를 만든다)
   const sc = new THREE.Scene(); G.scene = sc;
   const t = TIMES[SETTINGS.time], Q = QUALITY[SETTINGS.quality];
   // 맵별 안개 (정글: 조금 가깝고 푸르게) — 하늘 지평선 색도 안개 쪽으로 맞춰 경계가 안 보이게
@@ -59111,6 +59689,7 @@ function loop(ts) {
       if (Cutscene.active) { Cutscene.update(dt); Cutscene.render(G.renderer); }
       else if (EvoLab.active) { EvoLab.update(dt); EvoLab.render(G.renderer); }   // v27 EPSILON EVOLUTION LAB (10_evo_lab.js)
       else if (UpgLab.active) { UpgLab.update(dt); UpgLab.render(G.renderer); }   // v28 UPGRADE LAB (10_upglab.js) — 열려 있는 동안 로비 3D 대신
+      else if (ThrowLab.active) { ThrowLab.update(dt); ThrowLab.render(G.renderer); }   // v30.8 투척 스킨 효과 미리보기 (10_throwlab.js)
       else if (!Watch.viewing()) { Lobby.update(dt); G.renderer.render(Lobby.scene, Lobby.cam); }   // 친구 관전 화면이 덮고 있으면 로비 3D 는 그리지 않음
       Models.pump(5); Shop.pump();
     }
@@ -59158,7 +59737,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));
