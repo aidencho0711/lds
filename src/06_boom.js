@@ -378,10 +378,14 @@ const Boom = (() => {
       }
       if (st === 'nuke' && !wet) nuke(c, gp, k, lod); else if (st === 'xsanta') xmas(c, gp, k, lod);
     };
-    if (st === 'horizon') horizon(c0, gp, k, lod, main);
+    if (EXT[st]) EXT[st]({ c: c0, gp, k, lod, air, wet, wind, main, K });   // v31 확장 스타일 (Boom.ext — 핵미사일 박격포 스킨 등)
+    else if (st === 'horizon') horizon(c0, gp, k, lod, main);
     else if (st === 'xsanta') gift(c0, gp, k, lod, air, main);
     else main();
     return true;
   }
-  return { blast, HZ_T, GIFT_T };
+  // v31 확장: Boom.ext[스타일] = (o) => { … } — o = { c 폭발 중심(Vector3), gp 땅 점 {x,y,z,n}, k 크기, lod 0~2, air, wet, wind, main() 보통 폭발, K SkinFx.kit }
+  //  Boom.parts 의 조각(flash·fireball·core·smoke·dust·scorch·debris·embers·trails·fires·nuke)을 골라 쓰거나 main() 을 원하는 때 부름
+  const EXT = {};
+  return { blast, HZ_T, GIFT_T, ext: EXT, parts: { flash, screenFlash, core, fireball, smoke, dust, debris, embers, trails, fires, scorch, water, nuke, ctex, stops } };
 })();

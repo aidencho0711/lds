@@ -241,6 +241,7 @@ const VehFx = (() => {
     const C = { st, L, k, dt, t: st.t, drv, moving, stillT: st.stillT, sp, ratio: sp / v.T.vmax, night: SETTINGS.time === 'dusk' };
     (SCRIPT[kind] || SCRIPT.imperial)(C);
     apply(P, L);
+    if (P.efx.anim) P.efx.anim(P, C, v);   // v31 모델이 주는 추가 연출 (BRDM 스킨: 05_models_vskin_brdm.js)
     if (P.evo && P.evo.anim) P.evo.anim(P, C, v);   // v27 EPSILON EVOLUTION 레벨 연출 (05_models_vskin_evo.js)
     // 썰매: 달리는 동안 방울 소리 (빠를수록 촘촘히)
     if (kind === 'sleigh' && drv && moving && near && typeof Audio !== 'undefined' && Audio.jingle && (st.bellT = (st.bellT || 0) - dt) <= 0) { const r = clamp(sp / v.T.vmax, 0, 1); st.bellT = 0.34 - 0.16 * r; Audio.jingle(v.pos, !!drv.isPlayer, r); }
@@ -267,6 +268,7 @@ const VehFx = (() => {
     if (o.wing !== undefined) { L.wing = o.wing; L.wtilt = 0; }
     if (o.brake !== undefined) L.brake = o.brake;
     apply(P, L);
+    if (P.efx.anim) P.efx.anim(P, C, null);
     if (P.evo && P.evo.anim) P.evo.anim(P, C, null);   // v27 레벨 연출 (진열·LAB)
   }
   function showroom(P, dt) {
@@ -275,5 +277,5 @@ const VehFx = (() => {
     if (!P.efxA.serial) setSerial(P, typeof Eco !== 'undefined' && P.skin ? Eco.serialOf(P.skin) : '');
     preview(P, 6 + st.show, { still: 1.0 });
   }
-  return { attach, apply, update, preview, showroom, setSerial, mkL, hash5 };
+  return { attach, apply, update, preview, showroom, setSerial, mkL, hash5, SCRIPT, TRAIL };   // v31 SCRIPT·TRAIL: 다른 파일이 차량 연출을 더함 (08_vehicle_eps_brdm.js)
 })();

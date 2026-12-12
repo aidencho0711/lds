@@ -1327,6 +1327,19 @@ vec3 gsHue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) -
 		else if (uGlowAnim > 2.5) { float gsB = floor(uTime * 13.0) + floor(vOP.z * 22.0) * 7.0 + floor(vOP.y * 30.0); gsA = 0.3 + 0.7 * step(0.28, gsHash(vec3(gsB, 1.0, 2.0))); }
 		else if (uGlowAnim > 1.5) { float gsW = 0.5 + 0.5 * sin(uTime * 4.2 - vOP.z * 16.0); gsA = 0.4 + 0.6 * gsW * gsW; }
 		else if (uGlowAnim > 0.5) gsA = 0.72 + 0.28 * sin(uTime * 2.4 + vOP.z * 3.0);
+		// ── v31 중화기 상자 스킨 (05_models_gskin_hv.js) · 모드 40~44 — 위 분기(22.5 넘음)가 정한 값을 덮어씀 ──
+		if (uGlowAnim > 39.5 && uGlowAnim < 44.5) {
+			float gsS = dot(vOP.yz, vec2(0.717, 0.697));	// 박격포 관(0.8 라디안 들림)을 따라 잰 거리
+			if (uGlowAnim < 40.5) { float gsK = floor(uTime * 12.0), gsF = gsHash(vec3(gsK, 40.0, 0.0)), gsF2 = gsHash(vec3(gsK - 1.0, 40.0, 0.0)), gsU = fract(uTime * 0.7) * 1.3 - 0.25, gsB = exp(-abs(gsS - gsU) * 22.0);
+				gsA = 0.22 + 0.16 * sin(uTime * 9.0 + gsS * 40.0) + 1.5 * step(0.93, gsF) + 0.6 * step(0.95, gsF2) + 1.1 * gsB; gsGC = mix(uGlowCol, vec3(0.92, 0.97, 1.0), clamp(gsA - 0.7, 0.0, 1.0) * 0.7); }	// 40 천둥 포격: 먹구름 속 번개가 일렁이다 가끔 두 번 번쩍 · 전류 띠가 관을 따라 포구로 솟음
+			else if (uGlowAnim < 41.5) { float gsH = gsHash(floor(vOP * 60.0)), gsTw = pow(0.5 + 0.5 * sin(uTime * (1.2 + gsH * 2.5) + gsH * 6.283), 4.0), gsP = fract(uTime * 0.32) * 1.3 - 0.3, gsD = gsP - gsS, gsT = gsD > 0.0 ? exp(-gsD * 7.0) : smoothstep(-0.015, 0.0, gsD);
+				gsA = 0.25 + 0.55 * gsTw + 1.2 * gsT; gsGC = mix(mix(vec3(1.0, 0.97, 1.0), uGlowCol, smoothstep(0.0, 0.1, gsD)), vec3(0.4, 0.88, 1.0), smoothstep(0.1, 0.45, gsD)); }	// 41 유성 낙하: 별이 저마다 반짝 · 흰 혜성 머리가 관을 따라 포구로 흐르고 지나간 자리는 보라 → 하늘빛 꼬리
+			else { float gsN = gsHash(vec3(floor(vOP.z * 90.0), floor(uTime * 10.0), 42.0)), gsW = 0.5 + 0.5 * sin(uTime * 4.0 - vOP.y * 70.0 + sin(vOP.z * 50.0 + uTime * 2.0) * 1.5);
+				gsA = 0.4 + 0.6 * gsW * gsW + 0.25 * gsN; gsGC = mix(uGlowCol, vec3(1.0, 0.86, 0.45), 0.6 * gsW * gsW); }	// 42 불사조: 깃털을 따라 불꽃이 위로 일렁이며 금빛으로 달아오름 (43·44 비어 있음)
+		}
+		// v31 빛 45~49 (05_models_gskin_icbm.js 핵미사일 박격포 — 이 구역만): 빛 지도 R = 관을 따라 흐르는 초록 반응로 선(맥박 + 3초마다 치솟는 충전 빛) · G = 붉은 경고등 깜빡임
+		if (uGlowAnim > 44.5 && uGlowAnim < 49.5) { float gsS = vOP.y * 0.72 + vOP.z * 0.69, gsF = 0.5 + 0.5 * sin(uTime * 5.0 - gsS * 38.0), gsB = smoothstep(0.1, 0.0, abs(fract(uTime * 0.33) * 1.3 - 0.15 - gsS)), gsK = gsHash(vec3(floor(uTime * 14.0), 4.5, 0.0)), gsW = step(0.5, fract(uTime * 1.6));
+			gsGC = uGlowCol * (0.35 + 0.8 * gsF * gsF + 1.8 * gsB + 0.45 * step(0.92, gsK)) * gsG3.r + vec3(1.0, 0.16, 0.05) * (0.12 + 1.5 * gsW) * gsG3.g; gsG = 1.0; gsA = 1.0; }
 		totalEmissiveRadiance += gsGC * gsG * uGlowAmt * gsGM * (gsA + uFlash * 1.8);
 	}
 	// AFTERGLOW(v29): 해넘이·해돋이 앞머리 — uRise 높이에 가로로 지나가는 금빛 선 + 바로 아래 따뜻한 빛 (평소엔 uRise = 9 라 안 보임)

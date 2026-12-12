@@ -3784,3 +3784,9 @@ body.touch .tfl-bar button { min-width: 132px; height: 48px; }
 @keyframes grlSpin { from { transform: rotate(-200deg); } to { transform: rotate(0); } }
 .ds-card .grl-btn { top: 7px; left: 8px; } .ds-card .gsnd-btn + .grl-btn { left: 38px; }
 body.touch .grl-btn { width: 30px; height: 28px; } body.touch .gsnd-btn + .grl-btn { left: 40px; } body.touch .ds-card .gsnd-btn + .grl-btn { left: 42px; }
+
+/* v31 박격포 조준 표시: 화면 가운데 아래 거리 · 비행 시간 */
+.mortar-hud { position: fixed; left: 50%; top: calc(50% + 46px); transform: translateX(-50%); z-index: 30; pointer-events: none; text-align: center; font-family: inherit; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.85); }
+.mortar-hud b { display: block; font-size: 22px; font-weight: 800; letter-spacing: .02em; color: #ffd27a; }
+.mortar-hud b.no { color: #ff6a4a; font-size: 18px; }
+.mortar-hud span { display: block; font-size: 12px; opacity: .88; margin-top: 1px; }

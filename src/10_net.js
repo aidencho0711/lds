@@ -23,7 +23,8 @@
 // ============================================================
 // 같이 하기 버전: 경기 사건·설정의 모양이 바뀌면 올린다 — 다르면 파티·온라인 매칭·경기 연결에서 같이 하지 않는다 (10_ver.js)
 //  2 = v22 데스매치 아레나(cfg.arena) · 3 = v22 시체·보급 상자(gadd bx)·근접 무기(pu w)·새 투척 무기 + v23 이어하기(로비 rj·rjok · rjs)·우승 축하(vic)
-const NET_VER = 3;
+//  4 = v31 박격포·플레어건(rkt w·s) · 플레어 보급(fdq·fdrop) · 경기 중 생기는 차량(vadd — BRDM)
+const NET_VER = 4;
 // 받은 피해('hit')의 상한 = 이 게임에서 한 번에 줄 수 있는 가장 큰 피해 — 불러올 때 표에서 계산 (판처파우스트 직격 ITEMS.pzf.dmg 가 가장 큼)
 //  보내는 값은 머리(×2.1)·기절 중 머리(×1.5)·방어구를 셈하기 전 피해(맞은 쪽 applyDamage 가 곱함)라 그 전 값끼리 견준다:
 //  총 ITEMS dmg(산탄은 한 알씩 · 거리 감쇠 ≤ 1 · pzf = 직격) · 근접 무기 ITEMS dmg(머리는 ×0.72 로 줄여 보냄) · 주먹 PUNCH · 폭발 BLAST_DMG ·
@@ -556,6 +557,7 @@ const Net = (() => {
 
   // ---------- 받기 ----------
   // dc: 직접 연결(데이터 채널)로 옴 — 상대 키(ky)는 이렇게 온 것만 받는다 (중계는 채널이라 모두가 읽는다)
+  const HOST_EV = new Set(['fdrop', 'fdno', 'vadd']);
   function recv(p, data, dc) {
     if (!N || p.bad) return;   // bad: 게임 버전이 달라 내보낸 사람 (verDrop)
     let m; try { m = typeof data === 'string' ? JSON.parse(data) : data; } catch (e) { return; }
@@ -569,6 +571,7 @@ const Net = (() => {
     if (m.e) for (const e of m.e) {
       e.from = N.host ? p.uid : e.from || p.uid;   // 보낸 사람: 방장은 실제로 보낸 파티원으로 (파티원은 남의 사건을 넘기지 않음 — v23 핑처럼 보낸 사람을 믿는 사건을 다른 사람 이름으로 꾸며 넘기지 못하게)
       if (N.host && e.k === 'bye') e.uid = p.uid;   // 'bye' 를 넘길 때 나간 사람(uid)도 실제로 보낸 파티원으로 — 이번 업데이트 전 화면(파티원)은 e.uid 를 읽으므로 꾸민 이름이 그대로 넘어가지 않게
+      if (N.host && HOST_EV.has(e.k)) continue;   // v31 방장만 보내는 사건을 파티원이 꾸며 보냄 → 넘기지도 처리하지도 않음
       if (N.host && e.to && e.to !== N.me) { const tp = N.peers.get(e.to); if (!tp || tp.left) e.to = N.me; } // 떠난 사람 앞 사건은 방장이 대신 처리
       // 방장: 다른 파티원에게 넘길 것 ('bye' 는 peerLeft 가 따로 알림 — v24, 어떻게 알았든 한 번)
       if (N.host && (!e.to || e.to !== N.me) && e.k !== 'bye') { const fw = Object.assign({}, e); N.outB.push(fw); }
@@ -593,7 +596,12 @@ const Net = (() => {
       case 'rev': netRevive(e); break;
       case 'shot': remoteShot(e); break;
       case 'throw': remoteThrow(e); break;
-      case 'rkt': { const c = charById(e.c); if (c && !mine(c) && G.scene) { const p = new THREE.Vector3(e.p[0], e.p[1], e.p[2]), D = new THREE.Vector3(e.v[0], e.v[1], e.v[2]); spawnRocket(c, p, D, p, ITEMS.pzf, true); backblast(p.clone().addScaledVector(D, -1.1), D); Audio.rocket('launch', p, false); c.lastShotT = G.time; } break; }   // 판처파우스트: 보이기·소리만
+      case 'rkt': { const c = charById(e.c); if (c && !mine(c) && G.scene) { const w = e.w === 'mortar' || e.w === 'flare' ? e.w : 'pzf', sp = Number.isFinite(e.s) ? clamp(e.s, 5, 200) : 0, p = new THREE.Vector3(e.p[0], e.p[1], e.p[2]), D = new THREE.Vector3(e.v[0], e.v[1], e.v[2]); spawnRocket(c, p, D, p, w, true, sp); if (w === 'pzf') { backblast(p.clone().addScaledVector(D, -1.1), D); Audio.rocket('launch', p, false); } else { lobMuzzle(w, p, D, false); Audio.lob(w, p, false); } c.lastShotT = G.time; } break; }   // 판처파우스트·박격포·플레어건(v31): 보이기·소리만
+      // v31 플레어 보급 — 방장만 보내는 사건은 e.from(처음 보낸 사람)으로 확인: 파티원 기기에서 from 은 늘 방장(넘겨준 사람)이라 믿을 수 없음
+      case 'fdq': if (N.host && from !== N.me) FlareDrop.request(e, from); break;   // 파티원이 쏜 신호탄 → 방장이 수송기를 보냄 (사람마다 간격 · 횟수 제한)
+      case 'fdno': if (!N.host && e.from === N.cfg.host) FlareDrop.failed(); break;   // 내릴 곳이 없음 → 쏜 사람에게만
+      case 'fdrop': if (!N.host && e.from === N.cfg.host && Number.isInteger(e.i) && Number.isFinite(e.x) && Number.isFinite(e.z) && Math.abs(e.x) <= HALF && Math.abs(e.z) <= HALF) FlareDrop.start(e.x, e.z, Number.isFinite(e.a) ? e.a : 0, true, null, e.i); break;
+      case 'vadd': if (!N.host && e.from === N.cfg.host) recvVadd(e); break;   // v31 경기 중 생긴 차량 (BRDM 보급)
       case 'pu': remotePunch(e); break;
       case 'rc': Recall.onNet(e, from); break;   // 리콜: 등록 요청(→방장)·승인(방장→모두)·단말기 작동·거절
       case 'gadd': { if (N.items.has(e.u)) break; N.applying++; spawnItem(G.scene, e.i, e.n, e.x, e.y, e.z, e.in || null, e.u, e.bx || null); N.applying--; break; }
@@ -781,6 +789,14 @@ const Net = (() => {
     for (const a of e.l) spawnItem(G.scene, a[1], a[2], a[3], a[4], a[5], a[6] || null, a[0], a[7] || null);
     N.applying--;
     if (e.i + e.l.length >= e.n) lootBuf = null;
+  }
+  // v31 경기 중 생기는 차량(플레어 보급 BRDM): 방장이 만들고 번호를 붙여 알림 → 파티원도 같은 번호로 만듦 (다시 들어오면 'vehs' 목록에 들어 있음)
+  function vadd(v, fd) { if (!N || !N.host) return; v.nid = N.vehs.length; N.vehs.push(v); ev({ k: 'vadd', n: v.nid, t: v.type, x: r2(v.pos.x), z: r2(v.pos.z), y: r3(v.yaw), f: fd || 0 }); }
+  function recvVadd(e) {
+    if (!VEH_TYPES.hasOwnProperty(e.t) || !Number.isInteger(e.n) || e.n < 0 || e.n > 4000 || N.vehs[e.n] || ![e.x, e.z, e.y].every(Number.isFinite) || Math.abs(e.x) > HALF || Math.abs(e.z) > HALF) return;
+    if (N.vehs.length !== e.n) return;   // 앞 번호를 못 받았으면 만들지 않음 (번호가 비지 않게)
+    const v = Veh.make(e.t, e.x, e.z, e.y); v.nid = e.n; N.vehs[e.n] = v; v.awake = true;
+    if (e.f) FlareDrop.netLanded(e.f);
   }
   function recvVehs(e) {
     for (const v of Veh.list.slice()) Veh.remove(v);
@@ -1336,6 +1352,6 @@ const Net = (() => {
   //  v23: 나가기 전에 이어하기 저장 (돌아오면 같은 경기로 — 10_resume.js)
   window.addEventListener('pagehide', () => { try { if (N) { Resume.save(); leave(); } } catch (e) { /* */ } });
   return { makeConfig, join, ready, onParty, onLobby, probe, tick, active, isHost, isGuest, mine, held, ownerOf, charNet, updateProxy, indexVehicles, vehRemote, vehInterp, vehHit, encVeh,
-    remoteHit, killReq, sendKnock, sendDeath, sendRevive, sendShot, sendThrow, sendPunch, itemAdded, itemRemoved, itemCount, seeded, baseline, peerLeft: partyLeft, leave, close, othersPlaying, waiting, status, ev, flush, zoneSnap, applyZone,
+    vadd, remoteHit, killReq, sendKnock, sendDeath, sendRevive, sendShot, sendThrow, sendPunch, itemAdded, itemRemoved, itemCount, seeded, baseline, peerLeft: partyLeft, leave, close, othersPlaying, waiting, status, ev, flush, zoneSnap, applyZone,
     playing, hmac, rjKeys, devKey, ekOk, dkSave, get state() { return N; } };   // playing: 파티 채널 'bye' 확인 (10_social.js) · hmac: 채널 서명 (시험용) · rjKeys: 이어하기 저장에 남길 다시 들어오기 증명 키 (10_resume.js) · devKey·ekOk: v24.3 기기 키 (10_mm.js 줄 표) · dkSave: 이어하기 저장에 남길 그 경기 기기 키
 })();

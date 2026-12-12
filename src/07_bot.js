@@ -244,7 +244,7 @@ class Brain {
   }
 
   // ---------- 장비 판단 ----------
-  usableWeapons() { const inv = this.c.inv; return [0, 1, 2].filter(i => { const w = inv.weapons[i]; return w && (w.mag > 0 || inv.count(ITEMS[w.id].ammo) > 0); }); }
+  usableWeapons() { const inv = this.c.inv; return [0, 1, 2].filter(i => { const w = inv.weapons[i]; return w && !ITEMS[w.id].lob && !ITEMS[w.id].flare && (w.mag > 0 || inv.count(ITEMS[w.id].ammo) > 0); }); }   // v31 박격포·플레어건은 봇이 쓰지 않음 (봇이 이어 맡은 사람 캐릭터 포함)
   chooseWeapon(dist) {
     const c = this.c, inv = c.inv, list = this.usableWeapons();
     if (!list.length) return;
@@ -267,7 +267,7 @@ class Brain {
     const inv = this.c.inv, d = ITEMS[it.id];
     switch (d.type) {
       case 'weapon': {
-        if (d.rocket) return 0;   // 판처파우스트는 봇이 줍지 않음 (1회용 로켓 — 플레이어 전용)
+        if (d.rocket || d.lob) return 0;   // 판처파우스트·플레어건·박격포는 봇이 줍지 않음 (플레이어 전용)
         if (d.slot === 'secondary') return inv.weapons[2] ? 0 : (inv.weapons[0] ? 6 : 45);
         const a = inv.weapons[0], b = inv.weapons[1];
         if (!a || !b) return (a || b) && (a || b).id === it.id ? 4 : 60 + weaponScore(it.inst) / 3;
@@ -351,7 +351,7 @@ class Brain {
     const cautious = this.cautious = recovering || c.hp < 35;
 
     // 무기 정비
-    if (usable && (!c.weapon || (c.weapon.mag === 0 && c.inv.count(ITEMS[c.weapon.id].ammo) === 0))) this.chooseWeapon(tr ? tr.dist : undefined);
+    if (usable && (!c.weapon || ITEMS[c.weapon.id].lob || ITEMS[c.weapon.id].flare || (c.weapon.mag === 0 && c.inv.count(ITEMS[c.weapon.id].ammo) === 0))) this.chooseWeapon(tr ? tr.dist : undefined);   // v31 사람이 들던 박격포·플레어건은 내려놓음
     if (c.weapon && c.weapon.mag === 0 && c.reloadT <= 0) startReload(c);
     if (!tgt && c.weapon && c.reloadT <= 0 && c.weapon.mag < c.inv.magSize(c.weapon) * 0.5) startReload(c);
 

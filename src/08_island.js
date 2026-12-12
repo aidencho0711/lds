@@ -102,7 +102,7 @@ const Island = (() => {
       crate(x, z, s); if (rand() < 0.3) crate(x + (rand() - 0.5) * 0.2, z + (rand() - 0.5) * 0.2, s * 0.85, Y0 + s);
     }
     // 광장 둘레의 총 + 탄약 (같이 하기: 시드로 모든 기기에서 같은 번호)
-    const guns = Object.keys(ITEMS).filter((k) => { const d = ITEMS[k]; return d.type === 'weapon' && !d.rocket && !d.supply && d.cls !== 'PISTOL' && d.ammo; });
+    const guns = Object.keys(ITEMS).filter((k) => { const d = ITEMS[k]; return d.type === 'weapon' && !d.rocket && !d.lob && !d.supply && d.cls !== 'PISTOL' && d.ammo; });
     const place = () => {
       const n = 14;
       for (let i = 0; i < n; i++) {

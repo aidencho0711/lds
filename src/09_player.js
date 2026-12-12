@@ -546,7 +546,7 @@ function updatePlayer(dt) {
   //  일어나려면 앉기·엎드리기 버튼을 다시 누르거나 점프
   const low = p.stance !== 'stand', hurry = low && !!sprintKey && mz > 0.3 && !wantAim && !p.heal && !firing;
   p.sprint = !!sprintKey && mz > 0.3 && !wantAim && !p.heal && !p.inWater && !firing && !p.vault && !low && !p.lean;
-  p.aiming = !!wantAim && !p.sprint && !p.throwMode;
+  p.aiming = !!wantAim && !p.sprint && !p.throwMode && !(p.weapon && ITEMS[p.weapon.id].lob);   // v31 박격포: 조준경 대신 땅의 떨어질 자리 표시 (06_combat_lob.js MortarMark)
   let speed = 4.6;
   if (p.sprint) speed = 6.3 + (p.boost > 60 ? 0.4 : 0);
   if (p.aiming) speed = 2.6;
@@ -611,9 +611,9 @@ function updatePassenger(dt, p, v) {
   if (Input.consume('crouch') || Input.consume('seat')) Veh.switchSeat(p);
   if (Input.consume('heal')) usePlayerHeal(p);
   if (Input.consume('drink')) useBoost(p);
-  p.aiming = !!((Input.aim || Input.aimToggle) && p.weapon && p.reloadT <= 0 && p.equipT <= 0);
+  p.aiming = !!((Input.aim || Input.aimToggle) && p.weapon && p.reloadT <= 0 && p.equipT <= 0 && !v.T.closed);   // v31 BRDM: 닫힌 차체 — 몸을 내밀 수 없음
   p.sprint = false; p.moving = false;
-  playerFire(p);
+  if (!v.T.closed) playerFire(p);
   if (Input.consume('interact')) Veh.exit(p);
   if (Input.consume('ping')) pingInputs(p);
 }
@@ -738,7 +738,7 @@ function playerFire(p) {
     let want = p.burstQ > 0;
     if (!want && Input.fire && (mode === 'auto' || mode === 'slow' || !p.firedThisPress)) { want = true; if (mode === 'burst' && p.weapon.mag > 0) p.burstQ = d.burstN; }
     if (want) {
-      if (p.weapon.mag <= 0) { p.burstQ = 0; if (!p.firedThisPress) { if (!startReload(p)) { Audio.dryfire(); HUD.toast(d.rocket ? '빈 발사관입니다 — 곧 버립니다' : '탄약이 없습니다'); } } p.firedThisPress = true; }
+      if (p.weapon.mag <= 0) { p.burstQ = 0; if (!p.firedThisPress) { if (!startReload(p)) { Audio.dryfire(); HUD.toast(d.flare ? '다 쓴 플레어건입니다 — 곧 버립니다' : d.rocket ? '빈 발사관입니다 — 곧 버립니다' : d.lob ? '박격포탄이 없습니다' : '탄약이 없습니다'); } } p.firedThisPress = true; }
       else {
         computeAim(p, _aimO, _aimD);
         if (fireWeapon(p, _aimO, _aimD)) {

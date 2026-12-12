@@ -557,6 +557,9 @@ const Audio = (() => {
     if (ph === 'upgrade') { const c = k === 'ion' ? [1047, 1319, 1568, 2093] : k === 'prism' ? [1319, 1661, 1976, 2637] : [220, 262, 330, 440]; c.forEach((f, i) => fm(out, t + 0.5 + i * 0.09, 1.6 + lv * 0.1, f, k === 'prism' ? 3.5 : k === 'ion' ? 2 : 1.41, k === 'night' ? 2.5 : 1.2, 0.025 + lv * 0.003)); }
   }
   // 폭발 소리 층 (v21): g = 크기 · d = 거리(가까울 때만 떨어지는 파편 소리) · style = 판처파우스트 스킨 폭발
+  // v31 폭발 소리 확장: Audio.boomStyle(이름, fn) — fn(S, out, t, d) 는 그 스타일 폭발의 앞소리·덧소리를 내고 본 폭발 시각(초, ctx 기준)을 돌려줄 수 있음
+  //  S = { noise, tone, chain, geom, voice, ctx } (아래 합성 도구 그대로) · 돌려준 시각에 보통 폭발 소리(boomLayers)가 이어짐 (핵미사일 박격포 스킨 등)
+  const BOOM_SND = {}, SYN = { noise, tone, chain, geom, voice, get ctx() { return ctx; } };
   function boomLayers(out, t, g, d, style) {
     noise(out, t, 0.09, 'highpass', 1800, 0.7, 1.0 * g);                                   // 날카로운 터짐
     noise(out, t, 0.7, 'lowpass', 1300, 0.7, 1.1 * g);                                     // 폭발 몸통
@@ -580,6 +583,7 @@ const Audio = (() => {
     sedan: { f0: 34, f1: 92, lp: 950, g: 0.2, w2: 'square' },
     pickup: { f0: 28, f1: 78, lp: 820, g: 0.24, w2: 'square' },
     uaz: { f0: 24, f1: 66, lp: 700, g: 0.27, w2: 'sawtooth' },
+    brdm: { f0: 19, f1: 54, lp: 560, g: 0.32, w2: 'sawtooth' },        // v31 BRDM: 낮고 무거운 장갑차 디젤
     imperial: { f0: 30, f1: 98, lp: 1250, g: 0.22, w2: 'triangle' },   // 엡실론 IMPERIAL X-01: 더 높고 매끄러운 다기통 소리
     aurelion: { f0: 44, f1: 170, lp: 2400, g: 0.2, w2: 'square' },     // AURELION GT: 높이 도는 하이퍼카
     titan: { f0: 21, f1: 58, lp: 640, g: 0.29, w2: 'sawtooth' },        // TITAN VANGUARD: 낮고 굵은 터보 디젤
@@ -937,7 +941,8 @@ const Audio = (() => {
       } else {
         const out = chain(1.7 / (1 + r.d / 35), r.pan, clamp(8000 / (1 + r.d / 60), 260, 8000), clamp(0.5 + r.d / 180, 0.5, 1.4), false);
         let t0 = t;
-        if (style === 'horizon') {   // 블랙홀: 빨려 드는 소리가 1.5초 동안 높아지며 커짐 → 무너지며 폭발
+        if (BOOM_SND[style]) { const nt = BOOM_SND[style](SYN, out, t, r.d); if (Number.isFinite(nt)) t0 = nt; }   // v31 확장 스타일
+        else if (style === 'horizon') {   // 블랙홀: 빨려 드는 소리가 1.5초 동안 높아지며 커짐 → 무너지며 폭발
           const T = typeof Boom !== 'undefined' ? Boom.HZ_T : 1.5;
           tone(out, t, T, 'sine', 40, 420, 0.5); tone(out, t, T, 'triangle', 22, 180, 0.32); tone(out, t, T * 0.9, 'sawtooth', 30, 60, 0.06); noise(out, t, T, 'lowpass', 240, 0.8, 0.5);
           for (let i = 0; i < 6; i++) noise(out, t + i * T / 6, T / 6 + 0.12, 'bandpass', 280 + i * 260, 1, 0.1 + i * 0.05);
@@ -949,6 +954,29 @@ const Audio = (() => {
           t0 = t + T; noise(out, t0, 0.08, 'highpass', 2600, 0.8, 0.5); tone(out, t0, 0.12, 'square', 900, 300, 0.12);
         }
         boomLayers(out, t0, 1, r.d, style);
+      }
+    },
+    // v31 박격포·플레어건: mortar = 포구에서 둔하게 '퉁' + 관이 우는 금속음 · whistle = 떨어지며 낮아지는 휘파람(약 2초) · flare = '퐁' + 쉿 · hiss = 신호탄 타는 소리 · pop = 신호탄 터짐
+    boomStyle(name, fn) { BOOM_SND[name] = fn; },   // v31 폭발 소리 확장 (위 BOOM_SND)
+    get synth() { return SYN; },                     // v31 다른 파일에서 소리를 만들 때 쓰는 합성 도구
+    lob(kind, pos, own) {
+      if (!ctx || !voice(kind === 'whistle' ? 1.4 : 1)) return;
+      const r = own || !pos ? { d: 0, pan: 0 } : geom(pos), delay = own || kind === 'whistle' ? 0 : Math.min(r.d / 343, 1.8), t = ctx.currentTime + delay;
+      if (kind === 'mortar') {
+        const out = chain(1.2 / (1 + r.d / 45), r.pan, clamp(7000 / (1 + r.d / 90), 350, 7000), clamp(0.35 + r.d / 200, 0.35, 1.2), false);
+        tone(out, t, 0.32, 'sine', 95, 38, 1.3); tone(out, t, 0.18, 'triangle', 180, 60, 0.4); noise(out, t, 0.16, 'lowpass', 900, 0.7, 1.0);
+        noise(out, t + 0.01, 0.5, 'bandpass', 1600, 2.5, 0.22); [620, 1480].forEach((f) => tone(out, t + 0.02, 0.6, 'sine', f, f * 0.98, 0.06));   // 관이 우는 소리
+      } else if (kind === 'whistle') {
+        if (r.d > 160) return; const out = chain(0.55 / (1 + r.d / 40), r.pan, 6000, 0.15, false);
+        tone(out, t, 2.0, 'sine', 1900, 620, 0.22); tone(out, t, 2.0, 'sine', 1912, 628, 0.08); noise(out, t, 2.0, 'bandpass', 1200, 3, 0.06);
+      } else if (kind === 'flare') {
+        const out = chain(0.8 / (1 + r.d / 30), r.pan, 6000, 0.2, false);
+        tone(out, t, 0.12, 'sine', 320, 120, 0.7); noise(out, t, 0.08, 'bandpass', 2000, 1, 0.6); noise(out, t + 0.04, 1.1, 'highpass', 3000, 0.8, 0.22);
+      } else if (kind === 'hiss') {
+        if (r.d > 90) return; const out = chain(0.3 / (1 + r.d / 15), r.pan, 7000, 0.1, false); noise(out, t, 0.55, 'highpass', 2600, 0.7, 0.35);
+      } else if (kind === 'pop') {
+        const out = chain(0.9 / (1 + r.d / 60), r.pan, clamp(6000 / (1 + r.d / 120), 500, 6000), 0.6, false);
+        noise(out, t, 0.06, 'highpass', 1500, 0.8, 0.7); tone(out, t, 0.25, 'sine', 140, 50, 0.6); noise(out, t + 0.06, 2.4, 'bandpass', 2400, 0.6, 0.08);   // 탁 + 지글지글 타는 소리
       }
     },
     pin(pos, own = true) { if (!ctx) return; if (!playBuf('pin', own ? null : pos, own ? 0.6 : 0.5, { own, range: 20, ref: 3 })) { const t = ctx.currentTime; tone(sfxBus, t, 0.04, 'square', 2400, 2400, 0.06); } },
@@ -1411,6 +1439,17 @@ const Audio = (() => {
         tone(out, t, 0.12, 'square', 2200, 2900, 0.05); noise(out, t + 0.1, 0.25, 'highpass', 3000, 0.7, 0.08);
         for (const d of [0.35, 0.75]) { tone(out, t + d, 0.32, 'sawtooth', 110, 760, 0.16); tone(out, t + d, 0.32, 'square', 55, 380, 0.08); noise(out, t + d + 0.25, 0.08, 'bandpass', 1800, 3, 0.25); }
         tone(out, t + 1.1, 1.0, 'sawtooth', 160, 230, 0.07); return;
+      }
+      if (kind === 'bastion') {   // v31 AEGIS BASTION(BRDM EXCLUSIVE): 전원 블립 셋 → 충전되는 상승음 → 유압 철컥 둘 → 방어막 울림
+        for (let i = 0; i < 3; i++) tone(out, t + i * 0.09, 0.08, 'square', 880 + i * 330, 880 + i * 330, 0.04);
+        tone(out, t + 0.3, 0.9, 'sawtooth', 90, 620, 0.07); tone(out, t + 0.3, 0.9, 'sine', 180, 1240, 0.04); noise(out, t + 0.35, 0.8, 'bandpass', 1600, 1.2, 0.05);
+        for (const d of [1.15, 1.35]) { noise(out, t + d, 0.09, 'lowpass', 700, 1, 0.35); tone(out, t + d, 0.12, 'sine', 110, 55, 0.3); }
+        tone(out, t + 1.5, 1.6, 'sine', 55, 62, 0.16); tone(out, t + 1.5, 1.6, 'triangle', 440, 466, 0.025); noise(out, t + 1.5, 1.2, 'highpass', 6000, 0.6, 0.025); return;
+      }
+      if (kind === 'bmagma') {   // v31 마그마 코어(BRDM): 깊은 땅울림 → 끓는 거품 톡톡 → 불길 훅
+        tone(out, t, 1.2, 'sine', 32, 48, 0.4); noise(out, t, 1.0, 'lowpass', 220, 0.7, 0.3);
+        for (let i = 0; i < 7; i++) noise(out, t + 0.25 + i * 0.11 + Math.random() * 0.05, 0.05, 'bandpass', 300 + Math.random() * 500, 3, 0.18);
+        noise(out, t + 0.9, 0.7, 'bandpass', 900, 0.6, 0.22); tone(out, t + 0.9, 0.8, 'sawtooth', 60, 40, 0.1); return;
       }
       if (kind === 'titan') {
         tone(out, t, 0.2, 'sine', 60, 32, 0.6); noise(out, t, 0.25, 'lowpass', 300, 0.8, 0.5);

@@ -14,6 +14,8 @@ const GOLD_NAME = '골드 탄피', COIN_NAME = '차량 교환 코인', GCOIN_NAM
 const BOXES = {
   // v28.9 공방 금고: UPGRADE 총기 스킨 3종(rar 9) + EPSILON EVOLUTION 재화·재료 (확률은 FORGE_P · 보증은 FORGE_PITY). gun 은 붙이지 않음(총기 교환 코인·교환소와 무관)
   // v30 로비 상자: 로비 화면 4종(꽃잎 정원 · 네온 옥상 · 오로라 빙원 · 용암 요새 — 10_lobbies.js) + 골드 탄피 (확률은 LOBBY_P). 이미 가진 로비는 골드 탄피로
+  // v31 중화기 상자: 박격포·플레어건 총기 스킨 + BRDM 차량 스킨 (확률은 HV_P) · 이미 가진 총기 스킨은 골드 탄피, 차량 스킨은 차량 교환 코인으로 돌려받음
+  hv: { name: '중화기 상자', theme: '박격포·플레어건 총기 스킨 · BRDM 장갑차 스킨', cost: 300, accent: '#ff7a2e', hex: 0x4f5a2a, isNew: true, hv: true },
   lobby: { name: '로비 상자', theme: '로비 화면 4종 · 골드 탄피', cost: 300, accent: '#7ad8ff', hex: 0x2a6f9a, isNew: true, lobby: true },
   forge: { name: '공방 금고', theme: 'UPGRADE 총기 스킨 3종 · 에보 코어 · 업그레이드 재료', cost: 500, accent: '#e6cf9a', hex: 0x8a6d2e, isNew: true, forge: true },
   // v26 폭풍과 불씨: 두 테마 라인(⚡ 폭풍선 · 🔥 불씨 공방) — 투척 무기·회복 아이템·총기·근접 무기 스킨을 섞음 (확률은 SS_P)
@@ -32,6 +34,7 @@ const BOX_TIER_P = [45, 25, 18, 8, 3.2, 0.8];                 // 옷 상자의 �
 const BOX_GOLD = [[30, 9], [60, 6], [150, 2.5], [500, 0.5]];   // 상자 속 골드 탄피 [양, %] (합 18%)
 const DUP_GOLD = [10, 20, 0, 60, 150, 400, 0, 0, 3000];         // 이미 가진 옷이 나오면 레어도별 골드 탄피 환급 (8 = EXCLUSIVE)
 // 크리스마스 상자: 골드 탄피 [양, %] + 레어도별 합(%) — 같은 레어도 안에서 옷·총기·차량이 똑같이 나눔 (합 100%)
+const HV_P = { gold: [[50, 40], [150, 22], [500, 7], [1500, 2]], 1: 11, 3: 9, 4: 5.5, 5: 2.6, 7: 0, 8: 0.9 };   // v31 중화기 상자: 골드 탄피 71% · 희귀 11 · 초희귀 9 · 슈퍼레어 5.5 · 울트라레어 2.6 · EXCLUSIVE 0.9
 const XMAS_P = { gold: [[300, 9], [1000, 4], [3000, 1.5]], 0: 27, 1: 24, 3: 17, 4: 10.5, 5: 5, 8: 2 };
 // v26 폭풍과 불씨 상자: 골드 탄피 [양, %] + 레어도별 합(%) — 같은 레어도 안에서 투척·회복·총기·근접이 똑같이 나눔 (합 100%)
 const SS_P = { gold: [[50, 42], [150, 25], [500, 9], [1500, 2]], 4: 16, 5: 6 };
@@ -198,6 +201,15 @@ const Eco = (() => {
         for (const id of sk) out.push({ k: 'skin', id, rar: r, p: SS_P[r] / all });
         for (const id of gk) out.push({ k: 'gskin', id, rar: r, p: SS_P[r] / all });
       }
+    } else if (box === 'hv') {
+      // v31 중화기 상자: 골드 탄피 71% + 등급 안에서 박격포·플레어건 총기 스킨과 BRDM 차량 스킨이 똑같이
+      for (const [n, p] of HV_P.gold) out.push({ k: 'gold', n, rar: 2, p });
+      for (const r of [1, 3, 4, 5, 7, 8]) {
+        const gk = gskinsIn('hv', r), vk = Object.keys(VSKINS).filter((id) => VSKINS[id].box === 'hv' && VSKINS[id].rar === r), all = gk.length + vk.length;
+        if (!all || !HV_P[r]) continue;
+        for (const id of gk) out.push({ k: 'gskin', id, rar: r, p: HV_P[r] / all });
+        for (const id of vk) out.push({ k: 'vskin', id, rar: r, p: HV_P[r] / all });
+      }
     } else if (box === 'xmas') {
       // 크리스마스 상자: 골드 탄피 14.5% · 기본 27 · 희귀 24 · 초희귀 17 · 슈퍼레어 10.5 · 울트라레어 5 · EXCLUSIVE 2 (등급 안에서 옷·총기·차량이 똑같이)
       for (const [n, p] of XMAS_P.gold) out.push({ k: 'gold', n, rar: 2, p });
@@ -259,6 +271,7 @@ const Eco = (() => {
   function pull(box, n = 1) {
     const B = BOXES[box], e = E(); if (!B) return { err: '없는 상자입니다' };
     if (B.lobby && !pool(box).some((x) => x.k === 'lobby')) return { err: '아직 열 수 없는 상자입니다' };   // v30 로비 화면이 하나도 없는 빌드
+    if (B.hv && !pool(box).some((x) => x.k !== 'gold')) return { err: '아직 열 수 없는 상자입니다' };   // v31 스킨이 하나도 없으면 골드만 나와 뽑을 까닭이 없음
     const cost = B.cost * n;
     if (e.gold < cost) return { err: `${GOLD_NAME}이(가) 부족합니다 (필요 ${cost.toLocaleString()} · 보유 ${e.gold.toLocaleString()})` };
     e.gold -= cost;
@@ -273,6 +286,7 @@ const Eco = (() => {
   function exchange(id) {
     const V = VSKINS[id], e = E(); if (!V) return { err: '없는 차량입니다' };
     if (V.box === 'xmas') return { err: '크리스마스 상자에서만 나오는 차량입니다' };
+    if (V.box === 'hv') return { err: '중화기 상자에서만 나오는 차량입니다' };
     if (ownsVeh(id)) return { err: '이미 가지고 있습니다' };
     if (e.coin < V.price) return { err: `${COIN_NAME}이 부족합니다 (필요 ${V.price} · 보유 ${e.coin})` };
     e.coin -= V.price; const o = give({ k: 'vskin', id, rar: V.rar }); changed('exchange');

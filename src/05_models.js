@@ -607,7 +607,7 @@ const Models = (() => {
     if (id === 'comp') return cluster('at:comp', ATT.comp);
     if (id === 'grip') return cluster('at:grip', ATT.grip);
     if (id === 'extmag') return cluster('gm:m4161', (gg) => GUNS.m416.mag(gg, 1));
-    const fn = ITEMB[id] || ITEMB[d.type];
+    const fn = ITEMB[id] || ITEMB[d.type] || (d.type === 'ammo' ? ITEMB.a762 : null);   // v31: 모양이 없는 새 탄약은 탄약 상자 모양 (박격포탄 a60 은 05_models_guns5.js 가 ITEMB 에 더함)
     return cluster('it:' + id, (g) => fn(g, id));
   }
   const POSE = {
@@ -839,6 +839,6 @@ const Models = (() => {
   }
   const scopeInfo = (id) => SC[id] || null;
   const kit = { A, BX, CY, RB, PF, SPH, TOR, PL, rail, trigger, magPts, tube, flip, M, cart };
-  return { init, buildGun, ground, display: buildDisplay, icon, iconKey, prewarm, pump, idle, glLost, hand, sleeve, casing, scopeInfo, cluster, M, crate, deathCrate, canopy, kit, _render: renderIcon, get env() { return ENV; }, GUNS, CLS };
+  return { init, buildGun, ground, display: buildDisplay, icon, iconKey, prewarm, pump, idle, glLost, hand, sleeve, casing, scopeInfo, cluster, M, crate, deathCrate, canopy, kit, _render: renderIcon, get env() { return ENV; }, GUNS, CLS, ITEMB };
 })();
 function buildGunMesh(id, att, skin) { return Models.buildGun(id, att, skin); }

@@ -803,7 +803,7 @@ function smoothstep01(t) { return t * t * (3 - 2 * t); }
 
 // ---------- 탑승 자세 (08_vehicle.js의 Veh.animateRider가 부름) ----------
 //  운전: 두 손을 핸들(차) / 손잡이(오토바이) / 고삐(말)에. 동승자: 총을 들고 조준 방향으로 상체를 돌림
-const WHEEL = { sedan: [0.4, 0.98, 0.42, -0.45, 0.17], pickup: [0.42, 1.24, 0.72, -0.5, 0.18], uaz: [0.42, 1.28, 0.5, -0.65, 0.19] };
+const WHEEL = { sedan: [0.4, 0.98, 0.42, -0.45, 0.17], pickup: [0.42, 1.24, 0.72, -0.5, 0.18], uaz: [0.42, 1.28, 0.5, -0.65, 0.19], brdm: [0.45, 1.3, 1.02, -0.7, 0.2] };
 const _lw = new THREE.Vector3(), _lq = new THREE.Quaternion();
 function poseRider(c, v, dt) {
   const r = c.rig, a = c.anim, T = v.T, pose = T.pose, Tm = G.time || 0;

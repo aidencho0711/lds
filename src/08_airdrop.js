@@ -73,6 +73,7 @@ const Airdrop = (() => {
     put(Math.random() < 0.55 ? 'medkit' : 'firstaid', 1);
     if (gun === 'slr' && Math.random() < 0.5) put('extmag', 1);
     if (Math.random() < 0.45) put('pzf', 1, newWeapon('pzf', 1));   // v21: 판처파우스트 (보급상자에서만, 45%)
+    if (Math.random() < 0.3) { put('mortar', 1, newWeapon('mortar', 1)); put('a60', 6); }   // v31: 박격포 + 박격포탄 (30%)
     if (Math.random() < 0.6) put(Math.random() < 0.5 ? 'pills' : 'drink', Math.random() < 0.5 ? 2 : 1);   // v22 부스트
     if (Math.random() < 0.45) put(weightedPick([['molotov', 40], ['impact', 30], ['zonegren', 30]]), 1);   // v22 투척 무기
     if (Math.random() < 0.5 && !G.training) put('gold', Math.round(rnd(40, 80)));
@@ -147,7 +148,7 @@ const Airdrop = (() => {
   // 봇용: 가까운 착지 상자(아직 무기가 남아 있음)
   function nearest(x, z, r) {
     let best = null, bd = r;
-    for (const d of list) { if (!d.landed || !d.items.some((it) => it.alive && ITEMS[it.id].type === 'weapon' && !ITEMS[it.id].rocket)) continue; const dd = Math.hypot(d.x - x, d.z - z); if (dd < bd) { bd = dd; best = d; } }
+    for (const d of list) { if (!d.landed || !d.items.some((it) => it.alive && ITEMS[it.id].type === 'weapon' && !ITEMS[it.id].rocket && !ITEMS[it.id].lob)) continue; const dd = Math.hypot(d.x - x, d.z - z); if (dd < bd) { bd = dd; best = d; } }
     return best;
   }
   function markers() { return list.filter((d) => !d.landed || remaining(d) > 0 || (d.remote && G.time - d.landT < 90)).map((d) => ({ x: d.x, z: d.z, falling: !d.landed })); }

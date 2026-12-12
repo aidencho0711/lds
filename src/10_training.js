@@ -44,7 +44,7 @@ const Training = (() => {
     catch (e) { console.error(e); Loading.hideNow(); fatal('훈련장 생성 중 오류: ' + e.message); return; }
     prog(0.97, '무기고 정리');
     Veh.init(sc); FX.init(sc); ThrowViz.init(sc); PROJ = []; SMOKES = []; ROCKETS = []; PathQ.clear(); G.myNade = null;
-    Zone.cur = Zone.next = null; Zone.state = 'wait'; Airdrop.init(sc); G.plane = null;
+    Zone.cur = Zone.next = null; Zone.state = 'wait'; Airdrop.init(sc); FlareDrop.init(sc); G.plane = null;
     CHARS = []; G.noises = []; G.time = 0; G.stats = { shots: 0, hits: 0 }; G.killLog = []; G.knockLog = []; G.marker = null; G.updateMarker(); G.spec = null;
     G.teamOrder = null; G.spotted = new Map(); G.danger = null; G.ranked = false; G.hc = false; G.quit = false; G.rankResult = null;
     G.teamSize = 1; G.teams = [{ id: 0, members: [], place: 0 }, { id: 1, members: [], place: 0 }];

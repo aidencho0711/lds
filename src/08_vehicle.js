@@ -21,6 +21,12 @@ const VEH_TYPES = {
     seat: [0.42, 0.78, 0.22], pose: 'car', camDist: 8, camUp: 2.7, axF: 1.62, axR: -1.6, tw: 0.86, noise: 190, hitBoxes: [[-0.98, 0.42, -2.62, 0.98, 1.24, 2.64]] },
   uaz:    { name: 'UAZ', kmh: 110, acc: 5.0, brake: 10, rev: 0.3, off: 0.92, grip: 6.8, steerMax: 0.62, steerFall: 12, steerRate: 2.5, wb: 2.4, hl: 2.15, hw: 0.97, zc: 0, H: 1.97, hp: 1800, mass: 1.8, crash: 1.3, hit: 10, wade: 1.0,
     seat: [0.42, 0.95, -0.05], pose: 'car', camDist: 7.6, camUp: 2.8, axF: 1.22, axR: -1.18, tw: 0.8, noise: 200, hitBoxes: [[-0.95, 0.5, -2.1, 0.95, 1.27, 2.1]] },
+  // v31 BRDM: 플레어건 보급으로만 떨어지는 4륜 장갑 정찰차 — 가장 크고 튼튼함 (08_flaredrop.js · 모델 05_models_veh_brdm.js)
+  //  closed: 닫힌 장갑 차체 — 안에 탄 사람은 총알·폭발이 닿지 않고(차가 터질 때만) 밖으로 쏠 수 없음 · armor: 총탄·폭발 피해 배율
+  //  rideK: 충돌·착지 때 탑승자가 받는 피해 배율 · pzfK: 판처파우스트 직격 = 최대 내구도의 이만큼 (다른 차는 한 번에 폭발)
+  brdm:   { name: 'BRDM', kmh: 100, acc: 4.6, brake: 9, rev: 0.32, off: 0.96, grip: 7.0, steerMax: 0.56, steerFall: 12, steerRate: 2.2, wb: 3.1, hl: 2.9, hw: 1.22, zc: 0, H: 2.4, hp: 5200, mass: 4.2, crash: 0.22, hit: 12, wade: 1.6,
+    closed: true, armor: 0.3, rideK: 0.12, pzfK: 0.45,
+    seat: [0.45, 0.95, 0.5], pose: 'car', camDist: 9.6, camUp: 3.5, axF: 1.55, axR: -1.55, tw: 1.0, noise: 230, hitBoxes: [[-1.2, 0.45, -2.9, 1.2, 1.97, 2.9], [-0.6, 1.97, -0.92, 0.6, 2.4, 0.28]] },   // 차체 + 포탑 (모델 05_models_veh_brdm.js 에 맞춤)
 };
 // 좌석: [0] 운전석 + 동승석 (차량 로컬 좌표, 엉덩이 높이). 말 1, 오토바이 2(뒷자리), 차 4(픽업은 뒤 2자리가 적재함)
 VEH_TYPES.horse.seats = [VEH_TYPES.horse.seat];
@@ -28,6 +34,7 @@ VEH_TYPES.moto.seats = [VEH_TYPES.moto.seat, [0, 1.1, -0.8]];
 VEH_TYPES.sedan.seats = [VEH_TYPES.sedan.seat, [-0.4, 0.46, -0.3], [0.4, 0.46, -1.22], [-0.4, 0.46, -1.22]];
 VEH_TYPES.pickup.seats = [VEH_TYPES.pickup.seat, [-0.42, 0.78, 0.22], [0.48, 1.0, -1.45], [-0.48, 1.0, -1.45]];
 VEH_TYPES.uaz.seats = [VEH_TYPES.uaz.seat, [-0.42, 0.95, -0.05], [0.42, 0.95, -1.0], [-0.42, 0.95, -1.0]];
+VEH_TYPES.brdm.seats = [VEH_TYPES.brdm.seat, [-0.45, 0.95, 0.5], [0.45, 0.95, -0.75], [-0.45, 0.95, -0.75]];
 for (const k in VEH_TYPES) { const T = VEH_TYPES[k]; T.key = k; T.vmax = T.kmh / 3.6; T.R = Math.hypot(T.hl + Math.abs(T.zc), T.hw); }
 
 const Veh = (() => {
@@ -232,7 +239,7 @@ const Veh = (() => {
     v.impT = G.time; v.impS = sp;
     const dmg = Math.max(0, sp - 4) ** 2 * v.T.crash;
     if (dmg > 0) damage(v, dmg, v.lastHitBy, 'crash');
-    if (sp > 9) for (const r of riders(v)) applyDamage(r, (sp - 9) * 2.6, 'impact', null, 'crash');
+    if (sp > 9) for (const r of riders(v)) applyDamage(r, (sp - 9) * 2.6 * (v.T.rideK || 1), 'impact', null, 'crash');   // v31 BRDM: 탑승자는 거의 안 다침
     Audio.crash && Audio.crash(v.pos, clamp(sp / 25, 0.15, 1), v.T.animal);
     if (G.player && G.player.veh === v) G.shake = Math.max(G.shake, clamp(sp / 30, 0.1, 0.9));
   }
@@ -246,7 +253,7 @@ const Veh = (() => {
     v.vy -= GRAVITY * dt;
     v.pos.y += v.vy * dt;
     if (v.pos.y <= v.gy) {
-      if (!wasGround && vyBefore < -8) { const s = -vyBefore; damage(v, (s - 8) ** 2 * 6 * v.T.crash, v.lastHitBy, 'crash'); if (s > 12) for (const r of riders(v)) applyDamage(r, (s - 12) * 6, 'impact', null, 'fall'); Audio.crash && Audio.crash(v.pos, clamp(s / 20, 0.2, 1), v.T.animal); }
+      if (!wasGround && vyBefore < -8) { const s = -vyBefore; damage(v, (s - 8) ** 2 * 6 * v.T.crash, v.lastHitBy, 'crash'); if (s > 12) for (const r of riders(v)) applyDamage(r, (s - 12) * 6 * (v.T.rideK || 1), 'impact', null, 'fall'); Audio.crash && Audio.crash(v.pos, clamp(s / 20, 0.2, 1), v.T.animal); }
       v.pos.y = v.gy;
       v.vy = wasGround ? clamp((v.gy - prevY) / Math.max(dt, 1e-3), -25, 12) : 0;
       v.onGround = true;
@@ -361,13 +368,15 @@ const Veh = (() => {
   function damage(v, dmg, attacker, cause) {
     if (v.dead || dmg <= 0) return;
     if (G.net && Net.vehRemote(v)) { Net.vehHit(v, dmg, attacker, cause); return; } // 다른 기기가 움직이는 차량: 그 기기가 판정
+    if (v.T.pzfK && cause === 'pzf') dmg = v.T.hp * v.T.pzfK;   // v31 BRDM: 판처파우스트 직격도 한 번에 터지지 않음
+    else if (v.T.armor && cause !== 'crash') dmg *= v.T.armor;  // 장갑: 총탄·폭발 피해를 줄임 (충돌은 crash 계수로 따로)
     v.hp -= dmg; if (attacker) v.lastHitBy = attacker;
     v.awake = true; v.sleepT = 0;
     if (attacker) for (const r of riders(v)) if (r.brain && attacker !== r && !sameTeam(attacker, r)) r.brain.onDamaged(attacker, cause);
     if (v.hp <= 0) {
       v.hp = 0;
       if (v.T.animal) { kill(v); return; }
-      if (cause === 'pzf') { explode(v); return; }   // 판처파우스트 직격: 불붙는 시간 없이 바로 폭발
+      if (cause === 'pzf' && !v.T.pzfK) { explode(v); return; }   // 판처파우스트 직격: 불붙는 시간 없이 바로 폭발
       if (v.burnT <= 0) { v.burnT = 3.6; if (G.player && G.player.veh === v) HUD.toast('차량에 불이 붙었습니다! 곧 폭발합니다 — 내리세요 (F)', 'warn'); }
     }
   }
@@ -384,7 +393,7 @@ const Veh = (() => {
     G.noises.push({ x, y, z, t: G.time, r: 300, by, kind: 'blast' });
     for (const d of riders(v)) { applyDamage(d, BLAST_DMG.veh, 'impact', by, 'vexp'); if (d.veh) exit(d, false, true); }
     for (const c of CHARS) {
-      if (!c.alive || c.mode !== 'ground') continue;
+      if (!c.alive || c.mode !== 'ground' || sealed(c)) continue;   // v31 다른 BRDM 안은 안전 (이 차에 탄 사람은 위 riders 에서 이미)
       c.chest(_v); const d = Math.hypot(_v.x - x, _v.y - y, _v.z - z); if (d > 8) continue;
       const cover = losClear(x, y + 0.4, z, _v.x, _v.y, _v.z) ? 1 : 0.2;
       applyDamage(c, BLAST_DMG.vehNear * Math.pow(1 - d / 8, 1.2) * cover, 'blast', by, 'vexp');
@@ -469,7 +478,7 @@ const Veh = (() => {
     if (i === 0) { c.rl = null; v.ctrl.throttle = 0; v.ctrl.steer = 0; v.ctrl.hand = false; }
     c.setVisibleGear(); syncRider(v);
     if (c.isPlayer) {
-      HUD.toast(i === 0 ? `${v.T.name} 운전 · 최고 속도 ${v.T.kmh}km/h` : `${v.T.name} ${i + 1}번 좌석 — 조준하면 창밖으로 몸을 내밀어 사격`, 'ok');
+      HUD.toast(i === 0 ? `${v.T.name} 운전 · 최고 속도 ${v.T.kmh}km/h` + (v.T.closed ? ' · 장갑 차체: 총알이 안에 닿지 않음' : '') : v.T.closed ? `${v.T.name} ${i + 1}번 좌석 — 닫힌 장갑 차체 (총알이 닿지 않지만 사격할 수 없음)` : `${v.T.name} ${i + 1}번 좌석 — 조준하면 창밖으로 몸을 내밀어 사격`, 'ok');
       c.yaw = v.yaw; c.pitch = -0.12; Cam.vLookT = -9; Audio.vehDoor && Audio.vehDoor(v.T.animal);
     }
     return true;
@@ -662,6 +671,6 @@ const Veh = (() => {
     for (const v of near(x, z, r)) { if (v.dead || v.seats.some(Boolean) || v.burnT > 0 || v.hp < v.T.hp * 0.3) continue; if (pred && !pred(v)) continue; const d = Math.hypot(v.pos.x - x, v.pos.z - z); if (d < bd) { bd = d; best = v; } }
     return best;
   }
-  return { init, dispose, spawnAll, make, remove, update, ray, damage, blast, netBoom, pushChar, nearestEnterable, nearestBoardable, board, yieldSeat, botSeatFor, enter, exit, switchSeat, riders, freeSeats, animateRider, syncRider, nearestFree, near, setSkin,
+  return { init, dispose, spawnAll, make, remove, update, ray, damage, blast, netBoom, pushChar, nearestEnterable, nearestBoardable, board, yieldSeat, botSeatFor, enter, exit, switchSeat, riders, freeSeats, animateRider, syncRider, nearestFree, near, setSkin, spotOk,
     get list() { return list; }, get active() { return list.length > 0; } };
 })();

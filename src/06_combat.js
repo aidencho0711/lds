@@ -49,11 +49,14 @@ function rayTerrain(ox, oy, oz, dx, dy, dz, maxD) {
   return Infinity;
 }
 const _hs = [];
+// v31 BRDM 같은 닫힌 장갑 차체 안 — 총알·폭발·불이 안에 탄 사람에게 닿지 않음 (차가 터질 때만)
+const sealed = (c) => !!(c.veh && c.veh.T.closed);
 function rayChars(ox, oy, oz, dx, dy, dz, maxD, ignore) {
   let best = maxD, hit = null, part = null;
   for (const c of CHARS) {
     if (c === ignore || !c.alive || c.mode === 'plane') continue;
     if (ignore && ignore.veh && c.veh === ignore.veh) continue; // 같은 차에 탄 사람은 내 사선에서 제외
+    if (sealed(c)) continue;   // v31 BRDM: 닫힌 장갑 차체 안 — 총알은 차체에 맞는다
     // 빠른 기각
     const cx = c.pos.x - ox, cy = c.pos.y + 0.9 - oy, cz = c.pos.z - oz, along = cx * dx + cy * dy + cz * dz;
     if (along < -2 || along > best + 2) continue;
@@ -124,11 +127,14 @@ function fireWeapon(c, origin, dir) {
   const wi = c.weapon; if (!wi || c.rl || c.cycle || c.equipT > 0 || c.inWater || c.heal || c.knocked || c.revive || (c.veh && !c.seat)) return false;
   const d = ITEMS[wi.id];
   if (wi.mag <= 0) { if (c.isPlayer) Audio.dryfire(); return false; }
+  if (c.veh && (c.veh.T.closed || d.lob || d.flare)) return false;   // v31 닫힌 장갑차 안 · 박격포·플레어건은 차에서 못 씀
+  if ((d.lob || d.flare) && c.brain && !c.isPlayer) return false;   // 봇(봇이 이어 맡은 사람 캐릭터 포함)은 박격포·플레어건을 쏘지 않음
+  if (d.lob && !mortarSky(c)) { if (c.isPlayer && G.time - (c.mortarTold || -9) > 2) { c.mortarTold = G.time; HUD.toast('지붕 아래에서는 박격포를 쏠 수 없습니다', 'warn'); } return false; }
   // 남은 시간을 이어 받아 프레임 단위 반올림으로 연사 속도가 떨어지지 않게 한다
   if (!(c.isPlayer && Dev.cheat('ammo'))) wi.mag--;   // 개발자 도구: 무한 탄약
-  c.fireCd = Math.max(c.fireCd, -0.05) + 60 / fireRpm(wi); if (c.isPlayer && !d.rocket) G.stats.shots++;   // 명중률: 내 총알만 (예전에는 봇까지 모든 캐릭터를 셌다 · 로켓은 뺌)
+  c.fireCd = Math.max(c.fireCd, -0.05) + 60 / fireRpm(wi); if (c.isPlayer && !d.rocket && !d.lob) G.stats.shots++;   // 명중률: 내 총알만 (예전에는 봇까지 모든 캐릭터를 셌다 · 로켓은 뺌)
   if (c.spawnProt) c.spawnProt = 0; // 데스매치: 쏘면 부활 보호 해제
-  if (d.rocket) return fireRocket(c, wi, d, origin, dir);   // 판처파우스트: 히트스캔 대신 날아가는 로켓
+  if (d.rocket || d.lob) return fireRocket(c, wi, d, origin, dir);   // 판처파우스트·플레어건·박격포: 히트스캔 대신 날아가는 탄
   const spread = weaponSpread(c) * DEG;
   const pellets = d.pellets || 1;
   const g = gunObj(c), meta = g && g.userData.meta;
@@ -193,15 +199,16 @@ const _shotEnd = [0, 0, 0, 0];
 let ROCKETS = [];
 const _rk = new THREE.Vector3(), _rk2 = new THREE.Vector3();
 function fireRocket(c, wi, d, origin, dir) {
+  const id = wi.id, g = gunObj(c), meta = g && g.userData.meta;
+  if (d.lob || d.flare) return fireLob(c, wi, d, id, origin, dir, g, meta);   // v31 박격포·플레어건
   const s = weaponSpread(c) * DEG * 0.5, a = Math.random() * TAU, r = Math.sqrt(Math.random()) * Math.tan(s);
   const up = Math.abs(dir.y) > 0.95 ? _v2.set(1, 0, 0) : _v2.set(0, 1, 0);
   const ax = _rk.crossVectors(dir, up).normalize(), bx = _rk2.crossVectors(ax, dir).normalize();
   const D = new THREE.Vector3().copy(dir).addScaledVector(ax, Math.cos(a) * r).addScaledVector(bx, Math.sin(a) * r).normalize();
-  const g = gunObj(c), meta = g && g.userData.meta;
   const tip = meta ? gunWorldPoint(c, 0, meta.boreY, meta.headPos ? meta.headPos[2] + 0.12 : meta.muzzleZ, new THREE.Vector3()) : null;
   const start = origin.clone().addScaledVector(D, 0.5);
   const vis = tip && tip.distanceTo(origin) < 3 ? tip : start;
-  const rk = spawnRocket(c, start, D, vis, d, false);
+  const rk = spawnRocket(c, start, D, vis, id, false);
   if (G.net) Net.ev({ k: 'rkt', c: c.id, p: [+start.x.toFixed(2), +start.y.toFixed(2), +start.z.toFixed(2)], v: [+D.x.toFixed(4), +D.y.toFixed(4), +D.z.toFixed(4)] });
   // 뒤 화염(백블라스트): 발사관 뒤로 불꽃·연기
   const back = meta && meta.backZ !== undefined ? gunWorldPoint(c, 0, meta.boreY, meta.backZ, new THREE.Vector3()) : null;
@@ -222,15 +229,22 @@ function backblast(p, D, own) {
 }
 // 스킨 판처파우스트(v21): 날아가는 로켓도 그 스킨 무늬·탄두 색(GunSkin.dress) · 꼬리 불꽃 색과 꼬리 효과 · 폭발 모양(Boom style = 스킨 효과 종류)
 const ROCKET_FLAME = { nuke: 0xc8ff6a, xsanta: 0xffd65a, horizon: 0xc8a0ff };
-function spawnRocket(c, start, D, vis, d, remote) {
+//  id: 'pzf' 로켓 · 'mortar' 박격포탄(sp = 쏜 속력, 높은 포물선) · 'flare' 신호탄 (v31) — 날아가는 모양은 Models.GUNS[id].proj || head
+function spawnRocket(c, start, D, vis, id, remote, sp) {
   if (!G.scene) return null;
-  const sk = c && c.skinOf ? c.skinOf('pzf') : null, st = sk && GSKINS[sk].fx ? GSKINS[sk].fx.kind : null;
-  const mesh = Models.cluster('gh:pzf', Models.GUNS.pzf.head), fl = FX.flame(); fl.position.set(0, 0, -0.26); fl.scale.setScalar(0.42); mesh.add(fl);
-  if (sk) GunSkin.dress(mesh, sk);
-  if (ROCKET_FLAME[st]) fl.material.color.setHex(ROCKET_FLAME[st]);
+  if (!ITEMS[id] || !Models.GUNS[id]) id = 'pzf';
+  const d = ITEMS[id], M = Models.GUNS[id], sk = c && c.skinOf ? c.skinOf(id) : null, st = sk && GSKINS[sk] && GSKINS[sk].fx ? GSKINS[sk].fx.kind : null;
+  const lob = id !== 'pzf', PB = lob && st && LOB_PROJ[st];   // v31 스킨 탄 모양 (핵미사일 등 — 06_combat_lob.js LOB_PROJ) · 판처파우스트 스킨과 fx 종류가 겹쳐도 판처파우스트는 그대로
+  const mesh = PB ? Models.cluster('lp:' + st, PB) : Models.cluster('gh:' + id + (M.proj ? ':p' : ''), M.proj || M.head), fl = FX.flame();
+  fl.position.set(0, 0, id === 'pzf' ? -0.26 : -0.1); fl.scale.setScalar(id === 'pzf' ? 0.42 : 0.3); mesh.add(fl);
+  if (id === 'mortar') fl.visible = false;   // 박격포탄은 불꽃 없이 날아감 (꼬리 연기만 조금)
+  if (sk && !PB) GunSkin.dress(mesh, sk);
+  const fc = (lob && LOB_FLAME[st]) || ROCKET_FLAME[st] || (id === 'flare' ? 0xff3a28 : 0);
+  if (fc) fl.material.color.setHex(fc);
   G.scene.add(mesh);
-  const v = d.rv || 80, r = { owner: c, x: start.x, y: start.y, z: start.z, vx: D.x * v, vy: D.y * v, vz: D.z * v, g: d.rg || 2.2, t: 0, mesh, fl, remote, trailT: 0, flyT: 0, sk, st, jT: 0,
-    ox: vis.x - start.x, oy: vis.y - start.y, oz: vis.z - start.z };
+  const v = sp || d.rv || 80, r = { id, owner: c, x: start.x, y: start.y, z: start.z, vx: D.x * v, vy: D.y * v, vz: D.z * v, g: d.rg || 2.2, t: 0, mesh, fl, remote, trailT: 0, flyT: 0, sk, st, jT: 0,
+    life: id === 'mortar' ? 16 : id === 'flare' ? 9 : 2.8, ox: vis.x - start.x, oy: vis.y - start.y, oz: vis.z - start.z,
+    up: id === 'flare' && D.y > Math.sin(35 * DEG) };   // 신호탄: 35° 넘게 위로 쏜 것만 꼭대기에서 터짐 (다른 기기에서 받은 것도 같은 규칙)
   ROCKETS.push(r); placeRocket(r);
   return r;
 }
@@ -256,15 +270,22 @@ function stepRockets(dt) {
   for (let i = ROCKETS.length - 1; i >= 0; i--) {
     const r = ROCKETS[i]; r.t += dt; r.vy -= r.g * dt;
     const sp = Math.hypot(r.vx, r.vy, r.vz), L = sp * dt, dx = r.vx / sp, dy = r.vy / sp, dz = r.vz / sp;
-    const h = raycastAll(r.x, r.y, r.z, dx, dy, dz, L + 0.06, r.owner), wet = r.y + dy * L < WATER_Y && heightAt(r.x, r.z) < WATER_Y;
-    if (h.t <= L + 0.06 || wet || r.t > 2.8) {
+    let h = raycastAll(r.x, r.y, r.z, dx, dy, dz, L + 0.06, r.owner);
+    // v31 느린 탄(박격포탄·신호탄): 한 프레임에 0.5m 도 못 가면 rayTerrain 이 땅을 보지 않으므로 끝점을 직접 봄
+    if (h.t > L + 0.06 && r.y + dy * L < heightAt(r.x + dx * L, r.z + dz * L)) { let a = 0, b = L; for (let k = 0; k < 7; k++) { const m = (a + b) / 2; if (r.y + dy * m < heightAt(r.x + dx * m, r.z + dz * m)) b = m; else a = m; } h = { t: b, type: 'terrain', n: [0, 1, 0] }; }
+    const wet = r.y + dy * L < WATER_Y && heightAt(r.x, r.z) < WATER_Y;
+    const top = r.id === 'flare' && r.up && r.vy <= 0;   // 신호탄: 위로 쏜 것은 꼭대기에서 터짐 · 낮게 쏜 것은 땅·벽에 닿을 때까지 날아감
+    if (h.t <= L + 0.06 || wet || r.t > r.life || top) {
       const t = h.t <= L + 0.06 ? Math.max(0, h.t - 0.06) : wet ? clamp((WATER_Y - r.y) / (dy || -1), 0, L) : 0;
       G.scene.remove(r.mesh); r.fl.material.dispose(); if (r.mesh.userData.gsMats) for (const m of r.mesh.userData.gsMats) m.dispose(); ROCKETS.splice(i, 1);
-      rocketBoom(r, r.x + dx * t, r.y + dy * t, r.z + dz * t, h.t <= L + 0.06 ? h : null);
+      if (r.id === 'flare') flareBurst(r, r.x + dx * t, r.y + dy * t, r.z + dz * t, !!top);
+      else if (r.id === 'mortar') mortarBoom(r, r.x + dx * t, r.y + dy * t, r.z + dz * t, h.t <= L + 0.06 ? h : null);
+      else rocketBoom(r, r.x + dx * t, r.y + dy * t, r.z + dz * t, h.t <= L + 0.06 ? h : null);
       continue;
     }
     r.x += r.vx * dt; r.y += r.vy * dt; r.z += r.vz * dt;
     placeRocket(r);
+    if (r.id !== 'pzf') { lobStep(r, dt, dx, dy, dz); continue; }   // v31 박격포탄·신호탄: 꼬리·소리 (06_combat_lob.js)
     r.trailT -= dt; if (r.trailT <= 0) { r.trailT = 0.014; const p = r.mesh.position; FX.puff(p.x - dx * 0.35, p.y - dy * 0.35, p.z - dz * 0.35, r.st === 'horizon' ? 0x6a5a8a : r.st === 'nuke' ? 0xc4ccb4 : 0xd2ccc2, 0.24, 0.9, 2.8, 0.2); if (r.st) rocketSkinTrail(r, p, dx, dy, dz); }
     r.flyT -= dt; if (r.flyT <= 0 && G.player) { r.flyT = 0.45; Audio.rocket('fly', r.mesh.position, false); }
     if (r.st === 'xsanta') { r.jT -= dt; if (r.jT <= 0) { r.jT = 0.22; Audio.jingle(r.mesh.position, false, 0.9); } }   // 썰매 방울 소리를 내며 날아감
@@ -285,9 +306,9 @@ function rocketBoom(r, x, y, z, hit) {
   if (r.remote) return;
   const own = r.owner, R = ITEMS.pzf.blastR, direct = hit && hit.type === 'char' ? hit.char : null, dveh = hit && hit.type === 'veh' ? hit.veh : null;
   if (direct) rocketLethal(direct, own);
-  if (dveh) { for (const d of Veh.riders(dveh)) rocketLethal(d, own); Veh.damage(dveh, 1e6, own, 'pzf'); }
+  if (dveh) { if (!dveh.T.closed) for (const d of Veh.riders(dveh)) rocketLethal(d, own); Veh.damage(dveh, 1e6, own, 'pzf'); }   // v31 BRDM: 안에 탄 사람은 차가 터질 때만
   for (const ch of CHARS) {
-    if (!ch.alive || ch === direct || ch.mode !== 'ground') continue;
+    if (!ch.alive || ch === direct || ch.mode !== 'ground' || sealed(ch)) continue;
     ch.chest(_v1); const dd = _v1.distanceTo(_v2.set(x, y + 0.2, z)); if (dd > R) continue;
     const cover = losClear(x, y + 0.3, z, _v1.x, _v1.y, _v1.z, dveh) ? 1 : 0.2;
     applyDamage(ch, BLAST_DMG.pzf * Math.pow(1 - dd / R, 1.1) * cover, 'blast', own, 'pzf');
@@ -305,7 +326,7 @@ function discardSpent(c) {
     if (nx !== undefined) { c.equipT = 0.6; if (c.isPlayer) Audio.mech('equip', null, c.inv.weapons[nx].id, true); }
   }
   c.setVisibleGear();
-  if (c.isPlayer) { HUD.toast('빈 발사관을 버렸습니다', 'info'); if (HUD.refreshInventory) HUD.refreshInventory(); }
+  if (c.isPlayer) { HUD.toast(wi.id === 'flare' ? '다 쓴 플레어건을 버렸습니다' : '빈 발사관을 버렸습니다', 'info'); if (HUD.refreshInventory) HUD.refreshInventory(); }
 }
 // ---------- 맨손 근접 공격 (무기·탄약이 없을 때) ----------
 //  가드(주먹을 턱 높이) → 지르기(out) → 잠깐 뻗은 채(hold) → 복귀(back). 맞힘 판정은 주먹이 거의 다 뻗은 순간(hitAt)
@@ -544,7 +565,7 @@ function reloadPlan(c, wi, d) {
     if (d.rKind === 'bolt') ev.push([total - close * 0.62, 'boltFwd'], [total - close * 0.36, 'boltDown']);
     else if (brk) ev.push([total - close * 0.45, 'breakClose']);
     else if (gate) { if (empty) { const L = CYCLE.lever.total; ev.push([total - L * 0.84, 'leverDown'], [total - L * 0.3, 'leverUp']); } }
-    else if (empty) ev.push([total - close * 0.62, 'pumpBack'], [total - close * 0.32, 'pumpFwd']);
+    else if (empty && !d.noPump) ev.push([total - close * 0.62, 'pumpBack'], [total - close * 0.32, 'pumpFwd']);
     // 중절식은 장전이 끝날 때까지 쏠 수 없다(총열이 열려 있음)
     return { kind: d.rKind, empty, n, open, per, close, total, events: ev, t: 0, ev: 0, canCancel: !brk, fired: ms - wi.mag };
   }
@@ -597,7 +618,7 @@ function cancelReload(c) {
   c.rl = null;
   if (rl.kind === 'bolt' && rl.t > rl.open * 0.35) c.cycle = { kind: 'boltClose', t: 0, ev: 0, ejected: true, total: CYCLE.boltClose.total };
   // 빈 상태에서 넣다 만 레버액션·펌프: 약실에 빈 탄피가 있으니 한 번 당겨 장전한 뒤 쏜다
-  else if (rl.empty && (rl.kind === 'gate' || rl.kind === 'shell')) { const k = rl.kind === 'gate' ? 'lever' : 'pump'; c.cycle = { kind: k, t: 0, ev: 0, ejected: false, total: CYCLE[k].total }; }
+  else if (rl.empty && (rl.kind === 'gate' || (rl.kind === 'shell' && !(c.weapon && ITEMS[c.weapon.id].noPump)))) { const k = rl.kind === 'gate' ? 'lever' : 'pump'; c.cycle = { kind: k, t: 0, ev: 0, ejected: false, total: CYCLE[k].total }; }
   c.fireCd = Math.max(c.fireCd, rl.kind === 'bolt' ? 0.46 : 0.22);
 }
 function updateCycle(c, dt) {
@@ -1086,7 +1107,7 @@ function stepProjectiles(dt) {
 }
 // 폭발 피해 (바로 옆 최대): 수류탄 · 충격 수류탄 · 손에 쥔 채 터짐 · 판처파우스트 폭발 · 폭발한 차량에 탄 사람 · 그 둘레 (08_vehicle.js)
 //  같이 하기에서 받은 피해의 상한(10_net.js NET_HIT_MAX)도 이 값들로 계산한다
-const BLAST_DMG = { frag: 160, impact: 132, held: 400, pzf: 240, veh: 400, vehNear: 150 };
+const BLAST_DMG = { frag: 160, impact: 132, held: 400, pzf: 240, veh: 400, vehNear: 150, mortar: 190 };   // v31 mortar: 박격포탄 폭발 한가운데 (반경 9m)
 // 터짐: 종류별 효과
 function detonate(p) {
   switch (p.type) {
@@ -1118,7 +1139,7 @@ function explode(p, R = 9, dmg = BLAST_DMG.frag, vR = 8, vD = 420, k = 0.62) {
   if (G.player && G.player.alive) { const d = Math.hypot(G.player.pos.x - p.x, G.player.pos.z - p.z); if (d < 40) G.shake = Math.max(G.shake, (1 - d / 40) * 1.2 * (R / 9)); }
   if (p.remote) return; // 다른 기기 수류탄: 피해는 던진 쪽이 판정
   for (const c of CHARS) {
-    if (!c.alive || c.mode !== 'ground') continue;
+    if (!c.alive || c.mode !== 'ground' || sealed(c)) continue;
     c.chest(_v1); const d = _v1.distanceTo(_v2.set(p.x, p.y + 0.3, p.z));
     if (d > R) continue;
     const cover = losClear(p.x, p.y + 0.4, p.z, _v1.x, _v1.y, _v1.z) ? 1 : 0.15;
@@ -1230,7 +1251,7 @@ const Hazard = (() => {
           if (h.tick <= 0) {
             h.tick = 0.2;
             for (const c of CHARS) {
-              if (!c.alive || c.mode !== 'ground' || c.inWater) continue;
+              if (!c.alive || c.mode !== 'ground' || c.inWater || sealed(c)) continue;
               const d = Math.hypot(c.pos.x - h.x, c.pos.z - h.z), inside = d < h.r && Math.abs(c.pos.y - h.y) < 1.7;
               if (inside) { c._burnH = h; c._burnU = G.time + FIRE.after; applyDamage(c, FIRE.dps * 0.2 * fade, 'fire', h.owner, 'molotov'); }
               else if (c._burnH === h && G.time < c._burnU) applyDamage(c, FIRE.afterDps * 0.2, 'fire', h.owner, 'molotov');

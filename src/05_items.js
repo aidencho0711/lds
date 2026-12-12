@@ -39,6 +39,15 @@ const ITEMS = {
   // v21 판처파우스트: 보급상자 전용 · 1발 쓰고 버리는 대전차 로켓 (탄약 없음, 장전 불가). 맞힌 사람·차량은 한 번에 파괴, 주변(반경 10m)도 큰 피해
   //  rocket: 06_combat.js 가 히트스캔 대신 날아가는 로켓을 쏜다 (속도 rv m/s, 중력 rg) · 쏘고 나면 빈 발사관을 버리고 다른 무기로
   pzf: { type: 'weapon', name: '판처파우스트', cls: 'RL', slot: 'primary', ammo: null, dmg: 999, rpm: 30, modes: ['single'], mag: 1, rocket: true, rv: 90, rg: 1.6, blastR: 10, spread: 0.35, recoil: 5.2, range: 180, zoom: 1.12, tier: 5, supply: true, noExt: true, noScope: true, noMuzzle: true, moveMul: 0.9, adsMul: 1.35, color: 0x4a5230 },
+  // v31 박격포: 60mm 손잡이형 박격포 — 조준점이 가리키는 땅(30~350m)으로 높은 포물선을 그리며 날아가 터진다 (lob: 06_combat.js fireRocket · 땅에 떨어질 자리 표시)
+  //  · 지붕 아래·차 안에서는 못 쏨 · 한 발씩 포구에 넣어 장전(rKind 'shell') · 피해는 폭발만(반경 blastR · BLAST_DMG.mortar)
+  //  · 바닥에서 아주 드물게(군사 지역) + 보급상자 덤. 봇은 줍지 않음
+  mortar: { type: 'weapon', name: '박격포', cls: 'RL', slot: 'primary', ammo: 'a60', dmg: 190, rpm: 24, modes: ['single'], mag: 1, rKind: 'shell', rOpen: 0.3, rShell: 1.05, rClose: 0.3, rCloseEmpty: 0, noPump: true,
+    lob: true, rg: 9.8, blastR: 9, rMin: 30, rMax: 350, spread: 0, recoil: 3.4, range: 350, zoom: 1.0, tier: 5, noExt: true, noScope: true, noMuzzle: true, moveMul: 0.82, adsMul: 1.2, color: 0x4e5638 },
+  // v31 플레어건: 하늘로 쏘면 신호탄이 떠오른 자리로 수송기가 와서 BRDM 장갑차를 낙하산으로 떨어뜨린다 (08_flaredrop.js)
+  //  · 바닥에서 매우 드물게(한 경기에 한두 자루) · 1발 쓰고 버림(rocket) · 위로(35° 이상) 쏴야 보급이 옴 · 사람에게 피해 없음
+  flare: { type: 'weapon', name: '플레어건', cls: 'PISTOL', slot: 'secondary', ammo: null, dmg: 0, rpm: 30, modes: ['single'], mag: 1, rocket: true, flare: true, rv: 46, rg: 9.8,
+    spread: 0.15, recoil: 1.6, range: 100, zoom: 1.08, tier: 5, noExt: true, noScope: true, noMuzzle: true, color: 0xd8542a },
   // ----- 탄약 -----
   a556: { type: 'ammo', name: '5.56mm 탄', w: 0.4, stack: 40, color: 0xb0a040 },
   a762: { type: 'ammo', name: '7.62mm 탄', w: 0.5, stack: 30, color: 0xb07a30 },
@@ -47,6 +56,7 @@ const ITEMS = {
   a300: { type: 'ammo', name: '.300 매그넘 탄', w: 1.2, stack: 10, color: 0xc89040 },
   a45:  { type: 'ammo', name: '.45 ACP 탄', w: 0.4, stack: 30, color: 0x9a8a50 },
   a50:  { type: 'ammo', name: '.50 BMG 탄', w: 1.6, stack: 10, color: 0xb89a50 },
+  a60:  { type: 'ammo', name: '60mm 박격포탄', w: 6, stack: 8, color: 0x6a7048 },   // v31 박격포
   // ----- 회복 -----
   bandage: { type: 'heal', name: '붕대', heal: 10, cap: 75, time: 3, w: 2, color: 0xe0d8c8 },
   firstaid: { type: 'heal', name: '구급상자', heal: 75, cap: 75, time: 6, w: 10, color: 0xd04040 },
@@ -96,7 +106,7 @@ const ITEMS = {
   // ----- 리콜 카드 (08_recall.js): 탈락한 팀원이 떨어뜨림 · 그 팀만 주울 수 있음 · 가방 무게 없음 (inst = {who, team, t}) -----
   rcard: { type: 'card', name: '리콜 카드', w: 0, color: 0x2ec4d6 },
 };
-const AMMO_NAMES = { a556: '5.56', a762: '7.62', a9: '9mm', a12: '12G', a300: '.300', a45: '.45', a50: '.50' };
+const AMMO_NAMES = { a556: '5.56', a762: '7.62', a9: '9mm', a12: '12G', a300: '.300', a45: '.45', a50: '.50', a60: '60mm' };
 // 탄피 모델 종류 (배출·손에 든 탄)
 const CASE_KIND = { a556: '556', a762: '762', a9: '9', a12: 'hull', a300: '300', a45: '45', a50: '50' };
 for (const id in ITEMS) { const d = ITEMS[id]; if (d.type === 'weapon') d.auto = d.modes.includes('auto') || d.modes.includes('slow'); }
@@ -304,6 +314,11 @@ function populateLoot(scene) {
   if (W.lootSpots.length && !(MAPS[SETTINGS.map] && (MAPS[SETTINGS.map].training || MAPS[SETTINGS.map].arena))) {
     const n = MAPS[SETTINGS.map].gold || (W.big ? 48 : 8), AMT = { low: [10, 16], mid: [14, 22], high: [20, 30], top: [26, 40] };
     for (let i = 0; i < n; i++) { const s = W.lootSpots[Math.floor(Math.random() * W.lootSpots.length)], A = AMT[s.tier] || AMT.mid; spawnItem(scene, 'gold', Math.round(rnd(A[0], A[1])), s.x + rnd(-0.3, 0.3), s.y, s.z + rnd(-0.3, 0.3)); }
+    // v31 플레어건(아주 드물게 — 작은 맵 최대 1 · 대형 맵 최대 3, 각 55%) · 박격포(높은 등급 지역에 드물게 + 박격포탄 4발)
+    //  맨 끝에 뽑아 앞 아이템들의 난수 순서는 그대로 (같이 하기는 같은 시드라 모든 기기가 같음)
+    const hi = W.lootSpots.filter((s) => s.tier === 'top' || s.tier === 'high'), at = (L) => L[Math.floor(Math.random() * L.length)];
+    for (let i = 0, n2 = W.big ? 3 : 1; i < n2; i++) if (Math.random() < 0.55) { const s = at(W.lootSpots); spawnItem(scene, 'flare', 1, s.x + rnd(-0.3, 0.3), s.y, s.z + rnd(-0.3, 0.3), newWeapon('flare', 1)); }
+    for (let i = 0, n2 = W.big ? 5 : 1; i < n2; i++) if (Math.random() < 0.5) { const s = at(hi.length ? hi : W.lootSpots); spawnItem(scene, 'mortar', 1, s.x, s.y, s.z, newWeapon('mortar', 0)); spawnItem(scene, 'a60', 4, s.x + 0.6, s.y, s.z + 0.2); }
   }
 }
 
@@ -459,7 +474,7 @@ function autoWant(c, it) {
   const inv = c.inv, d = ITEMS[it.id]; if (!d) return 0;
   switch (d.type) {
     case 'weapon': {
-      if (d.rocket) return 0;
+      if (d.rocket || d.lob) return 0;   // 로켓·플레어건·박격포는 자동으로 줍지 않음
       const W = inv.weapons; if (d.slot === 'secondary') return W.some(Boolean) ? 0 : 1;
       if (W[0] && W[1]) return 0; const has = W[0] || W[1];
       return has && has.id === it.id ? 0 : 1;

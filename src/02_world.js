@@ -782,7 +782,7 @@ async function generateWorld(mapId, scene, progress) {
     }
     // 5) 차량: 모든 종류 (파괴되거나 오래 방치되면 제자리에 다시 생김)
     {
-      [['uaz', -90], ['pickup', -83], ['sedan', -76], ['moto', -69.5], ['moto', -65], ['horse', -59]].forEach(([type, x]) => T.park.push({ type, x, z: 160, yaw: Math.PI }));
+      [['brdm', -99], ['uaz', -90], ['pickup', -83], ['sedan', -76], ['moto', -69.5], ['moto', -65], ['horse', -59]].forEach(([type, x]) => T.park.push({ type, x, z: 160, yaw: Math.PI }));
       const y = gy(-74, 172); sign(-74, y + 2.6, 171, Math.PI, '차량', '말·오토바이·세단·픽업·UAZ — 외곽 순환 트랙과 서쪽 언덕', 5, 1.1);
       addBox(-96, y, 171.6, -52, y + 0.9, 172.0, 0x5a5f55);
       poi('차량', -74, 160); poi('오프로드 언덕', -140, -60); poi('순환 트랙', 205, 0);
