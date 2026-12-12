@@ -19,7 +19,7 @@ const Nav = (() => {
     for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) gr[j * B + i] = heightAt(x0 + i - 0.5, z0 + j - 0.5);
     queryBoxes(x0 - 2, z0 - 2, x0 + T + 2, z0 + T + 2, _boxes);
     const list = _boxes.slice();
-    for (const b of list) if (b.nav) rast(b, 0, x0 - 1, z0 - 1, B, (k) => { if (b.y1 > gr[k] - 4 && b.y1 < gr[k] + 9) gr[k] = Math.max(gr[k], b.y1); });
+    for (const b of list) if (b.nav && !b.door) rast(b, 0, x0 - 1, z0 - 1, B, (k) => { if (b.y1 > gr[k] - 4 && b.y1 < gr[k] + 9) gr[k] = Math.max(gr[k], b.y1); });
     // 2) 깊은 물, 급경사, 맵 가장자리
     for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) {
       const q = (j + 1) * B + (i + 1), h = gr[q], k = j * T + i;
@@ -30,8 +30,14 @@ const Nav = (() => {
       const sl = Math.max(Math.abs(gr[q + 1] - gr[q - 1]), Math.abs(gr[q + B] - gr[q - B])) / 2;
       if (sl > 0.95) blocked[k] = 1;
     }
-    // 3) 충돌 박스: 보행 높이에서 몸통과 겹치는 것만 차단
-    for (const b of list) rast(b, CHAR_R, x0, z0, T, (k) => { const gy = ground[k]; if (b.y0 < gy + 1.6 && b.y1 > gy + STEP_H - 0.08) blocked[k] = 1; });
+    // 3) 충돌 박스: 보행 높이에서 몸통과 겹치는 것만 차단 (v32 문은 막힘으로 보지 않음 — 봇은 다가가며 연다)
+    for (const b of list) if (!b.door) rast(b, CHAR_R, x0, z0, T, (k) => { const gy = ground[k]; if (b.y0 < gy + 1.6 && b.y1 > gy + STEP_H - 0.08) blocked[k] = 1; }, world.doorsOn);
+    // v32 문 자리 (칼덴 — 문 목록이 있는 맵): 1m 칸·몸 반경 때문에 문틀(특히 두꺼운 벽)이 출입구를 막아 보이던 것 → 문 가운데 줄을 벽 두께 + 0.55m 만큼 연다
+    if (world.doors) for (const d of world.doors) {
+      const cx = d.ax === 'x' ? (d.a0 + d.a1) / 2 : d.c, cz = d.ax === 'x' ? d.c : (d.a0 + d.a1) / 2, px = d.ax === 'x' ? 0 : 1, pz = 1 - px, e = (d.t || 0.24) / 2 + 0.55;
+      if (cx < x0 - 2 || cx > x0 + T + 2 || cz < z0 - 2 || cz > z0 + T + 2) continue;
+      for (let s = -e; s <= e + 1e-6; s += 0.25) { const i = Math.floor(cx + px * s - x0), j = Math.floor(cz + pz * s - z0); if (i < 0 || j < 0 || i >= T || j >= T) continue; const k = j * T + i; if (Math.abs(ground[k] - d.y0) < 0.9) blocked[k] = 0; }
+    }
     // 4) 계단 경사로는 걷기 판정에서 제외 (물리로 오르내림)
     const ci0 = clamp(Math.floor((x0 - 2 + HALF) / CG), 0, CGN - 1), ci1 = clamp(Math.floor((x0 + T + 2 + HALF) / CG), 0, CGN - 1);
     const cj0 = clamp(Math.floor((z0 - 2 + HALF) / CG), 0, CGN - 1), cj1 = clamp(Math.floor((z0 + T + 2 + HALF) / CG), 0, CGN - 1);
@@ -41,14 +47,16 @@ const Nav = (() => {
     return { blocked, ground };
   }
   // 박스를 (ox,oz) 원점 n×n 셀 배열에 래스터화. 얇은 벽도 최소 1m 폭으로 막는다
-  function rast(b, pad, ox, oz, n, fn) {
+  // cen (v32 칼덴 — 문 목록이 있는 맵): 몸 반경만큼 넓힌 상자가 칸 가운데를 덮을 때만 막음 (예전: 칸에 조금만 닿아도 → 1.1~1.5m 복도·문틀이 막혀 보였다)
+  //  얇은 벽은 1m 로 넓히므로 칸 가운데 줄을 반드시 하나 덮는다 (벽을 건너뛰지 않음)
+  function rast(b, pad, ox, oz, n, fn, cen) {
     let x0 = b.x0 - pad, x1 = b.x1 + pad, z0 = b.z0 - pad, z1 = b.z1 + pad;
     if (pad > 0) {
       if (x1 - x0 < 1.0) { const m = (x0 + x1) / 2; x0 = m - 0.5; x1 = m + 0.5; }
       if (z1 - z0 < 1.0) { const m = (z0 + z1) / 2; z0 = m - 0.5; z1 = m + 0.5; }
     }
-    const i0 = Math.max(0, Math.floor(x0 - ox)), i1 = Math.min(n - 1, Math.floor(x1 - ox));
-    const j0 = Math.max(0, Math.floor(z0 - oz)), j1 = Math.min(n - 1, Math.floor(z1 - oz));
+    const c = cen ? 0.5 : 0, i0 = Math.max(0, cen ? Math.ceil(x0 - ox - c) : Math.floor(x0 - ox)), i1 = Math.min(n - 1, Math.floor(x1 - ox - c));
+    const j0 = Math.max(0, cen ? Math.ceil(z0 - oz - c) : Math.floor(z0 - oz)), j1 = Math.min(n - 1, Math.floor(z1 - oz - c));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const x = ox + i + 0.5, z = oz + j + 0.5;
       if (x >= x0 && x <= x1 && z >= z0 && z <= z1) fn(j * n + i);
@@ -282,5 +290,11 @@ const Nav = (() => {
     }
     return null;
   }
-  return { stats, build, find, isFree, walkable, randomFreeNear, get ready() { return !!tiles; }, get tilesBuilt() { return built; }, groundAtCell };
+  // v32 울타리가 부서짐 등: 그 구간 타일을 버려 다음에 다시 만든다
+  function invalidate(x0, z0, x1, z1) {
+    if (!tiles) return;
+    const i0 = clamp(Math.floor((x0 - 2 + HALF) / T), 0, NT - 1), i1 = clamp(Math.floor((x1 + 2 + HALF) / T), 0, NT - 1), j0 = clamp(Math.floor((z0 - 2 + HALF) / T), 0, NT - 1), j1 = clamp(Math.floor((z1 + 2 + HALF) / T), 0, NT - 1);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * NT + i; if (tiles[k]) { tiles[k] = null; live--; } }
+  }
+  return { stats, build, find, isFree, walkable, randomFreeNear, invalidate, get ready() { return !!tiles; }, get tilesBuilt() { return built; }, groundAtCell };
 })();

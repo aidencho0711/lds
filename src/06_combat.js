@@ -173,7 +173,8 @@ function fireWeapon(c, origin, dir) {
       Veh.damage(h.veh, d.dmg * fall, c, wi.id);
       FX.impact(ex, ey, ez, h.veh.T.animal ? 'blood' : 'spark'); if (p === 0) Audio.impact({ x: ex, y: ey, z: ez }, !!h.veh.T.animal);
       if (c.isPlayer && !h.veh.dead) HUD.hitmarker(false, false);
-    } else if (h.type) { FX.impact(ex, ey, ez, h.type === 'terrain' ? 'dirt' : 'spark'); if (p === 0) Audio.impact({ x: ex, y: ey, z: ez }, false); }
+    } else if (h.type === 'wall' && h.box && h.box.door) Doors.hit(h.box, d.dmg * fall, ex, ey, ez, dx, dz);   // v32 닫힌 문: 맞으면 흔들리고 어느 정도 맞으면 부서짐 (08_doors.js)
+    else if (h.type) { FX.impact(ex, ey, ez, h.type === 'terrain' ? 'dirt' : 'spark'); if (p === 0) Audio.impact({ x: ex, y: ey, z: ez }, false); }
   }
   if (hitFoe && c.isPlayer) G.stats.hits++;
   // 이 발로 처치해 웨폰 데스매치 총이 바뀌었으면(applyDamage → swapWeapon) 새 총에 레버·볼트 순환·탄피·반동을 넘기지 않는다
@@ -1148,6 +1149,7 @@ function explode(p, R = 9, dmg = BLAST_DMG.frag, vR = 8, vD = 420, k = 0.62) {
     applyDamage(c, p.inHand && c === p.owner ? BLAST_DMG.held : dmg * Math.pow(1 - d / R, 1.35) * cover, 'blast', p.owner, p.type);
   }
   Veh.blast(p.x, p.y, p.z, vR, vD, p.owner);
+  Doors.blast(p.x, p.y, p.z, R, dmg);   // v32 문은 크게 다치고 가까운 울타리는 부서짐
 }
 // 섬광탄 (v22): 번쩍 + 귀 울림 · 25m 안에서 터진 곳이 보이면(벽·연막 없이) 거리·바라보는 방향에 따라 최대 5.5초 눈이 멂 (등지면 짧게)
 //  내 캐릭터는 화면이 하얗게(HUD.flash), 봇은 그동안 아무것도 못 본다(07_bot.js perceive). 피해는 없다 · 같이 하기: 기기마다 자기 캐릭터만

@@ -156,7 +156,7 @@ const Resume = (() => {
     const rps = Recall.snapPlanes(), vh = vehSnap(), pl = G.plane, vi = (v) => v.rsI;
     return { kind: 'br', seed: G.mseed, bd: G.bd || '', nb: CHARS.length - 1, ts: G.teamSize, rk: G.ranked ? 1 : 0, hc: G.hc ? 1 : 0, t: r2(G.time),
       pl: pl ? { a: pl.a, off: pl.offN, t: r2(pl.t), on: pl.active ? 1 : 0 } : null, z: Net.zoneSnap(), tp: G.teams.map((T) => T.place || 0),
-      ch: CHARS.map((c) => encChar(c, vi)), vh, rp: rps, lo: lootSnap(), ad: Airdrop.snap(), st: G.stats, kl: G.killLog, nl: G.knockLog, mk: G.marker || null, q: quitSum() };
+      ch: CHARS.map((c) => encChar(c, vi)), vh, rp: rps, lo: lootSnap(), ad: Airdrop.snap(), dz: Doors.pack(), st: G.stats, kl: G.killLog, nl: G.knockLog, mk: G.marker || null, q: quitSum() };
   }
   function snapDm() {
     const S = G.dm, p = G.player;
@@ -175,7 +175,7 @@ const Resume = (() => {
     if (!want()) return;
     try {
       const s = G.netCfg ? snapNet() : G.dm ? snapDm() : snapBr();
-      s.v = VER; s.at = Date.now(); s.uid = Cloud.uid || null; s.s = G.netCfg ? Object.assign({ game: G.netCfg.game }, G.netCfg.s) : settingsOf(); s.sum = summary();
+      s.v = VER; s.wv = 32; s.at = Date.now(); s.uid = Cloud.uid || null; s.s = G.netCfg ? Object.assign({ game: G.netCfg.game }, G.netCfg.s) : settingsOf(); s.sum = summary();
       store.set(KEY, s);
     } catch (e) { console.warn('이어하기 저장 실패', e); }
   }
@@ -195,6 +195,7 @@ const Resume = (() => {
     if (pl && rs.pl) { pl.t = rs.pl.t; pl.active = !!rs.pl.on; const d = pl.t * pl.speed; pl.pos.set(pl.ax + pl.dx * d, pl.alt, pl.az + pl.dz * d); pl.mesh.position.copy(pl.pos); pl.mesh.visible = pl.active; }
     Net.applyZone(rs.z);
     lootApply(rs.lo);
+    if (rs.dz) Doors.unpack(rs.dz);   // v32 문·울타리
     const vehs = vehApply(rs.vh), rps = Recall.restorePlanes(rs.rp);
     for (const o of rs.ch || []) { const c = byId(o.i); if (c) charApply(c, o, vehs, rps); }
     for (const c of CHARS) brainApply(c);
@@ -248,6 +249,8 @@ const Resume = (() => {
     // 같이 하기: 그사이 게임 버전이 바뀜(새로고침으로 새 배포를 받음) → 예전 버전 경기에는 다시 들어갈 수 없다 (10_ver.js)
     //  탈주가 아닌 보통 패배로 떠날 때의 순위 그대로 (quit 없음 → 탈주 감점·승급전 '탈주' 실패 없음) · 휴대폰에서도 읽게 8초
     if (net && s.cfg && s.cfg.v !== NET_VER) { clear(); const t = '게임 버전이 바뀌어 그 경기에 다시 들어갈 수 없습니다'; if (s.q) record(s.q, false, t + ' · 떠날 때의 순위로 기록' + (s.q.ranked || s.q.hc ? ' (탈주 아님)' : ''), 8000); else HUD.lobbyNote(t, 8000); return; }
+    // v32 칼덴 섬을 새로 만들고 아이언리지를 합침: 그 전에 저장한 두 맵의 혼자 경기는 지형이 달라 이어 할 수 없다 → 떠날 때의 순위로 기록
+    if (!net && s.kind === 'br' && s.s && (!MAPS[s.s.map] || (s.s.map === 'kalden' && s.wv !== 32))) { clear(); if (s.q) record(s.q, false, '맵이 새로 바뀌어 지난 경기를 이어 할 수 없습니다 · 떠날 때의 순위로 기록'); return; }
     if (G.state !== 'lobby') return;
     pend = s; show(s);
   }

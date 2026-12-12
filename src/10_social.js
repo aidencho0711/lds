@@ -360,6 +360,7 @@ const Party = (() => {
     if (!s) return;
     if (!own) { own = {}; for (const k of SHARED) own[k] = SETTINGS[k]; }
     for (const k of SHARED) if (s[k] !== undefined) SETTINGS[k] = s[k];
+    if (SETTINGS.map) SETTINGS.map = mapIdOf(SETTINGS.map);   // v32 예전 화면의 방장이 고른 아이언리지 → 칼덴 섬
   }
   function restoreOwn() { if (!own) return; for (const k of SHARED) SETTINGS[k] = own[k]; own = null; if (G.state === 'lobby') HUD.renderLobby(); }
   // 파티 인원보다 작은 팀 모드는 고를 수 없다 → 방장 쪽에서 자동으로 올린다

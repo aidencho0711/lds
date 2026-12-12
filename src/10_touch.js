@@ -64,6 +64,7 @@ const TOUCH_ICONS = {
   revive: '<path d="M12 20.4s-7.4-4.6-7.4-10.4a4.2 4.2 0 0 1 7.4-2.7A4.2 4.2 0 0 1 19.4 10c0 5.8-7.4 10.4-7.4 10.4z"/><path d="M12 9.2v6.4M8.8 12.4h6.4"/>',
   recall: '<rect x="2.8" y="9.2" width="12.4" height="10" rx="1.6"/><path d="M6 13.2h6M6 16h4"/><path d="M17.6 8.2a4.2 4.2 0 0 1 0 6.2M20.2 5.6a8 8 0 0 1 0 11.4"/>',
   cancel: '<circle cx="12" cy="12" r="9"/><path d="M8.4 8.4l7.2 7.2M15.6 8.4l-7.2 7.2"/>',
+  door: '<path d="M5.6 21V3.2h10.2V21"/><path d="M3 21h18"/><path d="M15.8 4.6l4 1.8v13l-4 1.6z" fill="currentColor" stroke="none" opacity=".55"/><circle cx="13.2" cy="12.6" r="1.15" fill="currentColor" stroke="none"/>',   // v32 문 여닫기
   mode_single: _bul(12, 3.5),
   mode_burst: _bul(6.5, 3.5) + _bul(12, 3.5) + _bul(17.5, 3.5),
   mode_auto: _bul(7, 1.5, 0.8) + _bul(12, 1.5, 0.8) + _bul(17, 1.5, 0.8) + '<path d="M4 18.2h16M6.5 21.2h11"/>',

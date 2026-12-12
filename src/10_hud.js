@@ -462,11 +462,12 @@ const HUD = (() => {
     const km = free && !p.revive ? nearestKnockedMate(p, 1.9) : null;
     const rp = free && !km && !p.revive && !p.recall ? Recall.promptFor(p) : null;   // 리콜 타워 단말기 앞
     const nv = free && !km && !(rp && rp.act) ? Veh.nearestBoardable(p) : null, vp = $('vehPrompt');
-    vp.hidden = !(nv || km || rp);
-    if (!vp.hidden) { const fs = nv ? Veh.freeSeats(nv) : 0, t = km ? `${IS_TOUCH ? '부활 버튼' : 'F'} · ${km.name} 부활 (${REVIVE_T}초)` : rp && (rp.act || !nv) ? rp.text : (IS_TOUCH ? '탑승 버튼' : 'F') + ' · ' + nv.T.name + ' ' + (!fs ? '동승 (봇 팀원과 자리 바꾸기)' : nv.seats[0] ? `동승 (빈자리 ${fs})` : '탑승'); if (vp.textContent !== t) vp.textContent = t; vp.classList.toggle('rc', !!rp && t === rp.text); }
+    const dh = free && !km && !rp && !nv && !p.revive && p.doorHint && (!focusItem() || p.doorHint.dist < 1.15) ? p.doorHint : null;   // v32 문 (09_player.js 와 같은 조건)
+    vp.hidden = !(nv || km || rp || dh);
+    if (!vp.hidden) { const fs = nv ? Veh.freeSeats(nv) : 0, t = dh ? `${IS_TOUCH ? '문 버튼' : 'F'} · ${dh.d.open ? '문 닫기' : '문 열기'}` : km ? `${IS_TOUCH ? '부활 버튼' : 'F'} · ${km.name} 부활 (${REVIVE_T}초)` : rp && (rp.act || !nv) ? rp.text : (IS_TOUCH ? '탑승 버튼' : 'F') + ' · ' + nv.T.name + ' ' + (!fs ? '동승 (봇 팀원과 자리 바꾸기)' : nv.seats[0] ? `동승 (빈자리 ${fs})` : '탑승'); if (vp.textContent !== t) vp.textContent = t; vp.classList.toggle('rc', !!rp && t === rp.text); }
     document.body.classList.toggle('driving', !!v && !riding); document.body.classList.toggle('riding', riding);
     // v22 모바일 버튼: 글자 대신 그림 (상황에 따라 그림이 바뀜 — 10_touch.js Touch.icon)
-    const ib = $('tb_interact'); if (ib) { const [ic, lb] = v ? ['exit', '하차'] : p.revive || p.recall ? ['cancel', '취소'] : km ? ['revive', '부활'] : rp && rp.act ? ['recall', '리콜'] : nv ? ['board', '탑승'] : ['pickup', '줍기']; Touch.setIcon(ib, ic, lb); }
+    const ib = $('tb_interact'); if (ib) { const [ic, lb] = v ? ['exit', '하차'] : p.revive || p.recall ? ['cancel', '취소'] : km ? ['revive', '부활'] : rp && rp.act ? ['recall', '리콜'] : nv ? ['board', '탑승'] : dh ? ['door', dh.d.open ? '문 닫기' : '문 열기'] : ['pickup', '줍기']; Touch.setIcon(ib, ic, lb); }
     if (IS_TOUCH || $('tb_jump')) {
       const jb = $('tb_jump'); if (p.mdep) Touch.setIcon(jb, 'mpack', '박격포 해체'); else Touch.setIcon(jb, p.vaultHint === 'vault' ? 'vault' : p.vaultHint === 'climb' ? 'climb' : 'jump', p.vaultHint === 'vault' ? '넘기' : p.vaultHint === 'climb' ? '오르기' : '점프'); if (jb) jb.classList.toggle('hint', !!p.vaultHint);
       Touch.setIcon($('tb_heal'), p.heal ? 'cancel' : 'heal', p.heal ? '회복 취소' : '회복'); Touch.setIcon($('tb_throw'), p.throwMode ? 'cancel' : 'throw', p.throwMode ? '투척 취소' : '투척');
@@ -1164,7 +1165,7 @@ ${S.lore || ''}`;
         li.append(`${GAME_TYPES[r.dm] ? GAME_TYPES[r.dm].name : '데스매치'}${r.party ? ' · 파티' : ''} · ${r.kills}킬 ${r.deaths}데스 · ${fmtTime(r.time)}`); rc.appendChild(li); continue;
       }
       const li = h('li', r.rank === 1 ? 'win' : ''); li.appendChild(h('b', '', `#${r.rank}/${r.total}`));
-      li.append(`${r.sq > 1 ? ({ 2: '듀오', 3: '트리오', 4: '스쿼드' }[r.sq] || '팀') + ' · ' : ''}${r.party ? '파티 · ' : ''}${r.kills}킬 · ${fmtTime(r.time)} · ${MAPS[r.map] ? MAPS[r.map].name : ''}${r.ranked ? (r.hc ? ' · 하드코어' : ' · 랭크') + (r.delta !== undefined ? ` ${r.delta >= 0 ? '+' : ''}${r.delta}RP` : ' 배치') : ''}`); rc.appendChild(li);
+      li.append(`${r.sq > 1 ? ({ 2: '듀오', 3: '트리오', 4: '스쿼드' }[r.sq] || '팀') + ' · ' : ''}${r.party ? '파티 · ' : ''}${r.kills}킬 · ${fmtTime(r.time)} · ${MAPS[mapIdOf(r.map)] ? MAPS[mapIdOf(r.map)].name : ''}${r.ranked ? (r.hc ? ' · 하드코어' : ' · 랭크') + (r.delta !== undefined ? ` ${r.delta >= 0 ? '+' : ''}${r.delta}RP` : ' 배치') : ''}`); rc.appendChild(li);
     }
     const D = STATS.dm || DM_STATS0;
     $('rcDm').textContent = D.matches ? `${D.wins} / ${D.matches}` : '-'; $('rcDmKd').textContent = D.matches ? (D.kills / Math.max(1, D.deaths)).toFixed(2) : '-';
@@ -1388,7 +1389,7 @@ ${S.lore || ''}`;
       `아이언~이터널은 4 → 3 → 2 → 1 단계로 올라갑니다. 한 단계는 100 RP, 한 티어는 400 RP입니다.`,
       `RP는 순위(상위일수록 크게), 우승, 처치, 가한 피해로 오르고, 하위권이면 내려갑니다. 높은 티어일수록 오르기 어렵습니다.`,
       `상위 티어(노바 · 셀레스티얼 · 이클립스 · 제니스)는 5 → 4 → 3 → 2 → 1 단계, 한 단계 200 RP입니다. 티어 끝(이터널 1 · 노바 1 · 셀레스티얼 1 · 이클립스 1)에 닿으면 RP가 멈추고 승급전이 열립니다.`,
-      `승급전: 칼덴 섬 · 아이언리지는 10위 안, 키나루 · 크리스마스 섬은 13위 안, 노르덴은 17위 안에 들고 처치 ${SERIES_KILLS} 이상이면 1회 성공(우승은 처치 수와 상관없이 성공). 연속 성공 ${SUP.need.join(' → ')}번(노바 → 셀레스티얼 → 이클립스 → 제니스)이면 다음 티어 5단계로 오릅니다. 한 번이라도 실패하면 연속 기록은 0부터 — RP는 깎이지 않습니다. 승급전 봇은 95%가 익스트림입니다.`,
+      `승급전: 칼덴 섬은 10위 안, 키나루 · 크리스마스 섬은 13위 안, 노르덴은 17위 안에 들고 처치 ${SERIES_KILLS} 이상이면 1회 성공(우승은 처치 수와 상관없이 성공). 연속 성공 ${SUP.need.join(' → ')}번(노바 → 셀레스티얼 → 이클립스 → 제니스)이면 다음 티어 5단계로 오릅니다. 한 번이라도 실패하면 연속 기록은 0부터 — RP는 깎이지 않습니다. 승급전 봇은 95%가 익스트림입니다.`,
       `잠수 추적(승급전 · 하드코어): 땅에 내리고 1분이 지난 뒤, 반경 ${HUNT.R}m 안에서 ${HUNT.idle}초 동안 한 번도 피해를 주지 않으면 가까운 봇들이 대략적인 위치를 알아채고 찾아옵니다(${HUNT.warn}초 전에 경고). 움직이거나 싸우면 풀립니다.`,
       `한 번 오른 상위 티어 밑으로는 떨어지지 않습니다. 제니스 1부터는 상한 없이 RP만 쌓입니다. 상위 티어에 오르면 그 티어의 칭호와 전용 테두리를 얻습니다.`,
       `봇 수는 고정(기본 맵·키나루 74명, 노르덴 99명)이고 봇 난이도는 티어가 높을수록 어려워집니다. 골드부터 익스트림 봇(어려움보다 조준·반응·무빙·판단이 한 단계 위)이 섞이고, 이터널은 절반, 상위 티어는 60~88%가 익스트림입니다. 경기 도중 나가면 패배 처리와 추가 감점이 있습니다(승급전이면 실패).`,

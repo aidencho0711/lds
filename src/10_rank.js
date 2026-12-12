@@ -30,7 +30,7 @@ const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
 // 상위 티어: t0 첫 번호 · base 노바 5 시작 RP · span 한 티어 · div 한 단계 · need 승급전 연속 성공 수(이터널→노바, 노바→셀레스티얼, …) · mix 승급전 봇 비율
 const SUP = { t0: 10, base: 4000, span: 1000, div: 200, need: [3, 3, 4, 5], mix: [0, 0, 5, 95] };
 // 승급전 1회 성공 순위 (이 순위 안) — 맵마다. 목록에 없는 맵은 10위
-const SERIES_TOP = { kalden: 10, ironridge: 10, kinaru: 13, xmas: 13, norden: 17 };
+const SERIES_TOP = { kalden: 10, kinaru: 13, xmas: 13, norden: 17 };   // v32 아이언리지는 칼덴 섬과 합쳐짐 (예전 기록은 그 밖 10)
 const seriesTop = (map) => SERIES_TOP[map] || 10;
 // v23 잠수 막기: 순위만으로는 성공이 아니다 — 처치도 이만큼 (우승은 처치 수 상관없이). 숨어서 순위만 올리면 실패
 const SERIES_KILLS = 2;

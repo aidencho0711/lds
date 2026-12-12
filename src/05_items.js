@@ -291,25 +291,27 @@ const WEAPON_TABLE = { // 지역 등급별 무기 비중 (v16: 10종 추가 — 
   high: [['p19', 5], ['vk9', 11], ['s686', 6], ['s12k', 7], ['s1897', 5], ['dbs', 4], ['groza', 0.8], ['m416', 17], ['akm', 13], ['m16a4', 9], ['asm', 8], ['aug', 6], ['mini14', 8], ['m24', 3], ['m249', 2], ['tommy', 4], ['bizon', 6], ['vector', 7], ['win94', 3], ['deagle', 4], ['kar98k', 5], ['beryl', 7], ['dp28', 4]],
   top: [['vk9', 8], ['s12k', 5], ['dbs', 5], ['groza', 2], ['m416', 19], ['akm', 14], ['m16a4', 8], ['asm', 9], ['aug', 9], ['mini14', 11], ['m24', 4], ['m249', 3], ['vector', 7], ['bizon', 4], ['kar98k', 5], ['beryl', 9], ['dp28', 4], ['deagle', 2]],
 };
+// v32 아이템 자리 바로 위에 낮은 가구(침대·탁자 — 0.9m 이하)가 있으면 그 위에 (예전엔 가구 속에 묻혀 안 보이던 아이템)
+const lootY = (x, z, y) => { const g = groundAt(x, z, y + 0.3); return g > y + 0.05 && g - y < 0.9 ? g + 0.02 : y; };
 function populateLoot(scene) {
   GROUND = []; itemGrid = new Array(IGN * IGN).fill(EMPTY_LIST);
   for (const s of W.lootSpots) {
     const kind = weightedPick(LOOT[s.tier]);
     if (kind === 'none') continue;
-    const jx = s.x + rnd(-0.4, 0.4), jz = s.z + rnd(-0.4, 0.4);
+    const jx = s.x + rnd(-0.4, 0.4), jz = s.z + rnd(-0.4, 0.4), sy = lootY(jx, jz, s.y);
     if (kind === 'weapon') {
       const id = weightedPick(WEAPON_TABLE[s.tier]);
-      spawnItem(scene, id, 1, jx, s.y, jz, newWeapon(id, Math.random() < 0.6 ? ITEMS[id].mag : 0));
-      const am = ITEMS[id].ammo; spawnItem(scene, am, ITEMS[am].stack, jx + 0.55, s.y, jz + 0.2);
-      spawnItem(scene, am, ITEMS[am].stack, jx + 0.4, s.y, jz - 0.45);
-    } else if (kind === 'ammo') { const am = pick(['a556', 'a556', 'a762', 'a762', 'a9', 'a9', 'a12', 'a45']); spawnItem(scene, am, ITEMS[am].stack, jx, s.y, jz); }
-    else if (kind === 'heal') { const h = weightedPick(HEAL_TABLE); spawnItem(scene, h, h === 'bandage' ? 5 : 1, jx, s.y, jz); }
-    else if (kind === 'melee') { const m = weightedPick(MELEE_TABLE); spawnItem(scene, m, 1, jx, s.y, jz); }
+      spawnItem(scene, id, 1, jx, sy, jz, newWeapon(id, Math.random() < 0.6 ? ITEMS[id].mag : 0));
+      const am = ITEMS[id].ammo; spawnItem(scene, am, ITEMS[am].stack, jx + 0.55, sy, jz + 0.2);
+      spawnItem(scene, am, ITEMS[am].stack, jx + 0.4, sy, jz - 0.45);
+    } else if (kind === 'ammo') { const am = pick(['a556', 'a556', 'a762', 'a762', 'a9', 'a9', 'a12', 'a45']); spawnItem(scene, am, ITEMS[am].stack, jx, sy, jz); }
+    else if (kind === 'heal') { const h = weightedPick(HEAL_TABLE); spawnItem(scene, h, h === 'bandage' ? 5 : 1, jx, sy, jz); }
+    else if (kind === 'melee') { const m = weightedPick(MELEE_TABLE); spawnItem(scene, m, 1, jx, sy, jz); }
     else if (kind === 'vest' || kind === 'helmet' || kind === 'bag') {
       const lv = weightedPick(LVL_TABLE[s.tier]); const id = (kind === 'helmet' ? 'helm' : kind) + lv;
-      spawnItem(scene, id, 1, jx, s.y, jz, kind === 'bag' ? { id } : { id, dur: ITEMS[id].dur });
-    } else if (kind === 'att') { const a = weightedPick([['reddot', 16], ['holo', 13], ['x2', 11], ['x3', 8], ['x4', 7], ['x6', s.tier === 'low' ? 2 : 5], ['comp', 16], ['extmag', 14], ['grip', 11]]); spawnItem(scene, a, 1, jx, s.y, jz); }
-    else if (kind === 'throw') { const t = weightedPick(THROW_TABLE); spawnItem(scene, t, 1, jx, s.y, jz); }
+      spawnItem(scene, id, 1, jx, sy, jz, kind === 'bag' ? { id } : { id, dur: ITEMS[id].dur });
+    } else if (kind === 'att') { const a = weightedPick([['reddot', 16], ['holo', 13], ['x2', 11], ['x3', 8], ['x4', 7], ['x6', s.tier === 'low' ? 2 : 5], ['comp', 16], ['extmag', 14], ['grip', 11]]); spawnItem(scene, a, 1, jx, sy, jz); }
+    else if (kind === 'throw') { const t = weightedPick(THROW_TABLE); spawnItem(scene, t, 1, jx, sy, jz); }
   }
   // 골드 탄피 주머니: 작은 맵 8개 · 대형 맵 48개 (훈련장·데스매치 맵에는 없음)
   if (W.lootSpots.length && !(MAPS[SETTINGS.map] && (MAPS[SETTINGS.map].training || MAPS[SETTINGS.map].arena))) {
@@ -319,7 +321,7 @@ function populateLoot(scene) {
     //  맨 끝에 뽑아 앞 아이템들의 난수 순서는 그대로 (같이 하기는 같은 시드라 모든 기기가 같음)
     const hi = W.lootSpots.filter((s) => s.tier === 'top' || s.tier === 'high'), at = (L) => L[Math.floor(Math.random() * L.length)];
     for (let i = 0, n2 = W.big ? 3 : 1; i < n2; i++) if (Math.random() < 0.55) { const s = at(W.lootSpots); spawnItem(scene, 'flare', 1, s.x + rnd(-0.3, 0.3), s.y, s.z + rnd(-0.3, 0.3), newWeapon('flare', 1)); }
-    for (let i = 0, n2 = W.big ? 5 : 1; i < n2; i++) if (Math.random() < 0.5) { const s = at(hi.length ? hi : W.lootSpots); spawnItem(scene, 'mortar', 1, s.x, s.y, s.z, newWeapon('mortar', 0)); spawnItem(scene, 'a60', 4, s.x + 0.6, s.y, s.z + 0.2); }
+    for (let i = 0, n2 = W.big ? 5 : 1; i < n2; i++) if (Math.random() < 0.5) { const s = at(hi.length ? hi : W.lootSpots); spawnItem(scene, 'mortar', 1, s.x, lootY(s.x, s.z, s.y), s.z, newWeapon('mortar', 0)); spawnItem(scene, 'a60', 4, s.x + 0.6, s.y, s.z + 0.2); }
   }
 }
 

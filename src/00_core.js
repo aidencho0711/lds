@@ -139,8 +139,12 @@ const SHADOW_SIZE = { off: 0, low: 1024, high: 2048, ultra: 4096 };
 const SHADOW_HALF = (size) => (size >= 4096 ? 80 : 55);
 
 const MAPS = {
-  kalden:    { name: '칼덴 섬',   seed: 1337, desc: '강이 섬을 가르고 도시와 군사기지가 마주 보는 섬', mountain: 32, lakes: 1 },
-  ironridge: { name: '아이언리지', seed: 90817, desc: '북쪽 산맥과 큰 호수, 산업 단지가 있는 거친 섬', mountain: 46, lakes: 1 },
+  // v32 칼덴 섬 개편: 1×1km (빠른 경기용) · 아이언리지와 합침 (02_world_kd.js) · 문(총으로 부숨)·마당 울타리(차로 부숨)
+  kalden: { name: '칼덴 섬', seed: 3201, desc: '1×1km · 눈 덮인 이글피크 산맥 · 거울 호수에서 바다로 흐르는 강 · 고원 위 군사기지 · 해안 절벽과 모래사장', mountain: 32, lakes: 1, v2: 'kalden', half: 500, hfRes: 2.5,
+    veh: 22, horses: 3, gold: 12, doors: true, fences: true,
+    plane: { L: 680, speed: 46, alt: 320, off: 160 }, zone0: 470, zoneOff: 120,
+    zone: [{ wait: 100, shrink: 60, r: 290, dps: 0.8 }, { wait: 70, shrink: 45, r: 170, dps: 1.6 }, { wait: 55, shrink: 38, r: 95, dps: 3 }, { wait: 45, shrink: 32, r: 48, dps: 5 },
+      { wait: 32, shrink: 26, r: 20, dps: 8 }, { wait: 22, shrink: 25, r: 8, dps: 12 }] },
   // 대형 맵: 8km x 8km. 높이맵 4m 간격, 지형 스트리밍, 최대 봇 99
   //  v2: 새 생성기(02_world_v2.js) — 꺾은선 산맥·A* 도로·길가 마을·특수 지역. veh/horses/gold: 차량·말·골드 주머니 수
   norden: { name: '노르덴 (8km)', seed: 40417, desc: '8×8km 대륙형 섬 · 산맥 3줄 · 도시 3 · 특수 지역 9 · 길가 마을 46 · 주유소 8', mountain: 70, big: true, v2: 'norden', half: 4000, hfRes: 4, maxBots: 99, wait0Min: 230,
@@ -193,6 +197,10 @@ const arenaResolve = (pick, rand) => (ARENAS.includes(pick) ? pick : ARENAS[Math
 // 한 판 최대 인원: 기본 75명(봇 74 + 나) · 노르덴 100명
 const MATCH_BOTS = 74;
 const mapMaxBots = (id) => (MAPS[id] && MAPS[id].maxBots) || MATCH_BOTS;
+// v32: 없어진 맵 id → 대신 쓰는 맵 (아이언리지는 칼덴 섬과 합쳐짐). 예전 저장값·예전 기기의 같이 하기 설정·전적 표시에 씀
+const MAP_ALIAS = { ironridge: 'kalden' };
+const mapIdOf = (id) => (MAPS[id] ? id : MAP_ALIAS[id] || (id ? 'kalden' : id));
+SETTINGS.map = mapIdOf(SETTINGS.map) || 'kalden';   // 저장해 둔 설정이 아이언리지면 칼덴 섬으로
 // 맵 한 변 길이(km) 표기: 8×8km, 4×4km, 0.7×0.7km
 const mapKm = (id) => { const M = MAPS[id] || {}, k = (M.half || 350) * 2 / 1000; return `${k >= 2 ? k : k.toFixed(1)}×${k >= 2 ? k : k.toFixed(1)}km`; };
 const MODES = {

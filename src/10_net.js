@@ -24,7 +24,8 @@
 // 같이 하기 버전: 경기 사건·설정의 모양이 바뀌면 올린다 — 다르면 파티·온라인 매칭·경기 연결에서 같이 하지 않는다 (10_ver.js)
 //  2 = v22 데스매치 아레나(cfg.arena) · 3 = v22 시체·보급 상자(gadd bx)·근접 무기(pu w)·새 투척 무기 + v23 이어하기(로비 rj·rjok · rjs)·우승 축하(vic)
 //  4 = v31 박격포·플레어건(rkt w·s) · 플레어 보급(fdq·fdrop) · 경기 중 생기는 차량(vadd — BRDM)
-const NET_VER = 4;
+//  5 = v32 새 칼덴 섬(아이언리지를 합침 — 월드가 다름) · 문·울타리 'dz' (welcome·rjs·rsy 의 dz 상태)
+const NET_VER = 5;
 // 받은 피해('hit')의 상한 = 이 게임에서 한 번에 줄 수 있는 가장 큰 피해 — 불러올 때 표에서 계산 (판처파우스트 직격 ITEMS.pzf.dmg 가 가장 큼)
 //  보내는 값은 머리(×2.1)·기절 중 머리(×1.5)·방어구를 셈하기 전 피해(맞은 쪽 applyDamage 가 곱함)라 그 전 값끼리 견준다:
 //  총 ITEMS dmg(산탄은 한 알씩 · 거리 감쇠 ≤ 1 · pzf = 직격) · 근접 무기 ITEMS dmg(머리는 ×0.72 로 줄여 보냄) · 주먹 PUNCH · 폭발 BLAST_DMG ·
@@ -322,6 +323,7 @@ const Net = (() => {
     // 이번 경기만 방장 설정 (저장하지 않음). 온라인 매칭은 모르는 사람의 설정이므로 끝나면 내 설정으로 되돌린다
     const own = cfg.mm ? Object.assign({ game: SETTINGS.game }, ...Object.keys(cfg.s).map((k) => ({ [k]: SETTINGS[k] }))) : null;
     for (const k in cfg.s) SETTINGS[k] = cfg.s[k];
+    SETTINGS.map = mapIdOf(SETTINGS.map);   // v32 없어진 맵 id (아이언리지) → 칼덴 섬
     SETTINGS.game = cfg.game;
     const myIdx = cfg.humans.findIndex((h) => h.uid === Cloud.uid);
     N = { cfg, host: cfg.host === Cloud.uid, me: Cloud.uid, myIdx, peers: new Map(), quiet: 0, applying: 0, seq: 0, uidBase: (myIdx + 1) * 1e7, uidN: 0, own,
@@ -620,7 +622,8 @@ const Net = (() => {
       case 'bye': { const u = N.host ? from : e.from || from; if (u && u !== N.me) N.byeU.add(u); if (N.host) { const bp = N.peers.get(from); if (bp) bp.bye = true; } else if (u === N.cfg.host) keepGone(e.g); peerLeft(u, e.next, N.host); break; }   // 나간 사람 = 실제로 보낸 사람: 방장은 보낸 파티원(from) · 파티원은 방장이 적어 넘긴 보낸 사람(e.from — 방장 자신의 'bye' 면 방장). e.uid 는 믿지 않는다 (꾸민 화면이 다른 사람이 나간 것처럼 만들어 그 캐릭터를 봇에게 넘기지 못하게 — 예전 화면이 읽도록 보내기만) · 방장: 'bye' 를 보낸 연결(bye)의 늦게 온 상태로는 봇을 되돌리지 않음 (applyChar) · 파티원: 나가는 방장의 나간 사람 목록(g — keepGone)
       case 'isl': if (!N.host && G.island) Island.end(); break;   // 방장의 스타트 섬이 끝남 → 모두 수송기로
       case 'rjs': applyRj(e); break;   // v23 다시 들어옴: 방장이 보낸 지금 상태
-      case 'rsy': if (!N.host && from === N.cfg.host && !(N.rj && !N.rj.done)) applySync(e, false); break;   // v24.53 조용했던 사이 놓친 것 (방장이 돌려준 뒤 — resync)
+      case 'rsy': if (!N.host && from === N.cfg.host && !(N.rj && !N.rj.done)) applySync(e, false); break;
+      case 'dz': if (G.scene) Doors.net(e, e.from === N.cfg.host); break;   // v32 문 여닫기(o)·문 피해(h → 방장)·문 부서짐(b, 방장만)·울타리 부서짐(f)   // v24.53 조용했던 사이 놓친 것 (방장이 돌려준 뒤 — resync)
       case 'vic': Victory.onNet(e); break;   // v23 우승 축하: 파티원의 동상 세우기·춤
       case 'pg': try { TeamPing.onNet(e); } catch (er) { console.warn('핑 받기', er); } break;   // v23 팀 핑·지도 마커 (09_player_ping.js — 같은 팀 사람 + 팀원 봇을 움직이는 방장에게만 온다 · 이상한 값으로 이 묶음의 다른 사건을 놓치지 않게)
     }
@@ -636,7 +639,7 @@ const Net = (() => {
     if (!p) return;
     if (!N.ready) { p.needWelcome = true; return; }
     p.needWelcome = false;
-    const w = { k: 'welcome', t: G.time, sum: G.dm || p.rj ? null : N.baseSum, zone: G.dm ? null : zoneSnap(), sc: G.dm ? G.dm.score : null };
+    const w = { k: 'welcome', t: G.time, sum: G.dm || p.rj ? null : N.baseSum, zone: G.dm ? null : zoneSnap(), sc: G.dm ? G.dm.score : null, dz: Doors.pack() };
     sendTo(p, { e: [w] }, true);
     p.welcomed = true;
     if (p.rj) rjPack(p);
@@ -730,7 +733,7 @@ const Net = (() => {
   }
   // 지금 상태 묶음 (다시 들어오기 rjs · v24.53 돌아온 사람 rsy): 나간 사람 · 사람 캐릭터 주인 · 탈락한 캐릭터 · 팀 순위 · 차량
   function syncPack() {
-    const e = { gone: [...N.gone], own: [], dead: [], tp: G.teams && !G.dm ? G.teams.map((T) => T.place || 0) : null, vst: G.dm ? [] : N.vehs.map(encVeh) };
+    const e = { gone: [...N.gone], own: [], dead: [], tp: G.teams && !G.dm ? G.teams.map((T) => T.place || 0) : null, vst: G.dm ? [] : N.vehs.map(encVeh), dz: Doors.pack() };
     for (const c of CHARS) {
       if (c.human && c.net) e.own.push([c.id, c.net.owner]);
       if (!c.alive && !G.dm) e.dead.push([c.id, c.place || 0, r2(c.deathTime || 0), c.kills || 0]);
@@ -760,6 +763,7 @@ const Net = (() => {
       c.inv.weapons = [null, null, null]; c.inv.cur = -1; c.inv.melee = null; c.setVisibleGear();
     }
     if (Array.isArray(e.tp) && G.teams) e.tp.forEach((v, i) => { if (G.teams[i] && v) G.teams[i].place = v; });
+    if (e.dz) Doors.unpack(e.dz);   // v32 문·울타리 지금 상태
     for (const a of Array.isArray(e.vst) ? e.vst : []) {
       if (!Array.isArray(a)) continue;
       applyVeh(a); const v = N.vehs[a[0]];
@@ -772,6 +776,7 @@ const Net = (() => {
     if (e.zone) applyZone(e.zone);
     if (e.sc && G.dm) DM.applyScore(e.sc, false, null, e.t);
     if (e.sum) { N.hostSum = e.sum; checkSum(); }
+    if (e.dz) Doors.unpack(e.dz);
   }
   // 시작 아이템·차량 목록 (불일치할 때만)
   function sendLoot(p) {
@@ -1370,7 +1375,9 @@ const Net = (() => {
   // 창을 닫거나 새로고침할 때도 나간다고 알린다 (방장이면 다음 방장을 골라 넘김 → 남은 사람의 경기는 계속)
   //  v23: 나가기 전에 이어하기 저장 (돌아오면 같은 경기로 — 10_resume.js)
   window.addEventListener('pagehide', () => { try { if (N) { Resume.save(); leave(); } } catch (e) { /* */ } });
-  return { makeConfig, join, ready, onParty, onLobby, probe, tick, active, isHost, isGuest, mine, held, ownerOf, charNet, updateProxy, indexVehicles, vehRemote, vehInterp, vehHit, encVeh,
+  // v32 문·울타리 사건 (08_doors.js): 문 피해 'h' 는 방장에게만, 나머지는 모두에게 (방장이 넘김)
+  function dz(e) { if (!N) return; e.k = 'dz'; ev(e, e.t === 'h' && !N.host ? N.cfg.host : undefined); }
+  return { makeConfig, join, ready, onParty, onLobby, probe, tick, active, isHost, isGuest, mine, held, ownerOf, dz, charNet, updateProxy, indexVehicles, vehRemote, vehInterp, vehHit, encVeh,
     vadd, remoteHit, killReq, sendKnock, sendDeath, sendRevive, sendShot, sendThrow, sendPunch, itemAdded, itemRemoved, itemCount, seeded, baseline, peerLeft: partyLeft, leave, close, othersPlaying, waiting, status, ev, flush, zoneSnap, applyZone,
     playing, hmac, rjKeys, devKey, ekOk, dkSave, get state() { return N; } };   // playing: 파티 채널 'bye' 확인 (10_social.js) · hmac: 채널 서명 (시험용) · rjKeys: 이어하기 저장에 남길 다시 들어오기 증명 키 (10_resume.js) · devKey·ekOk: v24.3 기기 키 (10_mm.js 줄 표) · dkSave: 이어하기 저장에 남길 그 경기 기기 키
 })();

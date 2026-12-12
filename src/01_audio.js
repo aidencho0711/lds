@@ -1487,6 +1487,19 @@ const Audio = (() => {
       noise(out, t, 0.25 + k * 0.35, 'lowpass', soft ? 380 : 700, 0.8, 1.0); tone(out, t, 0.18, 'sine', 70, 40, 0.8);
       if (!soft) { noise(out, t + 0.01, 0.2 + k * 0.3, 'bandpass', 2600, 4, 0.5 * k); tone(out, t + 0.02, 0.25, 'triangle', 900 + Math.random() * 500, 600, 0.12 * k); }
     },
+    // v32 문·울타리 (08_doors.js): open 삐걱 + 걸쇠 · close 쿵 + 걸쇠 · hit 총알이 나무에 퍽 · break 문짝이 쪼개짐 · fence 울타리가 와르르
+    wood(pos, kind) {
+      if (!ctx || !throttle('wood' + kind, kind === 'hit' ? 0.04 : 0.1) || !voice(0.5)) return;
+      const big = kind === 'break' || kind === 'fence', out = spatial(pos, big ? 0.75 : kind === 'hit' ? 0.4 : 0.32, big ? 110 : 45); if (!out) return;
+      const t = ctx.currentTime, j = 0.9 + Math.random() * 0.2;
+      if (kind === 'open') { tone(out, t, 0.32, 'triangle', 210 * j, 150 * j, 0.06); tone(out, t + 0.05, 0.22, 'sawtooth', 330 * j, 260 * j, 0.025); noise(out, t, 0.04, 'highpass', 3200, 1, 0.35); }
+      else if (kind === 'close') { tone(out, t, 0.14, 'sine', 95 * j, 48, 0.8); noise(out, t, 0.1, 'lowpass', 650 * j, 0.8, 0.7); noise(out, t + 0.06, 0.03, 'highpass', 3400, 1, 0.4); }
+      else if (kind === 'hit') { noise(out, t, 0.06, 'bandpass', 720 * j, 2, 0.9); tone(out, t, 0.07, 'sine', 240 * j, 120, 0.35); }
+      else {
+        tone(out, t, 0.2, 'sine', 120 * j, 42, 0.9); noise(out, t, 0.16, 'bandpass', 1500 * j, 1.4, 0.8); noise(out, t, 0.4, 'lowpass', 520 * j, 0.8, 0.7);
+        for (let i = 0; i < (kind === 'fence' ? 6 : 4); i++) { const d = 0.05 + i * 0.06 + Math.random() * 0.05; noise(out, t + d, 0.04, 'bandpass', 900 + Math.random() * 1400, 2.2, 0.35); }
+      }
+    },
     hoof(pos, own, gal) {
       if (!ctx || !voice(0.12)) return;
       const out = spatial(own ? null : pos, (own ? 0.22 : 0.4) * (0.7 + gal * 0.5), 60); if (!out) return;

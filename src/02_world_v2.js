@@ -1,6 +1,6 @@
 // ============================================================
 // 02_world_v2.js — v2 지형 생성기 (노르덴 개편 · 키나루 정글)
-//  MAPS[..].v2 가 있는 맵만 generateWorld 가 이 함수들을 부른다 (칼덴·아이언리지·훈련장·아레나는 그대로)
+//  MAPS[..].v2 가 있는 맵만 generateWorld 가 이 함수들을 부른다 (v32 칼덴 섬도 v2 = 'kalden' → 지형·POI·표면·식생은 02_world_kd.js 로 넘김)
 //  · 잡음 해안선(만·곶) · 꺾은선 산맥(바위는 능선 꼭대기만) · 구릉/들판 · 두 갈래 강(정글)
 //  · 지역 배치: 후보 여러 개 중 기존 지역에서 가장 먼 곳 (한쪽에 몰리지 않게)
 //  · A* 도로(경사·강 건너기 비용, 기존 도로 재사용 할인) → 직선화 → Chaikin 곡선 → 다리 구간은 직선
@@ -30,6 +30,7 @@ const v2EntRot = (p) => p.ent ? v2FaceRot(p.ent[0], p.ent[1]) : 0;
 // ---------- 거시 지형: 해안선 · 강 · 산맥 · 호수 · 높이 ----------
 function v2Layout(K) {
   if (K.XM) return xmLayout(K);   // 크리스마스 섬 (02_world_xmas.js)
+  if (K.KD) return kdLayout(K);   // v32 칼덴 섬 (02_world_kd.js)
   const { R, rng, n3, JG } = K, H = HALF;
   const nC = makeNoise(rng), nR = makeNoise(rng), nH = makeNoise(rng), nF = makeNoise(rng);
   Object.assign(K, { nC, nR, nH, nF });
@@ -126,6 +127,7 @@ function v2Layout(K) {
 // ---------- 지역 배치: 후보 여러 개 중 기존 지역에서 가장 먼 곳 ----------
 function v2PlacePois(K, NAMES) {
   if (K.XM) return xmPlacePois(K, NAMES);
+  if (K.KD) return kdPlacePois(K);
   const { w, R, rng, JG } = K, H = HALF, NM = V2_NAMES[JG ? 'jungle' : 'norden'];
   const rep = (n, a) => Array.from({ length: n }, () => a);
   const S = JG ? [
@@ -224,6 +226,7 @@ function v2Parcel(x, z) { // 46×30m 필지마다 작물 색
 }
 function v2Surf(K, x, z, h, mw, rdist, carve, road) {
   if (K.XM) return xmSurf(K, x, z, h, mw, rdist);
+  if (K.KD) return kdSurf(K, x, z, h, mw, rdist, carve, road);
   const JG = K.JG, dirt = road && road.kind === 'dirt';
   if (rdist < (dirt ? 3.7 : 4.6) && carve < 0.5) return dirt ? 11 : 4;
   if (h < 1.1 && carve <= 0.4 && JG) for (const p of K.poisNear(x, z)) if (p.coast === 'sea' && Math.hypot(x - p.x, z - p.z) < p.r + 30) return 9;   // 수상 마을 석호 바닥: 어두운 청록
@@ -282,7 +285,7 @@ function v2AddPolyRoad(K, pts, width, kind) {
 }
 function v2Roads(K) {
   const { w, rng, JG } = K, P = w.pois;
-  const GC = JG ? 25 : K.XM ? 20 : 50, GN = Math.ceil(SIZE / GC), NN = GN * GN, RW = K.river.w;
+  const GC = JG ? 25 : K.XM ? 20 : K.KD ? 14 : 50, GN = Math.ceil(SIZE / GC), NN = GN * GN, RW = K.river.w;
   const hN = new Float32Array(NN), blk = new Uint8Array(NN), rv = new Uint8Array(NN), used = new Uint8Array(NN), pc = new Float32Array(NN).fill(1);
   const cc = (i) => -HALF + (i + 0.5) * GC, cell = (x, z) => clamp(Math.floor((z + HALF) / GC), 0, GN - 1) * GN + clamp(Math.floor((x + HALF) / GC), 0, GN - 1);
   for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
@@ -296,7 +299,7 @@ function v2Roads(K) {
   const hk = [], hf = [];
   const hpush = (k, f) => { let i = hk.length; hk.push(k); hf.push(f); while (i > 0) { const p = (i - 1) >> 1; if (hf[p] <= f) break; hk[i] = hk[p]; hf[i] = hf[p]; i = p; } hk[i] = k; hf[i] = f; };
   const hpop = () => { const top = hk[0], lk = hk.pop(), lf = hf.pop(); if (hk.length) { let i = 0; const n = hk.length; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && hf[c + 1] < hf[c]) c++; if (hf[c] >= lf) break; hk[i] = hk[c]; hf[i] = hf[c]; i = c; } hk[i] = lk; hf[i] = lf; } return top; };
-  const CROSS = JG ? 520 : 900, NB = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [-1, -1, 1.4142]];
+  const CROSS = JG ? 520 : K.KD ? 420 : 900, NB = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [-1, -1, 1.4142]];
   const free = (k) => { if (!blk[k]) return k; const i0 = k % GN, j0 = Math.floor(k / GN); for (let r = 1; r < 5; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const i = i0 + di, j = j0 + dj; if (i < 0 || j < 0 || i >= GN || j >= GN) continue; if (!blk[j * GN + i]) return j * GN + i; } return -1; };
   function astar(s, t) {
     cur++; hk.length = hf.length = 0; g[s] = 0; stamp[s] = cur; from[s] = -1; hpush(s, 0);
@@ -330,7 +333,7 @@ function v2Roads(K) {
   for (let a = 0; a < Q.length; a++) {
     let bb = -1, bd = 1e9;
     for (let b = 0; b < Q.length; b++) if (b !== a && !edges.some(e => (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a))) { const d = Math.hypot(Q[a].x - Q[b].x, Q[a].z - Q[b].z); if (d < bd) { bd = d; bb = b; } }
-    if (bb >= 0 && bd < (JG ? 1100 : K.XM ? 520 : 1800) && rng() < 0.5) edges.push([a, bb, bd]);
+    if (bb >= 0 && bd < (JG ? 1100 : K.XM ? 520 : K.KD ? 380 : 1800) && rng() < 0.5) edges.push([a, bb, bd]);
   }
   edges.sort((a, b) => a[2] - b[2]);
   // 직선 구간 검사: 막힌 칸(물·해안)을 지나거나 강을 원래 경로와 다르게 건너면 안 된다
@@ -440,7 +443,7 @@ function v2Ribbons(K, rp, ri, lp, li, dp, di) {
 
 // ---------- 길가 작은 마을 · 주유소 (노르덴) ----------
 function v2Roadside(K) {
-  const { w, R, rng, JG } = K; if (JG || K.XM) return;
+  const { w, R, rng, JG } = K; if (JG || K.XM || K.KD) return;
   const mains = w.roads.filter(r => r.kind === 'main' && r.len > 8), tot = mains.reduce((s, r) => s + r.len, 0); if (!tot) return;
   const pickPt = () => { let s = rng() * tot; for (const r of mains) { if (s < r.len) return [r, s]; s -= r.len; } return [mains[0], 0]; };
   const taken = new Set(w.pois.map(p => p.name)), A = ['엘름', '버치', '애쉬', '오크', '파인', '윌로', '메이플', '시더', '헤이즐', '로완', '린든', '헤더', '클로버', '브라이어', '솔트', '스톤', '브룩', '웨스트', '노스', '그린', '폭스', '래빗', '아울', '크로'],
@@ -527,6 +530,8 @@ function v2Block(K, F, wd, dp, floors, wallC, roofC, o = {}) {
       F.ramp(sx + 0.05, za, hw - t / 2 - 0.05, zb, ya, yb, 'z');
       const ns = Math.round((yb - ya) / 0.28);
       for (let s = 0; s < ns; s++) { const y = ya + (yb - ya) * (s + 1) / ns; F.box(sx + 0.05, y - 0.14, lerp(za, zb, s / ns), hw - t / 2 - 0.05, y, lerp(za, zb, (s + 1) / ns), 0x8a7a66, { noCollide: true }); }
+      // v32 1층 계단 밑 받침(충돌) — 옆에서 계단을 뚫고 지나가지 않게 (위층 계단은 아래층에서 올라오는 머리 자리라 비움)
+      if (fl === 0) for (let s = 0; s < ns; s++) { const y = ya + (yb - ya) * s / ns - 0.08; if (y - ya > 0.3) F.box(sx + 0.05, ya - 0.05, lerp(za, zb, s / ns), hw - t / 2 - 0.05, y, lerp(za, zb, (s + 1) / ns), 0, { invisible: true }); }
     }
   }
   const ry = floors * fh;
@@ -634,7 +639,9 @@ function v2Build(K, p) {
       for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {           // 모서리 탑 (속이 빈 네모 탑, 안쪽으로 문)
         const q = O.pt(sx * 24, sz * 19), T = K.frame(q[0], q[1], rot, heightAt(q[0], q[1])), H = sx > 0 && sz < 0 ? 4 : R(10, 13);
         T.box(-3.4, -0.6, -3.4, 3.4, 0.1, 3.4, V2_PAL.stoneD, { nav: true });
-        T.wallX(-3.5, -3.5, 3.5, 0.1, H, 1, sz < 0 ? [] : [K.DOOR(-0.9)], stone); T.wallX(3.5, -3.5, 3.5, 0.1, H, 1, sz > 0 ? [] : [K.DOOR(-0.9)], stone);
+        // v32 문을 탑 가운데(옆 성벽 끝이 바로 막던 자리)에서 성 안마당 쪽으로 비켜 둠 — 예전엔 탑 안에 들어갈 수 없었다
+        const dA = sx < 0 ? 1.1 : -2.9;
+        T.wallX(-3.5, -3.5, 3.5, 0.1, H, 1, sz < 0 ? [] : [K.DOOR(dA)], stone); T.wallX(3.5, -3.5, 3.5, 0.1, H, 1, sz > 0 ? [] : [K.DOOR(dA)], stone);
         T.wallZ(-3.5, -3, 3, 0.1, H, 1, [{ a: -0.6, b: 0.6, lo: 3, hi: 4.2 }], moss); T.wallZ(3.5, -3, 3, 0.1, H, 1, [{ a: -0.6, b: 0.6, lo: 3, hi: 4.2 }], stone);
         T.loot(0, 0.12, 0.4, 'high'); K.claim(q[0] - 4, q[1] - 4, q[0] + 4, q[1] + 4);
       }
@@ -650,7 +657,8 @@ function v2Build(K, p) {
       { const q = O.pt(4, -2), y = heightAt(q[0], q[1]); K.addBox(q[0] - 0.2, y - 0.5, q[1] - 0.2, q[0] + 0.2, y + 28, q[1] + 0.2, 0x9aa0a4); v2Geo(K, new THREE.SphereGeometry(0.45, 8, 6), q[0], y + 28.4, q[1], 0xd03a2a); }
       for (const [sx, sz] of [[1, 1], [-1, -1]]) { const q = O.pt(sx * (fr - 5), sz * (fr - 5)); v2Watchtower(K, q[0], q[1], 6, 'top'); }
       for (const [a, b, c, d] of [[-fr, -fr, fr, -fr], [-fr, fr, fr, fr], [-fr, -fr, -fr, fr], [fr, -fr, fr, fr]]) v2Wall(K, O, a, b, c, d, 2.6, 0.08, 0x8a8f8a, { box: { soft: true, mat: 'fence' }, gate: [[0, -fr, 4]] });
-      for (let i = 0; i < 4; i++) O.loot(R(-20, 20), 0.05, R(-20, 20), 'top');
+      // v32 레이더 돔(-14,-8 · 12×12 막힌 상자) 안에 떨어진 전리품은 반대편으로 (난수 개수는 그대로)
+      for (let i = 0; i < 4; i++) { let lx = R(-20, 20); const lz = R(-20, 20); if (lx < -7 && lz > -15 && lz < -1) lx = -lx; O.loot(lx, 0.05, lz, 'top'); }
       break;
     }
     case 'hospital': {
@@ -842,6 +850,7 @@ function v2Merge(list) {
 }
 async function v2Vegetation(K) {
   if (K.XM) return xmVegetation(K);
+  if (K.KD) return kdVegetation(K);
   const { w, R, rng, mk, vegMat, JG } = K, RW = K.RV.w;   // 식생 수는 그래픽 품질과 무관 (02_world.js 나무 주석)
   // 지역 근처(작은 마을·주유소 포함)는 나무를 비운다: 64m 칸 색인
   const PC = 64, PN = Math.ceil(SIZE / PC), pg = new Array(PN * PN).fill(EMPTY_LIST);

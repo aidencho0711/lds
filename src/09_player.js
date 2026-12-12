@@ -590,6 +590,7 @@ function updatePlayer(dt) {
   autoPickup(p, dt);
   // 봇에게 자리를 부탁해 둔 차: 자리가 나면 바로 탄다 (같이 하기 파티원 기기 — 봇은 방장 기기가 움직임)
   if (p.pendingBoard) { const pb = p.pendingBoard; if (p.veh || !p.alive || G.time > pb.until) p.pendingBoard = null; else if (Veh.freeSeats(pb.v) && Veh.nearestEnterable(p, 3) === pb.v) { p.pendingBoard = null; if (Veh.enter(p, pb.v)) HUD.setLoot([]); } }
+  p.doorHint = Doors.count ? Doors.near(p) : null;   // v32 앞에 있는 문 (HUD 안내·모바일 버튼 그림)
   if (Input.consume('interact')) {
     const km = !p.revive && nearestKnockedMate(p, 1.9), rp = !km && !p.revive && !p.recall && Recall.promptFor(p), v = !km && !(rp && rp.act) && Veh.nearestBoardable(p);
     if (p.revive) cancelRevive(p);
@@ -597,7 +598,7 @@ function updatePlayer(dt) {
     else if (km) startRevive(p, km);
     else if (rp && rp.act) Recall.start(p, rp.tw);
     else if (v) { const r = Veh.board(p, v); if (r === 'in') HUD.setLoot([]); else if (r === 'wait') HUD.toast('봇 팀원이 자리를 비켜 줍니다…', 'info'); }
-    else { const it = HUD.focusItem(); if (it) doPickup(p, it); }
+    else { const it = HUD.focusItem(), dh = p.doorHint; if (dh && (!it || dh.dist < 1.15)) { if (!Doors.act(dh.d, !dh.d.open, p) && dh.d.open) HUD.toast('문 앞에 누가 있어 닫을 수 없습니다', 'info'); } else if (it) doPickup(p, it); }   // v32 문 여닫기 (아이템이 있으면 문에 아주 가까울 때만)
   }
 }
 // ---------- 운전 ----------

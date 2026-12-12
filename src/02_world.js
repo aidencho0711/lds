@@ -182,9 +182,10 @@ async function generateWorld(mapId, scene, progress) {
   const big = !!M.big, SC_ = HALF / 350, TR = !!M.training, AR = !!M.arena, FLAT = TR || AR;
   w.big = big; w.isTraining = TR; w.isArena = AR;
   // v2 생성기(노르덴 개편·키나루 정글): 02_world_v2.js. 작은 맵은 아래 기존 경로를 그대로 탄다(결과 불변)
-  const V2 = M.v2 || '', JG = V2 === 'jungle', XM = V2 === 'xmas';   // XM: 크리스마스 섬 (02_world_xmas.js)
-  const K = V2 ? { M, w, rng, R, RI, RP, n1, n2, n3, n4, V2, JG, XM } : null;
-  w.xmas = XM;
+  const V2 = M.v2 || '', JG = V2 === 'jungle', XM = V2 === 'xmas', KD = V2 === 'kalden';   // XM: 크리스마스 섬 (02_world_xmas.js) · KD: v32 칼덴 섬 (02_world_kd.js)
+  const K = V2 ? { M, w, rng, R, RI, RP, n1, n2, n3, n4, V2, JG, XM, KD } : null;
+  w.xmas = XM; w.kd = KD;
+  w.doorsOn = !!M.doors; w.fencesOn = !!M.fences; w.doors = []; w.fences = [];   // v32 문·마당 울타리 (08_doors.js)
   w.v2 = V2; w.roadLines = [];
   // 산(여러 개 가능)·호수·강. 대형 맵은 산맥 4개, 호수 3개, 큰 강 1개
   const mounts = [], lakes = [];
@@ -217,6 +218,7 @@ async function generateWorld(mapId, scene, progress) {
   let mountW = (x, z) => { let m = 0; for (const mt of mounts) { let d = Math.hypot(x - mt.x, z - mt.z); if (d > mt.r * 1.7) continue; if (big) d *= 1 + fbm(n3, x * 0.0009 + 7, z * 0.0009 - 3, 2) * 0.9; const v = sstep(mt.r, mt.r * 0.2, d); if (v > m) m = v; } return m; };
   // v2: 해안선·산맥·강·호수를 새로 정의 (산맥 꺾은선, 두 갈래 강 등)
   if (V2) { const L = v2Layout(K); riverDist = L.riverDist; edgeF = L.edgeF; mountW = L.mountW; w.river = L.river; w.lakes = L.lakes; lakes.push(...L.lakes); w.ranges = L.ranges; }
+  if (K && K.prep) await K.prep(yieldUI);   // 칼덴: 높이·강 거리·산 가중치를 높이맵 칸마다 미리 계산
   const RV = V2 ? w.river : river;   // 강 폭 등 (v2는 v2Layout 이 만든 강)
   w.riverDist = riverDist;
   if (!V2) w.riverPt = (u) => river.axisX ? [u, riverF(u)] : [riverF(u), u];
@@ -431,6 +433,13 @@ async function generateWorld(mapId, scene, progress) {
     if (!o.noCollide) return addCollider(x0, y0, z0, x1, y1, z1, o);
     return null;
   }
+  // v32 문 (w.doorsOn): 벽 출입구(DOOR)마다 닫힌 문 충돌 상자 + 문 목록 — 여닫기·부서짐·문짝 모양은 08_doors.js (월드 난수를 쓰지 않음)
+  //  ax: 문이 놓인 월드 축 · a0~a1: 그 축 구간 · c: 벽 가운데 선(다른 축) · y0~y1: 문 높이
+  function regDoor(ax, a0, a1, c, y0, y1, col, t) {
+    const h = 0.07, b = ax === 'x' ? addCollider(a0, y0, c - h, a1, y1, c + h, { kind: 'door' }) : addCollider(c - h, y0, a0, c + h, y1, a1, { kind: 'door' });
+    const d = { i: w.doors.length, ax, a0, a1, c, y0, y1, t, col: col == null ? 0x6e5038 : col, box: b };   // t: 벽 두께 (03_nav.js 가 문 자리를 연다)
+    b.door = d; w.doors.push(d);
+  }
   function addRamp(x0, z0, x1, z1, y0, y1, ax, dir) {
     if (x0 > x1) [x0, x1] = [x1, x0]; if (z0 > z1) [z0, z1] = [z1, z0];
     const r = { x0, z0, x1, z1, y0, y1, ax, dir };
@@ -452,6 +461,7 @@ async function generateWorld(mapId, scene, progress) {
           if (op.a > cur) F.box(cur, y0, lz - t / 2, op.a, y0 + h, lz + t / 2, color, o);
           if (op.lo > 0) F.box(op.a, y0, lz - t / 2, op.b, y0 + op.lo, lz + t / 2, color, o);
           if (op.hi < h) F.box(op.a, y0 + op.hi, lz - t / 2, op.b, y0 + h, lz + t / 2, color, o);
+          if (op.door && op.lo === 0 && w.doorsOn) { const p = pt(op.a, lz), q = pt(op.b, lz), ax = Math.abs(p[1] - q[1]) < 0.01 ? 'x' : 'z', k = ax === 'x' ? 0 : 1; regDoor(ax, Math.min(p[k], q[k]), Math.max(p[k], q[k]), p[1 - k], by + y0, by + y0 + op.hi, F.doorC, t); }
           cur = op.b;
         }
         if (cur < lx1) F.box(cur, y0, lz - t / 2, lx1, y0 + h, lz + t / 2, color, o);
@@ -462,6 +472,7 @@ async function generateWorld(mapId, scene, progress) {
           if (op.a > cur) F.box(lx - t / 2, y0, cur, lx + t / 2, y0 + h, op.a, color, o);
           if (op.lo > 0) F.box(lx - t / 2, y0, op.a, lx + t / 2, y0 + op.lo, op.b, color, o);
           if (op.hi < h) F.box(lx - t / 2, y0 + op.hi, op.a, lx + t / 2, y0 + h, op.b, color, o);
+          if (op.door && op.lo === 0 && w.doorsOn) { const p = pt(lx, op.a), q = pt(lx, op.b), ax = Math.abs(p[1] - q[1]) < 0.01 ? 'x' : 'z', k = ax === 'x' ? 0 : 1; regDoor(ax, Math.min(p[k], q[k]), Math.max(p[k], q[k]), p[1 - k], by + y0, by + y0 + op.hi, F.doorC, t); }
           cur = op.b;
         }
         if (cur < lz1) F.box(lx - t / 2, y0, cur, lx + t / 2, y0 + h, lz1, color, o);
@@ -479,6 +490,9 @@ async function generateWorld(mapId, scene, progress) {
             const t0 = s / steps, t1 = (s + 1) / steps, y = ly0 + (ly1 - ly0) * t1;
             if (ax === 'z') F.box(lx0, ly0 - 0.05, lerp(lz0, lz1, t0), lx1, y, lerp(lz0, lz1, t1), stepColor, { noCollide: true });
             else F.box(lerp(lx0, lx1, t0), ly0 - 0.05, lz0, lerp(lx0, lx1, t1), y, lz1, stepColor, { noCollide: true });
+            // v32 계단 밑 받침(충돌): 옆·아래에서 계단 모양을 뚫고 지나가던 버그 — 윗면은 그 칸 경사로 시작 높이보다 낮아 오르내림은 경사로가 그대로 맡는다
+            const yb = ly0 + (ly1 - ly0) * t0 - 0.08;
+            if (yb - ly0 > 0.3) { if (ax === 'z') F.box(lx0, ly0 - 0.05, lerp(lz0, lz1, t0), lx1, yb, lerp(lz0, lz1, t1), 0, { invisible: true }); else F.box(lerp(lx0, lx1, t0), ly0 - 0.05, lz0, lerp(lx0, lx1, t1), yb, lz1, 0, { invisible: true }); }
           }
         }
       },
@@ -546,8 +560,8 @@ async function generateWorld(mapId, scene, progress) {
     container: [0xa8452f, 0x2f6a8a, 0x4f7a3a, 0xc08a2a, 0x6a6f74, 0x8a3a5a],
     furn: 0x6b4f37, furn2: 0x5a6068, sand: 0xa89670, rail: 0x55524c,
   };
-  const DX = { PAL, getBatch, XM, JG };   // 집 외형(02_world_house.js)에 넘기는 도구
-  const DOOR = (a) => ({ a, b: a + 1.8, lo: 0, hi: 2.35 });
+  const DX = { PAL, getBatch, XM, JG, DO: w.doorsOn };   // 집 외형(02_world_house.js)에 넘기는 도구
+  const DOOR = (a) => ({ a, b: a + 1.8, lo: 0, hi: 2.35, door: 1 });
   const WIN = (a, wd = 1.4) => ({ a, b: a + wd, lo: 1.0, hi: 2.15 });
 
   // ----- 주택 (1~2층, 실내, 문, 창문, 계단, 발코니) -----
@@ -555,6 +569,7 @@ async function generateWorld(mapId, scene, progress) {
     const t = 0.24, fh = 3.2, hw = wd / 2, hd = dp / 2, tier = o.tier || 'low';
     // v22 집 외형: 양식·색·재질·장식은 houseLook(위치 시드 난수)이 정한다 → 아래 월드 난수(R·rng) 사용 순서·충돌 상자는 예전과 같다
     const S = houseLook(DX, F, wd, dp, floors, pal, o), wallC = S.wallC, roofC = S.roofC, WO = S.wallO, WL = [];
+    F.doorC = S.door;   // v32 문짝 색 (08_doors.js)
     F.box(-hw - 0.15, -1.6, -hd - 0.15, hw + 0.15, 0.15, hd + 0.15, S.foundC, { nav: true, mat: 'tex', pat: S.key === 'military' || S.key === 'modern' ? HTX.P.concrete : HTX.P.floor, uo: S.uo });
     // 현관 앞 발판
     F.box(-1.4, -1.2, -hd - 1.4, 1.4, 0.05, -hd - 0.15, PAL.found, {});
@@ -989,13 +1004,15 @@ async function generateWorld(mapId, scene, progress) {
     } else if (V2) v2Build(K, p);   // v2: 특수 지역·정글 지역·길가 마을·주유소
   }
   // ----- 외딴 집/오두막 -----
-  for (let i = 0, tries = 0; !FLAT && i < (V2 ? (JG ? 60 : XM ? 34 : 150) : big ? 240 : 26) && tries < (big ? 9000 : 900); tries++) {
+  for (let i = 0, tries = 0; !FLAT && i < (V2 ? (JG ? 60 : XM ? 34 : KD ? 46 : 150) : big ? 240 : 26) && tries < (big ? 9000 : 900); tries++) {
     const x = R(-HALF * 0.78, HALF * 0.78), z = R(-HALF * 0.78, HALF * 0.78);
     if (poisNear(x, z).some(p => Math.hypot(p.x - x, p.z - z) < p.r + 25)) continue;
     const wd = R(6.5, 9), dp = R(6, 8.5), F = placeLot(x, z, RI(0, 3), wd, dp, 'house', 1.0, 3, 2);
     if (!F) continue; i++;
     buildHouse(F, wd, dp, rng() < 0.3 ? 2 : 1, RP(JG ? V2_PAL.wood : XM ? XM_PAL.house : PAL.house), { balcony: rng() < 0.4, tier: 'low' });
   }
+  // v32 마당 울타리 (칼덴): 모든 집을 놓은 뒤 · 나무보다 먼저 (울타리 줄을 점유해 나무·바위가 피함)
+  if (w.fencesOn && K) kdFences(K, { heightAt, footprintFree, claim, addCollider });
   // ----- 다리 -----
   for (const r of w.roads) {
     let first = -1, last = -1;
@@ -1040,8 +1057,8 @@ async function generateWorld(mapId, scene, progress) {
   if (JG) SC[8] = [0.20, 0.33, 0.15];   // 정글 숲바닥은 더 짙게
   // 크리스마스 섬: 눈밭 · 숲 눈 · 녹은 흙 · 바위 · 언 모래 · 도로 · 포장 · 눈 덮인 밭 · 얼음
   if (XM) Object.assign(SC, { 0: [0.86, 0.89, 0.93], 1: [0.62, 0.6, 0.58], 2: [0.56, 0.58, 0.62], 3: [0.66, 0.67, 0.69], 4: [0.3, 0.31, 0.33], 5: [0.6, 0.61, 0.64], 6: [0.84, 0.87, 0.91], 7: [0.8, 0.84, 0.89], 8: [0.8, 0.84, 0.9], 9: [0.7, 0.82, 0.9] });
-  const terrMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const TCH = big ? (M.tch || 16) : 4, per = (HF_N - 1) / TCH;   // M.tch: 지형 청크 수 (높이맵 칸 수가 나누어떨어지게)
+  const terrMat = KD ? kdTerrainMat() : new THREE.MeshLambertMaterial({ vertexColors: true });   // 칼덴: 비탈 바위·눈·얼룩 셰이더 (02_world_kd.js)
+  const TCH = big ? (M.tch || 16) : KD ? 8 : 4, per = (HF_N - 1) / TCH;   // M.tch: 지형 청크 수 (높이맵 칸 수가 나누어떨어지게)
   function terrainChunk(ci, cj) {
     const pos = new Float32Array((per + 1) * (per + 1) * 3), col = new Float32Array((per + 1) * (per + 1) * 3), idx = [], i0 = ci * per, j0 = cj * per;
     let v = 0;
@@ -1059,6 +1076,7 @@ async function generateWorld(mapId, scene, progress) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    if (KD) { const nat = new Float32Array((per + 1) * (per + 1)); let q = 0; for (let j = 0; j <= per; j++) for (let i = 0; i <= per; i++) nat[q++] = kdNatural(w.surf[(j0 + j) * HF_N + i0 + i]); g.setAttribute('kdN', new THREE.BufferAttribute(nat, 1)); }
     g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, terrMat); m.receiveShadow = true;
     return m;
@@ -1083,7 +1101,8 @@ async function generateWorld(mapId, scene, progress) {
     w.terrainLive = live;
   }
   // 바다/강/호수 수면
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(SIZE * 3, SIZE * 3), new THREE.MeshPhongMaterial({ color: XM ? 0x2a4c62 : 0x2c6474, transparent: true, opacity: 0.78, shininess: 80, specular: 0x88aabb }));
+  if (KD) w.kdU = { t: { value: 0 } };   // 칼덴: 물결·바람 시간 (W.kdUpdate 가 매 프레임 넣음)
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(SIZE * 3, SIZE * 3), KD ? kdWaterMat(w) : new THREE.MeshPhongMaterial({ color: XM ? 0x2a4c62 : 0x2c6474, transparent: true, opacity: 0.78, shininess: 80, specular: 0x88aabb }));
   water.rotation.x = -Math.PI / 2; water.position.y = WATER_Y; w.objects.add(water); w.water = water;
   // 도로 리본
   const roadMat = new THREE.MeshLambertMaterial({ color: XM ? 0x4a4d52 : 0x3b3c3d, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -1194,7 +1213,7 @@ async function generateWorld(mapId, scene, progress) {
   mk(leafG, vegMat, trees.filter(t => !t.pine), (t, d, c) => { d.position.set(t.x, t.y, t.z); d.scale.set(t.sc * R(0.9, 1.2), t.sc, t.sc * R(0.9, 1.2)); d.rotation.set(0, t.rot, 0); c.setHSL(0.22 + rng() * 0.07, 0.42, 0.26 + rng() * 0.08); });
   mk(new THREE.DodecahedronGeometry(1, 0), vegMat, rocks, (r, d, c) => { d.position.set(r.x, r.y + r.sy * 0.25, r.z); d.scale.set(r.sx, r.sy, r.sz); d.rotation.set(rng() * 0.4, r.rot, rng() * 0.4); const g = 0.42 + rng() * 0.12; c.setRGB(g, g * 0.98, g * 0.93); });
   mk(new THREE.IcosahedronGeometry(0.9, 0), vegMat, bushes, (b, d, c) => { d.position.set(b.x, b.y + 0.35 * b.sc, b.z); d.scale.set(b.sc, b.sc * 0.75, b.sc); d.rotation.set(0, rng() * 3, 0); c.setHSL(0.25 + rng() * 0.06, 0.4, 0.22 + rng() * 0.06); });
-  if (Q.grass > 0 && !big) {
+  if (Q.grass > 0 && !big && !KD) {   // 칼덴은 카메라 주변 풀 (02_world_kd.js)
     // 풀(충돌 없음)은 품질마다 수가 달라 생성 난수를 쓰지 않는다: 지금 자리에서 갈라진 복제본(gr) — '중간'은 예전과 같은 자리·색
     const gr = rng.fork(), GR = (a, b) => a + gr() * (b - a), grass = [];
     for (let t = 0; t < Q.grass * 4 && grass.length < Q.grass; t++) {

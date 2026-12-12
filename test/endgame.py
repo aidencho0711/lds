@@ -11,7 +11,7 @@ with sync_playwright() as p:
     errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto('file:///home/claude/br/dist/index.html'); pg.wait_for_timeout(1000)
     for run in range(1):
-        pg.evaluate("()=>{ localStorage.setItem('lastdrop.settings', JSON.stringify({quality:'low', shadows:'off', bots:20, mode:'rapid', difficulty:'hard', map:'ironridge'})); }")
+        pg.evaluate("()=>{ localStorage.setItem('lastdrop.settings', JSON.stringify({quality:'low', shadows:'off', bots:20, mode:'rapid', difficulty:'hard', map:'kalden'})); }")
         if run==0: pg.reload(); pg.wait_for_timeout(1000)
         pg.evaluate("()=>__LD.G.startMatch()"); pg.wait_for_function("()=>window.__LD.G.state==='play'", timeout=120000)
         pg.evaluate("()=>document.querySelector('[data-ui=closeMap]').click()")

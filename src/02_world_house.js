@@ -346,7 +346,7 @@ function hdDoor(C, O) {
   if (O.fl > 0) return;
   // 안쪽으로 열린 문짝 두 장 (벽 안쪽 면에 직각, 통로는 그대로)
   const [ax, n] = HD_SD[sd], inner = hdWallAt(C, sd) - n * H.t, dc = S.door;
-  for (const [x0, x1] of [[O.a + 0.02, O.a + 0.07], [O.b - 0.07, O.b - 0.02]]) {
+  if (!C.DX.DO) for (const [x0, x1] of [[O.a + 0.02, O.a + 0.07], [O.b - 0.07, O.b - 0.02]]) {   // v32 문이 있는 맵은 여닫는 문짝(08_doors.js)이 대신
     const z0 = inner - n * 0.02, z1 = inner - n * 0.86;
     if (ax === 'x') hdBox(C, x0, 0.16, Math.min(z0, z1), x1, O.y1 - 0.05, Math.max(z0, z1), dc); else hdBox(C, Math.min(z0, z1), 0.16, x0, Math.max(z0, z1), O.y1 - 0.05, x1, dc);
   }

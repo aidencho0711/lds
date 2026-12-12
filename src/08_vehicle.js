@@ -224,9 +224,10 @@ const Veh = (() => {
         if (b.y1 <= y0 || b.y0 >= y1) continue;
         const s = sat(v.pos.x + fx * T.zc, v.pos.z + fz * T.zc, fx, fz, rx, rz, T.hl, T.hw, b);
         if (!s) continue;
+        if (b.fence && Doors.smash(b, v)) { v.vx *= 0.9; v.vz *= 0.9; continue; }   // v32 마당 울타리: 빠르면 부수고 지나감 (느리면 아래처럼 막힘)
         hit = true; v.pos.x += s.nx * s.o; v.pos.z += s.nz * s.o; v.lastBox = b;
         const vn = v.vx * s.nx + v.vz * s.nz;
-        if (vn < 0) { impact(v, -vn, b); v.vx -= vn * s.nx * 1.25; v.vz -= vn * s.nz * 1.25; v.vx *= 0.96; v.vz *= 0.96; }
+        if (vn < 0) { if (!b.fence) impact(v, -vn, b); v.vx -= vn * s.nx * 1.25; v.vz -= vn * s.nz * 1.25; v.vx *= 0.96; v.vz *= 0.96; }
       }
       if (!hit) break;
     }
