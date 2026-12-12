@@ -727,13 +727,13 @@ function shellKf(rl, kind) {
   return kf;
 }
 const CYC_BOLT_KF = [[0, 'grip'], [0.12, 'bolt'], [0.25, 'boltUp'], [0.42, 'boltBack'], [0.62, 'boltUp'], [0.78, 'bolt'], [1, 'grip']];
-const AN = { left: new THREE.Vector3(), right: new THREE.Vector3(), magOff: new THREE.Vector3(), magVis: true, magRot: 0, magRy: 0, mag2Off: new THREE.Vector3(), mag2Vis: false, mag2Rot: 0, mag2Ry: 0, spin: -1, clipOff: new THREE.Vector3(), clipVis: false, clipPush: 0,
+const AN = { left: new THREE.Vector3(), right: new THREE.Vector3(), magOff: new THREE.Vector3(), magVis: true, magRot: 0, magRy: 0, mag2Off: new THREE.Vector3(), mag2Vis: false, mag2Rot: 0, mag2Ry: 0, clipOff: new THREE.Vector3(), clipVis: false, clipPush: 0,
   tiltX: 0, tiltZ: 0, rw: 0, rk: 'L', charge: 0, fold: 0, pump: 0, boltUp: 0, boltBack: 0, slide: 0, cover: 0, breakOpen: 0, lever: 0, shellL: false, shellR: false, li: { a: 'fore', b: 'fore', k: 0, c: '', kc: 0 }, ri: { a: 'grip', b: 'grip', k: 0, c: '', kc: 0 } };   // c·kc: v30.9 세 번째 손 자세 (05_models_gskinrl.js)
 const ss = (t, a, b) => smoothstep01(clamp((t - a) / (b - a), 0, 1));
 function weaponAnim(c, meta) {
   const A = AN, rl = c.rl, cy = c.cycle, wi = c.weapon;
   A.magOff.set(0, 0, 0); A.magVis = true; A.magRot = 0; A.tiltX = A.tiltZ = A.rw = 0; A.rk = 'L'; A.charge = A.fold = A.pump = A.boltUp = A.boltBack = A.slide = A.cover = A.breakOpen = A.lever = 0; A.shellL = A.shellR = false;
-  A.mag2Off.set(0, 0, 0); A.mag2Vis = false; A.mag2Rot = 0; A.magRy = A.mag2Ry = 0; A.spin = -1; A.clipOff.set(0, 0, 0); A.clipVis = false; A.clipPush = 0; A.headVis = !(wi && wi.mag <= 0);
+  A.mag2Off.set(0, 0, 0); A.mag2Vis = false; A.mag2Rot = 0; A.magRy = A.mag2Ry = 0; A.clipOff.set(0, 0, 0); A.clipVis = false; A.clipPush = 0; A.headVis = !(wi && wi.mag <= 0);
   anchorPos(meta, 'fore', A.left); anchorPos(meta, 'grip', A.right);
   A.li.a = A.li.b = 'fore'; A.li.k = 0; A.ri.a = A.ri.b = 'grip'; A.ri.k = 0; A.li.kc = A.ri.kc = 0;
   if (rl && (rl.kind === 'mag' || rl.kind === 'belt')) {

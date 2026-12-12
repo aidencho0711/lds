@@ -109,7 +109,7 @@ function setFist(A, w = 1) {
 // 총 부품 위치(anchor)별 손 모양 / 손 방향(총 좌표계 기준 쿼터니언)
 const ANCHOR_FING = { grip: 'trig', fore: 'fore', well: 'mag', pouch: 'mag', pouchR: 'mag', charge: 'pinch', chargeBack: 'pinch', port: 'pinch', bolt: 'pinch', boltUp: 'pinch', boltBack: 'pinch', cover: 'claw', coverUp: 'claw', tray: 'flat', lever: 'grip', breech: 'pinch', foreOpen: 'fore',
   vfore: 'grip', wellRock: 'mag', knock: 'mag', catch: 'flat', catchIn: 'flat', knob: 'pinch', knobBack: 'pinch', drum: 'claw', drumOut: 'claw', pan: 'claw', panOut: 'claw', stop: 'grip', gate: 'pinch', clip: 'pinch', clipPush: 'pinch',
-  tap: 'flat', wopen: 'open', free: 'open' };   // v30.9 고급 스킨 장전 모션: 손바닥으로 탄창 치기 · 던진 탄창 받을 손(편 손) · 총을 놓고 편 손 (05_models_gskinrl.js)
+  tap: 'flat', wopen: 'open' };   // v30.9 고급 스킨 장전 모션: 손바닥으로 탄창 치기 · 던진 탄창 받을 손(편 손) (05_models_gskinrl.js)
 const GQ = {};   // 총 좌표계에서 손 방향
 (() => {
   const mk = (name, fd, pn, side) => { const q = new THREE.Quaternion(); handQuat(q, new THREE.Vector3().fromArray(fd), new THREE.Vector3().fromArray(pn), side); GQ[name + (side > 0 ? 'L' : 'R')] = q; };
@@ -134,7 +134,7 @@ const GQ = {};   // 총 좌표계에서 손 방향
   mk('stop', [0, -0.18, 0.98], [1, 0, 0], -1); mk('gate', [0.05, -0.15, 0.98], [1, 0, 0], -1);
   mk('clip', [0.35, -0.4, 0.85], [0.15, -0.95, 0.2], -1); mk('clipPush', [0.35, -0.4, 0.85], [0.15, -0.95, 0.2], -1);
   // v30.9 고급 스킨 장전 모션 — 왼손: 탄창 바닥 아래 손바닥을 위로(치기) · 탄창 옆 편 손(던진 탄창 받기) · 총을 놓은 손 / 오른손: 손잡이를 놓고 편 손(총 돌리기)
-  mk('tap', [-0.15, 0.05, 0.99], [0.05, 1, 0], 1); mk('wopen', [0.0, 0.1, 0.99], [-0.85, 0.3, 0], 1); mk('free', [-0.1, 0.25, 0.96], [-0.6, 0.8, 0], 1); mk('free', [0, -0.28, 0.96], [1, 0, 0], -1);
+  mk('tap', [-0.15, 0.05, 0.99], [0.05, 1, 0], 1); mk('wopen', [0.0, 0.1, 0.99], [-0.85, 0.3, 0], 1);
 })();
 // 손바닥 가운데(손목 기준, 손 로컬) — 총 anchor는 손바닥 가운데 자리
 const PALM = { L: new THREE.Vector3(-0.012, -0.06, 0.004), R: new THREE.Vector3(0.012, -0.06, 0.004) };
@@ -273,7 +273,6 @@ function poseLobby(r, t, yaw, opts) {
     if (C.rl) { GunSkin.rlMo(r.gunObj, A, C); applyParts(r.gunObj, A); }
     const gq = placeGun(C, r, _lobbyA, yaw, 0, A, 0);
     handsOnGun(r, r.gunObj, A, gq, 1, true, 0, 0);
-    if (A.spin >= 0) RlFx.post(r.gunObj, A);
   }
 }
 
@@ -622,7 +621,6 @@ function animateChar(c, dt) {
     // 손 → 총 (anchor = 손바닥 가운데)
     const wL = armed * (1 - Math.max(a.fall, a.chute));
     if (wL > 0.01) handsOnGun(r, gun, A, gq, wL, fine, a.ready, a.prone);
-    if (A && A.spin >= 0) RlFx.post(gun, A);   // v30.9 총 돌리기: 손을 맞춘 뒤 총만 (손은 놓은 채)
   }
   // ----- 손 동작 (IK): 줍기·회복·투척·넘기·오르기·부활·스카이다이빙·낙하산·무기 꺼내기 -----
   const ik = (Ar, wpos, pole, q, w, fing) => { if (w <= 0.01) return; Ar.clav.updateMatrixWorld(true); armIK(Ar, wpos, pole, q, w); if (fine && fing) setFingers(Ar, FING[fing], w); };

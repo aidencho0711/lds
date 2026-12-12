@@ -724,11 +724,11 @@ const Audio = (() => {
           break;
         case 'holo': tone(out, t, 0.18, 'square', 880 * hi, 1760 * hi, 0.012); tone(out, t + 0.09, 0.2, 'sine', 1320 * hi, 1320 * hi, 0.02); break;
         case 'charge': tone(out, t, 0.5, 'sawtooth', 160 * hi, 640 * hi, 0.02); tone(out, t, 0.5, 'sine', 600 * hi, 2400 * hi, 0.02); break;
-        case 'spin': sw(t, 0.34, 400 * hi, 2400 * hi, 0.18); sw(t + 0.16, 0.26, 2000 * hi, 700 * hi, 0.12); break;
+        case 'show': sw(t, 0.42, 300 * hi, 1500 * hi, 0.12); tone(out, t + 0.05, 0.5, 'sine', 520 * hi, 780 * hi, 0.018); if (tier >= 4) glint(t + 0.2, 3, 0.016); break;   // v30.91 기울여 보여 주기
         case 'fin':
           noise(out, t, 0.25, 'highpass', 3600, 0.6, 0.1); tone(out, t, 0.35, 'sine', 110, 55, 0.12);
           [784, 988, 1175, 1568].forEach((f, i) => tone(out, t + 0.02 + i * 0.04, 0.9, st === 'void' ? 'triangle' : 'sine', f * hi * 0.75, f * hi * 0.75 * 1.003, 0.028)); glint(t + 0.18, 4, 0.016); break;
-        case 'flick': sw(t, 0.16, 700 * hi, 2100 * hi, 0.07); break;
+        case 'flick': sw(t, 0.2, 600 * hi, 2300 * hi, 0.11); noise(out, t + 0.02, 0.03, 'bandpass', 2400, 1.2, 0.05); break;   // v30.91 더 또렷하게 (옷깃 스침 + 금속 딸깍)
       }
     },
     // v22 근접 무기: swing = 휘두르는 바람(무거울수록 낮고 길게) · hit = 사람 맞음(칼: 베는 소리 · 팬: 쾅 울림 · 쇠지렛대: 둔탁 + 쇳소리) · wall = 벽·차에 맞음 · draw = 꺼내기

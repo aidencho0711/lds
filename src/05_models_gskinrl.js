@@ -4,10 +4,12 @@
 //  소리·입자는 updateReload 가 부르는 tick 에서 (경기 판정에 쓰는 값은 읽기만)
 //  T1 패스 한정(희귀·영웅): 끝에 손목 털기 + 끼울 때 작은 불티
 //  T2 울트라레어: 새 탄창을 손가락으로 한 바퀴 돌려 가져옴 + 꼬리 빛 + 털기
-//  T3 테스터: 두 바퀴 + 손바닥으로 탄창 바닥을 '탁' + 빈 탄창 자리에 홀로그램 윤곽 + 스캔
-//  T4 엡실론: 새 탄창을 총 옆으로 던져 공중에서 한 바퀴 뒤집어 받음 + 탁 + 탄창 충전 빛
-//  T5 EXCLUSIVE: 더 높이 두 바퀴 + 탁 + 마지막에 총을 놓고 총열 축으로 한 바퀴 휙 돌려 다시 잡음 + 피날레
-//  UPGRADE: 단계마다 하나씩 (L0 털기 → L1 탁 → L2 돌리기 → L3 홀로그램 → L4 던지기 → L5 총 돌리기 · L6·L7 은 원래 재구성 장전 + 털기)
+//  T3 테스터: 돌리기 + 손바닥으로 탄창 바닥을 '탁' + 빈 탄창 자리에 홀로그램 윤곽 + 스캔 + 털기
+//  T4 엡실론: 새 탄창을 총 옆으로 던져 공중에서 한 바퀴 뒤집어 받음 + 탁 + 탄창 충전 빛 + 총을 기울여 보여 주기
+//  T5 EXCLUSIVE: 조금 더 높이 던지기 + 탁 + 충전 빛 + 크게 기울여 보여 주기 + 피날레
+//  UPGRADE: 단계마다 하나씩 (L0 털기 → L1 탁 → L2 돌리기 → L3 홀로그램 → L4 던지기 → L5 보여 주기·피날레 · L6·L7 은 원래 재구성 장전 + 털기)
+//  v30.91: 같은 장전 시간 안에서 서두르지 않게 — 던지기 높이는 실제 중력으로 그 시간에 맞추고(한 바퀴만), 큰 동작(보여 주기 · 털기)은
+//   탄창이 맞물린 뒤 남는 시간(전술 장전 약 0.8초)에 둠. 두 손을 놓고 총열 축으로 돌리던 동작은 뺌 (손이 늘 총에 붙어 있음)
 //  1인칭(09_player.js) · 3인칭(04_motion.js, 가까울 때) · 창고·상점 미리보기(poseLobby) 가 같은 mo/post 를 씀
 //  총 좌표 기준: x+ = 총 왼쪽(왼손 쪽) · y+ = 위 · z+ = 총구 쪽 / 탄창 부품 원점 = 탄창 윗면(다 끼운 자리 = userData.home)
 const RlFx = (() => {
@@ -15,12 +17,12 @@ const RlFx = (() => {
   const TIER = [null,
     { flick: 1, spark: 1 },
     { tw: 1, flick: 1, spark: 1, trail: 1 },
-    { tw: 2, tap: 1, holo: 1, flick: 1, spark: 1, trail: 1, scan: 1 },
-    { toss: 1, tap: 1, charge: 1, flick: 1, spark: 1, trail: 1, scan: 1 },
-    { toss: 2, tap: 1, spin: 1, charge: 1, fin: 1, spark: 1, trail: 1, scan: 1 }];
+    { tw: 1, tap: 1, holo: 1, flick: 1, spark: 1, trail: 1, scan: 1 },
+    { toss: 1, tap: 1, charge: 1, show: 1, flick: 1, spark: 1, trail: 1, scan: 1 },
+    { toss: 2, tap: 1, show: 2, charge: 1, fin: 1, flick: 1, spark: 1, trail: 1, scan: 1 }];
   // UPGRADE 단계 0–7 (L6·L7 recon = GunUpg.rlMo 의 재구성 장전을 그대로 두고 끝 털기만)
   const UPG = [{ flick: 1 }, { flick: 1, tap: 1, spark: 1 }, { tw: 1, flick: 1, spark: 1, trail: 1 }, { tw: 1, tap: 1, holo: 1, flick: 1, spark: 1, trail: 1, scan: 1 },
-    { toss: 1, tap: 1, flick: 1, spark: 1, trail: 1, scan: 1 }, { toss: 1, tap: 1, spin: 1, fin: 1, spark: 1, trail: 1, scan: 1 }, { flick: 1, recon: 1 }, { flick: 1, recon: 1 }];
+    { toss: 1, tap: 1, flick: 1, spark: 1, trail: 1, scan: 1 }, { toss: 1, tap: 1, show: 2, fin: 1, flick: 1, spark: 1, trail: 1, scan: 1 }, { flick: 1, recon: 1 }, { flick: 1, recon: 1 }];
   const UPT = [1, 1, 2, 3, 4, 5, 5, 5];
   // 스킨 결: 입자 움직임·소리 높이
   const STY = { ember: 'fire', flame: 'fire', molten: 'fire', infernal: 'fire', dusk: 'fire', apocalypse: 'fire', frost: 'ice', xsnow: 'ice', aurora: 'ice', lake: 'ice',
@@ -29,13 +31,13 @@ const RlFx = (() => {
   const OPT = { fire: { g: 0.5, drag: 2, grow: -0.3 }, ice: { g: -0.4, drag: 2.5, sq: 1 }, elec: { drag: 7 }, glitch: { sq: 1, drag: 9 }, void: { grow: -0.7, drag: 1.5, so: 0.5 }, star: { drag: 2.2, grow: 0.5 } };
   const O_TRAIL = { drag: 3, grow: -0.5 }, O_CHG = { grow: -0.6 }, O_FLASH = { grow: 1.5 };
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _r = new THREE.Vector3();
-  const ACT = new Set(), SPUN = new Set(); let FRM = 0;
+  const ACT = new Set(); let FRM = 0;
 
   // ---------- 총마다 한 번: 등급 · 색 ----------
   function stOf(g) {
     const ud = g.userData; if (ud.rlx !== undefined) return ud.rlx;
     const I = ud.skin, d = I && I.d; let X = null;
-    if (d && d.gun !== 'pzf' && ud.meta) {
+    if (d && held(d.gun) && ud.meta) {
       let F = null, tier = 0;
       if (d.upg) { const lv = clamp(Math.round((I.upgX ? I.upgX.lv : d.upg.lv) || 0), 0, 7); F = UPG[lv]; tier = UPT[lv]; }
       else { tier = d.xm ? 5 : d.eps ? 4 : d.tester ? 3 : d.rar >= 5 && (d.fx || d.mo) ? 2 : d.pass ? 1 : 0; F = TIER[tier]; }
@@ -48,6 +50,8 @@ const RlFx = (() => {
     }
     return (ud.rlx = X);
   }
+  // 손에 들고 탄창을 갈아 끼우는 총만 — 판처파우스트(일회용) · 박격포 · 플레어건(v31)은 빼고
+  const held = (gun) => { const it = typeof ITEMS !== 'undefined' && ITEMS[gun]; return gun !== 'pzf' && !(it && (it.lob || it.flare)); };
   const col = (X) => X.pal[(Math.random() * X.pal.length) | 0];
   // 탄창 부품의 상자 (부품 좌표 — 처음 한 번만)
   function geoOf(g, name) {
@@ -72,6 +76,10 @@ const RlFx = (() => {
       R = { ph0: H[a][0], ph1: H[b][0], arr: H[b + 1][0], an: H[b + 1][1], inE: T.spare ? T.spare[1] : T.inn ? T.inn[1] : H[b + 1][0], seat, rel: H[H.length - 2][0],
         relR: T.handR ? T.handR[T.handR.length - 2][0] : 0, part: T.spare ? 'mag2' : 'mag', h0: T.drop ? T.drop[0] + 0.03 : T.out ? T.out[0] + 0.06 : T.hide ? T.hide[0] : H[a][0] };
       R.pm = R.ph0 + 0.5 * (R.ph1 - R.ph0);
+      R.c0 = R.ph0 + 0.2 * (R.ph1 - R.ph0);   // 나르기 시작: 주머니에 닿자마자 쥐고 바로 나옴 (기본은 주머니에서 머뭇거림 — 그 시간을 나르는 데 씀)
+      R.ch = 0; for (const h of H) if (h[1] === 'charge' && h[0] > R.seat) { R.ch = h[0]; break; }   // 맞물린 뒤 장전 손잡이로 가는 때 (빈 탄창)
+      // 맞물린 뒤 오른손이 일하는 구간 [rb, rg] (AWM 빈 탄창 노리쇠 · 데저트 이글 슬라이드 멈치) — 그동안은 보여 주기 없음 · 털기는 몸 쪽으로
+      R.rb = R.rg = 0; if (T.handR) for (const h of T.handR) { if (h[0] <= R.seat) continue; if (h[1] !== 'grip') { if (!R.rb) R.rb = h[0]; R.rg = 0; } else if (R.rb && !R.rg) R.rg = h[0]; }
       R.box = R.an === 'well' || R.an === 'knock' || R.an === 'wellRock';   // 아래로 끼우는 상자 탄창 (드럼·원판·탄통은 던지기·치기 없이 돌리기만)
     }
     return (T._rk = R);
@@ -79,48 +87,63 @@ const RlFx = (() => {
   const nToss = (X, rl, K) => (rl.kind === 'mag' && K.box ? X.F.toss || 0 : 0);
   const nTw = (X, rl, K) => (rl.kind === 'mag' && !nToss(X, rl, K) ? X.F.tw || (X.F.toss ? 1 : 0) : 0);
   const tapOn = (X, rl, K) => !!X.F.tap && rl.kind === 'mag' && K.box && K.seat > 0;
-  // 총 돌리기 구간 [st, st + D/tot] (D 초) — 손을 다 뗀 뒤 · 끝나기 전에 넉넉히 들어갈 때만
-  const SW = { st: 0, D: 0, ov: undefined, T: null, M: null };   // ov: 왼손이 오른쪽에서 출발하는지 (T·meta·st 가 같으면 다시 안 셈)
-  function spinWin(X, rl, K) {
-    if (!X.F.spin || !K) return null;
-    const tot = rl.total, st = Math.max(K.rel, K.relR, tapOn(X, rl, K) ? K.seat + 0.22 / tot : 0) + 0.02, D = Math.min(0.45, (0.95 - st) * tot);
-    if (D < 0.3) return null;
-    if (SW.st !== st) SW.ov = undefined;
-    SW.st = st; SW.D = D; return SW;
+  // 끝 동작 자리 (비율 s0 · 길이 D 초): 보여 주기(show)가 넉넉히 들어가면 그것, 아니면 털기
+  //  보여 주기: 맞물린 뒤(탁이 끝난 뒤)부터 끝 바로 앞까지 · 그 사이 장전 손잡이를 당기면(빈 탄창) 털기로
+  //  털기: 기본 장전 기울임이 돌아온 뒤 — 그 위에 겹치면 묻혀서 안 보임
+  const WS = { s0: 0, D: 0, show: false, k: 1 };
+  function endWin(X, rl, K, T) {
+    const tot = rl.total, F = X.F, t1 = T && T.tilt ? T.tilt[1] : 0.8;
+    if (F.show && K && !K.ch && !K.rb) {
+      const s0 = tapOn(X, rl, K) ? K.seat + 0.16 / tot : (K.seat > 0 ? K.seat : K.arr) + 0.04, D = (0.97 - s0) * tot;
+      if (D >= 0.42) { WS.s0 = s0; WS.D = Math.min(0.85, D); WS.show = true; WS.k = 1; return WS; }
+    }
+    if (!F.flick) return null;
+    let s0 = Math.max(K ? K.rel : 0.6, t1 - 0.02); const D = 0.44;
+    if ((0.98 - s0) * tot < D) s0 = Math.max(K ? K.rel : 0.5, 0.98 - D / tot);
+    WS.s0 = s0; WS.D = Math.min(D, (0.98 - s0) * tot); WS.show = false; WS.k = K && K.rb && K.rg > s0 ? -0.7 : 1; return WS.D >= 0.26 ? WS : null;
   }
   const setI = (info, a, b, k) => { info.a = a; info.b = b; info.k = k; };
 
   // ---------- 동작 (weaponAnim 다음 · applyParts 전) ----------
   function mo(I, g, A, c) {
     const X = stOf(g); if (!X) return;
-    unspin(g);
     const rl = c.rl; if (!rl) return;
     X.frm = FRM; ACT.add(g); X.hk = X.ck = 0;
     const meta = g.userData.meta, F = X.F, tot = rl.total;
-    if (rl.kind !== 'mag' && rl.kind !== 'belt') { if (F.flick) flick(A, (rl.t - (tot - 0.36)) / 0.32, 0.8); ovl(X, g); return; }
+    // 한 발씩 넣는 총: 끝 0.44초에 털기 — 노리쇠·레버(오른손이 끝까지 일함)는 몸 쪽으로 굴림 (바깥으로 굴리면 노리쇠를 쥔 오른팔이 화면을 가림)
+    if (rl.kind !== 'mag' && rl.kind !== 'belt') { if (F.flick) { const D = Math.min(0.44, tot * 0.3); flick(A, (rl.t - (tot * 0.98 - D)) / D, rl.kind === 'bolt' || rl.kind === 'gate' ? -0.7 : 0.85); } ovl(X, g); return; }
     const T = rl.tl, K = T && keys(T), f = rl.t / tot;
-    if (!K || F.recon) { if (F.flick) flick(A, (f - (K ? K.rel : 0.8)) * tot / 0.3, 1); ovl(X, g); return; }
+    if (!K || F.recon) { const W = F.flick && endWin(X, rl, null, T); if (W) flick(A, (f - W.s0) * tot / W.D, 1); ovl(X, g); return; }
     X.part = K.part;
     const ntoss = nToss(X, rl, K), ntw = nTw(X, rl, K);
-    if ((ntoss || ntw) && f > K.pm && f < K.arr) carry(X, g, A, rl, T, K, meta, f, ntoss, ntw);
+    if ((ntoss || ntw) && f > K.c0 && f < K.arr) carry(X, g, A, rl, T, K, meta, f, ntoss, ntw);
     if (tapOn(X, rl, K)) tap(X, g, A, K, f, tot);
     if (F.holo) { const h1 = K.seat > 0 ? K.seat : K.arr; X.hk = f > K.h0 && f < h1 + 0.12 / tot ? sm((f - K.h0) * tot / 0.12) * (1 - sm((f - h1) * tot / 0.12)) : 0; }
     if (F.charge) { const s = K.seat > 0 ? K.seat : K.arr; X.ck = f <= K.pm || f >= s + 0.3 / tot ? 0 : f < s ? 0.15 + 0.6 * sm((f - K.pm) / (s - K.pm)) : (0.75 + 0.9 * Math.exp(-(f - s) * tot * 20)) * (1 - (f - s) * tot / 0.3); }
-    const W = spinWin(X, rl, K);
-    if (W) { if (W.ov === undefined || W.T !== T || W.M !== meta) { W.T = T; W.M = meta; track(T.hand, W.st, meta, _p); W.ov = _p.x < 0.06; } spin(A, meta, (f - W.st) * tot / W.D, W.ov); }
-    else if (F.flick || F.spin) flick(A, (f - K.rel) * tot / 0.3, 1);
+    const W = endWin(X, rl, K, T);
+    if (W) { const x = (f - W.s0) * tot / W.D; if (W.show) show(A, x, F.show); else flick(A, x, W.k); }
     ovl(X, g);
   }
-  // 손목 털기: 손을 뗀 뒤 총을 한 번 휙 굴렸다 제자리 (두 손 다 총에 붙어 있어 같이 움직임)
+  // 손목 털기: 총을 바깥(오른쪽)으로 휙 굴렸다가 되돌리며 살짝 지나쳐 멈춤 — 두 손은 총에 붙은 채 (0.44초)
+  //  빠르게 나가고(0.12초) 천천히 돌아옴 · 기본 장전 기울임이 다 돌아온 뒤라 크게 보임 · k < 0 이면 몸 쪽으로
   function flick(A, x, k) {
     if (x <= 0 || x >= 1) return;
-    const e = Math.exp(-4 * x) * (1 - x);
-    A.tiltZ += 0.6 * k * Math.sin(2.6 * Math.PI * x) * e; A.tiltX += 0.12 * k * Math.sin(2 * Math.PI * x) * e;
+    const p = x < 0.28 ? Math.sin(Math.PI * 0.5 * x / 0.28) : x < 0.84 ? 0.5 + 0.5 * Math.cos(Math.PI * (x - 0.28) / 0.56) : -0.16 * Math.sin(Math.PI * (x - 0.84) / 0.16);
+    A.tiltZ -= 0.58 * k * p; A.tiltX += 0.12 * Math.abs(k) * Math.max(0, p);
+  }
+  // 기울여 보여 주기: 두 손으로 쥔 채 총을 몸 쪽으로 크게 눕혀 옆면(스킨)을 보이고 잠깐 멈췄다가 제자리로 · 끝에 살짝 털며 멈춤
+  //  lv 1 = 엡실론(조금) · 2 = EXCLUSIVE · UPGRADE L5(크게, 피날레는 가장 눕혔을 때)
+  function show(A, x, lv) {
+    if (x <= 0 || x >= 1) return;
+    const e = sm(x / 0.3) * (1 - sm((x - 0.7) / 0.2)), big = lv > 1;
+    A.tiltZ = lerp(A.tiltZ, big ? 0.86 : 0.7, e) + 0.035 * Math.sin(Math.PI * 2 * clamp((x - 0.3) / 0.4, 0, 1)) * e;   // 멈춘 동안 살짝 숨 쉬듯
+    A.tiltX = lerp(A.tiltX, big ? 0.26 : 0.2, e);
+    if (x > 0.88) A.tiltZ -= 0.1 * Math.sin(Math.PI * (x - 0.88) / 0.12);
   }
   // 새 탄창: 손가락으로 돌리며 가져옴(ntw) / 총 옆으로 던져 뒤집어 받음(ntoss)
   function carry(X, g, A, rl, T, K, meta, f, ntoss, ntw) {
     const B = geoOf(g, K.part); if (!B) return;
-    const u = (f - K.pm) / (K.arr - K.pm), m2 = K.part === 'mag2', off = m2 ? A.mag2Off : A.magOff;
+    const u = (f - K.c0) / (K.arr - K.c0), m2 = K.part === 'mag2', off = m2 ? A.mag2Off : A.magOff, span = (K.arr - K.c0) * rl.total;
     track(T.hand, K.inE, meta, _b);   // 손에 든 탄창의 기준 (weaponAnim 의 inn·spare 와 같음)
     // 들어올 때의 젖힘 (AK식·로킹) — weaponAnim 은 inn 전에는 탄창을 숨기므로 그 앞은 들어올 때의 각도로
     const rb = m2 ? A.mag2Rot : T.inn && f < T.inn[0] ? (T.rock ? T.rock.amt : rl.style === 'ak' ? -0.42 : 0) : A.magRot;
@@ -128,24 +151,27 @@ const RlFx = (() => {
     let fl = 0, ry = 0;
     if (ntoss) {
       // 0–0.3 손이 총 옆 아래(던질 자리)로 · 0.3–0.72 공중에서 뒤집힘(손은 비켜 펼침) · 0.72–0.8 받으며 살짝 내려감 · 0.8–0.9 안쪽으로 · 0.9–1 우물로 밀어 넣음
-      const hi = ntoss > 1, sx = hi ? 0.085 : 0.075;
+      // 높이: 나는 시간(0.52·span 초)에 실제 중력으로 맞는 만큼 — 시간이 짧은 총(권총)은 낮게 · 한 바퀴만
+      const hi = ntoss > 1, sx = hi ? 0.085 : 0.075, tf = 0.52 * span, ht = clamp(9.8 * tf * tf / 8 * (hi ? 1.25 : 1), 0.04, 0.13);
       anchorPos(meta, 'pouch', _a); anchorPos(meta, K.an, _c); _d.copy(_c); _d.x += sx; _d.y -= hi ? 0.12 : 0.1;
-      if (u < 0.3) { const v = sm(u / 0.3); A.left.copy(_a).lerp(_d, v); setI(A.li, 'pouch', K.an, v); off.copy(A.left).sub(_b); }
-      else if (u < 0.72) {
-        const v = (u - 0.3) / 0.42, w = Math.sin(Math.PI * v);
+      if (u < 0.22) { const v = sm(u / 0.22); A.left.copy(_a).lerp(_d, v); setI(A.li, 'pouch', K.an, v); off.copy(A.left).sub(_b); }
+      else if (u < 0.74) {
+        const v = (u - 0.22) / 0.52, w = Math.sin(Math.PI * v);
         A.left.copy(_d); A.left.x += 0.016 * w; A.left.y -= 0.03 * w; setI(A.li, K.an, 'wopen', Math.min(1, w * 1.8));
-        off.copy(_d).sub(_b); off.y += (hi ? 0.2 : 0.15) * 4 * v * (1 - v); fl = TAU * ntoss * v;
-      } else if (u < 0.8) { A.left.copy(_d); A.left.y -= 0.012 * Math.sin(Math.PI * (u - 0.72) / 0.08); setI(A.li, K.an, K.an, 1); off.copy(A.left).sub(_b); }
+        off.copy(_d).sub(_b); off.y += ht * 4 * v * (1 - v); fl = TAU * v;
+      } else if (u < 0.82) { A.left.copy(_d); A.left.y -= 0.012 * Math.sin(Math.PI * (u - 0.74) / 0.08); setI(A.li, K.an, K.an, 1); off.copy(A.left).sub(_b); }
       else {
         // 옆에서 바로 대각선으로 들어가면 탄창 윗면이 우물 테를 긁으니 ㄴ자로: 먼저 안쪽, 그다음 위로
-        const v1 = sm((u - 0.8) / 0.1), v2 = sm((u - 0.9) / 0.1);
+        const v1 = sm((u - 0.82) / 0.09), v2 = sm((u - 0.91) / 0.09);
         A.left.set(lerp(_d.x, _c.x, v1), lerp(_d.y, _c.y, v2), lerp(_d.z, _c.z, v1)); setI(A.li, K.an, K.an, 1); off.copy(A.left).sub(_b);
       }
     } else {
+      // 손은 주머니에서 바로 나와 우물까지 한 번에 (기본처럼 주머니에서 머뭇거렸다 서두르지 않게)
+      anchorPos(meta, 'pouch', _a); anchorPos(meta, K.an, _c); const hv = sm(u); A.left.copy(_a).lerp(_c, hv); setI(A.li, 'pouch', K.an, hv);
       off.copy(A.left).sub(_b);
-      ry = TAU * ntw * sm(u / 0.8);   // 우물 가까이 오기 전에 다 돎
+      ry = TAU * ntw * sm((u - 0.08) / 0.76);   // 한 바퀴 · 우물 가까이 오기 전에 다 돎
       // 쥔 채로 돌리면 탄창 모서리가 손가락을 뚫으니, 도는 동안 손바닥 위로 4.5cm 띄우고 손가락을 반쯤 폄 (손바닥 위에서 돌리기)
-      const e = sm(u / 0.15) * (1 - sm((u - 0.62) / 0.18)); off.y += 0.045 * e; A.li.c = 'wopen'; A.li.kc = 0.6 * e;
+      const e = sm((u - 0.02) / 0.16) * (1 - sm((u - 0.66) / 0.16)); off.y += 0.045 * e; A.li.c = 'wopen'; A.li.kc = 0.6 * e;
       if (X.glitch && ry > 0 && ry < TAU * ntw) { ry = Math.round(ry / 0.7) * 0.7; if (Math.random() < 0.12) off.x += (Math.random() - 0.5) * 0.012; }
     }
     // 세로축 돌림(ry): 탄창 가운데 축 둘레로 · 뒤집기(fl): 가운데 점 둘레로 — 부품 원점(윗면)이 축이 아니니 위치를 보정
@@ -162,7 +188,7 @@ const RlFx = (() => {
   }
   // 손바닥으로 탄창 바닥을 '탁': 옆으로 비켜 내려간 뒤 바닥 아래로 → 맞물리는 순간 쳐 올림 → 옆으로 빠져 원래 길로
   function tap(X, g, A, K, f, tot) {
-    const s0 = Math.max(K.arr, K.seat - 0.1 / tot), tp = K.seat, s1 = tp + 0.22 / tot;
+    const s0 = Math.max(K.arr, K.seat - 0.13 / tot), tp = K.seat, s1 = tp + 0.22 / tot;
     if (f <= s0 || f >= s1) return;
     const mg = g.userData.parts && g.userData.parts.mag, B = geoOf(g, 'mag'); if (!mg || !B) return;
     const h = mg.userData.home, tx = h.x + B.cx, tz = h.z + B.cz, low = h.y + B.bot - 0.034, hitY = h.y + B.bot - 0.018;
@@ -178,28 +204,6 @@ const RlFx = (() => {
     A.left.x = lerp(A.left.x, x, w); A.left.y = lerp(A.left.y, y, w); A.left.z = lerp(A.left.z, tz, w);
     A.li.c = 'tap'; A.li.kc = w;   // 손 자세는 원래 길(우물 → 앞손잡이 사이 어디든) 위에 세 번째 자세로 얹음 — 끝날 때 튀지 않게
   }
-  // 총 돌리기: 두 손을 놓고(오른손은 손잡이 아래, 왼손은 돌아가는 총이 닿지 않는 바깥) 총을 앞·가운데로 띄워 총열 축으로 한 바퀴 — 총 자체는 post 에서
-  //  (제자리에서 돌리면 1인칭에서 개머리판이 카메라 앞을 덮으므로 앞으로 0.2 · 화면 가운데 쪽으로 0.045 내밀었다가 돌아옴)
-  //  over: 왼손이 총 오른쪽(장전 손잡이 등)에서 출발 — 몸통을 가로지르지 않게 위로 넘어감 (x 는 늦게, y 는 들어 올림)
-  function spin(A, meta, u, over) {
-    if (u <= 0 || u >= 1) return;
-    const w = sm(u / 0.16) * (1 - sm((u - 0.84) / 0.16)), by = meta.boreY || 0.03;
-    anchorPos(meta, 'grip', _a); _a.y -= 0.09; _a.z -= 0.04; A.right.lerp(_a, w); A.ri.c = 'free'; A.ri.kc = w;
-    _c.set(0.3, by - 0.1, meta.forePos ? meta.forePos[2] - 0.06 : 0.18);
-    if (over && u < 0.5) { const wx = sm((w - 0.3) / 0.7); A.left.x = lerp(A.left.x, _c.x, wx); A.left.y = lerp(A.left.y, _c.y, w) + 0.22 * Math.sin(Math.PI * w); A.left.z = lerp(A.left.z, _c.z, w); }
-    else A.left.lerp(_c, w);
-    A.li.c = 'free'; A.li.kc = w;
-    A.spin = TAU * sm((u - 0.2) / 0.62); A.spinW = sm((u - 0.1) / 0.16) * (1 - sm((u - 0.78) / 0.14)); A.spinL = 0.04 * A.spinW;   // 손을 다 뗀 뒤에 내밀고, 손이 돌아오기 전에 제자리 (손 속으로 미끄러지지 않게)
-  }
-  // 손을 맞춘 뒤 총만 띄워 총열 축(0, boreY, z) 둘레로 돌림 — 다음 프레임 처음(update · mo)에 되돌림
-  function post(g, A) {
-    const X = g.userData.rlx; if (!X || !(A.spin >= 0)) return;
-    unspin(g);
-    const th = A.spin, by = g.userData.meta.boreY || 0.03, w = A.spinW || 0, S = X.sp || (X.sp = { on: false, x: 0, y: 0, z: 0, r: 0 });
-    S.x = by * Math.sin(th) + 0.045 * w; S.y = by * (1 - Math.cos(th)) + (A.spinL || 0); S.z = 0.2 * w; S.r = th;
-    g.position.x += S.x; g.position.y += S.y; g.position.z += S.z; g.rotation.z += S.r; S.on = true; SPUN.add(g);
-  }
-  function unspin(g) { const X = g.userData.rlx, S = X && X.sp; if (!S || !S.on) return; g.position.x -= S.x; g.position.y -= S.y; g.position.z -= S.z; g.rotation.z -= S.r; S.on = false; }
 
   // ---------- 덧그림: 빈 탄창 자리 홀로그램 · 새 탄창 충전 빛 (처음 쓸 때 한 번 만들고 다시 씀) ----------
   function mkHolo(X, g) {
@@ -274,19 +278,19 @@ const RlFx = (() => {
           const lp = m.loadPort || m.magPos || [0, 0, 0.1]; _p.fromArray(lp); g.localToWorld(_p); burst(X, P, _p, e[1] === 'clipStrip' ? 12 : 5, 0.25, k * 0.8, 0.3, k, kv);
         }
       }
-      if (F.flick && t0 < tot - 0.36 && t1 >= tot - 0.36) snd('flick', X, pos, own);
+      { const D = Math.min(0.44, tot * 0.3), ft = tot * 0.98 - D + 0.04; if (F.flick && t0 < ft && t1 >= ft) snd('flick', X, pos, own); }
       if (X.tier >= 3 && t0 < tot - 0.05 && t1 >= tot - 0.05) GunSkin.scan(X.I, 0.32, X.c1);
       return;
     }
     const T = rl.tl, K = T && keys(T); if (!K) return;
     const f = t1 / tot;
-    if (F.recon) { if (F.flick && hit(K.rel, tot, t0, t1)) snd('flick', X, pos, own); return; }
-    const ntoss = nToss(X, rl, K), ntw = nTw(X, rl, K), W = spinWin(X, rl, K);
-    if ((ntoss || ntw) && hit(K.pm, tot, t0, t1)) snd('whoosh', X, pos, own);
-    if (ntoss && hit(K.pm + 0.3 * (K.arr - K.pm), tot, t0, t1)) snd('toss', X, pos, own);
-    if (ntoss && hit(K.pm + 0.72 * (K.arr - K.pm), tot, t0, t1)) { snd('catch', X, pos, own); if (magC(g, K.part, _p)) burst(X, P, _p, 8, 0.3, 1, 0.3, k, kv); }
+    if (F.recon) { const W = F.flick && endWin(X, rl, null, T); if (W && hit(W.s0 + 0.04 / tot, tot, t0, t1)) snd('flick', X, pos, own); return; }
+    const ntoss = nToss(X, rl, K), ntw = nTw(X, rl, K), W = endWin(X, rl, K, T);
+    if ((ntoss || ntw) && hit(K.c0 + 0.04 * (K.arr - K.c0), tot, t0, t1)) snd('whoosh', X, pos, own);
+    if (ntoss && hit(K.c0 + 0.22 * (K.arr - K.c0), tot, t0, t1)) snd('toss', X, pos, own);
+    if (ntoss && hit(K.c0 + 0.74 * (K.arr - K.c0), tot, t0, t1)) { snd('catch', X, pos, own); if (magC(g, K.part, _p)) burst(X, P, _p, 8, 0.3, 1, 0.3, k, kv); }
     // 돌리는·나는 탄창 꼬리 빛
-    if (F.trail && (ntoss || ntw) && f > K.pm + 0.04 && f < K.arr - 0.01 && magC(g, K.part, _p)) {
+    if (F.trail && (ntoss || ntw) && f > K.c0 + 0.04 && f < K.arr - 0.01 && magC(g, K.part, _p)) {
       for (let i = 0; i < (X.tier >= 4 ? 2 : 1); i++) GunSkin.fx.emit(P, _p, (Math.random() - 0.5) * 0.05 * kv, (Math.random() - 0.5) * 0.05 * kv, (Math.random() - 0.5) * 0.05 * kv, col(X), (0.003 + Math.random() * 0.0025) * k, 0.3 + Math.random() * 0.15, O_TRAIL);
     }
     // 충전: 새 탄창 둘레에서 알갱이가 빨려 듦
@@ -308,34 +312,33 @@ const RlFx = (() => {
       if (F.scan) GunSkin.scan(X.I, 0.32, X.c1);
     }
     if (F.holo && hit(K.h0, tot, t0, t1)) snd('holo', X, pos, own);
-    // 총 돌리기 · 피날레
+    // 보여 주기 · 털기 · 피날레(가장 눕혔을 때 — 보여 주기가 안 들어가는 빈 탄창 장전은 털기 끝에 작게)
     if (W) {
-      if (hit(W.st + 0.1 * W.D / tot, tot, t0, t1)) snd('spin', X, pos, own);
-      if (F.fin && hit(W.st + 0.86 * W.D / tot, tot, t0, t1)) {
-        const I = X.I; _p.set(0, m.boreY || 0.03, (I.z0 + I.z1) * 0.5); g.localToWorld(_p);
-        snd('fin', X, pos, own); burst(X, P, _p, 26, 0.5, 1.2, 0.45, k, kv); ring(X, P, g, _p, 22, 0.7, k, kv, 'z');
-        GunSkin.fx.emit(P, _p, 0, 0, 0, 0xffffff, 0.05 * k, 0.16, O_FLASH); GunSkin.scan(I, 0.42, X.c1);
+      if (hit(W.s0 + (W.show ? 0.06 : 0.03) / tot, tot, t0, t1)) snd(W.show ? 'show' : 'flick', X, pos, own);
+      if (F.fin && hit(W.s0 + (W.show ? 0.45 : 0.7) * W.D / tot, tot, t0, t1)) {
+        const I = X.I, n = W.show ? 1 : 0.55; _p.set(0, m.boreY || 0.03, (I.z0 + I.z1) * 0.5); g.localToWorld(_p);
+        snd('fin', X, pos, own); burst(X, P, _p, Math.round(26 * n), 0.5, 1.2, 0.45, k, kv); ring(X, P, g, _p, Math.round(22 * n), 0.7, k, kv, 'z');
+        GunSkin.fx.emit(P, _p, 0, 0, 0, 0xffffff, 0.05 * k * n, 0.16, O_FLASH); GunSkin.scan(I, 0.42, X.c1);
       }
-    } else if ((F.flick || F.spin) && hit(K.rel, tot, t0, t1)) snd('flick', X, pos, own);
+    }
   }
-  // ---------- 매 프레임 처음 (GunSkin.update): 지난 프레임에 띄운 총 되돌리기 · 장전이 끝난 총의 덧그림 끄기 ----------
+  // ---------- 매 프레임 처음 (GunSkin.update): 장전이 끝난 총의 덧그림 끄기 ----------
   function update() {
     FRM++;
-    if (SPUN.size) { for (const g of SPUN) unspin(g); SPUN.clear(); }
     if (ACT.size) for (const g of ACT) { const X = g.userData.rlx; if (!X || X.frm < FRM - 1) { if (X) ovlOff(X); ACT.delete(g); } }
   }
   // 상점·창고 표시용: 이 스킨의 장전 모션 등급 (0 = 없음) · UPGRADE 는 카드가 보여 주는 외형 단계(GunSnd.cardKind 와 같은 규칙)
   function lvOf(d) { return d.upg.lv || (typeof Upg !== 'undefined' && Upg.owned && Upg.owned(d.upg.base) ? Upg.selected(d.upg.base) | 0 : 0); }
   function tierOf(id) {
-    const d = typeof GSKINS !== 'undefined' && GSKINS[id]; if (!d || d.gun === 'pzf') return 0;
+    const d = typeof GSKINS !== 'undefined' && GSKINS[id]; if (!d || !held(d.gun)) return 0;
     if (d.upg) return UPT[clamp(lvOf(d), 0, 7)];
     return d.xm ? 5 : d.eps ? 4 : d.tester ? 3 : d.rar >= 5 && (d.fx || d.mo) ? 2 : d.pass ? 1 : 0;
   }
-  const TNAME = ['', '손목 털기', '탄창 돌리기', '탄창 두 바퀴 · 탁 · 홀로그램', '탄창 던져 받기 · 충전 빛', '두 바퀴 던지기 · 총 돌리기 · 피날레'];
-  const UNAME = ['손목 털기', '탁 치기', '탄창 돌리기', '돌리기 · 탁 · 홀로그램', '탄창 던져 받기', '던지기 · 총 돌리기 · 피날레', '재구성 장전', '재구성 장전'];
+  const TNAME = ['', '손목 털기', '탄창 돌리기', '탄창 돌리기 · 탁 · 홀로그램', '탄창 던져 받기 · 충전 빛 · 보여 주기', '던져 받기 · 크게 보여 주기 · 피날레'];
+  const UNAME = ['손목 털기', '탁 치기', '탄창 돌리기', '돌리기 · 탁 · 홀로그램', '탄창 던져 받기', '던지기 · 보여 주기 · 피날레', '재구성 장전', '재구성 장전'];
 
   // ---------- 창고·상점 미리보기: 로비 가운데 캐릭터가 이 스킨 총으로 전술 → 빈 탄창 장전을 한 번씩 (11_game.js Lobby.show({kind:'rl'})) ----------
-  //  경기와 같은 reloadPlan · weaponAnim · mo/post · tick 을 가짜 캐릭터로 — 탄이 채워지는 때도 같은 사건(magIn …)에서
+  //  경기와 같은 reloadPlan · weaponAnim · mo · tick 을 가짜 캐릭터로 — 탄이 채워지는 때도 같은 사건(magIn …)에서
   function pvMake(spec, rig, g) {
     const d = ITEMS[spec.gun], wi = newWeapon(spec.gun, d.mag);
     const c = { pv: true, isPlayer: true, rl: null, cycle: null, slideKick: 0, fireCd: 0, bodyYaw: 0, rig, pos: null, weapon: wi, inv: { magSize: () => d.mag, count: () => 999 } };
@@ -360,7 +363,7 @@ const RlFx = (() => {
     if (rl.t >= rl.total) { c.rl = null; wi.mag = P.d.mag; GunSkin.reload(c, 'done'); P.wait = 0.8; }
     return true;
   }
-  function pvEnd(P) { if (!P) return; unspin(P.g); const X = P.g.userData.rlx; if (X) ovlOff(X); }
+  function pvEnd(P) { if (!P) return; const X = P.g.userData.rlx; if (X) ovlOff(X); }
   let pvT = 0;
   function preview(id) {
     const d = typeof GSKINS !== 'undefined' && GSKINS[id]; if (!d || typeof Lobby === 'undefined' || !Lobby.rig || performance.now() - pvT < 300) return;
@@ -379,5 +382,5 @@ const RlFx = (() => {
     b.addEventListener('click', go); b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') go(e); });
     return b;
   }
-  return { mo, post, tick, update, tierOf, stOf, keys, pvMake, pvStep, pvEnd, preview, btn, _act: ACT, _spun: SPUN };
+  return { mo, tick, update, tierOf, stOf, keys, endWin, pvMake, pvStep, pvEnd, preview, btn, _act: ACT };
 })();
