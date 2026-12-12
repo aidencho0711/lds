@@ -900,7 +900,13 @@ const Shop = (() => {
     Eco.on(() => { shopWal(); wallet($('misWallet')); badge(); if (!$('lobby').hidden) { const P = document.querySelector('[data-pane=mission]'); if (P && !P.hidden) renderMissions(); } });
     badge();
     // 첫 접속 선물 안내 (재화가 새로 생긴 경우)
-    const e = Eco.E(); if (e.welcome === 1 && !e.welcomed) { e.welcomed = 1; saveStats(); setTimeout(() => HUD.lobbyNote(`첫 접속 선물: ${GOLD_NAME} ${fmt(WELCOME_GOLD)} — 상점에서 상자를 뽑아 보세요`), 1200); }
+    //  v33.3 새 계정에만 한 번: 로그인 기록을 받아 합친 뒤에 확인 · 경기를 한 번이라도 한 계정이나 이미 띄운 계정(welcomed — 서버와 합쳐도 유지)은 띄우지 않음
+    const welcome = (n) => {
+      if ((Cloud.status === 'restoring' || Cloud.status === 'syncing') && n < 40) { setTimeout(() => welcome(n + 1), 500); return; }
+      const e = Eco.E(); if (e.welcome !== 1 || e.welcomed) return;
+      e.welcomed = 1; saveStats(); if (!(STATS.matches > 0)) HUD.lobbyNote(`첫 접속 선물: ${GOLD_NAME} ${fmt(WELCOME_GOLD)} — 상점에서 상자를 뽑아 보세요`);
+    };
+    setTimeout(() => welcome(0), 1200);
     setInterval(() => { if (G.state === 'lobby') badge(); }, 30000);
   }
   // 경기가 시작되면 상점 창·컷신을 닫는다 (파티 방장이 시작하는 경우 등)

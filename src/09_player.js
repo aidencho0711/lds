@@ -645,8 +645,8 @@ function updateDriving(dt) {
   // v33 뒤집힌 차: R(장전 키) · 모바일은 「세우기」(상호작용 버튼, 불붙으면 하차)
   if (v.flip && Input.consume('reload')) Veh.right(v, p);
   for (const k of DRIVE_IGNORE) Input.consume(k);
-  if (Input.consume('heal')) { if (sp < 0.8) usePlayerHeal(p); else HUD.toast('차량을 멈춘 뒤 사용할 수 있습니다'); }
-  if (Input.consume('drink')) { if (sp < 0.8) useBoost(p); else HUD.toast('차량을 멈춘 뒤 사용할 수 있습니다'); }
+  if (Input.consume('heal')) usePlayerHeal(p);   // v33.3 달리는 중에도 붕대·드링크·진통제 (구급상자·의료 키트는 useConsumable 이 막음)
+  if (Input.consume('drink')) useBoost(p);
   if (Input.consume('interact')) { if (IS_TOUCH && v.flip && !(v.burnT > 0)) Veh.right(v, p); else Veh.exit(p); }
   if (Input.consume('ping')) pingInputs(p);
   if (Input.consume('crouch') || Input.consume('seat')) Veh.switchSeat(p);
@@ -788,8 +788,12 @@ function drawMelee(p, say) {
 }
 // J: 부스트 — 부스트가 낮으면 진통제(큰 것)부터
 function useBoost(p) { const id = p.inv.bestBoost(p.boost); if (!id) { HUD.toast('부스트 아이템이 없습니다 (에너지 드링크·진통제)'); return; } useConsumable(p, id); }
+// v33.3 차량 안(운전·동승)에서도 붕대 · 에너지 드링크 · 진통제는 바로 쓸 수 있다 — 구급상자·의료 키트만 운전 중이면 차를 멈춘 뒤
+const VEH_USE = { bandage: 1, drink: 1, pills: 1 };
+const drivingFast = (p) => !!(p.veh && p.seat === 0 && Math.hypot(p.veh.vx || 0, p.veh.vz || 0) > 0.8);
 function usePlayerHeal(p) {
-  const id = p.inv.bestHeal(p.hp);
+  let id = p.inv.bestHeal(p.hp);
+  if (id && !VEH_USE[id] && drivingFast(p) && p.hp < ITEMS.bandage.cap && p.inv.count('bandage')) id = 'bandage';   // 달리는 차: 붕대로
   if (!id) { HUD.toast(p.hp >= 100 ? '체력이 가득 찼습니다' : (p.hp >= 75 && (p.inv.count('bandage') || p.inv.count('firstaid')) ? '75 이상은 의료 키트만 회복됩니다' : '회복 아이템이 없습니다')); return; }
   useConsumable(p, id);
 }
@@ -799,8 +803,11 @@ function useConsumable(p, id) {
   if (!p.inv.count(id)) { HUD.toast(d.name + ' 없음'); return; }
   if (d.type === 'heal' && p.hp >= d.cap) { HUD.toast(`${d.name}은(는) 체력 ${d.cap}까지만 회복합니다`); return; }
   if (p.heal) return;
+  if (!VEH_USE[id] && drivingFast(p)) { HUD.toast(`${d.name}은(는) 차를 멈춘 뒤 사용할 수 있습니다`); return; }
   if (p.throwMode) exitThrow(p);
   beginHeal(p, id); p.reloadT = 0;
+  // v33.3 붕대 이어 쓰기: 붕대 2개 이상 · 체력 75% 이하로 시작하면 다 쓸 때마다 다음 붕대 (updateCharTimers) — 움직여 달리거나 쏘거나 맞으면 멈춤
+  if (id === 'bandage' && SETTINGS.healChain !== false && p.inv.count('bandage') >= 2 && p.hp <= 75) p.heal.chain = 1;
 }
 // 회복 시작 (플레이어·봇 공용): 아이템별 소리 — 봇은 가까이 있으면 들린다
 function beginHeal(c, id) {
@@ -983,14 +990,16 @@ function updateCharTimers(c, dt) {
     else {
       c.heal.t -= dt;
       if (c.heal.t <= 0) {
-        const d = ITEMS[c.heal.id];
+        const d = ITEMS[c.heal.id]; let next = false;
         if (c.inv.take(c.heal.id, 1)) {
           if (d.type === 'heal') c.hp = Math.min(Math.max(c.hp, Math.min(d.cap, c.hp + d.heal)), d.cap === 100 ? 100 : Math.max(c.hp, d.cap));
           else c.boost = Math.min(100, c.boost + d.boost);
-          if (c.isPlayer) { c.healN = (c.healN || 0) + 1; HUD.toast(d.name + ' 사용 완료', 'ok'); HUD.refreshInventory(); Audio.heal(c.heal.id, 'done', null, true); }
+          next = !!(c.heal.chain && c.isPlayer && c.alive && !c.knocked && c.heal.id === 'bandage' && SETTINGS.healChain !== false && c.inv.count('bandage') > 0 && c.hp < d.cap);
+          if (c.isPlayer) { c.healN = (c.healN || 0) + 1; HUD.toast(d.name + ' 사용 완료' + (next ? ` — 이어서 다음 붕대 (${c.inv.count('bandage')}개 남음)` : ''), 'ok'); HUD.refreshInventory(); Audio.heal(c.heal.id, 'done', null, true); }
           ItemFx.healDone(c, c.heal.id);   // v26 회복 아이템 스킨: 다 쓴 순간 효과
         }
         c.heal = null;
+        if (next) { beginHeal(c, 'bandage'); c.heal.chain = 1; }
       }
     }
   }

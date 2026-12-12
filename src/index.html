@@ -158,7 +158,7 @@
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v33.2</div>
+    <div class="bs-ver">v33.3</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -585,7 +585,7 @@
           <p class="micro">배틀패스는 모두에게 기본으로 주어집니다. 배틀패스 플러스는 골드 탄피로 사며, 같은 단계의 플러스 보상이 함께 열립니다(이미 지난 단계 보상도 바로 받음). 상자 보상은 그 상자의 확률대로 나옵니다.</p>
         </div>
         <div class="lb-launch">
-          <button class="news-card" id="newsCard" type="button"><span class="news-img" id="newsImg"></span><span class="news-tag" id="newsTag">업데이트</span><b id="newsTitle"></b><span class="news-dots" id="newsDots"></span></button>
+          <div class="news-card" id="newsCard" role="button" tabindex="0" aria-label="소식"><span class="news-img" id="newsImg"></span><span class="news-shade"></span><span class="news-body" id="newsBody"><span class="news-tag" id="newsTag">업데이트</span><b class="news-h" id="newsTitle"></b><span class="news-s" id="newsSub"></span></span><span class="news-nav"><i id="newsPrev" role="button" aria-label="이전 소식">‹</i><em id="newsCnt"></em><i id="newsNext" role="button" aria-label="다음 소식">›</i></span><span class="news-cta" id="newsCta"></span><span class="news-bar"><i id="newsBar"></i></span></div>
           <button class="train-btn" id="trainBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg><span><b>훈련장</b><small>에임 연습 · 모든 총기 · 모든 차량</small></span><i>›</i></button>
           <button class="map-card" id="mapCard" type="button" data-ui="mapPick">
             <span class="mc-img" id="mcImg"></span>
@@ -1156,6 +1156,7 @@
       <label class="ed-row"><span>선택한 항목 크기 <b id="edSizeVal">100%</b></span><input type="range" id="edSize" min="0.5" max="2" step="0.05" value="1"></label>
       <label class="ed-row"><span>모든 원형 버튼 크기 <b id="edGlobalVal">100%</b></span><input type="range" id="edGlobal" min="0.7" max="1.5" step="0.05" value="1"></label>
       <label class="ed-check"><input type="checkbox" id="edStickFixed"> 조이스틱 위치 고정 (끄면 왼쪽 화면 어디서나 시작)</label>
+      <div class="ed-row"><span>저장할 배치 칸 <small class="micro">· 계정에 저장(모든 기기)</small></span><span class="ed-slots" id="edSlots"></span></div>
       <div class="row"><button class="btn" id="edResetOne">선택 초기화</button><button class="btn" id="edResetAll">전체 초기화</button><button class="btn" id="edCancel">취소</button><button class="btn amber" id="edSave">저장</button></div>
     </div>
   </section>

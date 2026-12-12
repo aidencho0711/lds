@@ -163,7 +163,7 @@ const HUD = (() => {
       else b.appendChild(h('small', 'qx', THROW_INFO[id] || `${FUSE[id]}초 신관`));
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault(); e.stopPropagation(); closeQuick();
-        if (kind === 'heal') { if (p.veh && p.seat === 0 && Math.hypot(p.veh.vx, p.veh.vz) > 0.8) toast('차량을 멈춘 뒤 사용할 수 있습니다'); else useConsumable(p, id); }
+        if (kind === 'heal') useConsumable(p, id);   // v33.3 차 안 규칙은 useConsumable (붕대·드링크·진통제는 달리는 중에도)
         else enterThrow(p, id);
       });
       pop.appendChild(b);
@@ -512,7 +512,7 @@ const HUD = (() => {
     else if (p.recall) prog = ['리콜 등록 중 · 움직이면 취소', p.recall.t / p.recall.total];
     else if (p.mdep && (!p.mdep.on || p.mdep.t < 1)) prog = [p.mdep.on ? '박격포 설치' : '박격포 해체', p.mdep.on ? p.mdep.t : 1 - p.mdep.t];   // v31.1
     else if (p.rl) prog = [p.rl.kind === 'mag' || p.rl.kind === 'belt' ? '재장전' : `장전 ${p.weapon ? p.weapon.mag : 0}/${p.weapon ? p.inv.magSize(p.weapon) : 0}`, p.rl.t / p.rl.total];
-    else if (p.heal) prog = [ITEMS[p.heal.id].name + ' 사용 중', 1 - p.heal.t / p.heal.total];
+    else if (p.heal) prog = [ITEMS[p.heal.id].name + ' 사용 중' + (p.heal.chain ? ` · 이어서 ${Math.max(0, p.inv.count('bandage') - 1)}개` : ''), 1 - p.heal.t / p.heal.total];
     $('progress').hidden = !prog;
     if (prog) { setT($('progLabel'), prog[0]); setSt($('progArc'), 'strokeDashoffset', (106.8 * (1 - clamp(prog[1], 0, 1))).toFixed(2)); }
     // 강하 패널
@@ -1299,12 +1299,12 @@ ${S.lore || ''}`;
   const NEWS = [
     { tag: 'v30.5 튜토리얼', title: '튜토리얼 10가지 — 기본 조작 + 로비 · 경기 고르기 · 창고 · 상점 · 미션 · 랭크 · 친구 · 설정 · 경기 규칙 화면 안내 · 하나 끝낼 때마다 골드 탄피, 다 끝내면 칭호 「척척박사」', img: () => LOBBY_ART.training || LOBBY_ART.vehicles, act: () => TutTour.open() },
     { tag: 'v30.1 오늘의 스킨', title: '상점 개편 · 오늘의 스킨 — 1시간마다 새 스킨 3개(기본부터 엡실론·EXCLUSIVE·UPGRADE 까지), 골드 탄피나 공방 재료로 · 미리 바꾸는 재설정 (상점)', img: () => { try { return Shop.dsArt() || LOBBY_ART.vehicles; } catch (e) { return LOBBY_ART.vehicles; } }, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=daily]'); if (b && !b.classList.contains('on')) b.click(); } },
-    { tag: 'v28.9 공방 금고', title: `UPGRADE 총기 스킨 3종(ION SOVEREIGN · PRISM VEIL · NIGHTFALL PROTOCOL)을 뽑는 공방 금고 — ${FORGE_PITY}번 안에 반드시 하나 · 얻은 스킨은 재료로 LEVEL ${UPG_MAX} 까지 (상점)`, img: () => { try { return Shop.crateThumb('forge'); } catch (e) { return LOBBY_ART.vehicles; } }, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=gacha]'); if (b) b.click(); } },
+    { tag: 'v28.9 공방 금고', h: 'UPGRADE 스킨 공방 금고', title: `UPGRADE 총기 스킨 3종(ION SOVEREIGN · PRISM VEIL · NIGHTFALL PROTOCOL)을 뽑는 공방 금고 — ${FORGE_PITY}번 안에 반드시 하나 · 얻은 스킨은 재료로 LEVEL ${UPG_MAX} 까지 (상점)`, img: () => { try { return Shop.crateThumb('forge'); } catch (e) { return LOBBY_ART.vehicles; } }, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=gacha]'); if (b) b.click(); } },
     { tag: 'v23 랭크 개편', title: '이터널 위 상위 티어 4종 — 노바 · 셀레스티얼 · 이클립스 · 제니스 · 승급전 · 티어 승급 컷신 · 전용 칭호와 테두리 (티어표 보기)', img: () => rankBanner, act: () => G.ui('ranks') },
     { tag: '콜라보 이벤트', title: `LOW WATER 생존 이벤트 — 수력발전소 공포 게임 LOW WATER 에서 CHAPTER 01 을 끝내면 골드 탄피 ${LW_EVENT.gold.toLocaleString()} + 칭호 ‘${LW_EVENT.title}’ (계정마다 1번)`, img: () => EvLW.banner(), act: () => EvBR.open() },
     { tag: '새 이벤트', title: `백룸 완전 탈출 — THE BACKROOMS 를 12가지 방법으로 모두 탈출하면 골드 탄피 ${BR_EVENT.gold12.toLocaleString()} + 칭호·테두리 ‘${BR_EVENT.title12}’ + 사진 ‘Level 0’ (계정마다 1번)`, img: () => EvBR.banner('all'), act: () => EvBR.open() },
-    { tag: 'v23 경기 이어하기', title: '새로고침·뒤로가기로 나가도 아직 끝나지 않은 경기라면 다시 들어갈지 물어봄 — 같이 하던 경기도 이어서 (업데이트 로그 보기)', img: () => LOBBY_ART.kalden, act: () => ChangeLog.open() },
-    { tag: 'v22 투척·근접 무기', title: '화염병 · 섬광탄 · 충격 수류탄 · 자기장 수류탄 · 근접 무기 4종(4번) · 진통제 · 자동 줍기 (업데이트 로그 보기)', img: () => { try { return Models.icon('molotov') || LOBBY_ART.vehicles; } catch (e) { return LOBBY_ART.vehicles; } }, act: () => ChangeLog.open() },
+    { tag: 'v23 경기 이어하기', h: '나가도 경기 이어하기', title: '새로고침·뒤로가기로 나가도 아직 끝나지 않은 경기라면 다시 들어갈지 물어봄 — 같이 하던 경기도 이어서 (업데이트 로그 보기)', img: () => LOBBY_ART.kalden, act: () => ChangeLog.open() },
+    { tag: 'v22 투척·근접 무기', h: '투척 무기 4종 · 근접 무기', title: '화염병 · 섬광탄 · 충격 수류탄 · 자기장 수류탄 · 근접 무기 4종(4번) · 진통제 · 자동 줍기 (업데이트 로그 보기)', img: () => { try { return Models.icon('molotov') || LOBBY_ART.vehicles; } catch (e) { return LOBBY_ART.vehicles; } }, act: () => ChangeLog.open() },
     { tag: 'v22 새 아레나', title: '데스매치·대결 아레나 3곳 추가 — 녹슨 공장 · 모래 사원 · 골목 마을 (72×72m, 맵 선택에서 고르거나 무작위)', img: () => LOBBY_ART.factory || LOBBY_ART.arena, act: () => G.ui('mapPick') },
     { tag: 'v22 새 맵', title: '크리스마스 섬(1.5km) — 눈 덮인 섬 · 북극성 광장 큰 트리 · 산타 공방 · 얼어붙은 호수 · 모든 맵의 집 외형 개편 (맵 선택)', img: () => LOBBY_ART.xmas || LOBBY_ART.kalden, act: () => G.ui('mapPick') },
     { tag: 'v22 온라인 매칭', title: '온라인 매칭 · 스타트 섬 — 같은 모드를 고른 사람끼리 한 경기로, 빈자리는 AI · 시작 전 25초 스타트 섬 (업데이트 로그 보기)', img: () => LOBBY_ART.kalden, act: () => ChangeLog.open() },
@@ -1325,15 +1325,29 @@ ${S.lore || ''}`;
     const c = document.createElement('canvas'); c.width = 720; c.height = 240; const g = c.getContext('2d');
     const gr = g.createLinearGradient(0, 0, 720, 240); gr.addColorStop(0, '#1a1230'); gr.addColorStop(1, '#3a2363'); g.fillStyle = gr; g.fillRect(0, 0, 720, 240);
     const tiers = [9, 10, 11, 12, 13]; let n = 0;   // v23: 이터널 + 상위 티어 4종
-    tiers.forEach((t, i) => { const im = new Image(); im.onload = () => { const s = 96 + i * 14; g.drawImage(im, 60 + i * 130 - s / 2 + 30, 112 - s / 2, s, s); if (++n === tiers.length) { rankBanner = c.toDataURL('image/jpeg', 0.85); showNews(); } }; im.src = Rank.emblem(t, 1, 160); });
+    tiers.forEach((t, i) => { const im = new Image(); im.onload = () => { const s = 96 + i * 14; g.drawImage(im, 60 + i * 130 - s / 2 + 30, 112 - s / 2, s, s); if (++n === tiers.length) { rankBanner = c.toDataURL('image/jpeg', 0.85); showNews(0); } }; im.src = Rank.emblem(t, 1, 160); });
   }
-  function showNews() {
-    const N = NEWS[newsI % NEWS.length], src = N.img();
-    $('newsImg').style.backgroundImage = src ? `url(${src})` : 'none'; $('newsTag').textContent = N.tag; $('newsTitle').textContent = N.title;
-    const d = $('newsDots'); d.innerHTML = ''; NEWS.forEach((_, i) => d.appendChild(h('i', i === newsI % NEWS.length ? 'on' : '')));
+  // v33.3 소식 카드 개편: 긴 문장을 짧은 제목(h — 없으면 ' — ' 앞) + 설명 두 줄(s)로 나누고, 끝의 '(… 보기)' 같은 안내는 오른쪽 아래 바로가기 글자로
+  const CTA_RE = /\s*\(([^()]*(?:보기|상점|맵 선택|눌러서 설치))\)\s*$/;
+  function newsText(N) {
+    let t = String(N.title || ''), cta = '자세히';
+    const m = t.match(CTA_RE); if (m) { t = t.slice(0, m.index); cta = m[1].replace(/ 보기$/, ''); }
+    let hd = N.h, sub = N.s;
+    if (!hd) { const i = t.indexOf(' — '); if (i > 0) { hd = t.slice(0, i); sub = sub || t.slice(i + 3); } else { hd = t; sub = sub || ''; } }
+    else if (sub == null) { const i = t.indexOf(' — '); sub = i > 0 && t.slice(0, i).length <= 14 ? t.slice(i + 3) : t; }
+    return { hd, sub, cta };
   }
+  function showNews(dir) {
+    const n = NEWS.length, k = ((newsI % n) + n) % n, N = NEWS[k], src = N.img(), T = newsText(N), card = $('newsCard');
+    $('newsImg').style.backgroundImage = src ? `url(${src})` : 'none'; $('newsTag').textContent = N.tag; $('newsTitle').textContent = T.hd; $('newsSub').textContent = T.sub; $('newsCta').textContent = T.cta;
+    $('newsCnt').textContent = `${k + 1} / ${n}`; card.setAttribute('aria-label', `소식 ${k + 1}/${n}: ${N.tag} — ${T.hd}`); card.title = `${T.hd}${T.sub ? ' — ' + T.sub : ''}`;
+    if (dir !== 0) { card.classList.remove('swap', 'run'); void card.offsetWidth; card.classList.add('swap', 'run'); }
+  }
+  // 손으로 넘기면 6초 타이머를 처음부터
+  function newsTimer() { clearInterval(newsT); newsT = setInterval(() => { if (G.state === 'lobby' && !$('lobby').hidden) { newsI++; showNews(1); } }, 6000); }
+  function newsGo(d) { newsI += d; showNews(d); newsTimer(); Audio.init(); Audio.ui(); }
   // v23 조건부 소식 카드 (10_app.js 앱 설치): on 이면 맨 앞에 넣고 바로 그 카드를 보여 줌 · 아니면 뺌 (같은 tag 는 한 장만)
-  function news(card, on) { const i = NEWS.findIndex((N) => N.tag === card.tag); if (i >= 0) NEWS.splice(i, 1); if (on) { NEWS.unshift(card); newsI = 0; } showNews(); }
+  function news(card, on) { const i = NEWS.findIndex((N) => N.tag === card.tag); if (i >= 0) NEWS.splice(i, 1); if (on) { NEWS.unshift(card); newsI = 0; } showNews(on ? 1 : 0); }
   function setupLobby() {
     $('botsRange').addEventListener('input', (e) => { const L = Party.lockInfo(); if (L && !L.leader) { e.target.value = SETTINGS.bots; showLobbyNote('파티 설정은 방장만 바꿀 수 있습니다'); return; } SETTINGS.bots = parseInt(e.target.value, 10); $('botsVal').textContent = SETTINGS.bots; saveSettings(); renderLobby(); });
     $('playBtn').addEventListener('click', () => { Audio.init(); Audio.ui(); G.startMatch(); });
@@ -1343,13 +1357,23 @@ ${S.lore || ''}`;
     document.querySelectorAll('#hudButtons [data-tap]').forEach(b => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); Input.press(b.dataset.tap); }));
     document.querySelectorAll('#lbTabs button').forEach((b) => b.addEventListener('click', () => { Audio.init(); Audio.ui(); setTab(b.dataset.tab); }));
     document.querySelectorAll('[data-tab-go]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); Audio.init(); Audio.ui(); setTab(b.dataset.tabGo); }));
-    $('newsCard').addEventListener('click', () => { Audio.init(); Audio.ui(); NEWS[newsI % NEWS.length].act(); });
+    { // v33.3 소식 카드: 누르면 그 화면으로 · ‹ › 또는 옆으로 밀어 넘기기 · Enter
+      const card = $('newsCard'); let sx = null, swiped = false;
+      const open = () => { Audio.init(); Audio.ui(); const n = NEWS.length; NEWS[((newsI % n) + n) % n].act(); };
+      $('newsPrev').addEventListener('click', (e) => { e.stopPropagation(); newsGo(-1); });
+      $('newsNext').addEventListener('click', (e) => { e.stopPropagation(); newsGo(1); });
+      card.addEventListener('pointerdown', (e) => { sx = e.clientX; swiped = false; });
+      card.addEventListener('pointerup', (e) => { if (sx != null && Math.abs(e.clientX - sx) > 36) { swiped = true; newsGo(e.clientX < sx ? 1 : -1); } sx = null; });
+      card.addEventListener('pointercancel', () => { sx = null; });
+      card.addEventListener('click', () => { if (swiped) { swiped = false; return; } open(); });
+      card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } else if (e.key === 'ArrowLeft') newsGo(-1); else if (e.key === 'ArrowRight') newsGo(1); });
+    }
     MM.setup();   // 출격 옆 '온라인 매칭' 켬/끔 · 매칭 카드 (10_mm.js)
     EvBR.init();   // 상단 '이벤트' (10_event.js)
     ChangeLog.init();   // 메뉴 → 업데이트 로그 (10_changelog.js)
     Board.init();   // v24.5 메뉴 → 건의 게시판 (10_board.js)
     if (!store.set('probe', 1)) $('storeNote').textContent = '이 브라우저에서는 기록을 저장할 수 없어 이번 세션에만 유지됩니다.';
-    showNews(); clearInterval(newsT); newsT = setInterval(() => { if (G.state === 'lobby' && !$('lobby').hidden) { newsI++; showNews(); } }, 6000);
+    showNews(1); newsTimer();
     try { makeRankBanner(); } catch (e) { /* 엠블럼 없이도 동작 */ }
     renderLobby(); setupMapClick();
   }

@@ -270,8 +270,32 @@ const Touch = (() => {
   function syncLean() { for (const [id, s] of [['tb_leanL', -1], ['tb_leanR', 1]]) { const e = document.getElementById(id); if (e) e.classList.toggle('active', Input.touchLean === s); } }
   function resetToggles() { Input.aimToggle = false; Input.touchSprintBtn = false; Input.touchLean = 0; document.querySelectorAll('#tbtns .tbtn').forEach((b) => b.classList.remove('active', 'down')); }
 
+  // ---------- v33.3 배치 칸 1·2·3 (계정 설정 tslots — 로그인하면 다른 기기에서도 그대로) ----------
+  const cloneL = (o) => JSON.parse(JSON.stringify(o || {}));
+  function slotsOf() { let s = SETTINGS.tslots; if (!Array.isArray(s) || s.length !== 3) s = SETTINGS.tslots = [0, 1, 2].map((i) => (Array.isArray(s) && s[i]) || null); return s; }
+  const slotHas = (i) => { const o = slotsOf()[i]; return !!(o && o.l && typeof o.l === 'object'); };
+  function saveSlot(i, layout, scale, fixed) { const s = slotsOf().slice(); s[i] = { l: cloneL(layout), s: +scale || 1, f: !!fixed }; SETTINGS.tslots = s; SETTINGS.tslot = i; }
+  // 설정 '버튼 배치 칸': 저장된 칸 → 그 배치로 · 빈 칸 → 지금 배치를 그 칸에 저장
+  function useSlot(i) {
+    if (!slotHas(i)) { saveSlot(i, SETTINGS.touchLayout, SETTINGS.btnScale, SETTINGS.stickFixed); saveSettings(); HUD.toast(`지금 버튼 배치를 ${i + 1}번 칸에 저장했습니다`, 'ok'); return; }
+    const o = slotsOf()[i]; SETTINGS.tslot = i; SETTINGS.touchLayout = cloneL(o.l); SETTINGS.btnScale = clamp(+o.s || 1, 0.7, 1.5); SETTINGS.stickFixed = !!o.f;
+    saveSettings(); apply(); if (G.applySettings) G.applySettings('btnScale'); HUD.toast(`버튼 배치 ${i + 1}번으로 바꿨습니다`, 'ok');
+  }
   // ---------- 배치 편집기 ----------
-  let draft = null, sel = null, drag = null, prevPaused = false;
+  let draft = null, sel = null, drag = null, prevPaused = false, edSlot = 0;
+  // 편집기의 '저장할 칸': 저장된 칸을 고르면 그 배치를 불러와 고침 · 빈 칸이면 지금 고치던 배치를 그대로 (저장하면 그 칸에)
+  function renderSlots() {
+    const w = $('edSlots'); if (!w) return; w.innerHTML = '';
+    for (let i = 0; i < 3; i++) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = (i === edSlot ? 'on' : '') + (slotHas(i) ? '' : ' empty'); b.textContent = String(i + 1); b.title = slotHas(i) ? `${i + 1}번 칸 (저장됨)` : `${i + 1}번 칸 (비어 있음)`;
+      b.addEventListener('click', () => {
+        if (edSlot === i) return; edSlot = i;
+        if (slotHas(i)) { const o = slotsOf()[i]; draft = cloneL(o.l); SETTINGS.btnScale = clamp(+o.s || 1, 0.7, 1.5); $('edGlobal').value = SETTINGS.btnScale; $('edGlobalVal').textContent = Math.round(SETTINGS.btnScale * 100) + '%'; $('edStickFixed').checked = !!o.f; renderEditor(); select(null); }
+        renderSlots();
+      });
+      w.appendChild(b);
+    }
+  }
   function openEditor() {
     measureSafe();
     draft = JSON.parse(JSON.stringify(SETTINGS.touchLayout || {}));
@@ -280,6 +304,7 @@ const Touch = (() => {
     $('layoutEditor').hidden = false; $('tbtns').style.visibility = 'hidden'; $('stick').style.visibility = 'hidden'; document.body.classList.add('editing');
     $('edGlobal').value = SETTINGS.btnScale; $('edGlobalVal').textContent = Math.round(SETTINGS.btnScale * 100) + '%';
     $('edStickFixed').checked = !!SETTINGS.stickFixed;
+    edSlot = clamp(SETTINGS.tslot | 0, 0, 2); renderSlots();
     renderEditor(); select(null);
   }
   function renderEditor() {
@@ -367,12 +392,12 @@ const Touch = (() => {
     $('edStage').addEventListener('pointerdown', (e) => { if (e.target.id === 'edStage') select(null); });
   }
   function closeEditor(save) {
-    if (save) { SETTINGS.touchLayout = draft; SETTINGS.stickFixed = $('edStickFixed').checked; saveSettings(); HUD.toast('버튼 배치를 저장했습니다', 'ok'); }
+    if (save) { SETTINGS.touchLayout = draft; SETTINGS.stickFixed = $('edStickFixed').checked; saveSlot(edSlot, draft, SETTINGS.btnScale, SETTINGS.stickFixed); saveSettings(); HUD.toast(`버튼 배치를 ${edSlot + 1}번 칸에 저장했습니다 · 로그인하면 다른 기기에서도 그대로`, 'ok'); }
     else { const st = store.get('settings', {}); SETTINGS.btnScale = st.btnScale !== undefined ? st.btnScale : 1; }
     $('layoutEditor').hidden = true; $('tbtns').style.visibility = ''; $('stick').style.visibility = ''; document.body.classList.remove('editing'); G.paused = prevPaused && G.state === 'play' && !$('pausePanel').hidden;
     apply(); if (G.applySettings) G.applySettings('btnScale');
     if (!$('settingsPanel').hidden) SetUI.render();   // v29.2 설정 창에서 열었으면 스틱 고정·버튼 크기를 다시
   }
-  return { setup, apply, openEditor, setupEditor, resetToggles, place, placeRect, setIcon, dragLook, icon: touchIcon };
+  return { setup, apply, openEditor, setupEditor, resetToggles, place, placeRect, setIcon, dragLook, icon: touchIcon, slotHas, useSlot };
 })();
 function setupTouch() { Touch.setup(); Touch.setupEditor(); }

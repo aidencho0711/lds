@@ -8,6 +8,7 @@
 const Doors = (() => {
   const HP = 260, SWING = Math.PI / 2 * 0.94, OPEN_T = 0.32, FENCE_V = 6.5, LW = 0.88, LH = 2.3, NCK = 4, DEB_N = 72, GONE = -1e5;
   let scene = null, doors = [], fences = [], dgrid = null, chunks = [], deb = null, anim = new Set(), botT = 0, visT = 0, mat = null;
+  const held = new Set();   // v33.3 내가 F 로 직접 닫은 문 — 2.2m 넘게 떨어질 때까지 자동으로 열지 않음
   const dummy = new THREE.Object3D(), _c = new THREE.Color(), _near = { d: null, dist: 0 };
   const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
@@ -97,6 +98,7 @@ const Doors = (() => {
     visT = 0;
   }
   function dispose() {
+    held.clear();
     for (const ch of chunks) { if (ch.dm && ch.dm.parent) ch.dm.parent.remove(ch.dm); if (ch.fm && ch.fm.parent) ch.fm.parent.remove(ch.fm); }
     if (deb && deb.im.parent) deb.im.parent.remove(deb.im);
     if (mat) mat.dispose();
@@ -147,6 +149,7 @@ const Doors = (() => {
     const s = c ? (((d.ax === 'x' ? c.pos.z : c.pos.x) - d.c) > 0 ? -1 : 1) : d.s;
     if (!open && blocked(d)) return false;
     setOpen(d, open, s, true);
+    if (c && c.isPlayer) { if (open) held.delete(d); else held.add(d); }
     if (G.net) Net.dz({ t: 'o', i: d.i, o: open ? 1 : 0, s });
     if (c) G.noises.push({ x: d.mx, y: d.y0 + 1, z: d.mz, t: G.time, r: 16, by: c, kind: 'door' });   // 봇이 문 소리를 듣는다
     return true;
@@ -279,6 +282,13 @@ const Doors = (() => {
       for (const c of CHARS) {
         if (c.isPlayer || !c.alive || c.knocked || c.veh || c.mode !== 'ground' || (G.net && !Net.mine(c))) continue;
         forNear(c.pos.x, c.pos.z, 1.5, (d) => { if (!d.open && !d.broken && Math.abs(c.pos.y - d.y0) < 1.3 && Math.hypot(c.pos.x - d.mx, c.pos.z - d.mz) < 1.45) act(d, true, c); });
+      }
+      // v33.3 문 자동 열기 (설정 autoDoor, 기본 켬): 내 캐릭터가 닫힌 문 1.5m 안에 오면 연다 · F 로 직접 닫은 문은 떨어졌다 다시 올 때까지 그대로
+      const p = G.player;
+      if (p) {
+        for (const d of held) if (d.open || d.broken || !p.alive || Math.hypot(p.pos.x - d.mx, p.pos.z - d.mz) > 2.2) held.delete(d);
+        if (SETTINGS.autoDoor !== false && p.alive && !p.knocked && !p.veh && p.mode === 'ground')
+          forNear(p.pos.x, p.pos.z, 1.6, (d) => { if (!d.open && !d.broken && !held.has(d) && Math.abs(p.pos.y - d.y0) < 1.3 && Math.hypot(p.pos.x - d.mx, p.pos.z - d.mz) < 1.5) act(d, true, p); });
       }
     }
     // 먼 구역은 숨김

@@ -2,7 +2,7 @@
 // 08_dropfx.js — v31.3 강하 효과
 //  · 모두: 자유낙하 중 두 손끝 비행운(카메라 가까운 16명) · 내 화면 바람 줄(떨어지는 속도만큼 위로 스침) · 낙하산 펼침(공기 고리 + 펑) · 착지 흙먼지
 //  · 입장 연출 칭호(10_partyfx.js ENT — 새 티어 4종 · 어려운 칭호 · 개발자): 수송기에서 뛰어내릴 때 터지고, 떨어지는 동안 칭호 색 꼬리 + 칭호마다 다른 장식
-//    (날개 · 천구 고리 · 시계 · 일식 · 칼날 · 왕관 · 번개 · 혜성 · 불꽃 · 연기 · 불똥 · 노란 글리치 · v33.1 보석 금고 — 여섯 등급 보석이 도는 금 고리와 금빛·보석 가루, 착지 때 금화 같은 금빛 비) · 낙하산 펼칠 때 꽃 · 착지할 때 빛기둥과 충격파
+//    (날개 · 천구 고리 · 시계 · 일식 · 칼날 · 왕관 · 코드(개발자 — v33.3 철사 껍질 · 터미널 창 · 코드 글자 · 컴파일/배포 연출) · 혜성 · 불꽃 · 연기 · 불똥 · 노란 글리치 · v33.1 보석 금고 — 여섯 등급 보석이 도는 금 고리와 금빛·보석 가루, 착지 때 금화 같은 금빛 비) · 낙하산 펼칠 때 꽃 · 착지할 때 빛기둥과 충격파
 //  · 칭호는 사람만(내 캐릭터는 PartyFx.mine · 파티원·같은 경기 사람은 myLook().ent 목록을 PartyFx.valid 로 확인 — 11_game.js c.entL)
 //  · 캐릭터 모드 변화(plane → fall → chute → ground)를 프레임마다 보고 터뜨림 → 봇 · 다른 기기 사람도 같은 규칙, 따로 보내는 것 없음
 // ============================================================
@@ -10,7 +10,7 @@ const DropFx = (() => {
   let scene = null, wind = null, wk = 0;
   const ST = new Map(), UP = new THREE.Vector3(0, 1, 0), NS = { jump: 0, chute: 0, land: 0 };   // NS: 시험용 횟수
   const GEM6 = [0x5ec46e, 0x4d8fff, 0xa46bff, 0xff5fb4, 0xff3d3d, 0xffd36b];   // 등급 색 (고급 수집가)
-  const STY = { dev: 'bolt', champ_tier: 'crown', zenith: 'orbit', madman: 'glitch', champ_hc: 'fire', eclipse: 'eclipse', champ_lv: 'smoke', shredder: 'sparks', celestial: 'wings', nova: 'comet', hc_overlord: 'fire', tier_eternal: 'clock', br_all: 'glitch', wargod: 'blades', gcollector: 'vault' };
+  const STY = { dev: 'code', champ_tier: 'crown', zenith: 'orbit', madman: 'glitch', champ_hc: 'fire', eclipse: 'eclipse', champ_lv: 'smoke', shredder: 'sparks', celestial: 'wings', nova: 'comet', hc_overlord: 'fire', tier_eternal: 'clock', br_all: 'glitch', wargod: 'blades', gcollector: 'vault' };
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _t = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color(), _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3();
   // ---------- 그림 ----------
   const TX = {};
@@ -34,7 +34,42 @@ const DropFx = (() => {
     for (let i = 0; i < 60; i++) { const a = i / 60 * TAU, big = i % 5 === 0; g.lineWidth = big ? 6 : 2; g.beginPath(); g.moveTo(Math.cos(a) * (big ? 80 : 92), Math.sin(a) * (big ? 80 : 92)); g.lineTo(Math.cos(a) * 99, Math.sin(a) * 99); g.stroke(); }
     g.lineWidth = 7; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -64); g.stroke(); g.lineWidth = 4; g.beginPath(); g.moveTo(0, 12); g.lineTo(52, -40); g.stroke(); g.beginPath(); g.arc(0, 0, 9, 0, TAU); g.fill();
   });
-  const crownTex = () => ctex('crown', 128, 96, (g) => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(10, 86); g.lineTo(6, 30); g.lineTo(36, 56); g.lineTo(64, 8); g.lineTo(92, 56); g.lineTo(122, 30); g.lineTo(118, 86); g.closePath(); g.fill(); g.globalCompositeOperation = 'destination-out'; for (const x of [36, 64, 92]) { g.beginPath(); g.arc(x, 72, 6, 0, TAU); g.fill(); } });
+  // v33.3 개발자(코드): 코드 기호 글자 · 바닥 홀로그램 격자 · 머리 위 터미널 창(캐릭터마다 따로 그림)
+  const GLY = ['0', '1', '{', '}', '<', '/>', ';', '=>', '()', '[]', '#', '&&', '!=', '++', 'fn', '01'];
+  const glyTex = (ch) => ctex('g:' + ch, 64, 64, (g) => { g.font = `bold ${ch.length > 1 ? 30 : 42}px Consolas, Menlo, monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#fff'; g.shadowBlur = 10; g.fillStyle = '#fff'; g.fillText(ch, 32, 34); g.shadowBlur = 0; g.fillText(ch, 32, 34); });
+  const gridTex = () => ctex('grid', 128, 128, (g, W) => {
+    const r = g.createRadialGradient(64, 64, 8, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.75, 'rgba(255,255,255,0.7)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.strokeStyle = r; g.lineWidth = 1.5; for (let i = 0; i <= 8; i++) { const x = 4 + i * 15; g.beginPath(); g.moveTo(x, 4); g.lineTo(x, 124); g.stroke(); g.beginPath(); g.moveTo(4, x); g.lineTo(124, x); g.stroke(); }
+    g.lineWidth = 4; g.strokeRect(4, 4, W - 8, W - 8);
+  });
+  const okTex = () => ctex('ok', 256, 64, (g) => { g.fillStyle = 'rgba(6,14,18,0.85)'; g.fillRect(2, 8, 252, 48); g.strokeStyle = '#7dffb0'; g.lineWidth = 3; g.strokeRect(2, 8, 252, 48); g.font = 'bold 28px Consolas, Menlo, monospace'; g.textBaseline = 'middle'; g.fillStyle = '#7dffb0'; g.fillText('✓ deployed', 18, 33); g.fillStyle = '#4de8ff'; g.fillText('200', 196, 33); });
+  const CMDS = ['deploy --drop', 'git push origin sky', 'npm run land', 'sudo rm -rf zone/', 'ping enemies -c 99'];
+  const css = (hx) => '#' + new THREE.Color(hx).getHexString();
+  function termDraw(A, E, u) {
+    const ci = Math.floor(u / 3.4) % CMDS.length, cu = u % 3.4, cmd = CMDS[ci], n = Math.min(cmd.length, Math.floor(cmd.length * Math.min(1, Math.max(0, cu - 0.25) / 1.3))), blink = Math.floor(u * 3) % 2, key = ci * 1000 + n * 2 + blink;
+    if (key === A.termK) return; A.termK = key;
+    const g = A.tc.getContext('2d'), W = 512, H = 176; g.clearRect(0, 0, W, H);
+    g.fillStyle = 'rgba(6,12,18,0.86)'; g.beginPath(); g.moveTo(14, 4); g.lineTo(W - 14, 4); g.quadraticCurveTo(W - 4, 4, W - 4, 14); g.lineTo(W - 4, H - 14); g.quadraticCurveTo(W - 4, H - 4, W - 14, H - 4); g.lineTo(14, H - 4); g.quadraticCurveTo(4, H - 4, 4, H - 14); g.lineTo(4, 14); g.quadraticCurveTo(4, 4, 14, 4); g.fill();
+    g.strokeStyle = css(E.c[0]); g.lineWidth = 3; g.stroke(); g.fillStyle = 'rgba(255,255,255,0.07)'; g.fillRect(6, 6, W - 12, 30);
+    [['#ff5f57', 24], ['#febc2e', 46], ['#28c840', 68]].forEach(([c, x]) => { g.fillStyle = c; g.beginPath(); g.arc(x, 21, 7, 0, TAU); g.fill(); });
+    g.font = '20px Consolas, Menlo, monospace'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(220,235,245,0.6)'; g.fillText('dev@lastdrop: ~/sky', 92, 22);
+    g.font = 'bold 46px Consolas, Menlo, monospace'; let x = 22; const nm = PartyFx.nameOf(E);
+    for (const [s, c] of [['<', E.c[1]], [nm, E.c[0]], [' />', E.c[1]]]) { g.fillStyle = css(c); g.shadowColor = css(c); g.shadowBlur = 12; g.fillText(s, x, 80); x += g.measureText(s).width; } g.shadowBlur = 0;
+    g.font = 'bold 30px Consolas, Menlo, monospace'; g.fillStyle = '#7dffb0'; const ln = '> ' + cmd.slice(0, n); g.fillText(ln, 22, 136);
+    if (blink || n < cmd.length) { g.fillStyle = 'rgba(125,255,176,0.9)'; g.fillRect(24 + g.measureText(ln).width, 122, 15, 28); }
+    A.termTex.needsUpdate = true;
+  }
+  // 잠깐 떴다 사라지는 것들 (도약·착지 연출): { o, t0, dur, upd(u) }
+  const FXL = [];
+  function fxAdd(o, dur, upd) { scene.add(o); FXL.push({ o, t0: G.time, dur, upd }); upd(0); return o; }
+  function glyBurst(p, E, n, sp, up = 0) {
+    for (let i = 0; i < n; i++) {
+      const s = spr(glyTex(GLY[(Math.random() * GLY.length) | 0]), pk(E)), a = Math.random() * TAU, e = (Math.random() - 0.3) * 1.2, v = sp * (0.5 + Math.random() * 0.5), sz = 0.45 + Math.random() * 0.35;
+      const vel = new THREE.Vector3(Math.cos(a) * Math.cos(e) * v, Math.sin(e) * v + up * (0.6 + Math.random() * 0.6), Math.sin(a) * Math.cos(e) * v); s.position.copy(p); s.renderOrder = 8;
+      let lt = G.time; fxAdd(s, 0.9 + Math.random() * 0.5, (u) => { const dt = Math.min(0.1, G.time - lt); lt = G.time; vel.multiplyScalar(Math.exp(-dt * 2.2)); if (up) vel.y -= dt * 7; s.position.addScaledVector(vel, dt); s.scale.setScalar(sz * (u < 0.1 ? u * 10 : 1)); s.material.opacity = 1 - u * u; });
+    }
+  }
+  const crownTex = () => ctex('crown', 128, 96,(g) => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(10, 86); g.lineTo(6, 30); g.lineTo(36, 56); g.lineTo(64, 8); g.lineTo(92, 56); g.lineTo(122, 30); g.lineTo(118, 86); g.closePath(); g.fill(); g.globalCompositeOperation = 'destination-out'; for (const x of [36, 64, 92]) { g.beginPath(); g.arc(x, 72, 6, 0, TAU); g.fill(); } });
   const addM = (map, col, normal) => new THREE.MeshBasicMaterial({ map, color: col, transparent: true, depthWrite: false, blending: normal ? THREE.NormalBlending : THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
   const spr = (map, col, normal) => new THREE.Sprite(new THREE.SpriteMaterial({ map, color: col, transparent: true, depthWrite: false, blending: normal ? THREE.NormalBlending : THREE.AdditiveBlending, fog: false }));
   const glowMap = () => (typeof SkinFx !== 'undefined' ? SkinFx.kit.sprMat(0xffffff).map : discTex());
@@ -135,10 +170,19 @@ const DropFx = (() => {
       A.gems = GEM6.map((col) => { const sp = spr(glowMap(), col), co = spr(discTex(), 0xffffff); sp.scale.setScalar(1.25); co.scale.setScalar(0.3); A.g.add(sp); A.g.add(co); return [sp, co]; });
     } else if (s === 'crown') { A.crg = add(spr(glowMap(), c0)); A.crg.scale.setScalar(2.2); A.cr = add(spr(crownTex(), c0, true)); A.cr.scale.set(1.0, 0.75, 1); }
     else if (s === 'comet') { A.head = add(spr(glowMap(), c2)); A.head.scale.setScalar(2.2); }
-    A.rib = ribbon(22, c0, c1, s === 'comet' ? 1.1 : 0.55, s === 'comet' ? 0.75 : 0.5, 0.5, s === 'smoke' ? 1 : 0.7);
+    else if (s === 'code') {
+      // v33.3 개발자: 홀로그램 철사 껍질 2겹 · 둘레를 도는 코드 기호 4개 · 머리 위 터미널 창(명령을 타자 치고 <개발자 />) · 흘러나오는 코드 글자
+      A.g = add(new THREE.Group());
+      A.shell = [[1.2, 0, c0], [1.55, 1, c1]].map(([r, d, col]) => { const m = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(r, d)), new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.renderOrder = 7; A.g.add(m); return m; });
+      A.orb = ['</>', '{ }', '=>', '01'].map((ch, i) => { const sp = spr(glyTex(ch), i % 2 ? c1 : c0); sp.scale.setScalar(0.7); A.g.add(sp); return sp; });
+      A.tc = document.createElement('canvas'); A.tc.width = 512; A.tc.height = 176; A.termTex = new THREE.CanvasTexture(A.tc); A.termK = -1; A.t0 = G.time;
+      A.term = add(spr(A.termTex, 0xffffff, true)); A.term.scale.set(2.9, 1.0, 1); A.term.renderOrder = 9;
+      A.gly = [];
+    }
+    A.rib =ribbon(22, c0, c1, s === 'comet' ? 1.1 : 0.55, s === 'comet' ? 0.75 : 0.5, 0.5, s === 'smoke' ? 1 : 0.7);
     return A;
   }
-  function detach(A) { if (!A) return; for (const o of A.list) kill(o); if (A.bone) kill(A.bone); if (A.rib) kill(A.rib.m); }
+  function detach(A) { if (!A) return; for (const o of A.list) kill(o); if (A.bone) kill(A.bone); if (A.rib) kill(A.rib.m); if (A.termTex) A.termTex.dispose(); if (A.gly) for (const q of A.gly) kill(q.s); }
   function styleStep(c, A, E, dt, t, pos, cam) {
     const s = A.s, ax = _d.copy(c.vel).multiplyScalar(-1); if (ax.lengthSq() < 1) ax.set(0, 1, 0); ax.normalize();
     const pul = 0.85 + 0.15 * Math.sin(t * 7); A.aura.position.copy(pos); A.aura.material.opacity = (A.own ? 0.3 : 0.75) * pul;
@@ -153,6 +197,21 @@ const DropFx = (() => {
     if (A.gems) { A.g.position.copy(pos); A.g.quaternion.setFromUnitVectors(UP, ax); A.rg.forEach((m, i) => { m.rotation.set(Math.PI / 2 + (i ? -0.42 : 0.42) + Math.sin(t * 1.3 + i) * 0.16, (i ? 0.3 : -0.3), t * (i ? -0.8 : 0.5)); m.material.opacity = (i ? 0.45 : 0.7) * pul; });
       A.gems.forEach(([sp, co], i) => { const an = t * 2.1 + i / 6 * TAU; sp.position.set(Math.cos(an) * 1.45, Math.sin(an * 2 + t) * 0.35, Math.sin(an) * 1.45); co.position.copy(sp.position); sp.material.opacity = 0.75 + 0.25 * Math.sin(t * 6 + i); }); }
     if (A.head) { A.head.position.copy(pos); A.head.scale.setScalar(2.0 + Math.sin(t * 9) * 0.3); }
+    if (A.shell) {
+      A.g.position.copy(pos); const op = (A.own ? 0.1 : 0.42) * pul;
+      A.shell[0].rotation.y += dt * 0.9; A.shell[0].rotation.z += dt * 0.35; A.shell[1].rotation.x -= dt * 0.55; A.shell[1].rotation.y -= dt * 0.25;
+      A.shell[0].material.opacity = op; A.shell[1].material.opacity = op * 0.75;
+      A.orb.forEach((o, i) => { const a = t * 1.7 + i / 4 * TAU; o.position.set(Math.cos(a) * 2.05, Math.sin(t * 2.3 + i * 1.7) * 0.45, Math.sin(a) * 2.05); o.material.opacity = A.own ? 0.5 : 0.95; });
+      // 터미널 창: 머리 위 · 내 캐릭터는 카메라 오른쪽 위로 비켜 두고 5초 뒤 사라짐 (내려다보는 땅을 가리지 않게)
+      const u = t - A.t0;
+      if (A.own) { _t.subVectors(pos, cam); _s.crossVectors(_t, UP); if (_s.lengthSq() < 1e-6) _s.set(1, 0, 0); _s.normalize(); A.term.position.copy(pos).addScaledVector(_s, 2.3).y += 1.4; A.term.material.opacity = Math.max(0, Math.min(1, (5 - u) / 0.8)) * 0.85; A.term.scale.set(2.2, 0.76, 1); }
+      else { A.term.position.copy(pos).y += 2.15; A.term.material.opacity = 0.95; A.term.scale.set(2.9, 1.0, 1); }
+      A.term.visible = A.term.material.opacity > 0.01; if (A.term.visible) termDraw(A, E, u);
+      // 흘러나온 코드 글자: 몸 속도를 물려받고 공기에 밀려 뒤처지며 흐려짐
+      for (const q of A.gly) { if (q.a >= q.l) { q.s.visible = false; continue; } q.a += dt; const k = Math.min(1, q.a / q.l); q.v.multiplyScalar(Math.exp(-dt * 1.7)); q.s.position.addScaledVector(q.v, dt); q.s.scale.setScalar(q.z * Math.min(1, k * 8)); q.s.material.opacity = (A.own ? 0.6 : 1) * (1 - k); }
+      // 몸 ↔ 기호를 잇는 데이터 번개 (다른 사람 화면)
+      if (!A.own && K() && t > (A.boltT || 0)) { A.boltT = t + 0.7 + Math.random() * 0.5; const o = A.orb[(Math.random() * 4) | 0]; K().bolt(pos.clone(), pos.clone().add(o.position), { c: E.c[0], c2: E.c[1] }, 0.22); }
+    }
     // 입자 (카메라 바로 앞에는 뿌리지 않음)
     if (cam.distanceToSquared(pos) < 9) return;
     // 입자는 몸 속도의 대부분을 물려받고 공기에 밀려 천천히 뒤처짐 → 몸 바로 뒤로 짙게 흘러나감 (속도 0 으로 두면 초속 50m 낙하에 띄엄띄엄 흩어짐)
@@ -168,11 +227,21 @@ const DropFx = (() => {
         case 'glitch': _p.add(_t.set(j(1.6), j(1.6), j(1.6))); EV(0, 0, 0, pk(E), 0.3 + Math.random() * 0.35, 0.35, { sq: true, so: 0.7, drag: 3 }); break;
         case 'crown': EV(j(5), j(5), j(5), pk(E), 0.22, 1.1, { sq: true, drag: 2, g: -2, so: 0.7 }); break;
         case 'vault': EV(j(3), j(3), j(3), Math.random() < 0.55 ? 0xffd98a : GEM6[(Math.random() * 6) | 0], Math.random() < 0.25 ? 0.2 : 0.12, 0.9, { sq: Math.random() < 0.6, drag: 2, so: 0.5 }); break;
-        case 'bolt': EV(j(4), j(4), j(4), pk(E), 0.22, 0.5, { drag: 2.6 }); break;
+        case 'code': EV(j(5), j(5), j(5), pk(E), 0.15, 0.45, { drag: 2.6, so: 0.4 }); break;
         default: EV(j(3), j(3), j(3), pk(E), s === 'comet' ? 0.4 : 0.28, 0.8, { grow: 0.8, drag: 2, so: 0.25 });
       }
     }
-    if (s === 'bolt' && K() && t > (A.boltT || 0)) { A.boltT = t + 0.3 + Math.random() * 0.25; _a.copy(pos).add(_t.set(j(3), j(3), j(3))); _b.copy(_a).add(_t.set(j(4), j(4), j(4))); K().bolt(_a.clone(), _b.clone(), { c: E.c[0], c2: E.c[1] }, 0.28); }
+    // v33.3 개발자: 코드 글자 줄기 (초당 20개 · 26개를 돌려 씀 · 멀면 없음)
+    if (s === 'code' && !far) {
+      A.gAcc = (A.gAcc || 0) + dt * 20;
+      while (A.gAcc >= 1) {
+        A.gAcc -= 1; let q = A.gly.find((x) => x.a >= x.l);
+        if (!q && A.gly.length < 26) { q = { s: spr(glyTex('0'), 0xffffff), v: new THREE.Vector3(), a: 1, l: 1, z: 0.4 }; q.s.renderOrder = 8; scene.add(q.s); A.gly.push(q); }
+        if (!q) break;
+        q.s.material.map = glyTex(GLY[(Math.random() * GLY.length) | 0]); q.s.material.color.setHex(pk(E)); q.s.position.copy(pos).add(_t.set(j(1.5), j(1.5), j(1.5)));
+        q.v.set(bv.x * iv + j(3), bv.y * iv + j(3), bv.z * iv + j(3)); q.a = 0; q.l = 0.7 + Math.random() * 0.5; q.z = 0.38 + Math.random() * 0.34; q.s.visible = true; q.s.scale.setScalar(0.001);
+      }
+    }
   }
   // ---------- 순간 효과 ----------
   const gp0 = (p) => ({ x: p.x, y: p.y, z: p.z, n: UP });
@@ -181,6 +250,14 @@ const DropFx = (() => {
     const p = c.root.position.clone().add(_t.set(0, 0.8, 0)), k = K();
     if (k) { k.glow(p, E.c[2], 11, 0.7); k.ring(gp0(p), E.c[0], 10, 1.0); k.ring(gp0(p), E.c[1], 6, 0.8, null, 0.12); }
     burst(p, E, 60, 22, 0.9, 0.35);
+    if (STY[E.id] === 'code') {
+      // v33.3 개발자: '컴파일' — 철사 상자 두 개가 비틀며 커지고 코드 글자가 사방으로 터짐
+      for (const [col, rot, d] of [[E.c[0], 0, 0.75], [E.c[1], 0.8, 0.95]]) {
+        const b = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+        b.position.copy(p); b.rotation.set(rot, rot * 0.6, 0); fxAdd(b, d, (u) => { const e = 1 - Math.pow(1 - u, 3); b.scale.setScalar(0.8 + e * 11); b.rotation.y = rot + e * 1.6; b.material.opacity = 1 - u; });
+      }
+      glyBurst(p, E, c.isPlayer ? 18 : 30, 16);
+    }
     if (typeof Audio !== 'undefined' && Audio.dropFx) Audio.dropFx('ejump', p, c.isPlayer);
     if (c.isPlayer && typeof HUD !== 'undefined') HUD.toast(`「${PartyFx.nameOf(E)}」 강하`, 'info');
   }
@@ -201,12 +278,24 @@ const DropFx = (() => {
     if (k) { k.ring(gp, E.c[0], 8.5, 1.0); k.ring(gp, E.c[1], 5, 0.8, null, 0.12); if (!wet && cam.distanceToSquared(p) > 14 * 14) k.pillar(gp, E.c[0], 1.1, 18, 1.5); k.glow(_p.set(p.x, p.y + 1, p.z), E.c[2], 7, 0.6); }
     if (STY[E.id] === 'vault') { _p.set(p.x, p.y + 0.3, p.z); for (let i = 0; i < 36; i++) { const a = i / 36 * TAU, v = 2.5 + Math.random() * 3; EM(Q, _p, Math.cos(a) * v, 3 + Math.random() * 5, Math.sin(a) * v, i % 3 ? 0xffd98a : GEM6[i % 6], 0.16, 1.2, { sq: true, g: -9, drag: 0.8, so: 0.7 }); } if (k) k.ring(gp, GEM6[(Math.random() * 6) | 0], 3.2, 0.7, null, 0.2); }   // v33.1 금화 같은 금빛 비 + 등급 색 고리
     _p.set(p.x, p.y + 0.5, p.z); for (let i = 0; i < 40; i++) { const a = Math.random() * TAU, v = 4 + Math.random() * 6; EM(Q, _p, Math.cos(a) * v, 4 + Math.random() * 8, Math.sin(a) * v, pk(E), 0.3, 1.1, { drag: 1.4, g: -6 }); }
+    if (STY[E.id] === 'code') {
+      // v33.3 개발자 착지: 바닥에 홀로그램 격자 두 장이 퍼지고 · 코드 글자 분수 · '✓ deployed 200' 창이 떠오름
+      const y = wet ? WATER_Y + 0.06 : p.y + 0.06;
+      for (const [col, rot, d, sz] of [[E.c[0], 0, 1.2, 11], [E.c[1], Math.PI / 4, 1.0, 7]]) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), addM(gridTex(), col)); m.position.set(p.x, y, p.z); m.rotation.y = rot; m.renderOrder = 7;
+        fxAdd(m, d, (u) => { const e = 1 - Math.pow(1 - u, 2.5); m.scale.setScalar(1 + e * sz); m.material.opacity = 0.95 * (1 - u); });
+      }
+      glyBurst(_p.set(p.x, p.y + 0.6, p.z), E, c.isPlayer ? 16 : 26, 5, 9);
+      const ok = spr(okTex(), 0xffffff, true); ok.renderOrder = 9; const x0 = p.x, y0 = p.y + 2.4, z0 = p.z;
+      fxAdd(ok, 1.8, (u) => { ok.position.set(x0, y0 + u * 1.4, z0); ok.scale.set(2.2, 0.55, 1).multiplyScalar(u < 0.12 ? u / 0.12 : 1); ok.material.opacity = u > 0.7 ? (1 - u) / 0.3 : 1; });
+    }
     if (typeof Audio !== 'undefined' && Audio.dropFx) Audio.dropFx('eland', p, c.isPlayer);
   }
   // ---------- 매 프레임 ----------
   function update(dt) {
     if (!scene || !G.camera || scene !== G.scene) return;
     const cam = G.camera.position, t = G.time, vc = G.viewChar ? G.viewChar() : G.player, nhMax = SETTINGS.quality === 'low' ? 6 : 16; let nh = 0;
+    for (let i = FXL.length - 1; i >= 0; i--) { const f = FXL[i], u = Math.min(1, (t - f.t0) / f.dur); f.upd(u); if (u >= 1) { kill(f.o); FXL.splice(i, 1); } }
     for (const c of CHARS) {
       const m = c.alive ? c.mode : 'dead'; let S = ST.get(c);
       if (!S) { if (m !== 'plane' && m !== 'fall' && m !== 'chute') continue; S = { m, E: null, A: null, hands: null }; ST.set(c, S); }
@@ -238,7 +327,7 @@ const DropFx = (() => {
     windStep(dt, vc, cam);
   }
   function init(sc) { reset(); scene = sc; wind = makeWind(); }
-  function reset() { for (const [, S] of ST) { if (S.A) detach(S.A); if (S.hands) for (const R of S.hands) kill(R.m); } ST.clear(); if (wind) kill(wind.m); wind = null; scene = null; wk = 0; }
+  function reset() { for (const f of FXL) kill(f.o); FXL.length = 0; for (const [, S] of ST) { if (S.A) detach(S.A); if (S.hands) for (const R of S.hands) kill(R.m); } ST.clear(); if (wind) kill(wind.m); wind = null; scene = null; wk = 0; }
   // 시험용: 캐릭터에 칭호 연출을 강제로 (id 없으면 원래대로)
   function force(c, id) { c._dfE = id && typeof PartyFx !== 'undefined' ? PartyFx.ENT.find((e) => e.id === id) || null : undefined; }
   return { init, reset, update, force, STY, get live() { return ST.size; }, get stats() { return { ...NS }; } };

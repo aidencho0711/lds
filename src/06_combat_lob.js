@@ -2,7 +2,7 @@
 // 06_combat_lob.js — v31 박격포 · 플레어건 (06_combat.js 의 날아가는 탄 ROCKETS 를 같이 씀)
 //  · 박격포: 조준점이 가리키는 땅(30~350m · 하늘이면 그 방향 최대 사거리)으로 높은 포물선. 비행 시간 2.6초 + 60m 마다 1초
 //    → 떨어질 자리를 땅에 표시(HUD 거리) · 거리가 멀수록 조금 흩어짐(1m + 거리 1.2%) · 지붕 아래·차 안에서는 못 쏨
-//    → 땅에 닿으면 폭발(반경 9m · BLAST_DMG.mortar · 엄폐하면 1/5) · 떨어지기 2초 전 가까이 있으면 휘파람 소리
+//    → 땅에 닿으면 폭발(반경 12m · v33.3 85% 안은 처치, 가장자리만 줄어듦 · 엄폐하면 1/5 — 바로 옆은 그래도 처치) · 떨어지기 2초 전 가까이 있으면 휘파람 소리
 //  · 플레어건: 하늘로(35° 이상) 쏘면 신호탄이 꼭대기에서 붉게 터지고 → 그 자리로 BRDM 보급(08_flaredrop.js). 사람에게 피해 없음
 //  · 스킨: 탄·신호탄 모양은 GunSkin.dress, 꼬리·터짐 모양은 아래 표(LOB_TRAIL · LOB_BURST · Boom 폭발 style)에 스킨 효과 종류(fx.kind)로 더한다
 // ============================================================
@@ -249,13 +249,24 @@ function mortarBoom(r, x, y, z, hit) {
   const own = r.owner, R = ITEMS.mortar.blastR, direct = hit && hit.type === 'char' ? hit.char : null, dveh = hit && hit.type === 'veh' ? hit.veh : null;
   if (direct && !sealed(direct)) rocketLethal(direct, own);
   if (dveh) { if (!dveh.T.closed) for (const d of Veh.riders(dveh)) rocketLethal(d, own); Veh.damage(dveh, 1e6, own, 'mortar'); }
+  // v33.3 반경 안이면 거의 다 죽는다: 반경의 85%(10.2m)까지는 처치(방탄복 무시 · 기절도 바로 처치) · 바깥 가장자리 1.8m 만 220 → 30 으로 줄어듦
+  //  엄폐(폭발 지점과 사이가 막힘): 바로 옆(반경 35% 안)이면 그래도 처치 · 그 밖은 예전처럼 1/5
   for (const ch of CHARS) {
     if (!ch.alive || ch === direct || ch.mode !== 'ground' || sealed(ch)) continue;
     ch.chest(_v1); const dd = _v1.distanceTo(_v2.set(x, y + 0.2, z)); if (dd > R) continue;
-    const cover = losClear(x, y + 0.3, z, _v1.x, _v1.y, _v1.z, dveh) ? 1 : 0.2;
-    applyDamage(ch, BLAST_DMG.mortar * Math.pow(1 - dd / R, 0.9) * cover, 'blast', own, 'mortar');
+    const k = dd / R, clear = losClear(x, y + 0.3, z, _v1.x, _v1.y, _v1.z, dveh);
+    if (k <= (clear ? MORTAR_KILL_K : 0.35)) { mortarLethal(ch, own); continue; }
+    applyDamage(ch, clear ? 30 + 190 * Math.pow((1 - k) / (1 - MORTAR_KILL_K), 1.1) : BLAST_DMG.mortar * Math.pow(1 - k, 0.9) * 0.2, 'blast', own, 'mortar');
   }
   Veh.blast(x, y, z, R, 2000, own, dveh);
+}
+// v33.3 박격포 폭발 처치 범위(반경 비율)와 처치: 기절시키는 피해 → 기절했으면 한 번 더 (다른 기기 캐릭터는 그 기기에 처치 요청)
+const MORTAR_KILL_K = 0.85;
+function mortarLethal(t, own) {
+  if (!t.alive || sameTeam(own, t) || (G.dm && t.spawnProt > G.time)) return;
+  applyDamage(t, 900, 'impact', own, 'mortar');
+  if (G.net && !Net.mine(t)) { if (t.alive) Net.killReq(t, own, 'mortar'); return; }
+  if (t.alive && t.knocked) applyDamage(t, 900, 'impact', own, 'mortar');
 }
 const LOB_BIG = {};   // 스킨 fx.kind → 폭발 모양 크기 (기본 0.85)
 // 신호탄이 터짐: 꼭대기(top)에서 터졌고 위로 쏜 것이면 보급 요청 (쏜 사람 기기에서만)

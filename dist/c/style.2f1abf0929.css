@@ -112,15 +112,29 @@ kbd { font-family: var(--f-display); font-size: 0.8em; border: 1px solid var(--l
 .ring span { font-size: 0.7rem; color: var(--dim); }
 /* 소식 · 맵 카드 · 출격 */
 .lb-launch { display: flex; flex-direction: column; gap: 8px; }
-.news-card { position: relative; display: block; width: 100%; height: 92px; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; cursor: pointer; background: #1b1f1f; text-align: left; padding: 0; }
-.news-img { position: absolute; inset: 0; background-size: cover; background-position: center 40%; transition: transform 0.4s; }
-.news-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 10, 11, 0) 30%, rgba(8, 10, 11, 0.85) 100%); }
-.news-card:hover .news-img { transform: scale(1.04); }
-.news-tag { position: absolute; z-index: 1; left: 0; top: 8px; background: var(--amber); color: var(--amber-ink); font-weight: 700; font-size: 0.68rem; letter-spacing: 0.06em; padding: 2px 10px 2px 8px; clip-path: polygon(0 0, 100% 0, 92% 100%, 0 100%); }
-.news-card b { position: absolute; z-index: 1; left: 10px; right: 46px; bottom: 8px; font-size: 1.02rem; font-weight: 700; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); line-height: 1.25; }
-.news-dots { position: absolute; z-index: 1; right: 10px; bottom: 12px; display: flex; gap: 4px; }
-.news-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(233, 226, 207, 0.35); }
-.news-dots i.on { background: var(--amber); }
+/* v33.3 소식 카드 개편: 글이 넘치지 않게 — 짧은 제목 한 줄 + 설명 두 줄(넘치면 …) · 왼쪽 글 / 오른쪽 그림 · 넘김 화살표·번호 · 6초 진행 막대 · 밀어서 넘기기 */
+.news-card { position: relative; display: block; width: 100%; height: 106px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; cursor: pointer; background: #101314; text-align: left; padding: 0; color: var(--sand); user-select: none; -webkit-user-select: none; touch-action: pan-y; box-shadow: inset 3px 0 0 var(--amber); }
+.news-img { position: absolute; top: 0; bottom: 0; right: 0; left: 28%; background-size: cover; background-position: center 40%; transition: transform 0.6s ease-out, opacity 0.35s; }
+.news-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(10, 12, 13, 0.98) 0%, rgba(10, 12, 13, 0.93) 30%, rgba(10, 12, 13, 0.5) 62%, rgba(10, 12, 13, 0.08) 100%), linear-gradient(0deg, rgba(10, 12, 13, 0.6), rgba(10, 12, 13, 0) 50%), repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 9px); }
+.news-card:hover .news-img { transform: scale(1.05); }
+.news-body { position: absolute; z-index: 1; left: 13px; right: 10px; top: 9px; bottom: 11px; display: flex; flex-direction: column; gap: 4px; min-width: 0; pointer-events: none; }
+.news-tag { align-self: flex-start; max-width: 60%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: var(--amber); color: var(--amber-ink); font-weight: 800; font-size: 0.6rem; letter-spacing: 0.05em; padding: 2px 11px 2px 7px; clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); flex: none; }
+.news-h { display: block; font-size: 1rem; font-weight: 800; line-height: 1.22; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 80%; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); flex: none; }
+.news-s { font-size: 0.68rem; line-height: 1.32; color: rgba(233, 226, 207, 0.78); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 70%; word-break: keep-all; overflow-wrap: anywhere; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); }
+.news-nav { position: absolute; z-index: 2; right: 7px; top: 7px; display: flex; align-items: center; gap: 1px; background: rgba(8, 10, 11, 0.62); border: 1px solid rgba(233, 226, 207, 0.14); border-radius: 999px; padding: 1px 2px; font-size: 0.6rem; }
+.news-nav i { font-style: normal; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; font-size: 0.95rem; line-height: 1; color: var(--sand); cursor: pointer; }
+.news-nav i:hover { background: rgba(255, 255, 255, 0.14); }
+.news-nav em { font-style: normal; color: var(--dim); min-width: 32px; text-align: center; font-variant-numeric: tabular-nums; }
+.news-cta { position: absolute; z-index: 1; right: 10px; bottom: 9px; max-width: 27%; font-size: 0.62rem; font-weight: 800; color: var(--amber); letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); pointer-events: none; }
+.news-cta::after { content: ' ›'; }
+.news-bar { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(233, 226, 207, 0.1); pointer-events: none; }
+.news-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--amber), #ffe3a3); }
+.news-card.run .news-bar i { animation: newsBar 6s linear forwards; }
+@keyframes newsBar { to { width: 100%; } }
+.news-card.swap .news-body { animation: newsIn 0.35s ease-out; }
+.news-card.swap .news-img { animation: newsImgIn 0.5s ease-out; }
+@keyframes newsIn { from { opacity: 0; transform: translateX(10px); } }
+@keyframes newsImgIn { from { opacity: 0.2; } }
 .map-card { position: relative; display: block; width: 100%; height: 100px; border: 1px solid var(--line-2); border-radius: 5px; overflow: hidden; cursor: pointer; background: #17201f; text-align: left; padding: 0; }
 .mc-img { position: absolute; right: 0; top: 0; bottom: 0; width: 62%; background-size: 135%; background-position: center; transition: background-size 0.4s; }
 .map-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(14, 18, 19, 0.98) 34%, rgba(14, 18, 19, 0.55) 62%, rgba(14, 18, 19, 0.1) 100%); }
@@ -733,6 +747,13 @@ body.touch #crosshair .dot { width: calc(4px * var(--ch-s, 1)); height: calc(4px
 .ed-row b { color: var(--sand); }
 .ed-row input[type=range] { width: 52%; }
 #edWarn { color: var(--red); }
+.ed-slots { display: flex; gap: 6px; flex: none; }
+.ed-slots button { width: 34px; height: 28px; border-radius: 5px; border: 1px solid var(--line-2); background: rgba(255,255,255,0.04); color: var(--sand); font-weight: 700; cursor: pointer; position: relative; }
+.ed-slots button.empty { color: var(--dim); border-style: dashed; }
+.ed-slots button.on { background: var(--amber); color: var(--amber-ink); border-color: var(--amber); }
+.set-seg.tslots button { display: flex; flex-direction: column; align-items: center; line-height: 1.1; min-width: 64px; }
+.set-seg.tslots button small { font-size: 0.62rem; opacity: 0.75; font-weight: 500; }
+.set-seg.tslots button.empty:not(.on) { opacity: 0.7; }
 .ed-check { font-size: 0.75rem; color: var(--dim); display: flex; gap: 6px; align-items: center; }
 .ed-panel .row .btn { padding: 0.4rem 0.7rem; font-size: 0.8rem; }
 @media (max-height: 520px) { .ed-panel { top: 50%; transform: translate(-50%, -50%); width: min(380px, 46vw); } }

@@ -621,6 +621,8 @@ const Eco = (() => {
           e.ds = d;
         } else e.ds = ld || sd || undefined; }
       e.welcome = 1; e.rev = Math.max(le.rev || 0, se.rev || 0) + 1; e.dev = DEV;
+      // v33.3 첫 접속 선물 안내는 새 계정에 한 번만: 어느 쪽이든 띄운 적 있거나 서버에 이미 재화 기록이 있던 계정이면 띄운 것으로 (예전엔 서버 것을 바탕으로 합치며 이 표시를 잃어 새로고침마다 다시 떴다)
+      if (le.welcomed || se.welcomed || (Se && Le && se.v)) e.welcomed = 1;
       out.eco = e;
     }
     return out;

@@ -148,6 +148,7 @@ const Cloud = (() => {
       if (ch.includes('vlook') && Lobby.motoProp) Lobby.motoProp();
       if (ch.includes('time') && Lobby.applyTime) Lobby.applyTime();
       if (ch.includes('lobby') && Lobby.syncTheme) Lobby.syncTheme();   // v30 로비 화면
+      if (ch.some((k) => ['touchLayout', 'btnScale', 'stickFixed'].includes(k)) && typeof Touch !== 'undefined') Touch.apply();   // v33.3 다른 기기에서 바꾼 버튼 배치
     } catch (e) { console.warn('Cloud settings', e); }
   }
   // 경기·파티 중에 미뤄 둔 설정을 로비에서 적용 (그 뒤 이 기기에서 바꾼 칸은 그대로 — pack 이 이미 그렇게 묶음)

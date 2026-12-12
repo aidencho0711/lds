@@ -36,6 +36,8 @@ const SetUI = (() => {
       { k: 'touchSens', n: '터치 감도 배율', d: '화면을 끌어 돌릴 때 시야 감도에 한 번 더 곱합니다', t: 'range', r: [0.3, 2.5, 0.05], f: pct, dev: 'touch' },
       { k: 'invertY', n: '상하 반전', d: '마우스를 올리거나 위로 끌면 아래를 봅니다', t: 'tog' },
       { k: 'autoPick', n: '자동 줍기', d: '총(없을 때) · 맞는 탄 · 투척 2개씩 · 근접 무기 · 회복템을 지나가며 줍습니다', t: 'tog' },
+      { k: 'autoDoor', n: '문 자동 열기', d: '닫힌 문 가까이 가면 저절로 열립니다 · F(상호작용)로 직접 닫은 문은 멀어졌다 다시 올 때까지 닫힌 채로', t: 'tog' },
+      { k: 'healChain', n: '붕대 이어 쓰기', d: '붕대가 2개 이상이고 체력이 75% 이하면 다 쓴 뒤 바로 다음 붕대를 씁니다 (움직이거나 쏘면 멈춤)', t: 'tog' },
       { t: 'head', n: '조준경별 감도', d: '100% = 배율과 관계없이 화면에서 같은 속도로 움직입니다', act: ['모두 100%', () => { for (const k of SENS_KEYS) set(k, 1, true); saveSettings(); render(); }] },
       sensRow('sens_iron', '가늠자'), sensRow('sens_reddot', '레드닷'), sensRow('sens_holo', '홀로그램'),
       sensRow('sens_x2', '2배율'), sensRow('sens_x3', '3배율'), sensRow('sens_x4', '4배율'), sensRow('sens_x6', '6배율'),
@@ -62,7 +64,8 @@ const SetUI = (() => {
       { t: 'note', when: () => !IS_TOUCH, n: '이 탭은 터치 화면(휴대폰 · 태블릿)에서 쓰는 설정입니다. 이 기기에는 영향이 없습니다' },
       { k: 'btnScale', n: '버튼 전체 크기', d: '모든 터치 버튼을 한꺼번에 키우거나 줄입니다', t: 'range', r: [0.7, 1.5, 0.05], f: pct },
       { k: 'stickFixed', n: '이동 스틱 고정', d: '켜면 스틱이 정해진 자리에만 있고, 끄면 왼쪽 화면 어디를 눌러도 그 자리에 생깁니다', t: 'tog' },
-      { t: 'btn', n: '버튼 위치 · 크기 편집', d: '버튼을 하나씩 끌어 옮기고 크기를 바꿉니다', b: '편집 열기', fn: () => Touch.openEditor() },
+      { t: 'btn', n: '버튼 위치 · 크기 편집', d: '버튼을 하나씩 끌어 옮기고 크기를 바꿉니다 · 저장하면 지금 고른 배치 칸에도 저장', b: '편집 열기', fn: () => Touch.openEditor() },
+      { t: 'tslot' },
     ] },
     { id: 'etc', n: '기타', ico: svg('<circle cx="12" cy="8" r="3.2"/><path d="M5 20c.6-3.8 3.4-6 7-6s6.4 2.2 7 6"/>'), items: [
       { t: 'btn', n: '튜토리얼 배우기', d: '기본 조작 · 로비 · 상점 · 친구 · 설정 등 10가지를 하나씩 따라 해 봅니다 · 끝내면 골드 탄피와 칭호', b: '열기', when: () => G.state === 'lobby', fn: () => { close(); TutTour.open(); } },
@@ -146,6 +149,7 @@ const SetUI = (() => {
     if (it.t === 'preset') return presetRow();
     if (it.t === 'chprev') return chPreview();
     if (it.t === 'lobby') return lobbyPick();
+    if (it.t === 'tslot') return slotRow();
     const r = h('div', 'set-item' + (it.sm ? ' sm' : '')); head(it, r);
     const C = h('div', 'set-ctl'); r.appendChild(C);
     if (it.t === 'seg') {
@@ -193,6 +197,19 @@ const SetUI = (() => {
       b.addEventListener('click', () => { Audio.ui(); it.fn(b); }); C.appendChild(b);
     }
     return r;
+  }
+  // v33.3 버튼 배치 칸 1·2·3 — 계정에 저장되어 다른 기기에서도 그대로 · 저장된 칸을 누르면 그 배치로, 빈 칸을 누르면 지금 배치를 그 칸에 저장
+  function slotRow() {
+    const r = h('div', 'set-item'), L = h('div', 'set-lbl'), nm = h('div', 'set-nm', '버튼 배치 칸');
+    L.appendChild(nm); L.appendChild(h('div', 'set-desc', '배치를 3개까지 저장해 두고 바꿔 씁니다 · 로그인하면 다른 기기에서도 같은 배치 · 빈 칸을 누르면 지금 배치를 그 칸에 저장'));
+    r.appendChild(L); const C = h('div', 'set-ctl'), s = h('div', 'seg set-seg tslots'); r.appendChild(C);
+    for (let i = 0; i < 3; i++) {
+      const has = Touch.slotHas(i), b = h('button', (SETTINGS.tslot === i ? 'on' : '') + (has ? '' : ' empty')); b.type = 'button';
+      b.innerHTML = `<b>${i + 1}</b><small>${has ? '저장됨' : '비어 있음'}</small>`;
+      b.addEventListener('click', () => { Audio.ui(); Touch.useSlot(i); render(); });
+      s.appendChild(b);
+    }
+    C.appendChild(s); return r;
   }
   function presetRow() {
     const r = h('div', 'set-presets');
