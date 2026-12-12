@@ -503,8 +503,8 @@ const Veh = (() => {
     if (v.seats.some(Boolean)) syncRider(v);
     if (G.player && v.driver === G.player) HUD.toast(`${VSKINS[id] ? VSKINS[id].name : v.T.name} 스킨` + (lv ? ` · LEVEL ${lv}` : ''), 'ok');
   }
-  // 다음 빈 좌석으로 옮기기 (운전석 포함 순환)
-  function switchSeat(c) {
+  // 다음 빈 좌석으로 옮기기 (운전석 포함 순환) · quiet: 알림·문 소리 없이 (같이 하기 좌석 겹침 정리 — 10_net.js seatYield)
+  function switchSeat(c, quiet) {
     const v = c.veh; if (!v) return false;
     const n = v.seats.length;
     for (let k = 1; k < n; k++) {
@@ -512,10 +512,10 @@ const Veh = (() => {
       v.seats[c.seat] = null; if (c.seat === 0) { v.driver = null; v.ctrl.throttle = 0; v.ctrl.steer = 0; v.ctrl.hand = false; }
       v.seats[i] = c; c.seat = i; if (i === 0) { v.driver = c; v.lastDriver = c; c.rl = null; applyDriverSkin(v, c); }
       c.aiming = false; c.setVisibleGear(); syncRider(v);
-      if (c.isPlayer) { HUD.toast(i === 0 ? '운전석' : `${i + 1}번 좌석 — 조준하면 창밖으로 몸을 내밀어 사격`, 'info'); Audio.vehDoor && Audio.vehDoor(v.T.animal); }
+      if (c.isPlayer && !quiet) { HUD.toast(i === 0 ? '운전석' : `${i + 1}번 좌석 — 조준하면 창밖으로 몸을 내밀어 사격`, 'info'); Audio.vehDoor && Audio.vehDoor(v.T.animal); }
       return true;
     }
-    if (c.isPlayer) HUD.toast('빈 좌석이 없습니다', 'warn');
+    if (c.isPlayer && !quiet) HUD.toast('빈 좌석이 없습니다', 'warn');
     return false;
   }
   // 내리기: 운전석 쪽 → 반대쪽 → 앞 → 뒤 순으로 빈자리
@@ -617,6 +617,7 @@ const Veh = (() => {
       if (v.P.fx) VehFx.update(v, dt);   // 엡실론 차량: 시동·주행·정차 연출 (08_vehicle_eps.js)
       if (G.net && Net.vehRemote(v)) { // 다른 기기가 움직이는 차량: 받은 상태 보간
         Net.vehInterp(v, dt);
+        regrid(v);   // 받은 위치로 옮긴 차도 칸을 다시 — 안 하면 다른 사람이 몰고 간 차가 처음 칸에 남아 탑승(nearestEnterable)·밀림·폭발·차끼리 충돌에서 못 찾는다
         if (v.T.animal && (v.P.root.visible || v.driver)) animateHorse(v, dt);
         syncMesh(v);
         if (v.seats.some(Boolean)) syncRider(v);

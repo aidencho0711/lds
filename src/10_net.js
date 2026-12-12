@@ -868,14 +868,29 @@ const Net = (() => {
     }
     if (p) c.kills = Math.max(c.kills, a[14] || 0);
     c.knocks = Math.max(c.knocks || 0, a[15] || 0);
-    // 차량 좌석
+    // 차량 좌석 — 두 사람이 거의 동시에 타 같은 좌석을 고르면(상대가 앉은 것을 보기 전) 기기마다 다른 사람이 그 자리에 남아, 한쪽 화면에서는 그 사람이 차에 없었다
+    //  (운전자가 떠나면 남겨짐). 모든 기기가 같은 규칙으로 한 명만 남긴다 — seatWins · 진 쪽이 이 기기 캐릭터면 다른 빈 좌석으로 옮겨(없으면 내림) 그 상태를 보낸다
     const vn = a[10], v = vn >= 0 ? N.vehs[vn] : null;
-    if (v) { if (c.veh !== v || c.seat !== a[11]) { if (c.veh) Veh.exit(c, true, true); if (!v.seats[a[11]]) Veh.enter(c, v, a[11]); } }
+    if (v) { if (c.veh !== v || c.seat !== a[11]) { if (c.veh) Veh.exit(c, true, true); const o = v.seats[a[11]]; if (o && o !== c && seatWins(c, o)) seatYield(o, v); if (!v.seats[a[11]]) Veh.enter(c, v, a[11]); } }
     else if (c.veh) Veh.exit(c, true, true);
     // 위치 보간 버퍼
     const s = { t, x: a[1], y: a[2], z: a[3], yaw: a[4], pitch: a[5] };
     if (snap) { n.buf = [s]; c.pos.set(s.x, s.y, s.z); c.yaw = c.bodyYaw = s.yaw; c.pitch = s.pitch; c.vel.set(0, 0, 0); }
     else { n.buf.push(s); if (n.buf.length > 8) n.buf.shift(); }
+  }
+  // 같은 좌석을 두 캐릭터가 차지함: 사람이 봇보다 먼저, 같으면 번호(id)가 작은 쪽 — 모든 기기에서 같은 답 (botized 는 방장 기기만 알아 쓰지 않음)
+  const seatWins = (c, o) => ((c.human ? 0 : 1) - (o.human ? 0 : 1) || c.id - o.id) < 0;
+  function seatYield(o, v) {
+    if (!mine(o)) { Veh.exit(o, true, true); return; }   // 다른 기기 캐릭터: 그 기기가 같은 규칙으로 옮긴 좌석을 곧 보낸다
+    if (o.isPlayer) {
+      if (Veh.switchSeat(o, true)) HUD.toast(`같은 자리에 다른 사람이 먼저 앉아 ${o.seat === 0 ? '운전석' : o.seat + 1 + '번 좌석'}으로 옮겼습니다`, 'info');
+      else { Veh.exit(o, true, true); HUD.toast('남은 자리가 없어 차에서 내렸습니다', 'warn'); }
+      return;
+    }
+    const k = v.seats.findIndex((s, i) => !s && i > 0);   // 내 봇: 동승석으로만 (봇 팀원은 운전하지 않음)
+    Veh.exit(o, true, true);
+    if (k > 0 && Veh.enter(o, v, k, true)) return;
+    if (o.brain) { o.brain.vehTarget = null; o.brain.boardBlockT = G.time + 10; o.brain.setState('EXPLORE'); }
   }
   // 받은 상태 사이를 보간 (직접 연결 0.1초, 중계 0.3초 늦게 그림)
   function updateProxy(c, dt) {
