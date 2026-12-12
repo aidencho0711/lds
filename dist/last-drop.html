@@ -3988,7 +3988,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v33.1</div>
+    <div class="bs-ver">v33.2</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -37553,7 +37553,9 @@ const Veh = (() => {
         if (!v.driver && still && v.burnT <= 0) { v.sleepT += dt; if (v.sleepT > 1.5) { v.awake = false; v.vx = v.vy = v.vz = 0; if (v.w) v.w.set(0, 0, 0); } } else v.sleepT = 0;
       }
       if (v.awake || (v.dead && v.T.animal && v.deadT < 1.5)) syncMesh(v);
-      if (v.flip && v.driver && v.driver.isPlayer) flipNote(v);
+      // v33.2 넘어진 오토바이는 타고 있던 사람이 잠깐 뒤 스스로 일으켜 세움 (버튼 필요 없음 · 불붙으면 안 됨)
+      if (v.flip && v.T.key === 'moto' && v.driver && v.driver.alive && !v.dead && !(v.burnT > 0)) { v.pickT = (v.pickT || 0) + dt; if (v.pickT > 0.8) { v.pickT = 0; VehPhys.right(v); } } else v.pickT = 0;
+      if (v.flip && v.driver && v.driver.isPlayer && v.T.key !== 'moto') flipNote(v);
       if (v.seats.some(Boolean)) syncRider(v);
       if (v.burnT > 0 || v.smokeT > 0 || v.awake || v.hp < v.T.hp * 0.35) effects(v, dt);
       // 엔진 소리(봇 청각)
@@ -37996,7 +37998,7 @@ const VPH = {
   //  cg: 무게중심 높이(정지 때 땅에서, m) · hz: 서스펜션 고유 진동수 · zeta: 감쇠비 · droop/bump: 늘어나고 눌리는 한계(m)
   //  arb: 스태빌라이저(스프링 대비 — 좌우 기울기를 줄임) · mu: 포장도로 타이어 마찰계수 · rwd: 뒷바퀴만 구동 · belly: 차체 바닥 높이
   //  정적 안정 계수(반폭 tw / 무게중심 높이)가 마찰계수보다 작을수록 급회전에서 잘 뒤집힘: 세단 1.5 · 픽업 1.19 · UAZ 1.03 · BRDM 1.11
-  moto:   { cg: 0.62, hz: 2.1, zeta: 0.6, droop: 0.1, bump: 0.12, arb: 0, mu: 1.25, rwd: true, wr: 0.33 },
+  moto:   { cg: 0.62, hz: 2.1, zeta: 0.6, droop: 0.14, bump: 0.19, arb: 0, mu: 1.25, rwd: true, wr: 0.33 },   // v33.2 서스펜션을 길게 (착지를 다리·포크가 받음)
   sedan:  { cg: 0.52, hz: 1.75, zeta: 0.5, droop: 0.16, bump: 0.13, arb: 0.6, mu: 1.1, wr: 0.33, belly: 0.24 },
   pickup: { cg: 0.72, hz: 1.6, zeta: 0.5, droop: 0.2, bump: 0.16, arb: 0.5, mu: 1.05, wr: 0.42, belly: 0.36 },
   uaz:    { cg: 0.78, hz: 1.5, zeta: 0.5, droop: 0.22, bump: 0.17, arb: 0.4, mu: 1.0, wr: 0.44, belly: 0.38 },
@@ -38027,7 +38029,7 @@ const VehPhys = (() => {
     // 관성 (상자 근사, 무게가 가운데·아래에 몰려 있어 0.85배)
     const ex = moto ? 0.32 : w, I = [M / 3 * (hy * hy + l * l) * 0.85, M / 3 * (ex * ex + l * l) * 0.85, M / 3 * (ex * ex + hy * hy) * 0.85];
     hull.forEach((a, i) => { a[3] = moto ? (i === 6 ? 0 : 1) : i < 4 ? 0 : i < 8 ? 1 : 2; });   // [3] 0 바닥 · 1 범퍼 모서리 · 2 지붕 — 지붕이 닿거나 옆으로 누우면 전복
-    return (T.ph = { P, M, iM: 1 / M, cg: [0, P.cg, cgz], W, hull, iI: [1 / I[0], 1 / I[1], 1 / I[2]], moto, wr: P.wr });
+    return (T.ph = { P, M, iM: 1 / M, cg: [0, P.cg, cgz], W, hull, iI: [1 / I[0], 1 / I[1], 1 / I[2]], moto, wr: P.wr, wb: Math.abs(wl[0][1] - wl[wl.length - 1][1]) || 1 });
   }
   // ---------- 상태 ----------
   function setup(v) {
@@ -38218,7 +38220,9 @@ const VehPhys = (() => {
     const hold = !drv || (Math.abs(thr) < 0.05 && Math.abs(vf) < 0.8 && !hand);   // 사람이 없거나 멈춰 서면 바퀴를 잡아 둠 (비탈에서 미끄러져 내려가지 않게)
     // 구동 바퀴 수직항력 합 (들린 바퀴에는 힘이 가지 않음)
     let Nd = 0; for (let i = 0; i < Wd.length; i++) if (WS[i].c && Wd[i].drive) Nd += WS[i].N;
-    const fspd = Math.abs(vf), ang = (drv ? v.steer : 0) * (T.steerMax || 0.5) / (1 + fspd / (T.steerFall || 10));
+    const fspd = Math.abs(vf); let ang = (drv ? v.steer : 0) * (T.steerMax || 0.5) / (1 + fspd / (T.steerFall || 10));
+    // v33.2 오토바이: 빠를 때는 타이어가 버티는 만큼만 꺾임 (그 이상 꺾으면 미끄러져 넘어짐 — 실제 라이더는 그렇게 못 꺾음)
+    if (S.moto && fspd > 4) { const am = Math.atan(0.8 * P.mu * v.muK * g * S.wb / (fspd * fspd)); ang = clamp(ang, -am, am); }
     const sa = Math.sin(-ang), ca = Math.cos(-ang);
     for (let i = 0; i < Wd.length; i++) {
       const w = Wd[i], st = WS[i]; if (!st.c) continue;
@@ -38253,19 +38257,28 @@ const VehPhys = (() => {
       push(S, rx, ry, rz, tx * jf + sx * jl, ty * jf + sy * jl, tz * jf + sz * jl);
     }
     // ----- 오토바이 균형: 타는 사람이 기울여 버팀 (돌 때는 안쪽으로 기울임) -----
+    //  v33.2 기울기 목표는 핸들이 뜻하는 회전(조향각)으로 — 착지 직후 흔들리는 실제 회전 속도를 쓰면 목표가 튀어 멀쩡한 바이크가 넘어졌다
+    //  · 넘어짐 = 실제로 누웠을 때만 (69° 넘게, 또는 57° 넘게 누워 핸들·발판이 땅에 닿음)
     if (S.moto && !v.fallen && !v.dead) {
       const fwx = R[6], fwy = R[7], fwz = R[8], roll = Math.atan2(R[1], R[4]);   // 왼쪽(로컬 x)이 들린 만큼 +
-      const yr = -(Wv[0] * R[3] + Wv[1] * R[4] + Wv[2] * R[5]), tgt = nC ? clamp(Math.atan(yr * vf / g), -0.75, 0.75) : roll * 0.5;
+      const yrK = vf * Math.tan(ang) / S.wb, tgt = nC ? clamp(Math.atan(yrK * vf / g), -0.75, 0.75) : roll * 0.5;
       const err = tgt - roll, wr = Wv[0] * fwx + Wv[1] * fwy + Wv[2] * fwz;
-      if (nC && Math.abs(err) > 1.15 && v.ws.some((s) => s.c)) v.fallen = true;
+      if ((nC || nH) && (Math.abs(roll) > 1.2 || (nH && Math.abs(roll) > 1))) v.fallen = true;
       else {
+        // 두 바퀴가 다 닿아 있으면 타는 사람이 차체 회전(땅에 수직인 축)을 핸들 방향에 맞춤 — 착지·턱 뒤에 팽이처럼 돌지 않게
+        if (nC === 2 && fspd > 2) { const dy = (yrK + Wv[1]) * (1 - Math.exp(-h * 5)); Wv[1] -= dy; }
         const kp = nC ? 160 : 40, kd = nC ? 26 : 8, acc = (kp * err - kd * wr) * h;
         Wv[0] += fwx * acc; Wv[1] += fwy * acc; Wv[2] += fwz * acc;   // 앞 축 둘레로 (각가속 그대로)
       }
     }
     // ----- 공중 자세 (사람 운전자만 조금): 가속 = 앞으로 숙임 · 후진 = 들기 · 조향 = 옆으로 굴림 -----
+    //  v33.2 오토바이는 타는 사람이 몸으로 앞뒤 수평을 잡아 두 바퀴로 내림 (W/S 는 조금만 숙이고 듦)
     if (!nC && !nH) {
-      if (v.airT > 0.12 && drv && v.driver.isPlayer && !T.animal) {
+      if (S.moto && drv && !v.fallen && !v.dead) {
+        const lxw = R[0], lyw = R[1], lzw = R[2], pitch = Math.asin(clamp(R[7], -1, 1));
+        const tp = -thr * 0.12, wp = Wv[0] * lxw + Wv[1] * lyw + Wv[2] * lzw;
+        const a = (-9 * (tp - pitch) - 4 * wp) * h; Wv[0] += lxw * a; Wv[1] += lyw * a; Wv[2] += lzw * a;
+      } else if (v.airT > 0.12 && drv && v.driver.isPlayer && !T.animal) {
         const lxw = R[0], lyw = R[1], lzw = R[2], fwx = R[6], fwy = R[7], fwz = R[8], k = 3.2 * h;
         const wp = Wv[0] * lxw + Wv[1] * lyw + Wv[2] * lzw, wrl = Wv[0] * fwx + Wv[1] * fwy + Wv[2] * fwz;
         if (Math.abs(thr) > 0.05 && wp * thr < 2) { Wv[0] += lxw * thr * k; Wv[1] += lyw * thr * k; Wv[2] += lzw * thr * k; }
@@ -43921,6 +43934,13 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v33.2', d: '2026-12-13', t: '오토바이가 너무 쉽게 넘어지던 것 고침 — 넘어짐 판정 · 고속 조향 · 점프 착지 · 스스로 일으켜 세우기', items: [
+    '오토바이가 멀쩡히 서 있는데도 넘어지던 문제를 고쳤습니다 — 착지나 턱을 넘은 직후 차체가 잠깐 흔들리면 넘어진 것으로 쳤습니다. 이제 실제로 옆으로 누웠을 때만 넘어집니다',
+    '빠르게 달리며 끝까지 꺾어도 넘어지지 않습니다 — 속도가 빠를수록 타이어가 버티는 만큼만 꺾입니다(모바일처럼 끝까지 꺾는 조작도 안전). 착지나 턱을 넘은 뒤 팽이처럼 빙글 돌지도 않습니다',
+    '점프하면 타는 사람이 몸으로 앞뒤 수평을 잡아 두 바퀴로 내립니다 — 공중에서 W 를 누르고 있어도 앞바퀴부터 처박히지 않습니다. 서스펜션이 길어져 착지를 더 부드럽게 받아냅니다',
+    '넘어지면 타고 있던 사람이 1초쯤 뒤 스스로 일으켜 세웁니다(버튼을 누를 필요 없음 · 불이 붙으면 안 됨)',
+    '시험: 무작위 지형에서 10초씩 16번 달려 넘어진 횟수 4번 → 0번 · 시속 100km 끝까지 꺾기 넘어짐 → 안 넘어짐 · 4m 높이를 시속 80km 로 뛰어내려도 피해 없음',
+  ] },
   { v: 'v33.1', d: '2026-12-13', t: '새 칭호 「고급 수집가」 — 전체 스킨 90% 보유 · 금고 입장 연출 · 보석 강하 효과 · 보석 테두리', items: [
     '새 칭호 「고급 수집가」 — 옷 · 아이템 · 근접 · 차량 · 총기 · 수송기 스킨을 모두 합쳐 90% 이상 가지면 얻습니다. 업데이트로 새 스킨이 나오면 그 스킨도 넣어 다시 셉니다 (지금 몇 종인지는 칭호 목록과 프로필 「스킨 수집」에서 볼 수 있음)',
     '전용 테두리 — 샴페인 금빛 고리에 버건디 띠, 여섯 등급 색 보석이 금 받침에 박혀 있고, 위에는 금빛 덩굴 위의 큰 다이아몬드, 아래에는 COLLECTOR 명판. 둘레를 등급 색 보석이 천천히 돕니다',

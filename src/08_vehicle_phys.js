@@ -16,7 +16,7 @@ const VPH = {
   //  cg: 무게중심 높이(정지 때 땅에서, m) · hz: 서스펜션 고유 진동수 · zeta: 감쇠비 · droop/bump: 늘어나고 눌리는 한계(m)
   //  arb: 스태빌라이저(스프링 대비 — 좌우 기울기를 줄임) · mu: 포장도로 타이어 마찰계수 · rwd: 뒷바퀴만 구동 · belly: 차체 바닥 높이
   //  정적 안정 계수(반폭 tw / 무게중심 높이)가 마찰계수보다 작을수록 급회전에서 잘 뒤집힘: 세단 1.5 · 픽업 1.19 · UAZ 1.03 · BRDM 1.11
-  moto:   { cg: 0.62, hz: 2.1, zeta: 0.6, droop: 0.1, bump: 0.12, arb: 0, mu: 1.25, rwd: true, wr: 0.33 },
+  moto:   { cg: 0.62, hz: 2.1, zeta: 0.6, droop: 0.14, bump: 0.19, arb: 0, mu: 1.25, rwd: true, wr: 0.33 },   // v33.2 서스펜션을 길게 (착지를 다리·포크가 받음)
   sedan:  { cg: 0.52, hz: 1.75, zeta: 0.5, droop: 0.16, bump: 0.13, arb: 0.6, mu: 1.1, wr: 0.33, belly: 0.24 },
   pickup: { cg: 0.72, hz: 1.6, zeta: 0.5, droop: 0.2, bump: 0.16, arb: 0.5, mu: 1.05, wr: 0.42, belly: 0.36 },
   uaz:    { cg: 0.78, hz: 1.5, zeta: 0.5, droop: 0.22, bump: 0.17, arb: 0.4, mu: 1.0, wr: 0.44, belly: 0.38 },
@@ -47,7 +47,7 @@ const VehPhys = (() => {
     // 관성 (상자 근사, 무게가 가운데·아래에 몰려 있어 0.85배)
     const ex = moto ? 0.32 : w, I = [M / 3 * (hy * hy + l * l) * 0.85, M / 3 * (ex * ex + l * l) * 0.85, M / 3 * (ex * ex + hy * hy) * 0.85];
     hull.forEach((a, i) => { a[3] = moto ? (i === 6 ? 0 : 1) : i < 4 ? 0 : i < 8 ? 1 : 2; });   // [3] 0 바닥 · 1 범퍼 모서리 · 2 지붕 — 지붕이 닿거나 옆으로 누우면 전복
-    return (T.ph = { P, M, iM: 1 / M, cg: [0, P.cg, cgz], W, hull, iI: [1 / I[0], 1 / I[1], 1 / I[2]], moto, wr: P.wr });
+    return (T.ph = { P, M, iM: 1 / M, cg: [0, P.cg, cgz], W, hull, iI: [1 / I[0], 1 / I[1], 1 / I[2]], moto, wr: P.wr, wb: Math.abs(wl[0][1] - wl[wl.length - 1][1]) || 1 });
   }
   // ---------- 상태 ----------
   function setup(v) {
@@ -238,7 +238,9 @@ const VehPhys = (() => {
     const hold = !drv || (Math.abs(thr) < 0.05 && Math.abs(vf) < 0.8 && !hand);   // 사람이 없거나 멈춰 서면 바퀴를 잡아 둠 (비탈에서 미끄러져 내려가지 않게)
     // 구동 바퀴 수직항력 합 (들린 바퀴에는 힘이 가지 않음)
     let Nd = 0; for (let i = 0; i < Wd.length; i++) if (WS[i].c && Wd[i].drive) Nd += WS[i].N;
-    const fspd = Math.abs(vf), ang = (drv ? v.steer : 0) * (T.steerMax || 0.5) / (1 + fspd / (T.steerFall || 10));
+    const fspd = Math.abs(vf); let ang = (drv ? v.steer : 0) * (T.steerMax || 0.5) / (1 + fspd / (T.steerFall || 10));
+    // v33.2 오토바이: 빠를 때는 타이어가 버티는 만큼만 꺾임 (그 이상 꺾으면 미끄러져 넘어짐 — 실제 라이더는 그렇게 못 꺾음)
+    if (S.moto && fspd > 4) { const am = Math.atan(0.8 * P.mu * v.muK * g * S.wb / (fspd * fspd)); ang = clamp(ang, -am, am); }
     const sa = Math.sin(-ang), ca = Math.cos(-ang);
     for (let i = 0; i < Wd.length; i++) {
       const w = Wd[i], st = WS[i]; if (!st.c) continue;
@@ -273,19 +275,28 @@ const VehPhys = (() => {
       push(S, rx, ry, rz, tx * jf + sx * jl, ty * jf + sy * jl, tz * jf + sz * jl);
     }
     // ----- 오토바이 균형: 타는 사람이 기울여 버팀 (돌 때는 안쪽으로 기울임) -----
+    //  v33.2 기울기 목표는 핸들이 뜻하는 회전(조향각)으로 — 착지 직후 흔들리는 실제 회전 속도를 쓰면 목표가 튀어 멀쩡한 바이크가 넘어졌다
+    //  · 넘어짐 = 실제로 누웠을 때만 (69° 넘게, 또는 57° 넘게 누워 핸들·발판이 땅에 닿음)
     if (S.moto && !v.fallen && !v.dead) {
       const fwx = R[6], fwy = R[7], fwz = R[8], roll = Math.atan2(R[1], R[4]);   // 왼쪽(로컬 x)이 들린 만큼 +
-      const yr = -(Wv[0] * R[3] + Wv[1] * R[4] + Wv[2] * R[5]), tgt = nC ? clamp(Math.atan(yr * vf / g), -0.75, 0.75) : roll * 0.5;
+      const yrK = vf * Math.tan(ang) / S.wb, tgt = nC ? clamp(Math.atan(yrK * vf / g), -0.75, 0.75) : roll * 0.5;
       const err = tgt - roll, wr = Wv[0] * fwx + Wv[1] * fwy + Wv[2] * fwz;
-      if (nC && Math.abs(err) > 1.15 && v.ws.some((s) => s.c)) v.fallen = true;
+      if ((nC || nH) && (Math.abs(roll) > 1.2 || (nH && Math.abs(roll) > 1))) v.fallen = true;
       else {
+        // 두 바퀴가 다 닿아 있으면 타는 사람이 차체 회전(땅에 수직인 축)을 핸들 방향에 맞춤 — 착지·턱 뒤에 팽이처럼 돌지 않게
+        if (nC === 2 && fspd > 2) { const dy = (yrK + Wv[1]) * (1 - Math.exp(-h * 5)); Wv[1] -= dy; }
         const kp = nC ? 160 : 40, kd = nC ? 26 : 8, acc = (kp * err - kd * wr) * h;
         Wv[0] += fwx * acc; Wv[1] += fwy * acc; Wv[2] += fwz * acc;   // 앞 축 둘레로 (각가속 그대로)
       }
     }
     // ----- 공중 자세 (사람 운전자만 조금): 가속 = 앞으로 숙임 · 후진 = 들기 · 조향 = 옆으로 굴림 -----
+    //  v33.2 오토바이는 타는 사람이 몸으로 앞뒤 수평을 잡아 두 바퀴로 내림 (W/S 는 조금만 숙이고 듦)
     if (!nC && !nH) {
-      if (v.airT > 0.12 && drv && v.driver.isPlayer && !T.animal) {
+      if (S.moto && drv && !v.fallen && !v.dead) {
+        const lxw = R[0], lyw = R[1], lzw = R[2], pitch = Math.asin(clamp(R[7], -1, 1));
+        const tp = -thr * 0.12, wp = Wv[0] * lxw + Wv[1] * lyw + Wv[2] * lzw;
+        const a = (-9 * (tp - pitch) - 4 * wp) * h; Wv[0] += lxw * a; Wv[1] += lyw * a; Wv[2] += lzw * a;
+      } else if (v.airT > 0.12 && drv && v.driver.isPlayer && !T.animal) {
         const lxw = R[0], lyw = R[1], lzw = R[2], fwx = R[6], fwy = R[7], fwz = R[8], k = 3.2 * h;
         const wp = Wv[0] * lxw + Wv[1] * lyw + Wv[2] * lzw, wrl = Wv[0] * fwx + Wv[1] * fwy + Wv[2] * fwz;
         if (Math.abs(thr) > 0.05 && wp * thr < 2) { Wv[0] += lxw * thr * k; Wv[1] += lyw * thr * k; Wv[2] += lzw * thr * k; }

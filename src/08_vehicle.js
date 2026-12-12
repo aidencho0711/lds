@@ -710,7 +710,9 @@ const Veh = (() => {
         if (!v.driver && still && v.burnT <= 0) { v.sleepT += dt; if (v.sleepT > 1.5) { v.awake = false; v.vx = v.vy = v.vz = 0; if (v.w) v.w.set(0, 0, 0); } } else v.sleepT = 0;
       }
       if (v.awake || (v.dead && v.T.animal && v.deadT < 1.5)) syncMesh(v);
-      if (v.flip && v.driver && v.driver.isPlayer) flipNote(v);
+      // v33.2 넘어진 오토바이는 타고 있던 사람이 잠깐 뒤 스스로 일으켜 세움 (버튼 필요 없음 · 불붙으면 안 됨)
+      if (v.flip && v.T.key === 'moto' && v.driver && v.driver.alive && !v.dead && !(v.burnT > 0)) { v.pickT = (v.pickT || 0) + dt; if (v.pickT > 0.8) { v.pickT = 0; VehPhys.right(v); } } else v.pickT = 0;
+      if (v.flip && v.driver && v.driver.isPlayer && v.T.key !== 'moto') flipNote(v);
       if (v.seats.some(Boolean)) syncRider(v);
       if (v.burnT > 0 || v.smokeT > 0 || v.awake || v.hp < v.T.hp * 0.35) effects(v, dt);
       // 엔진 소리(봇 청각)
