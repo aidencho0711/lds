@@ -36,9 +36,9 @@ const Pace = {
   // 자기장 진행도 → 목표 생존 비율 (곡선 점 사이를 단계 진행 비율로 잇는다)
   target() {
     const Z = Zone, P = Z.phases, C = PACE.curve; if (!Z.cur || !P || !P.length) return 1;
-    const n = P.length, sc = Z.scale || 1; let u = n;
+    const n = P.length; let u = n;
     if (Z.state !== 'final' && Z.phase < n) {
-      const i = Z.phase, w = i ? P[i].wait * sc : Math.max(P[0].wait * sc, (MAPS[SETTINGS.map] || {}).wait0Min || 0), s = P[i].shrink * sc;
+      const i = Z.phase, w = Z.waitT(i), s = Z.shrinkT(i);   // v36.11 첫 단계는 Zone.wait0 · 늘린 첫 축소 (08_zone.js)
       let el = Z.state === 'wait' ? w - Z.timer : w + s - Z.timer, len = w + s;
       // 첫 단계: 수송기가 날고 있는 동안은 1, 다 지나간 뒤부터 이 단계 끝까지 잇는다
       //  (이어하기·방장 넘겨받기로 수송기가 다 지나간 뒤에 맡았으면 수송기 비행 시간 + 비행 경로 보기 4.5초로 한 번 정함)

@@ -1405,8 +1405,8 @@ ${S.lore || ''}`;
   // 예상 경기 시간(분): 자기장 단계 합 × 모드 배율
   function matchMinutes() {
     const M = MAPS[SETTINGS.map], ph = M.zone || Zone.basePhases, sc = MODES[SETTINGS.mode].zoneScale;
-    const tot = ph.reduce((a, q) => a + q.wait + q.shrink, 0) * sc, w0 = ph[0].wait * sc;
-    return (tot + Math.max(0, (M.wait0Min || 0) - w0)) / 60 + 1;
+    const tot = ph.reduce((a, q) => a + q.wait + q.shrink, 0) * sc, F = Zone.firstPlan(SETTINGS.map, sc);   // v36.11 첫 대기·첫 축소는 Zone 이 정함
+    return (tot + F.w0 - ph[0].wait * sc + ph[0].shrink * sc * (F.k0 - 1)) / 60 + 1;
   }
   // 로비 알림: 한 칸을 덮어쓰지 않고 최대 3줄까지 쌓아 보여 줌 (예전에는 새 알림이 오면 읽기 전의 긴 알림이 지워졌다)
   //  · 글이 길수록 오래(3.5~10초) · 같은 글이 이미 떠 있으면 시간만 다시 잼 · 넘치면 가장 오래된 줄부터 내림
