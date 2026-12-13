@@ -4017,7 +4017,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v34</div>
+    <div class="bs-ver">v34.1</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -5249,6 +5249,7 @@ const DEFAULT_SETTINGS = {
   watchOk: true,            // v22: 친구가 내 경기를 관전할 수 있음 (10_watch.js · 설정 '친구 · 관전')
   autoPick: true,           // v22: 자동 줍기 (09_player.js autoPickup)
   autoDoor: true,           // v33.3: 문 자동 열기 (08_doors.js — 가까이 가면 열림)
+  autoPerf: true,           // v34.1: 자동 성능 조절 (10_perf.js — 경기 중 프레임이 모자라면 해상도·먼 경치를 낮춤 · 이 기기에만)
   healChain: true,          // v33.3: 붕대 이어 쓰기 (09_player.js — 2개 이상 · 체력 75% 이하면 계속)
   // v29.2 설정 개편 (10_settings.js): 렌더링 해상도 배율 · 시야각(3인칭 기준, 1인칭 +6°) · 상하 반전 · 전체 음량 · 조준점 색·크기 · 매칭 진동
   resScale: 1, fov: 72, invertY: false, vol: 1, chColor: '#ffffff', chScale: 1, vibrate: true,
@@ -5261,9 +5262,11 @@ const dataSaved = (what) => { if (onDataSaved) try { onDataSaved(what); } catch 
 function saveSettings() { store.set('settings', SETTINGS); dataSaved('settings'); }
 // 기기마다 다른 설정(화면 품질·버튼 배치 등)은 서버에 올리지 않는다
 // v33.3 터치 버튼 배치(touchLayout · btnScale · stickFixed)와 배치 칸 1·2·3(tslots · tslot)은 계정에 저장 — 기기를 바꿔도 그대로 (10_touch.js)
-const DEVICE_SETTINGS = ['quality', 'shadows', 'hudScale', 'hudOpacity', 'touchSens', 'fps', 'showFps', 'resScale', 'fov'];
+const DEVICE_SETTINGS = ['quality', 'shadows', 'hudScale', 'hudOpacity', 'touchSens', 'fps', 'showFps', 'resScale', 'fov', 'autoPerf'];
 // 렌더링 해상도 = 품질 단계의 배율 × 설정의 렌더링 해상도 (화면 화소 밀도를 넘지 않게)
-const renderPR = () => clamp(QUALITY[SETTINGS.quality].pr * (SETTINGS.resScale || 1), 0.4, Math.max(1, window.devicePixelRatio || 1));
+//  v34.1 경기 중에는 자동 성능 조절(10_perf.js)의 배율 PERF.rs 도 곱한다 (rs 해상도 · vf 안개 끝 · on 경기 화면에 적용 중)
+const PERF = { on: false, lv: 0, rs: 1, vf: 1 };
+const renderPR = () => clamp(QUALITY[SETTINGS.quality].pr * (SETTINGS.resScale || 1) * (PERF.on ? PERF.rs : 1), 0.3, Math.max(1, window.devicePixelRatio || 1));
 
 let STATS = Object.assign({ matches: 0, wins: 0, kills: 0, xp: 0, best: 99, recent: [] }, store.get('stats', {}));
 // 데스매치 전적은 배틀로얄 전적(경기·우승·처치)과 따로 센다 — 경험치만 공유
@@ -10223,9 +10226,10 @@ function kdMeshes(K, trees, rocks, bushes, logs) {
     //  12° 넘게 돌면 바로 다시 고름 · 거의 수직으로 내려다볼 때(수송기)는 방향 거르기를 끔 · 그림자를 드리우는 가까운 나무는 그대로
     const C = G.camera; C.getWorldDirection(_f); const fl = Math.hypot(_f.x, _f.z), on = fl > 0.4, fx = on ? _f.x / fl : 0, fz = on ? _f.z / fl : 0;
     const turned = on !== L.on || (on && fx * L.fx + fz * L.fz < 0.978), dx0 = cam.x - L.x, dz0 = cam.z - L.z, moved = dx0 * dx0 + dz0 * dz0 >= 25 && L.t >= 0.15;
-    if (!moved && !turned) return;
-    L.on = on; L.fx = fx; L.fz = fz; if (moved) { L.t = 0; L.x = cam.x; L.z = cam.z; }
-    const nr2 = nearR * nearR, fog = G.scene && G.scene.fog, fr = (fog ? fog.far : (QUALITY[SETTINGS.quality] || Q).far) + 12, fr2 = fr * fr;
+    const pv = PERF.on ? PERF.vf : 1;   // v34.1 자동 성능 조절(10_perf.js)이 먼 경치를 줄이면 자세한 나무 반경 · 덤불 거리도 같은 비율로 (바뀌면 바로 다시 고름)
+    if (!moved && !turned && pv === L.pv) return;
+    L.on = on; L.fx = fx; L.fz = fz; L.pv = pv; if (moved) { L.t = 0; L.x = cam.x; L.z = cam.z; }
+    const nrv = nearR * pv, nr2 = nrv * nrv, fog = G.scene && G.scene.fog, fr = (fog ? fog.far : (QUALITY[SETTINGS.quality] || Q).far) + 12, fr2 = fr * fr;
     const hh = Math.atan(Math.tan(C.fov * Math.PI / 360) * C.aspect) + 0.6, cl = on && hh < Math.PI ? Math.cos(hh) : -2;
     for (let s = 0; s < 5; s++) { NEAR[s].count = 0; FAR[s].count = 0; }
     for (let i = 0; i < n; i++) {
@@ -10238,7 +10242,7 @@ function kdMeshes(K, trees, rocks, bushes, logs) {
       C[k * 3] = COL[i * 3]; C[k * 3 + 1] = COL[i * 3 + 1]; C[k * 3 + 2] = COL[i * 3 + 2];
     }
     for (let s = 0; s < 5; s++) { upd(NEAR[s], NEAR[s].count); upd(FAR[s], FAR[s].count); }
-    const qf = (QUALITY[SETTINGS.quality] || Q).far;
+    const qf = (QUALITY[SETTINGS.quality] || Q).far * pv;
     for (const D of DYN) {
       const md = D.dK > 0 ? Math.min(fr, qf * D.dK) : fr, md2 = md * md, ex2 = D.ex * D.ex, im = D.im, A = im.instanceMatrix.array, B = im.instanceColor.array, M = D.M, CO = D.CO; let k = 0;
       for (let i = 0; i < D.n; i++) {
@@ -44339,6 +44343,14 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v34.1', d: '2026-12-13', t: '자동 성능 조절 — 저사양 기기에서 경기가 버벅이면 화면을 기기에 맞춰 가볍게', items: [
+    '자동 성능 조절(설정 → 그래픽 · 기본 켬) — 경기 중 프레임이 60(또는 고른 프레임 제한)의 80% 아래로 떨어지면 화면 해상도와 먼 경치(안개 거리)를 한 단계씩 낮춥니다. 해상도 85% → 시야 85% → 해상도 72% → 시야 72% → 해상도 60% → 50%',
+    '여유가 생기면(6초 동안 목표 근처) 한 단계씩 되돌립니다. 되돌리자마자 다시 버벅이면 다음 되돌리기를 점점 늦춰(15 · 45 · 120초) 화질이 오르락내리락하지 않습니다',
+    '낮춰도 프레임이 오르지 않으면(브라우저 절전 30fps 묶임 등) 두 단계 만에 원래대로 되돌리고 90초 동안 더 낮추지 않습니다 — 괜히 흐려지기만 하는 일이 없게',
+    '먼 경치를 줄이면 자세한 나무를 그리는 반경과 덤불 거리도 같이 줄어 더 가벼워집니다. 캐릭터가 보이는 거리는 그대로라 멀리 있는 적은 똑같이 보입니다',
+    '로비 화면은 원래 해상도 그대로 · 이 기기에서 낮췄던 단계를 기억해 다음 경기는 한 단계 위에서 다시 잽니다 · 설정 항목에 지금 해상도 · 먼 경치 비율이 나오고, FPS 표시를 켜 두면 「· 해상도 72%」처럼 함께 보입니다',
+    '자동 성능 조절은 이 기기에만 저장됩니다(로그인한 다른 기기와 따로)',
+  ] },
   { v: 'v34', d: '2026-12-13', t: '드리프트 · 바닥 타이어 자국 · 훈련장 차량 점프대 · 말 점프 · 모바일 운전 화살표 버튼', items: [
     '모바일 운전 버튼 — 운전석에 앉으면 조이스틱 대신 왼쪽에 ◀ ▶, 오른쪽에 ▲ 가속 · ▼ 감속·후진 · 브레이크 버튼이 나옵니다. 손가락을 떼지 않고 ◀↔▶, ▲↔▼ 로 밀어 바꿀 수 있고, 「버튼 배치」 편집기에서 「운전 버튼 배치로」를 눌러 위치·크기를 바꿀 수 있습니다',
     '드리프트 — 시속 30km 넘게 달리다가 방향을 꺾으면서 브레이크(PC Space · 모바일 브레이크)를 누르면 뒷바퀴가 미끄러지며 옆으로 돌아 나갑니다. 앞바퀴는 저절로 맞받아 꺾이고 꼬리가 너무 돌면 되잡아 줘서 팽이처럼 돌지 않으며, 그냥 꺾을 때보다 더 날카롭게 돕니다. 브레이크를 놓으면 곧게 펴집니다 (곧게 달리며 잡으면 예전처럼 뒷바퀴가 잠겨 섬)',
@@ -58143,6 +58155,93 @@ const PartyFx = (() => {
     _rigPose(r, name, t = 0) { evalKey(r, name, Object.assign(BB, B0), { t }); } };
 })();
 
+// ---------- 10_perf.js ----------
+// ============================================================
+// 10_perf.js — v34.1 자동 성능 조절 (설정 → 그래픽 「자동 성능 조절」 · 기본 켬 · 이 기기에만)
+//  저사양 기기에서 경기가 버벅이면 기기에 맞춰 화면을 가볍게 한다 — 서버를 나눠도 그리는 일은 기기가 하므로, 기기 쪽에서 줄인다
+//  · 재는 것: 경기 중 실제로 그린 프레임 간격, 2초씩 묶어 가운데 값(한 번 튀는 끊김·폭발은 무시)
+//  · 목표 = min(프레임 제한 — 무제한이면 60, 60) · 목표의 80% 아래면 한 단계 낮춤, 3번(6초) 연속 95% 이상이면 한 단계 되돌림
+//  · 단계: 해상도 85% → 시야 85% → 해상도 72% → 시야 72% → 해상도 60% → 해상도 50%  (해상도 = renderPR() 의 PERF.rs · 00_core)
+//    시야 = 안개 끝(fog.far) — 칼덴 나무·덤불 고르기와 대형 맵 구역 숨김이 이것을 따른다. 캐릭터를 그리는 거리는 그대로(공정)
+//  · 낮춰도 프레임이 오르지 않으면(브라우저 절전 30fps 묶임 · CPU 가 버거움) 두 단계 만에 되돌리고 90초 동안 더 낮추지 않음
+//  · 되돌린 직후 다시 떨어지면 되돌리기를 점점 늦게(15 → 45 → 120초) — 오르락내리락 깜박임 방지
+//  · 경기(play · result)에만 적용 — 로비 해상도는 그대로 · 고른 단계는 이 기기에 기억해 다음 경기는 한 단계 위에서 시작
+// ============================================================
+const Perf = (() => {
+  const STEPS = [[1, 1], [0.85, 1], [0.85, 0.85], [0.72, 0.85], [0.72, 0.72], [0.6, 0.72], [0.5, 0.72]];
+  const BACK = [15000, 45000, 120000];
+  const S = { iv: [], t0: 0, last: 0, warm: 0, up: 0, hold: 0, back: 0, upT: 0, fog: null, fb: [0, 0], fset: -1, told: false, inM: false, freeze: 0, tries: [] };
+  let lv = 0;
+  const saved = () => Math.max(0, Math.min(STEPS.length - 1, (store.get('perfLv', 0) | 0)));
+  // 지금 단계를 화면에 반영 (해상도 · 안개 끝)
+  function applyPR() { const r = G.renderer; if (!r) return; const want = renderPR(); if (Math.abs(r.getPixelRatio() - want) > 0.005) r.setPixelRatio(want); }
+  function applyFar() {
+    const fg = G.scene && G.scene.fog; if (!fg) return;
+    // 새 경기 · 다른 곳(품질 바꿈 · 훈련장 · 데스매치)이 안개를 새로 정했으면 그 값을 기준으로
+    if (fg !== S.fog || Math.abs(fg.far - S.fset) > 0.01) { S.fog = fg; S.fb = [fg.near, fg.far]; }
+    const k = PERF.on ? PERF.vf : 1; fg.near = S.fb[0] * k; fg.far = S.fb[1] * k; S.fset = fg.far;
+  }
+  function setLv(n, why) {
+    n = clamp(n, 0, STEPS.length - 1); if (n === lv) return false;
+    const down = n > lv; lv = n; PERF.lv = n; PERF.rs = STEPS[n][0]; PERF.vf = STEPS[n][1];
+    applyPR(); applyFar(); store.set('perfLv', n);
+    if (down && !S.told && why !== 'start') { S.told = true; HUD.toast('기기가 버거워 화면 해상도를 자동으로 낮췄습니다 · 설정 → 그래픽 「자동 성능 조절」'); }
+    return true;
+  }
+  // 경기에 들어가고 나올 때: 경기 화면에만 단계 적용
+  function enter() {
+    S.inM = true; PERF.on = SETTINGS.autoPerf !== false; S.warm = 0; S.iv.length = 0; S.t0 = 0; S.last = 0; S.up = 0; S.freeze = 0; S.tries.length = 0;
+    if (PERF.on) setLv(Math.max(0, (lv || saved()) - 1), 'start');   // 지난 경기(이 기기)에서 낮췄으면 한 단계 위에서 다시 잰다
+    applyPR(); applyFar();
+  }
+  function leave() { S.inM = false; PERF.on = false; applyPR(); }
+  // 2초 묶음 하나를 보고 판단
+  function judge(t, fps) {
+    const cap = Math.min(SETTINGS.fps || 60, 60), lo = cap * 0.8, hi = cap * 0.95;
+    // 방금 낮춘 단계가 효과가 있었나 (4% 넘게 올랐나) — 두 번 연속 소용없으면 되돌리고 이번 경기는 그만
+    if (S.tries.length && S.tries[S.tries.length - 1].after === undefined) {
+      const tr = S.tries[S.tries.length - 1]; tr.after = fps;
+      if (fps < tr.before * 1.04) { if (S.tries.length >= 2 && S.tries[S.tries.length - 2].after < S.tries[S.tries.length - 2].before * 1.04) { S.freeze = t + 90000; setLv(S.tries[S.tries.length - 2].from, 'nogain'); S.tries.length = 0; return; } }
+      else S.tries.length = 0;
+    }
+    if (fps < lo) {
+      S.up = 0;
+      if (S.upT && t - S.upT < 4500) { S.hold = t + BACK[Math.min(S.back, BACK.length - 1)]; S.back++; }   // 되돌린 직후 다시 떨어짐 → 다음 되돌리기를 늦게
+      S.upT = 0;
+      if (t >= S.freeze && lv < STEPS.length - 1) { const from = lv; if (setLv(lv + 1, 'slow')) S.tries.push({ from, before: fps }); }
+    } else if (fps >= hi && lv > 0) {
+      if (++S.up >= 3 && t >= S.hold) { S.up = 0; S.tries.length = 0; setLv(lv - 1, 'up'); S.upT = t; }
+    } else S.up = 0;
+  }
+  // loop() 가 그린 프레임마다 부름 (t = performance.now()) · 여기서 난 오류가 그리기 루프를 멈추지 않게 감쌈
+  function frame(t) { try { frame0(t); } catch (e) { if (!S.err) { S.err = 1; console.error(e); } } }
+  function frame0(t) {
+    const inM = (G.state === 'play' || G.state === 'result') && !!G.scene;
+    if (inM !== S.inM) { if (inM) enter(); else leave(); }
+    if (!inM) return;
+    const fg = G.scene.fog; if (fg && (fg !== S.fog || Math.abs(fg.far - S.fset) > 0.01)) applyFar();   // 같은 경기 안에서 안개를 새로 만들거나(데스매치 라운드) 품질을 바꿔 안개 거리가 바뀐 경우
+    if (!PERF.on || G.state !== 'play' || G.paused || document.visibilityState !== 'visible') { S.last = 0; S.t0 = 0; S.iv.length = 0; return; }
+    if (!S.warm) S.warm = t + 4000;   // 경기 시작·재개 직후 4초는 재지 않음 (셰이더 준비 · 지형 스트리밍)
+    if (t < S.warm) { S.last = t; return; }
+    if (S.last) S.iv.push(t - S.last); S.last = t;
+    if (!S.t0) S.t0 = t;
+    if (t - S.t0 < 2000 || S.iv.length < 8) return;
+    const a = S.iv.sort((x, y) => x - y), med = a[a.length >> 1];
+    S.iv.length = 0; S.t0 = t;
+    if (med > 250) return;   // 거의 멈춤(창 전환 · 디버거)은 판단하지 않음
+    judge(t, 1000 / med);
+  }
+  // 설정을 끄면 바로 원래 화면으로, 켜면 처음부터 다시 잰다
+  function setting() {
+    PERF.on = S.inM && SETTINGS.autoPerf !== false;
+    if (SETTINGS.autoPerf === false) { lv = 0; PERF.lv = 0; PERF.rs = 1; PERF.vf = 1; store.set('perfLv', 0); }
+    S.warm = 0; S.iv.length = 0; S.t0 = 0; S.up = 0; S.freeze = 0; S.tries.length = 0; S.hold = 0; S.back = 0;
+    applyPR(); applyFar();
+  }
+  const info = () => { if (SETTINGS.autoPerf === false) return ''; if (!lv) return S.inM ? '지금은 원래 화면 그대로입니다' : ''; return `지금 해상도 ${Math.round(PERF.rs * 100)}% · 먼 경치 ${Math.round(PERF.vf * 100)}%`; };
+  return { frame, setting, info, steps: STEPS, get lv() { return lv; }, set: (n) => setLv(n, 'dev'), state: () => Object.assign({ lv }, PERF, { freeze: S.freeze > performance.now(), hold: S.hold, inM: S.inM }) };
+})();
+
 // ---------- 10_rank.js ----------
 // ============================================================
 // 10_rank.js — 랭크전: 배치고사 3판 → 10티어 × 4단계(4→1) + 상위 티어 4종 × 5단계(5→1), RP, 티어 엠블럼(캔버스로 직접 그림)
@@ -60481,6 +60580,7 @@ const SetUI = (() => {
       { k: 'resScale', n: '렌더링 해상도', d: '품질 단계의 해상도에 곱합니다. 낮추면 프레임이 오르고 화면이 흐려집니다', t: 'range', r: [0.5, 1.5, 0.05], f: pct, info: () => { const pr = renderPR(); return `실제 ${Math.round(innerWidth * pr)} × ${Math.round(innerHeight * pr)}`; } },
       { k: 'fps', n: '프레임 제한', d: '무제한은 화면 주사율까지 그립니다 · 120은 120Hz 화면에서 브라우저가 허용할 때만 (절전 모드는 60에 묶임)', t: 'seg', o: [[30, '30'], [60, '60'], [120, '120'], [0, '무제한']] },
       { t: 'note', when: () => SETTINGS.quality === 'extra' && SETTINGS.fps === 120, n: '⚠ 엑스트라 품질과 120fps를 같이 골랐습니다 — 둘 다 켜면 기기가 버거워 오히려 프레임이 떨어지거나 발열이 커질 수 있습니다' },
+      { k: 'autoPerf', n: '자동 성능 조절', d: '경기 중 프레임이 목표(60, 또는 프레임 제한)에 못 미치면 해상도와 먼 경치(안개 거리)를 한 단계씩 낮추고, 여유가 생기면 되돌립니다 · 캐릭터가 보이는 거리는 그대로 · 저사양 기기에 권장', t: 'tog', info: () => Perf.info() },
       { k: 'showFps', n: 'FPS 표시', d: '경기 중 화면 구석에 실제로 그린 프레임 수를 보여 줍니다', t: 'tog' },
     ] },
     { id: 'ctl', n: '조작', ico: svg('<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'), items: [
@@ -60619,6 +60719,7 @@ const SetUI = (() => {
       b.innerHTML = '<i></i>'; b.appendChild(h('span', '', SETTINGS[it.k] ? '켬' : '끔'));
       b.addEventListener('click', () => { set(it.k, !SETTINGS[it.k]); saveSettings(); render(); Audio.ui(); });
       C.appendChild(b);
+      if (it.info) { const tx = it.info(); if (tx) C.appendChild(h('div', 'set-info', tx)); }   // v34.1 켬/끔 항목도 지금 상태 한 줄
     } else if (it.t === 'color') {
       const s = h('div', 'set-sw-row');
       for (const [v, l] of it.o) {
@@ -67135,7 +67236,7 @@ G.update = function (dt) {
   for (const P of CAPV) if (P.capF !== G.frame) { VehModels.fogCap(P, false); CAPV.delete(P); }   // 탄 사람을 더는 그리지 않는(내린·멀어진) 차는 원래 재질로
   // 대형 맵: 카메라 주변 지형 스트리밍 + 먼 구역 숨김 (안개 너머 · v23 단 캐릭터를 그리는 거리까지는 보임 — 조준경이면 더 멀리, CV.objR)
   //  v23 조준을 풀어 그리는 거리가 줄면 먼 구역도 바로 숨김 — 0.25초를 기다리면 다시 넓어진 시야에 안개색 건물·나무가 잔뜩 그려졌다
-  const objR = Math.max(Q.far * (G.fogK ? G.fogK[1] : 1), CV.want);
+  const objR = Math.max(Q.far * (G.fogK ? G.fogK[1] : 1) * (PERF.on ? PERF.vf : 1), CV.want);   // v34.1 자동 성능 조절로 안개가 가까워지면 먼 구역도 그만큼 숨김
   if (W.streamTerrain && CV.objR > objR + 20) W.cullChunks(cam.x, cam.z, CV.objR = objR);
   lootCullT -= dt;
   if (lootCullT <= 0) {
@@ -67254,6 +67355,7 @@ G.startMatchNet = (cfg) => startMatch(cfg);
 G.applySettings = function (key) {
   const r = G.renderer, Q = QUALITY[SETTINGS.quality];
   if (key === 'resScale') { r.setPixelRatio(renderPR()); G.onResize(); }
+  if (key === 'autoPerf') Perf.setting();
   if (key === 'quality') { const far = G.training ? Training.viewFar() : Q.far; r.setPixelRatio(renderPR()); G.onResize(); if (G.scene && G.scene.fog) { const fk = !G.training && G.fogK ? G.fogK : [G.training ? 0.3 : 0.25, 1]; G.scene.fog.far = far * fk[1]; G.scene.fog.near = far * fk[0]; if (G.sky) G.sky.scale.setScalar(far / (G.sky.geometry.parameters.radius / 0.92)); } G.camera.far = far + 200; G.camera.updateProjectionMatrix(); }
   if (key === 'shadows') {
     const s = SHADOW_SIZE[SETTINGS.shadows]; r.shadowMap.enabled = s > 0;
@@ -67297,7 +67399,7 @@ const FpsBox = { n: 0, t0: 0, el: null, last: 0,
     this.n++; if (t - this.t0 < 500) return;
     this.last = Math.round(this.n * 1000 / (t - this.t0));
     const el = this.el || (this.el = $('fpsBox')), dev = $('devStats'), show = !!SETTINGS.showFps && G.state === 'play' && !(dev && !dev.hidden);
-    if (el) { el.hidden = !show; if (show) el.textContent = this.last + ' FPS' + (SETTINGS.fps ? ' / ' + SETTINGS.fps : ''); }
+    if (el) { el.hidden = !show; if (show) el.textContent = this.last + ' FPS' + (SETTINGS.fps ? ' / ' + SETTINGS.fps : '') + (PERF.on && PERF.lv ? ' · 해상도 ' + Math.round(PERF.rs * 100) + '%' : ''); }
     this.n = 0; this.t0 = t;
   } };
 let _last = performance.now();
@@ -67306,7 +67408,7 @@ function loop(ts) {
   const t = performance.now();
   if (!FrameGate.pass(ts === undefined ? t : ts)) return;   // 목표 시각 전 → 이번 화면 갱신은 건너뜀
   let dt = (t - _last) / 1000; _last = t; dt = Math.min(dt, 0.05);
-  Dev.frame(); FpsBox.tick(t);
+  Dev.frame(); FpsBox.tick(t); Perf.frame(t);   // v34.1 자동 성능 조절 (10_perf.js)
   const off = GLX.off();   // 화면(GL)이 끊긴 동안: 그리지 않는다 · 로비와 혼자 하는 경기는 멈추고 같이 하기는 경기만 계속
   try {
     if (G.state === 'lobby' || G.state === 'loading') {
@@ -67367,7 +67469,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, Skid, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, Skid, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Perf() { return Perf; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));

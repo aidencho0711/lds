@@ -100,6 +100,7 @@ const DEFAULT_SETTINGS = {
   watchOk: true,            // v22: 친구가 내 경기를 관전할 수 있음 (10_watch.js · 설정 '친구 · 관전')
   autoPick: true,           // v22: 자동 줍기 (09_player.js autoPickup)
   autoDoor: true,           // v33.3: 문 자동 열기 (08_doors.js — 가까이 가면 열림)
+  autoPerf: true,           // v34.1: 자동 성능 조절 (10_perf.js — 경기 중 프레임이 모자라면 해상도·먼 경치를 낮춤 · 이 기기에만)
   healChain: true,          // v33.3: 붕대 이어 쓰기 (09_player.js — 2개 이상 · 체력 75% 이하면 계속)
   // v29.2 설정 개편 (10_settings.js): 렌더링 해상도 배율 · 시야각(3인칭 기준, 1인칭 +6°) · 상하 반전 · 전체 음량 · 조준점 색·크기 · 매칭 진동
   resScale: 1, fov: 72, invertY: false, vol: 1, chColor: '#ffffff', chScale: 1, vibrate: true,
@@ -112,9 +113,11 @@ const dataSaved = (what) => { if (onDataSaved) try { onDataSaved(what); } catch 
 function saveSettings() { store.set('settings', SETTINGS); dataSaved('settings'); }
 // 기기마다 다른 설정(화면 품질·버튼 배치 등)은 서버에 올리지 않는다
 // v33.3 터치 버튼 배치(touchLayout · btnScale · stickFixed)와 배치 칸 1·2·3(tslots · tslot)은 계정에 저장 — 기기를 바꿔도 그대로 (10_touch.js)
-const DEVICE_SETTINGS = ['quality', 'shadows', 'hudScale', 'hudOpacity', 'touchSens', 'fps', 'showFps', 'resScale', 'fov'];
+const DEVICE_SETTINGS = ['quality', 'shadows', 'hudScale', 'hudOpacity', 'touchSens', 'fps', 'showFps', 'resScale', 'fov', 'autoPerf'];
 // 렌더링 해상도 = 품질 단계의 배율 × 설정의 렌더링 해상도 (화면 화소 밀도를 넘지 않게)
-const renderPR = () => clamp(QUALITY[SETTINGS.quality].pr * (SETTINGS.resScale || 1), 0.4, Math.max(1, window.devicePixelRatio || 1));
+//  v34.1 경기 중에는 자동 성능 조절(10_perf.js)의 배율 PERF.rs 도 곱한다 (rs 해상도 · vf 안개 끝 · on 경기 화면에 적용 중)
+const PERF = { on: false, lv: 0, rs: 1, vf: 1 };
+const renderPR = () => clamp(QUALITY[SETTINGS.quality].pr * (SETTINGS.resScale || 1) * (PERF.on ? PERF.rs : 1), 0.3, Math.max(1, window.devicePixelRatio || 1));
 
 let STATS = Object.assign({ matches: 0, wins: 0, kills: 0, xp: 0, best: 99, recent: [] }, store.get('stats', {}));
 // 데스매치 전적은 배틀로얄 전적(경기·우승·처치)과 따로 센다 — 경험치만 공유

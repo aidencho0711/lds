@@ -631,9 +631,10 @@ function kdMeshes(K, trees, rocks, bushes, logs) {
     //  12° 넘게 돌면 바로 다시 고름 · 거의 수직으로 내려다볼 때(수송기)는 방향 거르기를 끔 · 그림자를 드리우는 가까운 나무는 그대로
     const C = G.camera; C.getWorldDirection(_f); const fl = Math.hypot(_f.x, _f.z), on = fl > 0.4, fx = on ? _f.x / fl : 0, fz = on ? _f.z / fl : 0;
     const turned = on !== L.on || (on && fx * L.fx + fz * L.fz < 0.978), dx0 = cam.x - L.x, dz0 = cam.z - L.z, moved = dx0 * dx0 + dz0 * dz0 >= 25 && L.t >= 0.15;
-    if (!moved && !turned) return;
-    L.on = on; L.fx = fx; L.fz = fz; if (moved) { L.t = 0; L.x = cam.x; L.z = cam.z; }
-    const nr2 = nearR * nearR, fog = G.scene && G.scene.fog, fr = (fog ? fog.far : (QUALITY[SETTINGS.quality] || Q).far) + 12, fr2 = fr * fr;
+    const pv = PERF.on ? PERF.vf : 1;   // v34.1 자동 성능 조절(10_perf.js)이 먼 경치를 줄이면 자세한 나무 반경 · 덤불 거리도 같은 비율로 (바뀌면 바로 다시 고름)
+    if (!moved && !turned && pv === L.pv) return;
+    L.on = on; L.fx = fx; L.fz = fz; L.pv = pv; if (moved) { L.t = 0; L.x = cam.x; L.z = cam.z; }
+    const nrv = nearR * pv, nr2 = nrv * nrv, fog = G.scene && G.scene.fog, fr = (fog ? fog.far : (QUALITY[SETTINGS.quality] || Q).far) + 12, fr2 = fr * fr;
     const hh = Math.atan(Math.tan(C.fov * Math.PI / 360) * C.aspect) + 0.6, cl = on && hh < Math.PI ? Math.cos(hh) : -2;
     for (let s = 0; s < 5; s++) { NEAR[s].count = 0; FAR[s].count = 0; }
     for (let i = 0; i < n; i++) {
@@ -646,7 +647,7 @@ function kdMeshes(K, trees, rocks, bushes, logs) {
       C[k * 3] = COL[i * 3]; C[k * 3 + 1] = COL[i * 3 + 1]; C[k * 3 + 2] = COL[i * 3 + 2];
     }
     for (let s = 0; s < 5; s++) { upd(NEAR[s], NEAR[s].count); upd(FAR[s], FAR[s].count); }
-    const qf = (QUALITY[SETTINGS.quality] || Q).far;
+    const qf = (QUALITY[SETTINGS.quality] || Q).far * pv;
     for (const D of DYN) {
       const md = D.dK > 0 ? Math.min(fr, qf * D.dK) : fr, md2 = md * md, ex2 = D.ex * D.ex, im = D.im, A = im.instanceMatrix.array, B = im.instanceColor.array, M = D.M, CO = D.CO; let k = 0;
       for (let i = 0; i < D.n; i++) {

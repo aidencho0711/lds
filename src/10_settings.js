@@ -27,6 +27,7 @@ const SetUI = (() => {
       { k: 'resScale', n: '렌더링 해상도', d: '품질 단계의 해상도에 곱합니다. 낮추면 프레임이 오르고 화면이 흐려집니다', t: 'range', r: [0.5, 1.5, 0.05], f: pct, info: () => { const pr = renderPR(); return `실제 ${Math.round(innerWidth * pr)} × ${Math.round(innerHeight * pr)}`; } },
       { k: 'fps', n: '프레임 제한', d: '무제한은 화면 주사율까지 그립니다 · 120은 120Hz 화면에서 브라우저가 허용할 때만 (절전 모드는 60에 묶임)', t: 'seg', o: [[30, '30'], [60, '60'], [120, '120'], [0, '무제한']] },
       { t: 'note', when: () => SETTINGS.quality === 'extra' && SETTINGS.fps === 120, n: '⚠ 엑스트라 품질과 120fps를 같이 골랐습니다 — 둘 다 켜면 기기가 버거워 오히려 프레임이 떨어지거나 발열이 커질 수 있습니다' },
+      { k: 'autoPerf', n: '자동 성능 조절', d: '경기 중 프레임이 목표(60, 또는 프레임 제한)에 못 미치면 해상도와 먼 경치(안개 거리)를 한 단계씩 낮추고, 여유가 생기면 되돌립니다 · 캐릭터가 보이는 거리는 그대로 · 저사양 기기에 권장', t: 'tog', info: () => Perf.info() },
       { k: 'showFps', n: 'FPS 표시', d: '경기 중 화면 구석에 실제로 그린 프레임 수를 보여 줍니다', t: 'tog' },
     ] },
     { id: 'ctl', n: '조작', ico: svg('<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'), items: [
@@ -165,6 +166,7 @@ const SetUI = (() => {
       b.innerHTML = '<i></i>'; b.appendChild(h('span', '', SETTINGS[it.k] ? '켬' : '끔'));
       b.addEventListener('click', () => { set(it.k, !SETTINGS[it.k]); saveSettings(); render(); Audio.ui(); });
       C.appendChild(b);
+      if (it.info) { const tx = it.info(); if (tx) C.appendChild(h('div', 'set-info', tx)); }   // v34.1 켬/끔 항목도 지금 상태 한 줄
     } else if (it.t === 'color') {
       const s = h('div', 'set-sw-row');
       for (const [v, l] of it.o) {
