@@ -1079,8 +1079,7 @@ G.applySettings = function (key) {
 function applyCssVars() {
   const s = document.documentElement.style;
   s.setProperty('--bs', SETTINGS.btnScale); s.setProperty('--hud-s', SETTINGS.hudScale); s.setProperty('--hud-o', SETTINGS.hudOpacity);
-  // v29.2 조준점 색·크기 (흰색이면 가운데 점은 호박색 그대로)
-  const cc = SETTINGS.chColor || '#ffffff'; s.setProperty('--ch-c', cc); s.setProperty('--ch-d', cc === '#ffffff' ? 'var(--amber)' : cc); s.setProperty('--ch-s', SETTINGS.chScale || 1);
+  // 조준점 색 · 크기는 v36.2 부터 10_hud_xhair.js 가 캔버스에 직접 그림 (CSS 변수 쓰지 않음)
 }
 function fatal(msg) { if (window.LDBoot) window.LDBoot.fail(true); const f = $('fatal'); f.hidden = false; f.innerHTML = ''; const d = document.createElement('div'); d.innerHTML = '<p class="eyebrow">실행 오류</p>'; const p = document.createElement('p'); p.textContent = msg; d.appendChild(p); const b = document.createElement('button'); b.className = 'btn'; b.textContent = '새로고침'; b.onclick = () => location.reload(); d.appendChild(b); f.appendChild(d); }
 

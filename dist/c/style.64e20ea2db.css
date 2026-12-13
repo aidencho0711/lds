@@ -513,11 +513,9 @@ input[type=range] { width: 100%; accent-color: var(--amber); }
 .toast.warn { border-color: rgba(240, 164, 58, 0.6); color: var(--amber); }
 .toast.ok { border-color: rgba(134, 197, 108, 0.5); }
 .toast.info { border-color: rgba(90, 162, 255, 0.5); }
-#crosshair { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
-#crosshair .ch { position: absolute; background: var(--ch-c, #fff); opacity: 0.92; box-shadow: 0 0 2px rgba(0, 0, 0, 0.8); }
-#crosshair .t, #crosshair .b { width: calc(2px * var(--ch-s, 1)); height: calc(9px * var(--ch-s, 1)); left: calc(-1px * var(--ch-s, 1)); }
-#crosshair .l, #crosshair .r { height: calc(2px * var(--ch-s, 1)); width: calc(9px * var(--ch-s, 1)); top: calc(-1px * var(--ch-s, 1)); }
-#crosshair .dot { position: absolute; width: calc(3px * var(--ch-s, 1)); height: calc(3px * var(--ch-s, 1)); left: calc(-1.5px * var(--ch-s, 1)); top: calc(-1.5px * var(--ch-s, 1)); background: var(--ch-d, var(--amber)); border-radius: 50%; }
+/* v36.2 조준점: 캔버스 하나 (10_hud_xhair.js 가 화면 정가운데 기기 픽셀에 맞춰 놓음) */
+#crosshair { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+#crosshair canvas.xh { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
 #hitmark { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; opacity: 0; background: linear-gradient(45deg, transparent 46%, #fff 46%, #fff 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, #fff 46%, #fff 54%, transparent 54%); -webkit-mask: radial-gradient(circle, transparent 5px, #000 6px); mask: radial-gradient(circle, transparent 5px, #000 6px); }
 #hitmark.head { background: linear-gradient(45deg, transparent 46%, var(--amber) 46%, var(--amber) 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, var(--amber) 46%, var(--amber) 54%, transparent 54%); }
 #hitmark.kill { background: linear-gradient(45deg, transparent 44%, var(--red) 44%, var(--red) 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, var(--red) 44%, var(--red) 56%, transparent 56%); }
@@ -713,7 +711,6 @@ body.touch #weaponPanel { display: none; }
 .ws-e { font-size: 0.62rem; color: var(--dim); padding-top: 6px; }
 body.knocked #wsPri, body.knocked #wsSec { display: none; }
 body.driving .ws-slot { pointer-events: none; opacity: 0.4; }
-body.touch #crosshair .dot { width: calc(4px * var(--ch-s, 1)); height: calc(4px * var(--ch-s, 1)); left: calc(-2px * var(--ch-s, 1)); top: calc(-2px * var(--ch-s, 1)); }
 @media (prefers-reduced-motion: reduce) { .kf, .toast { animation: none; } .btn.play:hover { transform: none; } }
 #lootList, #hudButtons, #dropPanel, #weaponPanel { z-index: 5; }
 #touchLayer { z-index: 0; }
@@ -972,13 +969,6 @@ body:not(.teammode) #tb_ping { display: none; }
 #mapOrder { font-size: 0.8rem; padding: 0.35rem 0.6rem; }
 
 /* 산탄총 조준선: 가운데 점 + 상하좌우 호(펠릿이 퍼지는 원) */
-#crosshair svg.sg { position: absolute; overflow: visible; display: none; left: -160px; top: -160px; pointer-events: none; }
-#crosshair.sg .dot { width: 4px; height: 4px; left: -2px; top: -2px; background: #fff; box-shadow: 0 0 2px rgba(0,0,0,0.9); }
-#crosshair svg.sg path { fill: none; stroke-linecap: round; }
-#crosshair svg.sg .sgo { stroke: rgba(0, 0, 0, 0.55); stroke-width: 4; }
-#crosshair svg.sg .sgi { stroke: var(--ch-c, #fff); stroke-opacity: 0.92; stroke-width: 2; }
-#crosshair.sg .ch { display: none; }
-#crosshair.sg svg.sg { display: block; }
 /* 모바일 알림: 작게, 위쪽, 최대 2줄 */
 body.touch #toasts { gap: 3px; }
 body.touch .toast { font-size: 0.72rem; padding: 3px 10px; max-width: 100%; background: rgba(15, 20, 22, 0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1000,7 +990,6 @@ body.touch #toasts .toast:nth-last-child(n+3) { display: none; }
 #fuseHud.hot .fg { stroke: var(--red); }
 #fuseHud.hot b { color: var(--red); animation: fuseBlink 0.3s infinite alternate; }
 @keyframes fuseBlink { to { opacity: 0.45; } }
-#crosshair.nade .ch { opacity: 0; }
 /* ---------- 회복·투척 빠른 선택 ---------- */
 #qpop { position: absolute; z-index: 8; display: flex; gap: 6px; padding: 6px; background: rgba(10, 12, 12, 0.72); border: 1px solid var(--line-2); border-radius: 8px; pointer-events: auto; animation: kfIn 0.12s; }
 #qpop .qi { position: relative; width: 66px; min-height: 70px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; padding: 5px 3px 4px; border-radius: 6px; border: 1px solid var(--line); background: rgba(233, 226, 207, 0.06); color: var(--sand); font: inherit; touch-action: none; cursor: pointer; }
@@ -3407,13 +3396,26 @@ body.upg-on #lobby { visibility: hidden; }
 .set-sw-row { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 7px; }
 .set-col { appearance: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, 0.6); background: var(--c); cursor: pointer; box-shadow: 0 0 0 1px var(--line-2); transition: transform 0.12s, box-shadow 0.12s; }
 .set-col.on { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--amber); transform: scale(1.06); }
-.set-chprev { display: flex; align-items: center; gap: 12px; padding: 12px 0 4px; }
-.set-ch { position: relative; width: 120px; height: 72px; border-radius: 6px; border: 1px solid var(--line-2); background: radial-gradient(ellipse at 50% 120%, #5d6b56 0 30%, transparent 31%), linear-gradient(180deg, #7d9bb0, #a9b9b9 62%, #6f7a62 63%, #4c5643); overflow: hidden; }
-.set-chc { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
-.set-chc .ch { position: absolute; background: var(--ch-c, #fff); opacity: 0.92; box-shadow: 0 0 2px rgba(0, 0, 0, 0.8); }
-.set-chc .t, .set-chc .b { width: calc(2px * var(--ch-s, 1)); height: calc(9px * var(--ch-s, 1)); left: calc(-1px * var(--ch-s, 1)); }
-.set-chc .l, .set-chc .r { height: calc(2px * var(--ch-s, 1)); width: calc(9px * var(--ch-s, 1)); top: calc(-1px * var(--ch-s, 1)); }
-.set-chc .dot { position: absolute; width: calc(3px * var(--ch-s, 1)); height: calc(3px * var(--ch-s, 1)); left: calc(-1.5px * var(--ch-s, 1)); top: calc(-1.5px * var(--ch-s, 1)); border-radius: 50%; background: var(--ch-d, var(--amber)); }
+.set-chprev { position: sticky; top: -6px; z-index: 3; display: flex; align-items: center; gap: 14px; margin: 0 -18px; padding: 14px 18px 10px; background: #151b1c; box-shadow: 0 7px 9px -7px rgba(0, 0, 0, 0.75); }
+.set-ch { position: relative; flex: none; width: min(240px, 46%); height: 128px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line-2); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25); }
+.set-ch canvas { display: block; }
+.set-ch.bg-sky { background: radial-gradient(ellipse at 50% 125%, #5d6b56 0 30%, transparent 31%), linear-gradient(180deg, #8fb3cc, #c4d2d4 60%, #6f7a62 61%, #4c5643); }
+.set-ch.bg-field { background: radial-gradient(circle at 30% 40%, rgba(255, 255, 255, 0.12) 0 12%, transparent 13%), repeating-linear-gradient(100deg, #5d7a3c 0 7px, #6c8a45 7px 13px, #557236 13px 19px), #5d7a3c; }
+.set-ch.bg-dark { background: linear-gradient(90deg, transparent 0 46%, rgba(255, 214, 140, 0.16) 46% 54%, transparent 54%), linear-gradient(180deg, #2a2b2c, #1b1c1d 58%, #34302a 59%, #24211d); }
+.set-chside { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.set-chside .seg button { min-width: 0; padding: 0.4rem 0.7rem; }
+.set-chside .micro { margin: 0; }
+/* 조준점 모양 고르기 (그림 단추 8개) · 색 직접 고르기 */
+.set-shapes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; max-width: 330px; margin-left: auto; }
+.set-shp { appearance: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 5px; border-radius: 6px; border: 1px solid var(--line-2); background: rgba(10, 12, 12, 0.45); color: var(--dim); font: 600 0.66rem/1.1 inherit; cursor: pointer; touch-action: manipulation; transition: border-color 0.15s, background 0.15s; }
+.set-shp canvas { display: block; background: radial-gradient(circle, rgba(120, 140, 130, 0.35), rgba(0, 0, 0, 0) 70%); border-radius: 4px; }
+.set-shp:hover { border-color: rgba(240, 164, 58, 0.6); }
+.set-shp.on { border-color: var(--amber); background: rgba(240, 164, 58, 0.16); color: var(--sand); box-shadow: inset 0 0 0 1px rgba(240, 164, 58, 0.35); }
+.set-col.cust { display: inline-block; position: relative; overflow: hidden; background: conic-gradient(#ff5a5a, #ffe14a, #7dff6a, #5ee0ff, #6a7dff, #ff86e8, #ff5a5a); }
+.set-col.cust::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+.set-col.cust input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+@media (max-width: 760px) and (min-height: 521px) { .set-shapes { margin-left: 0; } }
+@media (max-height: 520px) { .set-ch { height: 104px; } .set-chprev { padding: 10px 18px 6px; gap: 10px; } .set-shp { padding: 4px 2px 3px; } }
 .set-foot { flex: none; display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 18px; border-top: 1px solid var(--line); background: rgba(0, 0, 0, 0.16); }
 .set-foot .micro { flex: 1; margin: 0; }
 .set-foot .btn { min-width: 120px; }

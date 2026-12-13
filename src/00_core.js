@@ -104,6 +104,8 @@ const DEFAULT_SETTINGS = {
   healChain: true,          // v33.3: 붕대 이어 쓰기 (09_player.js — 2개 이상 · 체력 75% 이하면 계속)
   // v29.2 설정 개편 (10_settings.js): 렌더링 해상도 배율 · 시야각(3인칭 기준, 1인칭 +6°) · 상하 반전 · 전체 음량 · 조준점 색·크기 · 매칭 진동
   resScale: 1, fov: 72, invertY: false, vol: 1, chColor: '#ffffff', chScale: 1, vibrate: true,
+  // v36.2 조준점 꾸미기 (10_hud_xhair.js): 모양 · 가운데 점 색 · 두께 · 간격 · 테두리 · 불투명도 · 벌어짐
+  chShape: 'crossdot', chDotCol: 'auto', chThick: 2, chGap: 4, chOutline: 'shadow', chAlpha: 0.92, chDyn: true,
 };
 let SETTINGS = Object.assign({}, DEFAULT_SETTINGS, store.get('settings', {}));
 delete SETTINGS.outfit;   // v14: 옛 복장 번호는 창고 장착 정보(look)로 대체

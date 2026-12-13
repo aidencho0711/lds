@@ -5,6 +5,7 @@
 //  · 봇 수·난이도는 로비 「경기 설정」 한 곳에서만 (파티 방장 잠금이 거기에만 있어서 설정 창에서 빼냄)
 //  · v30 로비 탭: 로비 화면 고르기 (10_lobbies.js — 가진 것은 눌러서 바로 바꿈 · 못 가진 것은 얻는 곳)
 //  · 새 설정: 렌더링 해상도(resScale) · 시야각(fov) · 상하 반전(invertY) · 전체 음량(vol) · 조준점 색·크기(chColor·chScale) · 진동(vibrate)
+//  · v36.2 조준점 꾸미기(화면 탭): 모양(shape 칸) · 색 직접 고르기(color custom) · 점 색 · 두께 · 간격 · 테두리 · 불투명도 · 벌어짐 — 그림은 10_hud_xhair.js
 // ============================================================
 const SetUI = (() => {
   const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -52,10 +53,17 @@ const SetUI = (() => {
     { id: 'hud', n: '화면', ico: svg('<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 8h18M7 12h4M7 15.5h7"/><circle cx="17" cy="14" r="2"/>'), items: [
       { k: 'hudScale', n: 'HUD 크기', d: '체력 · 무기 · 미니맵 같은 경기 화면 정보의 크기', t: 'range', r: [0.75, 1.3, 0.05], f: pct },
       { k: 'hudOpacity', n: 'HUD 투명도', d: '낮출수록 경기 화면 정보가 투명해집니다', t: 'range', r: [0.4, 1, 0.05], f: pct },
-      { t: 'head', n: '조준점', d: '정조준하지 않을 때 화면 가운데의 십자선' },
+      { t: 'head', n: '조준점', d: '정조준하지 않을 때 화면 가운데에 보이는 표시 · 바꾸면 미리 보기와 경기에 바로 적용됩니다' },
       { t: 'chprev' },
-      { k: 'chColor', n: '조준점 색', t: 'color', o: CH_COLORS },
-      { k: 'chScale', n: '조준점 크기', t: 'range', r: [0.6, 1.8, 0.05], f: pct },
+      { k: 'chShape', n: '모양', d: '산탄총은 고른 색 · 굵기로 탄이 퍼지는 호를 그리고, 수류탄을 겨눌 때는 가운데 점만 보입니다', t: 'shape', o: CH_SHAPES },
+      { k: 'chColor', n: '색', d: '맨 끝 무지개 단추로 원하는 색을 직접 고를 수 있습니다', t: 'color', o: CH_COLORS, custom: true },
+      { k: 'chDotCol', n: '가운데 점 색', d: '자동 = 흰색 조준점이면 호박색 점, 다른 색이면 같은 색', t: 'seg', o: [['auto', '자동'], ['same', '같은 색'], ['#f0a43a', '호박'], ['#ff4d4d', '빨강']], when: () => ['crossdot', 'dot', 'circledot'].includes(SETTINGS.chShape) },
+      { k: 'chScale', n: '크기 (길이)', d: '선의 길이 · 원 · 점의 크기', t: 'range', r: [0.6, 1.8, 0.05], f: pct },
+      { k: 'chThick', n: '두께', t: 'range', r: [1, 4, 0.5], f: (v) => v + 'px' },
+      { k: 'chGap', n: '가운데 간격', d: '가운데에서 선이 시작하는 거리 (쏘지 않고 서 있을 때)', t: 'range', r: [0, 14, 1], f: (v) => v + 'px', when: () => SETTINGS.chShape !== 'dot' },
+      { k: 'chOutline', n: '테두리', d: '밝은 하늘 · 눈밭에서도 잘 보이게', t: 'seg', o: [['shadow', '그림자'], ['line', '검은 테'], ['none', '없음']] },
+      { k: 'chAlpha', n: '불투명도', t: 'range', r: [0.3, 1, 0.05], f: pct },
+      { k: 'chDyn', n: '반동 · 움직임에 따라 벌어짐', d: '켜면 쏘거나 뛰거나 점프할 때 실제로 탄이 퍼지는 만큼 벌어집니다 (점 · 갈매기는 옅은 원으로) · 끄면 늘 같은 자리', t: 'tog' },
     ] },
     { id: 'lby', n: '로비', ico: svg('<path d="M3 19h18M5 19V9l7-4.5L19 9v10"/><path d="M9.5 19v-5h5v5"/><circle cx="17.5" cy="5" r="1.4"/>'), items: [
       { t: 'head', n: '로비 화면', d: '로비 뒤 배경을 고릅니다 · 크리스마스 기지 · 보급 기지는 기본 · 나머지는 로비 상자와 배틀패스에서 · 파티에서는 방장의 로비가 보입니다' },
@@ -172,10 +180,27 @@ const SetUI = (() => {
       C.appendChild(b);
       if (it.info) { const tx = it.info(); if (tx) C.appendChild(h('div', 'set-info', tx)); }   // v34.1 켬/끔 항목도 지금 상태 한 줄
     } else if (it.t === 'color') {
-      const s = h('div', 'set-sw-row');
+      const s = h('div', 'set-sw-row'), cur = String(SETTINGS[it.k] || '').toLowerCase();
       for (const [v, l] of it.o) {
-        const b = h('button', 'set-col' + (SETTINGS[it.k] === v ? ' on' : '')); b.type = 'button'; b.title = l; b.style.setProperty('--c', v); b.setAttribute('aria-label', l);
+        const b = h('button', 'set-col' + (cur === v ? ' on' : '')); b.type = 'button'; b.title = l; b.style.setProperty('--c', v); b.setAttribute('aria-label', l);
         b.addEventListener('click', () => { set(it.k, v); saveSettings(); render(); Audio.ui(); });
+        s.appendChild(b);
+      }
+      // v36.2 직접 고르기: 무지개 테 안에 지금 색 · 누르면 기기의 색 고르기 창 (끄는 동안에도 미리 보기에 바로 반영)
+      if (it.custom) {
+        const own = !it.o.some(([v]) => v === cur), b = h('label', 'set-col cust' + (own ? ' on' : '')); b.title = '직접 고르기'; b.style.setProperty('--c', own ? cur : '#20262a');
+        const inp = h('input'); inp.type = 'color'; inp.value = /^#[0-9a-f]{6}$/.test(cur) ? cur : '#ffffff'; inp.setAttribute('aria-label', '조준점 색 직접 고르기');
+        inp.addEventListener('input', () => { set(it.k, inp.value.toLowerCase()); b.style.setProperty('--c', inp.value); });
+        inp.addEventListener('change', () => { set(it.k, inp.value.toLowerCase()); saveSettings(); render(); });
+        b.appendChild(inp); s.appendChild(b);
+      }
+      C.appendChild(s);
+    } else if (it.t === 'shape') {
+      const s = h('div', 'set-shapes');
+      for (const [v, l] of it.o) {
+        const b = h('button', 'set-shp' + (SETTINGS[it.k] === v ? ' on' : '')); b.type = 'button'; b.title = l; b.setAttribute('aria-label', '조준점 모양: ' + l);
+        b.appendChild(Xhair.icon(v)); b.appendChild(h('span', '', l));
+        b.addEventListener('click', () => { if (SETTINGS[it.k] === v) return; set(it.k, v); saveSettings(); render(); Audio.ui(); });
         s.appendChild(b);
       }
       C.appendChild(s);
@@ -229,15 +254,8 @@ const SetUI = (() => {
     }
     return r;
   }
-  function chPreview() {
-    const w = h('div', 'set-chprev'), box = h('div', 'set-ch'), c = h('div', 'set-chc'); box.appendChild(c);
-    c.innerHTML = '<i class="ch t"></i><i class="ch b"></i><i class="ch l"></i><i class="ch r"></i><i class="dot"></i>';
-    const s = SETTINGS.chScale || 1, g = 9, L = 9 * s;
-    const q = (sel) => c.querySelector(sel);
-    q('.t').style.top = -(g + L) + 'px'; q('.b').style.top = g + 'px'; q('.l').style.left = -(g + L) + 'px'; q('.r').style.left = g + 'px';
-    w.appendChild(box); w.appendChild(h('span', 'micro', '미리 보기 — 경기 중에는 총의 퍼짐에 따라 벌어집니다'));
-    return w;
-  }
+  // v36.2 조준점 미리 보기: 경기와 같은 그리기 함수 · 같은 크기 (10_hud_xhair.js)
+  function chPreview() { return Xhair.preview(h); }
   // v30 로비 화면 카드: 가진 것은 눌러서 바로 바꿈 · 못 가진 것은 얻는 곳 · 파티원이면 지금은 방장의 로비가 보인다고 알림
   function lobbyPick() {
     const box = h('div', 'lbp'), cur = LobbyTheme.mine(), lead = LobbyTheme.leaderLb(), msg = h('div', 'lbp-msg');

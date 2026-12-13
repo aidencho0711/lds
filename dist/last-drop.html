@@ -518,11 +518,9 @@ input[type=range] { width: 100%; accent-color: var(--amber); }
 .toast.warn { border-color: rgba(240, 164, 58, 0.6); color: var(--amber); }
 .toast.ok { border-color: rgba(134, 197, 108, 0.5); }
 .toast.info { border-color: rgba(90, 162, 255, 0.5); }
-#crosshair { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
-#crosshair .ch { position: absolute; background: var(--ch-c, #fff); opacity: 0.92; box-shadow: 0 0 2px rgba(0, 0, 0, 0.8); }
-#crosshair .t, #crosshair .b { width: calc(2px * var(--ch-s, 1)); height: calc(9px * var(--ch-s, 1)); left: calc(-1px * var(--ch-s, 1)); }
-#crosshair .l, #crosshair .r { height: calc(2px * var(--ch-s, 1)); width: calc(9px * var(--ch-s, 1)); top: calc(-1px * var(--ch-s, 1)); }
-#crosshair .dot { position: absolute; width: calc(3px * var(--ch-s, 1)); height: calc(3px * var(--ch-s, 1)); left: calc(-1.5px * var(--ch-s, 1)); top: calc(-1.5px * var(--ch-s, 1)); background: var(--ch-d, var(--amber)); border-radius: 50%; }
+/* v36.2 조준점: 캔버스 하나 (10_hud_xhair.js 가 화면 정가운데 기기 픽셀에 맞춰 놓음) */
+#crosshair { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+#crosshair canvas.xh { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
 #hitmark { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; opacity: 0; background: linear-gradient(45deg, transparent 46%, #fff 46%, #fff 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, #fff 46%, #fff 54%, transparent 54%); -webkit-mask: radial-gradient(circle, transparent 5px, #000 6px); mask: radial-gradient(circle, transparent 5px, #000 6px); }
 #hitmark.head { background: linear-gradient(45deg, transparent 46%, var(--amber) 46%, var(--amber) 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, var(--amber) 46%, var(--amber) 54%, transparent 54%); }
 #hitmark.kill { background: linear-gradient(45deg, transparent 44%, var(--red) 44%, var(--red) 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, var(--red) 44%, var(--red) 56%, transparent 56%); }
@@ -718,7 +716,6 @@ body.touch #weaponPanel { display: none; }
 .ws-e { font-size: 0.62rem; color: var(--dim); padding-top: 6px; }
 body.knocked #wsPri, body.knocked #wsSec { display: none; }
 body.driving .ws-slot { pointer-events: none; opacity: 0.4; }
-body.touch #crosshair .dot { width: calc(4px * var(--ch-s, 1)); height: calc(4px * var(--ch-s, 1)); left: calc(-2px * var(--ch-s, 1)); top: calc(-2px * var(--ch-s, 1)); }
 @media (prefers-reduced-motion: reduce) { .kf, .toast { animation: none; } .btn.play:hover { transform: none; } }
 #lootList, #hudButtons, #dropPanel, #weaponPanel { z-index: 5; }
 #touchLayer { z-index: 0; }
@@ -977,13 +974,6 @@ body:not(.teammode) #tb_ping { display: none; }
 #mapOrder { font-size: 0.8rem; padding: 0.35rem 0.6rem; }
 
 /* 산탄총 조준선: 가운데 점 + 상하좌우 호(펠릿이 퍼지는 원) */
-#crosshair svg.sg { position: absolute; overflow: visible; display: none; left: -160px; top: -160px; pointer-events: none; }
-#crosshair.sg .dot { width: 4px; height: 4px; left: -2px; top: -2px; background: #fff; box-shadow: 0 0 2px rgba(0,0,0,0.9); }
-#crosshair svg.sg path { fill: none; stroke-linecap: round; }
-#crosshair svg.sg .sgo { stroke: rgba(0, 0, 0, 0.55); stroke-width: 4; }
-#crosshair svg.sg .sgi { stroke: var(--ch-c, #fff); stroke-opacity: 0.92; stroke-width: 2; }
-#crosshair.sg .ch { display: none; }
-#crosshair.sg svg.sg { display: block; }
 /* 모바일 알림: 작게, 위쪽, 최대 2줄 */
 body.touch #toasts { gap: 3px; }
 body.touch .toast { font-size: 0.72rem; padding: 3px 10px; max-width: 100%; background: rgba(15, 20, 22, 0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1005,7 +995,6 @@ body.touch #toasts .toast:nth-last-child(n+3) { display: none; }
 #fuseHud.hot .fg { stroke: var(--red); }
 #fuseHud.hot b { color: var(--red); animation: fuseBlink 0.3s infinite alternate; }
 @keyframes fuseBlink { to { opacity: 0.45; } }
-#crosshair.nade .ch { opacity: 0; }
 /* ---------- 회복·투척 빠른 선택 ---------- */
 #qpop { position: absolute; z-index: 8; display: flex; gap: 6px; padding: 6px; background: rgba(10, 12, 12, 0.72); border: 1px solid var(--line-2); border-radius: 8px; pointer-events: auto; animation: kfIn 0.12s; }
 #qpop .qi { position: relative; width: 66px; min-height: 70px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; padding: 5px 3px 4px; border-radius: 6px; border: 1px solid var(--line); background: rgba(233, 226, 207, 0.06); color: var(--sand); font: inherit; touch-action: none; cursor: pointer; }
@@ -3412,13 +3401,26 @@ body.upg-on #lobby { visibility: hidden; }
 .set-sw-row { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 7px; }
 .set-col { appearance: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, 0.6); background: var(--c); cursor: pointer; box-shadow: 0 0 0 1px var(--line-2); transition: transform 0.12s, box-shadow 0.12s; }
 .set-col.on { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--amber); transform: scale(1.06); }
-.set-chprev { display: flex; align-items: center; gap: 12px; padding: 12px 0 4px; }
-.set-ch { position: relative; width: 120px; height: 72px; border-radius: 6px; border: 1px solid var(--line-2); background: radial-gradient(ellipse at 50% 120%, #5d6b56 0 30%, transparent 31%), linear-gradient(180deg, #7d9bb0, #a9b9b9 62%, #6f7a62 63%, #4c5643); overflow: hidden; }
-.set-chc { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
-.set-chc .ch { position: absolute; background: var(--ch-c, #fff); opacity: 0.92; box-shadow: 0 0 2px rgba(0, 0, 0, 0.8); }
-.set-chc .t, .set-chc .b { width: calc(2px * var(--ch-s, 1)); height: calc(9px * var(--ch-s, 1)); left: calc(-1px * var(--ch-s, 1)); }
-.set-chc .l, .set-chc .r { height: calc(2px * var(--ch-s, 1)); width: calc(9px * var(--ch-s, 1)); top: calc(-1px * var(--ch-s, 1)); }
-.set-chc .dot { position: absolute; width: calc(3px * var(--ch-s, 1)); height: calc(3px * var(--ch-s, 1)); left: calc(-1.5px * var(--ch-s, 1)); top: calc(-1.5px * var(--ch-s, 1)); border-radius: 50%; background: var(--ch-d, var(--amber)); }
+.set-chprev { position: sticky; top: -6px; z-index: 3; display: flex; align-items: center; gap: 14px; margin: 0 -18px; padding: 14px 18px 10px; background: #151b1c; box-shadow: 0 7px 9px -7px rgba(0, 0, 0, 0.75); }
+.set-ch { position: relative; flex: none; width: min(240px, 46%); height: 128px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line-2); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25); }
+.set-ch canvas { display: block; }
+.set-ch.bg-sky { background: radial-gradient(ellipse at 50% 125%, #5d6b56 0 30%, transparent 31%), linear-gradient(180deg, #8fb3cc, #c4d2d4 60%, #6f7a62 61%, #4c5643); }
+.set-ch.bg-field { background: radial-gradient(circle at 30% 40%, rgba(255, 255, 255, 0.12) 0 12%, transparent 13%), repeating-linear-gradient(100deg, #5d7a3c 0 7px, #6c8a45 7px 13px, #557236 13px 19px), #5d7a3c; }
+.set-ch.bg-dark { background: linear-gradient(90deg, transparent 0 46%, rgba(255, 214, 140, 0.16) 46% 54%, transparent 54%), linear-gradient(180deg, #2a2b2c, #1b1c1d 58%, #34302a 59%, #24211d); }
+.set-chside { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.set-chside .seg button { min-width: 0; padding: 0.4rem 0.7rem; }
+.set-chside .micro { margin: 0; }
+/* 조준점 모양 고르기 (그림 단추 8개) · 색 직접 고르기 */
+.set-shapes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; max-width: 330px; margin-left: auto; }
+.set-shp { appearance: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 5px; border-radius: 6px; border: 1px solid var(--line-2); background: rgba(10, 12, 12, 0.45); color: var(--dim); font: 600 0.66rem/1.1 inherit; cursor: pointer; touch-action: manipulation; transition: border-color 0.15s, background 0.15s; }
+.set-shp canvas { display: block; background: radial-gradient(circle, rgba(120, 140, 130, 0.35), rgba(0, 0, 0, 0) 70%); border-radius: 4px; }
+.set-shp:hover { border-color: rgba(240, 164, 58, 0.6); }
+.set-shp.on { border-color: var(--amber); background: rgba(240, 164, 58, 0.16); color: var(--sand); box-shadow: inset 0 0 0 1px rgba(240, 164, 58, 0.35); }
+.set-col.cust { display: inline-block; position: relative; overflow: hidden; background: conic-gradient(#ff5a5a, #ffe14a, #7dff6a, #5ee0ff, #6a7dff, #ff86e8, #ff5a5a); }
+.set-col.cust::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+.set-col.cust input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+@media (max-width: 760px) and (min-height: 521px) { .set-shapes { margin-left: 0; } }
+@media (max-height: 520px) { .set-ch { height: 104px; } .set-chprev { padding: 10px 18px 6px; gap: 10px; } .set-shp { padding: 4px 2px 3px; } }
 .set-foot { flex: none; display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 18px; border-top: 1px solid var(--line); background: rgba(0, 0, 0, 0.16); }
 .set-foot .micro { flex: 1; margin: 0; }
 .set-foot .btn { min-width: 120px; }
@@ -4101,7 +4103,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v36.21</div>
+    <div class="bs-ver">v36.3</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -4792,7 +4794,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div id="chatQuick" class="chat-quick"></div>
       <form id="chatForm" class="chat-form" autocomplete="off"><input id="chatInput" maxlength="80" enterkeyhint="send" placeholder="파티원·관전자에게 문자 (80자)"><button class="btn amber sm" type="submit">보내기</button><button class="btn sm ghost" type="button" id="chatX" aria-label="닫기">✕</button></form>
     </div>
-    <div id="crosshair"><i class="ch t"></i><i class="ch b"></i><i class="ch l"></i><i class="ch r"></i><svg class="sg" width="320" height="320" viewBox="-160 -160 320 320" aria-hidden="true"><path class="sgo"/><path class="sgi"/></svg><i class="dot"></i></div>
+    <div id="crosshair"><canvas class="xh" aria-hidden="true"></canvas></div>
     <canvas id="sndCv" aria-hidden="true"></canvas>
     <div id="dummyTags"></div>
     <div id="dmgNums"></div>
@@ -5338,6 +5340,8 @@ const DEFAULT_SETTINGS = {
   healChain: true,          // v33.3: 붕대 이어 쓰기 (09_player.js — 2개 이상 · 체력 75% 이하면 계속)
   // v29.2 설정 개편 (10_settings.js): 렌더링 해상도 배율 · 시야각(3인칭 기준, 1인칭 +6°) · 상하 반전 · 전체 음량 · 조준점 색·크기 · 매칭 진동
   resScale: 1, fov: 72, invertY: false, vol: 1, chColor: '#ffffff', chScale: 1, vibrate: true,
+  // v36.2 조준점 꾸미기 (10_hud_xhair.js): 모양 · 가운데 점 색 · 두께 · 간격 · 테두리 · 불투명도 · 벌어짐
+  chShape: 'crossdot', chDotCol: 'auto', chThick: 2, chGap: 4, chOutline: 'shadow', chAlpha: 0.92, chDyn: true,
 };
 let SETTINGS = Object.assign({}, DEFAULT_SETTINGS, store.get('settings', {}));
 delete SETTINGS.outfit;   // v14: 옛 복장 번호는 창고 장착 정보(look)로 대체
@@ -44564,6 +44568,15 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v36.3', d: '2026-12-14', t: '조준점 꾸미기 — 모양 8가지 · 색 직접 고르기 · 두께 · 간격 · 테두리 · 벌어짐, 조준점 오류 고침', items: [
+    '설정 › 화면 › 조준점에서 모양을 고를 수 있습니다: 십자+점(기본) · 십자 · 점 · 원 · 원+점 · T자 · 갈매기 · 모서리',
+    '색은 6가지에 더해 무지개 단추로 원하는 색을 직접 고를 수 있고, 가운데 점 색(자동 · 같은 색 · 호박 · 빨강) · 크기 · 두께 · 가운데 간격 · 테두리(그림자 · 검은 테 · 없음) · 불투명도도 바꿀 수 있습니다',
+    '「반동 · 움직임에 따라 벌어짐」을 끄면 쏘거나 뛰어도 조준점이 늘 같은 자리에 있습니다. 켜 두면 점 · 갈매기 모양은 더 벌어질 때 옅은 원으로 알려 줍니다',
+    '미리 보기가 경기와 똑같은 방식으로 그려지고, 소총(쏠 때처럼 벌어졌다 모임) · 산탄총 · 투척 · 맨손과 배경(하늘 · 풀밭 · 실내)을 바꿔 볼 수 있습니다. 휴대폰에서는 아래 항목을 내려도 미리 보기가 위에 붙어 있습니다',
+    '고침: 소총 조준점이 벌어지는 폭이 화면 크기와 시야각을 무시해 휴대폰에서는 실제 탄이 퍼지는 것보다 2배 가까이 넓게 보이던 것 — 이제 실제로 탄이 퍼지는 원의 크기만큼만 벌어집니다 (PC 큰 화면에서는 반대로 좁게 보이던 것도 맞춤)',
+    '고침: 산탄총을 든 채 수류탄을 겨누면 산탄 호가 그대로 남던 것 · 산탄총 조준점이 고른 색 · 크기를 무시하고 늘 흰색이던 것 · 맨손 · 근접 무기에도 총처럼 벌어진 십자가 나오던 것',
+    '고침: 고해상도 휴대폰에서 조준점이 반 픽셀 어긋나 한쪽 간격이 더 넓고 흐릿하게 보이던 것 — 이제 화면 픽셀에 딱 맞춰 정가운데에 또렷하게 그립니다. 쏠 때 조준점이 한 발마다 툭툭 튀지 않고 부드럽게 벌어집니다',
+  ] },
   { v: 'v36.21', d: '2026-12-14', t: '첫 자기장이 섬 전체를 덮고, 처음 파밍 시간을 넉넉하게', items: [
     '경기 시작 때 첫 자기장이 섬 전체(바깥 해안 · 곶 · 작은 섬까지)를 덮습니다 — 예전에는 첫 원이 한쪽으로 치우쳐 있어 섬 바깥쪽(칼덴 섬 · 노르덴은 땅의 약 4%)이 처음부터 자기장 밖이었고, 거기 내리면 총을 줍는 동안 체력이 깎였습니다',
     '첫 자기장이 줄어들기 시작할 때까지는 자기장 피해가 없습니다',
@@ -51548,7 +51561,7 @@ const HUD = (() => {
   }
   const setLbl = (id, t) => { const b = $(id); if (b && b.textContent !== t) b.textContent = t; };
   // ---------- 매 프레임 갱신 ----------
-  let compassBuilt = false, bigT = 0, sgR = -1;
+  let compassBuilt = false, bigT = 0;
   function buildCompass() {
     const s = $('compassStrip'); s.innerHTML = '';
     const lab = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
@@ -51798,22 +51811,8 @@ const HUD = (() => {
     }
     if (quickT > 0) { quickT -= dt; if (quickT <= 0 || !p.alive || p.knocked) closeQuick(); }
     drawSound(p, dt); updateFuse(p);
-    const ch = $('crosshair'), spread = weaponSpread(p) || 1.5, gap = 4 + spread * 9;
-    setSt(ch, 'display', ground && adsE < 0.3 ? '' : 'none'); ch.classList.toggle('nade', !!p.throwMode);
-    // 산탄총: 펠릿이 퍼지는 실제 원(화면 px)에 맞춘 상하좌우 호
-    const sg = !!(p.weapon && ITEMS[p.weapon.id].cls === 'SG');
-    if (ch.classList.contains('sg') !== sg) ch.classList.toggle('sg', sg);
-    if (sg) {
-      const R = Math.round(clamp(window.innerHeight / 2 * Math.tan(spread * DEG) / Math.tan(G.camera.fov / 2 * DEG), 12, 150));
-      if (sgR !== R) {
-        sgR = R; const a = 25 * DEG; let d = '';
-        for (const c of [-Math.PI / 2, 0, Math.PI / 2, Math.PI]) { const x0 = Math.cos(c - a) * R, y0 = Math.sin(c - a) * R, x1 = Math.cos(c + a) * R, y1 = Math.sin(c + a) * R; d += `M${x0.toFixed(1)} ${y0.toFixed(1)}A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; }
-        ch.querySelector('.sgo').setAttribute('d', d); ch.querySelector('.sgi').setAttribute('d', d);
-      }
-    } else {
-      const cq = ch._q || (ch._q = ['.t', '.b', '.l', '.r'].map((s) => ch.querySelector(s))), g9 = -(gap + 9 * (SETTINGS.chScale || 1)).toFixed(1) + 'px', g0 = gap.toFixed(1) + 'px';
-      setSt(cq[0], 'top', g9); setSt(cq[1], 'top', g0); setSt(cq[2], 'left', g9); setSt(cq[3], 'left', g0);
-    }
+    // 조준점: 모양 · 색 · 크기 · 벌어짐은 10_hud_xhair.js (캔버스에 그림 · 산탄총 호 · 투척 점 포함)
+    const chOn = ground && adsE < 0.3; setSt($('crosshair'), 'display', chOn ? '' : 'none'); Xhair.frame(p, dt, chOn);
     // 배율 조준경: 렌즈 밖은 검게, 안쪽에 조준선 / 레드닷·홀로: 유리 위에 빛나는 조준점
     const scopeOn = ground && si && si.mag && adsE > 0.72;
     const sc = $('scopeCv'); sc.hidden = !scopeOn;
@@ -52832,6 +52831,145 @@ ${S.lore || ''}`;
   // v26 회복 아이템 스킨: 다 쓴 순간 화면 가장자리가 스킨 색으로 한 번 맥박 (06·09 ItemFx.healDone)
   function skinPulse(col) { let d = $('skinPulse'); if (!d) { d = document.createElement('div'); d.id = 'skinPulse'; document.body.appendChild(d); } d.style.setProperty('--sp', '#' + (col >>> 0).toString(16).padStart(6, '0')); d.classList.remove('on'); void d.offsetWidth; d.classList.add('on'); }
   return { lobbyNote: (m, ms) => showLobbyNote(m, ms), goTab: (t) => setTab(t), news, skinPulse, whOpen: (cat, gun, skin) => { if (cat === 'veh' && gun) { if (VEH_SKIN_TYPES[gun]) whVeh = gun; gun = null; } if (/^m_/.test(cat || '')) { whMel = cat; cat = 'melee'; } else if (/^[th]_/.test(cat || '')) { const g = cat[0] === 't' ? 'throw' : 'heal'; whIt[g] = cat; cat = g; } if (whGroup(cat) === 'wear') whWear = cat; else if (whGroup(cat) === 'gear') whGear = cat; whCat = cat; if (gun) whGun = gun; setTab('custom'); renderWarehouse(); showcase(); if (gun) { const g = $('whGrid'), s = g && g.querySelector(`.wh-sec[data-gun="${gun}"]`); if (s) g.scrollTop = s.offsetTop; } if (gun && skin) Lobby.show({ kind: 'gun', gun, skin }); else if (cat === 'melee' && skin) Lobby.show({ kind: 'melee', melee: whMel.slice(2), skin }); }, skinIcon: (slot, c, k) => SKIN_ICON[slot](c, k), renderWarehouse, refreshWarehouse: () => { renderWarehouse(); showcase(); }, quick, closeQuick, spot, renderRanks, modalOpen, toast, damage, flash, hitmarker, killfeed, setLoot, focusItem, update, refreshInventory, renderInventory, openInv, closeInv, openMap, closeMap, skinKill, drawBig, renderSettings, renderLobby, setupLobby, showResult, reset() { MV.z = 1; MV.cx = MV.cz = 0; spotCallT = -99; TeamPing.reset(); document.body.classList.remove('driving', 'riding'); $('teamPanel').dataset.k = ''; $('teamPanel').innerHTML = ''; $('teamTags').innerHTML = ''; document.body.classList.remove('knocked', 'spectating', 'teammode'); $('killfeed').innerHTML = ''; $('toasts').innerHTML = ''; $('dmgRing').innerHTML = ''; closeQuick(); $('fuseHud').hidden = true; flashT = 0; $('flashFx').style.opacity = 0; $('fireVignette').style.opacity = 0; lastLootKey = ''; loot = []; $('lootList').innerHTML = ''; $('weaponPanel').dataset.k = ''; $('gearRow').dataset.k = ''; } };
+})();
+
+// ---------- 10_hud_xhair.js ----------
+// ============================================================
+// 10_hud_xhair.js — 조준점 (v36.2)
+//  · 모양 8가지(십자+점 · 십자 · 점 · 원 · 원+점 · T자 · 갈매기 · 모서리) · 색(6가지 + 직접 고르기) · 가운데 점 색
+//    · 길이 · 두께 · 간격 · 테두리(그림자 · 검은 테 · 없음) · 불투명도 · 반동·움직임에 따라 벌어짐 켜고 끄기
+//  · 캔버스 하나에 코드로 그림 — 기기 픽셀에 맞춰 또렷하게, 화면 정가운데에. 설정 미리 보기도 같은 함수(Xhair.paint)
+//  · 벌어짐 = 실제 탄이 퍼지는 원의 화면 크기 (화면 높이 · 시야각 반영)
+//    예전 고칠 것: ① 소총 십자는 「4 + 퍼짐° × 9px」 고정이라 휴대폰(화면이 낮음)에서 실제 퍼짐보다 약 1.8배 넓게 보였고, 산탄총 호(실제 크기)와도 맞지 않음
+//    ② 산탄총을 든 채 수류탄을 겨누면 산탄 호가 그대로 남음 ③ 산탄총 조준점은 색 · 크기 설정을 무시(늘 흰 점 · 같은 굵기)
+//    ④ 맨손 · 근접 무기에도 총처럼 벌어진 십자(1.5° 가정) ⑤ 고해상도 휴대폰에서 반 픽셀 어긋나 한쪽 간격이 1px 더 넓고 흐릿함
+//    ⑥ 설정 미리 보기의 간격이 경기와 달랐음(고정 9px)
+// ============================================================
+const CH_SHAPES = [['crossdot', '십자+점'], ['cross', '십자'], ['dot', '점'], ['circle', '원'], ['circledot', '원+점'], ['tee', 'T자'], ['chevron', '갈매기'], ['corner', '모서리']];
+const Xhair = (() => {
+  const AMBER = '#f0a43a';
+  // 지금 설정 (o.touch: 휴대폰은 가운데 점 1px 크게)
+  function opts() {
+    const S = SETTINGS, c = S.chColor || '#ffffff', dc = S.chDotCol || 'auto';
+    return { shape: S.chShape || 'crossdot', color: c, dot: dc === 'auto' ? (c.toLowerCase() === '#ffffff' ? AMBER : c) : dc === 'same' ? c : dc,
+      len: 9 * (S.chScale || 1), thick: S.chThick || 2, gap: S.chGap == null ? 4 : S.chGap, outline: S.chOutline || 'shadow', alpha: S.chAlpha || 0.92, dyn: S.chDyn !== false, scale: S.chScale || 1, touch: IS_TOUCH };
+  }
+  const hasDot = (s) => s === 'crossdot' || s === 'dot' || s === 'circledot';
+  // 그릴 것 목록 (단위: 기기 픽셀 · 가운데 c) — mode: gun · sg(산탄 호) · nade(점만) · plain(맨손: 벌어짐 없음)
+  //  R = 퍼짐 반지름(css px · 실제 탄 원) · sgR = 산탄 호 반지름 · ex = 가만히 섰을 때보다 더 벌어진 만큼(점 · 갈매기의 옅은 원)
+  function prims(o, k, c, mode, R, sgR, ex) {
+    const P = [], sn = (v) => Math.round(v * k), tp = Math.max(1, sn(o.thick)), half = tp >> 1;
+    const dotD = Math.max(2, (Math.max(1, o.thick) + 1 + (o.touch ? 1 : 0)) * o.scale) * (o.shape === 'dot' ? 1.5 : 1);
+    const dot = (col) => P.push({ t: 'dot', x: c, y: c, r: Math.max(1, dotD * k / 2), col });
+    if (mode === 'nade') { dot(o.dot); return P; }
+    if (mode === 'sg') {
+      const r = sn(sgR), lw = tp;
+      if (o.shape === 'circle' || o.shape === 'circledot') P.push({ t: 'arc', x: c, y: c, r, a0: 0, a1: Math.PI * 2, lw, col: o.color });
+      else { const a = 25 * DEG; for (const q of [-Math.PI / 2, 0, Math.PI / 2, Math.PI]) P.push({ t: 'arc', x: c, y: c, r, a0: q - a, a1: q + a, lw, col: o.color }); }
+      dot(o.dot); return P;
+    }
+    const g = Math.max(0, o.gap + (mode === 'gun' ? R : 0)), a0 = sn(g), L = Math.max(1, sn(o.len)), a1 = a0 + L;
+    const bar = (dir) => {   // 위 · 아래 · 왼 · 오른 막대 — 기기 픽셀에 딱 맞춰 네 방향이 똑같은 간격
+      if (dir === 'u') P.push({ t: 'rect', x: c - half, y: c - a1, w: tp, h: L });
+      else if (dir === 'd') P.push({ t: 'rect', x: c - half, y: c + a0, w: tp, h: L });
+      else if (dir === 'l') P.push({ t: 'rect', x: c - a1, y: c - half, w: L, h: tp });
+      else P.push({ t: 'rect', x: c + a0, y: c - half, w: L, h: tp });
+    };
+    const faint = () => { if (mode === 'gun' && o.dyn && ex > 1.5) P.push({ t: 'arc', x: c, y: c, r: sn(o.gap + R + 2), a0: 0, a1: Math.PI * 2, lw: Math.max(1, sn(1)), col: o.color, al: 0.45 }); };
+    switch (o.shape) {
+      case 'cross': case 'crossdot': for (const d of 'udlr') bar(d); break;
+      case 'tee': for (const d of 'dlr') bar(d); break;
+      case 'circle': case 'circledot': P.push({ t: 'arc', x: c, y: c, r: sn(g + o.len * 0.5), a0: 0, a1: Math.PI * 2, lw: tp, col: o.color }); break;
+      case 'dot': faint(); break;
+      case 'chevron': { const s = sn(o.len * 0.85), y0 = c + Math.max(0, sn(Math.min(o.gap, 6) * 0.25)); P.push({ t: 'line', pts: [[c - s, y0 + s], [c, y0], [c + s, y0 + s]], lw: tp }); faint(); break; }
+      case 'corner': { const d = sn(g + o.len * 0.45), s = Math.max(2, sn(o.len * 0.6)); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) P.push({ t: 'line', pts: [[c + sx * d, c + sy * (d - s)], [c + sx * d, c + sy * d], [c + sx * (d - s), c + sy * d]], lw: tp }); break; }
+    }
+    if (hasDot(o.shape)) dot(o.dot);
+    return P;
+  }
+  // 캔버스에 그리기: 테두리(검정) 먼저 → 색. N = 캔버스 한 변(기기 픽셀) · 가운데 = N/2 (짝수라 정수)
+  function draw(ctx, N, k, o, mode, R, sgR, ex) {
+    const c = N >> 1, P = prims(o, k, c, mode, R, sgR, ex || 0), ow = o.outline === 'line' ? Math.max(1, Math.round(k)) : 0;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, N, N); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+    const pass = (col, e, sh) => {
+      ctx.shadowColor = sh ? 'rgba(0, 0, 0, 0.85)' : 'transparent'; ctx.shadowBlur = sh ? 2.2 * k : 0;
+      for (const q of P) {
+        ctx.globalAlpha = o.alpha * (q.al || 1); const cc = col || q.col || o.color; ctx.fillStyle = ctx.strokeStyle = cc;
+        if (q.t === 'rect') ctx.fillRect(q.x - e, q.y - e, q.w + e * 2, q.h + e * 2);
+        else if (q.t === 'dot') { ctx.beginPath(); ctx.arc(q.x, q.y, q.r + e, 0, Math.PI * 2); ctx.fill(); }
+        else if (q.t === 'arc') { ctx.lineWidth = q.lw + e * 2; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, q.a0, q.a1); ctx.stroke(); }
+        else if (q.t === 'line') { ctx.lineWidth = q.lw + e * 2; ctx.lineCap = e ? 'square' : 'butt'; ctx.beginPath(); q.pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.lineCap = 'butt'; }
+      }
+    };
+    if (ow) pass('#000', ow, false);
+    pass(null, 0, o.outline === 'shadow');
+    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  }
+  // 화면 px 반지름: 각도(도) → 지금 카메라 · 화면 높이에서의 크기 (탄은 조준선에서 최대 spread° 만큼 벗어남 — 06_combat.js fireWeapon)
+  const pxOf = (deg, H, fov) => H / 2 * Math.tan(deg * DEG) / Math.tan(fov / 2 * DEG);
+  const extent = (o, R, sgR) => Math.max(o.gap + R + o.len * 1.3, sgR, (o.gap + R) * 1.42 + o.len) + o.thick + 6;
+
+  // ---------- 경기 화면 ----------
+  let cv = null, ctx = null, key = '', Rs = 0, N = 0;
+  function el() { if (!cv) { const h = $('crosshair'); if (!h) return null; cv = h.querySelector('canvas') || h.appendChild(document.createElement('canvas')); cv.className = 'xh'; ctx = cv.getContext('2d'); } return cv; }
+  // 매 프레임 (10_hud.js): show = 보일 때만 그림
+  function frame(p, dt, show) {
+    if (!show || !el()) return;
+    const o = opts(), w = p.weapon, d = w && ITEMS[w.id], H = innerHeight, fov = G.camera.fov;
+    const mode = p.throwMode ? 'nade' : !w ? 'plain' : d.cls === 'SG' ? 'sg' : 'gun';
+    // 퍼짐: 끄면 무기의 기본 퍼짐(움직임 · 반동 없이)으로 고정 — 산탄 호는 늘 실제 크기
+    const sp = !w ? 0 : o.dyn ? weaponSpread(p) : d.spread * (w.att.grip ? ITEMS.grip.spreadMul : 1);
+    const tgt = mode === 'gun' && o.dyn ? Math.min(180, pxOf(sp, H, fov)) : 0;
+    Rs = !(dt > 0) || Math.abs(tgt - Rs) > 120 ? tgt : Rs + (tgt - Rs) * (1 - Math.exp(-dt * 22));   // 부드럽게 (한 발마다 툭툭 튀지 않게)
+    const sgR = mode === 'sg' ? clamp(pxOf(sp, H, fov), 10, 160) : 0, ex = mode === 'gun' && w ? Math.max(0, Rs - pxOf(d.spread * (w.att.grip ? ITEMS.grip.spreadMul : 1), H, fov)) : 0;
+    const k = Math.min(4, window.devicePixelRatio || 1), S = Math.ceil(extent(o, Rs, sgR) / 24) * 48, n = Math.round(S * k / 2) * 2;
+    const W = innerWidth, cx = Math.round(W * k / 2), cy = Math.round(H * k / 2);
+    if (n !== N) { N = n; cv.width = cv.height = n; cv.style.width = cv.style.height = n / k + 'px'; key = ''; }
+    const pos = ((cx - n / 2) / k).toFixed(3) + ',' + ((cy - n / 2) / k).toFixed(3);
+    if (cv._pos !== pos) { cv._pos = pos; cv.style.left = ((cx - n / 2) / k) + 'px'; cv.style.top = ((cy - n / 2) / k) + 'px'; }
+    const kk = JSON.stringify(o) + mode + Math.round(Rs * k) + '|' + Math.round(sgR * k) + '|' + k;
+    if (kk !== key) { key = kk; draw(ctx, N, k, o, mode, Rs, sgR, ex); }
+  }
+
+  // ---------- 설정 미리 보기 (10_settings.js) — 반동을 흉내 내며 벌어졌다 모임 · 소총 / 산탄총 / 투척 · 배경 3가지 ----------
+  let pvMode = 'gun', pvBg = 0;
+  const BGS = [['sky', '하늘'], ['field', '풀밭'], ['dark', '실내']];
+  function preview(h) {
+    const w = h('div', 'set-chprev'), box = h('div', 'set-ch bg-' + BGS[pvBg][0]), c = document.createElement('canvas'); box.appendChild(c);
+    const side = h('div', 'set-chside'), seg = h('div', 'seg set-seg sm');
+    for (const [m, l] of [['gun', '소총'], ['sg', '산탄총'], ['nade', '투척'], ['plain', '맨손']]) {
+      const b = h('button', pvMode === m ? 'on' : '', l); b.type = 'button';
+      b.addEventListener('click', () => { pvMode = m; Audio.ui(); seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); });
+      seg.appendChild(b);
+    }
+    const bg = h('button', 'btn sm ghost set-chbg', '배경: ' + BGS[pvBg][1]); bg.type = 'button';
+    bg.addEventListener('click', () => { pvBg = (pvBg + 1) % BGS.length; box.className = 'set-ch bg-' + BGS[pvBg][0]; bg.textContent = '배경: ' + BGS[pvBg][1]; Audio.ui(); });
+    side.append(seg, bg, h('span', 'micro', '경기와 같은 크기 · 같은 방식으로 그립니다 — 소총은 쏠 때처럼 벌어졌다 모입니다'));
+    w.append(box, side);
+    // 벌어짐 크기는 이 화면 높이 · 시야각 기준 (경기에서 보이는 크기와 같게)
+    let t0 = performance.now(), lastKey = '';
+    const loop = () => {
+      if (!c.isConnected) return;
+      const o = opts(), k = Math.min(4, window.devicePixelRatio || 1), bw = box.clientWidth || 220, bh = box.clientHeight || 120;
+      const t = (performance.now() - t0) / 1000, cyc = t % 1.6, burst = cyc < 0.7 ? Math.min(1, cyc / 0.5) : Math.max(0, 1 - (cyc - 0.7) / 0.5);
+      const H = innerHeight, fov = SETTINGS.fov || 72, R = pvMode === 'gun' && o.dyn ? pxOf(0.95 + burst * 1.4, H, fov) : 0, sgR = clamp(pxOf(2.8, H, fov), 10, 160);
+      const n = Math.round(Math.min(bw, bh) * k / 2) * 2;
+      if (c.width !== n) { c.width = c.height = n; c.style.width = c.style.height = n / k + 'px'; lastKey = ''; }
+      const kk = JSON.stringify(o) + pvMode + Math.round(R * k);
+      if (kk !== lastKey) { lastKey = kk; draw(c.getContext('2d'), n, k, o, pvMode, R, sgR, R - pxOf(0.95, H, fov)); }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+    return w;
+  }
+  // 모양 고르기 칸의 작은 그림
+  function icon(shape) {
+    const c = document.createElement('canvas'), k = Math.min(3, window.devicePixelRatio || 1), n = Math.round(40 * k / 2) * 2;
+    c.width = c.height = n; c.style.width = c.style.height = n / k + 'px';
+    const o = Object.assign(opts(), { shape, alpha: 1, gap: 3, len: 7, scale: 1, thick: 2, touch: false });
+    draw(c.getContext('2d'), n, k, o, 'plain', 0, 0); return c;
+  }
+  return { frame, preview, icon, paint: draw, opts, pxOf };
 })();
 
 // ---------- 10_loading.js ----------
@@ -61817,6 +61955,7 @@ const Resume = (() => {
 //  · 봇 수·난이도는 로비 「경기 설정」 한 곳에서만 (파티 방장 잠금이 거기에만 있어서 설정 창에서 빼냄)
 //  · v30 로비 탭: 로비 화면 고르기 (10_lobbies.js — 가진 것은 눌러서 바로 바꿈 · 못 가진 것은 얻는 곳)
 //  · 새 설정: 렌더링 해상도(resScale) · 시야각(fov) · 상하 반전(invertY) · 전체 음량(vol) · 조준점 색·크기(chColor·chScale) · 진동(vibrate)
+//  · v36.2 조준점 꾸미기(화면 탭): 모양(shape 칸) · 색 직접 고르기(color custom) · 점 색 · 두께 · 간격 · 테두리 · 불투명도 · 벌어짐 — 그림은 10_hud_xhair.js
 // ============================================================
 const SetUI = (() => {
   const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -61864,10 +62003,17 @@ const SetUI = (() => {
     { id: 'hud', n: '화면', ico: svg('<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 8h18M7 12h4M7 15.5h7"/><circle cx="17" cy="14" r="2"/>'), items: [
       { k: 'hudScale', n: 'HUD 크기', d: '체력 · 무기 · 미니맵 같은 경기 화면 정보의 크기', t: 'range', r: [0.75, 1.3, 0.05], f: pct },
       { k: 'hudOpacity', n: 'HUD 투명도', d: '낮출수록 경기 화면 정보가 투명해집니다', t: 'range', r: [0.4, 1, 0.05], f: pct },
-      { t: 'head', n: '조준점', d: '정조준하지 않을 때 화면 가운데의 십자선' },
+      { t: 'head', n: '조준점', d: '정조준하지 않을 때 화면 가운데에 보이는 표시 · 바꾸면 미리 보기와 경기에 바로 적용됩니다' },
       { t: 'chprev' },
-      { k: 'chColor', n: '조준점 색', t: 'color', o: CH_COLORS },
-      { k: 'chScale', n: '조준점 크기', t: 'range', r: [0.6, 1.8, 0.05], f: pct },
+      { k: 'chShape', n: '모양', d: '산탄총은 고른 색 · 굵기로 탄이 퍼지는 호를 그리고, 수류탄을 겨눌 때는 가운데 점만 보입니다', t: 'shape', o: CH_SHAPES },
+      { k: 'chColor', n: '색', d: '맨 끝 무지개 단추로 원하는 색을 직접 고를 수 있습니다', t: 'color', o: CH_COLORS, custom: true },
+      { k: 'chDotCol', n: '가운데 점 색', d: '자동 = 흰색 조준점이면 호박색 점, 다른 색이면 같은 색', t: 'seg', o: [['auto', '자동'], ['same', '같은 색'], ['#f0a43a', '호박'], ['#ff4d4d', '빨강']], when: () => ['crossdot', 'dot', 'circledot'].includes(SETTINGS.chShape) },
+      { k: 'chScale', n: '크기 (길이)', d: '선의 길이 · 원 · 점의 크기', t: 'range', r: [0.6, 1.8, 0.05], f: pct },
+      { k: 'chThick', n: '두께', t: 'range', r: [1, 4, 0.5], f: (v) => v + 'px' },
+      { k: 'chGap', n: '가운데 간격', d: '가운데에서 선이 시작하는 거리 (쏘지 않고 서 있을 때)', t: 'range', r: [0, 14, 1], f: (v) => v + 'px', when: () => SETTINGS.chShape !== 'dot' },
+      { k: 'chOutline', n: '테두리', d: '밝은 하늘 · 눈밭에서도 잘 보이게', t: 'seg', o: [['shadow', '그림자'], ['line', '검은 테'], ['none', '없음']] },
+      { k: 'chAlpha', n: '불투명도', t: 'range', r: [0.3, 1, 0.05], f: pct },
+      { k: 'chDyn', n: '반동 · 움직임에 따라 벌어짐', d: '켜면 쏘거나 뛰거나 점프할 때 실제로 탄이 퍼지는 만큼 벌어집니다 (점 · 갈매기는 옅은 원으로) · 끄면 늘 같은 자리', t: 'tog' },
     ] },
     { id: 'lby', n: '로비', ico: svg('<path d="M3 19h18M5 19V9l7-4.5L19 9v10"/><path d="M9.5 19v-5h5v5"/><circle cx="17.5" cy="5" r="1.4"/>'), items: [
       { t: 'head', n: '로비 화면', d: '로비 뒤 배경을 고릅니다 · 크리스마스 기지 · 보급 기지는 기본 · 나머지는 로비 상자와 배틀패스에서 · 파티에서는 방장의 로비가 보입니다' },
@@ -61984,10 +62130,27 @@ const SetUI = (() => {
       C.appendChild(b);
       if (it.info) { const tx = it.info(); if (tx) C.appendChild(h('div', 'set-info', tx)); }   // v34.1 켬/끔 항목도 지금 상태 한 줄
     } else if (it.t === 'color') {
-      const s = h('div', 'set-sw-row');
+      const s = h('div', 'set-sw-row'), cur = String(SETTINGS[it.k] || '').toLowerCase();
       for (const [v, l] of it.o) {
-        const b = h('button', 'set-col' + (SETTINGS[it.k] === v ? ' on' : '')); b.type = 'button'; b.title = l; b.style.setProperty('--c', v); b.setAttribute('aria-label', l);
+        const b = h('button', 'set-col' + (cur === v ? ' on' : '')); b.type = 'button'; b.title = l; b.style.setProperty('--c', v); b.setAttribute('aria-label', l);
         b.addEventListener('click', () => { set(it.k, v); saveSettings(); render(); Audio.ui(); });
+        s.appendChild(b);
+      }
+      // v36.2 직접 고르기: 무지개 테 안에 지금 색 · 누르면 기기의 색 고르기 창 (끄는 동안에도 미리 보기에 바로 반영)
+      if (it.custom) {
+        const own = !it.o.some(([v]) => v === cur), b = h('label', 'set-col cust' + (own ? ' on' : '')); b.title = '직접 고르기'; b.style.setProperty('--c', own ? cur : '#20262a');
+        const inp = h('input'); inp.type = 'color'; inp.value = /^#[0-9a-f]{6}$/.test(cur) ? cur : '#ffffff'; inp.setAttribute('aria-label', '조준점 색 직접 고르기');
+        inp.addEventListener('input', () => { set(it.k, inp.value.toLowerCase()); b.style.setProperty('--c', inp.value); });
+        inp.addEventListener('change', () => { set(it.k, inp.value.toLowerCase()); saveSettings(); render(); });
+        b.appendChild(inp); s.appendChild(b);
+      }
+      C.appendChild(s);
+    } else if (it.t === 'shape') {
+      const s = h('div', 'set-shapes');
+      for (const [v, l] of it.o) {
+        const b = h('button', 'set-shp' + (SETTINGS[it.k] === v ? ' on' : '')); b.type = 'button'; b.title = l; b.setAttribute('aria-label', '조준점 모양: ' + l);
+        b.appendChild(Xhair.icon(v)); b.appendChild(h('span', '', l));
+        b.addEventListener('click', () => { if (SETTINGS[it.k] === v) return; set(it.k, v); saveSettings(); render(); Audio.ui(); });
         s.appendChild(b);
       }
       C.appendChild(s);
@@ -62041,15 +62204,8 @@ const SetUI = (() => {
     }
     return r;
   }
-  function chPreview() {
-    const w = h('div', 'set-chprev'), box = h('div', 'set-ch'), c = h('div', 'set-chc'); box.appendChild(c);
-    c.innerHTML = '<i class="ch t"></i><i class="ch b"></i><i class="ch l"></i><i class="ch r"></i><i class="dot"></i>';
-    const s = SETTINGS.chScale || 1, g = 9, L = 9 * s;
-    const q = (sel) => c.querySelector(sel);
-    q('.t').style.top = -(g + L) + 'px'; q('.b').style.top = g + 'px'; q('.l').style.left = -(g + L) + 'px'; q('.r').style.left = g + 'px';
-    w.appendChild(box); w.appendChild(h('span', 'micro', '미리 보기 — 경기 중에는 총의 퍼짐에 따라 벌어집니다'));
-    return w;
-  }
+  // v36.2 조준점 미리 보기: 경기와 같은 그리기 함수 · 같은 크기 (10_hud_xhair.js)
+  function chPreview() { return Xhair.preview(h); }
   // v30 로비 화면 카드: 가진 것은 눌러서 바로 바꿈 · 못 가진 것은 얻는 곳 · 파티원이면 지금은 방장의 로비가 보인다고 알림
   function lobbyPick() {
     const box = h('div', 'lbp'), cur = LobbyTheme.mine(), lead = LobbyTheme.leaderLb(), msg = h('div', 'lbp-msg');
@@ -68637,8 +68793,7 @@ G.applySettings = function (key) {
 function applyCssVars() {
   const s = document.documentElement.style;
   s.setProperty('--bs', SETTINGS.btnScale); s.setProperty('--hud-s', SETTINGS.hudScale); s.setProperty('--hud-o', SETTINGS.hudOpacity);
-  // v29.2 조준점 색·크기 (흰색이면 가운데 점은 호박색 그대로)
-  const cc = SETTINGS.chColor || '#ffffff'; s.setProperty('--ch-c', cc); s.setProperty('--ch-d', cc === '#ffffff' ? 'var(--amber)' : cc); s.setProperty('--ch-s', SETTINGS.chScale || 1);
+  // 조준점 색 · 크기는 v36.2 부터 10_hud_xhair.js 가 캔버스에 직접 그림 (CSS 변수 쓰지 않음)
 }
 function fatal(msg) { if (window.LDBoot) window.LDBoot.fail(true); const f = $('fatal'); f.hidden = false; f.innerHTML = ''; const d = document.createElement('div'); d.innerHTML = '<p class="eyebrow">실행 오류</p>'; const p = document.createElement('p'); p.textContent = msg; d.appendChild(p); const b = document.createElement('button'); b.className = 'btn'; b.textContent = '새로고침'; b.onclick = () => location.reload(); d.appendChild(b); f.appendChild(d); }
 

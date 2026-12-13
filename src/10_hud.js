@@ -231,7 +231,7 @@ const HUD = (() => {
   }
   const setLbl = (id, t) => { const b = $(id); if (b && b.textContent !== t) b.textContent = t; };
   // ---------- 매 프레임 갱신 ----------
-  let compassBuilt = false, bigT = 0, sgR = -1;
+  let compassBuilt = false, bigT = 0;
   function buildCompass() {
     const s = $('compassStrip'); s.innerHTML = '';
     const lab = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
@@ -481,22 +481,8 @@ const HUD = (() => {
     }
     if (quickT > 0) { quickT -= dt; if (quickT <= 0 || !p.alive || p.knocked) closeQuick(); }
     drawSound(p, dt); updateFuse(p);
-    const ch = $('crosshair'), spread = weaponSpread(p) || 1.5, gap = 4 + spread * 9;
-    setSt(ch, 'display', ground && adsE < 0.3 ? '' : 'none'); ch.classList.toggle('nade', !!p.throwMode);
-    // 산탄총: 펠릿이 퍼지는 실제 원(화면 px)에 맞춘 상하좌우 호
-    const sg = !!(p.weapon && ITEMS[p.weapon.id].cls === 'SG');
-    if (ch.classList.contains('sg') !== sg) ch.classList.toggle('sg', sg);
-    if (sg) {
-      const R = Math.round(clamp(window.innerHeight / 2 * Math.tan(spread * DEG) / Math.tan(G.camera.fov / 2 * DEG), 12, 150));
-      if (sgR !== R) {
-        sgR = R; const a = 25 * DEG; let d = '';
-        for (const c of [-Math.PI / 2, 0, Math.PI / 2, Math.PI]) { const x0 = Math.cos(c - a) * R, y0 = Math.sin(c - a) * R, x1 = Math.cos(c + a) * R, y1 = Math.sin(c + a) * R; d += `M${x0.toFixed(1)} ${y0.toFixed(1)}A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; }
-        ch.querySelector('.sgo').setAttribute('d', d); ch.querySelector('.sgi').setAttribute('d', d);
-      }
-    } else {
-      const cq = ch._q || (ch._q = ['.t', '.b', '.l', '.r'].map((s) => ch.querySelector(s))), g9 = -(gap + 9 * (SETTINGS.chScale || 1)).toFixed(1) + 'px', g0 = gap.toFixed(1) + 'px';
-      setSt(cq[0], 'top', g9); setSt(cq[1], 'top', g0); setSt(cq[2], 'left', g9); setSt(cq[3], 'left', g0);
-    }
+    // 조준점: 모양 · 색 · 크기 · 벌어짐은 10_hud_xhair.js (캔버스에 그림 · 산탄총 호 · 투척 점 포함)
+    const chOn = ground && adsE < 0.3; setSt($('crosshair'), 'display', chOn ? '' : 'none'); Xhair.frame(p, dt, chOn);
     // 배율 조준경: 렌즈 밖은 검게, 안쪽에 조준선 / 레드닷·홀로: 유리 위에 빛나는 조준점
     const scopeOn = ground && si && si.mag && adsE > 0.72;
     const sc = $('scopeCv'); sc.hidden = !scopeOn;
