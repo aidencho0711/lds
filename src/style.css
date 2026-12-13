@@ -3936,3 +3936,8 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
 .dcar-opt .dc-st i { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--c) var(--w), rgba(255, 255, 255, 0.12) 0); }
 .dcar-opt .dc-sk { position: absolute; top: 9px; right: 10px; font-size: 0.55rem; font-weight: 800; padding: 1px 5px; border-radius: 3px; background: rgba(0, 0, 0, 0.6); color: #ffd27a; }
 @media (max-width: 760px), (max-height: 470px) { .dcar-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dcar-opt .dc-tx { display: none; } }
+/* v36.2 차량 난투 두 번째 능력 버튼 — 첫 번째 위에 조금 작게 */
+.dx-ab.b2 { bottom: 248px; right: 33px; width: 72px; height: 72px; }
+.dx-ab.b2 b { font-size: 0.68rem; max-width: 60px; }
+.dx-ab.touch.b2 { right: 118px; bottom: 194px; width: 58px; height: 58px; }
+.dx-ab.touch.b2 b { font-size: 0.56rem; max-width: 50px; } .dx-ab.touch.b2 span { font-size: 0.52rem; }

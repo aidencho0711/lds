@@ -3941,6 +3941,11 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
 .dcar-opt .dc-st i { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--c) var(--w), rgba(255, 255, 255, 0.12) 0); }
 .dcar-opt .dc-sk { position: absolute; top: 9px; right: 10px; font-size: 0.55rem; font-weight: 800; padding: 1px 5px; border-radius: 3px; background: rgba(0, 0, 0, 0.6); color: #ffd27a; }
 @media (max-width: 760px), (max-height: 470px) { .dcar-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dcar-opt .dc-tx { display: none; } }
+/* v36.2 차량 난투 두 번째 능력 버튼 — 첫 번째 위에 조금 작게 */
+.dx-ab.b2 { bottom: 248px; right: 33px; width: 72px; height: 72px; }
+.dx-ab.b2 b { font-size: 0.68rem; max-width: 60px; }
+.dx-ab.touch.b2 { right: 118px; bottom: 194px; width: 58px; height: 58px; }
+.dx-ab.touch.b2 b { font-size: 0.56rem; max-width: 50px; } .dx-ab.touch.b2 span { font-size: 0.52rem; }
 </style>
 <div id="app">
   <!-- v23 게임 로고 — 기호(symbol)만 여기 한 곳에 정의하고 첫 화면·로딩·로비·앱 아이콘이 <svg><use href="#ldr-…"/></svg> 로 쓴다 (글자도 패스라 웹 글꼴 없이 똑같이 그려짐)
@@ -4096,7 +4101,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v36.1</div>
+    <div class="bs-ver">v36.2</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -44525,6 +44530,13 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v36.2', d: '2026-12-13', t: '차량 난투: 오토바이 강화 · 모든 차에 두 번째 능력', items: [
+    '모든 차에 두 번째 능력이 생겼습니다 — PC 는 R, 휴대폰은 첫 능력 버튼 위의 작은 버튼. 세단 「긴급 수리」(내구도 +30% · 불 끔 · 24초) · UAZ 「지면 강타」(9m 안 적 차를 띄우고 밀쳐 냄 · 16초) · 픽업 「고철 산탄」(뒤 16m 부채꼴 적 차에 피해 · 크게 느려짐 · 12초)',
+    '오토바이 두 번째 능력 「번개 질주」: 1.5초 동안 시속 200km 가까이 순간 가속 · 그동안 무적 · 들이받는 힘 3배 (10초)',
+    '오토바이 「점프」 → 「점프 덮치기」: 더 높고 멀리 뛰고, 떠 있는 동안 받는 피해 ¼, 내려앉는 자리 6m 에 충격파로 적 차를 띄우고 부숩니다 (6초)',
+    '오토바이가 훨씬 튼튼해졌습니다 — 받는 피해 ×0.55 → ×0.32 (세단과 맞부딪혀 한두 번에 터지던 것) · 들이받는 힘 ×0.6 → ×0.85. 차 고르기 화면의 내구도 막대도 실제 버티는 정도로 보여 줍니다',
+    '봇도 두 번째 능력을 씁니다 · 2연속 처치 보상은 두 능력을 모두 바로 충전합니다',
+  ] },
   { v: 'v36.1', d: '2026-12-13', t: '휴대폰 · PC 알림 — 새 업데이트 · 공지 · 건의 답변 · 가끔 보상 · 전투 소식', items: [
     '알림 받기(설정 › 기타 › 알림 · 로비 소식 카드) — 켜 두면 게임을 닫아 두어도 휴대폰 · PC 알림으로 옵니다. 브라우저 허락 창은 「알림 켜기」를 누를 때만 뜹니다',
     '사건 알림: 새 업데이트(중간 · 대규모 업데이트 — 작은 수정은 알리지 않음) · 새 공지 · 내가 쓴 건의 글이 수락되거나 답변이 달리면(로그인한 계정) 바로 알려 드립니다. 알림을 누르면 게임이 열리고 게시판 · 공지 · 업데이트 로그로 바로 갑니다',
@@ -48764,25 +48776,35 @@ const DMX = (() => {
       else if (t === 'pickup' && sp > 6) { for (const x of Veh.list) { const dr = x.driver; if (x === v || x.dead || !dr || dr.team === c.team) continue; const dx = x.pos.x - v.pos.x, dz = x.pos.z - v.pos.z, dd = Math.hypot(dx, dz); if (dd < 20 && Math.abs(angleDiff(v.yaw, Math.atan2(dx, dz))) > 2.1) { useAb(c); break; } } }
       else if (t === 'moto') { for (const x of Veh.list) { const dr = x.driver; if (x === v || x.dead || !dr || dr.team === c.team) continue; const dx = v.pos.x - x.pos.x, dz = v.pos.z - x.pos.z, dd = Math.hypot(dx, dz), cl = (x.vx * dx + x.vz * dz) / (dd || 1); if (dd < 7 && cl > 6) { useAb(c); break; } } }
     }
+    // v36.2 두 번째 능력: 긴급 수리(내구도 45% 아래) · 지면 강타(적 차 6m 안) · 고철 산탄(뒤 14m 부채꼴에 적) · 번개 질주(곧게 겨눴고 6~22m)
+    if (G.time >= (c.ab2Ready || 0) && Math.random() < (P.ab || 0.3) * dt * 4) {
+      const t = v.type, foe = (f) => { for (const x of Veh.list) { const dr = x.driver; if (x === v || x.dead || !dr || dr.team === c.team) continue; const dx = x.pos.x - v.pos.x, dz = x.pos.z - v.pos.z, dd = Math.hypot(dx, dz); if (f(dx, dz, dd)) return true; } return false; };
+      if (t === 'sedan' && v.hp < v.T.hp * 0.45) useAb2(c);
+      else if (t === 'uaz' && foe((dx, dz, dd) => dd < 6)) useAb2(c);
+      else if (t === 'pickup' && foe((dx, dz, dd) => dd < 14 && Math.abs(angleDiff(v.yaw, Math.atan2(dx, dz))) > 2.4)) useAb2(c);
+      else if (t === 'moto' && ram && ae < 0.25 && dReal > 6 && dReal < 22) useAb2(c);
+    }
     return true;
   }
   // ---- v36 차 고르기 · 차종별 특징과 능력 (로비에서 고름 SETTINGS.dcar → 외형 묶음 look.dc 로 파티원 · 매칭 상대에게도) ----
   //  능력: PC Q(또는 E) · 휴대폰 화면 오른쪽 능력 버튼 · 쓰면 'dmx' {ab} 로 모두에게 (보이는 효과 · 강철 범퍼 피해 계산)
   //  니트로 · 점프는 차를 움직이는 기기에서 속도만 바꿈(상태로 전해짐) · 기름통은 놓은 기기가 알리고, 밟은 차의 기기가 터뜨려 알림 → 기기마다 자기 차만 피해
   const DCAR = {
-    sedan: { role: '균형형', ab: '니트로', abD: '2.5초 동안 크게 가속 · 최고 속도 +45%', cd: 10, dur: 2.5, trait: '정비가 쉬움 — 수리 렌치로 60% 회복 (다른 차 40%)', col: 0x4fc3ff },
-    uaz: { role: '돌격형', ab: '강철 범퍼', abD: '3초 동안 들이받는 피해 2배 · 받는 피해 절반', cd: 14, dur: 3, trait: '무겁고 튼튼함 — 옆구리를 받혀도 ×1.2 (다른 차 ×1.5)', col: 0xffb13d },
-    pickup: { role: '함정형', ab: '기름통 투하', abD: '짐칸에서 기름통을 떨굼 — 적 차가 닿으면 폭발 (3개까지 · 30초)', cd: 7, dur: 0, trait: '짐칸이 받쳐 줌 — 뒤를 받혀도 ×0.6 (다른 차 ×1)', col: 0xff5a3d },
-    moto: { role: '기동형', ab: '점프', abD: '높이 뛰어올라 들이받기를 피하고 위에서 덮침', cd: 4, dur: 0.9, trait: '가장 빠르고 작음 — 받는 피해 ×0.55 · 대신 들이받는 힘 ×0.6', col: 0x7dff7a },
+    sedan: { role: '균형형', ab: '니트로', abD: '2.5초 동안 크게 가속 · 최고 속도 +45%', cd: 10, dur: 2.5, ab2: '긴급 수리', ab2D: '내구도 +30% 바로 회복 · 불 끔', cd2: 24, dur2: 0.6, trait: '정비가 쉬움 — 수리 렌치로 60% 회복 (다른 차 40%)', col: 0x4fc3ff },
+    uaz: { role: '돌격형', ab: '강철 범퍼', abD: '3초 동안 들이받는 피해 2배 · 받는 피해 절반', cd: 14, dur: 3, ab2: '지면 강타', ab2D: '땅을 내리찍어 9m 안 적 차를 띄우고 밀쳐 냄 (가까울수록 큰 피해)', cd2: 16, dur2: 0.5, trait: '무겁고 튼튼함 — 옆구리를 받혀도 ×1.2 (다른 차 ×1.5)', col: 0xffb13d },
+    pickup: { role: '함정형', ab: '기름통 투하', abD: '짐칸에서 기름통을 떨굼 — 적 차가 닿으면 폭발 (3개까지 · 30초)', cd: 7, dur: 0, ab2: '고철 산탄', ab2D: '짐칸에서 뒤로 고철을 쏨 — 뒤 16m 부채꼴의 적 차에 피해 · 크게 느려짐', cd2: 12, dur2: 0.4, trait: '짐칸이 받쳐 줌 — 뒤를 받혀도 ×0.6 (다른 차 ×1)', col: 0xff5a3d },
+    moto: { role: '기동형', ab: '점프 덮치기', abD: '높이 뛰어 들이받기를 피하고(공중에선 받는 피해 ¼), 내려앉는 자리 6m 에 충격파', cd: 6, dur: 0.9, ab2: '번개 질주', ab2D: '1.5초 동안 시속 200km 가까이 순간 가속 · 무적 · 들이받는 힘 3배 — 적 차를 뚫고 지나감', cd2: 10, dur2: 1.5, trait: '가장 빠르고 작음 — 받는 피해 ×0.32 · 들이받는 힘 ×0.85', col: 0x7dff7a },
   };
   const DCAR_KEYS = ['sedan', 'uaz', 'pickup', 'moto'];
   const BOT_CARS = [['sedan', 4], ['pickup', 3], ['uaz', 3], ['moto', 1.5]];
   const myCar = () => (DCAR[SETTINGS.dcar] ? SETTINGS.dcar : 'sedan');
   const abOn = (v) => !!v && G.time < (v.abT || 0);
   // 받는 피해 배수 (08_vehicle.js damage — 그 차를 움직이는 기기에서): 오토바이 작은 차체 · 강철 범퍼
-  function vehDmgK(v) { if (v.derbyTeam === undefined) return 1; let k = v.type === 'moto' ? 0.55 : 1; if (v.type === 'uaz' && abOn(v)) k *= 0.5; return k; }
+  //  v36.2 오토바이 ×0.32 (예전 ×0.55 — 세단과 맞부딪히면 한두 번에 터졌다) · 점프 덮치기로 떠 있는 동안 ×0.25 · 번개 질주 중 0 (무적)
+  const ab2On = (v) => !!v && G.time < (v.ab2T || 0);
+  function vehDmgK(v) { if (v.derbyTeam === undefined) return 1; let k = v.type === 'moto' ? 0.32 : 1; if (v.type === 'uaz' && abOn(v)) k *= 0.5; if (v.type === 'moto' && v.slamArm) k *= 0.25; if (v.type === 'moto' && ab2On(v)) k = 0; return k; }
   // 들이받는 힘 배수 (상대 차 o 가 줌)
-  const atkK = (o) => (o.type === 'uaz' && abOn(o) ? 2 : 1) * (o.type === 'moto' ? 0.6 : 1);
+  const atkK = (o) => (o.type === 'uaz' && abOn(o) ? 2 : 1) * (o.type === 'moto' ? (ab2On(o) ? 3 : 0.85) : 1);
   // 능력 효과 (모든 기기 — 보이는 것): 니트로 불꽃 · 범퍼 강철판 · 점프 먼지
   function abFx(v, t) {
     if (!v || v.dead) return;
@@ -48801,11 +48823,69 @@ const DMX = (() => {
     const v = c.veh; if (!v || v.dead || c.seat !== 0 || v.derbyTeam === undefined) return false;
     const t = v.type, A = DCAR[t]; if (!A) return false;
     if (!net) { if (G.time < (c.abReady || 0) || v.burnT > 0 && t !== 'sedan') return false; c.abReady = G.time + A.cd; }
-    if (t === 'moto' && !net) { if (!v.onGround) { c.abReady = G.time + 0.3; return false; } v.vy = 7.2; const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw); v.vx += fx * 2.5; v.vz += fz * 2.5; v.onGround = false; v.awake = true; }
+    if (t === 'moto' && !net) { if (!v.onGround) { c.abReady = G.time + 0.3; return false; } v.vy = 8.6; const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw); v.vx += fx * 4; v.vz += fz * 4; v.onGround = false; v.awake = true; v.slamArm = true; v.slamT0 = G.time; }
     if (t === 'pickup' && !net) dropMine(c, v);
     v.abT = G.time + A.dur; abFx(v, t);
     if (!net && G.net) Net.ev({ k: 'dmx', ab: c.id });
     if (c.isPlayer && !net) { HUD.toast(`${A.ab}!`, 'ok'); }
+    return true;
+  }
+  // ---- v36.2 두 번째 능력 (PC R · 휴대폰 위쪽 능력 버튼) ----
+  //  긴급 수리(세단) · 지면 강타(UAZ) · 고철 산탄(픽업) · 번개 질주(오토바이)
+  //  범위 피해는 기름통처럼: 쓴 기기가 'dmx' {ab2} 로 알리고, 기기마다 자기가 움직이는 차만 다침 (쓴 사람 팀은 안 다침)
+  function areaHit(x, z, R, dmg, by, team, lift, push, keep) {
+    let n = 0;
+    for (const v of Veh.list) {
+      if (v.dead || !local(v) || v.derbyTeam === undefined || v.derbyTeam === team) continue;
+      const dx = v.pos.x - x, dz = v.pos.z - z, d = Math.hypot(dx, dz); if (d > R || (keep && !keep(v, dx, dz, d))) continue;
+      const k = 1 - d / R; Veh.damage(v, dmg * (0.35 + 0.65 * k), by, 'blast'); n++;
+      v.vy = Math.max(v.vy, lift * (0.4 + 0.6 * k)); v.vx += dx / (d || 1) * push * k; v.vz += dz / (d || 1) * push * k; v.awake = true;
+      if (v.driver && v.driver.isPlayer) G.shake = Math.max(G.shake, 0.6 * k + 0.25);
+    }
+    return n;
+  }
+  const SLAM = { R: 6, dmg: 300, lift: 5.5, push: 9 };   // 오토바이 점프 덮치기 착지
+  const SHOCK = { R: 9, dmg: 260, lift: 6.5, push: 11 };   // UAZ 지면 강타
+  const SCRAP = { R: 16, dmg: 280, cos: Math.cos(0.62) };   // 픽업 고철 산탄 (뒤 ±35°)
+  function slamFx(x, y, z, R, col) {
+    FX.blast(x, y + 0.3, z, null, 0.55, true); Audio.explosion({ x, y: y + 0.3, z }, 0.55);
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; FX.puff(x + Math.sin(a) * R * 0.55, y + 0.2, z + Math.cos(a) * R * 0.55, col, 1.1, 0.5, 2.2, 0.3); }
+    if (G.player && G.player.alive) { const d = Math.hypot(G.player.pos.x - x, G.player.pos.z - z); if (d < 30) G.shake = Math.max(G.shake, (1 - d / 30) * 0.5); }
+  }
+  // 오토바이 착지 충격파 (내려앉은 기기가 알림 'dmx' {sl} → 모든 기기)
+  function slam(c, x, y, z, send) {
+    slamFx(x, y, z, SLAM.R, 0x7dff7a);
+    const n = areaHit(x, z, SLAM.R, SLAM.dmg, c, c.team, SLAM.lift, SLAM.push);
+    if (c.isPlayer && n) HUD.toast('덮치기 명중!', 'ok');
+    if (send && G.net) Net.ev({ k: 'dmx', sl: [c.id, Math.round(x * 100) / 100, Math.round(y * 100) / 100, Math.round(z * 100) / 100] });
+  }
+  function useAb2(c, net) {
+    const v = c.veh; if (!v || v.dead || c.seat !== 0 || v.derbyTeam === undefined || v.flip) return false;
+    const t = v.type, A = DCAR[t]; if (!A || !A.ab2) return false;
+    if (!net) { if (G.time < (c.ab2Ready || 0)) return false; c.ab2Ready = G.time + A.cd2; }
+    const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), T = v.T;
+    v.ab2T = G.time + A.dur2;
+    if (t === 'sedan') {
+      if (!net) { v.burnT = 0; v.hp = Math.min(T.hp, Math.max(0, v.hp) + T.hp * 0.3); }
+      FX.puff(v.pos.x, v.pos.y + 1.2, v.pos.z, 0x5dff8a, 1.6, 0.6, 2, 0.8); FX.puff(v.pos.x, v.pos.y + 0.8, v.pos.z, 0xffffff, 1.1, 0.4, 1.6, 0.5);
+      Audio.ui && c.isPlayer && Audio.ui();
+    } else if (t === 'uaz') {
+      v.vy = Math.max(v.vy, 2.2);
+      slamFx(v.pos.x, v.pos.y, v.pos.z, SHOCK.R, 0xffb13d);
+      const n = areaHit(v.pos.x, v.pos.z, SHOCK.R, SHOCK.dmg, c, c.team, SHOCK.lift, SHOCK.push);
+      if (c.isPlayer && n) HUD.toast('지면 강타 명중!', 'ok');
+    } else if (t === 'pickup') {
+      const bx = v.pos.x - fx * (T.hl - T.zc), bz = v.pos.z - fz * (T.hl - T.zc);
+      for (let i = 0; i < 12; i++) { const a = v.yaw + Math.PI + rnd(-0.6, 0.6), d = rnd(2, 12); FX.puff(bx + Math.sin(a) * d, v.pos.y + rnd(0.4, 1.4), bz + Math.cos(a) * d, i % 3 ? 0x8a8378 : 0xffb050, rnd(0.35, 0.6), 0.35, 1.2, 0.1); }
+      Audio.impact && Audio.impact({ x: bx, y: v.pos.y + 0.8, z: bz }, false); Audio.explosion({ x: bx, y: v.pos.y + 0.8, z: bz }, 0.35);
+      const n = areaHit(bx, bz, SCRAP.R, SCRAP.dmg, c, c.team, 1.5, 3, (o, dx, dz, d) => { const ok = -(dx * fx + dz * fz) / (d || 1) > SCRAP.cos; if (ok) { o.vx *= 0.45; o.vz *= 0.45; } return ok; });
+      if (c.isPlayer && n) HUD.toast('고철 산탄 명중!', 'ok');
+    } else if (t === 'moto') {
+      if (!net) { const f = v.vx * fx + v.vz * fz, want = T.vmax * 1.4; if (f < want) { v.vx += fx * (want - f); v.vz += fz * (want - f); } v.awake = true; }
+      v.burnT = 0;
+    }
+    if (!net && G.net) Net.ev({ k: 'dmx', ab2: c.id });
+    if (c.isPlayer && !net) HUD.toast(`${A.ab2}!`, 'ok');
     return true;
   }
   // ---- 기름통 지뢰 (픽업) ----
@@ -48863,36 +48943,50 @@ const DMX = (() => {
     g.userData.m = m; return g;
   }
   // 능력 버튼 (PC 는 Q 안내 · 휴대폰은 눌러서 씀) — 대기 시간만큼 원이 차오름
-  let abEl = null;
+  let abEl = null, ab2El = null;
+  function abBtn(cls, fn) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'dx-ab' + cls + (IS_TOUCH ? ' touch' : ''); b.hidden = true;
+    b.innerHTML = '<i></i><b></b><span></span>';
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (G.player && G.state === 'play') fn(G.player); });
+    (document.getElementById('hud') || document.body).appendChild(b); return b;
+  }
   function abHud(on) {
-    if (!on) { if (abEl) { abEl.remove(); abEl = null; } return; }
+    if (!on) { if (abEl) { abEl.remove(); abEl = null; } if (ab2El) { ab2El.remove(); ab2El = null; } return; }
     if (abEl) return;
-    abEl = document.createElement('button'); abEl.type = 'button'; abEl.className = 'dx-ab' + (IS_TOUCH ? ' touch' : ''); abEl.hidden = true;
-    abEl.innerHTML = '<i></i><b></b><span></span>';
-    abEl.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (G.player && G.state === 'play') useAb(G.player); });
-    (document.getElementById('hud') || document.body).appendChild(abEl);
+    abEl = abBtn('', useAb); ab2El = abBtn(' b2', useAb2);   // v36.2 두 번째 능력 (위쪽 · 조금 작게)
   }
   function abHudUpd() {
     if (!abEl) return;
     const p = G.player, v = p && p.alive && p.veh, A = v && !v.dead && DCAR[v.type];
-    if (!A) { abEl.hidden = true; return; }
-    abEl.hidden = false;
-    const left = Math.max(0, (p.abReady || 0) - G.time), k = left > 0 ? 1 - left / A.cd : 1;
-    if (abEl._t !== v.type) { abEl._t = v.type; abEl.querySelector('b').textContent = A.ab; abEl.style.setProperty('--c', '#' + A.col.toString(16).padStart(6, '0')); }
-    abEl.style.setProperty('--p', (k * 100).toFixed(1) + '%');
-    abEl.classList.toggle('ready', left <= 0); abEl.classList.toggle('on', abOn(v));
-    abEl.querySelector('span').textContent = left > 0 ? left.toFixed(left < 3 ? 1 : 0) + '초' : IS_TOUCH ? '누르기' : 'Q';
+    if (!A) { abEl.hidden = true; ab2El.hidden = true; return; }
+    const one = (el, ready, cd, name, on, key) => {
+      el.hidden = false;
+      const left = Math.max(0, (ready || 0) - G.time), k = left > 0 ? 1 - left / cd : 1;
+      if (el._t !== v.type) { el._t = v.type; el.querySelector('b').textContent = name; el.style.setProperty('--c', '#' + A.col.toString(16).padStart(6, '0')); }
+      el.style.setProperty('--p', (k * 100).toFixed(1) + '%');
+      el.classList.toggle('ready', left <= 0); el.classList.toggle('on', on);
+      el.querySelector('span').textContent = left > 0 ? left.toFixed(left < 3 ? 1 : 0) + '초' : IS_TOUCH ? '누르기' : key;
+    };
+    one(abEl, p.abReady, A.cd, A.ab, abOn(v) || !!v.slamArm, 'Q');
+    one(ab2El, p.ab2Ready, A.cd2, A.ab2, ab2On(v), 'R');
   }
   // 매 프레임: 능력 키 · 니트로 · 범퍼 모양 · 부스트 패드 · 기름통 · 연속 처치 보상 · 능력 버튼
   function extrasUpdate(dt) {
     const p = G.player, q = !!(Input.keys.KeyQ || Input.keys.KeyE);
     if (q && !D.q && p && p.alive && p.veh && G.state === 'play') useAb(p);   // 누른 순간 한 번
     D.q = q;
+    if (p && p.alive && p.veh && !p.veh.flip && G.state === 'play' && Input.consume('reload')) useAb2(p);   // v36.2 R = 두 번째 능력 (뒤집혔을 땐 R 이 다시 세우기 — 09_player.js)
     const pk = 0.55 + 0.35 * Math.sin(G.time * 5); for (const pd of D.pads) pd.g.userData.m.opacity = pk;
     for (const v of Veh.list) {
       if (v.dead || v.derbyTeam === undefined) { if (v.plow) v.plow.visible = false; continue; }
       const on = abOn(v), T = v.T, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
       if (v.plow) v.plow.visible = on && v.type === 'uaz';
+      // v36.2 점프 덮치기: 이 기기가 움직이는 오토바이가 다시 땅에 닿으면 그 자리에 충격파 (3초 넘게 안 내려오면 취소)
+      if (v.slamArm) { if (v.dead || G.time - v.slamT0 > 3) v.slamArm = false; else if (local(v) && v.onGround && G.time - v.slamT0 > 0.25) { v.slamArm = false; const dr = v.driver; if (dr) slam(dr, v.pos.x, v.pos.y, v.pos.z, true); } }
+      if (v.type === 'moto' && ab2On(v)) {   // 번개 질주: 초록 · 노랑 잔상 + 속도 유지
+        if (local(v)) { const f = v.vx * fx + v.vz * fz; if (f < T.vmax * 1.35) { v.vx += fx * 22 * dt; v.vz += fz * 22 * dt; } }
+        v.dsT = (v.dsT || 0) - dt; if (v.dsT <= 0) { v.dsT = 0.035; FX.puff(v.pos.x - fx * 0.9, v.pos.y + 0.6, v.pos.z - fz * 0.9, 0x7dff7a, 0.5, 0.22, 1.1, 0); FX.puff(v.pos.x - fx * 1.4, v.pos.y + 0.5, v.pos.z - fz * 1.4, 0xfff27a, 0.35, 0.18, 1, 0); }
+      }
       if (on && v.type === 'sedan') {   // 니트로: 앞으로 계속 밀어 줌 (최고 속도의 1.45배까지) · 뒤로 파란·주황 불꽃
         if (local(v)) { const f = v.vx * fx + v.vz * fz; if (f < T.vmax * 1.45) { v.vx += fx * 15 * dt; v.vz += fz * 15 * dt; v.awake = true; } }
         v.nfT = (v.nfT || 0) - dt;
@@ -48924,7 +49018,7 @@ const DMX = (() => {
       if (!own(c) || !c.alive || !c.veh || c.veh.dead || c.dK0 === undefined) continue;
       const s = (c.kills || 0) - c.dK0;
       if (s >= (c.dStk || 0) + 2) {
-        c.dStk = s; const v = c.veh; v.burnT = 0; v.hp = Math.min(v.T.hp, Math.max(0, v.hp) + v.T.hp * 0.3); c.abReady = 0;
+        c.dStk = s; const v = c.veh; v.burnT = 0; v.hp = Math.min(v.T.hp, Math.max(0, v.hp) + v.T.hp * 0.3); c.abReady = 0; c.ab2Ready = 0;
         FX.puff(v.pos.x, v.pos.y + 1.2, v.pos.z, 0x5dff8a, 1.6, 0.6, 2, 0.8);
         if (c.isPlayer) { HUD.toast(`${s}연속 처치! 수리 +30% · 능력 바로 충전`, 'ok'); Audio.ui(); }
       }
@@ -49151,7 +49245,7 @@ const DMX = (() => {
     },
     get picks() { return D ? D.picks : []; },
     get mines() { return D ? [...D.mines.values()] : []; },
-    DCAR, DCAR_KEYS, myCar, useAb,
+    DCAR, DCAR_KEYS, myCar, useAb, useAb2,
     // v36 같이 하기: 다른 기기 캐릭터의 상태 (charNet) — 차 번호 vn 의 차가 이 목숨(life)의 차가 아니면 새로 만든다 (그 뒤 10_net.js 가 태움)
     netCar(c, vn, life, a) {
       if (!D || vn !== c.id || !Number.isInteger(life) || life < 1 || !Number.isFinite(a[1]) || !Number.isFinite(a[3])) return;
@@ -49163,6 +49257,8 @@ const DMX = (() => {
     onNet(e) {
       if (D && Number.isInteger(e.w) && D.picks[e.w]) D.picks[e.w].readyT = G.time + PK.back;
       if (Number.isInteger(e.ab)) { const c = chOf(e.ab); if (c && !own(c) && c.veh) useAb(c, true); }   // 다른 기기 사람 · 봇이 능력을 씀 (효과 · 범퍼 피해)
+      if (Number.isInteger(e.ab2)) { const c = chOf(e.ab2); if (c && !own(c) && c.veh) useAb2(c, true); }   // v36.2 두 번째 능력 (범위 피해는 이 기기 차만)
+      if (Array.isArray(e.sl) && e.sl.length === 4 && e.sl.every(Number.isFinite) && Math.abs(e.sl[1]) < 60 && Math.abs(e.sl[3]) < 60) { const c = chOf(e.sl[0]); if (c && !own(c)) slam(c, e.sl[1], e.sl[2], e.sl[3], false); }   // 오토바이 덮치기 착지
       if (Array.isArray(e.mn) && e.mn.length === 4 && e.mn.every(Number.isFinite) && Math.abs(e.mn[1]) < 48 && Math.abs(e.mn[2]) < 48) addMine(e.mn[0], e.mn[1], e.mn[2], e.mn[3]);   // 기름통을 놓음
       if (Number.isFinite(e.mb) && D && D.mines.has(e.mb)) boomMine(D.mines.get(e.mb), false);   // 기름통이 터짐 (밟은 차의 기기가 알림)
       if (P && Number.isInteger(e.b) && P.list[e.b]) breakProp(P.list[e.b], Number.isFinite(e.x) ? e.x : 0, Number.isFinite(e.z) ? e.z : 0, false);   // 다른 기기 차가 장애물을 부숨
@@ -52466,17 +52562,18 @@ ${S.lore || ''}`;
     // v36 차량 난투: 내 차 고르기 (경기 전 · 파티원도 각자 고름 — 외형 묶음 look.dc 로 모두에게) · 장착한 차량 스킨 모습 그대로
     if (fa && SETTINGS.game === 'derby') {
       const X = DMX.derby, wrap = h('div', 'dcar-pick'), vl = Eco.vlook(), mine = X.myCar();
-      wrap.appendChild(h('h4', '', '내 차 고르기 — 차마다 능력(' + (IS_TOUCH ? '능력 버튼' : 'Q 키') + ')과 특징이 다릅니다'));
-      const MX = { kmh: 0, hp: 0, mass: 0 }; for (const t of X.DCAR_KEYS) for (const k in MX) MX[k] = Math.max(MX[k], VEH_TYPES[t][k]);
+      wrap.appendChild(h('h4', '', '내 차 고르기 — 차마다 능력 두 가지(' + (IS_TOUCH ? '능력 버튼 두 개' : 'Q · R 키') + ')와 특징이 다릅니다'));
+      const val = (t, k) => k === 'hp' ? VEH_TYPES[t].hp / (t === 'moto' ? 0.32 : 1) : VEH_TYPES[t][k];   // v36.2 내구도 = 받는 피해 배수까지 친 실제 버티는 정도 (오토바이 ×0.32)
+      const MX = { kmh: 0, hp: 0, mass: 0 }; for (const t of X.DCAR_KEYS) for (const k in MX) MX[k] = Math.max(MX[k], val(t, k));
       for (const t of X.DCAR_KEYS) {
         const A = X.DCAR[t], VT = VEH_TYPES[t], sk = vl[t] && VSKINS[vl[t]] ? vl[t] : null, b = h('button', 'dcar-opt' + (t === mine ? ' on' : '')); b.type = 'button';
         b.style.setProperty('--c', '#' + A.col.toString(16).padStart(6, '0'));
         try { const src = sk ? Shop.vehThumb(sk) : Shop.vehBaseThumb(t); if (src) { const im = h('img'); im.src = src; im.alt = ''; b.appendChild(im); } } catch (e) { /* 그림 없이 */ }
         if (sk) b.appendChild(h('em', 'dc-sk', VSKINS[sk].name));
         const nm = h('b', '', VT.name); nm.appendChild(h('small', '', A.role)); b.appendChild(nm);
-        b.appendChild(h('span', 'dc-ab', '능력 「' + A.ab + '」 · ' + A.cd + '초'));
-        b.appendChild(h('span', 'dc-tx', A.abD)); b.appendChild(h('span', 'dc-tx', A.trait));
-        const st = h('div', 'dc-st'); for (const [lb, k] of [['속도', 'kmh'], ['내구도', 'hp'], ['무게', 'mass']]) { st.appendChild(h('span', '', lb)); const bar = h('i'); bar.style.setProperty('--w', Math.round(VT[k] / MX[k] * 100) + '%'); st.appendChild(bar); }
+        b.appendChild(h('span', 'dc-ab', (IS_TOUCH ? '' : 'Q ') + '「' + A.ab + '」 · ' + A.cd + '초')); b.appendChild(h('span', 'dc-tx', A.abD));
+        b.appendChild(h('span', 'dc-ab', (IS_TOUCH ? '' : 'R ') + '「' + A.ab2 + '」 · ' + A.cd2 + '초')); b.appendChild(h('span', 'dc-tx', A.ab2D)); b.appendChild(h('span', 'dc-tx', A.trait));
+        const st = h('div', 'dc-st'); for (const [lb, k] of [['속도', 'kmh'], ['내구도', 'hp'], ['무게', 'mass']]) { st.appendChild(h('span', '', lb)); const bar = h('i'); bar.style.setProperty('--w', Math.round(val(t, k) / MX[k] * 100) + '%'); st.appendChild(bar); }
         b.appendChild(st);
         b.addEventListener('click', () => { Audio.init(); Audio.ui(); SETTINGS.dcar = t; saveSettings(); renderLobby(); });
         wrap.appendChild(b);
@@ -68597,7 +68694,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Push, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, Skid, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Perf() { return Perf; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Push, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, Skid, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get DMX() { return DMX; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Perf() { return Perf; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));

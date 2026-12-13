@@ -1285,17 +1285,18 @@ ${S.lore || ''}`;
     // v36 차량 난투: 내 차 고르기 (경기 전 · 파티원도 각자 고름 — 외형 묶음 look.dc 로 모두에게) · 장착한 차량 스킨 모습 그대로
     if (fa && SETTINGS.game === 'derby') {
       const X = DMX.derby, wrap = h('div', 'dcar-pick'), vl = Eco.vlook(), mine = X.myCar();
-      wrap.appendChild(h('h4', '', '내 차 고르기 — 차마다 능력(' + (IS_TOUCH ? '능력 버튼' : 'Q 키') + ')과 특징이 다릅니다'));
-      const MX = { kmh: 0, hp: 0, mass: 0 }; for (const t of X.DCAR_KEYS) for (const k in MX) MX[k] = Math.max(MX[k], VEH_TYPES[t][k]);
+      wrap.appendChild(h('h4', '', '내 차 고르기 — 차마다 능력 두 가지(' + (IS_TOUCH ? '능력 버튼 두 개' : 'Q · R 키') + ')와 특징이 다릅니다'));
+      const val = (t, k) => k === 'hp' ? VEH_TYPES[t].hp / (t === 'moto' ? 0.32 : 1) : VEH_TYPES[t][k];   // v36.2 내구도 = 받는 피해 배수까지 친 실제 버티는 정도 (오토바이 ×0.32)
+      const MX = { kmh: 0, hp: 0, mass: 0 }; for (const t of X.DCAR_KEYS) for (const k in MX) MX[k] = Math.max(MX[k], val(t, k));
       for (const t of X.DCAR_KEYS) {
         const A = X.DCAR[t], VT = VEH_TYPES[t], sk = vl[t] && VSKINS[vl[t]] ? vl[t] : null, b = h('button', 'dcar-opt' + (t === mine ? ' on' : '')); b.type = 'button';
         b.style.setProperty('--c', '#' + A.col.toString(16).padStart(6, '0'));
         try { const src = sk ? Shop.vehThumb(sk) : Shop.vehBaseThumb(t); if (src) { const im = h('img'); im.src = src; im.alt = ''; b.appendChild(im); } } catch (e) { /* 그림 없이 */ }
         if (sk) b.appendChild(h('em', 'dc-sk', VSKINS[sk].name));
         const nm = h('b', '', VT.name); nm.appendChild(h('small', '', A.role)); b.appendChild(nm);
-        b.appendChild(h('span', 'dc-ab', '능력 「' + A.ab + '」 · ' + A.cd + '초'));
-        b.appendChild(h('span', 'dc-tx', A.abD)); b.appendChild(h('span', 'dc-tx', A.trait));
-        const st = h('div', 'dc-st'); for (const [lb, k] of [['속도', 'kmh'], ['내구도', 'hp'], ['무게', 'mass']]) { st.appendChild(h('span', '', lb)); const bar = h('i'); bar.style.setProperty('--w', Math.round(VT[k] / MX[k] * 100) + '%'); st.appendChild(bar); }
+        b.appendChild(h('span', 'dc-ab', (IS_TOUCH ? '' : 'Q ') + '「' + A.ab + '」 · ' + A.cd + '초')); b.appendChild(h('span', 'dc-tx', A.abD));
+        b.appendChild(h('span', 'dc-ab', (IS_TOUCH ? '' : 'R ') + '「' + A.ab2 + '」 · ' + A.cd2 + '초')); b.appendChild(h('span', 'dc-tx', A.ab2D)); b.appendChild(h('span', 'dc-tx', A.trait));
+        const st = h('div', 'dc-st'); for (const [lb, k] of [['속도', 'kmh'], ['내구도', 'hp'], ['무게', 'mass']]) { st.appendChild(h('span', '', lb)); const bar = h('i'); bar.style.setProperty('--w', Math.round(val(t, k) / MX[k] * 100) + '%'); st.appendChild(bar); }
         b.appendChild(st);
         b.addEventListener('click', () => { Audio.init(); Audio.ui(); SETTINGS.dcar = t; saveSettings(); renderLobby(); });
         wrap.appendChild(b);
