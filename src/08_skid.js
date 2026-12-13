@@ -48,7 +48,7 @@ const Skid = (() => {
   // 바퀴 자국 줄: key 마다 마지막 끝을 기억해 이어 그림 (세기 0 이면 줄이 끊김)
   function wheel(key, x, y, z, nx, ny, nz, dx, dz, w, s) {
     if (!mesh) return;
-    if (!(s > 0.04)) { tracks.delete(key); return; }
+    if (!(s > 0.04) || !Number.isFinite(x + y + z)) { tracks.delete(key); return; }   // v34.13 위치가 없으면(숫자 아님) 그리지 않음 — 자국 때문에 게임이 멈추지 않게
     let tr = tracks.get(key);
     let L = Math.hypot(dx, dz); if (L < 1e-3) { if (!tr) return; dx = x - tr.x; dz = z - tr.z; L = Math.hypot(dx, dz) || 1; }
     dx /= L; dz /= L;
@@ -71,7 +71,7 @@ const Skid = (() => {
   }
   // 세게 부딪친 자리: 사방으로 짧게 그은 검은 줄 여러 개 (세기 0~1, 반지름 m)
   function scuff(x, y, z, s, r = 1.4) {
-    if (!mesh || !(s > 0.05)) return;
+    if (!mesh || !(s > 0.05) || !Number.isFinite(x + y + z)) return;
     if (WATER_Y > heightAt(x, z) + 0.1 && groundAt(x, z, y + 0.3) <= heightAt(x, z) + 0.05) return;   // 물 위는 안 남김
     const n = 3 + Math.round(s * 4);
     for (let i = 0; i < n; i++) {

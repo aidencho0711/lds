@@ -4050,7 +4050,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v34.12</div>
+    <div class="bs-ver">v34.13</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -37129,7 +37129,7 @@ const Skid = (() => {
   // 바퀴 자국 줄: key 마다 마지막 끝을 기억해 이어 그림 (세기 0 이면 줄이 끊김)
   function wheel(key, x, y, z, nx, ny, nz, dx, dz, w, s) {
     if (!mesh) return;
-    if (!(s > 0.04)) { tracks.delete(key); return; }
+    if (!(s > 0.04) || !Number.isFinite(x + y + z)) { tracks.delete(key); return; }   // v34.13 위치가 없으면(숫자 아님) 그리지 않음 — 자국 때문에 게임이 멈추지 않게
     let tr = tracks.get(key);
     let L = Math.hypot(dx, dz); if (L < 1e-3) { if (!tr) return; dx = x - tr.x; dz = z - tr.z; L = Math.hypot(dx, dz) || 1; }
     dx /= L; dz /= L;
@@ -37152,7 +37152,7 @@ const Skid = (() => {
   }
   // 세게 부딪친 자리: 사방으로 짧게 그은 검은 줄 여러 개 (세기 0~1, 반지름 m)
   function scuff(x, y, z, s, r = 1.4) {
-    if (!mesh || !(s > 0.05)) return;
+    if (!mesh || !(s > 0.05) || !Number.isFinite(x + y + z)) return;
     if (WATER_Y > heightAt(x, z) + 0.1 && groundAt(x, z, y + 0.3) <= heightAt(x, z) + 0.05) return;   // 물 위는 안 남김
     const n = 3 + Math.round(s * 4);
     for (let i = 0; i < n; i++) {
@@ -37454,7 +37454,7 @@ const Veh = (() => {
     if (sp > 8 && !v.T.animal) {   // v34 세게 부딪친 자리에 타이어 · 차체가 끌린 검은 자국
       const k = clamp((sp - 6) / 16, 0.3, 1), hp = v.hitPt && G.time - v.hitPt[3] < 0.05 ? v.hitPt : null, sl = Math.hypot(v.vx, v.vz) || 1;
       Skid.scuff(hp ? hp[0] : v.pos.x + v.vx / sl * v.T.hl, v.pos.y, hp ? hp[2] : v.pos.z + v.vz / sl * v.T.hl, k, 1 + k);
-      if (v.ws) for (const st of v.ws) if (st.c) Skid.scuff(st.px, st.py, st.pz, k * 0.7, 0.6 + k * 0.5);
+      if (v.ws) for (const st of v.ws) if (st.c && st.px !== undefined) Skid.scuff(st.px, st.py, st.pz, k * 0.7, 0.6 + k * 0.5);   // v34.13 세워 둔 채 한 번도 안 움직인 차는 바퀴 접지점이 없음 (받히면 오류)
     }
     if (sp > 9) for (const r of riders(v)) applyDamage(r, (sp - 9) * 2.6 * (v.T.rideK || 1), 'impact', null, 'crash');   // v31 BRDM: 탑승자는 거의 안 다침
     Audio.crash && Audio.crash(v.pos, clamp(sp / 25, 0.15, 1), v.T.animal);
@@ -44376,6 +44376,10 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v34.13', d: '2026-12-13', t: '차로 세워 둔 차를 세게 들이받으면 뜨던 오류 알림 고침', items: [
+    '점프대에서 차를 뒤집거나 달리다가 세워 둔(아직 아무도 안 탄) 차 · 오토바이를 세게 들이받으면 「오류: Cannot read properties of undefined (reading \'length\')」 알림이 뜨던 것을 고쳤습니다 — v34 의 바닥 충돌 자국이 받힌 차의 바퀴 자리를 찾지 못해 생긴 오류였습니다 (게임 진행에는 지장 없었음)',
+    '이제 받힌 차에도 충돌 자국이 정상으로 남고, 자국을 그릴 자리를 모를 때는 그냥 건너뜁니다',
+  ] },
   { v: 'v34.12', d: '2026-12-13', t: '구매 · 골드 받기 뒤 로비 카드 · 상점이 아래로 밀리던 것 고침', items: [
     '상점에서 무언가를 사거나 골드 이벤트에서 골드 탄피를 받는 등 로비 알림이 뜰 때마다 오퍼레이터 카드 · 상점 화면 전체가 한 줄씩(알림 2개면 두 줄) 아래로 내려갔다가 알림이 사라지면 다시 올라가던 것을 고쳤습니다 (PC · 모바일 모두)',
     '이제 알림은 자리를 차지하지 않고 위에 겹쳐 뜹니다 — PC 는 탭 아래 가운데, 휴대폰은 오른쪽 위 버튼 아래(왼쪽 카드 · 창고 버튼을 가리지 않게). 알림이 떠 있어도 뒤의 버튼은 그대로 눌립니다',
