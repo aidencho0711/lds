@@ -70,6 +70,9 @@ const SetUI = (() => {
     ] },
     { id: 'etc', n: '기타', ico: svg('<circle cx="12" cy="8" r="3.2"/><path d="M5 20c.6-3.8 3.4-6 7-6s6.4 2.2 7 6"/>'), items: [
       { t: 'btn', n: '튜토리얼 배우기', d: '기본 조작 · 로비 · 상점 · 친구 · 설정 등 10가지를 하나씩 따라 해 봅니다 · 끝내면 골드 탄피와 칭호', b: '열기', when: () => G.state === 'lobby', fn: () => { close(); TutTour.open(); } },
+      { t: 'head', n: '알림', d: '휴대폰 · PC 알림 (웹 푸시) — 이 브라우저(기기)에만 적용됩니다' },
+      { t: 'push' },
+      { t: 'head', n: '그 밖' },
       { k: 'watchOk', n: '친구가 내 경기 관전', d: '꺼도 운영자는 볼 수 있습니다 (관전 중이면 화면 위에 표시)', t: 'seg', o: [[true, '허용'], [false, '끔']] },
       { k: 'vibrate', n: '진동', d: '매칭이 잡혔을 때 휴대폰을 진동시킵니다 (지원하는 기기만)', t: 'tog' },
       { t: 'btn', n: '경기 설정', d: '모드 · 팀 구성 · 시간대 · 봇 수 · 봇 난이도는 로비의 「경기 설정」에서 바꿉니다 (파티는 방장만)', b: '경기 설정 열기', when: () => G.state === 'lobby', fn: () => { close(); G.ui('matchCfg'); } },
@@ -151,6 +154,7 @@ const SetUI = (() => {
     if (it.t === 'chprev') return chPreview();
     if (it.t === 'lobby') return lobbyPick();
     if (it.t === 'tslot') return slotRow();
+    if (it.t === 'push') return Push.row();   // v36.1 알림 받기 (10_push.js)
     const r = h('div', 'set-item' + (it.sm ? ' sm' : '')); head(it, r);
     const C = h('div', 'set-ctl'); r.appendChild(C);
     if (it.t === 'seg') {

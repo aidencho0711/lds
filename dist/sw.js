@@ -62,3 +62,24 @@ async function css(e, q) {
   try { return keep(e, q.url, await fetch(q.url, { mode: 'cors', credentials: 'omit' })); }
   catch (err) { return (await hit(q.url)) || fetch(q); }
 }
+
+// ---------- v36.1 알림 (웹 푸시) ----------
+//  보내는 곳: Supabase Edge Function 'push' (supabase/functions/push · supabase/push.sql) — 내용은 { title, body, tag, url, kind } JSON (암호화되어 옴)
+//  · 받으면 바로 알림을 띄운다 (userVisibleOnly — 알림 없이 조용히 받으면 브라우저가 권한을 거둔다)
+//  · 같은 tag 는 한 장만 (새 것이 옛 것을 바꿈) · 게임 화면을 보고 있어도 띄운다 (경기 중 방해는 하지 않음 — 휴대폰 알림 줄로만)
+//  · 누르면: 열려 있는 게임 창이 있으면 그 창을 앞으로, 없으면 새로 연다 · 'go' 를 그 창에 알림 (건의 답변 → 게시판 열기 · 10_push.js)
+self.addEventListener('push', (e) => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (err) { try { d = { body: e.data.text() }; } catch (err2) { /* 빈 알림 */ } }
+  const title = String(d.title || 'Last Drop Royale').slice(0, 80);
+  const opt = { body: String(d.body || '').slice(0, 240), tag: String(d.tag || 'ldr'), renotify: !!d.tag, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', lang: 'ko', data: { url: d.url || './', kind: d.kind || '' } };
+  e.waitUntil(self.registration.showNotification(title, opt).catch(() => self.registration.showNotification(title, { body: opt.body })));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const d = e.notification.data || {}, url = new URL(d.url || './', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+    const c = cs.find((x) => x.url.indexOf(self.registration.scope) === 0);
+    if (c) { try { c.postMessage({ ldrPush: d.kind || '' }); } catch (err) { /* 알림만 */ } return c.focus ? c.focus() : c; }
+    return self.clients.openWindow(url + (d.kind ? (url.indexOf('?') < 0 ? '?' : '&') + 'from=push&go=' + encodeURIComponent(d.kind) : ''));
+  }));
+});

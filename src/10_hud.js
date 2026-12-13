@@ -1319,6 +1319,7 @@ ${S.lore || ''}`;
   // 소식 카드: 6초마다 바뀜, 누르면 해당 화면으로
   let newsI = 0, newsT = null, rankBanner = null;
   const NEWS = [
+    { tag: 'v36.1 알림', h: '휴대폰 · PC 알림 받기', s: '새 업데이트 · 공지 · 내 건의 글 답변, 가끔 보상 · 전투 소식을 알림으로 — 눌러서 켜기 (설정 › 기타)', img: () => Push.banner(), act: () => Push.openAsk() },
     { tag: 'v35 새 모드', h: '난투전 · 차량 난투', title: '난투전 — 총 없이 근접 무기와 투척 무기로 4 대 4 · 차량 난투 — 크래시 볼에서 차로 들이받아 부수기, 수리 렌치 (모드 고르기)', img: () => LOBBY_ART.bowl || LOBBY_ART.arena, act: () => G.ui('mapPick') },
     { tag: 'v30.5 튜토리얼', title: '튜토리얼 10가지 — 기본 조작 + 로비 · 경기 고르기 · 창고 · 상점 · 미션 · 랭크 · 친구 · 설정 · 경기 규칙 화면 안내 · 하나 끝낼 때마다 골드 탄피, 다 끝내면 칭호 「척척박사」', img: () => LOBBY_ART.training || LOBBY_ART.vehicles, act: () => TutTour.open() },
     { tag: 'v30.1 오늘의 스킨', title: '상점 개편 · 오늘의 스킨 — 1시간마다 새 스킨 3개(기본부터 엡실론·EXCLUSIVE·UPGRADE 까지), 골드 탄피나 공방 재료로 · 미리 바꾸는 재설정 (상점)', img: () => { try { return Shop.dsArt() || LOBBY_ART.vehicles; } catch (e) { return LOBBY_ART.vehicles; } }, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=daily]'); if (b && !b.classList.contains('on')) b.click(); } },
