@@ -498,6 +498,7 @@ const Party = (() => {
     if (notReady.length) { HUD.lobbyNote(`${notReady.map((m) => m.name).join(', ')}님이 아직 게임 중입니다`); return true; }
     if (SETTINGS.queue !== 'normal' && !isDmGame(SETTINGS.game) && !L.rankOk) { HUD.lobbyNote(`파티원 중 레벨 3 미만이 있어 랭크전을 할 수 없습니다 (${L.lowNames.join(', ')})`); return true; }
     if (SETTINGS.queue === 'hardcore' && !isDmGame(SETTINGS.game) && !L.hcOk) { HUD.lobbyNote(`파티원 중 다이아 4를 찍어 보지 못한 사람이 있어 하드코어를 할 수 없습니다 (${L.hcLow.join(', ')})`); return true; }
+    if (isSoloGame(SETTINGS.game)) { HUD.lobbyNote(`${GAME_TYPES[SETTINGS.game].name}은 아직 혼자(봇과)만 할 수 있습니다 — 파티에서 나가거나 다른 모드를 고르세요`); return true; }   // v35 차량 난투: 같이 하기는 차량을 맞추지 않음
     if (isDuel(SETTINGS.game) && P.members.length > dmTeamSize(SETTINGS.game) * 2) { HUD.lobbyNote(`${GAME_TYPES[SETTINGS.game].name}은 ${dmTeamSize(SETTINGS.game) * 2}명까지 할 수 있습니다 (지금 파티 ${P.members.length}명)`); return true; }
     const humans = P.members.map((m) => ({ uid: m.uid, name: m.name, look: m.look, lv: m.lv }));
     if (!noMM && MM.want(humans.length)) { MM.start(humans, true); return true; }

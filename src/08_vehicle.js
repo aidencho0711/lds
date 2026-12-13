@@ -267,7 +267,7 @@ const Veh = (() => {
     if (sp < 3) return;
     if (G.time - (v.impT || -9) < 0.25 && sp < (v.impS || 0) + 3) return;
     v.impT = G.time; v.impS = sp;
-    const dmg = Math.max(0, sp - 4) ** 2 * v.T.crash;
+    const dmg = Math.max(0, sp - 4) ** 2 * v.T.crash * (what && G.dm && G.dm.wallK ? G.dm.wallK : 1);   // v35 차량 난투: 담·장애물에 박힌 피해는 줄임 (차끼리는 그대로)
     if (v.dbg) v.dbg.push([+G.time.toFixed(2), what ? 'box' : 'veh/water', +sp.toFixed(1), +dmg.toFixed(1), what ? [what.x0, what.z0, what.x1, what.z1, what.y0, what.y1].map((x) => +(+x).toFixed(1)).join(',') : '']);   // 시험용 기록 (v.dbg 를 배열로 두면)
     if (dmg > 0) damage(v, dmg, v.lastHitBy, 'crash');
     if (sp > 8 && !v.T.animal) {   // v34 세게 부딪친 자리에 타이어 · 차체가 끌린 검은 자국
@@ -381,8 +381,11 @@ const Veh = (() => {
           const j = -(1.2 * vr) / (1 / ma + 1 / mb);
           a.vx += j / ma * nx; a.vz += j / ma * nz; if (!b.dead) { b.vx -= j / mb * nx; b.vz -= j / mb * nz; }
         }
+        // v35 차량 난투: 들이받은 상대 운전자가 이 차를 부순 것으로 (다른 팀만 — 같은 팀이면 폭발 때 운전자가 다치지 않게 되므로)
+        if (G.dm && G.dm.vehLock && !b.dead) { const da = a.driver || a.lastDriver, db = b.driver || b.lastDriver; if (da && db && da.team !== db.team) { b.lastHitBy = da; a.lastHitBy = db; } }
         // 속도가 바뀌는 만큼 다친다: 가벼운 쪽이 많이 (예전엔 거꾸로라 BRDM 이 세단을 받으면 BRDM 이 더 세게 받은 걸로 쳤음)
         impact(a, -vr * ka * 1.6, null); if (!b.dead) impact(b, -vr * kb * 1.6, null);
+        if (G.dm && G.dm.ramDmg && !b.dead) G.dm.ramDmg(a, b, -vr, ka, kb, nx, nz, fa, fb);   // v35 차량 난투: 들이받기 피해 (옆구리 > 뒤 > 앞 — 10_dm_modes.js)
       }
       if (!b.dead) { b.awake = true; b.sleepT = 0; regrid(b); }
     }
@@ -469,6 +472,7 @@ const Veh = (() => {
   // ---------- 피해·파괴 ----------
   function damage(v, dmg, attacker, cause) {
     if (v.dead || dmg <= 0) return;
+    if (v.prot && v.prot > G.time) return;   // v35 차량 난투: 막 받은 차는 잠깐 보호
     if (G.net && Net.vehRemote(v)) { Net.vehHit(v, dmg, attacker, cause); return; } // 다른 기기가 움직이는 차량: 그 기기가 판정
     const rk = cause === 'pzf' || (cause === 'mortar' && dmg >= 1e5);   // v31.1 박격포탄 직격(1e6)도 판처파우스트 직격처럼
     if (v.T.pzfK && rk) dmg = v.T.hp * v.T.pzfK;   // v31 BRDM: 판처파우스트 직격도 한 번에 터지지 않음
@@ -480,7 +484,7 @@ const Veh = (() => {
       v.hp = 0;
       if (v.T.animal) { kill(v); return; }
       if (rk && !v.T.pzfK) { explode(v); return; }   // 판처파우스트 직격: 불붙는 시간 없이 바로 폭발
-      if (v.burnT <= 0) { v.burnT = 3.6; if (G.player && G.player.veh === v) HUD.toast('차량에 불이 붙었습니다! 곧 폭발합니다 — 내리세요 (F)', 'warn'); }
+      if (v.burnT <= 0) { v.burnT = 3.6; if (G.player && G.player.veh === v) HUD.toast(G.dm && G.dm.vehLock ? '차에 불이 붙었습니다! 곧 폭발합니다 — 적에게 돌진해 함께 날려 버리세요' : '차량에 불이 붙었습니다! 곧 폭발합니다 — 내리세요 (F)', 'warn'); }
     }
   }
   function kill(v) { // 말: 쓰러짐
@@ -623,6 +627,7 @@ const Veh = (() => {
   // 내리기: 운전석 쪽 → 반대쪽 → 앞 → 뒤 순으로 빈자리
   function exit(c, quiet, forced) {
     const v = c.veh; if (!v) return false;
+    if (!forced && c.alive && G.dm && G.dm.vehLock) { if (c.isPlayer && !quiet) HUD.toast('차량 난투에서는 내릴 수 없습니다 — 뒤집히면 ' + (IS_TOUCH ? '「세우기」' : 'R 키') + '로 다시 세우세요', 'warn'); return false; }   // v35 차량 난투: 차가 곧 목숨
     const T = v.T, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw);
     const st = T.seats[c.seat || 0] || T.seat, side = st[0] < 0 ? -1 : 1; // 내 좌석 쪽 문으로 먼저
     const cand = [[side * (T.hw + 0.7), st[2]], [-side * (T.hw + 0.7), st[2]], [0, T.zc + T.hl + 0.7], [0, T.zc - T.hl - 0.7], [T.hw + 1.4, 0], [-(T.hw + 1.4), 0]];
@@ -810,7 +815,7 @@ const Veh = (() => {
   // 운전자에게 한 번 알림 (HUD 가 버튼·글자를 보여 줌)
   function flipNote(v) {
     if (v.flipToldT && G.time - v.flipToldT < 8) return; v.flipToldT = G.time;
-    HUD.toast(v.T.name + '이(가) 뒤집혔습니다 — ' + (IS_TOUCH ? '「세우기」 버튼으로 다시 세우세요' : 'R 키로 다시 세우거나 F 로 내리세요'), 'warn');
+    HUD.toast(v.T.name + '이(가) 뒤집혔습니다 — ' + (IS_TOUCH ? '「세우기」 버튼으로 다시 세우세요' : (G.dm && G.dm.vehLock ? 'R 키로 다시 세우세요' : 'R 키로 다시 세우거나 F 로 내리세요')), 'warn');
   }
   // 봇용: 가까운 탈 수 있는 차량
   function nearestFree(x, z, r, pred) {

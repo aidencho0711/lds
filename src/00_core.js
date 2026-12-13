@@ -178,6 +178,8 @@ const MAPS = {
   factory: { name: '녹슨 공장', seed: 7351, desc: '72×72m · 지붕 덮인 작업장 · 2층 사무동 · 저장 탱크 · 지게차', arena: true, half: 100, mountain: 0, layout: 'factory' },
   ruins:   { name: '모래 사원', seed: 7489, desc: '72×72m · 2단 제단(계단 4곳) · 기둥 회랑 · 폐허 집 · 야자나무', arena: true, half: 100, mountain: 0, layout: 'ruins' },
   town:    { name: '골목 마을', seed: 7607, desc: '72×72m · 분수 광장 · 발코니 2층집 · 시장 가판대 · 골목', arena: true, half: 100, mountain: 0, layout: 'town' },
+  // v35 차량 난투 전용 경기장 (02_world_arena.js bowl) — 96×96m 콘크리트 바닥 · 타이어 담 · 점프대 2 · 가운데 기둥 · 관중석 (ARENAS 에는 넣지 않음: 다른 모드의 무작위·맵 선택에 안 나옴)
+  bowl:    { name: '크래시 볼', seed: 7741, desc: '96×96m 차량 경기장 · 타이어 담 · 점프대 2곳 · 가운데 콘크리트 기둥 · 수리 렌치 4곳', arena: true, half: 100, mountain: 0, layout: 'bowl', wall: 48 },
 };
 // 게임 종류: 배틀로얄 / 팀 데스매치 / 웨폰 데스매치
 const GAME_TYPES = {
@@ -187,8 +189,14 @@ const GAME_TYPES = {
   // v20 대결: 친구와 라운드제 (파티원은 번갈아 양 팀으로, 빈자리는 봇) — 10_dm.js가 데스매치 규칙 대신 라운드 규칙으로 진행
   duel1: { name: '1대1 대결', short: '1:1 대결', desc: '친구와 1 대 1 · 먼저 4라운드 · 라운드 90초 · 매 라운드 같은 무작위 총', dm: true, duel: 1 },
   duel2: { name: '2대2 대결', short: '2:2 대결', desc: '친구와 2 대 2 · 먼저 4라운드 · 라운드 90초 · 빈자리는 봇', dm: true, duel: 2 },
+  // v35 새 모드 (10_dm_modes.js DMX): 난투전 = 총 없이 근접 무기 + 투척 무기 · 차량 난투 = 모두 차를 타고 들이받기 (혼자만 — 같이 하기는 차량을 아직 맞추지 않음)
+  brawl: { name: '난투전', short: '난투전', desc: '4 대 4 · 총 없음! 근접 무기와 투척 무기만 · 투척 무기는 시간마다 채워짐 · 30킬 먼저', dm: true, brawl: true, nw: true, rules: { killTarget: 30, timeLimit: 480 } },
+  derby: { name: '차량 난투', short: '차량 난투', desc: '4 대 4 · 모두 차를 타고 들이받기 · 차가 터지면 탈락 · 수리 렌치 · 15킬 먼저 (봇과)', dm: true, derby: true, solo: true, nw: true, arena: 'bowl', rules: { killTarget: 15, timeLimit: 480, respawn: 4 } },
 };
 const DM_RULES = { killTarget: 40, timeLimit: 600, respawn: 3, protect: 2, teamSize: 4, regenDelay: 4, regenRate: 22 };
+// 모드별 규칙 (GAME_TYPES[g].rules 가 덮어씀): 난투전 30킬 · 차량 난투 20킬 등
+const dmRules = (g) => Object.assign({}, DM_RULES, (GAME_TYPES[g] && GAME_TYPES[g].rules) || null);
+const isSoloGame = (g) => !!(GAME_TYPES[g] && GAME_TYPES[g].solo);   // 같이 하기·온라인 매칭 없이 봇과만
 // 대결: 먼저 이길 라운드 수 · 라운드 시간 · 시작 전 준비(움직일 수 없음) · 라운드 사이 쉬는 시간(초)
 const DUEL_RULES = { win: 4, round: 90, prep: 3, gap: 3.5 };
 const dmTeamSize = (g) => (GAME_TYPES[g] && GAME_TYPES[g].duel) || DM_RULES.teamSize;
@@ -196,10 +204,12 @@ const isDuel = (g) => !!(GAME_TYPES[g] && GAME_TYPES[g].duel);
 const isDmGame = (g) => !!(GAME_TYPES[g] && GAME_TYPES[g].dm);
 // 데스매치·대결 아레나 (맵 선택 창 순서) · SETTINGS.arena = 'random'(무작위) 또는 아레나 id
 const ARENAS = ['arena', 'factory', 'ruins', 'town'];
-const arenaPick = () => (ARENAS.includes(SETTINGS.arena) ? SETTINGS.arena : 'random');
+//  v35: 전용 경기장이 있는 모드(GAME_TYPES[g].arena — 차량 난투 = 크래시 볼)는 언제나 그곳
+const fixedArena = (g) => (GAME_TYPES[g] && GAME_TYPES[g].arena) || null;
+const arenaPick = () => fixedArena(SETTINGS.game) || (ARENAS.includes(SETTINGS.arena) ? SETTINGS.arena : 'random');
 const arenaLabel = (id) => (MAPS[id] && MAPS[id].arena ? MAPS[id].name : '무작위 아레나');
 // 무작위면 하나 뽑는다 (같이 하기·온라인 매칭은 방장이 경기 시드로 뽑아 cfg.arena 로 보냄)
-const arenaResolve = (pick, rand) => (ARENAS.includes(pick) ? pick : ARENAS[Math.floor((rand || Math.random)() * ARENAS.length) % ARENAS.length]);
+const arenaResolve = (pick, rand) => (ARENAS.includes(pick) || pick === 'bowl' ? pick : ARENAS[Math.floor((rand || Math.random)() * ARENAS.length) % ARENAS.length]);
 // 한 판 최대 인원: 기본 75명(봇 74 + 나) · 노르덴 100명
 const MATCH_BOTS = 74;
 const mapMaxBots = (id) => (MAPS[id] && MAPS[id].maxBots) || MATCH_BOTS;

@@ -255,7 +255,7 @@ const Resume = (() => {
     pend = s; show(s);
   }
   function modeLabel(s) {
-    const S = s.s || {}, g = S.game || 'br';
+    const S = s.s || {}, g = (s.dm && s.dm.type) || S.game || 'br';   // v35 저장한 판의 종류가 먼저 (로비 설정과 다를 수 있음)
     if (isDmGame(g)) return `${(GAME_TYPES[g] || {}).name || '데스매치'} · ${arenaLabel(s.dm ? s.dm.arena : s.cfg && s.cfg.arena)}`;
     const q = s.q || {}, ts = q.ts || s.ts || (TEAM_MODES[S.squad] || TEAM_MODES.solo).size, sq = ts === 1 ? '솔로' : (Object.values(TEAM_MODES).find((m) => m.size === ts) || TEAM_MODES.solo).name;
     return [(MAPS[S.map] || {}).name, q.hc ? '하드코어' : q.ranked ? '랭크전' : '', sq, isNet(s) ? (s.cfg && s.cfg.mm ? '온라인 매칭' : '파티') : ''].filter(Boolean).join(' · ');

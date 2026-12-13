@@ -379,7 +379,7 @@ async function generateWorld(mapId, scene, progress) {
       let s = 0;
       const mw = mountW(x, z);
       if (AR) { // 아레나: 담 안은 콘크리트, 밖은 풀·흙 (v22: 녹슨 공장 = 아스팔트·콘크리트 · 모래 사원 = 모래 · 골목 마을 = 돌바닥)
-        const m = Math.max(Math.abs(x), Math.abs(z)), LY = M.layout, sd = LY === 'ruins';
+        const m = Math.max(Math.abs(x), Math.abs(z)) - (M.wall ? M.wall - 36 : 0), LY = M.layout, sd = LY === 'ruins';   // v35 m: 담 기준 거리 (크래시 볼은 담이 ±48m)
         if (!LY) s = m < 37.5 ? 5 : m < 44 ? 1 : (fbm(n4, x * 0.02, z * 0.02, 3) > 0.2 ? 8 : 0);
         else s = m < 37.5 ? (sd ? 3 : LY === 'factory' ? (fbm(n4, x * 0.05, z * 0.05, 2) > 0.1 ? 4 : 5) : 5) : m < 44 ? (sd ? 3 : 1) : sd ? (fbm(n4, x * 0.02, z * 0.02, 3) > 0.25 ? 1 : 3) : (fbm(n4, x * 0.02, z * 0.02, 3) > 0.2 ? 8 : 0);
         w.surf[j * HF_N + i] = s; continue;
@@ -1210,7 +1210,7 @@ async function generateWorld(mapId, scene, progress) {
     if (!footprintFree(x - 0.6, z - 0.6, x + 0.6, z + 0.6, 1.2)) continue;
     if (AR && M.layout === 'ruins') continue;   // 모래 사원: 담 밖도 나무 없음
     if (TR && Math.max(Math.abs(x), Math.abs(z)) < 222) continue;
-    if (AR && Math.max(Math.abs(x), Math.abs(z)) < 47) continue;
+    if (AR && Math.max(Math.abs(x), Math.abs(z)) < (M.wall || 36) + 11) continue;
     const pine = h > 14 || mountW(x, z) > 0.3 ? rng() < 0.85 : rng() < 0.3;
     const sc = R(0.8, 1.35);
     trees.push({ x, z, y: h, pine, sc, rot: R(0, TAU) });
@@ -1222,7 +1222,7 @@ async function generateWorld(mapId, scene, progress) {
     if (rng() > 0.25 + mountW(x, z) * 0.8 + (s === 2 ? 0.4 : 0)) continue;
     if (poisNear(x, z).some(p => Math.hypot(p.x - x, p.z - z) < p.r)) continue;
     if (TR && Math.max(Math.abs(x), Math.abs(z)) < 222) continue;
-    if (AR && Math.max(Math.abs(x), Math.abs(z)) < 47) continue;
+    if (AR && Math.max(Math.abs(x), Math.abs(z)) < (M.wall || 36) + 11) continue;
     if (!footprintFree(x - 1.5, z - 1.5, x + 1.5, z + 1.5, 0.5)) continue;
     const sx = R(1.0, 2.6), sy = R(0.7, 1.9), sz = R(1.0, 2.6);
     rocks.push({ x, z, y: h, sx, sy, sz, rot: R(0, TAU) });
@@ -1234,7 +1234,7 @@ async function generateWorld(mapId, scene, progress) {
     if (h < 1.3 || s === 4 || s === 5 || s === 3 || w.roadDist(x, z) < 5) continue;
     if (AR && M.layout === 'ruins') continue;
     if (TR && Math.max(Math.abs(x), Math.abs(z)) < 222) continue;
-    if (AR && Math.max(Math.abs(x), Math.abs(z)) < 47) continue;
+    if (AR && Math.max(Math.abs(x), Math.abs(z)) < (M.wall || 36) + 11) continue;
     if (!footprintFree(x - 0.8, z - 0.8, x + 0.8, z + 0.8, 0.3)) continue;
     bushes.push({ x, z, y: h, sc: R(0.6, 1.3) });
   }

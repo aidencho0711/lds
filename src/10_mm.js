@@ -84,6 +84,7 @@ const MM = (() => {
   // 이 인원으로 온라인 매칭을 할지: 켜져 있고, 파티만으로 다 차지 않고, (데스매치) 파티가 한 팀에 들어감
   function want(partyN) {
     if (!SETTINGS.online || !Cloud.user || !sb()) return false;
+    if (isSoloGame(SETTINGS.game)) return false;   // v35 차량 난투: 봇과만 (AI 경기로 바로 시작)
     const s = spec(partyN);
     if (partyN >= s.cap) return false;
     if (s.dm && partyN > s.ts) return false;

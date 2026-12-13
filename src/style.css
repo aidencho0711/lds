@@ -1112,6 +1112,8 @@ body.dm #counters, body.dm #zoneInfo, body.dm #zoneVignette, body.dm #teamPanel 
 .game-opt b { font-size: 1rem; } .game-opt span { font-size: 0.74rem; color: var(--dim); line-height: 1.35; }
 .game-opt.on { border-color: var(--amber); background: rgba(240, 164, 58, 0.12); box-shadow: inset 0 -2px 0 var(--amber); }
 .game-opt.lock { opacity: 0.45; }
+/* v35 새 모드 표시 (난투전 · 차량 난투) */
+.game-opt .go-new { font-style: normal; font-size: 0.58rem; font-weight: 800; letter-spacing: 0.06em; margin-left: 6px; padding: 1px 5px; border-radius: 3px; vertical-align: 2px; background: linear-gradient(135deg, #ffcf6a, #f0a43a); color: #2a1a04; box-shadow: 0 0 8px rgba(240, 164, 58, 0.55); }
 .map-opt.fixed { cursor: default; }
 @media (max-height: 520px), (max-width: 860px) {
   #dmScore { top: calc(34px + var(--sat)); } .dms-side { min-width: 112px; padding: 2px 8px; gap: 6px; } .dms-side b { font-size: 1.3rem; } .dms-bar { width: 44px; } .dms-mid b { font-size: 1.05rem; }

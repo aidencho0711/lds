@@ -329,6 +329,7 @@ class Brain {
     const c = this.c, d = this.d;
     if (!c.alive) { this.setState('DEAD'); return; }
     if (c.knocked) { this.thinkKnocked(); return; }
+    { const X = G.dm && G.dm.bot; if (X && X.think && X.think(this)) return; }   // v35 모드별 봇 판단 (난투전 · 차량 난투 — 10_dm_modes.js) · true 면 아래 기본 판단은 건너뜀
     if (c.veh) { if (c.seat > 0) this.thinkRide(); else this.thinkDrive(); return; }
     if (c.mode !== 'ground') { this.setState('LANDING'); return; }
     if (this.state === 'LANDING' && G.time - this.landT < rnd(0.4, 1.2)) return;
@@ -797,6 +798,7 @@ class Brain {
     if (this.thinkT <= 0) { this.think(); this.thinkT = d.think * rnd(0.8, 1.25); }
     if (c.mode !== 'ground') return;
     if (c.knocked) { this.updateKnocked(dt); return; }
+    { const X = G.dm && G.dm.bot; if (X && X.update && X.update(this, dt)) return; }   // v35 모드별 봇 행동 (차량 난투 운전)
     if (c.veh) { if (c.seat > 0) this.ride(dt); else this.drive(dt); return; }
     let wish = null, speed = 4.6, jump = false;
     c.combatFacing = false; c.aiming = false; c.sprint = false;

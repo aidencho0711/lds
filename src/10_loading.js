@@ -70,7 +70,7 @@ const Loading = (() => {
     e.ldSat.className = 'ld-sat acq';
     e.ldTitle.textContent = String(o.title || '').replace(/\s*\(.*\)$/, '');
     e.ldSub.textContent = o.sub || '';
-    const M = o.mapId && MAPS[o.mapId]; e.ldKm.textContent = !M ? '' : M.arena ? '72×72m' : mapKm(o.mapId); e.ldKm.hidden = !M;
+    const M = o.mapId && MAPS[o.mapId]; e.ldKm.textContent = !M ? '' : M.arena ? (M.wall ? `${M.wall * 2}×${M.wall * 2}m` : '72×72m') : mapKm(o.mapId); e.ldKm.hidden = !M;
     e.ldOp.textContent = 'OP-' + String(((M ? M.seed : 4093) * 7 + 1009) % 10000).padStart(4, '0');
     e.ldLog.textContent = ''; e.ldPois.textContent = ''; e.ldTag.textContent = ''; e.ldPos.textContent = 'X +000 · Z +000'; e.ldGsd.textContent = 'GSD —';
     e.ldPhase.textContent = '위성 연결 중'; e.ldPct.textContent = '0'; e.ldRule.style.transform = 'scaleX(0)'; e.ldCancel.hidden = true;

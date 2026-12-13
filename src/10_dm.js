@@ -10,6 +10,7 @@
 //    준비 3초(움직이거나 쏠 수 없음, 보호) → 싸움(죽으면 그 라운드는 끝까지 관전, 체력 회복 없음) → 한 팀이 전멸하거나 시간이 끝나면
 //    (남은 인원 → 남은 체력 합으로) 승패 → 3.5초 쉬고 다음 라운드(전원 부활 · 새 무작위 총, 모두 같은 총)
 //    라운드 진행은 방장(혼자면 나)이 정하고 'duel' 사건으로 알린다. 각 기기는 자기 캐릭터만 부활시킨다
+//  · v35 난투전(brawl) · 차량 난투(derby): 규칙은 10_dm_modes.js (S.mx — 부활 장비·매 프레임·봇 판단 S.bot) · 킬·시간은 모드별(S.R = dmRules)
 // ============================================================
 const DM = (() => {
   let S = null;
@@ -40,11 +41,12 @@ const DM = (() => {
     Audio.music(false);
     $('lobby').hidden = true; $('resultPanel').hidden = true; $('hud').hidden = true; Shop.closeAll();
     const duel = isDuel(type) ? GAME_TYPES[type].duel : 0, TSZ = dmTeamSize(type);
-    const arenaId = cfg.arena && MAPS[cfg.arena] && MAPS[cfg.arena].arena ? cfg.arena : arenaResolve(arenaPick());   // v22: 아레나 4곳 (같이 하기는 방장이 정한 곳)
+    const MX = DMX.get(type), R = dmRules(type);   // v35 난투전·차량 난투 (10_dm_modes.js) · 모드별 킬·시간
+    const arenaId = fixedArena(type) || (cfg.arena && MAPS[cfg.arena] && MAPS[cfg.arena].arena ? cfg.arena : arenaResolve(arenaPick()));   // v22: 아레나 4곳 (같이 하기는 방장이 정한 곳) · v35 차량 난투는 크래시 볼
     // v23 로딩 화면 (10_loading.js): 아레나 이름 + 게임 종류 · 인원 · 시점
     Loading.show({ title: MAPS[arenaId].name, sub: `${GAME_TYPES[type].name} · ${TSZ} 대 ${TSZ} · ${SETTINGS.view === 'fpp' ? '1인칭' : '3인칭'}`, mapId: arenaId, kind: 'dm',
-      tip: duel ? `${GAME_TYPES[type].name}: 라운드마다 모두 같은 무작위 총으로 싸웁니다. 죽으면 그 라운드는 관전, 먼저 ${DUEL_RULES.win}라운드를 이기는 팀이 승리합니다.`
-        : type === 'tdm' ? '팀 데스매치: 모두 같은 총으로 싸웁니다. 먼저 40킬 하는 팀이 이깁니다.' : '웨폰 데스매치: 적을 처치할 때마다 총과 스코프가 바뀝니다. 먼저 40킬 하는 팀이 이깁니다.' });
+      tip: MX ? MX.tip : duel ? `${GAME_TYPES[type].name}: 라운드마다 모두 같은 무작위 총으로 싸웁니다. 죽으면 그 라운드는 관전, 먼저 ${DUEL_RULES.win}라운드를 이기는 팀이 승리합니다.`
+        : type === 'tdm' ? `팀 데스매치: 모두 같은 총으로 싸웁니다. 먼저 ${R.killTarget}킬 하는 팀이 이깁니다.` : `웨폰 데스매치: 적을 처치할 때마다 총과 스코프가 바뀝니다. 먼저 ${R.killTarget}킬 하는 팀이 이깁니다.` });
     const prog = Loading.prog;
     disposeMatch();
     G.netCfg = cfg.roster && !cfg.resume && G.net ? G.net.cfg : null;   // 이어하기 저장용 (같이 하기)
@@ -72,7 +74,8 @@ const DM = (() => {
     G.teamSize = TSZ; G.teams = [{ id: 0, members: [], place: 0 }, { id: 1, members: [], place: 0 }];
     const seed = cfg.seed || ((Math.random() * 1e9) | 0);
     const rand = mulberry32(seed);
-    S = { type, seed, rand, arena: arenaId, score: [0, 0], over: false, winner: null, loadout: null, myDeaths: 0, net: !!cfg.roster && !cfg.resume, duel, round: duel ? { n: 1, ph: 'prep', t0: 0 } : null, lastWin: null };
+    S = { type, seed, rand, arena: arenaId, score: [0, 0], over: false, winner: null, loadout: null, myDeaths: 0, net: !!cfg.roster && !cfg.resume, duel, round: duel ? { n: 1, ph: 'prep', t0: 0 } : null, lastWin: null, R, mx: MX };
+    if (MX) MX.setup(S);   // 봇 판단(S.bot) · 차량 난투: 내릴 수 없음(S.vehLock) · 담 피해(S.wallK) · 수리 렌치
     S.loadout = cfg.loadout || (type === 'tdm' || duel ? loadout(rand, TDM_GUNS, null) : null);
     G.dm = S; G.frozen = !!duel;
     // 참가자: 혼자면 나 + 봇(데스매치 7명 · 대결은 팀 크기만큼). 같이 하기면 방장이 정한 명단
@@ -102,15 +105,16 @@ const DM = (() => {
     G.firstPerson = SETTINGS.view === 'fpp'; Cam.ads = 0; VM.key = null;
     HUD.reset(); Input.reset(); Touch.resetToggles(); Touch.apply();
     document.body.classList.add('dm'); $('quitBtn').textContent = '경기 나가기 (로비로)';
-    $('dmScore').hidden = false; $('dmGoal').textContent = duel ? `먼저 ${DUEL_RULES.win}라운드` : `먼저 ${DM_RULES.killTarget}킬`;
+    $('dmScore').hidden = false; $('dmGoal').textContent = duel ? `먼저 ${DUEL_RULES.win}라운드` : `먼저 ${R.killTarget}킬`;
     // 로딩 화면: 도장 뒤 사라짐 (경기는 바로 시작) — 빠른 마무리(대결 1라운드 준비 3초 · 데스매치 출현 보호 2초를 가리지 않게) · 같이 하기로 돌아온 사람은 방장 상태를 받을 때까지 가림막 (10_resume.js)
-    if (G.rjHold) Loading.hold(); else Loading.finale({ stamp: '교전 준비 완료', sub: duel ? `먼저 ${DUEL_RULES.win}라운드` : `먼저 ${DM_RULES.killTarget}킬`, quick: true });
+    if (G.rjHold) Loading.hold(); else Loading.finale({ stamp: '교전 준비 완료', sub: duel ? `먼저 ${DUEL_RULES.win}라운드` : `먼저 ${R.killTarget}킬`, quick: true });
     $('hud').hidden = false; $('touch').hidden = !IS_TOUCH;
     G.state = 'play'; G.previewT = 0;
     Audio.wind(0.04);
     const my = G.player.team;
-    HUD.toast(duel ? `${GAME_TYPES[type].name} — ${TEAM_NAMES[my]} 팀 · 먼저 ${DUEL_RULES.win}라운드` : `${GAME_TYPES[type].name} — ${TEAM_NAMES[my]} 팀 · 먼저 ${DM_RULES.killTarget}킬`, 'info');
+    HUD.toast(duel ? `${GAME_TYPES[type].name} — ${TEAM_NAMES[my]} 팀 · 먼저 ${DUEL_RULES.win}라운드` : `${GAME_TYPES[type].name} — ${TEAM_NAMES[my]} 팀 · 먼저 ${R.killTarget}킬`, 'info');
     if (duel) banner(`라운드 1 · ${loName(S.loadout)}`, 'prep');
+    else if (MX) { const s0 = S; setTimeout(() => s0 && G.dm === s0 && HUD.toast(MX.startMsg, 'ok'), 1600); }
     else if (type === 'tdm') { const s0 = S; setTimeout(() => s0 && G.dm === s0 && HUD.toast(`이번 판 무기: ${loName(s0.loadout)}`, 'ok'), 1600); }   // 1.6초 안에 나가면 S가 비어 있으므로 시작한 판을 붙잡아 둔다
     else setTimeout(() => G.dm === S && G.player && G.player.dmLoad && HUD.toast(`시작 무기: ${loName(G.player.dmLoad)} — 처치할 때마다 바뀝니다`, 'ok'), 1600);
     if (G.net) Net.ready();
@@ -136,7 +140,7 @@ const DM = (() => {
         const d = Math.hypot(o.pos.x - sp.x, o.pos.z - sp.z);
         if (o.team !== c.team) md = Math.min(md, d); else if (d < 1.6) crowd++;
       }
-      const s = Math.min(md, 60) - crowd * 80 + Math.random() * 8;
+      const s = Math.min(md, 60) - crowd * 80 + Math.random() * 8 - (S.mx && S.mx.spawnPen ? S.mx.spawnPen(sp) : 0);   // v35 차량 난투: 차가 서 있는 자리는 피함
       if (s > bs) { bs = s; best = sp; }
     }
     return best;
@@ -151,9 +155,11 @@ const DM = (() => {
     c.lastDamageT = -99; c.lastAttacker = null; c.outsideZoneT = 0; c.respawnAt = 0;
     // 대결: 준비 시간 동안 보호(싸움이 시작되면 해제) / 데스매치: 부활 직후 2초
     c.spawnProt = S.duel ? G.time + 999 : G.time + DM_RULES.protect; c.life = (c.life || 0) + 1;
-    equip(c, S.type === 'tdm' || S.duel ? S.loadout : (c.dmLoad || (c.dmLoad = loadout(Math.random, ALL_GUNS, null))), true);
+    let got = '';
+    if (S.mx) got = S.mx.spawn(c, sp, first) || '';   // v35 난투전: 근접·투척 무기 · 차량 난투: 새 차에 태움
+    else equip(c, S.type === 'tdm' || S.duel ? S.loadout : (c.dmLoad || (c.dmLoad = loadout(Math.random, ALL_GUNS, null))), true);
     if (c.brain) resetBrain(c.brain);
-    if (c.isPlayer) { Cam.ads = 0; Input.fire = false; G.spec = null; if (!first && !S.duel) HUD.toast('부활 — 2초 동안 보호됩니다 (쏘면 해제)', 'info'); }
+    if (c.isPlayer) { Cam.ads = 0; Input.fire = false; G.spec = null; if (!first && !S.duel) HUD.toast(S.mx ? `${S.mx.respawnMsg}${got ? ' · ' + got : ''}` : '부활 — 2초 동안 보호됩니다 (쏘면 해제)', 'info'); else if (first && got) setTimeout(() => G.dm === S && c.alive && HUD.toast(got, 'info'), 3200); }
   }
   function resetBrain(b) {
     b.aware.clear(); b.target = null; b.goal = null; b.path = null; b.wantPath = null; b.investigate = null; b.intel = null;
@@ -196,17 +202,17 @@ const DM = (() => {
       }
       return;
     }
-    t.respawnAt = G.time + DM_RULES.respawn; t.dmDeaths = (t.dmDeaths || 0) + 1;
+    t.respawnAt = G.time + S.R.respawn; t.dmDeaths = (t.dmDeaths || 0) + 1;
     if (t.isPlayer) S.myDeaths++;
     const valid = killer && killer !== t && killer.team !== t.team;
     // 점수는 방장(혼자면 나)이 센다. 같이 하기에서 다른 기기는 방장이 보내는 점수를 받는다
     if (valid && !S.over && (!S.net || (G.netAuthority && G.netAuthority()))) {
       S.score[killer.team]++;
-      if (S.score[killer.team] >= DM_RULES.killTarget) finish(killer.team);
+      if (S.score[killer.team] >= S.R.killTarget) finish(killer.team);
       bcastScore();
     }
     if (valid) killedBy(killer);
-    if (t.isPlayer && !S.over) HUD.toast(`${valid ? killer.name + '에게 처치됨' : '쓰러졌습니다'} — ${DM_RULES.respawn}초 뒤 부활`, 'warn');
+    if (t.isPlayer && !S.over) HUD.toast(`${valid ? killer.name + '에게 처치됨' : S.derby ? '차가 부서졌습니다' : '쓰러졌습니다'} — ${S.R.respawn}초 뒤 부활`, 'warn');
   }
   // 처치한 캐릭터가 이 기기 것이면 무기 교체 (다른 기기 것은 그 기기가 처리)
   function killedBy(killer) { if (S && S.type === 'wdm' && mine(killer)) swapWeapon(killer); }
@@ -284,6 +290,7 @@ const DM = (() => {
   function update(dt) {
     if (!S) return;
     if (S.duel) { duelUpdate(dt); return; }
+    if (S.mx) S.mx.update(dt);
     for (const c of CHARS) {
       if (!mine(c)) continue;
       if (!c.alive) { if (!S.over && c.respawnAt && G.time >= c.respawnAt) spawn(c); continue; }
@@ -292,7 +299,7 @@ const DM = (() => {
       const wi = c.weapon; if (wi) { const a = ITEMS[wi.id].ammo, m = c.inv.magSize(wi); if (c.inv.count(a) < m * 2) c.inv.items[a] = m * 3; }
     }
     // 시간 종료 (점수 판정은 방장)
-    if (!S.over && G.time >= DM_RULES.timeLimit && (!S.net || (G.netAuthority && G.netAuthority()))) {
+    if (!S.over && G.time >= S.R.timeLimit && (!S.net || (G.netAuthority && G.netAuthority()))) {
       finish(S.score[0] === S.score[1] ? -1 : S.score[0] > S.score[1] ? 0 : 1);
       bcastScore();
     }
@@ -319,8 +326,8 @@ const DM = (() => {
     if (!S || !G.player) return;
     const p = G.player, my = p.team, en = 1 - my, R = S.round;
     // 대결: 점수 = 이긴 라운드, 시간 = 이번 라운드 남은 시간(준비 중엔 라운드 길이)
-    const left = S.duel ? (R.ph === 'fight' ? Math.max(0, DUEL_RULES.round - (G.time - R.t0)) : R.ph === 'prep' ? DUEL_RULES.round : 0) : Math.max(0, DM_RULES.timeLimit - G.time);
-    const goal = S.duel ? DUEL_RULES.win : DM_RULES.killTarget;
+    const left = S.duel ? (R.ph === 'fight' ? Math.max(0, DUEL_RULES.round - (G.time - R.t0)) : R.ph === 'prep' ? DUEL_RULES.round : 0) : Math.max(0, S.R.timeLimit - G.time);
+    const goal = S.duel ? DUEL_RULES.win : S.R.killTarget;
     if (S.duel) {
       const bn = $('duelBanner');
       if (bn && !bn.hidden) {
@@ -370,7 +377,7 @@ const DM = (() => {
       $('resTitle').textContent = draw ? '무승부' : win ? `승리! ${S.score[my]}라운드 선취` : `패배 — ${TEAM_NAMES[en]} 팀이 ${S.score[en]}라운드 선취`;
       $('resNote').textContent = `${TEAM_NAMES[my]}(우리): ${vs(my)} / ${TEAM_NAMES[en]}: ${vs(en)} · ${S.round.n}라운드 — ${G.statsSaved ? '기록이 저장되었습니다.' : '이 브라우저에서는 기록이 저장되지 않았습니다.'}`;
     } else {
-      $('resTitle').textContent = draw ? '무승부' : win ? `승리! ${TEAM_NAMES[my]} 팀이 먼저 ${S.score[my] >= DM_RULES.killTarget ? DM_RULES.killTarget + '킬' : '앞섰습니다'}` : `패배 — ${TEAM_NAMES[en]} 팀 승리`;
+      $('resTitle').textContent = draw ? '무승부' : win ? `승리! ${TEAM_NAMES[my]} 팀이 먼저 ${S.score[my] >= S.R.killTarget ? S.R.killTarget + '킬' : '앞섰습니다'}` : `패배 — ${TEAM_NAMES[en]} 팀 승리`;
       const mates = G.teams[my].members.slice().sort((a, b) => b.kills - a.kills);
       $('resNote').textContent = `팀 처치 순위: ${mates.map((m) => `${m.isPlayer ? '나' : m.name} ${m.kills}`).join(' · ')} — ${G.statsSaved ? '기록이 저장되었습니다.' : '이 브라우저에서는 기록이 저장되지 않았습니다.'}`;
     }
@@ -396,6 +403,7 @@ const DM = (() => {
   }
 
   function dispose() {
+    if (S && S.mx) { try { S.mx.dispose(); } catch (e) { console.warn(e); } }
     S = null; G.dm = null; G.frozen = false; lastKey = '';
     const bn = $('duelBanner'); if (bn) bn.hidden = true;
     document.body.classList.remove('dm');

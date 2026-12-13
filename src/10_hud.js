@@ -453,7 +453,7 @@ const HUD = (() => {
       if (vh.dataset.k !== key) {
         vh.dataset.k = key; const occ = v.seats.filter(Boolean).length;
         $('vehName').textContent = p.seat === 0 ? `${v.T.name} · 최고 ${v.T.kmh}km/h · ${occ}/${v.seats.length}명` : `${v.T.name} · ${p.seat + 1}번 좌석(동승) · ${occ}/${v.seats.length}명`;
-        $('vehKeys').textContent = p.seat === 0 && v.flip ? (IS_TOUCH ? '뒤집혔습니다 — 「세우기」 버튼으로 다시 세우기' : '뒤집혔습니다 — R 다시 세우기 · F 하차') : p.seat === 0 ? (v.T.animal ? 'W/S 달리기·뒤로 · A/D 방향 · Space 점프 · C 좌석 · F 내리기' : 'W/S 가속·후진 · A/D 조향 · Space 핸드브레이크(달리며 꺾으면 드리프트) · C 좌석 · F 하차') : '우클릭 조준 = 창밖으로 몸 내밀기 · 사격 · R 장전 · C 좌석 · F 하차';
+        { const k = p.seat === 0 && v.flip ? (IS_TOUCH ? '뒤집혔습니다 — 「세우기」 버튼으로 다시 세우기' : '뒤집혔습니다 — R 다시 세우기 · F 하차') : p.seat === 0 ? (v.T.animal ? 'W/S 달리기·뒤로 · A/D 방향 · Space 점프 · C 좌석 · F 내리기' : 'W/S 가속·후진 · A/D 조향 · Space 핸드브레이크(달리며 꺾으면 드리프트) · C 좌석 · F 하차') : '우클릭 조준 = 창밖으로 몸 내밀기 · 사격 · R 장전 · C 좌석 · F 하차'; $('vehKeys').textContent = G.dm && G.dm.vehLock ? k.replace(/ · F (하차|내리기)/, '') + ' · 차량 난투: 내릴 수 없음' : k; }
       }
       setT($('vehSpd'), String(kmh)); setSt($('vehHp'), 'width', Math.round(hpP * 10) / 10 + '%'); vh.classList.toggle('low', hpP < 30 || v.burnT > 0);
     }
@@ -619,7 +619,7 @@ const HUD = (() => {
     if (cv.width !== S) { cv.width = cv.height = S; }
     const ctx = cv.getContext('2d');
     const src = p.mode === 'plane' ? planeOf(p).pos : p.pos;
-    const R = W.isArena ? 42 : p.mode === 'ground' ? (p.veh ? 240 : 110) : 260, scale = S / (R * 2);
+    const R = W.isArena ? (W.arena && W.arena.half > 40 ? 58 : 42) : p.mode === 'ground' ? (p.veh ? 240 : 110) : 260, scale = S / (R * 2);
     const img = W.minimap, k = img.width / SIZE;
     ctx.fillStyle = '#2c6474'; ctx.fillRect(0, 0, S, S);
     ctx.drawImage(img, (src.x - R + HALF) * k, (src.z - R + HALF) * k, R * 2 * k, R * 2 * k, 0, 0, S, S);
@@ -1218,7 +1218,7 @@ ${S.lore || ''}`;
       const fill = (t) => team[t].concat(Array(Math.max(0, DTS - team[t].length)).fill('봇')).join(' · ');
       $('cfgNote').textContent = `${GT.name}: ${pm ? `블루 [${fill(0)}] vs 레드 [${fill(1)}]` : `나${DTS > 1 ? ' · 봇' : ''} vs 봇 ${DTS}명 (친구를 파티에 초대하면 상대 팀으로)`} · 먼저 ${DUEL_RULES.win}라운드 · 라운드 ${DUEL_RULES.round}초 · 라운드마다 모두 같은 무작위 총` +
         (pm && pm.length > DTS * 2 ? ` · ⚠ ${DTS * 2}명까지 가능 (지금 ${pm.length}명)` : '');
-    } else if (dm) $('cfgNote').textContent = `${GT.name}: 4 대 4 고정(빈자리는 봇) · 먼저 ${DM_RULES.killTarget}킬 · 최대 ${DM_RULES.timeLimit / 60}분 · 봇 난이도·시간대·시점만 적용`;
+    } else if (dm) { const RR = dmRules(SETTINGS.game); $('cfgNote').textContent = `${GT.name}: 4 대 4 고정(빈자리는 봇) · 먼저 ${RR.killTarget}킬 · 최대 ${RR.timeLimit / 60}분 · 봇 난이도·시간대·시점만 적용` + (GT.solo ? ' · 혼자(봇과)만 — 같이 하기·온라인 매칭 없음' : ''); }
     else if (hc) $('cfgNote').textContent = `하드코어 랭크전: ${sqName} · 봇 ${Rank.botCount(SETTINGS.map)}명 전원 익스트림 · 스토커 4부터 시작 · 일반 랭크보다 RP가 크게 깎입니다 · 순위 점수는 싸운 만큼만 · 숨어 있으면 봇이 찾아옵니다`;
     else if (ranked) {
       const se = Rank.series();   // v23 승급전 중이면 이 맵의 성공 순위 + 처치
@@ -1240,7 +1240,7 @@ ${S.lore || ''}`;
       const ap = arenaPick(), mi = $('mcImg');
       if (ap === 'random') arenaMosaic(mi); else { mi.style.backgroundImage = `url(${LOBBY_ART[ap] || LOBBY_ART.arena || LOBBY_ART.kalden})`; mi.style.backgroundSize = mi.style.backgroundPosition = mi.style.backgroundRepeat = ''; }
       $('mcTop').textContent = `${GT.name} · ${DTS} 대 ${DTS} · ${viewKo}`; $('mcName').textContent = arenaLabel(ap);
-      $('mcTime').textContent = duel ? `먼저 ${DUEL_RULES.win}라운드 · 라운드 ${DUEL_RULES.round}초` : `최대 ${DM_RULES.timeLimit / 60}분`; $('mcPlayers').textContent = `${DTS * 2}명 · 2팀`; $('mcWarn').hidden = true;
+      $('mcTime').textContent = duel ? `먼저 ${DUEL_RULES.win}라운드 · 라운드 ${DUEL_RULES.round}초` : `최대 ${dmRules(SETTINGS.game).timeLimit / 60}분`; $('mcPlayers').textContent = `${DTS * 2}명 · 2팀`; $('mcWarn').hidden = true;
     } else {
       { const mi = $('mcImg'); mi.style.backgroundImage = `url(${LOBBY_ART[SETTINGS.map] || LOBBY_ART.kalden})`; mi.style.backgroundSize = mi.style.backgroundPosition = mi.style.backgroundRepeat = ''; }
       $('mcTop').textContent = `${ranked ? '랭크 · ' + sqName : sqName} · ${viewKo} · ${MODES[SETTINGS.mode].name}`;
@@ -1251,7 +1251,7 @@ ${S.lore || ''}`;
     const gg = $('gameGrid'); gg.innerHTML = '';
     for (const [k, T] of Object.entries(GAME_TYPES)) {
       const b = h('button', 'game-opt' + (k === SETTINGS.game ? ' on' : '') + (lock && !lock.leader ? ' lock' : '')); b.type = 'button'; b.dataset.k = k;   // data-k: 온라인 매칭 인원 배지 (10_mm.js)
-      b.appendChild(h('b', '', T.name)); b.appendChild(h('span', '', T.desc));
+      const nb = h('b', '', T.name); if (T.nw) nb.appendChild(h('em', 'go-new', 'NEW')); b.appendChild(nb); b.appendChild(h('span', '', T.desc));   // v35 새 모드 표시
       b.addEventListener('click', () => {
         Audio.init(); Audio.ui();
         if (lock && !lock.leader) { showLobbyNote('모드와 맵은 방장만 바꿀 수 있습니다'); return; }
@@ -1263,19 +1263,20 @@ ${S.lore || ''}`;
     // 맵 선택 창
     const mg = $('mapGrid'); mg.innerHTML = '';
     // 데스매치·대결: 아레나 4곳 + 무작위 (v22) · 배틀로얄: 섬 맵들
-    const ents = dm ? [['random', null]].concat(ARENAS.map((k) => [k, MAPS[k]])) : Object.entries(MAPS).filter(([, M]) => !M.training && !M.arena);
+    const fa = dm && fixedArena(SETTINGS.game);   // v35 차량 난투: 전용 경기장 하나만
+    const ents = fa ? [[fa, MAPS[fa]]] : dm ? [['random', null]].concat(ARENAS.map((k) => [k, MAPS[k]])) : Object.entries(MAPS).filter(([, M]) => !M.training && !M.arena);
     for (const [k, M] of ents) {
       const on = dm ? k === arenaPick() : k === SETTINGS.map, b = h('button', 'map-opt' + (on ? ' on' : '')); b.type = 'button'; b.dataset.k = k;
       const im = h('div', 'mo-img');
       if (M) im.style.backgroundImage = `url(${LOBBY_ART[k] || LOBBY_ART.arena || LOBBY_ART.kalden})`; else arenaMosaic(im);
-      im.appendChild(h('em', M && M.big && M.half >= 2000 ? 'big' : M && M.snow ? 'xmas' : '', !M ? '4곳 중 하나' : M.big && M.half >= 2000 ? `${mapSize(k)} · 렉 주의` : M.snow ? `${mapSize(k)} · 크리스마스` : M.arena ? '72×72m' : mapSize(k)));
+      im.appendChild(h('em', M && M.big && M.half >= 2000 ? 'big' : M && M.snow ? 'xmas' : '', !M ? '4곳 중 하나' : M.wall ? `${M.wall * 2}×${M.wall * 2}m` : M.big && M.half >= 2000 ? `${mapSize(k)} · 렉 주의` : M.snow ? `${mapSize(k)} · 크리스마스` : M.arena ? '72×72m' : mapSize(k)));
       const tx = h('div', 'mo-txt'); tx.appendChild(h('b', '', M ? M.name.replace(/\s*\(.*\)$/, '') : '무작위'));
       tx.appendChild(h('span', '', M ? M.desc : '경기마다 아레나 4곳 중 한 곳 (같이 하기·온라인 매칭은 방장이 뽑음)'));
-      tx.appendChild(h('span', '', !M ? '데스매치·대결' : M.arena ? (k === 'arena' ? '데스매치·대결' : 'v22 새 아레나 · 데스매치·대결') : `봇 최대 ${mapMaxBots(k)}명`));
+      tx.appendChild(h('span', '', !M ? '데스매치·대결' : M.layout === 'bowl' ? 'v35 차량 난투 전용 경기장' : M.arena ? (k === 'arena' ? '데스매치·대결' : 'v22 새 아레나 · 데스매치·대결') : `봇 최대 ${mapMaxBots(k)}명`));
       b.appendChild(im); b.appendChild(tx);
       b.addEventListener('click', () => {
         if (lock && !lock.leader) { showLobbyNote('모드와 맵은 방장만 바꿀 수 있습니다'); return; }
-        if (dm) SETTINGS.arena = k; else SETTINGS.map = k;
+        if (fa) { /* 전용 경기장 — 고를 것 없음 */ } else if (dm) SETTINGS.arena = k; else SETTINGS.map = k;
         saveSettings(); Audio.init(); Audio.ui(); renderLobby(); if (lock) Party.settingsChanged();
         if (M && M.big && M.half >= 2000) { const mw = $('mapWarn'); mw.classList.remove('flash'); void mw.offsetWidth; mw.classList.add('flash'); }
       });
@@ -1285,7 +1286,7 @@ ${S.lore || ''}`;
     if (!dm && MP.big && MP.half >= 2000) $('mapWarn').textContent = `⚠ 대형 맵(${mapSize(SETTINGS.map)})은 기기 성능에 따라 렉이 걸릴 수 있습니다. 로딩에 ${MP.half >= 4000 ? '수십 초' : '십여 초'}가 걸리고 메모리를 많이 씁니다(휴대폰은 경기 설정에서 봇 수를 줄이는 것을 권장). 봇 최대 ${maxB}명 · 차량 ${MP.veh || 170}대 · 한 판 약 ${mins}분.`;
     // 출격 버튼 · 요약
     const humans = Math.min(partyN, TS), mateBots = Math.max(0, Math.min(TS, total) - humans);
-    if (dm) { const dts = dmTeamSize(SETTINGS.game), dg = isDuel(SETTINGS.game); $('matchBrief').textContent = `${GT.name} · ${arenaLabel(arenaPick())} · ${TIMES_KO[SETTINGS.time] || ''} · ${dts} 대 ${dts} (${partyN > 1 ? `파티 ${partyN}명 + ` : ''}봇 ${Math.max(0, dts * 2 - partyN)}명, ${DIFFICULTY_NAMES[SETTINGS.difficulty]}) · 목표: ${dg ? `먼저 ${DUEL_RULES.win}라운드 (라운드 ${DUEL_RULES.round}초)` : `먼저 ${DM_RULES.killTarget}킬 (최대 ${DM_RULES.timeLimit / 60}분)`}`; }
+    if (dm) { const dts = dmTeamSize(SETTINGS.game), dg = isDuel(SETTINGS.game); $('matchBrief').textContent = `${GT.name} · ${arenaLabel(arenaPick())} · ${TIMES_KO[SETTINGS.time] || ''} · ${dts} 대 ${dts} (${partyN > 1 ? `파티 ${partyN}명 + ` : ''}봇 ${Math.max(0, dts * 2 - partyN)}명, ${DIFFICULTY_NAMES[SETTINGS.difficulty]}) · 목표: ${dg ? `먼저 ${DUEL_RULES.win}라운드 (라운드 ${DUEL_RULES.round}초)` : `먼저 ${dmRules(SETTINGS.game).killTarget}킬 (최대 ${dmRules(SETTINGS.game).timeLimit / 60}분)`}`; }
     else $('matchBrief').textContent = `${hc ? '하드코어 랭크전 · ' : ranked ? '랭크전 · ' : ''}${MAPS[SETTINGS.map].name} · ${MODES[SETTINGS.mode].name} · ${TIMES_KO[SETTINGS.time] || ''} · 봇 ${nb}명(${ranked ? '자동' : DIFFICULTY_NAMES[SETTINGS.difficulty]}) · ${TS > 1 ? `${sqName}(${TS}인 팀 · ${partyN > 1 ? `파티 ${humans}명` : '나'}${mateBots ? ` + 봇 ${mateBots}명` : ''}) · 목표: ${nTeams}팀 중 최후의 팀` : `목표: ${total}명 중 최후의 1인`}`;
     $('playBtn').classList.toggle('ranked', ranked); $('playBtn').classList.toggle('hc', hc); $('playBtn').querySelector('span').textContent = hc ? '하드코어 출격' : ranked ? '랭크 출격' : '출격';
     $('playSub').textContent = dm ? `${GT.name} · ${arenaLabel(arenaPick())}` : ranked ? `${MAPS[SETTINGS.map].name} · ${rs.label}` : `${sqName} · ${MAPS[SETTINGS.map].name} · ${DIFFICULTY_NAMES[SETTINGS.difficulty]}`;
@@ -1298,6 +1299,7 @@ ${S.lore || ''}`;
   // 소식 카드: 6초마다 바뀜, 누르면 해당 화면으로
   let newsI = 0, newsT = null, rankBanner = null;
   const NEWS = [
+    { tag: 'v35 새 모드', h: '난투전 · 차량 난투', title: '난투전 — 총 없이 근접 무기와 투척 무기로 4 대 4 · 차량 난투 — 크래시 볼에서 차로 들이받아 부수기, 수리 렌치 (모드 고르기)', img: () => LOBBY_ART.bowl || LOBBY_ART.arena, act: () => G.ui('mapPick') },
     { tag: 'v30.5 튜토리얼', title: '튜토리얼 10가지 — 기본 조작 + 로비 · 경기 고르기 · 창고 · 상점 · 미션 · 랭크 · 친구 · 설정 · 경기 규칙 화면 안내 · 하나 끝낼 때마다 골드 탄피, 다 끝내면 칭호 「척척박사」', img: () => LOBBY_ART.training || LOBBY_ART.vehicles, act: () => TutTour.open() },
     { tag: 'v30.1 오늘의 스킨', title: '상점 개편 · 오늘의 스킨 — 1시간마다 새 스킨 3개(기본부터 엡실론·EXCLUSIVE·UPGRADE 까지), 골드 탄피나 공방 재료로 · 미리 바꾸는 재설정 (상점)', img: () => { try { return Shop.dsArt() || LOBBY_ART.vehicles; } catch (e) { return LOBBY_ART.vehicles; } }, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=daily]'); if (b && !b.classList.contains('on')) b.click(); } },
     { tag: 'v28.9 공방 금고', h: 'UPGRADE 스킨 공방 금고', title: `UPGRADE 총기 스킨 3종(ION SOVEREIGN · PRISM VEIL · NIGHTFALL PROTOCOL)을 뽑는 공방 금고 — ${FORGE_PITY}번 안에 반드시 하나 · 얻은 스킨은 재료로 LEVEL ${UPG_MAX} 까지 (상점)`, img: () => { try { return Shop.crateThumb('forge'); } catch (e) { return LOBBY_ART.vehicles; } }, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=gacha]'); if (b) b.click(); } },
