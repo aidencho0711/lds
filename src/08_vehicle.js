@@ -67,11 +67,31 @@ const Veh = (() => {
   const riders = (v) => v.seats.filter(Boolean);
   const freeSeats = (v) => v.seats.reduce((n, s) => n + (s ? 0 : 1), 0);
   // ---------- 생성 ----------
-  function init(sc) { dispose(); scene = sc; list = []; grid.clear(); VGN = Math.ceil(SIZE / VG); cullT = 0; }
+  function init(sc) { dispose(); scene = sc; list = []; grid.clear(); VGN = Math.ceil(SIZE / VG); cullT = 0; Skid.init(sc); }
   function dispose() {
     if (scene) for (const v of list) scene.remove(v.P.root);
     for (const v of list) if (v.smoke) v.smoke = null;
-    list = []; grid.clear(); scene = null; Audio.engineStopAll && Audio.engineStopAll();
+    list = []; grid.clear(); scene = null; Audio.engineStopAll && Audio.engineStopAll(); Skid.dispose();
+  }
+  // ---------- v34 바닥 타이어 자국 (08_skid.js) ----------
+  const TIRE_W = { moto: 0.13, sedan: 0.22, pickup: 0.26, uaz: 0.27, brdm: 0.33 };
+  //  이 기기가 움직이는 차: 바퀴마다 VehPhys 가 잰 미끄럼 세기(st.sk)만큼 · 물속은 없음 · 흙·풀은 조금 옅게
+  function tireMarks(v) {
+    const ws = v.ws; if (!ws || v.T.animal) return;
+    const wd = TIRE_W[v.T.key] || 0.24, sf = v.depth > 0.12 || v.rightT > 0 ? 0 : v.road ? 1 : 0.75; let any = false;
+    for (let i = 0; i < ws.length; i++) { const st = ws[i], s = st.c && !v.dead ? (st.sk || 0) * sf : 0; if (s > 0.3) any = true; Skid.wheel(v.id * 8 + i, st.px, st.py, st.pz, st.nx, st.ny, st.nz, v.vx, v.vz, wd, s); }
+    v.skidAny = any;
+    if (v.scr > 0 && G.time - (v.scrMk || -9) > 0.12) { v.scrMk = G.time; Skid.scuff(v.pos.x, v.pos.y, v.pos.z, clamp(v.scr / 8, 0.35, 0.9), 0.9); }   // 누워서 긁히는 자리
+  }
+  //  다른 기기가 움직이는 차: 받은 '미끄러짐' 표시(Net 플래그 16)면 바퀴 자리에 · 갑자기 크게 느려지면(부딪힘) 그 자리에 충돌 자국
+  function tireMarksRemote(v) {
+    if (v.T.animal) return;
+    const S = VehPhys.prep(v.T), fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw), wd = TIRE_W[v.T.key] || 0.24;
+    for (let i = 0; i < S.W.length; i++) {
+      const w = S.W[i], x = v.pos.x + rx * w.x + fx * w.z, z = v.pos.z + rz * w.x + fz * w.z;
+      Skid.wheel(v.id * 8 + i, x, v.skidNet ? groundAt(x, z, v.pos.y + 0.5) : 0, z, 0, 1, 0, v.vx, v.vz, wd, v.skidNet && v.onGround && !v.dead ? 0.7 : 0);
+    }
+    const sp = Math.hypot(v.vx, v.vz); if (v._rsp !== undefined && v._rsp - sp > 8) Skid.scuff(v.pos.x + fx * v.T.hl * 0.7, v.pos.y, v.pos.z + fz * v.T.hl * 0.7, clamp((v._rsp - sp - 6) / 14, 0.3, 1), 1.4); v._rsp = sp;
   }
   function make(type, x, z, yaw) {
     const T = VEH_TYPES[type], P = VehModels.instance(type);
@@ -196,7 +216,7 @@ const Veh = (() => {
       const drag = (0.3 + coast) * (road ? 1 : 1.5) + (v.depth > 0.2 ? v.depth * 3 : 0);
       f -= Math.sign(f) * Math.min(Math.abs(f), drag * dt);
       if (Math.abs(f) > vmax) f -= Math.sign(f) * Math.min(Math.abs(f) - vmax, ((Math.abs(f) - vmax) * 1.4 + 1.5) * dt);
-      if (C.hand) f -= Math.sign(f) * Math.min(Math.abs(f), 6.5 * dt);
+      if (C.hand && !T.animal) f -= Math.sign(f) * Math.min(Math.abs(f), 6.5 * dt);   // v34 말은 Space = 점프
       f -= GRAVITY * Math.sin(v.pitch) * 0.82 * dt; // 오르막 감속 / 내리막 가속
     }
     // 조향 (steer > 0 = 오른쪽 = yaw 감소)
@@ -230,6 +250,7 @@ const Veh = (() => {
       let hit = false;
       for (const b of _b) {
         if (b.y1 <= y0 || b.y0 >= y1) continue;
+        if (b.vramp && v.pos.y + 0.7 >= rampYAt(b.vramp, v.pos.x, v.pos.z)) continue;   // v34 점프대 받침 (08_vehicle_phys.js 와 같음)
         const s = sat(v.pos.x + fx * T.zc, v.pos.z + fz * T.zc, fx, fz, rx, rz, T.hl, T.hw, b);
         if (!s) continue;
         if (boxHooks.length) { const vn0 = -(v.vx * s.nx + v.vz * s.nz); let pass = false; for (const f of boxHooks) if (f(v, b, Math.max(0, vn0), s.nx, s.nz, v.pos.x, v.pos.y + 1, v.pos.z)) pass = true; if (pass) continue; }
@@ -249,6 +270,11 @@ const Veh = (() => {
     const dmg = Math.max(0, sp - 4) ** 2 * v.T.crash;
     if (v.dbg) v.dbg.push([+G.time.toFixed(2), what ? 'box' : 'veh/water', +sp.toFixed(1), +dmg.toFixed(1), what ? [what.x0, what.z0, what.x1, what.z1, what.y0, what.y1].map((x) => +(+x).toFixed(1)).join(',') : '']);   // 시험용 기록 (v.dbg 를 배열로 두면)
     if (dmg > 0) damage(v, dmg, v.lastHitBy, 'crash');
+    if (sp > 8 && !v.T.animal) {   // v34 세게 부딪친 자리에 타이어 · 차체가 끌린 검은 자국
+      const k = clamp((sp - 6) / 16, 0.3, 1), hp = v.hitPt && G.time - v.hitPt[3] < 0.05 ? v.hitPt : null, sl = Math.hypot(v.vx, v.vz) || 1;
+      Skid.scuff(hp ? hp[0] : v.pos.x + v.vx / sl * v.T.hl, v.pos.y, hp ? hp[2] : v.pos.z + v.vz / sl * v.T.hl, k, 1 + k);
+      if (v.ws) for (const st of v.ws) if (st.c) Skid.scuff(st.px, st.py, st.pz, k * 0.7, 0.6 + k * 0.5);
+    }
     if (sp > 9) for (const r of riders(v)) applyDamage(r, (sp - 9) * 2.6 * (v.T.rideK || 1), 'impact', null, 'crash');   // v31 BRDM: 탑승자는 거의 안 다침
     Audio.crash && Audio.crash(v.pos, clamp(sp / 25, 0.15, 1), v.T.animal);
     if (G.player && G.player.veh === v) G.shake = Math.max(G.shake, clamp(sp / 30, 0.1, 0.9));
@@ -270,6 +296,7 @@ const Veh = (() => {
     v.impT = G.time; v.impS = sp;
     if (v.dbg) v.dbg.push([+G.time.toFixed(2), 'ground', +v.hitG.toFixed(1), +v.hitGr.toFixed(1), +v.hitGs.toFixed(1), +dmg.toFixed(1)]);
     damage(v, dmg, v.lastHitBy, 'crash');
+    if (k > 3) Skid.scuff(v.pos.x, v.pos.y, v.pos.z, clamp(k / 10, 0.3, 1), v.T.hl * 0.9);   // v34 세게 떨어지거나 구른 자리
     if (k > 2) for (const r of riders(v)) applyDamage(r, (k - 2) * 3.5 * (v.T.rideK || 1), 'impact', null, 'fall');   // 탄 사람도 같은 충격 기준 (BRDM 은 거의 안 다침)
     Audio.crash && Audio.crash(v.pos, clamp(sp / 22, 0.15, 1), false);
     if (G.player && G.player.veh === v) G.shake = Math.max(G.shake, clamp(sp / 26, 0.1, 0.9));
@@ -286,6 +313,10 @@ const Veh = (() => {
     const sp = Math.hypot(v.vx, v.vz);
     const n = Math.max(1, Math.ceil(sp * dt / 0.45));
     for (let i = 0; i < n; i++) stepOnce(v, dt / n);
+    // v34 말 점프: 땅을 딛고 있을 때 한 번 누르면 뛰어오름 (꼭대기 약 1.4m — 앞뒤로 다리를 접어 1.8m 담까지 넘음)
+    v.jumpCd = Math.max(0, (v.jumpCd || 0) - dt);
+    if (v.T.animal && v.ctrl.jump && v.onGround && v.driver && !v.dead && !v.jumpCd && v.depth < 0.5) { v.vy = Math.max(v.vy, 0) + 7.5; v.pos.y += 0.05; v.onGround = false; v.jumpCd = 0.45; v.jumpT = 0; Audio.hoof && Audio.hoof(v.pos, v.driver === G.player, 1); }
+    v.ctrl.jump = false;
     // 수직: 지면을 따라가되, 둔덕을 빠르게 넘으면 뜬다
     const prevY = v.pos.y, wasGround = v.onGround, vyBefore = v.vy;
     ground(v, dt);
@@ -663,6 +694,13 @@ const Veh = (() => {
     });
     P.body.position.y = Math.abs(Math.sin(v.phase)) * 0.06 * amp;
     P.body.rotation.x = Math.sin(v.phase) * 0.04 * gal;
+    // v34 점프 중: 앞다리를 접어 올리고 뒷다리를 뒤로 뻗었다가, 내려올 때 앞다리를 내밀어 착지
+    v.airK = clamp((v.airK || 0) + (v.onGround ? -dt * 7 : dt * 6), 0, 1);
+    if (v.airK > 0) {
+      const up = v.vy > 0 ? 1 : 0, a = smoothstep01(v.airK);
+      P.legs.forEach((L) => { const hp = L.front ? (up ? -0.95 : -0.35) : (up ? 0.75 : 0.45), kn = L.front ? (up ? 1.5 : 0.5) : -0.35; L.hip.rotation.x = lerp(L.hip.rotation.x, hp, a); L.knee.rotation.x = lerp(L.knee.rotation.x, kn, a); });
+      P.body.rotation.x = lerp(P.body.rotation.x, clamp(-v.vy * 0.035, -0.22, 0.22), a); P.neck.rotation.x = lerp(P.neck.rotation.x, -0.35, a);
+    }
     P.neck.rotation.x = Math.sin(v.phase + 0.6) * 0.12 * amp - gal * 0.15;
     v.tailT = (v.tailT || 0) + dt;
     P.tail.rotation.x = -0.25 - gal * 0.5 + Math.sin(v.tailT * 1.7) * 0.06; P.tail.rotation.z = Math.sin(v.tailT * 1.1) * 0.15;
@@ -693,6 +731,7 @@ const Veh = (() => {
         Net.vehInterp(v, dt);
         regrid(v);   // 받은 위치로 옮긴 차도 칸을 다시 — 안 하면 다른 사람이 몰고 간 차가 처음 칸에 남아 탑승(nearestEnterable)·밀림·폭발·차끼리 충돌에서 못 찾는다
         if (!v.T.animal && v.awake && v.P.root.visible) VehPhys.wheelsRemote(v);   // 바퀴만 땅에 맞춤
+        if (!v.T.animal && v.awake) tireMarksRemote(v);
         if (v.T.animal && (v.P.root.visible || v.driver)) animateHorse(v, dt);
         syncMesh(v);
         if (v.seats.some(Boolean)) syncRider(v);
@@ -705,6 +744,7 @@ const Veh = (() => {
         if (v.dead) { v.ctrl.throttle = 0; v.ctrl.steer = 0; }
         if (v.T.animal && v.dead) { v.vx *= Math.exp(-4 * dt); v.vz *= Math.exp(-4 * dt); v.f = 0; }
         physics(v, dt);
+        if (!v.T.animal) tireMarks(v);
         if (!v.dead || !v.T.animal) v.wheelRot += v.f * dt / v.P.wr;
         const still = Math.hypot(v.vx, v.vz) < 0.05 && Math.abs(v.vy) < 0.3 && (!v.w || v.w.lengthSq() < 0.003) && (v.onGround || v.nH) && !v.rightT;
         if (!v.driver && still && v.burnT <= 0) { v.sleepT += dt; if (v.sleepT > 1.5) { v.awake = false; v.vx = v.vy = v.vz = 0; if (v.w) v.w.set(0, 0, 0); } } else v.sleepT = 0;
@@ -719,6 +759,7 @@ const Veh = (() => {
       if (v.driver && !v.dead && Math.hypot(v.vx, v.vz) > 1.5) { v.noiseT -= dt; if (v.noiseT <= 0) { v.noiseT = 0.6; G.noises.push({ x: v.pos.x, y: v.pos.y, z: v.pos.z, t: G.time, r: v.T.noise, by: v.driver, kind: 'engine' }); } }
     }
     for (const v of list) if (v.awake && !v.dead && !(G.net && Net.vehRemote(v))) { vehVeh(v); runOver(v); }
+    Skid.update();
     engineAudio();
     // 거리 컬링·그림자 (v23 배율 조준경으로 캐릭터를 그리는 거리 + 10m 까지는 그림 — '낮음' 300 → 330m: 그 안의 적이 숨은 차가 엄폐물로 보이게.
     //  탄 사람을 그리면 그 차는 이 거리와 상관없이 11_game.js 가 같은 프레임에 다시 켬)

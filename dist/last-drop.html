@@ -815,7 +815,15 @@ body.touch #crosshair .dot { width: calc(4px * var(--ch-s, 1)); height: calc(4px
 body.touch #vehHud .vk { display: none; }
 body.touch #vehHud { bottom: calc(110px + var(--sab)); }
 #vehPrompt { position: absolute; left: 50%; top: 60%; transform: translateX(-50%); background: rgba(10,12,12,0.6); border: 1px solid rgba(240,164,58,0.6); color: #f2ecd8; padding: 4px 12px; border-radius: 4px; font-size: 0.85rem; pointer-events: none; z-index: 5; }
-body.driving #tbtns .tbtn:not(#tb_interact):not(#tb_heal):not(#tb_seat):not(#tb_ping) { display: none; }
+body.driving #tbtns .tbtn:not(#tb_interact):not(#tb_heal):not(#tb_seat):not(#tb_ping):not(.drive) { display: none; }
+/* v34 운전 버튼: 운전석에서만 (조이스틱은 숨김) */
+#tbtns .tbtn.drive { display: none; border-radius: 22%; background: rgba(13, 17, 19, 0.38); border-color: rgba(233, 226, 207, 0.32); }
+#tbtns .tbtn.drive .ti { width: 56%; height: 56%; }
+#tbtns .tbtn.drive.brake { border-radius: 50%; border-color: rgba(229, 72, 77, 0.6); color: #ffb4a8; }
+#tbtns .tbtn.drive.down { background: rgba(240, 164, 58, 0.45); border-color: var(--amber); color: #fff; }
+body.driving #tbtns .tbtn.drive { display: grid; }
+body.driving #stick { display: none; }
+.tbtn.ed.drive { border-radius: 22%; }
 /* 동승석: 사격·조준·장전·무기·좌석·하차·회복·핑만 */
 #tbtns #tb_seat { display: none; }
 body.driving #tbtns #tb_seat, body.riding #tbtns #tb_seat { display: grid; }
@@ -4009,7 +4017,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v33.3</div>
+    <div class="bs-ver">v34</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -5008,6 +5016,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <label class="ed-row"><span>모든 원형 버튼 크기 <b id="edGlobalVal">100%</b></span><input type="range" id="edGlobal" min="0.7" max="1.5" step="0.05" value="1"></label>
       <label class="ed-check"><input type="checkbox" id="edStickFixed"> 조이스틱 위치 고정 (끄면 왼쪽 화면 어디서나 시작)</label>
       <div class="ed-row"><span>저장할 배치 칸 <small class="micro">· 계정에 저장(모든 기기)</small></span><span class="ed-slots" id="edSlots"></span></div>
+      <div class="row"><button class="btn" id="edGrp" type="button">운전 버튼 배치로</button></div>
       <div class="row"><button class="btn" id="edResetOne">선택 초기화</button><button class="btn" id="edResetAll">전체 초기화</button><button class="btn" id="edCancel">취소</button><button class="btn amber" id="edSave">저장</button></div>
     </div>
   </section>
@@ -7484,6 +7493,13 @@ function groundAt(x, z, feetY) {
   }
   return g;
 }
+// v34 경사로 r 의 높이 — (x, z) 를 경사로 안으로 당겨서 (점프대 받침 상자: 경사로 위·앞에 있는 차는 막지 않음)
+function rampYAt(r, x, z) {
+  x = clamp(x, r.x0, r.x1); z = clamp(z, r.z0, r.z1);
+  let t = r.ax === 'x' ? (x - r.x0) / (r.x1 - r.x0) : (z - r.z0) / (r.z1 - r.z0);
+  if (r.dir < 0) t = 1 - t;
+  return r.y0 + (r.y1 - r.y0) * t;
+}
 // 머리 위 천장 높이 (점프 시)
 function ceilingAt(x, z, headY) {
   let c = 1e9;
@@ -7809,7 +7825,7 @@ async function generateWorld(mapId, scene, progress) {
         const inR = (x0, x1, z0, z1) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
         if (rdist < 4.6) s = 4;
         else if (h < 1.1) s = 3;
-        else if (inR(-30, 30, 147, 175) || inR(-98, -46, 136, 178) || inR(-82, 66, 116, 126)) s = 5;
+        else if (inR(-30, 30, 147, 175) || inR(-98, -46, 136, 178) || inR(-82, 66, 116, 126) || inR(-200, -98, 147, 190)) s = 5;   // v34 inR(-200…): 점프대 마당 (포장 — 풀밭이면 세단이 81km/h 까지만)
         else if (inR(24, 68, -190, 116) || inR(-76, -34, 30, 116) || inR(78, 172, 50, 172)) s = 1;
         else if (TR_HILLS.some(([hx, hz, r]) => Math.hypot(x - hx, z - hz) < r * 0.8)) s = 1;
         else if (fbm(n4, x * 0.012, z * 0.012, 3) > 0.25) s = 8;
@@ -7875,6 +7891,7 @@ async function generateWorld(mapId, scene, progress) {
     const i0 = clamp(Math.floor((x0 + HALF) / CG), 0, CGN - 1), i1 = clamp(Math.floor((x1 + HALF) / CG), 0, CGN - 1);
     const j0 = clamp(Math.floor((z0 + HALF) / CG), 0, CGN - 1), j1 = clamp(Math.floor((z1 + HALF) / CG), 0, CGN - 1);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) gridPush(w.rgrid, j * CGN + i, r);
+    return r;
   }
   // 로컬 좌표계(회전 0~3 x 90°) 프레임
   function frame(cx, cz, rot, by) {
@@ -8226,9 +8243,58 @@ async function generateWorld(mapId, scene, progress) {
     // 5) 차량: 모든 종류 (파괴되거나 오래 방치되면 제자리에 다시 생김)
     {
       [['brdm', -99], ['uaz', -90], ['pickup', -83], ['sedan', -76], ['moto', -69.5], ['moto', -65], ['horse', -59]].forEach(([type, x]) => T.park.push({ type, x, z: 160, yaw: Math.PI }));
-      const y = gy(-74, 172); sign(-74, y + 2.6, 171, Math.PI, '차량', '말·오토바이·세단·픽업·UAZ — 외곽 순환 트랙과 서쪽 언덕', 5, 1.1);
+      const y = gy(-74, 172); sign(-74, y + 2.6, 171, Math.PI, '차량', '말·오토바이·세단·픽업·UAZ — 서쪽 점프대 · 외곽 순환 트랙 · 서쪽 언덕', 5, 1.1);
       addBox(-96, y, 171.6, -52, y + 0.9, 172.0, 0x5a5f55);
       poi('차량', -74, 160); poi('오프로드 언덕', -140, -60); poi('순환 트랙', 205, 0);
+    }
+    // 5-2) v34 차량 점프대: 주차장 서쪽 포장 마당, 서쪽(-x)으로 달려 뛰어오름 — 작은 것 · 중간 · 큰 테이블(위가 평평 → 내리막 착지대)
+    //  경사로(addRamp)가 바퀴가 밟는 면, 쐐기 모양은 보이기만, 아래 계단 받침(vramp)은 옆·뒤에서 온 차와 사람을 막음 (경사로를 타고 오는 차는 08_vehicle_phys.js 가 통과시킴)
+    {
+      const CON = 0x8c877d, DARK = 0x2a2a2a, YEL = 0xe2b23a, WHITE = 0xd8d4c8;
+      // 쐐기(보이기만): x0<x1 · 윗면 높이 x0 에서 hA, x1 에서 hB (바닥 기준) · 아래는 땅속 0.3m
+      const wedge = (x0, x1, z0, z1, by, hA, hB, col, lift = 0, top = false) => {
+        const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, a = x0 - cx, b = x1 - cx, c = z0 - cz, d = z1 - cz, lo = -0.3, P = [];
+        const A0 = [a, hA + lift, c], A1 = [a, hA + lift, d], B0 = [b, hB + lift, c], B1 = [b, hB + lift, d], a0 = [a, lo, c], a1 = [a, lo, d], b0 = [b, lo, c], b1 = [b, lo, d];
+        const tri = (p, q, r) => P.push(p[0], p[1], p[2], q[0], q[1], q[2], r[0], r[1], r[2]);
+        tri(A0, B1, B0); tri(A0, A1, B1);   // 윗면
+        if (!top) { tri(a0, A0, B0); tri(a0, B0, b0); tri(a1, B1, A1); tri(a1, b1, B1); if (hA > 0.05) { tri(a0, a1, A1); tri(a0, A1, A0); } if (hB > 0.05) { tri(b0, B1, b1); tri(b0, B0, B1); } }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+        getBatch(cx, cz).geo(g, new THREE.Matrix4().makeTranslation(cx, by, cz), col); g.dispose();
+      };
+      // 경사로 하나: lo = 낮은 끝 x · hi = 높은 끝 x (서쪽이면 hi < lo) · h 높이 · 받침은 계단 상자(위는 경사면보다 0.08m 낮게)
+      const slope = (lo, hi, z0, z1, by, h, col) => {
+        const x0 = Math.min(lo, hi), x1 = Math.max(lo, hi), up = hi < lo ? -1 : 1;   // up: 높아지는 방향(+x 면 1)
+        const r = addRamp(x0, z0, x1, z1, by, by + h, 'x', up);
+        wedge(x0, x1, z0, z1, by, up < 0 ? h : 0, up < 0 ? 0 : h, col);
+        const n = Math.max(4, Math.round(Math.abs(hi - lo) / 1.2));
+        for (let k = 0; k < n; k++) {
+          const xa = lerp(lo, hi, k / n), xb = lerp(lo, hi, (k + 1) / n), yb = h * k / n - 0.08;
+          if (yb > 0.25) { const b = addBox(Math.min(xa, xb), by - 0.5, z0, Math.max(xa, xb), by + yb, z1, 0, { invisible: true }); if (b) b.vramp = r; }
+        }
+        // 끝선 노랑·검정 줄 (높은 끝 1m) — 달려오는 쪽에서 보이게 윗면에 칠함
+        const s = Math.abs(hi - lo), e = Math.min(1, s * 0.15), xe0 = hi - up * e, k0 = h * (s - e) / s;
+        for (let zz = z0, i = 0; zz < z1 - 0.01; zz += 0.7, i++) wedge(Math.min(xe0, hi), Math.max(xe0, hi), zz, Math.min(z1, zz + 0.7), by, up < 0 ? h : k0, up < 0 ? k0 : h, i % 2 ? DARK : YEL, 0.012, true);
+        return r;
+      };
+      const by = gy(-160, 168);
+      // 작은 점프대: 0.9m · 5m (10°)
+      slope(-150, -155, 151.5, 156.5, by, 0.9, CON);
+      // 중간 점프대: 1.6m · 8m (11°)
+      slope(-150, -158, 164, 170, by, 1.6, CON);
+      // 큰 테이블: 오르막 2.4m · 12m → 평평한 위 6m → 내리막 착지대 18m (빠를수록 멀리 — 80~100km/h 면 내리막에 부드럽게 내림)
+      const kr = slope(-150, -162, 178.5, 185.5, by, 2.4, CON);
+      const tb = addBox(-168, by - 0.5, 178.5, -162, by + 2.4, 185.5, CON); if (tb) tb.vramp = kr;
+      slope(-186, -168, 178.5, 185.5, by, 2.4, CON);
+      for (let zz = 178.5, i = 0; zz < 185.49; zz += 0.7, i++) addBox(-162.6, by + 2.4, zz, -162, by + 2.412, Math.min(185.5, zz + 0.7), i % 2 ? DARK : YEL, { noCollide: true });
+      // 출발선 · 차선 (칠만)
+      for (const [z0, z1] of [[151.5, 156.5], [164, 170], [178.5, 185.5]]) { addBox(-118.6, by - 0.2, z0, -118, by + 0.03, z1, WHITE, { noCollide: true }); for (const zz of [z0 - 0.4, z1 + 0.25]) addBox(-150, by - 0.2, zz, -119, by + 0.03, zz + 0.15, WHITE, { noCollide: true }); }
+      // 간판: 마당 남쪽 가장자리(차가 다니지 않는 곳, 동쪽을 봄) + 점프대마다 (작은 간판 기둥은 보이기만 — 차선 사이라 들이받지 않게)
+      for (const zz of [189.6, 193.6]) addBox(-104.1, by - 0.3, zz - 0.1, -103.9, by + 2.1, zz + 0.1, POST);
+      sign(-104, by + 2.7, 191.6, Math.PI / 2, '차량 점프대 ↑', '서쪽(-x)으로 달려 뛰어오르기 — 작은 것 · 중간 · 큰 테이블', 5, 1.15);
+      for (const [zz, t, s, wd] of [[150.6, '작은 점프대 0.9m', '60km/h 넘게', 2.4], [163.1, '중간 점프대 1.6m', '80km/h 넘게', 2.4], [177.6, '큰 테이블 2.4m', '100km/h 넘게 → 내리막에 착지', 2.6]]) {
+        addBox(-146.05, by - 0.2, zz - 0.05, -145.95, by + 1.1, zz + 0.05, POST, { noCollide: true }); sign(-146, by + 1.5, zz, Math.PI / 2, t, s, wd, 0.8);
+      }
+      w.mapRects.push([-155, 151.5, -150, 156.5], [-158, 164, -150, 170], [-186, 178.5, -150, 185.5]); poi('점프대', -160, 168);
     }
     // 6) 장애물 코스: 담 넘기 → 모래주머니 → 창문 → 상자 오르기(2단) → 컨테이너 → 폐차 → 2층 집
     {
@@ -36975,6 +37041,106 @@ const Recall = (() => {
     get planes() { return planes; }, get cards() { return cards; } };
 })();
 
+// ---------- 08_skid.js ----------
+// ============================================================
+// 08_skid.js — 바닥에 남는 검은 타이어 자국 (v34)
+//  · 미끄러지는 바퀴(드리프트 · 급제동 · 옆미끄럼 · 급출발)가 지나간 자리에 띠, 세게 부딪친 자리에 짧은 자국 여러 줄
+//  · 메시 하나(사각형 띠 고리 버퍼): 가득 차면 가장 오래된 것부터 덮어쓰고, 시간이 지나면 옅어져 사라짐
+//  · 08_vehicle.js 가 부름: Skid.wheel(줄 번호, 접지점, 법선, 진행 방향, 폭, 세기) · Skid.scuff(점, 세기, 반지름)
+//  · 같이 하기: 다른 기기가 움직이는 차는 받은 '미끄러짐' 표시(10_net.js 플래그 16)와 급감속으로 같은 자리에 그림
+// ============================================================
+const Skid = (() => {
+  const LIFE = 50;   // 초 — 마지막 40% 동안 옅어짐
+  let scene = null, mesh = null, geo = null, mat = null, N = 0, head = 0, lo = 1e9, hi = -1, wrap = false;
+  let P = null, B = null, A = null;
+  const tracks = new Map();
+  const VS = 'attribute float aB; attribute float aS; uniform float uT; uniform float uL; varying float vA;\n#include <fog_pars_vertex>\nvoid main() {\n  float age = uT - aB;\n  vA = aS * clamp((uL - age) / (uL * 0.4), 0.0, 1.0) * step(0.0, age);\n  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);\n  gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}';
+  const FS = 'uniform vec3 uC; varying float vA;\n#include <fog_pars_fragment>\nvoid main() {\n  if (vA < 0.01) discard;\n  gl_FragColor = vec4(uC, vA);\n#include <fog_fragment>\n}';
+  function init(sc) {
+    dispose(); scene = sc;
+    N = SETTINGS.quality === 'low' ? 1400 : 2600;
+    P = new Float32Array(N * 12); B = new Float32Array(N * 4).fill(-1e6); A = new Float32Array(N * 4);
+    const idx = new (N * 4 > 65535 ? Uint32Array : Uint16Array)(N * 6);
+    for (let q = 0; q < N; q++) { const v = q * 4, i = q * 6; idx[i] = v; idx[i + 1] = v + 1; idx[i + 2] = v + 2; idx[i + 3] = v; idx[i + 4] = v + 2; idx[i + 5] = v + 3; }
+    geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aB', new THREE.BufferAttribute(B, 1).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aS', new THREE.BufferAttribute(A, 1).setUsage(THREE.DynamicDrawUsage));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    mat = new THREE.ShaderMaterial({
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uL: { value: LIFE }, uC: { value: new THREE.Color(0x0a0a0a) } }]),
+      vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, fog: true,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+    });
+    mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.name = 'skid';
+    sc.add(mesh); head = 0; lo = 1e9; hi = -1; wrap = false; tracks.clear();
+  }
+  function dispose() {
+    if (mesh && scene) scene.remove(mesh);
+    if (geo) geo.dispose(); if (mat) mat.dispose();
+    mesh = geo = mat = null; scene = null; tracks.clear();
+  }
+  // 사각형 하나 (네 꼭짓점: a0 a1 = 이전 끝, b1 b0 = 새 끝)
+  function quad(ax0, ay0, az0, ax1, ay1, az1, bx1, by1, bz1, bx0, by0, bz0, s0, s1) {
+    const q = head, o = q * 12, t = G.time;
+    P[o] = ax0; P[o + 1] = ay0; P[o + 2] = az0; P[o + 3] = ax1; P[o + 4] = ay1; P[o + 5] = az1;
+    P[o + 6] = bx1; P[o + 7] = by1; P[o + 8] = bz1; P[o + 9] = bx0; P[o + 10] = by0; P[o + 11] = bz0;
+    const k = q * 4; B[k] = B[k + 1] = B[k + 2] = B[k + 3] = t; A[k] = A[k + 1] = s0; A[k + 2] = A[k + 3] = s1;
+    if (q < lo) lo = q; if (q > hi) hi = q;
+    head = (head + 1) % N; if (head === 0) wrap = true;
+  }
+  // 바퀴 자국 줄: key 마다 마지막 끝을 기억해 이어 그림 (세기 0 이면 줄이 끊김)
+  function wheel(key, x, y, z, nx, ny, nz, dx, dz, w, s) {
+    if (!mesh) return;
+    if (!(s > 0.04)) { tracks.delete(key); return; }
+    let tr = tracks.get(key);
+    let L = Math.hypot(dx, dz); if (L < 1e-3) { if (!tr) return; dx = x - tr.x; dz = z - tr.z; L = Math.hypot(dx, dz) || 1; }
+    dx /= L; dz /= L;
+    // 옆 방향 = 법선 × 진행 방향 (땅 기울기를 따라 눕힘)
+    let sx = ny * dz, sy = nz * dx - nx * dz, sz = -ny * dx; const sl = Math.hypot(sx, sy, sz) || 1; sx *= w / 2 / sl; sy *= w / 2 / sl; sz *= w / 2 / sl;
+    const lift = 0.035, px = x + nx * lift, py = y + ny * lift, pz = z + nz * lift;
+    const t = G.time;
+    if (!tr || t - tr.t > 0.15 || Math.hypot(x - tr.x, z - tr.z) > 3.5) { tracks.set(key, { x, z, t, s, l: [px + sx, py + sy, pz + sz], r: [px - sx, py - sy, pz - sz] }); return; }
+    if (Math.hypot(x - tr.x, z - tr.z) < 0.22) { tr.t = t; return; }
+    const l = [px + sx, py + sy, pz + sz], r = [px - sx, py - sy, pz - sz];
+    quad(tr.l[0], tr.l[1], tr.l[2], tr.r[0], tr.r[1], tr.r[2], r[0], r[1], r[2], l[0], l[1], l[2], tr.s, s);
+    tr.x = x; tr.z = z; tr.t = t; tr.s = s; tr.l = l; tr.r = r;
+  }
+  // 땅 위 짧은 줄 하나 (충돌 자국)
+  function streak(x0, z0, x1, z1, w, s, feet) {
+    const y0 = groundAt(x0, z0, feet) + 0.035, y1 = groundAt(x1, z1, feet) + 0.035;
+    if (Math.abs(y1 - y0) > 0.6) return;
+    const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1, sx = dz / L * w / 2, sz = -dx / L * w / 2;
+    quad(x0 + sx, y0, z0 + sz, x0 - sx, y0, z0 - sz, x1 - sx, y1, z1 - sz, x1 + sx, y1, z1 + sz, s * 0.7, s);
+  }
+  // 세게 부딪친 자리: 사방으로 짧게 그은 검은 줄 여러 개 (세기 0~1, 반지름 m)
+  function scuff(x, y, z, s, r = 1.4) {
+    if (!mesh || !(s > 0.05)) return;
+    if (WATER_Y > heightAt(x, z) + 0.1 && groundAt(x, z, y + 0.3) <= heightAt(x, z) + 0.05) return;   // 물 위는 안 남김
+    const n = 3 + Math.round(s * 4);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, d0 = Math.random() * r * 0.35, d1 = d0 + r * (0.35 + Math.random() * 0.65);
+      streak(x + Math.sin(a) * d0, z + Math.cos(a) * d0, x + Math.sin(a) * d1, z + Math.cos(a) * d1, 0.12 + Math.random() * 0.14, Math.min(1, s * (0.75 + Math.random() * 0.4)), y + 0.5);
+    }
+  }
+  // 매 프레임: 시간 · 바뀐 부분만 GPU 로
+  function update() {
+    if (!mesh) return;
+    mat.uniforms.uT.value = G.time;
+    if (hi < 0 && !wrap) return;
+    if (hi >= 0) {
+      // 아직 GPU 로 안 올라간 앞 구간(그리기 전에 여러 번 불림)과 합침 — 덮어쓰면 그 사이 자국이 안 보임
+      const upd = (a, k) => { const r = a.updateRange; let o = lo * k, e = (hi + 1) * k; if (r.count !== -1) { o = Math.min(o, r.offset); e = Math.max(e, r.offset + r.count); } r.offset = o; r.count = e - o; a.needsUpdate = true; };
+      upd(geo.attributes.position, 12); upd(geo.attributes.aB, 4); upd(geo.attributes.aS, 4);
+    }
+    lo = 1e9; hi = -1;
+    // 오래 끊긴 줄 정리
+    if (tracks.size > 64) { const t = G.time; for (const [k, tr] of tracks) if (t - tr.t > 1) tracks.delete(k); }
+  }
+  function count() { let c = 0; if (B) for (let q = 0; q < N; q++) if (G.time - B[q * 4] < LIFE) c++; return c; }
+  return { init, dispose, wheel, scuff, update, count, get mesh() { return mesh; } };
+})();
+
 // ---------- 08_vehicle.js ----------
 // ============================================================
 // 08_vehicle.js — 차량: 말·오토바이·UAZ·세단·픽업트럭·BRDM
@@ -37045,11 +37211,31 @@ const Veh = (() => {
   const riders = (v) => v.seats.filter(Boolean);
   const freeSeats = (v) => v.seats.reduce((n, s) => n + (s ? 0 : 1), 0);
   // ---------- 생성 ----------
-  function init(sc) { dispose(); scene = sc; list = []; grid.clear(); VGN = Math.ceil(SIZE / VG); cullT = 0; }
+  function init(sc) { dispose(); scene = sc; list = []; grid.clear(); VGN = Math.ceil(SIZE / VG); cullT = 0; Skid.init(sc); }
   function dispose() {
     if (scene) for (const v of list) scene.remove(v.P.root);
     for (const v of list) if (v.smoke) v.smoke = null;
-    list = []; grid.clear(); scene = null; Audio.engineStopAll && Audio.engineStopAll();
+    list = []; grid.clear(); scene = null; Audio.engineStopAll && Audio.engineStopAll(); Skid.dispose();
+  }
+  // ---------- v34 바닥 타이어 자국 (08_skid.js) ----------
+  const TIRE_W = { moto: 0.13, sedan: 0.22, pickup: 0.26, uaz: 0.27, brdm: 0.33 };
+  //  이 기기가 움직이는 차: 바퀴마다 VehPhys 가 잰 미끄럼 세기(st.sk)만큼 · 물속은 없음 · 흙·풀은 조금 옅게
+  function tireMarks(v) {
+    const ws = v.ws; if (!ws || v.T.animal) return;
+    const wd = TIRE_W[v.T.key] || 0.24, sf = v.depth > 0.12 || v.rightT > 0 ? 0 : v.road ? 1 : 0.75; let any = false;
+    for (let i = 0; i < ws.length; i++) { const st = ws[i], s = st.c && !v.dead ? (st.sk || 0) * sf : 0; if (s > 0.3) any = true; Skid.wheel(v.id * 8 + i, st.px, st.py, st.pz, st.nx, st.ny, st.nz, v.vx, v.vz, wd, s); }
+    v.skidAny = any;
+    if (v.scr > 0 && G.time - (v.scrMk || -9) > 0.12) { v.scrMk = G.time; Skid.scuff(v.pos.x, v.pos.y, v.pos.z, clamp(v.scr / 8, 0.35, 0.9), 0.9); }   // 누워서 긁히는 자리
+  }
+  //  다른 기기가 움직이는 차: 받은 '미끄러짐' 표시(Net 플래그 16)면 바퀴 자리에 · 갑자기 크게 느려지면(부딪힘) 그 자리에 충돌 자국
+  function tireMarksRemote(v) {
+    if (v.T.animal) return;
+    const S = VehPhys.prep(v.T), fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw), wd = TIRE_W[v.T.key] || 0.24;
+    for (let i = 0; i < S.W.length; i++) {
+      const w = S.W[i], x = v.pos.x + rx * w.x + fx * w.z, z = v.pos.z + rz * w.x + fz * w.z;
+      Skid.wheel(v.id * 8 + i, x, v.skidNet ? groundAt(x, z, v.pos.y + 0.5) : 0, z, 0, 1, 0, v.vx, v.vz, wd, v.skidNet && v.onGround && !v.dead ? 0.7 : 0);
+    }
+    const sp = Math.hypot(v.vx, v.vz); if (v._rsp !== undefined && v._rsp - sp > 8) Skid.scuff(v.pos.x + fx * v.T.hl * 0.7, v.pos.y, v.pos.z + fz * v.T.hl * 0.7, clamp((v._rsp - sp - 6) / 14, 0.3, 1), 1.4); v._rsp = sp;
   }
   function make(type, x, z, yaw) {
     const T = VEH_TYPES[type], P = VehModels.instance(type);
@@ -37174,7 +37360,7 @@ const Veh = (() => {
       const drag = (0.3 + coast) * (road ? 1 : 1.5) + (v.depth > 0.2 ? v.depth * 3 : 0);
       f -= Math.sign(f) * Math.min(Math.abs(f), drag * dt);
       if (Math.abs(f) > vmax) f -= Math.sign(f) * Math.min(Math.abs(f) - vmax, ((Math.abs(f) - vmax) * 1.4 + 1.5) * dt);
-      if (C.hand) f -= Math.sign(f) * Math.min(Math.abs(f), 6.5 * dt);
+      if (C.hand && !T.animal) f -= Math.sign(f) * Math.min(Math.abs(f), 6.5 * dt);   // v34 말은 Space = 점프
       f -= GRAVITY * Math.sin(v.pitch) * 0.82 * dt; // 오르막 감속 / 내리막 가속
     }
     // 조향 (steer > 0 = 오른쪽 = yaw 감소)
@@ -37208,6 +37394,7 @@ const Veh = (() => {
       let hit = false;
       for (const b of _b) {
         if (b.y1 <= y0 || b.y0 >= y1) continue;
+        if (b.vramp && v.pos.y + 0.7 >= rampYAt(b.vramp, v.pos.x, v.pos.z)) continue;   // v34 점프대 받침 (08_vehicle_phys.js 와 같음)
         const s = sat(v.pos.x + fx * T.zc, v.pos.z + fz * T.zc, fx, fz, rx, rz, T.hl, T.hw, b);
         if (!s) continue;
         if (boxHooks.length) { const vn0 = -(v.vx * s.nx + v.vz * s.nz); let pass = false; for (const f of boxHooks) if (f(v, b, Math.max(0, vn0), s.nx, s.nz, v.pos.x, v.pos.y + 1, v.pos.z)) pass = true; if (pass) continue; }
@@ -37227,6 +37414,11 @@ const Veh = (() => {
     const dmg = Math.max(0, sp - 4) ** 2 * v.T.crash;
     if (v.dbg) v.dbg.push([+G.time.toFixed(2), what ? 'box' : 'veh/water', +sp.toFixed(1), +dmg.toFixed(1), what ? [what.x0, what.z0, what.x1, what.z1, what.y0, what.y1].map((x) => +(+x).toFixed(1)).join(',') : '']);   // 시험용 기록 (v.dbg 를 배열로 두면)
     if (dmg > 0) damage(v, dmg, v.lastHitBy, 'crash');
+    if (sp > 8 && !v.T.animal) {   // v34 세게 부딪친 자리에 타이어 · 차체가 끌린 검은 자국
+      const k = clamp((sp - 6) / 16, 0.3, 1), hp = v.hitPt && G.time - v.hitPt[3] < 0.05 ? v.hitPt : null, sl = Math.hypot(v.vx, v.vz) || 1;
+      Skid.scuff(hp ? hp[0] : v.pos.x + v.vx / sl * v.T.hl, v.pos.y, hp ? hp[2] : v.pos.z + v.vz / sl * v.T.hl, k, 1 + k);
+      if (v.ws) for (const st of v.ws) if (st.c) Skid.scuff(st.px, st.py, st.pz, k * 0.7, 0.6 + k * 0.5);
+    }
     if (sp > 9) for (const r of riders(v)) applyDamage(r, (sp - 9) * 2.6 * (v.T.rideK || 1), 'impact', null, 'crash');   // v31 BRDM: 탑승자는 거의 안 다침
     Audio.crash && Audio.crash(v.pos, clamp(sp / 25, 0.15, 1), v.T.animal);
     if (G.player && G.player.veh === v) G.shake = Math.max(G.shake, clamp(sp / 30, 0.1, 0.9));
@@ -37248,6 +37440,7 @@ const Veh = (() => {
     v.impT = G.time; v.impS = sp;
     if (v.dbg) v.dbg.push([+G.time.toFixed(2), 'ground', +v.hitG.toFixed(1), +v.hitGr.toFixed(1), +v.hitGs.toFixed(1), +dmg.toFixed(1)]);
     damage(v, dmg, v.lastHitBy, 'crash');
+    if (k > 3) Skid.scuff(v.pos.x, v.pos.y, v.pos.z, clamp(k / 10, 0.3, 1), v.T.hl * 0.9);   // v34 세게 떨어지거나 구른 자리
     if (k > 2) for (const r of riders(v)) applyDamage(r, (k - 2) * 3.5 * (v.T.rideK || 1), 'impact', null, 'fall');   // 탄 사람도 같은 충격 기준 (BRDM 은 거의 안 다침)
     Audio.crash && Audio.crash(v.pos, clamp(sp / 22, 0.15, 1), false);
     if (G.player && G.player.veh === v) G.shake = Math.max(G.shake, clamp(sp / 26, 0.1, 0.9));
@@ -37264,6 +37457,10 @@ const Veh = (() => {
     const sp = Math.hypot(v.vx, v.vz);
     const n = Math.max(1, Math.ceil(sp * dt / 0.45));
     for (let i = 0; i < n; i++) stepOnce(v, dt / n);
+    // v34 말 점프: 땅을 딛고 있을 때 한 번 누르면 뛰어오름 (꼭대기 약 1.4m — 앞뒤로 다리를 접어 1.8m 담까지 넘음)
+    v.jumpCd = Math.max(0, (v.jumpCd || 0) - dt);
+    if (v.T.animal && v.ctrl.jump && v.onGround && v.driver && !v.dead && !v.jumpCd && v.depth < 0.5) { v.vy = Math.max(v.vy, 0) + 7.5; v.pos.y += 0.05; v.onGround = false; v.jumpCd = 0.45; v.jumpT = 0; Audio.hoof && Audio.hoof(v.pos, v.driver === G.player, 1); }
+    v.ctrl.jump = false;
     // 수직: 지면을 따라가되, 둔덕을 빠르게 넘으면 뜬다
     const prevY = v.pos.y, wasGround = v.onGround, vyBefore = v.vy;
     ground(v, dt);
@@ -37641,6 +37838,13 @@ const Veh = (() => {
     });
     P.body.position.y = Math.abs(Math.sin(v.phase)) * 0.06 * amp;
     P.body.rotation.x = Math.sin(v.phase) * 0.04 * gal;
+    // v34 점프 중: 앞다리를 접어 올리고 뒷다리를 뒤로 뻗었다가, 내려올 때 앞다리를 내밀어 착지
+    v.airK = clamp((v.airK || 0) + (v.onGround ? -dt * 7 : dt * 6), 0, 1);
+    if (v.airK > 0) {
+      const up = v.vy > 0 ? 1 : 0, a = smoothstep01(v.airK);
+      P.legs.forEach((L) => { const hp = L.front ? (up ? -0.95 : -0.35) : (up ? 0.75 : 0.45), kn = L.front ? (up ? 1.5 : 0.5) : -0.35; L.hip.rotation.x = lerp(L.hip.rotation.x, hp, a); L.knee.rotation.x = lerp(L.knee.rotation.x, kn, a); });
+      P.body.rotation.x = lerp(P.body.rotation.x, clamp(-v.vy * 0.035, -0.22, 0.22), a); P.neck.rotation.x = lerp(P.neck.rotation.x, -0.35, a);
+    }
     P.neck.rotation.x = Math.sin(v.phase + 0.6) * 0.12 * amp - gal * 0.15;
     v.tailT = (v.tailT || 0) + dt;
     P.tail.rotation.x = -0.25 - gal * 0.5 + Math.sin(v.tailT * 1.7) * 0.06; P.tail.rotation.z = Math.sin(v.tailT * 1.1) * 0.15;
@@ -37671,6 +37875,7 @@ const Veh = (() => {
         Net.vehInterp(v, dt);
         regrid(v);   // 받은 위치로 옮긴 차도 칸을 다시 — 안 하면 다른 사람이 몰고 간 차가 처음 칸에 남아 탑승(nearestEnterable)·밀림·폭발·차끼리 충돌에서 못 찾는다
         if (!v.T.animal && v.awake && v.P.root.visible) VehPhys.wheelsRemote(v);   // 바퀴만 땅에 맞춤
+        if (!v.T.animal && v.awake) tireMarksRemote(v);
         if (v.T.animal && (v.P.root.visible || v.driver)) animateHorse(v, dt);
         syncMesh(v);
         if (v.seats.some(Boolean)) syncRider(v);
@@ -37683,6 +37888,7 @@ const Veh = (() => {
         if (v.dead) { v.ctrl.throttle = 0; v.ctrl.steer = 0; }
         if (v.T.animal && v.dead) { v.vx *= Math.exp(-4 * dt); v.vz *= Math.exp(-4 * dt); v.f = 0; }
         physics(v, dt);
+        if (!v.T.animal) tireMarks(v);
         if (!v.dead || !v.T.animal) v.wheelRot += v.f * dt / v.P.wr;
         const still = Math.hypot(v.vx, v.vz) < 0.05 && Math.abs(v.vy) < 0.3 && (!v.w || v.w.lengthSq() < 0.003) && (v.onGround || v.nH) && !v.rightT;
         if (!v.driver && still && v.burnT <= 0) { v.sleepT += dt; if (v.sleepT > 1.5) { v.awake = false; v.vx = v.vy = v.vz = 0; if (v.w) v.w.set(0, 0, 0); } } else v.sleepT = 0;
@@ -37697,6 +37903,7 @@ const Veh = (() => {
       if (v.driver && !v.dead && Math.hypot(v.vx, v.vz) > 1.5) { v.noiseT -= dt; if (v.noiseT <= 0) { v.noiseT = 0.6; G.noises.push({ x: v.pos.x, y: v.pos.y, z: v.pos.z, t: G.time, r: v.T.noise, by: v.driver, kind: 'engine' }); } }
     }
     for (const v of list) if (v.awake && !v.dead && !(G.net && Net.vehRemote(v))) { vehVeh(v); runOver(v); }
+    Skid.update();
     engineAudio();
     // 거리 컬링·그림자 (v23 배율 조준경으로 캐릭터를 그리는 거리 + 10m 까지는 그림 — '낮음' 300 → 330m: 그 안의 적이 숨은 차가 엄폐물로 보이게.
     //  탄 사람을 그리면 그 차는 이 거리와 상관없이 11_game.js 가 같은 프레임에 다시 켬)
@@ -38218,7 +38425,17 @@ const VehPhys = (() => {
   // 땅 높이 + 법선 (지형은 높이맵 기울기, 상자 위·경사로는 위쪽)
   function gq(x, z, feet) {
     const g = groundAt(x, z, feet), th = heightAt(x, z); _gq.y = g;
-    if (g > th + 0.02) { _gq.nx = 0; _gq.ny = 1; _gq.nz = 0; _gq.box = true; return _gq; }
+    if (g > th + 0.02) {
+      _gq.nx = 0; _gq.ny = 1; _gq.nz = 0; _gq.box = true;
+      // v34 경사로(점프대 등) 윗면이면 그 기울기를 법선으로 — 평평하다고 치면 차가 오르막에서 위로 튕기기만 하고 진행 방향이 경사를 따라 꺾이지 않음
+      const rl = W.rgrid[cellIndex(x, z)];
+      for (let n = 0; n < rl.length; n++) {
+        const r = rl[n]; if (x < r.x0 || x > r.x1 || z < r.z0 || z > r.z1 || Math.abs(rampYAt(r, x, z) - g) > 0.01) continue;
+        const s = (r.y1 - r.y0) / (r.ax === 'x' ? r.x1 - r.x0 : r.z1 - r.z0) * r.dir, L = Math.hypot(s, 1);
+        _gq.nx = r.ax === 'x' ? -s / L : 0; _gq.nz = r.ax === 'x' ? 0 : -s / L; _gq.ny = 1 / L; break;
+      }
+      return _gq;
+    }
     const e = 0.6, hx = heightAt(x + e, z) - heightAt(x - e, z), hz = heightAt(x, z + e) - heightAt(x, z - e), L = Math.hypot(hx, 2 * e, hz);
     _gq.nx = -hx / L; _gq.ny = 2 * e / L; _gq.nz = -hz / L; _gq.box = false; return _gq;
   }
@@ -38254,6 +38471,14 @@ const VehPhys = (() => {
     const sp = Math.hypot(v.vx, v.vy, v.vz);
     const n = clamp(Math.max(Math.ceil(dt / SUBH - 0.01), Math.ceil(sp * dt / 0.4)), 1, 12), h = dt / n;
     pre(v, S);
+    // v34 드리프트: 달리다가(9m/s 넘게) 꺾으면서 브레이크(Space · 모바일 브레이크) → 뒷바퀴가 잠기지 않고 옆으로 미끄러짐
+    //  브레이크를 놓거나 느려지면 끝 (접지는 0.4초에 걸쳐 돌아옴) · 오토바이·말은 없음
+    if (!S.moto) {
+      const hb = !!(v.driver && v.ctrl.hand && !v.dead), fsp = v.f || 0, hsp = Math.hypot(v.vx, v.vz);
+      if (hb && Math.abs(v.ctrl.steer) > 0.25 && fsp > 9) v.drift = true; else if (!hb || hsp < 4) v.drift = false;
+      v.driftK = clamp((v.driftK || 0) + (v.drift ? dt * 6 : -dt * 2.5), 0, 1);
+    }
+    for (const s of v.ws) s.sk = 0;
     for (let i = 0; i < n; i++) sub(v, S, h, ctx);
     toEuler(v); derive(v);
     flipCheck(v, dt, S);
@@ -38357,7 +38582,11 @@ const VehPhys = (() => {
     let Nd = 0; for (let i = 0; i < Wd.length; i++) if (WS[i].c && Wd[i].drive) Nd += WS[i].N;
     const fspd = Math.abs(vf); let ang = (drv ? v.steer : 0) * (T.steerMax || 0.5) / (1 + fspd / (T.steerFall || 10));
     // v33.2 오토바이: 빠를 때는 타이어가 버티는 만큼만 꺾임 (그 이상 꺾으면 미끄러져 넘어짐 — 실제 라이더는 그렇게 못 꺾음)
-    if (S.moto && fspd > 4) { const am = Math.atan(0.8 * P.mu * v.muK * g * S.wb / (fspd * fspd)); ang = clamp(ang, -am, am); }
+    //  v34 제동 중에는 그만큼 덜 꺾임 (마찰원: 제동에 쓴 접지는 돌 때 못 씀 — 안 그러면 꼬리가 돌아 옆으로 미끄러짐)
+    if (S.moto && fspd > 4) { const aL = Math.sqrt(Math.max(0, (P.mu * v.muK * g) ** 2 - brake * brake * 1.1)), am = Math.atan(0.8 * aL * S.wb / (fspd * fspd)); ang = clamp(ang, -am, am); }
+    // v34 드리프트 중 앞바퀴는 저절로 맞받아 꺾임(카운터스티어): 진행 방향을 보게 + 핸들 쪽으로 조금 → 앞바퀴는 구르며 차를 돌리고, 미끄러지는 건 뒷바퀴만 (안 그러면 네 바퀴가 다 끌려 금방 멈춤)
+    if (!S.moto && v.driftK > 0) { const vfw0 = V[0] * R[6] + V[2] * R[8], vlf0 = V[0] * R[0] + V[2] * R[2]; if (vfw0 > 2) ang = lerp(ang, clamp(-Math.atan2(vlf0, vfw0) + (drv ? v.steer : 0) * 0.3, -0.9, 0.9), v.driftK); }
+    let Nt = 0; for (let i = 0; i < Wd.length; i++) if (WS[i].c) Nt += WS[i].N;   // v34 제동은 바퀴가 받는 무게만큼 나눔 (앞으로 쏠리면 앞바퀴가 더 — 뒷바퀴가 잠겨 꼬리가 돌지 않게)
     const sa = Math.sin(-ang), ca = Math.cos(-ang);
     for (let i = 0; i < Wd.length; i++) {
       const w = Wd[i], st = WS[i]; if (!st.c) continue;
@@ -38374,23 +38603,46 @@ const VehPhys = (() => {
       const cvx = pvx(rx, ry, rz), cvy = pvy(rx, ry, rz), cvz = pvz(rx, ry, rz);
       const vl = cvx * sx + cvy * sy + cvz * sz, vfw = cvx * tx + cvy * ty + cvz * tz;
       // 옆으로 미끄러지기 시작하면 접지력이 떨어진다 (8m/s 이상 옆미끄럼이면 0.72배)
-      const avl = Math.abs(vl), mu = P.mu * v.muK * (hand && !w.fr ? 0.42 : 1) * (avl > 2 ? Math.max(0.72, 1 - (avl - 2) * 0.05) : 1), Bud = mu * N * h;
+      const dk = w.fr ? 0 : v.driftK || 0, lock = hand && !w.fr && dk < 0.05;
+      const avl = Math.abs(vl), mu = P.mu * v.muK * (lock ? 0.42 : 1 - dk * 0.3) * (avl > 2 ? Math.max(0.72, 1 - (avl - 2) * 0.05) : 1), Bud = mu * N * h;
       // 옆: 미끄러지는 속도를 거의 다 없앰 (마찰 한도 안에서)
       const Kl = kOf(S, rx, ry, rz, sx, sy, sz); let jl = -vl / Kl * 0.85;
       // 앞뒤
       const Kf = kOf(S, rx, ry, rz, tx, ty, tz); let jf = 0;
       const share = st.N / Math.max(1, Nd), Mw = S.M;
-      if (hold || (hand && !w.fr)) jf = -vfw / Kf;   // 바퀴 잠금 (주차 · 핸드브레이크 뒷바퀴)
+      if (hold || lock) jf = -vfw / Kf;   // 바퀴 잠금 (주차 · 핸드브레이크 뒷바퀴)
       else {
         if (w.drive && Fd) jf += Fd * Mw * share * h;
-        const stop = (brake * Mw / Wd.length + drag * Mw * (w.drive ? share : 0)) * h;
+        const stop = (brake * Mw * (Nt > 0 ? st.N / Nt : 1 / Wd.length) + drag * Mw * (w.drive ? share : 0)) * h;
         if (stop > 0) { const need = -vfw / Kf - jf; jf += clamp(need, -stop, stop); }
       }
       // 마찰원: 앞뒤 + 옆이 한도를 넘으면 함께 줄임 (미끄러짐)
       const tot = Math.hypot(jf, jl); if (tot > Bud) { const k = Bud / tot; jf *= k; jl *= k; }
       st.sl = Math.abs(vl) > 1.5 && tot > Bud * 0.98;   // 미끄러지는 중 (타이어 소리 · 먼지)
+      // v34 바닥 자국 세기 (0~1): 옆미끄럼 · 잠긴 바퀴 끌림 · 급제동/급출발로 접지 한도를 넘음 · 드리프트 뒷바퀴
+      const afw = Math.abs(vfw), sat = tot > Bud * 0.98;
+      let sk = avl > 2.2 ? Math.min(1, (avl - 2.2) / 4) : 0;
+      if ((hold || lock) && afw > 3) sk = Math.max(sk, Math.min(1, afw / 10 + 0.3));
+      else if (sat && afw > 4 && (brake > 0 || (Fd && thr > 0.8))) sk = Math.max(sk, 0.55);
+      else if (brake >= T.brake && afw > 7) sk = Math.max(sk, 0.3);   // 세게 밟은 제동: 옅은 자국
+      if (dk > 0.3 && afw + avl > 6) sk = Math.max(sk, 0.75 * dk);
+      if (sk > st.sk) st.sk = sk;
       push(S, rx, ry, rz, tx * jf + sx * jl, ty * jf + sy * jl, tz * jf + sz * jl);
     }
+    // ----- v34 드리프트 돕기 (네 바퀴 차): 미끄럼 각(차 머리 ↔ 진행 방향)을 핸들만큼(25~37°) 유지 — 더 돌면 되돌리고 덜 돌면 더 돌림 · 끝날 때(브레이크를 놓음)는 0° 로 펴짐 -----
+    if (!S.moto && v.driftK > 0 && nC >= 2) {
+      const sp2 = Math.hypot(V[0], V[2]);
+      if (sp2 > 2) {
+        const vfw2 = V[0] * R[6] + V[2] * R[8], vlf = V[0] * R[0] + V[2] * R[2], beta = Math.atan2(vlf, Math.max(Math.abs(vfw2), 0.5));   // > 0: 진행 방향이 차 머리 왼쪽 (오른쪽으로 돌며 꼬리가 밖으로)
+        const st0 = drv ? v.steer : 0, s = Math.abs(st0) > 0.1 ? Math.sign(st0) : Math.sign(beta) || 1;
+        const bt = v.drift && Math.abs(st0) > 0.1 ? 0.35 + 0.3 * Math.abs(st0) : 0;   // 목표 미끄럼 각 (rad)
+        const wd = clamp(7 / Math.max(sp2, 5) + 3 * (bt - beta * s), -1.6, 2.4);   // 돌고 싶은 빠르기 (꺾는 쪽 +) = 진행 방향이 도는 빠르기 + 각 맞춤
+        Wv[1] += (-s * wd - Wv[1]) * (1 - Math.exp(-h * 8)) * v.driftK;
+        // 미끄러지는 뒷바퀴가 미는 힘으로 진행 방향이 차 머리 쪽으로 감겨 들어감 (속도는 그대로 — 그립 주행보다 조금 더 날카롭게 돎)
+        const dl = beta * (1 - Math.exp(-h * 1.2)) * v.driftK, cs = Math.cos(dl), sn = Math.sin(dl), vx0 = V[0];
+        V[0] = vx0 * cs - V[2] * sn; V[2] = V[2] * cs + vx0 * sn;
+      }
+    } else if (!S.moto && hand && nC >= 2 && Math.abs(drv ? v.steer : 0) < 0.25) Wv[1] *= Math.exp(-h * 7);   // 곧게 핸드브레이크: 꼬리가 천천히만 돌게 (조금만 비뚤어도 팽이처럼 돌던 것)
     // ----- 오토바이 균형: 타는 사람이 기울여 버팀 (돌 때는 안쪽으로 기울임) -----
     //  v33.2 기울기 목표는 핸들이 뜻하는 회전(조향각)으로 — 착지 직후 흔들리는 실제 회전 속도를 쓰면 목표가 튀어 멀쩡한 바이크가 넘어졌다
     //  · 넘어짐 = 실제로 누웠을 때만 (69° 넘게, 또는 57° 넘게 누워 핸들·발판이 땅에 닿음)
@@ -38401,7 +38653,7 @@ const VehPhys = (() => {
       if ((nC || nH) && (Math.abs(roll) > 1.2 || (nH && Math.abs(roll) > 1))) v.fallen = true;
       else {
         // 두 바퀴가 다 닿아 있으면 타는 사람이 차체 회전(땅에 수직인 축)을 핸들 방향에 맞춤 — 착지·턱 뒤에 팽이처럼 돌지 않게
-        if (nC === 2 && fspd > 2) { const dy = (yrK + Wv[1]) * (1 - Math.exp(-h * 5)); Wv[1] -= dy; }
+        if (nC === 2 && fspd > 2) { const dy = (yrK + Wv[1]) * (1 - Math.exp(-h * (brake > 0 ? 25 : 5))); Wv[1] -= dy; }   // v34 제동 중엔 세게 (앞으로 쏠려 가벼워진 뒷바퀴가 밀려 팽이처럼 돌지 않게)
         const kp = nC ? 160 : 40, kd = nC ? 26 : 8, acc = (kp * err - kd * wr) * h;
         Wv[0] += fwx * acc; Wv[1] += fwy * acc; Wv[2] += fwz * acc;   // 앞 축 둘레로 (각가속 그대로)
       }
@@ -38413,11 +38665,14 @@ const VehPhys = (() => {
         const lxw = R[0], lyw = R[1], lzw = R[2], pitch = Math.asin(clamp(R[7], -1, 1));
         const tp = -thr * 0.12, wp = Wv[0] * lxw + Wv[1] * lyw + Wv[2] * lzw;
         const a = (-9 * (tp - pitch) - 4 * wp) * h; Wv[0] += lxw * a; Wv[1] += lyw * a; Wv[2] += lzw * a;
-      } else if (v.airT > 0.12 && drv && v.driver.isPlayer && !T.animal) {
-        const lxw = R[0], lyw = R[1], lzw = R[2], fwx = R[6], fwy = R[7], fwz = R[8], k = 3.2 * h;
-        const wp = Wv[0] * lxw + Wv[1] * lyw + Wv[2] * lzw, wrl = Wv[0] * fwx + Wv[1] * fwy + Wv[2] * fwz;
-        if (Math.abs(thr) > 0.05 && wp * thr < 2) { Wv[0] += lxw * thr * k; Wv[1] += lyw * thr * k; Wv[2] += lzw * thr * k; }
-        if (Math.abs(Cc.steer) > 0.05 && -wrl * Cc.steer < 2) { Wv[0] += fwx * Cc.steer * k; Wv[1] += fwy * Cc.steer * k; Wv[2] += fwz * Cc.steer * k; }
+      } else if (v.airT > 0.08 && drv && !T.animal && R[4] > 0.4) {
+        // v34 공중 (네 바퀴 차): 차 머리를 날아가는 길 쪽(절반만큼)으로 · 옆 기울기는 0 으로 천천히 맞춤 → 점프대에서 가속을 누른 채 뛰어도 앞코로 박지 않고 네 바퀴로 내림
+        //  0.6초 넘게 뜨면 사람이 W/S(▲▼)로 앞뒤 · A/D(◀▶)로 옆을 기울일 수 있음 (예전처럼)
+        const lxw = R[0], lyw = R[1], lzw = R[2], fwx = R[6], fwy = R[7], fwz = R[8];
+        const wp = Wv[0] * lxw + Wv[1] * lyw + Wv[2] * lzw, wrl = Wv[0] * fwx + Wv[1] * fwy + Wv[2] * fwz, pitch = Math.asin(clamp(fwy, -1, 1)), roll = Math.asin(clamp(lyw, -1, 1));
+        const ctl = v.airT > 0.6 && v.driver.isPlayer, tp = clamp(Math.atan2(V[1], Math.max(Math.hypot(V[0], V[2]), 1)) * 0.5, -0.45, 0.3) - (ctl ? thr * 0.45 : 0), tr = ctl ? -Cc.steer * 0.5 : 0;
+        const a = (-6 * (tp - pitch) - 3 * wp) * h, b = (-5 * (tr - roll) - 2.5 * wrl) * h;
+        Wv[0] += lxw * a + fwx * b; Wv[1] += lyw * a + fwy * b; Wv[2] += lzw * a + fwz * b;
       }
       const dmp = Math.exp(-0.15 * h); Wv[0] *= dmp; Wv[1] *= dmp; Wv[2] *= dmp;
     }
@@ -38478,6 +38733,7 @@ const VehPhys = (() => {
       let hit = false;
       for (const b of _b) {
         if (b.y1 <= y0 || b.y0 >= y1) continue;
+        if (b.vramp && v.pos.y + 0.7 >= rampYAt(b.vramp, v.pos.x, v.pos.z)) continue;   // v34 점프대 받침: 경사로 위·앞(낮은 끝)에 있는 차는 막지 않음 — 옆·뒤에서 오면 벽
         const ccx = v.pos.x + fx * T.zc, ccz = v.pos.z + fz * T.zc;
         const s = sat(ccx, ccz, fx, fz, rx, rz, T.hl, T.hw, b);
         if (!s) continue;
@@ -38492,6 +38748,7 @@ const VehPhys = (() => {
         if (ctx && ctx.hooks.length) { let pass = false; for (const f of ctx.hooks) if (f(v, b, Math.max(0, -vn), nx, nz, sp[0], cy, sp[1])) pass = true; if (pass) continue; }
         hit = true; v.pos.x += nx * o; v.pos.z += nz * o; v.lastBox = b;
         if (vn < 0) {
+          v.hitPt = [sp[0], cy, sp[1], G.time];   // v34 접점 (바닥 충돌 자국)
           if (ctx) ctx.impact(v, -vn, b);
           const K = kOf(S, prx, pry, prz, nx, 0, nz), jn = -(1.25 * vn) / K;
           push(S, prx, pry, prz, nx * jn, 0, nz * jn);
@@ -39740,7 +39997,11 @@ function updateDriving(dt) {
   if (Input.keys.KeyD || Input.keys.ArrowRight) st += 1;
   if (Input.keys.KeyA || Input.keys.ArrowLeft) st -= 1;
   thr += Input.move.z; st += Input.move.x; // 모바일 조이스틱: 위/아래 = 가속/후진, 좌우 = 조향
-  v.ctrl.throttle = clamp(thr, -1, 1); v.ctrl.steer = clamp(st, -1, 1); v.ctrl.hand = !!Input.keys.Space;
+  // Space(모바일 「브레이크」): 차 = 핸드브레이크(달리며 꺾으면 드리프트) · 말 = 점프 (누를 때 한 번)
+  const spc = !!Input.keys.Space;
+  v.ctrl.throttle = clamp(thr, -1, 1); v.ctrl.steer = clamp(st, -1, 1); v.ctrl.hand = spc && !v.T.animal;
+  if (v.T.animal && spc && !p._spcWas) v.ctrl.jump = true;
+  p._spcWas = spc;
   p.fireHold = false; p.aiming = false; p.sprint = false; p.moving = sp > 0.5;
   // v33 뒤집힌 차: R(장전 키) · 모바일은 「세우기」(상호작용 버튼, 불붙으면 하차)
   if (v.flip && Input.consume('reload')) Veh.right(v, p);
@@ -44078,6 +44339,16 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v34', d: '2026-12-13', t: '드리프트 · 바닥 타이어 자국 · 훈련장 차량 점프대 · 말 점프 · 모바일 운전 화살표 버튼', items: [
+    '모바일 운전 버튼 — 운전석에 앉으면 조이스틱 대신 왼쪽에 ◀ ▶, 오른쪽에 ▲ 가속 · ▼ 감속·후진 · 브레이크 버튼이 나옵니다. 손가락을 떼지 않고 ◀↔▶, ▲↔▼ 로 밀어 바꿀 수 있고, 「버튼 배치」 편집기에서 「운전 버튼 배치로」를 눌러 위치·크기를 바꿀 수 있습니다',
+    '드리프트 — 시속 30km 넘게 달리다가 방향을 꺾으면서 브레이크(PC Space · 모바일 브레이크)를 누르면 뒷바퀴가 미끄러지며 옆으로 돌아 나갑니다. 앞바퀴는 저절로 맞받아 꺾이고 꼬리가 너무 돌면 되잡아 줘서 팽이처럼 돌지 않으며, 그냥 꺾을 때보다 더 날카롭게 돕니다. 브레이크를 놓으면 곧게 펴집니다 (곧게 달리며 잡으면 예전처럼 뒷바퀴가 잠겨 섬)',
+    '바닥 타이어 자국 — 드리프트 · 급제동 · 미끄러질 때 바퀴가 지나간 자리에 검은 자국이 남고, 무언가에 세게 부딪치거나 높은 곳에서 떨어진 자리에도 검게 긁힌 자국이 남습니다. 50초쯤 지나면 옅어져 사라지며, 같이 하기에서도 서로의 자국이 보입니다',
+    '말 점프 — 말을 타고 Space(모바일: 브레이크 자리의 점프 버튼)를 누르면 뛰어오릅니다(약 1.3m — 1m 담을 넘음). 공중에서는 앞다리를 접고 뒷다리를 뻗습니다',
+    '훈련장 차량 점프대 — 주차장 서쪽 포장 마당에 작은 점프대(0.9m) · 중간(1.6m) · 큰 테이블(2.4m — 위가 평평하고 내리막 착지대)이 생겼습니다. 서쪽으로 달려 뛰어오르세요. 옆이나 뒤에서 들이받으면 벽처럼 막힙니다',
+    '공중에 뜬 네 바퀴 차는 날아가는 방향에 맞춰 천천히 자세를 잡아 네 바퀴로 내립니다 — 가속을 누른 채 점프대를 넘어도 앞코로 박히지 않습니다 (0.6초 넘게 뜨면 예전처럼 W/S · A/D 로 기울일 수 있음)',
+    '오토바이로 브레이크를 잡으며 꺾으면 꼬리가 돌아 옆으로 미끄러지던 것을 고쳤습니다 — 제동에 쓴 접지만큼 덜 꺾이고, 제동 힘은 바퀴가 받는 무게만큼 나뉩니다',
+    '시험: 점프대 3종을 세단 · 픽업 · UAZ · BRDM · 오토바이로 21번 뛰어 피해 0 (가장 빠른 세단이 착지대를 넘겨 0.7%) · 드리프트 중 미끄럼 각 약 27° 유지 · 그냥 꺾을 때보다 더 돎(시속 100km 에서 111° 대 76°) · 말 점프로 1m 담 넘음',
+  ] },
   { v: 'v33.3', d: '2026-12-13', t: '문 자동 열기 · 붕대 이어 쓰기 · 차 안에서 회복 · 박격포 강화 · 버튼 배치 칸 1·2·3(모든 기기) · 개발자 강하 · 소식 카드 개편', items: [
     '문 자동 열기 — 닫힌 문 가까이(1.5m) 가면 저절로 열립니다. F(상호작용)로 직접 닫은 문은 멀어졌다 다시 올 때까지 닫힌 채로 둡니다 · 설정 → 조작 「문 자동 열기」로 끌 수 있습니다',
     '붕대 이어 쓰기 — 붕대가 2개 이상이고 체력이 75% 이하일 때 붕대를 쓰면, 다 쓴 뒤 바로 다음 붕대를 씁니다(체력 75 · 붕대가 떨어질 때까지). 달리거나 쏘거나 맞으면 멈춥니다 · 설정 → 조작 「붕대 이어 쓰기」',
@@ -50490,7 +50761,7 @@ const HUD = (() => {
       if (vh.dataset.k !== key) {
         vh.dataset.k = key; const occ = v.seats.filter(Boolean).length;
         $('vehName').textContent = p.seat === 0 ? `${v.T.name} · 최고 ${v.T.kmh}km/h · ${occ}/${v.seats.length}명` : `${v.T.name} · ${p.seat + 1}번 좌석(동승) · ${occ}/${v.seats.length}명`;
-        $('vehKeys').textContent = p.seat === 0 && v.flip ? (IS_TOUCH ? '뒤집혔습니다 — 「세우기」 버튼으로 다시 세우기' : '뒤집혔습니다 — R 다시 세우기 · F 하차') : p.seat === 0 ? 'W/S 가속·후진 · A/D 조향 · Space 핸드브레이크 · C 좌석 · F 하차' : '우클릭 조준 = 창밖으로 몸 내밀기 · 사격 · R 장전 · C 좌석 · F 하차';
+        $('vehKeys').textContent = p.seat === 0 && v.flip ? (IS_TOUCH ? '뒤집혔습니다 — 「세우기」 버튼으로 다시 세우기' : '뒤집혔습니다 — R 다시 세우기 · F 하차') : p.seat === 0 ? (v.T.animal ? 'W/S 달리기·뒤로 · A/D 방향 · Space 점프 · C 좌석 · F 내리기' : 'W/S 가속·후진 · A/D 조향 · Space 핸드브레이크(달리며 꺾으면 드리프트) · C 좌석 · F 하차') : '우클릭 조준 = 창밖으로 몸 내밀기 · 사격 · R 장전 · C 좌석 · F 하차';
       }
       setT($('vehSpd'), String(kmh)); setSt($('vehHp'), 'width', Math.round(hpP * 10) / 10 + '%'); vh.classList.toggle('low', hpP < 30 || v.burnT > 0);
     }
@@ -50505,6 +50776,7 @@ const HUD = (() => {
     if (!vp.hidden) { const fs = nv ? Veh.freeSeats(nv) : 0, t = dh ? `${IS_TOUCH ? '문 버튼' : 'F'} · ${dh.d.open ? '문 닫기' : '문 열기'}` : km ? `${IS_TOUCH ? '부활 버튼' : 'F'} · ${km.name} 부활 (${REVIVE_T}초)` : rp && (rp.act || !nv) ? rp.text : fv ? (IS_TOUCH ? '세우기 버튼' : 'F') + ' · 뒤집힌 ' + fv.T.name + ' 다시 세우기' : (IS_TOUCH ? '탑승 버튼' : 'F') + ' · ' + nv.T.name + ' ' + (!fs ? '동승 (봇 팀원과 자리 바꾸기)' : nv.seats[0] ? `동승 (빈자리 ${fs})` : '탑승'); if (vp.textContent !== t) vp.textContent = t; vp.classList.toggle('rc', !!rp && t === rp.text); }
     document.body.classList.toggle('driving', !!v && !riding); document.body.classList.toggle('riding', riding);
     // v22 모바일 버튼: 글자 대신 그림 (상황에 따라 그림이 바뀜 — 10_touch.js Touch.icon)
+    if (v && !riding) { const db = $('tb_dBrake'); if (db) { Touch.setIcon(db, v.T.animal ? 'jump' : 'dbrake', v.T.animal ? '점프' : '브레이크'); db.classList.toggle('brake', !v.T.animal); } }   // v34 말: 브레이크 버튼 = 점프
     const ib = $('tb_interact'); if (ib) { const [ic, lb] = v ? (v.flip && p.seat === 0 && !(v.burnT > 0) ? ['vright', '세우기'] : ['exit', '하차']) : p.revive || p.recall ? ['cancel', '취소'] : km ? ['revive', '부활'] : rp && rp.act ? ['recall', '리콜'] : nv ? ['board', '탑승'] : fv ? ['vright', '세우기'] : dh ? ['door', dh.d.open ? '문 닫기' : '문 열기'] : ['pickup', '줍기']; Touch.setIcon(ib, ic, lb); }
     if (IS_TOUCH || $('tb_jump')) {
       const jb = $('tb_jump'); if (p.mdep) Touch.setIcon(jb, 'mpack', '박격포 해체'); else Touch.setIcon(jb, p.vaultHint === 'vault' ? 'vault' : p.vaultHint === 'climb' ? 'climb' : 'jump', p.vaultHint === 'vault' ? '넘기' : p.vaultHint === 'climb' ? '오르기' : '점프'); if (jb) jb.classList.toggle('hint', !!p.vaultHint);
@@ -55186,12 +55458,12 @@ const Net = (() => {
   function indexVehicles() { if (!N) return; N.vehs = Veh.list.slice(); N.vehs.forEach((v, i) => { v.nid = i; }); }
   function vehOwner(v) { return v.seats[0] ? ownerOf(v.seats[0]) : N.cfg.host; }
   function vehRemote(v) { return !!N && vehOwner(v) !== N.me; }
-  function encVeh(v) { return [v.nid, r2(v.pos.x), r2(v.pos.y), r2(v.pos.z), r3(v.yaw), r3(v.pitch), r3(v.roll), r3(v.lean || 0), r2(v.vx), r2(v.vy), r2(v.vz), r2(v.f), r3(v.steer), Math.round(v.hp), (v.dead ? 1 : 0) | (v.burnT > 0 ? 2 : 0) | (v.onGround ? 4 : 0) | (v.flip ? 8 : 0), r2(v.ctrl.throttle || 0)]; }   // 8 = v33 뒤집힘 (옛 기기는 무시)
+  function encVeh(v) { return [v.nid, r2(v.pos.x), r2(v.pos.y), r2(v.pos.z), r3(v.yaw), r3(v.pitch), r3(v.roll), r3(v.lean || 0), r2(v.vx), r2(v.vy), r2(v.vz), r2(v.f), r3(v.steer), Math.round(v.hp), (v.dead ? 1 : 0) | (v.burnT > 0 ? 2 : 0) | (v.onGround ? 4 : 0) | (v.flip ? 8 : 0) | (v.skidAny ? 16 : 0), r2(v.ctrl.throttle || 0)]; }   // 8 = v33 뒤집힘 · 16 = v34 바퀴가 미끄러짐(바닥 자국) (옛 기기는 무시)
   function applyVeh(a) {
     const v = N.vehs[a[0]]; if (!v || !vehRemote(v)) return;
     const vb = v.netBuf || (v.netBuf = []), t = now();
     vb.push({ t, x: a[1], y: a[2], z: a[3], yaw: a[4], pitch: a[5], roll: a[6], lean: a[7] }); if (vb.length > 8) vb.shift();
-    v.vx = a[8]; v.vy = a[9]; v.vz = a[10]; v.f = a[11]; v.steer = a[12]; v.hp = a[13]; v.ctrl.throttle = a[15]; v.onGround = !!(a[14] & 4); v.flip = !!(a[14] & 8); v.awake = true; v.netRxT = t;
+    v.vx = a[8]; v.vy = a[9]; v.vz = a[10]; v.f = a[11]; v.steer = a[12]; v.hp = a[13]; v.ctrl.throttle = a[15]; v.onGround = !!(a[14] & 4); v.flip = !!(a[14] & 8); v.skidNet = !!(a[14] & 16); v.awake = true; v.netRxT = t;
     const dead = !!(a[14] & 1);
     if (dead && !v.dead) { v.dead = true; v.deadT = 0; if (v.T.animal) for (const r of Veh.riders(v)) if (mine(r)) Veh.exit(r, false, true); }
     v.burnT = a[14] & 2 ? Math.max(v.burnT, 0.5) : 0;
@@ -62626,18 +62898,25 @@ const TOUCH_BTNS = [
   { id: 'prone', label: '엎드리기', icon: 'prone', tap: 'prone', size: 54, def: { ax: 'r', ay: 'b', x: 171, y: 43 } },
   { id: 'reload', label: '장전', icon: 'reload', tap: 'reload', size: 54, def: { ax: 'r', ay: 'b', x: 147, y: 107 } },
   // (v21) '무기' 교체 버튼은 없앰 — HP 바 위 무기 실루엣을 눌러 바꾼다 (10_hud.js touchWeapons)
-  { id: 'interact', label: '줍기', icon: 'pickup', tap: 'interact', size: 54, cls: 'interact', def: { ax: 'r', ay: 'b', x: 213, y: 143 } },
+  { id: 'interact', label: '줍기', icon: 'pickup', tap: 'interact', size: 54, cls: 'interact', grp: 'both', def: { ax: 'r', ay: 'b', x: 213, y: 143 } },
   { id: 'mode', label: '사격 모드', icon: 'mode_auto', tap: 'fireMode', size: 44, def: { ax: 'r', ay: 'b', x: 213, y: 205 } },
   { id: 'sprint', label: '달리기', icon: 'sprint', hold: 'sprint', size: 54, def: { ax: 'l', ay: 't', x: 39, y: 73 } },
-  { id: 'heal', label: '회복', icon: 'heal', menu: 'heal', size: 54, def: { ax: 'l', ay: 't', x: 39, y: 133 } },
+  { id: 'heal', label: '회복', icon: 'heal', menu: 'heal', size: 54, grp: 'both', def: { ax: 'l', ay: 't', x: 39, y: 133 } },
   { id: 'throw', label: '투척', icon: 'throw', menu: 'throw', size: 54, def: { ax: 'l', ay: 't', x: 39, y: 193 } },
   { id: 'fire2', label: '사격', icon: 'fire', hold: 'fire', size: 54, cls: 'fire', def: { ax: 'l', ay: 't', x: 39, y: 253 } },
-  { id: 'ping', label: '핑', icon: 'ping', tap: 'ping', size: 44, cls: 'ping', def: { ax: 'l', ay: 't', x: 39, y: 312 } },
-  { id: 'seat', label: '좌석', icon: 'seat', tap: 'seat', size: 48, cls: 'seat', def: { ax: 'r', ay: 'b', x: 275, y: 143 } },
+  { id: 'ping', label: '핑', icon: 'ping', tap: 'ping', size: 44, cls: 'ping', grp: 'both', def: { ax: 'l', ay: 't', x: 39, y: 312 } },
+  { id: 'seat', label: '좌석', icon: 'seat', tap: 'seat', size: 48, cls: 'seat', grp: 'both', def: { ax: 'r', ay: 'b', x: 275, y: 143 } },
   // 기울이기: 누르면 그쪽으로 기울고 다시 누르면 바로 섬 (반대쪽을 누르면 바꿔 기울임)
   { id: 'leanL', label: '왼쪽 기울이기', icon: 'leanL', hold: 'leanL', size: 46, cls: 'lean', def: { ax: 'l', ay: 'b', x: 62, y: 214 } },
   { id: 'leanR', label: '오른쪽 기울이기', icon: 'leanR', hold: 'leanR', size: 46, cls: 'lean', def: { ax: 'l', ay: 'b', x: 238, y: 214 } },
   { id: 'stick', label: '이동', kind: 'stick', size: 112, def: { ax: 'l', ay: 'b', x: 150, y: 120 } },
+  // v34 운전 버튼 (운전석에 앉았을 때만 — 조이스틱 대신): 왼쪽 ◀ ▶ 조향 · 오른쪽 ▲ 가속 · ▼ 감속·후진 · 브레이크(핸드브레이크 — 달리며 꺾으면 드리프트 · 말은 점프)
+  //  key: 누르고 있는 동안 그 키를 누른 것과 같음 (09_player.js updateDriving 이 PC 방향키·Space 와 같이 읽음) · pair: 손가락을 떼지 않고 옆 버튼으로 밀면 바뀜
+  { id: 'dLeft', label: '왼쪽', icon: 'dleft', key: 'ArrowLeft', pair: 'dRight', size: 76, cls: 'drive', grp: 'drive', def: { ax: 'l', ay: 'b', x: 120, y: 84 } },
+  { id: 'dRight', label: '오른쪽', icon: 'dright', key: 'ArrowRight', pair: 'dLeft', size: 76, cls: 'drive', grp: 'drive', def: { ax: 'l', ay: 'b', x: 212, y: 84 } },
+  { id: 'dGas', label: '가속', icon: 'dup', key: 'ArrowUp', pair: 'dBack', size: 80, cls: 'drive', grp: 'drive', def: { ax: 'r', ay: 'b', x: 70, y: 154 } },
+  { id: 'dBack', label: '감속·후진', icon: 'ddown', key: 'ArrowDown', pair: 'dGas', size: 72, cls: 'drive', grp: 'drive', def: { ax: 'r', ay: 'b', x: 70, y: 60 } },
+  { id: 'dBrake', label: '브레이크', icon: 'dbrake', key: 'Space', size: 70, cls: 'drive brake', grp: 'drive', def: { ax: 'r', ay: 'b', x: 164, y: 64 } },
 ];
 // 버튼 그림 (24×24, 선 = 글자색) — 모두 자체 디자인
 const _bul = (x, y = 5, s = 1) => `<path d="M${x} ${y}c${1.3 * s} ${1.1 * s} ${1.9 * s} ${2.6 * s} ${1.9 * s} ${4.3 * s}V${y + 12 * s}h${-3.8 * s}V${y + 4.3 * s}c0-${1.7 * s} ${0.6 * s}-${3.2 * s} ${1.9 * s}-${4.3 * s}z" fill="currentColor" stroke="none"/><path d="M${x - 1.9 * s} ${y + 13 * s}h${3.8 * s}v${1.6 * s}h${-3.8 * s}z" fill="currentColor" stroke="none"/>`;
@@ -62662,6 +62941,12 @@ const TOUCH_ICONS = {
   revive: '<path d="M12 20.4s-7.4-4.6-7.4-10.4a4.2 4.2 0 0 1 7.4-2.7A4.2 4.2 0 0 1 19.4 10c0 5.8-7.4 10.4-7.4 10.4z"/><path d="M12 9.2v6.4M8.8 12.4h6.4"/>',
   recall: '<rect x="2.8" y="9.2" width="12.4" height="10" rx="1.6"/><path d="M6 13.2h6M6 16h4"/><path d="M17.6 8.2a4.2 4.2 0 0 1 0 6.2M20.2 5.6a8 8 0 0 1 0 11.4"/>',
   cancel: '<circle cx="12" cy="12" r="9"/><path d="M8.4 8.4l7.2 7.2M15.6 8.4l-7.2 7.2"/>',
+  // v34 운전 버튼: 화살표 · 브레이크(주차 브레이크 표시 (P) — 괄호 두 개 안 P)
+  dleft: '<path d="M15.6 4.2L6.4 12l9.2 7.8z" fill="currentColor" stroke="none"/>',
+  dright: '<path d="M8.4 4.2l9.2 7.8-9.2 7.8z" fill="currentColor" stroke="none"/>',
+  dup: '<path d="M4.2 15.6L12 6.4l7.8 9.2z" fill="currentColor" stroke="none"/>',
+  ddown: '<path d="M4.2 8.4L12 17.6l7.8-9.2z" fill="currentColor" stroke="none"/>',
+  dbrake: '<circle cx="12" cy="12" r="6.4"/><path d="M10.2 15.4V8.6h2.4a1.9 1.9 0 0 1 0 3.8h-2.4" stroke-width="2"/><path d="M4.6 6.2a9.4 9.4 0 0 0 0 11.6M19.4 6.2a9.4 9.4 0 0 1 0 11.6" stroke-width="2"/>',
   door: '<path d="M5.6 21V3.2h10.2V21"/><path d="M3 21h18"/><path d="M15.8 4.6l4 1.8v13l-4 1.6z" fill="currentColor" stroke="none" opacity=".55"/><circle cx="13.2" cy="12.6" r="1.15" fill="currentColor" stroke="none"/>',   // v32 문 여닫기
   mode_single: _bul(12, 3.5),
   mode_burst: _bul(6.5, 3.5) + _bul(12, 3.5) + _bul(17.5, 3.5),
@@ -62796,7 +63081,7 @@ const Touch = (() => {
       if (def.kind === 'stick') continue;
       const b = document.createElement('button'); b.className = 'tbtn' + (def.cls ? ' ' + def.cls : ''); b.id = 'tb_' + def.id; setIcon(b, def.icon || def.id, def.label);
       if (def.hold) b.dataset.hold = def.hold; if (def.tap) b.dataset.tap = def.tap;
-      box.appendChild(b); bindBtn(b, def);
+      box.appendChild(b); if (def.key) bindKeyBtn(b, def); else bindBtn(b, def);
     }
     // 가방·강하·낙하산 버튼도 그림으로 (메뉴는 글자 그대로)
     const bag = $('hbBag'); if (bag) bag.insertAdjacentHTML('afterbegin', touchIcon('bag'));
@@ -62810,7 +63095,7 @@ const Touch = (() => {
       const W = window.innerWidth, R = stickR();
       const fcx = +stick.dataset.cx, fcy = +stick.dataset.cy;
       const nearFixed = Math.hypot(e.clientX - fcx, e.clientY - fcy) < R * 1.6;
-      if (stickId === null && (SETTINGS.stickFixed ? nearFixed : e.clientX < W * 0.42)) {
+      if (stickId === null && !document.body.classList.contains('driving') && (SETTINGS.stickFixed ? nearFixed : e.clientX < W * 0.42)) {
         stickId = e.pointerId;
         if (SETTINGS.stickFixed) { sx = fcx; sy = fcy; } else { sx = e.clientX; sy = e.clientY; }
         stick.style.left = sx + 'px'; stick.style.top = sy + 'px'; stick.classList.add('on');
@@ -62864,8 +63149,22 @@ const Touch = (() => {
     };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
   }
+  // v34 운전 버튼: 누르는 동안 key 를 누른 것으로. 같은 쌍(◀▶ · ▲▼) 안에서는 손가락을 밀어 바꿀 수 있음 (시점은 돌지 않음)
+  function bindKeyBtn(b, def) {
+    const pd = def.pair && TOUCH_BTNS.find((d) => d.id === def.pair);
+    const set = (d, on) => { Input.keys[d.key] = on; const e = $('tb_' + d.id); if (e) e.classList.toggle('down', on); };
+    const inside = (d, x, y) => { const e = $('tb_' + d.id); if (!e || !e.offsetParent) return false; const r = e.getBoundingClientRect(), m = r.width * 0.25; return x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m; };
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Audio.init(); try { b.setPointerCapture(e.pointerId); } catch (_) {} b._kp = e.pointerId; b._cur = def; set(def, true); });
+    b.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== b._kp || !pd) return;
+      const to = inside(pd, e.clientX, e.clientY) && !inside(b._cur === pd ? def : b._cur, e.clientX, e.clientY) ? pd : inside(def, e.clientX, e.clientY) ? def : b._cur;
+      if (to !== b._cur) { set(b._cur, false); b._cur = to; set(to, true); }
+    });
+    const up = (e) => { if (e.pointerId !== b._kp) return; b._kp = null; if (b._cur) set(b._cur, false); b._cur = null; };
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+  }
   function syncLean() { for (const [id, s] of [['tb_leanL', -1], ['tb_leanR', 1]]) { const e = document.getElementById(id); if (e) e.classList.toggle('active', Input.touchLean === s); } }
-  function resetToggles() { Input.aimToggle = false; Input.touchSprintBtn = false; Input.touchLean = 0; document.querySelectorAll('#tbtns .tbtn').forEach((b) => b.classList.remove('active', 'down')); }
+  function resetToggles() { for (const d of TOUCH_BTNS) if (d.key) Input.keys[d.key] = false; Input.aimToggle = false; Input.touchSprintBtn = false; Input.touchLean = 0; document.querySelectorAll('#tbtns .tbtn').forEach((b) => b.classList.remove('active', 'down')); }
 
   // ---------- v33.3 배치 칸 1·2·3 (계정 설정 tslots — 로그인하면 다른 기기에서도 그대로) ----------
   const cloneL = (o) => JSON.parse(JSON.stringify(o || {}));
@@ -62879,7 +63178,7 @@ const Touch = (() => {
     saveSettings(); apply(); if (G.applySettings) G.applySettings('btnScale'); HUD.toast(`버튼 배치 ${i + 1}번으로 바꿨습니다`, 'ok');
   }
   // ---------- 배치 편집기 ----------
-  let draft = null, sel = null, drag = null, prevPaused = false, edSlot = 0;
+  let draft = null, sel = null, drag = null, prevPaused = false, edSlot = 0, edGrp = 'foot';   // v34 edGrp: 'foot' 걷기 버튼 · 'drive' 운전 버튼 (둘 다 보이는 버튼 grp 'both' 는 양쪽에)
   // 편집기의 '저장할 칸': 저장된 칸을 고르면 그 배치를 불러와 고침 · 빈 칸이면 지금 고치던 배치를 그대로 (저장하면 그 칸에)
   function renderSlots() {
     const w = $('edSlots'); if (!w) return; w.innerHTML = '';
@@ -62893,6 +63192,8 @@ const Touch = (() => {
       w.appendChild(b);
     }
   }
+  const inGrp = (d) => !d.grp || d.grp === 'both' ? (d.grp === 'both' || edGrp === 'foot') : d.grp === edGrp;
+  const inGrpAny = (d) => d.w ? true : d.kind === 'stick' ? edGrp === 'foot' : inGrp(d);
   function openEditor() {
     measureSafe();
     draft = JSON.parse(JSON.stringify(SETTINGS.touchLayout || {}));
@@ -62906,7 +63207,9 @@ const Touch = (() => {
   }
   function renderEditor() {
     const st = $('edStage'); st.innerHTML = '';
+    const gb = $('edGrp'); if (gb) gb.textContent = edGrp === 'drive' ? '걷기 버튼 배치로' : '운전 버튼 배치로';
     for (const def of TOUCH_BTNS) {
+      if (!inGrpAny(def)) continue;
       const el = document.createElement('div'); el.className = 'tbtn ed' + (def.cls ? ' ' + def.cls : '') + (def.kind === 'stick' ? ' stick' : ''); el.id = 'ed_' + def.id;
       if (def.icon) el.innerHTML = touchIcon(def.icon) + `<small class="ed-lbl">${def.label}</small>`; else el.textContent = def.label;   // 편집기: 그림 + 작은 이름
       el.dataset.id = def.id;
@@ -62968,7 +63271,7 @@ const Touch = (() => {
     return Math.hypot(c.cx - px, c.cy - py) < c.size / 2 * 0.92;
   }
   function checkOverlap() {
-    const ps = TOUCH_BTNS.concat(TOUCH_PANELS).map((d) => ({ d, p: placeAny(d, draft) }));
+    const ps = TOUCH_BTNS.concat(TOUCH_PANELS).filter(inGrpAny).map((d) => ({ d, p: placeAny(d, draft) }));
     const bad = new Set();
     for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) if (hits(ps[i].p, ps[j].p)) { bad.add(ps[i].d.id); bad.add(ps[j].d.id); }
     document.querySelectorAll('#edStage .tbtn, #edStage .edpanel').forEach((e) => e.classList.toggle('overlap', bad.has(e.dataset.id)));
@@ -62985,6 +63288,7 @@ const Touch = (() => {
     $('edResetOne').addEventListener('click', () => { if (sel) { delete draft[sel]; renderEditor(); select(sel); } });
     $('edResetAll').addEventListener('click', () => { draft = {}; SETTINGS.btnScale = 1; $('edGlobal').value = 1; $('edGlobalVal').textContent = '100%'; renderEditor(); select(null); });
     $('edCancel').addEventListener('click', () => closeEditor(false));
+    const gb = $('edGrp'); if (gb) gb.addEventListener('click', () => { edGrp = edGrp === 'drive' ? 'foot' : 'drive'; renderEditor(); select(null); });
     $('edSave').addEventListener('click', () => closeEditor(true));
     $('edStage').addEventListener('pointerdown', (e) => { if (e.target.id === 'edStage') select(null); });
   }
@@ -67063,7 +67367,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, Skid, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));

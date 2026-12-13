@@ -101,7 +101,17 @@ const VehPhys = (() => {
   // 땅 높이 + 법선 (지형은 높이맵 기울기, 상자 위·경사로는 위쪽)
   function gq(x, z, feet) {
     const g = groundAt(x, z, feet), th = heightAt(x, z); _gq.y = g;
-    if (g > th + 0.02) { _gq.nx = 0; _gq.ny = 1; _gq.nz = 0; _gq.box = true; return _gq; }
+    if (g > th + 0.02) {
+      _gq.nx = 0; _gq.ny = 1; _gq.nz = 0; _gq.box = true;
+      // v34 경사로(점프대 등) 윗면이면 그 기울기를 법선으로 — 평평하다고 치면 차가 오르막에서 위로 튕기기만 하고 진행 방향이 경사를 따라 꺾이지 않음
+      const rl = W.rgrid[cellIndex(x, z)];
+      for (let n = 0; n < rl.length; n++) {
+        const r = rl[n]; if (x < r.x0 || x > r.x1 || z < r.z0 || z > r.z1 || Math.abs(rampYAt(r, x, z) - g) > 0.01) continue;
+        const s = (r.y1 - r.y0) / (r.ax === 'x' ? r.x1 - r.x0 : r.z1 - r.z0) * r.dir, L = Math.hypot(s, 1);
+        _gq.nx = r.ax === 'x' ? -s / L : 0; _gq.nz = r.ax === 'x' ? 0 : -s / L; _gq.ny = 1 / L; break;
+      }
+      return _gq;
+    }
     const e = 0.6, hx = heightAt(x + e, z) - heightAt(x - e, z), hz = heightAt(x, z + e) - heightAt(x, z - e), L = Math.hypot(hx, 2 * e, hz);
     _gq.nx = -hx / L; _gq.ny = 2 * e / L; _gq.nz = -hz / L; _gq.box = false; return _gq;
   }
@@ -137,6 +147,14 @@ const VehPhys = (() => {
     const sp = Math.hypot(v.vx, v.vy, v.vz);
     const n = clamp(Math.max(Math.ceil(dt / SUBH - 0.01), Math.ceil(sp * dt / 0.4)), 1, 12), h = dt / n;
     pre(v, S);
+    // v34 드리프트: 달리다가(9m/s 넘게) 꺾으면서 브레이크(Space · 모바일 브레이크) → 뒷바퀴가 잠기지 않고 옆으로 미끄러짐
+    //  브레이크를 놓거나 느려지면 끝 (접지는 0.4초에 걸쳐 돌아옴) · 오토바이·말은 없음
+    if (!S.moto) {
+      const hb = !!(v.driver && v.ctrl.hand && !v.dead), fsp = v.f || 0, hsp = Math.hypot(v.vx, v.vz);
+      if (hb && Math.abs(v.ctrl.steer) > 0.25 && fsp > 9) v.drift = true; else if (!hb || hsp < 4) v.drift = false;
+      v.driftK = clamp((v.driftK || 0) + (v.drift ? dt * 6 : -dt * 2.5), 0, 1);
+    }
+    for (const s of v.ws) s.sk = 0;
     for (let i = 0; i < n; i++) sub(v, S, h, ctx);
     toEuler(v); derive(v);
     flipCheck(v, dt, S);
@@ -240,7 +258,11 @@ const VehPhys = (() => {
     let Nd = 0; for (let i = 0; i < Wd.length; i++) if (WS[i].c && Wd[i].drive) Nd += WS[i].N;
     const fspd = Math.abs(vf); let ang = (drv ? v.steer : 0) * (T.steerMax || 0.5) / (1 + fspd / (T.steerFall || 10));
     // v33.2 오토바이: 빠를 때는 타이어가 버티는 만큼만 꺾임 (그 이상 꺾으면 미끄러져 넘어짐 — 실제 라이더는 그렇게 못 꺾음)
-    if (S.moto && fspd > 4) { const am = Math.atan(0.8 * P.mu * v.muK * g * S.wb / (fspd * fspd)); ang = clamp(ang, -am, am); }
+    //  v34 제동 중에는 그만큼 덜 꺾임 (마찰원: 제동에 쓴 접지는 돌 때 못 씀 — 안 그러면 꼬리가 돌아 옆으로 미끄러짐)
+    if (S.moto && fspd > 4) { const aL = Math.sqrt(Math.max(0, (P.mu * v.muK * g) ** 2 - brake * brake * 1.1)), am = Math.atan(0.8 * aL * S.wb / (fspd * fspd)); ang = clamp(ang, -am, am); }
+    // v34 드리프트 중 앞바퀴는 저절로 맞받아 꺾임(카운터스티어): 진행 방향을 보게 + 핸들 쪽으로 조금 → 앞바퀴는 구르며 차를 돌리고, 미끄러지는 건 뒷바퀴만 (안 그러면 네 바퀴가 다 끌려 금방 멈춤)
+    if (!S.moto && v.driftK > 0) { const vfw0 = V[0] * R[6] + V[2] * R[8], vlf0 = V[0] * R[0] + V[2] * R[2]; if (vfw0 > 2) ang = lerp(ang, clamp(-Math.atan2(vlf0, vfw0) + (drv ? v.steer : 0) * 0.3, -0.9, 0.9), v.driftK); }
+    let Nt = 0; for (let i = 0; i < Wd.length; i++) if (WS[i].c) Nt += WS[i].N;   // v34 제동은 바퀴가 받는 무게만큼 나눔 (앞으로 쏠리면 앞바퀴가 더 — 뒷바퀴가 잠겨 꼬리가 돌지 않게)
     const sa = Math.sin(-ang), ca = Math.cos(-ang);
     for (let i = 0; i < Wd.length; i++) {
       const w = Wd[i], st = WS[i]; if (!st.c) continue;
@@ -257,23 +279,46 @@ const VehPhys = (() => {
       const cvx = pvx(rx, ry, rz), cvy = pvy(rx, ry, rz), cvz = pvz(rx, ry, rz);
       const vl = cvx * sx + cvy * sy + cvz * sz, vfw = cvx * tx + cvy * ty + cvz * tz;
       // 옆으로 미끄러지기 시작하면 접지력이 떨어진다 (8m/s 이상 옆미끄럼이면 0.72배)
-      const avl = Math.abs(vl), mu = P.mu * v.muK * (hand && !w.fr ? 0.42 : 1) * (avl > 2 ? Math.max(0.72, 1 - (avl - 2) * 0.05) : 1), Bud = mu * N * h;
+      const dk = w.fr ? 0 : v.driftK || 0, lock = hand && !w.fr && dk < 0.05;
+      const avl = Math.abs(vl), mu = P.mu * v.muK * (lock ? 0.42 : 1 - dk * 0.3) * (avl > 2 ? Math.max(0.72, 1 - (avl - 2) * 0.05) : 1), Bud = mu * N * h;
       // 옆: 미끄러지는 속도를 거의 다 없앰 (마찰 한도 안에서)
       const Kl = kOf(S, rx, ry, rz, sx, sy, sz); let jl = -vl / Kl * 0.85;
       // 앞뒤
       const Kf = kOf(S, rx, ry, rz, tx, ty, tz); let jf = 0;
       const share = st.N / Math.max(1, Nd), Mw = S.M;
-      if (hold || (hand && !w.fr)) jf = -vfw / Kf;   // 바퀴 잠금 (주차 · 핸드브레이크 뒷바퀴)
+      if (hold || lock) jf = -vfw / Kf;   // 바퀴 잠금 (주차 · 핸드브레이크 뒷바퀴)
       else {
         if (w.drive && Fd) jf += Fd * Mw * share * h;
-        const stop = (brake * Mw / Wd.length + drag * Mw * (w.drive ? share : 0)) * h;
+        const stop = (brake * Mw * (Nt > 0 ? st.N / Nt : 1 / Wd.length) + drag * Mw * (w.drive ? share : 0)) * h;
         if (stop > 0) { const need = -vfw / Kf - jf; jf += clamp(need, -stop, stop); }
       }
       // 마찰원: 앞뒤 + 옆이 한도를 넘으면 함께 줄임 (미끄러짐)
       const tot = Math.hypot(jf, jl); if (tot > Bud) { const k = Bud / tot; jf *= k; jl *= k; }
       st.sl = Math.abs(vl) > 1.5 && tot > Bud * 0.98;   // 미끄러지는 중 (타이어 소리 · 먼지)
+      // v34 바닥 자국 세기 (0~1): 옆미끄럼 · 잠긴 바퀴 끌림 · 급제동/급출발로 접지 한도를 넘음 · 드리프트 뒷바퀴
+      const afw = Math.abs(vfw), sat = tot > Bud * 0.98;
+      let sk = avl > 2.2 ? Math.min(1, (avl - 2.2) / 4) : 0;
+      if ((hold || lock) && afw > 3) sk = Math.max(sk, Math.min(1, afw / 10 + 0.3));
+      else if (sat && afw > 4 && (brake > 0 || (Fd && thr > 0.8))) sk = Math.max(sk, 0.55);
+      else if (brake >= T.brake && afw > 7) sk = Math.max(sk, 0.3);   // 세게 밟은 제동: 옅은 자국
+      if (dk > 0.3 && afw + avl > 6) sk = Math.max(sk, 0.75 * dk);
+      if (sk > st.sk) st.sk = sk;
       push(S, rx, ry, rz, tx * jf + sx * jl, ty * jf + sy * jl, tz * jf + sz * jl);
     }
+    // ----- v34 드리프트 돕기 (네 바퀴 차): 미끄럼 각(차 머리 ↔ 진행 방향)을 핸들만큼(25~37°) 유지 — 더 돌면 되돌리고 덜 돌면 더 돌림 · 끝날 때(브레이크를 놓음)는 0° 로 펴짐 -----
+    if (!S.moto && v.driftK > 0 && nC >= 2) {
+      const sp2 = Math.hypot(V[0], V[2]);
+      if (sp2 > 2) {
+        const vfw2 = V[0] * R[6] + V[2] * R[8], vlf = V[0] * R[0] + V[2] * R[2], beta = Math.atan2(vlf, Math.max(Math.abs(vfw2), 0.5));   // > 0: 진행 방향이 차 머리 왼쪽 (오른쪽으로 돌며 꼬리가 밖으로)
+        const st0 = drv ? v.steer : 0, s = Math.abs(st0) > 0.1 ? Math.sign(st0) : Math.sign(beta) || 1;
+        const bt = v.drift && Math.abs(st0) > 0.1 ? 0.35 + 0.3 * Math.abs(st0) : 0;   // 목표 미끄럼 각 (rad)
+        const wd = clamp(7 / Math.max(sp2, 5) + 3 * (bt - beta * s), -1.6, 2.4);   // 돌고 싶은 빠르기 (꺾는 쪽 +) = 진행 방향이 도는 빠르기 + 각 맞춤
+        Wv[1] += (-s * wd - Wv[1]) * (1 - Math.exp(-h * 8)) * v.driftK;
+        // 미끄러지는 뒷바퀴가 미는 힘으로 진행 방향이 차 머리 쪽으로 감겨 들어감 (속도는 그대로 — 그립 주행보다 조금 더 날카롭게 돎)
+        const dl = beta * (1 - Math.exp(-h * 1.2)) * v.driftK, cs = Math.cos(dl), sn = Math.sin(dl), vx0 = V[0];
+        V[0] = vx0 * cs - V[2] * sn; V[2] = V[2] * cs + vx0 * sn;
+      }
+    } else if (!S.moto && hand && nC >= 2 && Math.abs(drv ? v.steer : 0) < 0.25) Wv[1] *= Math.exp(-h * 7);   // 곧게 핸드브레이크: 꼬리가 천천히만 돌게 (조금만 비뚤어도 팽이처럼 돌던 것)
     // ----- 오토바이 균형: 타는 사람이 기울여 버팀 (돌 때는 안쪽으로 기울임) -----
     //  v33.2 기울기 목표는 핸들이 뜻하는 회전(조향각)으로 — 착지 직후 흔들리는 실제 회전 속도를 쓰면 목표가 튀어 멀쩡한 바이크가 넘어졌다
     //  · 넘어짐 = 실제로 누웠을 때만 (69° 넘게, 또는 57° 넘게 누워 핸들·발판이 땅에 닿음)
@@ -284,7 +329,7 @@ const VehPhys = (() => {
       if ((nC || nH) && (Math.abs(roll) > 1.2 || (nH && Math.abs(roll) > 1))) v.fallen = true;
       else {
         // 두 바퀴가 다 닿아 있으면 타는 사람이 차체 회전(땅에 수직인 축)을 핸들 방향에 맞춤 — 착지·턱 뒤에 팽이처럼 돌지 않게
-        if (nC === 2 && fspd > 2) { const dy = (yrK + Wv[1]) * (1 - Math.exp(-h * 5)); Wv[1] -= dy; }
+        if (nC === 2 && fspd > 2) { const dy = (yrK + Wv[1]) * (1 - Math.exp(-h * (brake > 0 ? 25 : 5))); Wv[1] -= dy; }   // v34 제동 중엔 세게 (앞으로 쏠려 가벼워진 뒷바퀴가 밀려 팽이처럼 돌지 않게)
         const kp = nC ? 160 : 40, kd = nC ? 26 : 8, acc = (kp * err - kd * wr) * h;
         Wv[0] += fwx * acc; Wv[1] += fwy * acc; Wv[2] += fwz * acc;   // 앞 축 둘레로 (각가속 그대로)
       }
@@ -296,11 +341,14 @@ const VehPhys = (() => {
         const lxw = R[0], lyw = R[1], lzw = R[2], pitch = Math.asin(clamp(R[7], -1, 1));
         const tp = -thr * 0.12, wp = Wv[0] * lxw + Wv[1] * lyw + Wv[2] * lzw;
         const a = (-9 * (tp - pitch) - 4 * wp) * h; Wv[0] += lxw * a; Wv[1] += lyw * a; Wv[2] += lzw * a;
-      } else if (v.airT > 0.12 && drv && v.driver.isPlayer && !T.animal) {
-        const lxw = R[0], lyw = R[1], lzw = R[2], fwx = R[6], fwy = R[7], fwz = R[8], k = 3.2 * h;
-        const wp = Wv[0] * lxw + Wv[1] * lyw + Wv[2] * lzw, wrl = Wv[0] * fwx + Wv[1] * fwy + Wv[2] * fwz;
-        if (Math.abs(thr) > 0.05 && wp * thr < 2) { Wv[0] += lxw * thr * k; Wv[1] += lyw * thr * k; Wv[2] += lzw * thr * k; }
-        if (Math.abs(Cc.steer) > 0.05 && -wrl * Cc.steer < 2) { Wv[0] += fwx * Cc.steer * k; Wv[1] += fwy * Cc.steer * k; Wv[2] += fwz * Cc.steer * k; }
+      } else if (v.airT > 0.08 && drv && !T.animal && R[4] > 0.4) {
+        // v34 공중 (네 바퀴 차): 차 머리를 날아가는 길 쪽(절반만큼)으로 · 옆 기울기는 0 으로 천천히 맞춤 → 점프대에서 가속을 누른 채 뛰어도 앞코로 박지 않고 네 바퀴로 내림
+        //  0.6초 넘게 뜨면 사람이 W/S(▲▼)로 앞뒤 · A/D(◀▶)로 옆을 기울일 수 있음 (예전처럼)
+        const lxw = R[0], lyw = R[1], lzw = R[2], fwx = R[6], fwy = R[7], fwz = R[8];
+        const wp = Wv[0] * lxw + Wv[1] * lyw + Wv[2] * lzw, wrl = Wv[0] * fwx + Wv[1] * fwy + Wv[2] * fwz, pitch = Math.asin(clamp(fwy, -1, 1)), roll = Math.asin(clamp(lyw, -1, 1));
+        const ctl = v.airT > 0.6 && v.driver.isPlayer, tp = clamp(Math.atan2(V[1], Math.max(Math.hypot(V[0], V[2]), 1)) * 0.5, -0.45, 0.3) - (ctl ? thr * 0.45 : 0), tr = ctl ? -Cc.steer * 0.5 : 0;
+        const a = (-6 * (tp - pitch) - 3 * wp) * h, b = (-5 * (tr - roll) - 2.5 * wrl) * h;
+        Wv[0] += lxw * a + fwx * b; Wv[1] += lyw * a + fwy * b; Wv[2] += lzw * a + fwz * b;
       }
       const dmp = Math.exp(-0.15 * h); Wv[0] *= dmp; Wv[1] *= dmp; Wv[2] *= dmp;
     }
@@ -361,6 +409,7 @@ const VehPhys = (() => {
       let hit = false;
       for (const b of _b) {
         if (b.y1 <= y0 || b.y0 >= y1) continue;
+        if (b.vramp && v.pos.y + 0.7 >= rampYAt(b.vramp, v.pos.x, v.pos.z)) continue;   // v34 점프대 받침: 경사로 위·앞(낮은 끝)에 있는 차는 막지 않음 — 옆·뒤에서 오면 벽
         const ccx = v.pos.x + fx * T.zc, ccz = v.pos.z + fz * T.zc;
         const s = sat(ccx, ccz, fx, fz, rx, rz, T.hl, T.hw, b);
         if (!s) continue;
@@ -375,6 +424,7 @@ const VehPhys = (() => {
         if (ctx && ctx.hooks.length) { let pass = false; for (const f of ctx.hooks) if (f(v, b, Math.max(0, -vn), nx, nz, sp[0], cy, sp[1])) pass = true; if (pass) continue; }
         hit = true; v.pos.x += nx * o; v.pos.z += nz * o; v.lastBox = b;
         if (vn < 0) {
+          v.hitPt = [sp[0], cy, sp[1], G.time];   // v34 접점 (바닥 충돌 자국)
           if (ctx) ctx.impact(v, -vn, b);
           const K = kOf(S, prx, pry, prz, nx, 0, nz), jn = -(1.25 * vn) / K;
           push(S, prx, pry, prz, nx * jn, 0, nz * jn);

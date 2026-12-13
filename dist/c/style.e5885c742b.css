@@ -810,7 +810,15 @@ body.touch #crosshair .dot { width: calc(4px * var(--ch-s, 1)); height: calc(4px
 body.touch #vehHud .vk { display: none; }
 body.touch #vehHud { bottom: calc(110px + var(--sab)); }
 #vehPrompt { position: absolute; left: 50%; top: 60%; transform: translateX(-50%); background: rgba(10,12,12,0.6); border: 1px solid rgba(240,164,58,0.6); color: #f2ecd8; padding: 4px 12px; border-radius: 4px; font-size: 0.85rem; pointer-events: none; z-index: 5; }
-body.driving #tbtns .tbtn:not(#tb_interact):not(#tb_heal):not(#tb_seat):not(#tb_ping) { display: none; }
+body.driving #tbtns .tbtn:not(#tb_interact):not(#tb_heal):not(#tb_seat):not(#tb_ping):not(.drive) { display: none; }
+/* v34 운전 버튼: 운전석에서만 (조이스틱은 숨김) */
+#tbtns .tbtn.drive { display: none; border-radius: 22%; background: rgba(13, 17, 19, 0.38); border-color: rgba(233, 226, 207, 0.32); }
+#tbtns .tbtn.drive .ti { width: 56%; height: 56%; }
+#tbtns .tbtn.drive.brake { border-radius: 50%; border-color: rgba(229, 72, 77, 0.6); color: #ffb4a8; }
+#tbtns .tbtn.drive.down { background: rgba(240, 164, 58, 0.45); border-color: var(--amber); color: #fff; }
+body.driving #tbtns .tbtn.drive { display: grid; }
+body.driving #stick { display: none; }
+.tbtn.ed.drive { border-radius: 22%; }
 /* 동승석: 사격·조준·장전·무기·좌석·하차·회복·핑만 */
 #tbtns #tb_seat { display: none; }
 body.driving #tbtns #tb_seat, body.riding #tbtns #tb_seat { display: grid; }

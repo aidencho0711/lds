@@ -29,18 +29,25 @@ const TOUCH_BTNS = [
   { id: 'prone', label: '엎드리기', icon: 'prone', tap: 'prone', size: 54, def: { ax: 'r', ay: 'b', x: 171, y: 43 } },
   { id: 'reload', label: '장전', icon: 'reload', tap: 'reload', size: 54, def: { ax: 'r', ay: 'b', x: 147, y: 107 } },
   // (v21) '무기' 교체 버튼은 없앰 — HP 바 위 무기 실루엣을 눌러 바꾼다 (10_hud.js touchWeapons)
-  { id: 'interact', label: '줍기', icon: 'pickup', tap: 'interact', size: 54, cls: 'interact', def: { ax: 'r', ay: 'b', x: 213, y: 143 } },
+  { id: 'interact', label: '줍기', icon: 'pickup', tap: 'interact', size: 54, cls: 'interact', grp: 'both', def: { ax: 'r', ay: 'b', x: 213, y: 143 } },
   { id: 'mode', label: '사격 모드', icon: 'mode_auto', tap: 'fireMode', size: 44, def: { ax: 'r', ay: 'b', x: 213, y: 205 } },
   { id: 'sprint', label: '달리기', icon: 'sprint', hold: 'sprint', size: 54, def: { ax: 'l', ay: 't', x: 39, y: 73 } },
-  { id: 'heal', label: '회복', icon: 'heal', menu: 'heal', size: 54, def: { ax: 'l', ay: 't', x: 39, y: 133 } },
+  { id: 'heal', label: '회복', icon: 'heal', menu: 'heal', size: 54, grp: 'both', def: { ax: 'l', ay: 't', x: 39, y: 133 } },
   { id: 'throw', label: '투척', icon: 'throw', menu: 'throw', size: 54, def: { ax: 'l', ay: 't', x: 39, y: 193 } },
   { id: 'fire2', label: '사격', icon: 'fire', hold: 'fire', size: 54, cls: 'fire', def: { ax: 'l', ay: 't', x: 39, y: 253 } },
-  { id: 'ping', label: '핑', icon: 'ping', tap: 'ping', size: 44, cls: 'ping', def: { ax: 'l', ay: 't', x: 39, y: 312 } },
-  { id: 'seat', label: '좌석', icon: 'seat', tap: 'seat', size: 48, cls: 'seat', def: { ax: 'r', ay: 'b', x: 275, y: 143 } },
+  { id: 'ping', label: '핑', icon: 'ping', tap: 'ping', size: 44, cls: 'ping', grp: 'both', def: { ax: 'l', ay: 't', x: 39, y: 312 } },
+  { id: 'seat', label: '좌석', icon: 'seat', tap: 'seat', size: 48, cls: 'seat', grp: 'both', def: { ax: 'r', ay: 'b', x: 275, y: 143 } },
   // 기울이기: 누르면 그쪽으로 기울고 다시 누르면 바로 섬 (반대쪽을 누르면 바꿔 기울임)
   { id: 'leanL', label: '왼쪽 기울이기', icon: 'leanL', hold: 'leanL', size: 46, cls: 'lean', def: { ax: 'l', ay: 'b', x: 62, y: 214 } },
   { id: 'leanR', label: '오른쪽 기울이기', icon: 'leanR', hold: 'leanR', size: 46, cls: 'lean', def: { ax: 'l', ay: 'b', x: 238, y: 214 } },
   { id: 'stick', label: '이동', kind: 'stick', size: 112, def: { ax: 'l', ay: 'b', x: 150, y: 120 } },
+  // v34 운전 버튼 (운전석에 앉았을 때만 — 조이스틱 대신): 왼쪽 ◀ ▶ 조향 · 오른쪽 ▲ 가속 · ▼ 감속·후진 · 브레이크(핸드브레이크 — 달리며 꺾으면 드리프트 · 말은 점프)
+  //  key: 누르고 있는 동안 그 키를 누른 것과 같음 (09_player.js updateDriving 이 PC 방향키·Space 와 같이 읽음) · pair: 손가락을 떼지 않고 옆 버튼으로 밀면 바뀜
+  { id: 'dLeft', label: '왼쪽', icon: 'dleft', key: 'ArrowLeft', pair: 'dRight', size: 76, cls: 'drive', grp: 'drive', def: { ax: 'l', ay: 'b', x: 120, y: 84 } },
+  { id: 'dRight', label: '오른쪽', icon: 'dright', key: 'ArrowRight', pair: 'dLeft', size: 76, cls: 'drive', grp: 'drive', def: { ax: 'l', ay: 'b', x: 212, y: 84 } },
+  { id: 'dGas', label: '가속', icon: 'dup', key: 'ArrowUp', pair: 'dBack', size: 80, cls: 'drive', grp: 'drive', def: { ax: 'r', ay: 'b', x: 70, y: 154 } },
+  { id: 'dBack', label: '감속·후진', icon: 'ddown', key: 'ArrowDown', pair: 'dGas', size: 72, cls: 'drive', grp: 'drive', def: { ax: 'r', ay: 'b', x: 70, y: 60 } },
+  { id: 'dBrake', label: '브레이크', icon: 'dbrake', key: 'Space', size: 70, cls: 'drive brake', grp: 'drive', def: { ax: 'r', ay: 'b', x: 164, y: 64 } },
 ];
 // 버튼 그림 (24×24, 선 = 글자색) — 모두 자체 디자인
 const _bul = (x, y = 5, s = 1) => `<path d="M${x} ${y}c${1.3 * s} ${1.1 * s} ${1.9 * s} ${2.6 * s} ${1.9 * s} ${4.3 * s}V${y + 12 * s}h${-3.8 * s}V${y + 4.3 * s}c0-${1.7 * s} ${0.6 * s}-${3.2 * s} ${1.9 * s}-${4.3 * s}z" fill="currentColor" stroke="none"/><path d="M${x - 1.9 * s} ${y + 13 * s}h${3.8 * s}v${1.6 * s}h${-3.8 * s}z" fill="currentColor" stroke="none"/>`;
@@ -65,6 +72,12 @@ const TOUCH_ICONS = {
   revive: '<path d="M12 20.4s-7.4-4.6-7.4-10.4a4.2 4.2 0 0 1 7.4-2.7A4.2 4.2 0 0 1 19.4 10c0 5.8-7.4 10.4-7.4 10.4z"/><path d="M12 9.2v6.4M8.8 12.4h6.4"/>',
   recall: '<rect x="2.8" y="9.2" width="12.4" height="10" rx="1.6"/><path d="M6 13.2h6M6 16h4"/><path d="M17.6 8.2a4.2 4.2 0 0 1 0 6.2M20.2 5.6a8 8 0 0 1 0 11.4"/>',
   cancel: '<circle cx="12" cy="12" r="9"/><path d="M8.4 8.4l7.2 7.2M15.6 8.4l-7.2 7.2"/>',
+  // v34 운전 버튼: 화살표 · 브레이크(주차 브레이크 표시 (P) — 괄호 두 개 안 P)
+  dleft: '<path d="M15.6 4.2L6.4 12l9.2 7.8z" fill="currentColor" stroke="none"/>',
+  dright: '<path d="M8.4 4.2l9.2 7.8-9.2 7.8z" fill="currentColor" stroke="none"/>',
+  dup: '<path d="M4.2 15.6L12 6.4l7.8 9.2z" fill="currentColor" stroke="none"/>',
+  ddown: '<path d="M4.2 8.4L12 17.6l7.8-9.2z" fill="currentColor" stroke="none"/>',
+  dbrake: '<circle cx="12" cy="12" r="6.4"/><path d="M10.2 15.4V8.6h2.4a1.9 1.9 0 0 1 0 3.8h-2.4" stroke-width="2"/><path d="M4.6 6.2a9.4 9.4 0 0 0 0 11.6M19.4 6.2a9.4 9.4 0 0 1 0 11.6" stroke-width="2"/>',
   door: '<path d="M5.6 21V3.2h10.2V21"/><path d="M3 21h18"/><path d="M15.8 4.6l4 1.8v13l-4 1.6z" fill="currentColor" stroke="none" opacity=".55"/><circle cx="13.2" cy="12.6" r="1.15" fill="currentColor" stroke="none"/>',   // v32 문 여닫기
   mode_single: _bul(12, 3.5),
   mode_burst: _bul(6.5, 3.5) + _bul(12, 3.5) + _bul(17.5, 3.5),
@@ -199,7 +212,7 @@ const Touch = (() => {
       if (def.kind === 'stick') continue;
       const b = document.createElement('button'); b.className = 'tbtn' + (def.cls ? ' ' + def.cls : ''); b.id = 'tb_' + def.id; setIcon(b, def.icon || def.id, def.label);
       if (def.hold) b.dataset.hold = def.hold; if (def.tap) b.dataset.tap = def.tap;
-      box.appendChild(b); bindBtn(b, def);
+      box.appendChild(b); if (def.key) bindKeyBtn(b, def); else bindBtn(b, def);
     }
     // 가방·강하·낙하산 버튼도 그림으로 (메뉴는 글자 그대로)
     const bag = $('hbBag'); if (bag) bag.insertAdjacentHTML('afterbegin', touchIcon('bag'));
@@ -213,7 +226,7 @@ const Touch = (() => {
       const W = window.innerWidth, R = stickR();
       const fcx = +stick.dataset.cx, fcy = +stick.dataset.cy;
       const nearFixed = Math.hypot(e.clientX - fcx, e.clientY - fcy) < R * 1.6;
-      if (stickId === null && (SETTINGS.stickFixed ? nearFixed : e.clientX < W * 0.42)) {
+      if (stickId === null && !document.body.classList.contains('driving') && (SETTINGS.stickFixed ? nearFixed : e.clientX < W * 0.42)) {
         stickId = e.pointerId;
         if (SETTINGS.stickFixed) { sx = fcx; sy = fcy; } else { sx = e.clientX; sy = e.clientY; }
         stick.style.left = sx + 'px'; stick.style.top = sy + 'px'; stick.classList.add('on');
@@ -267,8 +280,22 @@ const Touch = (() => {
     };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
   }
+  // v34 운전 버튼: 누르는 동안 key 를 누른 것으로. 같은 쌍(◀▶ · ▲▼) 안에서는 손가락을 밀어 바꿀 수 있음 (시점은 돌지 않음)
+  function bindKeyBtn(b, def) {
+    const pd = def.pair && TOUCH_BTNS.find((d) => d.id === def.pair);
+    const set = (d, on) => { Input.keys[d.key] = on; const e = $('tb_' + d.id); if (e) e.classList.toggle('down', on); };
+    const inside = (d, x, y) => { const e = $('tb_' + d.id); if (!e || !e.offsetParent) return false; const r = e.getBoundingClientRect(), m = r.width * 0.25; return x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m; };
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Audio.init(); try { b.setPointerCapture(e.pointerId); } catch (_) {} b._kp = e.pointerId; b._cur = def; set(def, true); });
+    b.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== b._kp || !pd) return;
+      const to = inside(pd, e.clientX, e.clientY) && !inside(b._cur === pd ? def : b._cur, e.clientX, e.clientY) ? pd : inside(def, e.clientX, e.clientY) ? def : b._cur;
+      if (to !== b._cur) { set(b._cur, false); b._cur = to; set(to, true); }
+    });
+    const up = (e) => { if (e.pointerId !== b._kp) return; b._kp = null; if (b._cur) set(b._cur, false); b._cur = null; };
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+  }
   function syncLean() { for (const [id, s] of [['tb_leanL', -1], ['tb_leanR', 1]]) { const e = document.getElementById(id); if (e) e.classList.toggle('active', Input.touchLean === s); } }
-  function resetToggles() { Input.aimToggle = false; Input.touchSprintBtn = false; Input.touchLean = 0; document.querySelectorAll('#tbtns .tbtn').forEach((b) => b.classList.remove('active', 'down')); }
+  function resetToggles() { for (const d of TOUCH_BTNS) if (d.key) Input.keys[d.key] = false; Input.aimToggle = false; Input.touchSprintBtn = false; Input.touchLean = 0; document.querySelectorAll('#tbtns .tbtn').forEach((b) => b.classList.remove('active', 'down')); }
 
   // ---------- v33.3 배치 칸 1·2·3 (계정 설정 tslots — 로그인하면 다른 기기에서도 그대로) ----------
   const cloneL = (o) => JSON.parse(JSON.stringify(o || {}));
@@ -282,7 +309,7 @@ const Touch = (() => {
     saveSettings(); apply(); if (G.applySettings) G.applySettings('btnScale'); HUD.toast(`버튼 배치 ${i + 1}번으로 바꿨습니다`, 'ok');
   }
   // ---------- 배치 편집기 ----------
-  let draft = null, sel = null, drag = null, prevPaused = false, edSlot = 0;
+  let draft = null, sel = null, drag = null, prevPaused = false, edSlot = 0, edGrp = 'foot';   // v34 edGrp: 'foot' 걷기 버튼 · 'drive' 운전 버튼 (둘 다 보이는 버튼 grp 'both' 는 양쪽에)
   // 편집기의 '저장할 칸': 저장된 칸을 고르면 그 배치를 불러와 고침 · 빈 칸이면 지금 고치던 배치를 그대로 (저장하면 그 칸에)
   function renderSlots() {
     const w = $('edSlots'); if (!w) return; w.innerHTML = '';
@@ -296,6 +323,8 @@ const Touch = (() => {
       w.appendChild(b);
     }
   }
+  const inGrp = (d) => !d.grp || d.grp === 'both' ? (d.grp === 'both' || edGrp === 'foot') : d.grp === edGrp;
+  const inGrpAny = (d) => d.w ? true : d.kind === 'stick' ? edGrp === 'foot' : inGrp(d);
   function openEditor() {
     measureSafe();
     draft = JSON.parse(JSON.stringify(SETTINGS.touchLayout || {}));
@@ -309,7 +338,9 @@ const Touch = (() => {
   }
   function renderEditor() {
     const st = $('edStage'); st.innerHTML = '';
+    const gb = $('edGrp'); if (gb) gb.textContent = edGrp === 'drive' ? '걷기 버튼 배치로' : '운전 버튼 배치로';
     for (const def of TOUCH_BTNS) {
+      if (!inGrpAny(def)) continue;
       const el = document.createElement('div'); el.className = 'tbtn ed' + (def.cls ? ' ' + def.cls : '') + (def.kind === 'stick' ? ' stick' : ''); el.id = 'ed_' + def.id;
       if (def.icon) el.innerHTML = touchIcon(def.icon) + `<small class="ed-lbl">${def.label}</small>`; else el.textContent = def.label;   // 편집기: 그림 + 작은 이름
       el.dataset.id = def.id;
@@ -371,7 +402,7 @@ const Touch = (() => {
     return Math.hypot(c.cx - px, c.cy - py) < c.size / 2 * 0.92;
   }
   function checkOverlap() {
-    const ps = TOUCH_BTNS.concat(TOUCH_PANELS).map((d) => ({ d, p: placeAny(d, draft) }));
+    const ps = TOUCH_BTNS.concat(TOUCH_PANELS).filter(inGrpAny).map((d) => ({ d, p: placeAny(d, draft) }));
     const bad = new Set();
     for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) if (hits(ps[i].p, ps[j].p)) { bad.add(ps[i].d.id); bad.add(ps[j].d.id); }
     document.querySelectorAll('#edStage .tbtn, #edStage .edpanel').forEach((e) => e.classList.toggle('overlap', bad.has(e.dataset.id)));
@@ -388,6 +419,7 @@ const Touch = (() => {
     $('edResetOne').addEventListener('click', () => { if (sel) { delete draft[sel]; renderEditor(); select(sel); } });
     $('edResetAll').addEventListener('click', () => { draft = {}; SETTINGS.btnScale = 1; $('edGlobal').value = 1; $('edGlobalVal').textContent = '100%'; renderEditor(); select(null); });
     $('edCancel').addEventListener('click', () => closeEditor(false));
+    const gb = $('edGrp'); if (gb) gb.addEventListener('click', () => { edGrp = edGrp === 'drive' ? 'foot' : 'drive'; renderEditor(); select(null); });
     $('edSave').addEventListener('click', () => closeEditor(true));
     $('edStage').addEventListener('pointerdown', (e) => { if (e.target.id === 'edStage') select(null); });
   }

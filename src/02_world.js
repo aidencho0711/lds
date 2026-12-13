@@ -56,6 +56,13 @@ function groundAt(x, z, feetY) {
   }
   return g;
 }
+// v34 경사로 r 의 높이 — (x, z) 를 경사로 안으로 당겨서 (점프대 받침 상자: 경사로 위·앞에 있는 차는 막지 않음)
+function rampYAt(r, x, z) {
+  x = clamp(x, r.x0, r.x1); z = clamp(z, r.z0, r.z1);
+  let t = r.ax === 'x' ? (x - r.x0) / (r.x1 - r.x0) : (z - r.z0) / (r.z1 - r.z0);
+  if (r.dir < 0) t = 1 - t;
+  return r.y0 + (r.y1 - r.y0) * t;
+}
 // 머리 위 천장 높이 (점프 시)
 function ceilingAt(x, z, headY) {
   let c = 1e9;
@@ -381,7 +388,7 @@ async function generateWorld(mapId, scene, progress) {
         const inR = (x0, x1, z0, z1) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
         if (rdist < 4.6) s = 4;
         else if (h < 1.1) s = 3;
-        else if (inR(-30, 30, 147, 175) || inR(-98, -46, 136, 178) || inR(-82, 66, 116, 126)) s = 5;
+        else if (inR(-30, 30, 147, 175) || inR(-98, -46, 136, 178) || inR(-82, 66, 116, 126) || inR(-200, -98, 147, 190)) s = 5;   // v34 inR(-200…): 점프대 마당 (포장 — 풀밭이면 세단이 81km/h 까지만)
         else if (inR(24, 68, -190, 116) || inR(-76, -34, 30, 116) || inR(78, 172, 50, 172)) s = 1;
         else if (TR_HILLS.some(([hx, hz, r]) => Math.hypot(x - hx, z - hz) < r * 0.8)) s = 1;
         else if (fbm(n4, x * 0.012, z * 0.012, 3) > 0.25) s = 8;
@@ -447,6 +454,7 @@ async function generateWorld(mapId, scene, progress) {
     const i0 = clamp(Math.floor((x0 + HALF) / CG), 0, CGN - 1), i1 = clamp(Math.floor((x1 + HALF) / CG), 0, CGN - 1);
     const j0 = clamp(Math.floor((z0 + HALF) / CG), 0, CGN - 1), j1 = clamp(Math.floor((z1 + HALF) / CG), 0, CGN - 1);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) gridPush(w.rgrid, j * CGN + i, r);
+    return r;
   }
   // 로컬 좌표계(회전 0~3 x 90°) 프레임
   function frame(cx, cz, rot, by) {
@@ -798,9 +806,58 @@ async function generateWorld(mapId, scene, progress) {
     // 5) 차량: 모든 종류 (파괴되거나 오래 방치되면 제자리에 다시 생김)
     {
       [['brdm', -99], ['uaz', -90], ['pickup', -83], ['sedan', -76], ['moto', -69.5], ['moto', -65], ['horse', -59]].forEach(([type, x]) => T.park.push({ type, x, z: 160, yaw: Math.PI }));
-      const y = gy(-74, 172); sign(-74, y + 2.6, 171, Math.PI, '차량', '말·오토바이·세단·픽업·UAZ — 외곽 순환 트랙과 서쪽 언덕', 5, 1.1);
+      const y = gy(-74, 172); sign(-74, y + 2.6, 171, Math.PI, '차량', '말·오토바이·세단·픽업·UAZ — 서쪽 점프대 · 외곽 순환 트랙 · 서쪽 언덕', 5, 1.1);
       addBox(-96, y, 171.6, -52, y + 0.9, 172.0, 0x5a5f55);
       poi('차량', -74, 160); poi('오프로드 언덕', -140, -60); poi('순환 트랙', 205, 0);
+    }
+    // 5-2) v34 차량 점프대: 주차장 서쪽 포장 마당, 서쪽(-x)으로 달려 뛰어오름 — 작은 것 · 중간 · 큰 테이블(위가 평평 → 내리막 착지대)
+    //  경사로(addRamp)가 바퀴가 밟는 면, 쐐기 모양은 보이기만, 아래 계단 받침(vramp)은 옆·뒤에서 온 차와 사람을 막음 (경사로를 타고 오는 차는 08_vehicle_phys.js 가 통과시킴)
+    {
+      const CON = 0x8c877d, DARK = 0x2a2a2a, YEL = 0xe2b23a, WHITE = 0xd8d4c8;
+      // 쐐기(보이기만): x0<x1 · 윗면 높이 x0 에서 hA, x1 에서 hB (바닥 기준) · 아래는 땅속 0.3m
+      const wedge = (x0, x1, z0, z1, by, hA, hB, col, lift = 0, top = false) => {
+        const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, a = x0 - cx, b = x1 - cx, c = z0 - cz, d = z1 - cz, lo = -0.3, P = [];
+        const A0 = [a, hA + lift, c], A1 = [a, hA + lift, d], B0 = [b, hB + lift, c], B1 = [b, hB + lift, d], a0 = [a, lo, c], a1 = [a, lo, d], b0 = [b, lo, c], b1 = [b, lo, d];
+        const tri = (p, q, r) => P.push(p[0], p[1], p[2], q[0], q[1], q[2], r[0], r[1], r[2]);
+        tri(A0, B1, B0); tri(A0, A1, B1);   // 윗면
+        if (!top) { tri(a0, A0, B0); tri(a0, B0, b0); tri(a1, B1, A1); tri(a1, b1, B1); if (hA > 0.05) { tri(a0, a1, A1); tri(a0, A1, A0); } if (hB > 0.05) { tri(b0, B1, b1); tri(b0, B0, B1); } }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+        getBatch(cx, cz).geo(g, new THREE.Matrix4().makeTranslation(cx, by, cz), col); g.dispose();
+      };
+      // 경사로 하나: lo = 낮은 끝 x · hi = 높은 끝 x (서쪽이면 hi < lo) · h 높이 · 받침은 계단 상자(위는 경사면보다 0.08m 낮게)
+      const slope = (lo, hi, z0, z1, by, h, col) => {
+        const x0 = Math.min(lo, hi), x1 = Math.max(lo, hi), up = hi < lo ? -1 : 1;   // up: 높아지는 방향(+x 면 1)
+        const r = addRamp(x0, z0, x1, z1, by, by + h, 'x', up);
+        wedge(x0, x1, z0, z1, by, up < 0 ? h : 0, up < 0 ? 0 : h, col);
+        const n = Math.max(4, Math.round(Math.abs(hi - lo) / 1.2));
+        for (let k = 0; k < n; k++) {
+          const xa = lerp(lo, hi, k / n), xb = lerp(lo, hi, (k + 1) / n), yb = h * k / n - 0.08;
+          if (yb > 0.25) { const b = addBox(Math.min(xa, xb), by - 0.5, z0, Math.max(xa, xb), by + yb, z1, 0, { invisible: true }); if (b) b.vramp = r; }
+        }
+        // 끝선 노랑·검정 줄 (높은 끝 1m) — 달려오는 쪽에서 보이게 윗면에 칠함
+        const s = Math.abs(hi - lo), e = Math.min(1, s * 0.15), xe0 = hi - up * e, k0 = h * (s - e) / s;
+        for (let zz = z0, i = 0; zz < z1 - 0.01; zz += 0.7, i++) wedge(Math.min(xe0, hi), Math.max(xe0, hi), zz, Math.min(z1, zz + 0.7), by, up < 0 ? h : k0, up < 0 ? k0 : h, i % 2 ? DARK : YEL, 0.012, true);
+        return r;
+      };
+      const by = gy(-160, 168);
+      // 작은 점프대: 0.9m · 5m (10°)
+      slope(-150, -155, 151.5, 156.5, by, 0.9, CON);
+      // 중간 점프대: 1.6m · 8m (11°)
+      slope(-150, -158, 164, 170, by, 1.6, CON);
+      // 큰 테이블: 오르막 2.4m · 12m → 평평한 위 6m → 내리막 착지대 18m (빠를수록 멀리 — 80~100km/h 면 내리막에 부드럽게 내림)
+      const kr = slope(-150, -162, 178.5, 185.5, by, 2.4, CON);
+      const tb = addBox(-168, by - 0.5, 178.5, -162, by + 2.4, 185.5, CON); if (tb) tb.vramp = kr;
+      slope(-186, -168, 178.5, 185.5, by, 2.4, CON);
+      for (let zz = 178.5, i = 0; zz < 185.49; zz += 0.7, i++) addBox(-162.6, by + 2.4, zz, -162, by + 2.412, Math.min(185.5, zz + 0.7), i % 2 ? DARK : YEL, { noCollide: true });
+      // 출발선 · 차선 (칠만)
+      for (const [z0, z1] of [[151.5, 156.5], [164, 170], [178.5, 185.5]]) { addBox(-118.6, by - 0.2, z0, -118, by + 0.03, z1, WHITE, { noCollide: true }); for (const zz of [z0 - 0.4, z1 + 0.25]) addBox(-150, by - 0.2, zz, -119, by + 0.03, zz + 0.15, WHITE, { noCollide: true }); }
+      // 간판: 마당 남쪽 가장자리(차가 다니지 않는 곳, 동쪽을 봄) + 점프대마다 (작은 간판 기둥은 보이기만 — 차선 사이라 들이받지 않게)
+      for (const zz of [189.6, 193.6]) addBox(-104.1, by - 0.3, zz - 0.1, -103.9, by + 2.1, zz + 0.1, POST);
+      sign(-104, by + 2.7, 191.6, Math.PI / 2, '차량 점프대 ↑', '서쪽(-x)으로 달려 뛰어오르기 — 작은 것 · 중간 · 큰 테이블', 5, 1.15);
+      for (const [zz, t, s, wd] of [[150.6, '작은 점프대 0.9m', '60km/h 넘게', 2.4], [163.1, '중간 점프대 1.6m', '80km/h 넘게', 2.4], [177.6, '큰 테이블 2.4m', '100km/h 넘게 → 내리막에 착지', 2.6]]) {
+        addBox(-146.05, by - 0.2, zz - 0.05, -145.95, by + 1.1, zz + 0.05, POST, { noCollide: true }); sign(-146, by + 1.5, zz, Math.PI / 2, t, s, wd, 0.8);
+      }
+      w.mapRects.push([-155, 151.5, -150, 156.5], [-158, 164, -150, 170], [-186, 178.5, -150, 185.5]); poi('점프대', -160, 168);
     }
     // 6) 장애물 코스: 담 넘기 → 모래주머니 → 창문 → 상자 오르기(2단) → 컨테이너 → 폐차 → 2층 집
     {

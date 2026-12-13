@@ -640,7 +640,11 @@ function updateDriving(dt) {
   if (Input.keys.KeyD || Input.keys.ArrowRight) st += 1;
   if (Input.keys.KeyA || Input.keys.ArrowLeft) st -= 1;
   thr += Input.move.z; st += Input.move.x; // 모바일 조이스틱: 위/아래 = 가속/후진, 좌우 = 조향
-  v.ctrl.throttle = clamp(thr, -1, 1); v.ctrl.steer = clamp(st, -1, 1); v.ctrl.hand = !!Input.keys.Space;
+  // Space(모바일 「브레이크」): 차 = 핸드브레이크(달리며 꺾으면 드리프트) · 말 = 점프 (누를 때 한 번)
+  const spc = !!Input.keys.Space;
+  v.ctrl.throttle = clamp(thr, -1, 1); v.ctrl.steer = clamp(st, -1, 1); v.ctrl.hand = spc && !v.T.animal;
+  if (v.T.animal && spc && !p._spcWas) v.ctrl.jump = true;
+  p._spcWas = spc;
   p.fireHold = false; p.aiming = false; p.sprint = false; p.moving = sp > 0.5;
   // v33 뒤집힌 차: R(장전 키) · 모바일은 「세우기」(상호작용 버튼, 불붙으면 하차)
   if (v.flip && Input.consume('reload')) Veh.right(v, p);
