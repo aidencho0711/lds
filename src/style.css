@@ -3882,3 +3882,11 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
   .lb-tabs { gap: 10px; } .lb-tabs button { font-size: 0.95rem; }
   .lb-sub { gap: 9px; } .lb-sub button { font-size: 0.74rem; }
 }
+
+/* v34.12 로비 알림(구매 · 골드 받기 등 · #lbNote)이 뜨면 위쪽 줄이 길어져 오퍼레이터 카드 · 상점 등 아래 전체가 한 줄(32px)씩 내려가던 것 —
+   알림을 흐름에서 빼 탭 아래에 겹쳐 띄움 (자리를 차지하지 않음 · 눌러도 뒤의 버튼이 그대로 눌림) */
+.lb-nav { position: relative; }
+.lb-nav > .lb-note { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(520px, 92vw); margin-top: 4px; z-index: 6; pointer-events: none; }
+.lb-nav > .lb-note > div { text-align: center; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); }
+/* 작은 화면: 가운데 아래는 왼쪽 카드(창고 버튼)에 닿으므로 오른쪽 위 버튼 아래(배경 위)에 띄움 */
+@media (max-width: 860px), (max-height: 520px) { .lb-nav > .lb-note { position: fixed; top: calc(48px + var(--sat)); left: auto; right: calc(10px + var(--sar)); transform: none; align-items: flex-end; max-width: min(340px, 46vw); } .lb-nav > .lb-note > div { text-align: right; } }
