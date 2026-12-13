@@ -4103,7 +4103,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v36.3</div>
+    <div class="bs-ver">v36.31</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -40234,7 +40234,7 @@ function updateDriving(dt) {
   p.fireHold = false; p.aiming = false; p.sprint = false; p.moving = sp > 0.5;
   // v33 뒤집힌 차: R(장전 키) · 모바일은 「세우기」(상호작용 버튼, 불붙으면 하차)
   if (v.flip && Input.consume('reload')) Veh.right(v, p);
-  for (const k of DRIVE_IGNORE) Input.consume(k);
+  for (const k of DRIVE_IGNORE) if (k !== 'reload' || v.derbyTeam === undefined) Input.consume(k);   // v36.21 차량 난투: R 은 두 번째 능력(10_dm_modes.js 가 받음)
   if (Input.consume('heal')) usePlayerHeal(p);   // v33.3 달리는 중에도 붕대·드링크·진통제 (구급상자·의료 키트는 useConsumable 이 막음)
   if (Input.consume('drink')) useBoost(p);
   if (Input.consume('interact')) { if (IS_TOUCH && v.flip && !(v.burnT > 0)) Veh.right(v, p); else Veh.exit(p); }
@@ -44568,6 +44568,10 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v36.31', d: '2026-12-14', t: '차량 난투: R 키로 두 번째 능력이 안 나가던 것 고침', items: [
+    'PC 에서 R 을 눌러도 두 번째 능력(번개 질주 · 긴급 수리 · 지면 강타 · 고철 산탄)이 나가지 않던 것을 고쳤습니다 — 운전 중엔 R(장전)을 버리던 처리가 먼저 키를 가져가고 있었습니다',
+    '차가 뒤집혔을 땐 지금처럼 R 이 차를 다시 세웁니다 · 휴대폰 능력 버튼은 원래대로 동작',
+  ] },
   { v: 'v36.3', d: '2026-12-14', t: '조준점 꾸미기 — 모양 8가지 · 색 직접 고르기 · 두께 · 간격 · 테두리 · 벌어짐, 조준점 오류 고침', items: [
     '설정 › 화면 › 조준점에서 모양을 고를 수 있습니다: 십자+점(기본) · 십자 · 점 · 원 · 원+점 · T자 · 갈매기 · 모서리',
     '색은 6가지에 더해 무지개 단추로 원하는 색을 직접 고를 수 있고, 가운데 점 색(자동 · 같은 색 · 호박 · 빨강) · 크기 · 두께 · 가운데 간격 · 테두리(그림자 · 검은 테 · 없음) · 불투명도도 바꿀 수 있습니다',
@@ -49028,7 +49032,7 @@ const DMX = (() => {
     const p = G.player, q = !!(Input.keys.KeyQ || Input.keys.KeyE);
     if (q && !D.q && p && p.alive && p.veh && G.state === 'play') useAb(p);   // 누른 순간 한 번
     D.q = q;
-    if (p && p.alive && p.veh && !p.veh.flip && G.state === 'play' && Input.consume('reload')) useAb2(p);   // v36.2 R = 두 번째 능력 (뒤집혔을 땐 R 이 다시 세우기 — 09_player.js)
+    if (p && p.veh && p.veh.derbyTeam !== undefined && Input.consume('reload') && p.alive && !p.veh.flip && G.state === 'play') useAb2(p);   // v36.2 R = 두 번째 능력 (뒤집혔을 땐 R 이 다시 세우기 — 09_player.js)
     const pk = 0.55 + 0.35 * Math.sin(G.time * 5); for (const pd of D.pads) pd.g.userData.m.opacity = pk;
     for (const v of Veh.list) {
       if (v.dead || v.derbyTeam === undefined) { if (v.plow) v.plow.visible = false; continue; }

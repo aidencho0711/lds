@@ -417,7 +417,7 @@ const DMX = (() => {
     const p = G.player, q = !!(Input.keys.KeyQ || Input.keys.KeyE);
     if (q && !D.q && p && p.alive && p.veh && G.state === 'play') useAb(p);   // 누른 순간 한 번
     D.q = q;
-    if (p && p.alive && p.veh && !p.veh.flip && G.state === 'play' && Input.consume('reload')) useAb2(p);   // v36.2 R = 두 번째 능력 (뒤집혔을 땐 R 이 다시 세우기 — 09_player.js)
+    if (p && p.veh && p.veh.derbyTeam !== undefined && Input.consume('reload') && p.alive && !p.veh.flip && G.state === 'play') useAb2(p);   // v36.2 R = 두 번째 능력 (뒤집혔을 땐 R 이 다시 세우기 — 09_player.js)
     const pk = 0.55 + 0.35 * Math.sin(G.time * 5); for (const pd of D.pads) pd.g.userData.m.opacity = pk;
     for (const v of Veh.list) {
       if (v.dead || v.derbyTeam === undefined) { if (v.plow) v.plow.visible = false; continue; }

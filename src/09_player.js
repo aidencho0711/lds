@@ -648,7 +648,7 @@ function updateDriving(dt) {
   p.fireHold = false; p.aiming = false; p.sprint = false; p.moving = sp > 0.5;
   // v33 뒤집힌 차: R(장전 키) · 모바일은 「세우기」(상호작용 버튼, 불붙으면 하차)
   if (v.flip && Input.consume('reload')) Veh.right(v, p);
-  for (const k of DRIVE_IGNORE) Input.consume(k);
+  for (const k of DRIVE_IGNORE) if (k !== 'reload' || v.derbyTeam === undefined) Input.consume(k);   // v36.21 차량 난투: R 은 두 번째 능력(10_dm_modes.js 가 받음)
   if (Input.consume('heal')) usePlayerHeal(p);   // v33.3 달리는 중에도 붕대·드링크·진통제 (구급상자·의료 키트는 useConsumable 이 막음)
   if (Input.consume('drink')) useBoost(p);
   if (Input.consume('interact')) { if (IS_TOUCH && v.flip && !(v.burnT > 0)) Veh.right(v, p); else Veh.exit(p); }
