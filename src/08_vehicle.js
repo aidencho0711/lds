@@ -273,7 +273,7 @@ const Veh = (() => {
     if (sp > 8 && !v.T.animal) {   // v34 세게 부딪친 자리에 타이어 · 차체가 끌린 검은 자국
       const k = clamp((sp - 6) / 16, 0.3, 1), hp = v.hitPt && G.time - v.hitPt[3] < 0.05 ? v.hitPt : null, sl = Math.hypot(v.vx, v.vz) || 1;
       Skid.scuff(hp ? hp[0] : v.pos.x + v.vx / sl * v.T.hl, v.pos.y, hp ? hp[2] : v.pos.z + v.vz / sl * v.T.hl, k, 1 + k);
-      if (v.ws) for (const st of v.ws) if (st.c) Skid.scuff(st.px, st.py, st.pz, k * 0.7, 0.6 + k * 0.5);
+      if (v.ws) for (const st of v.ws) if (st.c && st.px !== undefined) Skid.scuff(st.px, st.py, st.pz, k * 0.7, 0.6 + k * 0.5);   // v34.13 세워 둔 채 한 번도 안 움직인 차는 바퀴 접지점이 없음 (받히면 오류)
     }
     if (sp > 9) for (const r of riders(v)) applyDamage(r, (sp - 9) * 2.6 * (v.T.rideK || 1), 'impact', null, 'crash');   // v31 BRDM: 탑승자는 거의 안 다침
     Audio.crash && Audio.crash(v.pos, clamp(sp / 25, 0.15, 1), v.T.animal);
