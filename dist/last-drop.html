@@ -3862,6 +3862,31 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
 .ttl-gcollector::before { content: '◆'; background: linear-gradient(90deg, #5ec46e, #4d8fff, #a46bff, #ff5fb4, #ff3d3d, #ffd36b); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 0 3px rgba(255, 230, 160, 0.9)); }
 .ttl-gcollector::after { content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; background: linear-gradient(100deg, transparent, rgba(255, 246, 214, 0.85), transparent); animation: ttlShine 3s ease-in-out infinite; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .ttl-gcollector::after, .gc-gems, .gc-gems b { animation: none; } }
+
+/* ============================================================
+   v34.11 작은 휴대폰 로비 — 왼쪽 카드 · 위쪽 탭이 서로 겹치지 않게 (작은 화면에서만 · 큰 화면은 그대로)
+   · 화면 높이가 모자라면 오퍼레이터 카드를 덜 중요한 줄부터 숨김: 통계 고리(470↓) → 경험치 막대(380↓) → 레벨 줄(320↓, 머리줄 · 창고 버튼만)
+     예전에는 카드가 28px 로 눌린 채 내용이 훈련장 · 맵 카드 밑으로 흘러 서로 겹쳤다 — 이제 남는 칸 밖은 잘라서 절대 겹치지 않음
+   · 화면 폭 700px 아래: 위쪽 레벨 칩을 숨기고(레벨은 오퍼레이터 카드에 있음) 탭 간격을 줄여 탭이 계정 칩 · 오른쪽 버튼과 겹치지 않게
+   ============================================================ */
+.lb-left.tab-play > .pane { flex: 0 1 auto; overflow: hidden; }
+.lb-left.tab-play .lb-launch { flex: none; }
+@media (max-height: 470px) { .lb-left.tab-play .op-rings { display: none; } }
+@media (max-height: 380px) {
+  .lb-left.tab-play .op-xp { display: none; }
+  .lb-left.tab-play .op-lv { padding-bottom: 2px; }
+  .lb-left.tab-play .lb-launch { gap: 6px; }
+  .lb-left.tab-play .map-card { height: 58px; }
+  .lb-left.tab-play .mc-name { top: 17px; font-size: 1.15rem; } .lb-left.tab-play .mc-meta { bottom: 3px; }
+  .play-row .btn.play { padding: 0.25rem 0.8rem; } .play-row .btn.play span { font-size: 1.3rem; }
+}
+@media (max-height: 320px) { .lb-left.tab-play .op-lv { display: none; } }
+@media (max-width: 700px) {
+  .lb-top { grid-template-columns: auto 1fr auto; gap: 8px; }
+  .lb-who .lv-chip { display: none; }
+  .lb-tabs { gap: 10px; } .lb-tabs button { font-size: 0.95rem; }
+  .lb-sub { gap: 9px; } .lb-sub button { font-size: 0.74rem; }
+}
 </style>
 <div id="app">
   <!-- v23 게임 로고 — 기호(symbol)만 여기 한 곳에 정의하고 첫 화면·로딩·로비·앱 아이콘이 <svg><use href="#ldr-…"/></svg> 로 쓴다 (글자도 패스라 웹 글꼴 없이 똑같이 그려짐)
@@ -4017,7 +4042,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v34.1</div>
+    <div class="bs-ver">v34.11</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -44343,6 +44368,11 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v34.11', d: '2026-12-13', t: '작은 휴대폰에서 로비 카드 · 버튼이 서로 겹치던 것 고침', items: [
+    '화면이 작은 휴대폰(가로로 눕혀 높이 470px 아래)에서 오퍼레이터 카드가 훈련장 · 맵 카드 밑으로 깔려 레벨 · 통계가 가려지던 것을 고쳤습니다 — 이제 남는 높이에 맞춰 통계 고리 → 경험치 막대 → 레벨 줄 순서로 접고, 카드끼리 겹치지 않습니다',
+    '화면이 좁으면(가로 700px 아래) 위쪽 탭이 계정 · 레벨 칩에 겹치던 것을 고쳤습니다 — 위쪽 레벨 칩은 숨기고(레벨은 오퍼레이터 카드에) 탭 글자 · 간격을 줄였습니다',
+    '화면이 아주 낮으면 맵 카드 · 출격 버튼도 조금 낮아집니다. 큰 휴대폰 · PC 화면은 그대로입니다',
+  ] },
   { v: 'v34.1', d: '2026-12-13', t: '자동 성능 조절 — 저사양 기기에서 경기가 버벅이면 화면을 기기에 맞춰 가볍게', items: [
     '자동 성능 조절(설정 → 그래픽 · 기본 켬) — 경기 중 프레임이 60(또는 고른 프레임 제한)의 80% 아래로 떨어지면 화면 해상도와 먼 경치(안개 거리)를 한 단계씩 낮춥니다. 해상도 85% → 시야 85% → 해상도 72% → 시야 72% → 해상도 60% → 50%',
     '여유가 생기면(6초 동안 목표 근처) 한 단계씩 되돌립니다. 되돌리자마자 다시 버벅이면 다음 되돌리기를 점점 늦춰(15 · 45 · 120초) 화질이 오르락내리락하지 않습니다',
