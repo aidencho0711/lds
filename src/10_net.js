@@ -25,7 +25,7 @@
 //  2 = v22 데스매치 아레나(cfg.arena) · 3 = v22 시체·보급 상자(gadd bx)·근접 무기(pu w)·새 투척 무기 + v23 이어하기(로비 rj·rjok · rjs)·우승 축하(vic)
 //  4 = v31 박격포·플레어건(rkt w·s) · 플레어 보급(fdq·fdrop) · 경기 중 생기는 차량(vadd — BRDM)
 //  5 = v32 새 칼덴 섬(아이언리지를 합침 — 월드가 다름) · 문·울타리 'dz' (welcome·rjs·rsy 의 dz 상태)
-const NET_VER = 6;   // v35: 6 — 새 게임 종류(난투전)를 옛 화면이 받으면 경기를 열지 못하므로 버전을 나눔
+const NET_VER = 7;   // v35: 6 — 새 게임 종류(난투전)를 옛 화면이 받으면 경기를 열지 못하므로 버전을 나눔
 // 받은 피해('hit')의 상한 = 이 게임에서 한 번에 줄 수 있는 가장 큰 피해 — 불러올 때 표에서 계산 (판처파우스트 직격 ITEMS.pzf.dmg 가 가장 큼)
 //  보내는 값은 머리(×2.1)·기절 중 머리(×1.5)·방어구를 셈하기 전 피해(맞은 쪽 applyDamage 가 곱함)라 그 전 값끼리 견준다:
 //  총 ITEMS dmg(산탄은 한 알씩 · 거리 감쇠 ≤ 1 · pzf = 직격) · 근접 무기 ITEMS dmg(머리는 ×0.72 로 줄여 보냄) · 주먹 PUNCH · 폭발 BLAST_DMG ·
@@ -603,7 +603,8 @@ const Net = (() => {
       case 'fdq': if (N.host && from !== N.me) FlareDrop.request(e, from); break;   // 파티원이 쏜 신호탄 → 방장이 수송기를 보냄 (사람마다 간격 · 횟수 제한)
       case 'fdno': if (!N.host && e.from === N.cfg.host) FlareDrop.failed(); break;   // 내릴 곳이 없음 → 쏜 사람에게만
       case 'fdrop': if (!N.host && e.from === N.cfg.host && Number.isInteger(e.i) && Number.isFinite(e.x) && Number.isFinite(e.z) && Math.abs(e.x) <= HALF && Math.abs(e.z) <= HALF) FlareDrop.start(e.x, e.z, Number.isFinite(e.a) ? e.a : 0, true, null, e.i); break;
-      case 'vadd': if (!N.host && e.from === N.cfg.host) recvVadd(e); break;   // v31 경기 중 생긴 차량 (BRDM 보급)
+      case 'vadd': if (!N.host && e.from === N.cfg.host) recvVadd(e); break;
+      case 'dmx': if (G.dm && G.dm.mx && G.dm.mx.onNet) G.dm.mx.onNet(e, from); break;   // v36 모드별 사건 (차량 난투: 수리 렌치를 씀)   // v31 경기 중 생긴 차량 (BRDM 보급)
       case 'pu': remotePunch(e); break;
       case 'rc': Recall.onNet(e, from); break;   // 리콜: 등록 요청(→방장)·승인(방장→모두)·단말기 작동·거절
       case 'gadd': { if (N.items.has(e.u)) break; N.applying++; spawnItem(G.scene, e.i, e.n, e.x, e.y, e.z, e.in || null, e.u, e.bx || null); N.applying--; break; }
@@ -633,7 +634,7 @@ const Net = (() => {
   // ---------- 방장 → 새로 붙은 파티원: 현재 상태 ----------
   function worldSum() {
     let n = 0, s = 0; for (const it of GROUND) if (it.alive) { n++; s += (it.x * 7 + it.z * 13) | 0; }
-    let vn = 0, vs = 0; for (const v of N.vehs) { vn++; vs += (v.pos.x * 7 + v.pos.z * 13) | 0; }
+    let vn = 0, vs = 0; for (const v of N.vehs) { if (!v) continue; vn++; vs += (v.pos.x * 7 + v.pos.z * 13) | 0; }
     return { n, s, vn, vs };
   }
   function welcome(p) {
@@ -876,6 +877,7 @@ const Net = (() => {
     c.knocks = Math.max(c.knocks || 0, a[15] || 0);
     // 차량 좌석 — 두 사람이 거의 동시에 타 같은 좌석을 고르면(상대가 앉은 것을 보기 전) 기기마다 다른 사람이 그 자리에 남아, 한쪽 화면에서는 그 사람이 차에 없었다
     //  (운전자가 떠나면 남겨짐). 모든 기기가 같은 규칙으로 한 명만 남긴다 — seatWins · 진 쪽이 이 기기 캐릭터면 다른 빈 좌석으로 옮겨(없으면 내림) 그 상태를 보낸다
+    if (G.dm && G.dm.mx && G.dm.mx.netCar && a[10] >= 0) G.dm.mx.netCar(c, a[10], a[12], a);   // v36 차량 난투: 다른 기기 캐릭터가 새 목숨의 차에 탐 → 이 기기도 같은 번호 · 같은 종류의 차를 만듦
     const vn = a[10], v = vn >= 0 ? N.vehs[vn] : null;
     if (v) { if (c.veh !== v || c.seat !== a[11]) { if (c.veh) Veh.exit(c, true, true); const o = v.seats[a[11]]; if (o && o !== c && seatWins(c, o)) seatYield(o, v); if (!v.seats[a[11]]) Veh.enter(c, v, a[11]); } }
     else if (c.veh) Veh.exit(c, true, true);
@@ -929,6 +931,9 @@ const Net = (() => {
   const linkRelay = (uid) => { if (!N) return false; const p = N.peers.get(N.host ? uid : N.cfg.host); return !!p && p.relay; };
 
   // ---------- 차량 ----------
+  // v36 차량 난투: 캐릭터마다 차 번호 하나(= 캐릭터 번호) — 부활하면 새 차가 그 번호를 이어받는다 (부서진 앞 차는 번호를 잃고 7초 뒤 치워짐)
+  //  번호 사이가 비어 있을 수 있음(아직 상태를 못 받은 캐릭터) → N.vehs 를 도는 곳은 빈칸을 건너뜀
+  function vehSlot(i, v) { if (!N || !Number.isInteger(i) || i < 0 || i > 63) return; const o = N.vehs[i]; if (o && o !== v) o.nid = -1; v.nid = i; N.vehs[i] = v; v.netDirty = true; }
   function indexVehicles() { if (!N) return; N.vehs = Veh.list.slice(); N.vehs.forEach((v, i) => { v.nid = i; }); }
   function vehOwner(v) { return v.seats[0] ? ownerOf(v.seats[0]) : N.cfg.host; }
   function vehRemote(v) { return !!N && vehOwner(v) !== N.me; }
@@ -1160,7 +1165,7 @@ const Net = (() => {
       // 내 것: 캐릭터(+방장: 봇·다른 파티원) · 차량
       const mineS = [], others = [];
       for (const c of CHARS) { if (mine(c)) mineS.push(c); else if (N.host) others.push(c); }
-      const myVeh = []; for (const v of N.vehs) if (!vehRemote(v) && (v.awake || v.burnT > 0 || v.netDirty)) { myVeh.push(encVeh(v)); v.netDirty = v.awake; }
+      const myVeh = []; for (const v of N.vehs) if (v && !vehRemote(v) && (v.awake || v.burnT > 0 || v.netDirty)) { myVeh.push(encVeh(v)); v.netDirty = v.awake; }
       const w = N.host ? { t: r2(G.time), pt: G.plane && G.plane.active ? r2(G.plane.t) : undefined, isl: G.island ? r2(Island.left()) : undefined } : undefined;
       // v22: 캐릭터 상태는 틱마다 한 번만 JSON 으로 만들고, 사람마다 거리로 골라 이어 붙인다 (사람이 많아도 방장 부담이 덜 늘게)
       //  받는 사람 캐릭터에서 150m 안 = 초당 20번, 150~260m = 10번, 그 밖 = 2번 (멀리 있는 캐릭터는 작게 보여 덜 자주 보내도 티가 안 남)
@@ -1381,7 +1386,7 @@ const Net = (() => {
   window.addEventListener('pagehide', () => { try { if (N) { Resume.save(); leave(); } } catch (e) { /* */ } });
   // v32 문·울타리 사건 (08_doors.js): 문 피해 'h' 는 방장에게만, 나머지는 모두에게 (방장이 넘김)
   function dz(e) { if (!N) return; e.k = 'dz'; ev(e, e.t === 'h' && !N.host ? N.cfg.host : undefined); }
-  return { makeConfig, join, ready, onParty, onLobby, probe, tick, active, isHost, isGuest, mine, held, ownerOf, dz, charNet, updateProxy, indexVehicles, vehRemote, vehOwnerOf: vehOwner, vehInterp, vehHit, encVeh,
+  return { makeConfig, join, ready, onParty, onLobby, probe, tick, active, isHost, isGuest, mine, held, ownerOf, dz, charNet, updateProxy, indexVehicles, vehSlot, vehAt: (i) => (N ? N.vehs[i] || null : null), vehRemote, vehOwnerOf: vehOwner, vehInterp, vehHit, encVeh,
     vadd, remoteHit, killReq, sendKnock, sendDeath, sendRevive, sendShot, sendThrow, sendPunch, itemAdded, itemRemoved, itemCount, seeded, baseline, peerLeft: partyLeft, leave, close, othersPlaying, waiting, status, ev, flush, zoneSnap, applyZone,
     playing, hmac, rjKeys, devKey, ekOk, dkSave, get state() { return N; } };   // playing: 파티 채널 'bye' 확인 (10_social.js) · hmac: 채널 서명 (시험용) · rjKeys: 이어하기 저장에 남길 다시 들어오기 증명 키 (10_resume.js) · devKey·ekOk: v24.3 기기 키 (10_mm.js 줄 표) · dkSave: 이어하기 저장에 남길 그 경기 기기 키
 })();

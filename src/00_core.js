@@ -91,7 +91,7 @@ const DEFAULT_SETTINGS = {
   sfx: 0.8, music: 0.35,
   view: 'tpp', difficulty: 'normal', bots: 24,
   btnScale: 1.0, hudOpacity: 0.95, hudScale: 1.0,
-  mode: 'classic', map: 'kalden', time: 'day', look: null, lobby: null, body: null, vlook: null, plook: null, glook: null, gshow: null,
+  mode: 'classic', map: 'kalden', time: 'day', look: null, lobby: null, body: null, vlook: null, dcar: 'sedan', plook: null, glook: null, gshow: null,
   sens_iron: 1, sens_reddot: 1, sens_holo: 1, sens_x2: 1, sens_x3: 1, sens_x4: 1, sens_x6: 1,
   touchLayout: {}, stickFixed: false, tslot: 0, tslots: [null, null, null], queue: 'normal', squad: 'solo', game: 'br',
   fps: 0, showFps: false,   // v20: 프레임 제한(30·60·120, 0 = 제한 없음 — 화면 주사율까지) · FPS 표시
@@ -191,7 +191,7 @@ const GAME_TYPES = {
   duel2: { name: '2대2 대결', short: '2:2 대결', desc: '친구와 2 대 2 · 먼저 4라운드 · 라운드 90초 · 빈자리는 봇', dm: true, duel: 2 },
   // v35 새 모드 (10_dm_modes.js DMX): 난투전 = 총 없이 근접 무기 + 투척 무기 · 차량 난투 = 모두 차를 타고 들이받기 (혼자만 — 같이 하기는 차량을 아직 맞추지 않음)
   brawl: { name: '난투전', short: '난투전', desc: '4 대 4 · 총 없음! 근접 무기와 투척 무기만 · 투척 무기는 시간마다 채워짐 · 30킬 먼저', dm: true, brawl: true, nw: true, rules: { killTarget: 30, timeLimit: 480 } },
-  derby: { name: '차량 난투', short: '차량 난투', desc: '4 대 4 · 모두 차를 타고 들이받기 · 차가 터지면 탈락 · 수리 렌치 · 15킬 먼저 (봇과)', dm: true, derby: true, solo: true, nw: true, arena: 'bowl', rules: { killTarget: 15, timeLimit: 480, respawn: 4 } },
+  derby: { name: '차량 난투', short: '차량 난투', desc: '4 대 4 · 세단 · UAZ · 픽업 · 오토바이 중 골라 들이받기 · 차마다 능력 · 차가 터지면 탈락 · 15킬 먼저 · 같이 하기', dm: true, derby: true, nw: true, arena: 'bowl', rules: { killTarget: 15, timeLimit: 480, respawn: 4 } },
 };
 const DM_RULES = { killTarget: 40, timeLimit: 600, respawn: 3, protect: 2, teamSize: 4, regenDelay: 4, regenRate: 22 };
 // 모드별 규칙 (GAME_TYPES[g].rules 가 덮어씀): 난투전 30킬 · 차량 난투 20킬 등
@@ -240,4 +240,4 @@ const DIFFICULTY_NAMES ={ easy: '쉬움', normal: '보통', hard: '어려움', e
 // 내 외형: 장착 스킨(SETTINGS.look) + 몸(SETTINGS.body) — 파티·같이 하기에서 이 묶음을 주고받는다
 // veh: 장착한 차량 스킨(차종별) — 경기에서 운전석에 탈 때 그 차량을 내 스킨으로 바꾼다
 // 파티원에게 보내는 외형 묶음: 옷·몸 · 차량 스킨(veh) · 총기 스킨(gun) · 로비에서 들고 있는 총(sg — 파티원 화면의 로비에도 그 총·스킨으로)
-const myLook = () => ({ eq: SETTINGS.look || null, body: SETTINGS.body || null, veh: typeof Eco !== 'undefined' ? Eco.vlook() : null, gun: typeof Eco !== 'undefined' ? Eco.glook() : null, sg: typeof Eco !== 'undefined' ? Eco.showGun() : null, pf: typeof Prof !== 'undefined' ? Prof.my() : null, ev: typeof Evo !== 'undefined' ? Evo.lookLv() : null, pl: typeof Eco !== 'undefined' && Eco.plook ? Eco.plook() : null, ent: typeof PartyFx !== 'undefined' ? PartyFx.mineList() : null });   // ev: v27 장착한 업그레이드 스킨의 레벨 { 스킨: 레벨 } (10_evo.js) — 파티원 화면에도 그 레벨 외형   // pf: 프로필 사진·테두리·칭호 (10_ui_profile.js)
+const myLook = () => ({ eq: SETTINGS.look || null, body: SETTINGS.body || null, veh: typeof Eco !== 'undefined' ? Eco.vlook() : null, gun: typeof Eco !== 'undefined' ? Eco.glook() : null, sg: typeof Eco !== 'undefined' ? Eco.showGun() : null, pf: typeof Prof !== 'undefined' ? Prof.my() : null, ev: typeof Evo !== 'undefined' ? Evo.lookLv() : null, pl: typeof Eco !== 'undefined' && Eco.plook ? Eco.plook() : null, ent: typeof PartyFx !== 'undefined' ? PartyFx.mineList() : null, dc: SETTINGS.dcar || null });   // ev: v27 장착한 업그레이드 스킨의 레벨 { 스킨: 레벨 } (10_evo.js) — 파티원 화면에도 그 레벨 외형   // pf: 프로필 사진·테두리·칭호 (10_ui_profile.js)

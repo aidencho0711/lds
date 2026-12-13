@@ -3897,6 +3897,31 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
 .lb-nav > .lb-note > div { text-align: center; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); }
 /* 작은 화면: 가운데 아래는 왼쪽 카드(창고 버튼)에 닿으므로 오른쪽 위 버튼 아래(배경 위)에 띄움 */
 @media (max-width: 860px), (max-height: 520px) { .lb-nav > .lb-note { position: fixed; top: calc(48px + var(--sat)); left: auto; right: calc(10px + var(--sar)); transform: none; align-items: flex-end; max-width: min(340px, 46vw); } .lb-nav > .lb-note > div { text-align: right; } }
+/* v36 차량 난투: 능력 버튼 (PC 는 Q 안내 · 휴대폰은 누름) — --p 대기 진행 · --c 차종 색 */
+.dx-ab { position: absolute; right: 26px; bottom: 150px; width: 86px; height: 86px; border-radius: 50%; border: 0; padding: 0; z-index: 30; pointer-events: auto; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #fff; font: inherit; cursor: pointer;
+  background: radial-gradient(circle at 50% 40%, rgba(30, 36, 44, 0.92) 54%, transparent 56%), conic-gradient(var(--c, #4fc3ff) var(--p, 0%), rgba(255, 255, 255, 0.14) 0); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
+.dx-ab[hidden] { display: none; }
+.dx-ab i { position: absolute; inset: 7px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.12); pointer-events: none; }
+.dx-ab b { font-size: 0.74rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; max-width: 70px; text-align: center; z-index: 1; }
+.dx-ab span { font-size: 0.66rem; font-weight: 700; opacity: 0.8; z-index: 1; }
+.dx-ab.ready { box-shadow: 0 0 0 2px var(--c, #4fc3ff), 0 0 18px var(--c, #4fc3ff); animation: dxAbP 1.4s ease-in-out infinite; }
+.dx-ab.ready span { color: var(--c, #4fc3ff); opacity: 1; }
+.dx-ab.on { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--c, #4fc3ff) 55%, #10141a) 54%, transparent 56%), conic-gradient(var(--c, #4fc3ff) 100%, transparent 0); }
+@keyframes dxAbP { 50% { box-shadow: 0 0 0 3px var(--c, #4fc3ff), 0 0 28px var(--c, #4fc3ff); } }
+.dx-ab.touch { right: 114px; bottom: 118px; width: 66px; height: 66px; }   /* 휴대폰: 상호작용 버튼과 가속 페달 사이 (핸드브레이크를 가리지 않게) */
+.dx-ab.touch b { font-size: 0.62rem; max-width: 58px; } .dx-ab.touch span { font-size: 0.56rem; }
+/* v36 차량 난투: 로비 차 고르기 (맵 선택 창 아래) */
+.dcar-pick { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 2px; }
+.dcar-pick > h4 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 0.8rem; font-weight: 800; color: #ffd27a; letter-spacing: 0.02em; }
+.dcar-opt { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 6px 7px 8px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.12); background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.25)); color: #e9eef4; text-align: left; font: inherit; cursor: pointer; min-width: 0; }
+.dcar-opt.on { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 16px color-mix(in srgb, var(--c) 45%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 22%, transparent), rgba(0, 0, 0, 0.3)); }
+.dcar-opt img { width: 100%; aspect-ratio: 12 / 7; object-fit: cover; border-radius: 6px; background: radial-gradient(circle at 50% 60%, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.3)); }
+.dcar-opt b { font-size: 0.82rem; font-weight: 800; } .dcar-opt b small { font-weight: 600; font-size: 0.66rem; color: var(--c); margin-left: 4px; }
+.dcar-opt .dc-ab { font-size: 0.68rem; font-weight: 700; color: var(--c); } .dcar-opt .dc-tx { font-size: 0.62rem; line-height: 1.3; opacity: 0.78; }
+.dcar-opt .dc-st { display: grid; grid-template-columns: auto 1fr; gap: 1px 5px; align-items: center; font-size: 0.58rem; opacity: 0.85; }
+.dcar-opt .dc-st i { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--c) var(--w), rgba(255, 255, 255, 0.12) 0); }
+.dcar-opt .dc-sk { position: absolute; top: 9px; right: 10px; font-size: 0.55rem; font-weight: 800; padding: 1px 5px; border-radius: 3px; background: rgba(0, 0, 0, 0.6); color: #ffd27a; }
+@media (max-width: 760px), (max-height: 470px) { .dcar-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dcar-opt .dc-tx { display: none; } }
 </style>
 <div id="app">
   <!-- v23 게임 로고 — 기호(symbol)만 여기 한 곳에 정의하고 첫 화면·로딩·로비·앱 아이콘이 <svg><use href="#ldr-…"/></svg> 로 쓴다 (글자도 패스라 웹 글꼴 없이 똑같이 그려짐)
@@ -4052,7 +4077,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v35.01</div>
+    <div class="bs-ver">v36</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -5276,7 +5301,7 @@ const DEFAULT_SETTINGS = {
   sfx: 0.8, music: 0.35,
   view: 'tpp', difficulty: 'normal', bots: 24,
   btnScale: 1.0, hudOpacity: 0.95, hudScale: 1.0,
-  mode: 'classic', map: 'kalden', time: 'day', look: null, lobby: null, body: null, vlook: null, plook: null, glook: null, gshow: null,
+  mode: 'classic', map: 'kalden', time: 'day', look: null, lobby: null, body: null, vlook: null, dcar: 'sedan', plook: null, glook: null, gshow: null,
   sens_iron: 1, sens_reddot: 1, sens_holo: 1, sens_x2: 1, sens_x3: 1, sens_x4: 1, sens_x6: 1,
   touchLayout: {}, stickFixed: false, tslot: 0, tslots: [null, null, null], queue: 'normal', squad: 'solo', game: 'br',
   fps: 0, showFps: false,   // v20: 프레임 제한(30·60·120, 0 = 제한 없음 — 화면 주사율까지) · FPS 표시
@@ -5376,7 +5401,7 @@ const GAME_TYPES = {
   duel2: { name: '2대2 대결', short: '2:2 대결', desc: '친구와 2 대 2 · 먼저 4라운드 · 라운드 90초 · 빈자리는 봇', dm: true, duel: 2 },
   // v35 새 모드 (10_dm_modes.js DMX): 난투전 = 총 없이 근접 무기 + 투척 무기 · 차량 난투 = 모두 차를 타고 들이받기 (혼자만 — 같이 하기는 차량을 아직 맞추지 않음)
   brawl: { name: '난투전', short: '난투전', desc: '4 대 4 · 총 없음! 근접 무기와 투척 무기만 · 투척 무기는 시간마다 채워짐 · 30킬 먼저', dm: true, brawl: true, nw: true, rules: { killTarget: 30, timeLimit: 480 } },
-  derby: { name: '차량 난투', short: '차량 난투', desc: '4 대 4 · 모두 차를 타고 들이받기 · 차가 터지면 탈락 · 수리 렌치 · 15킬 먼저 (봇과)', dm: true, derby: true, solo: true, nw: true, arena: 'bowl', rules: { killTarget: 15, timeLimit: 480, respawn: 4 } },
+  derby: { name: '차량 난투', short: '차량 난투', desc: '4 대 4 · 세단 · UAZ · 픽업 · 오토바이 중 골라 들이받기 · 차마다 능력 · 차가 터지면 탈락 · 15킬 먼저 · 같이 하기', dm: true, derby: true, nw: true, arena: 'bowl', rules: { killTarget: 15, timeLimit: 480, respawn: 4 } },
 };
 const DM_RULES = { killTarget: 40, timeLimit: 600, respawn: 3, protect: 2, teamSize: 4, regenDelay: 4, regenRate: 22 };
 // 모드별 규칙 (GAME_TYPES[g].rules 가 덮어씀): 난투전 30킬 · 차량 난투 20킬 등
@@ -5425,7 +5450,7 @@ const DIFFICULTY_NAMES ={ easy: '쉬움', normal: '보통', hard: '어려움', e
 // 내 외형: 장착 스킨(SETTINGS.look) + 몸(SETTINGS.body) — 파티·같이 하기에서 이 묶음을 주고받는다
 // veh: 장착한 차량 스킨(차종별) — 경기에서 운전석에 탈 때 그 차량을 내 스킨으로 바꾼다
 // 파티원에게 보내는 외형 묶음: 옷·몸 · 차량 스킨(veh) · 총기 스킨(gun) · 로비에서 들고 있는 총(sg — 파티원 화면의 로비에도 그 총·스킨으로)
-const myLook = () => ({ eq: SETTINGS.look || null, body: SETTINGS.body || null, veh: typeof Eco !== 'undefined' ? Eco.vlook() : null, gun: typeof Eco !== 'undefined' ? Eco.glook() : null, sg: typeof Eco !== 'undefined' ? Eco.showGun() : null, pf: typeof Prof !== 'undefined' ? Prof.my() : null, ev: typeof Evo !== 'undefined' ? Evo.lookLv() : null, pl: typeof Eco !== 'undefined' && Eco.plook ? Eco.plook() : null, ent: typeof PartyFx !== 'undefined' ? PartyFx.mineList() : null });   // ev: v27 장착한 업그레이드 스킨의 레벨 { 스킨: 레벨 } (10_evo.js) — 파티원 화면에도 그 레벨 외형   // pf: 프로필 사진·테두리·칭호 (10_ui_profile.js)
+const myLook = () => ({ eq: SETTINGS.look || null, body: SETTINGS.body || null, veh: typeof Eco !== 'undefined' ? Eco.vlook() : null, gun: typeof Eco !== 'undefined' ? Eco.glook() : null, sg: typeof Eco !== 'undefined' ? Eco.showGun() : null, pf: typeof Prof !== 'undefined' ? Prof.my() : null, ev: typeof Evo !== 'undefined' ? Evo.lookLv() : null, pl: typeof Eco !== 'undefined' && Eco.plook ? Eco.plook() : null, ent: typeof PartyFx !== 'undefined' ? PartyFx.mineList() : null, dc: SETTINGS.dcar || null });   // ev: v27 장착한 업그레이드 스킨의 레벨 { 스킨: 레벨 } (10_evo.js) — 파티원 화면에도 그 레벨 외형   // pf: 프로필 사진·테두리·칭호 (10_ui_profile.js)
 
 // ---------- 01_audio.js ----------
 // ============================================================
@@ -8832,7 +8857,7 @@ function buildMinimapImage(w) {
 // ============================================================
 function buildArenaLayout(K) {
   const { w, M, frame, addBox, addRamp, PAL, DOOR, WIN, buildHouse, buildCar, getBatch } = K;
-  const G0 = heightAt(0, 0), A = w.arena = { half: M.wall || 36, spawns: [[], []], G0 };
+  const G0 = heightAt(0, 0), A = w.arena = { half: M.wall || 36, spawns: [[], []], G0, props: [] };
   w.mapRects = [];
   const P = HTX.P, T = (pat, o) => Object.assign({ mat: 'tex', pat: P[pat] }, o || {});
   const halves = [frame(0, 0, 0, G0), frame(0, 0, 2, G0)];
@@ -8842,7 +8867,8 @@ function buildArenaLayout(K) {
   const cyl = (F, x, z, r, y0, y1, col, o) => {
     F.geo(new THREE.CylinderGeometry(r, r, y1 - y0, Math.max(10, Math.round(r * 9))), x, (y0 + y1) / 2, z, col);
     if (o && o.noCollide) return;
-    for (const [a, b] of [[0.7, 0.7], [0.93, 0.4], [0.4, 0.93]]) F.box(x - r * a, y0 - 0.3, z - r * b, x + r * a, y1, z + r * b, col, { invisible: true });
+    const bs = []; for (const [a, b] of [[0.7, 0.7], [0.93, 0.4], [0.4, 0.93]]) { const q = F.box(x - r * a, y0 - 0.3, z - r * b, x + r * a, y1, z + r * b, col, { invisible: true }); if (q) bs.push(q); }
+    return bs;   // v36 크래시 볼 가운데 기둥: 상자에 표시 (차가 박으면 튕겨 나감)
   };
   // 눕힌 원기둥(관·쓰러진 기둥): ax 'x' 또는 'z' 방향, 충돌은 상자 하나
   const log = (F, ax, a0, a1, c, r, y, col, noCol) => {
@@ -9054,10 +9080,12 @@ function buildArenaLayout(K) {
       rect(F, x0, zh, x1, zl); poi(F, '점프대', cx, cz, 5);
     }
     // 낮은 콘크리트 방호벽 (차가 돌아 나가는 길을 만듦) · 타이어 더미 · 드럼통 · 폐차 한 대
-    for (const [a, b, c, d] of [[22, 31, 14.6, 15.4], [-34, -26.5, 30.6, 31.4], [3, 9.5, 27.6, 28.4]]) { F.box(a, -0.3, c, b, 0.95, d, CONC, T('concrete')); F.box(a, 0.95, c + 0.1, b, 1.02, d - 0.1, YEL, { noCollide: true }); rect(F, a, c, b, d); }
-    const tirePile = (x, z) => { F.geo(new THREE.CylinderGeometry(0.55, 0.55, 1.0, 10, 1), x, 0.5, z, TIRE); F.geo(new THREE.CylinderGeometry(0.565, 0.565, 0.22, 10, 1), x, 0.62, z, TEAM[side]); F.box(x - 0.6, -0.3, z - 0.6, x + 0.6, 1.0, z + 0.6, TIRE, { invisible: true }); rect(F, x - 0.6, z - 0.6, x + 0.6, z + 0.6); };
-    for (const [x, z] of [[30, 26], [31.2, 27], [-8, 9], [-40, 14], [40, 4], [16, 33]]) tirePile(x, z);
-    for (const [x, z] of [[-26, 7.5], [-25.2, 8.3]]) cyl(F, x, z, 0.33, -0.3, 0.95, x < -25.5 ? RED : 0x2f5a8a);
+    // v36 작은 장애물(방호벽은 3토막씩 · 타이어 더미 · 드럼통)은 차로 들이받으면 부서진다: 여기서는 보이지 않는 충돌 상자만 만들고 A.props 에 적어 둠
+    //  모양 · 부서짐 · 다시 생김은 차량 난투가 맡는다 (10_dm_modes.js Props) — 부서지면 상자 높이를 땅속 깊이 내림 (08_doors.js 울타리와 같은 방법)
+    const prop = (kind, x0, z0, x1, z1, h, col) => { const b = F.box(x0, -0.3, z0, x1, h, z1, col, { invisible: true }); rect(F, x0, z0, x1, z1); if (!b) return; b.prop = A.props.length; A.props.push({ i: A.props.length, kind, b, y0: b.y0, y1: b.y1, gy: b.y1 - h, cx: (b.x0 + b.x1) / 2, cz: (b.z0 + b.z1) / 2, sx: b.x1 - b.x0, sz: b.z1 - b.z0, h, col, team: side }); };
+    for (const [a, b, c, d] of [[22, 31, 14.6, 15.4], [-34, -26.5, 30.6, 31.4], [3, 9.5, 27.6, 28.4]]) { const L = (b - a) / 3; for (let k = 0; k < 3; k++) prop('bar', a + L * k + 0.04, c, a + L * (k + 1) - 0.04, d, 0.95, CONC); }
+    for (const [x, z] of [[30, 26], [31.2, 27], [-8, 9], [-40, 14], [40, 4], [16, 33]]) prop('tire', x - 0.6, z - 0.6, x + 0.6, z + 0.6, 1.0, TIRE);
+    for (const [x, z] of [[-26, 7.5], [-25.2, 8.3]]) prop('drum', x - 0.34, z - 0.34, x + 0.34, z + 0.34, 0.95, x < -25.5 ? RED : 0x2f5a8a);
     buildCar(F, 34.5, 8.5, side ? 0x5a3a2a : 0x4a4f55, Math.PI / 2); rect(F, 32.35, 7.6, 36.65, 9.4);
     // 관중석 (담 밖 · 보이기만): 4단 계단 + 난간 + 조명탑 2
     for (let k = 0; k < 4; k++) F.box(-40, -0.5, 50.5 + k * 1.3, 40, 0.6 + k * 0.75, 51.8 + k * 1.3, k % 2 ? 0x6a6c70 : 0x74767a, { noCollide: true });
@@ -9067,7 +9095,7 @@ function buildArenaLayout(K) {
     poi(F, side ? '레드 출발' : '블루 출발', 0, 40.5, 6);
     // 가운데 기둥 (한 번만): 빨강·흰 띠를 두른 콘크리트 원기둥 (반지름 3.4m)
     if (!side) {
-      cyl(F, 0, 0, 3.4, -0.3, 2.6, CONC);
+      { const p = F.pt(0, 0); for (const q of cyl(F, 0, 0, 3.4, -0.3, 2.6, CONC) || []) q.pillar = { x: p[0], z: p[1], r: 3.4 }; }   // v36 박으면 약하게 뒤로 튕겨 나감 (10_dm_modes.js pillarHit)
       for (const [y, c] of [[0.5, RED], [1.2, WHITE], [1.9, RED]]) F.geo(new THREE.CylinderGeometry(3.45, 3.45, 0.35, 28), 0, y, 0, c);
       F.geo(new THREE.CylinderGeometry(3.6, 3.6, 0.2, 28), 0, 2.7, 0, YEL);
       F.box(-6, -0.2, -0.15, 6, 0.035, 0.15, WHITE, { noCollide: true });   // 가운데 선
@@ -37609,7 +37637,9 @@ const Veh = (() => {
   function vehVeh(a) {
     const Ta = a.T;
     for (const b of near(a.pos.x, a.pos.z, Ta.R + 6, _nn)) {
-      if (b === a || (b.awake && b.id < a.id) || (b.dead && b.T.animal)) continue;
+      // 같이 하기: 다른 기기가 움직이는 차(b)는 그쪽에서 vehVeh 를 돌리지 않으므로 번호 순서와 상관없이 여기서 맞부딪힘을 본다 (예전엔 기기마다 번호가 달라 양쪽 다 건너뛰기도)
+      const bR = G.net && Net.vehRemote(b);
+      if (b === a || (b.awake && b.id < a.id && !bR) || (b.dead && b.T.animal)) continue;
       const Tb = b.T, dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z;
       if (dx * dx + dz * dz > (Ta.R + Tb.R) ** 2 || Math.abs(a.pos.y - b.pos.y) > 2.2) continue;
       const fa = [Math.sin(a.yaw), Math.cos(a.yaw)], ra = [Math.cos(a.yaw), -Math.sin(a.yaw)], fb = [Math.sin(b.yaw), Math.cos(b.yaw)], rb = [Math.cos(b.yaw), -Math.sin(b.yaw)];
@@ -37651,7 +37681,8 @@ const Veh = (() => {
         // v35 차량 난투: 들이받은 상대 운전자가 이 차를 부순 것으로 (다른 팀만 — 같은 팀이면 폭발 때 운전자가 다치지 않게 되므로)
         if (G.dm && G.dm.vehLock && !b.dead) { const da = a.driver || a.lastDriver, db = b.driver || b.lastDriver; if (da && db && da.team !== db.team) { b.lastHitBy = da; a.lastHitBy = db; } }
         // 속도가 바뀌는 만큼 다친다: 가벼운 쪽이 많이 (예전엔 거꾸로라 BRDM 이 세단을 받으면 BRDM 이 더 세게 받은 걸로 쳤음)
-        impact(a, -vr * ka * 1.6, null); if (!b.dead) impact(b, -vr * kb * 1.6, null);
+        //  같이 하기: 운전자가 있는 다른 기기 차는 그 기기가 같은 맞부딪힘을 보고 스스로 다친다 (여기서도 주면 두 번)
+        impact(a, -vr * ka * 1.6, null); if (!b.dead && !(bR && b.driver)) impact(b, -vr * kb * 1.6, null);
         if (G.dm && G.dm.ramDmg && !b.dead) G.dm.ramDmg(a, b, -vr, ka, kb, nx, nz, fa, fb);   // v35 차량 난투: 들이받기 피해 (옆구리 > 뒤 > 앞 — 10_dm_modes.js)
       }
       if (!b.dead) { b.awake = true; b.sleepT = 0; regrid(b); }
@@ -37744,7 +37775,9 @@ const Veh = (() => {
     const rk = cause === 'pzf' || (cause === 'mortar' && dmg >= 1e5);   // v31.1 박격포탄 직격(1e6)도 판처파우스트 직격처럼
     if (v.T.pzfK && rk) dmg = v.T.hp * v.T.pzfK;   // v31 BRDM: 판처파우스트 직격도 한 번에 터지지 않음
     else if (v.T.armor && cause !== 'crash') dmg *= v.T.armor;  // 장갑: 총탄·폭발 피해를 줄임 (충돌은 crash 계수로 따로)
-    v.hp -= dmg; if (attacker) v.lastHitBy = attacker;
+    if (G.dm && G.dm.vehDmgK) dmg *= G.dm.vehDmgK(v, attacker, cause);   // v36 차량 난투: 차종 특징 · 능력(강철 범퍼)
+    // v36 차량 난투: 같은 팀이 낸 피해(같은 편 차의 폭발 등)는 '마지막으로 친 사람'이 되지 않음 — 터지면 그 팀 점수가 되거나, 같은 편 피해라 운전자가 살아남아 차 밖에 서 있던 것
+    v.hp -= dmg; if (attacker && !(G.dm && G.dm.vehLock && v.derbyTeam !== undefined && attacker.team === v.derbyTeam)) v.lastHitBy = attacker;
     v.awake = true; v.sleepT = 0;
     if (attacker) for (const r of riders(v)) if (r.brain && attacker !== r && !sameTeam(attacker, r)) r.brain.onDamaged(attacker, cause);
     if (v.hp <= 0) {
@@ -37765,7 +37798,9 @@ const Veh = (() => {
     const x = v.pos.x, y = v.pos.y + 0.8, z = v.pos.z, by = v.lastHitBy;
     FX.blast(x, y, z, null, 1.15, true); Audio.explosion({ x, y, z }, 1.25);   // v21: 큰 폭발(불붙은 조각·잔불 많이)
     G.noises.push({ x, y, z, t: G.time, r: 300, by, kind: 'blast' });
-    for (const d of riders(v)) { applyDamage(d, BLAST_DMG.veh, 'impact', by, 'vexp'); if (d.veh) exit(d, false, true); }
+    // v36 차량 난투: 차가 곧 목숨 — 친 사람이 같은 팀(같은 편 피해는 0)이거나 없어도 탄 사람은 반드시 탈락 (그땐 누구의 킬도 아님)
+    const dk = G.dm && G.dm.vehLock;
+    for (const d of riders(v)) { const k = dk && by && by.team === d.team ? null : by; applyDamage(d, dk ? 1e4 : BLAST_DMG.veh, 'impact', k, 'vexp'); if (d.veh) exit(d, false, true); }
     for (const c of CHARS) {
       if (!c.alive || c.mode !== 'ground' || sealed(c)) continue;   // v31 다른 BRDM 안은 안전 (이 차에 탄 사람은 위 riders 에서 이미)
       c.chest(_v); const d = Math.hypot(_v.x - x, _v.y - y, _v.z - z); if (d > 8) continue;
@@ -38871,9 +38906,13 @@ const VehPhys = (() => {
         C[0] = v.pos.x + lx(cg[0], cg[1], cg[2]); C[1] = cy; C[2] = v.pos.z + lz(cg[0], cg[1], cg[2]);
         V[0] = v.vx; V[1] = v.vy; V[2] = v.vz; Wv[0] = v.w.x; Wv[1] = v.w.y; Wv[2] = v.w.z;
         const prx = sp[0] - C[0], pry = 0, prz = sp[1] - C[2];
-        const vn = pvx(prx, pry, prz) * nx + pvz(prx, pry, prz) * nz;
+        let vn = pvx(prx, pry, prz) * nx + pvz(prx, pry, prz) * nz;
         // 다른 모듈의 상자별 처리 (예: 울타리는 빠르면 부서짐) — true 면 이번엔 막지 않음
-        if (ctx && ctx.hooks.length) { let pass = false; for (const f of ctx.hooks) if (f(v, b, Math.max(0, -vn), nx, nz, sp[0], cy, sp[1])) pass = true; if (pass) continue; }
+        if (ctx && ctx.hooks.length) {
+          let pass = false; for (const f of ctx.hooks) if (f(v, b, Math.max(0, -vn), nx, nz, sp[0], cy, sp[1])) pass = true; if (pass) continue;
+          // v36 처리 중에 속도를 바꾼 경우(크래시 볼 기둥 튕김) 그 속도로 다시 — 안 그러면 아래에서 처리 전 속도(V)로 되돌려 쓴다
+          if (v.vx !== V[0] || v.vz !== V[2]) { V[0] = v.vx; V[1] = v.vy; V[2] = v.vz; Wv[0] = v.w.x; Wv[1] = v.w.y; Wv[2] = v.w.z; vn = pvx(prx, pry, prz) * nx + pvz(prx, pry, prz) * nz; }
+        }
         hit = true; v.pos.x += nx * o; v.pos.z += nz * o; v.lastBox = b;
         if (vn < 0) {
           v.hitPt = [sp[0], cy, sp[1], G.time];   // v34 접점 (바닥 충돌 자국)
@@ -44467,6 +44506,17 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v36', d: '2026-12-13', t: '차량 난투 대규모 업데이트 — 친구와 같이 하기 · 차 고르기와 차별 능력 · 부서지는 장애물', items: [
+    '차량 난투를 이제 친구(파티) · 온라인 매칭으로 함께 할 수 있습니다 — 모든 기기에서 같은 차 · 같은 위치 · 같은 점수로 보이고, 들이받은 피해는 그 차를 모는 기기가 판정합니다',
+    '경기 전에 내 차를 고릅니다 (맵 고르기 창 아래 「내 차 고르기」): 세단 · UAZ · 픽업트럭 · 오토바이. 파티원도 각자 고르고, 장착한 차량 스킨(업그레이드 레벨 포함)이 경기에서도 그대로 보입니다',
+    '차마다 능력(PC Q 키 · 휴대폰 능력 버튼)과 특징: 세단 「니트로」 2.5초 크게 가속 · 수리 렌치 60% 회복 / UAZ 「강철 범퍼」 3초 동안 들이받는 피해 2배 · 받는 피해 절반 · 옆구리가 튼튼함 / 픽업트럭 「기름통 투하」 적 차가 닿으면 터지는 기름통(3개까지) · 뒤를 받혀도 덜 부서짐 / 오토바이 「점프」 들이받기를 뛰어넘어 피함 · 가장 빠르고 받는 피해 ×0.55',
+    '경기장의 작은 장애물(낮은 방호벽 · 타이어 더미 · 드럼통)을 빠르게 들이받으면 부서져 조각이 튀며 지나갈 수 있습니다 (천천히 밀면 그대로 막힘 · 30~40초 뒤 다시 생김)',
+    '가운데 콘크리트 기둥에 박으면 딱 멈추지 않고 약하게 뒤로 튕겨 나옵니다',
+    '새로 더한 것: 바닥의 파란 부스트 패드 4곳(지나가면 앞으로 확 밀어 줌) · 한 목숨에 2킬마다 수리 +30%와 능력 바로 충전',
+    '봇도 차종에 맞게 능력을 씁니다 (니트로로 돌진 · 범퍼를 켜고 들이받기 · 뒤에 붙은 적에게 기름통 · 들이받히기 직전 점프)',
+    '고침: 같은 팀 차의 폭발로 차가 부서지면 운전자가 살아남아 차 밖에 서 있던 것 — 이제 차가 터지면 늘 탈락하고, 같은 편 폭발은 상대 팀 점수가 되지 않습니다',
+    '고침: 같이 하기에서 두 사람의 차가 부딪힐 때 한쪽 화면에서는 충돌이 빠지거나 피해가 두 번 들어갈 수 있던 것 (이제 차마다 그 차를 모는 기기가 한 번만 판정)',
+  ] },
   { v: 'v35.01', d: '2026-12-13', t: '차로 세워 둔 차를 세게 들이받으면 뜨던 오류 알림 고침', items: [
     '점프대에서 차를 뒤집거나 달리다가 세워 둔(아직 아무도 안 탄) 차 · 오토바이를 세게 들이받으면 「오류: Cannot read properties of undefined (reading \'length\')」 알림이 뜨던 것을 고쳤습니다 — v34 의 바닥 충돌 자국이 받힌 차의 바퀴 자리를 찾지 못해 생긴 오류였습니다 (게임 진행에는 지장 없었음)',
     '이제 받힌 차에도 충돌 자국이 정상으로 남고, 자국을 그릴 자리를 모를 때는 그냥 건너뜁니다',
@@ -48141,7 +48191,9 @@ const DM = (() => {
       const c = new Character({ id: r.id, name: r.name || names[i % names.length], isPlayer: me, look, team: r.team });
       if (!r.human) c.diffKey = r.diff || null; else { c.human = true; if (r.uid) c.uid = r.uid; }   // 봇 난이도 — 방장을 넘겨받은 기기가 이 봇을 맡을 때 (10_net.js adopt) · 사람 표시 · uid: 나갔다 돌아온 사람에게 캐릭터를 돌려줌
       if (hl) c.glook = hl.gun || (me ? Eco.glook() : null);   // 총기 스킨
-      if (sk) { c.glook = sk.gun; G.botLooks.push(look); }
+      // v36 차량 스킨(업그레이드 레벨까지) · 차량 난투에서 고른 차 — 파티원 · 매칭 상대는 그 사람의 외형 묶음 그대로 (모든 기기가 같은 차 · 같은 스킨)
+      if (hl) { c.vlook = hl.veh || (me ? Eco.vlook() : null); c.evo = hl.ev || (me && typeof Evo !== 'undefined' ? Evo.lookLv() : null); c.dcar = hl.dc || (me ? SETTINGS.dcar : null) || null; }
+      if (sk) { c.glook = sk.gun; c.vlook = sk.veh || null; G.botLooks.push(look); }
       c.slot = G.teams[r.team].members.length; G.teams[r.team].members.push(c); CHARS.push(c); sc.add(c.root);
       if (me) G.player = c;
       if (r.net) { c.net = r.net; if (!c.net.mine) c.root.visible = false; } // 같이 하기: 다른 기기가 움직이는 캐릭터 (받은 상태로 그림)
@@ -48475,13 +48527,17 @@ const DM = (() => {
 //    내릴 수 없음(G.dm.vehLock · 08_vehicle.js exit) · 탄 사람은 다치지 않고 차가 대신 맞음(06_combat.js applyDamage) — 차가 터지면 탈락
 //    들이받힌 차를 부순 사람 = 마지막으로 들이받은 다른 팀 운전자 (08_vehicle.js vehVeh → lastHitBy) · 담·장애물에 박힌 피해는 35%만(G.dm.wallK)
 //    부활하면 새 차(세단·픽업·UAZ 중 무작위) · 2.5초 보호(v.prot) · 차 지붕에 팀 색 표시등 · 터진 차는 7초 뒤 치움
-//    수리 렌치 4곳: 차로 지나가면 내구도 +40% (불붙은 차도 살아남) · 20초 뒤 다시 생김 · 15킬 먼저 · 최대 8분 · 혼자(봇과)만
+//    수리 렌치 4곳: 차로 지나가면 내구도 +40% (불붙은 차도 살아남) · 20초 뒤 다시 생김 · 15킬 먼저 · 최대 8분
 //    봇: 길찾기 없이 직접 운전 — 가까우면서 앞에 있는 적 차를 골라 앞날 자리(속도 × 앞섬)를 겨눠 돌진, 크게 돌 땐 핸드브레이크,
 //    담이 적보다 가까우면 피해 감, 멈춰 끼면 후진, 뒤집히면 세움, 내구도가 낮으면 렌치부터
+//    v36 같이 하기 · 온라인 매칭: 차 번호 = 캐릭터 번호(Net.vehSlot) · 차 종류 = (시드, 캐릭터, 목숨)으로 정해져 모든 기기가 같은 차를 따로 만든다
+//    (다른 기기 캐릭터의 상태에 새 목숨이 보이면 netCar 가 만듦 — 다시 들어와도 그대로) · 차를 움직이는 기기가 그 차의 피해를 판정(들이받기 · 담)
+//    수리 렌치를 쓰면 'dmx' 사건으로 모두에게 알림 · 빈 차 · 담 밖 차 정리는 그 차를 움직이는 기기만
 //  DMX.get(type) → 모드 객체 { setup(S), spawn(c, sp, first), update(dt), dispose(), tip, startMsg, respawnMsg }
 // ============================================================
 const DMX = (() => {
   const own = (c) => !c.net || c.net.mine;
+  const chOf = (id) => CHARS.find((c) => c.id === id) || null;
   const sum = (inv) => THROWS.reduce((n, id) => n + (inv.items[id] || 0), 0);
   const wpick = (tab) => { let t = 0; for (const [, w] of tab) t += w; let r = Math.random() * t; for (const [k, w] of tab) { r -= w; if (r <= 0) return k; } return tab[0][0]; };
 
@@ -48549,14 +48605,27 @@ const DMX = (() => {
   };
 
   // ================= 차량 난투 =================
-  const CARS = [['sedan', 4], ['pickup', 3], ['uaz', 3]];
   const TEAM_COL = [0x3d8bff, 0xff4a3d];
   const PICKS = [[-31, 0], [31, 0], [0, -21], [0, 21]];   // 수리 렌치 자리 (가운데 기둥·점프대·출발 구역을 피함)
   const PK = { r: 3.4, heal: 0.4, back: 20 };
   // 운전 실력: lead 앞날 겨누기 · gain 조향 세기 · wob 흔들림 · flip 뒤집힌 뒤 세우기까지(초) · thr 최대 가속
-  const DRV = { easy: { lead: 0.1, gain: 1.7, wob: 0.35, flip: 2.2, thr: 0.82 }, normal: { lead: 0.6, gain: 2.2, wob: 0.15, flip: 1.5, thr: 0.95 },
-    hard: { lead: 0.95, gain: 2.6, wob: 0.05, flip: 1.0, thr: 1 }, extreme: { lead: 1.1, gain: 3.0, wob: 0, flip: 0.7, thr: 1 } };
+  //  ab: 능력을 쓸 만할 때 실제로 쓰는 정도 (v36)
+  const DRV = { easy: { lead: 0.1, gain: 1.7, wob: 0.35, flip: 2.2, thr: 0.82, ab: 0.12 }, normal: { lead: 0.6, gain: 2.2, wob: 0.15, flip: 1.5, thr: 0.95, ab: 0.3 },
+    hard: { lead: 0.95, gain: 2.6, wob: 0.05, flip: 1.0, thr: 1, ab: 0.6 }, extreme: { lead: 1.1, gain: 3.0, wob: 0, flip: 0.7, thr: 1, ab: 1 } };
   let D = null;   // { picks: [{x, z, y, g, readyT}], mat }
+  const local = (v) => !(G.net && Net.vehRemote(v));   // 이 기기가 움직이는 차 (혼자 하기면 전부)
+  // 차 종류: 사람은 로비에서 고른 차(c.dcar — 외형 묶음 look.dc) · 봇은 시드 · 캐릭터 · 목숨으로 (같이 하기에서 모든 기기가 같은 차를 만들도록)
+  function carType(c, life) {
+    if (c.dcar && DCAR[c.dcar]) return c.dcar;
+    const r = mulberry32(((G.dm ? G.dm.seed : 0) ^ Math.imul(c.id + 1, 0x9e3779b1) ^ Math.imul(life + 7, 0x85ebca77)) >>> 0); r();
+    let t = 0; for (const [, w] of BOT_CARS) t += w; let x = r() * t; for (const [k, w] of BOT_CARS) { x -= w; if (x <= 0) return k; } return BOT_CARS[0][0];
+  }
+  function makeCar(c, life, x, z, yaw) {
+    const v = Veh.make(carType(c, life), x, z, yaw);
+    v.prot = G.time + 2.5; v.derbyTeam = c.team; v.lifeTag = life;
+    if (G.net) Net.vehSlot(c.id, v);
+    return v;
+  }
   function wrenchMesh(y) {
     const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0x5dff8a }), m2 = new THREE.MeshBasicMaterial({ color: 0x5dff8a, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
     const key = new THREE.Group();
@@ -48570,10 +48639,15 @@ const DMX = (() => {
   }
   function beacon(v, team) {
     if (v.beacon) return;
-    const T = v.T, b = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.2, 0.36), new THREE.MeshBasicMaterial({ color: TEAM_COL[team] }));
+    const T = v.T, mat = new THREE.MeshBasicMaterial({ color: TEAM_COL[team] });
+    if (v.type === 'moto') {   // v36 오토바이: 지붕이 없어 뒤에 꽂은 작은 팀 색 깃발 (사람 어깨 뒤에 떠 있던 판 대신)
+      const b = new THREE.Group(), pole = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1.0, 0.035), new THREE.MeshBasicMaterial({ color: 0x2a2a2a })), fl = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.26, 0.42), mat);
+      pole.position.y = 0.5; fl.position.set(0, 0.86, -0.21); b.add(pole); b.add(fl); b.position.set(0, 0.75, T.zc - T.hl + 0.12); v.P.root.add(b); v.beacon = b; return;
+    }
+    const b = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.2, 0.36), mat);
     b.position.set(0, T.H + 0.1, T.zc - 0.1); v.P.root.add(b); v.beacon = b;   // 지붕 위 팀 색 표시등
   }
-  function dropBeacon(v) { if (v.beacon) { if (v.beacon.parent) v.beacon.parent.remove(v.beacon); v.beacon.geometry.dispose(); v.beacon.material.dispose(); v.beacon = null; } }
+  function dropBeacon(v) { if (v.beacon) { if (v.beacon.parent) v.beacon.parent.remove(v.beacon); v.beacon.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); v.beacon = null; } }
   // 출발 자리: 그 자리 근처(좌우 4.5m 씩)에서 다른 차와 6m 넘게 떨어진 곳
   function freeSpot(sp) {
     for (const dx of [0, 4.5, -4.5, 9, -9, 13.5, -13.5]) {
@@ -48656,9 +48730,306 @@ const DMX = (() => {
     if (sp > 14) { const lim = clamp(1.65 - sp * 0.04, 0.5, 1) * (T.key === 'uaz' || T.key === 'pickup' ? 0.85 : 1) * (ram && td < 15 ? 1.15 : 1); steer = clamp(steer, -lim, lim); }
     const tilt = Math.abs(v.roll); if (tilt > 0.3) { if (steer * v.roll < 0) steer *= tilt > 0.5 ? 0.15 : 0.5; thr = Math.min(thr, 0.4); hand = false; }
     C.throttle = thr; C.steer = steer; C.hand = hand;
+    // v36 능력: 니트로(곧게 겨눴고 10~30m) · 강철 범퍼(14m 안) · 기름통(뒤에 적 · 달리는 중) · 점프(빠르게 다가오는 적 차 7m 안)
+    if (G.time >= (c.abReady || 0) && Math.random() < (P.ab || 0.3) * dt * 4) {
+      const t = v.type;
+      if (t === 'sedan' && ram && ae < 0.22 && dReal > 10 && dReal < 30) useAb(c);
+      else if (t === 'uaz' && ram && ae < 0.35 && dReal < 14) useAb(c);
+      else if (t === 'pickup' && sp > 6) { for (const x of Veh.list) { const dr = x.driver; if (x === v || x.dead || !dr || dr.team === c.team) continue; const dx = x.pos.x - v.pos.x, dz = x.pos.z - v.pos.z, dd = Math.hypot(dx, dz); if (dd < 20 && Math.abs(angleDiff(v.yaw, Math.atan2(dx, dz))) > 2.1) { useAb(c); break; } } }
+      else if (t === 'moto') { for (const x of Veh.list) { const dr = x.driver; if (x === v || x.dead || !dr || dr.team === c.team) continue; const dx = v.pos.x - x.pos.x, dz = v.pos.z - x.pos.z, dd = Math.hypot(dx, dz), cl = (x.vx * dx + x.vz * dz) / (dd || 1); if (dd < 7 && cl > 6) { useAb(c); break; } } }
+    }
     return true;
   }
+  // ---- v36 차 고르기 · 차종별 특징과 능력 (로비에서 고름 SETTINGS.dcar → 외형 묶음 look.dc 로 파티원 · 매칭 상대에게도) ----
+  //  능력: PC Q(또는 E) · 휴대폰 화면 오른쪽 능력 버튼 · 쓰면 'dmx' {ab} 로 모두에게 (보이는 효과 · 강철 범퍼 피해 계산)
+  //  니트로 · 점프는 차를 움직이는 기기에서 속도만 바꿈(상태로 전해짐) · 기름통은 놓은 기기가 알리고, 밟은 차의 기기가 터뜨려 알림 → 기기마다 자기 차만 피해
+  const DCAR = {
+    sedan: { role: '균형형', ab: '니트로', abD: '2.5초 동안 크게 가속 · 최고 속도 +45%', cd: 10, dur: 2.5, trait: '정비가 쉬움 — 수리 렌치로 60% 회복 (다른 차 40%)', col: 0x4fc3ff },
+    uaz: { role: '돌격형', ab: '강철 범퍼', abD: '3초 동안 들이받는 피해 2배 · 받는 피해 절반', cd: 14, dur: 3, trait: '무겁고 튼튼함 — 옆구리를 받혀도 ×1.2 (다른 차 ×1.5)', col: 0xffb13d },
+    pickup: { role: '함정형', ab: '기름통 투하', abD: '짐칸에서 기름통을 떨굼 — 적 차가 닿으면 폭발 (3개까지 · 30초)', cd: 7, dur: 0, trait: '짐칸이 받쳐 줌 — 뒤를 받혀도 ×0.6 (다른 차 ×1)', col: 0xff5a3d },
+    moto: { role: '기동형', ab: '점프', abD: '높이 뛰어올라 들이받기를 피하고 위에서 덮침', cd: 4, dur: 0.9, trait: '가장 빠르고 작음 — 받는 피해 ×0.55 · 대신 들이받는 힘 ×0.6', col: 0x7dff7a },
+  };
+  const DCAR_KEYS = ['sedan', 'uaz', 'pickup', 'moto'];
+  const BOT_CARS = [['sedan', 4], ['pickup', 3], ['uaz', 3], ['moto', 1.5]];
+  const myCar = () => (DCAR[SETTINGS.dcar] ? SETTINGS.dcar : 'sedan');
+  const abOn = (v) => !!v && G.time < (v.abT || 0);
+  // 받는 피해 배수 (08_vehicle.js damage — 그 차를 움직이는 기기에서): 오토바이 작은 차체 · 강철 범퍼
+  function vehDmgK(v) { if (v.derbyTeam === undefined) return 1; let k = v.type === 'moto' ? 0.55 : 1; if (v.type === 'uaz' && abOn(v)) k *= 0.5; return k; }
+  // 들이받는 힘 배수 (상대 차 o 가 줌)
+  const atkK = (o) => (o.type === 'uaz' && abOn(o) ? 2 : 1) * (o.type === 'moto' ? 0.6 : 1);
+  // 능력 효과 (모든 기기 — 보이는 것): 니트로 불꽃 · 범퍼 강철판 · 점프 먼지
+  function abFx(v, t) {
+    if (!v || v.dead) return;
+    const T = v.T, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
+    if (t === 'uaz') {
+      if (!v.plow) { const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: 0x8a9098 }), e = new THREE.MeshBasicMaterial({ color: 0xffb13d });
+        const p = new THREE.Mesh(new THREE.BoxGeometry(T.hw * 2 + 0.3, 0.7, 0.16), m); p.position.y = 0.75; g.add(p);
+        for (const s of [-1, 1]) { const st = new THREE.Mesh(new THREE.BoxGeometry(T.hw * 2 + 0.34, 0.07, 0.2), e); st.position.set(0, 0.75 + s * 0.3, 0.01); g.add(st); }
+        g.position.z = T.zc + T.hl + 0.12; v.P.root.add(g); v.plow = g; }
+      v.plow.visible = true;
+    }
+    if (t === 'moto') FX.puff(v.pos.x, v.pos.y + 0.2, v.pos.z, 0xb8ad98, 1.2, 0.6, 2, 0.4);
+    if (t === 'sedan') Audio.impact && Audio.impact({ x: v.pos.x - fx * 2, y: v.pos.y + 0.6, z: v.pos.z - fz * 2 }, false);
+  }
+  function useAb(c, net) {
+    const v = c.veh; if (!v || v.dead || c.seat !== 0 || v.derbyTeam === undefined) return false;
+    const t = v.type, A = DCAR[t]; if (!A) return false;
+    if (!net) { if (G.time < (c.abReady || 0) || v.burnT > 0 && t !== 'sedan') return false; c.abReady = G.time + A.cd; }
+    if (t === 'moto' && !net) { if (!v.onGround) { c.abReady = G.time + 0.3; return false; } v.vy = 7.2; const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw); v.vx += fx * 2.5; v.vz += fz * 2.5; v.onGround = false; v.awake = true; }
+    if (t === 'pickup' && !net) dropMine(c, v);
+    v.abT = G.time + A.dur; abFx(v, t);
+    if (!net && G.net) Net.ev({ k: 'dmx', ab: c.id });
+    if (c.isPlayer && !net) { HUD.toast(`${A.ab}!`, 'ok'); }
+    return true;
+  }
+  // ---- 기름통 지뢰 (픽업) ----
+  const MINE = { r: 1.9, R: 5.2, dmg: 430, life: 30, max: 3 };
+  let mineN = 0;
+  function mineMesh() {
+    const g = new THREE.Group(), body = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.9, 12).translate(0, 0.45, 0), new THREE.MeshLambertMaterial({ color: 0xb8352c }));
+    g.add(body);
+    for (const y of [0.28, 0.62]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.375, 0.375, 0.07, 12), new THREE.MeshLambertMaterial({ color: 0xe2b23a })); r.position.y = y; g.add(r); }
+    const L = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3020 })); L.position.y = 0.97; g.add(L); g.userData.L = L;
+    return g;
+  }
+  function addMine(id, x, z, by) {
+    if (!D || D.mines.has(id)) return;
+    const c = chOf(by), y = groundAt(x, z, heightAt(x, z) + 1), g = mineMesh(); g.position.set(x, y, z); g.rotation.y = rnd(0, 6); G.scene.add(g);
+    D.mines.set(id, { id, x, y, z, by, team: c ? c.team : -1, t0: G.time, g });
+    const mine = [...D.mines.values()].filter((m) => m.by === by); if (mine.length > MINE.max) delMine(mine[0], false);   // 한 사람 3개까지 (오래된 것부터 · 모든 기기가 같은 순서)
+  }
+  function delMine(m, fx) {
+    if (!D || !D.mines.has(m.id)) return;
+    D.mines.delete(m.id); if (m.g.parent) m.g.parent.remove(m.g); m.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+    if (fx) FX.puff(m.x, m.y + 0.5, m.z, 0x3a3530, 0.7, 0.5, 1.5, 0.3);
+  }
+  function dropMine(c, v) {
+    const T = v.T, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), d = T.hl - T.zc + 1.0;
+    const x = clamp(v.pos.x - fx * d, -46, 46), z = clamp(v.pos.z - fz * d, -46, 46), id = c.id * 1000 + (++mineN % 1000);
+    addMine(id, x, z, c.id);
+    if (G.net) Net.ev({ k: 'dmx', mn: [id, Math.round(x * 100) / 100, Math.round(z * 100) / 100, c.id] });
+  }
+  // 터짐: 모든 기기가 보이고, 저마다 자기가 움직이는 차만 다침 (놓은 사람 팀 차는 안 다침)
+  function boomMine(m, send) {
+    if (!D || !D.mines.has(m.id)) return;
+    delMine(m, false);
+    FX.blast(m.x, m.y + 0.5, m.z, null, 0.85, true); Audio.explosion({ x: m.x, y: m.y + 0.5, z: m.z }, 0.9);
+    const by = chOf(m.by);
+    for (const v of Veh.list) {
+      if (v.dead || !local(v) || v.derbyTeam === undefined || v.derbyTeam === m.team) continue;
+      const d = Math.hypot(v.pos.x - m.x, v.pos.z - m.z); if (d > MINE.R) continue;
+      const k = 1 - d / MINE.R; Veh.damage(v, MINE.dmg * (0.35 + 0.65 * k), by, 'blast');
+      v.vy = Math.max(v.vy, 3.5 * k); v.vx += (v.pos.x - m.x) / (d || 1) * 4 * k; v.vz += (v.pos.z - m.z) / (d || 1) * 4 * k; v.awake = true;
+      if (v.driver && v.driver.isPlayer) G.shake = Math.max(G.shake, 0.8 * k + 0.2);
+    }
+    if (G.player && G.player.alive) { const d = Math.hypot(G.player.pos.x - m.x, G.player.pos.z - m.z); if (d < 30) G.shake = Math.max(G.shake, (1 - d / 30) * 0.6); }
+    if (send && G.net) Net.ev({ k: 'dmx', mb: m.id });
+  }
+  // ---- 부스트 패드 4곳: 지나가면 1.2초 동안 앞으로 밀어 줌 (그 차를 움직이는 기기) ----
+  const PADS = [[14, -6], [-14, 6], [38, 24], [-38, -24]];
+  const PAD = { r: 2.3, push: 11, cap: 1.5, cd: 1.6 };
+  function padMesh() {
+    const g = new THREE.Group(), base = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.05, 4.4), new THREE.MeshLambertMaterial({ color: 0x1c2a33 }));
+    base.position.y = 0.025; g.add(base);
+    const m = new THREE.MeshBasicMaterial({ color: 0x45e0ff, transparent: true, opacity: 0.9 });
+    for (let k = 0; k < 3; k++) for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.03, 0.34), m); b.position.set(s * 0.55, 0.06, -1.2 + k * 1.15); b.rotation.y = s * 0.75; g.add(b); }
+    const ring = new THREE.Mesh(new THREE.RingGeometry(2.0, 2.2, 4, 1).rotateX(-Math.PI / 2).rotateY(Math.PI / 4), m); ring.position.y = 0.07; g.add(ring);
+    g.userData.m = m; return g;
+  }
+  // 능력 버튼 (PC 는 Q 안내 · 휴대폰은 눌러서 씀) — 대기 시간만큼 원이 차오름
+  let abEl = null;
+  function abHud(on) {
+    if (!on) { if (abEl) { abEl.remove(); abEl = null; } return; }
+    if (abEl) return;
+    abEl = document.createElement('button'); abEl.type = 'button'; abEl.className = 'dx-ab' + (IS_TOUCH ? ' touch' : ''); abEl.hidden = true;
+    abEl.innerHTML = '<i></i><b></b><span></span>';
+    abEl.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (G.player && G.state === 'play') useAb(G.player); });
+    (document.getElementById('hud') || document.body).appendChild(abEl);
+  }
+  function abHudUpd() {
+    if (!abEl) return;
+    const p = G.player, v = p && p.alive && p.veh, A = v && !v.dead && DCAR[v.type];
+    if (!A) { abEl.hidden = true; return; }
+    abEl.hidden = false;
+    const left = Math.max(0, (p.abReady || 0) - G.time), k = left > 0 ? 1 - left / A.cd : 1;
+    if (abEl._t !== v.type) { abEl._t = v.type; abEl.querySelector('b').textContent = A.ab; abEl.style.setProperty('--c', '#' + A.col.toString(16).padStart(6, '0')); }
+    abEl.style.setProperty('--p', (k * 100).toFixed(1) + '%');
+    abEl.classList.toggle('ready', left <= 0); abEl.classList.toggle('on', abOn(v));
+    abEl.querySelector('span').textContent = left > 0 ? left.toFixed(left < 3 ? 1 : 0) + '초' : IS_TOUCH ? '누르기' : 'Q';
+  }
+  // 매 프레임: 능력 키 · 니트로 · 범퍼 모양 · 부스트 패드 · 기름통 · 연속 처치 보상 · 능력 버튼
+  function extrasUpdate(dt) {
+    const p = G.player, q = !!(Input.keys.KeyQ || Input.keys.KeyE);
+    if (q && !D.q && p && p.alive && p.veh && G.state === 'play') useAb(p);   // 누른 순간 한 번
+    D.q = q;
+    const pk = 0.55 + 0.35 * Math.sin(G.time * 5); for (const pd of D.pads) pd.g.userData.m.opacity = pk;
+    for (const v of Veh.list) {
+      if (v.dead || v.derbyTeam === undefined) { if (v.plow) v.plow.visible = false; continue; }
+      const on = abOn(v), T = v.T, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
+      if (v.plow) v.plow.visible = on && v.type === 'uaz';
+      if (on && v.type === 'sedan') {   // 니트로: 앞으로 계속 밀어 줌 (최고 속도의 1.45배까지) · 뒤로 파란·주황 불꽃
+        if (local(v)) { const f = v.vx * fx + v.vz * fz; if (f < T.vmax * 1.45) { v.vx += fx * 15 * dt; v.vz += fz * 15 * dt; v.awake = true; } }
+        v.nfT = (v.nfT || 0) - dt;
+        if (v.nfT <= 0) { v.nfT = 0.05; const bx = v.pos.x - fx * (T.hl - T.zc + 0.25), bz = v.pos.z - fz * (T.hl - T.zc + 0.25); FX.puff(bx, v.pos.y + 0.45, bz, 0x6fd8ff, 0.55, 0.2, 1.4, 0); FX.puff(bx, v.pos.y + 0.45, bz, 0xffa040, 0.38, 0.14, 1.2, 0); }
+      }
+      if (!local(v) || G.time < (v.padT || 0)) continue;
+      for (const pd of D.pads) {   // 부스트 패드: 앞으로 11m/s (최고 속도의 1.5배까지)
+        if (Math.abs(v.pos.x - pd.x) > PAD.r || Math.abs(v.pos.z - pd.z) > PAD.r || v.pos.y - pd.g.position.y > 1.3) continue;
+        const f = v.vx * fx + v.vz * fz, add = Math.min(PAD.push, T.vmax * PAD.cap - f);
+        if (add > 0) { v.vx += fx * add; v.vz += fz * add; v.awake = true; }
+        v.padT = G.time + PAD.cd;
+        FX.puff(pd.x, pd.g.position.y + 0.3, pd.z, 0x45e0ff, 1.4, 0.4, 2.2, 0.6);
+        if (v.driver && v.driver.isPlayer) { HUD.toast('부스트!', 'ok'); G.shake = Math.max(G.shake, 0.18); }
+        break;
+      }
+    }
+    // 기름통: 깜박이는 불 · 30초 뒤 사라짐 · 이 기기 차(놓은 팀이 아닌)가 닿으면 터뜨림
+    for (const m of [...D.mines.values()]) {
+      if (G.time - m.t0 > MINE.life) { delMine(m, true); continue; }
+      m.g.userData.L.visible = Math.sin(G.time * 9 + m.id) > 0;
+      if (G.time - m.t0 < 0.6) continue;   // 막 떨군 것은 잠깐 (뒤에 붙어 오던 차가 바로 밟아도 터지긴 함 — 0.6초)
+      for (const v of Veh.list) {
+        if (v.dead || !local(v) || v.derbyTeam === undefined || v.derbyTeam === m.team) continue;
+        if (Math.hypot(v.pos.x - m.x, v.pos.z - m.z) < MINE.r + T_HW(v) && v.pos.y - m.y < 1.8) { boomMine(m, true); break; }
+      }
+    }
+    // 연속 처치(한 목숨에 2킬마다): 수리 +30% · 불 끔 · 능력 바로 충전
+    for (const c of CHARS) {
+      if (!own(c) || !c.alive || !c.veh || c.veh.dead || c.dK0 === undefined) continue;
+      const s = (c.kills || 0) - c.dK0;
+      if (s >= (c.dStk || 0) + 2) {
+        c.dStk = s; const v = c.veh; v.burnT = 0; v.hp = Math.min(v.T.hp, Math.max(0, v.hp) + v.T.hp * 0.3); c.abReady = 0;
+        FX.puff(v.pos.x, v.pos.y + 1.2, v.pos.z, 0x5dff8a, 1.6, 0.6, 2, 0.8);
+        if (c.isPlayer) { HUD.toast(`${s}연속 처치! 수리 +30% · 능력 바로 충전`, 'ok'); Audio.ui(); }
+      }
+    }
+    abHudUpd();
+  }
+  const T_HW = (v) => v.T.hw * 0.6;
   const derbyBot = { think: derbyThink, update: derbyDrive };
+  // ---- v36 부서지는 작은 장애물 (크래시 볼 W.arena.props — 02_world_arena.js bowl: 방호벽 토막 · 타이어 더미 · 드럼통) ----
+  //  모양: 종류별 InstancedMesh 하나씩(부서진 것은 크기 0 — 그리기 횟수가 늘지 않게) · 판정: 그 차를 움직이는 기기(Veh.onBoxHit) → 'dmx' {b} 로 모두에게
+  //  빠르게 들이받으면(v: 차 쪽으로 다가가는 속도 m/s) 부서져 지나가고 차는 조금 느려짐(slow) · 느리면 그대로 막힘 · back 초 뒤 근처에 차가 없으면 다시 생김
+  const PROP = { bar: { v: 5.5, slow: 0.82, back: 40, col: 0x9a968c }, tire: { v: 3, slow: 0.93, back: 30, col: 0x1e1f21 }, drum: { v: 2.5, slow: 0.96, back: 30, col: 0x2f5a8a } };
+  const GONE = -1e5, DEB_N = 64, ZERO = new THREE.Matrix4().makeScale(0, 0, 0), _o = new THREE.Object3D(), _cl = new THREE.Color();
+  let P = null;   // { list, ms: [{ m, kind, at(p) }], deb: { im, p, next, live } }
+  function propsInit() {
+    const L = W.arena && W.arena.props; if (!L || !L.length || !G.scene) return;
+    const cnt = (k) => Math.max(1, L.filter((p) => p.kind === k).length);
+    const ms = [];
+    const mk = (kind, geo, color, at, tint) => {
+      const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color }), cnt(kind)); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      let k = 0; for (const p of L) if (p.kind === kind) { (p.mi || (p.mi = {}))[ms.length] = k; if (tint) { _cl.setHex(tint(p)); m.setColorAt(k, _cl); } k++; }
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      G.scene.add(m); ms.push({ m, kind, at });
+    };
+    const box1 = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+    // 방호벽 토막: 콘크리트 + 위 노랑 띠 (크기는 토막마다 달라 늘려 씀)
+    mk('bar', box1, 0x9a968c, (p) => { _o.position.set(p.cx, p.gy - 0.05, p.cz); _o.scale.set(p.sx, p.h + 0.05, p.sz); });
+    mk('bar', box1, 0xe2b23a, (p) => { _o.position.set(p.cx, p.gy + p.h, p.cz); _o.scale.set(p.sx - 0.06, 0.07, p.sz - 0.2); });
+    // 타이어 더미: 타이어 3개 + 맨 위 팀 색 띠
+    const tg = new THREE.CylinderGeometry(0.55, 0.55, 0.3, 12, 1);
+    for (let k = 0; k < 3; k++) mk('tire', tg, 0x1e1f21, (p) => { _o.position.set(p.cx + (k === 1 ? 0.05 : 0), p.gy + 0.17 + k * 0.32, p.cz + (k === 2 ? -0.04 : 0)); _o.scale.set(1, 1, 1); });
+    mk('tire', new THREE.CylinderGeometry(0.4, 0.4, 0.04, 12, 1), 0xffffff, (p) => { _o.position.set(p.cx, p.gy + 0.99, p.cz); _o.scale.set(1, 1, 1); }, (p) => [0x2f4c72, 0x7a3532][p.team] || 0x333333);
+    // 드럼통: 몸통(색은 통마다) + 테 두 줄
+    mk('drum', new THREE.CylinderGeometry(0.33, 0.33, 0.95, 12, 1).translate(0, 0.475, 0), 0xffffff, (p) => { _o.position.set(p.cx, p.gy, p.cz); _o.scale.set(1, 1, 1); }, (p) => p.col);
+    for (const y of [0.3, 0.66]) mk('drum', new THREE.CylinderGeometry(0.345, 0.345, 0.05, 12, 1), 0x3a3a3a, (p) => { _o.position.set(p.cx, p.gy + y, p.cz); _o.scale.set(1, 1, 1); });
+    const im = new THREE.InstancedMesh(box1, new THREE.MeshLambertMaterial({ color: 0xffffff }), DEB_N); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    for (let i = 0; i < DEB_N; i++) { im.setMatrixAt(i, ZERO); im.setColorAt(i, _cl.setHex(0x888888)); }
+    im.frustumCulled = false; G.scene.add(im);
+    P = { list: L, ms, deb: { im, p: [], next: 0, live: false } };
+    for (const p of L) { p.broken = false; p.b.y0 = p.y0; p.b.y1 = p.y1; show(p, true); }   // 같은 세계를 다시 쓸 때도 처음 모양으로
+  }
+  function show(p, on) {
+    for (let j = 0; j < P.ms.length; j++) {
+      const M = P.ms[j], k = p.mi && p.mi[j]; if (k === undefined) continue;
+      if (on) { _o.rotation.set(0, 0, 0); M.at(p); _o.updateMatrix(); M.m.setMatrixAt(k, _o.matrix); } else M.m.setMatrixAt(k, ZERO);
+      M.m.instanceMatrix.needsUpdate = true;
+    }
+  }
+  function chip(x, y, z, col, vx, vy, vz, sx, sy, sz) {
+    const D2 = P.deb, i = D2.next; D2.next = (i + 1) % DEB_N;
+    D2.p[i] = { x, y, z, vx, vy, vz, rx: rnd(0, 6), ry: rnd(0, 6), rz: rnd(0, 6), wx: rnd(-9, 9), wy: rnd(-7, 7), wz: rnd(-9, 9), sx, sy, sz, life: 5, rest: false };
+    _cl.setHex(col).multiplyScalar(rnd(0.75, 1.05)); D2.im.setColorAt(i, _cl); D2.im.instanceColor.needsUpdate = true; D2.live = true;
+  }
+  // 부수기 (vx, vz: 들이받은 차의 속도 — 조각이 그쪽으로 날아감) · send: 내가 정함 → 모두에게
+  function breakProp(p, vx, vz, send) {
+    if (!P || p.broken) return;
+    p.broken = true; p.backT = G.time + PROP[p.kind].back; p.b.y0 = p.b.y1 = GONE; show(p, false);
+    const sp = Math.hypot(vx, vz), ux = sp > 0.1 ? vx / sp : 0, uz = sp > 0.1 ? vz / sp : 0, f = clamp(sp, 3, 16) * 0.55, y = p.gy + p.h * 0.5;
+    const out = (k) => [ux * f * rnd(0.5, 1.1) + rnd(-k, k), rnd(2, 4.5) + f * 0.15, uz * f * rnd(0.5, 1.1) + rnd(-k, k)];
+    if (p.kind === 'bar') {
+      const n = Math.max(3, Math.round(p.sx * p.sz * 2.2));
+      for (let i = 0; i < n; i++) { const v = out(2.2); chip(p.cx + rnd(-p.sx, p.sx) * 0.4, y, p.cz + rnd(-p.sz, p.sz) * 0.4, i ? 0x9a968c : 0xe2b23a, v[0], v[1], v[2], rnd(0.25, 0.55), rnd(0.2, 0.45), rnd(0.25, 0.5)); }
+      FX.puff(p.cx, y, p.cz, 0xb8b2a6, 1.6, 0.9, 2.2, 0.6);
+    } else if (p.kind === 'tire') {
+      for (let i = 0; i < 3; i++) { const v = out(2.6); chip(p.cx, p.gy + 0.2 + i * 0.32, p.cz, 0x1e1f21, v[0], v[1] + i * 0.6, v[2], 1.05, 0.3, 1.05); }
+      FX.puff(p.cx, y, p.cz, 0x4a4640, 0.9, 0.6, 1.8, 0.4);
+    } else {
+      const v = out(1.2); chip(p.cx, y, p.cz, p.col, v[0], v[1] + 1.5, v[2], 0.62, 0.9, 0.62);
+      for (let i = 0; i < 2; i++) { const w = out(2); chip(p.cx, y, p.cz, 0x3a3a3a, w[0], w[1], w[2], 0.5, 0.06, 0.5); }
+      FX.puff(p.cx, y, p.cz, 0x6a655c, 0.7, 0.5, 1.6, 0.3);
+    }
+    Audio.impact({ x: p.cx, y, z: p.cz }, false);
+    if (send && G.net) Net.ev({ k: 'dmx', b: p.i, x: Math.round(clamp(vx, -40, 40)), z: Math.round(clamp(vz, -40, 40)) });
+  }
+  // 차가 장애물 상자에 닿음 (08_vehicle.js · 08_vehicle_phys.js — 그 차를 움직이는 기기에서만): 빠르면 부수고 true (막지 않음)
+  function propHit(v, b, vn) {
+    if (!P || b.prop === undefined || !G.dm || !G.dm.derby || v.T.animal) return false;
+    const p = P.list[b.prop]; if (!p || p.b !== b || p.broken) return false;
+    const R = PROP[p.kind], sp = Math.hypot(v.vx, v.vz); if (vn < R.v && !(sp > R.v * 1.8 && vn > R.v * 0.45)) return false;
+    breakProp(p, v.vx, v.vz, true); v.vx *= R.slow; v.vz *= R.slow;
+    if (G.player && G.player.veh === v) G.shake = Math.max(G.shake, p.kind === 'bar' ? 0.32 : 0.16);
+    return true;
+  }
+  // v36 가운데 기둥: 박으면 멈추지 않고 약하게 뒤로 튕겨 나감 — 기둥 가운데에서 바깥쪽으로, 다가온 속도의 30% + 1.5m/s (상자 3개라 0.25초에 한 번)
+  //  피해는 다른 담과 같게(그대로 막힐 때처럼 (속도-4)² × crash × 0.35) · 그 차를 움직이는 기기에서만 (Veh.onBoxHit)
+  const PIL = { e: 0.3, add: 1.5, min: 1.5 };
+  function pillarHit(v, b) {
+    const q = b.pillar; if (!q || !G.dm || !G.dm.derby || v.T.animal || G.time < (v.pilT || 0)) return false;
+    let rx = v.pos.x - q.x, rz = v.pos.z - q.z; const d = Math.hypot(rx, rz) || 1; rx /= d; rz /= d;
+    const vin = -(v.vx * rx + v.vz * rz); if (vin < PIL.min) return false;
+    v.pilT = G.time + 0.25;
+    const k = vin * (1 + PIL.e) + PIL.add; v.vx += rx * k; v.vz += rz * k; v.awake = true;
+    if (v.w) v.w.y *= 0.5;   // 튕길 때 팽이처럼 돌지 않게
+    const dmg = Math.max(0, vin - 4) ** 2 * v.T.crash * 0.35; if (dmg > 0) Veh.damage(v, dmg, null, 'crash');
+    FX.puff(q.x + rx * q.r, v.pos.y + 0.8, q.z + rz * q.r, 0xc8c2b4, 0.9, 0.4, 1.8, 0.3); Audio.impact({ x: q.x + rx * q.r, y: v.pos.y + 0.8, z: q.z + rz * q.r }, false);
+    if (v.driver && v.driver.isPlayer) G.shake = Math.max(G.shake, Math.min(0.5, 0.1 + vin * 0.025));
+    return false;   // 차는 그대로 밖으로 밀려남 (이미 바깥으로 움직이므로 더 막지 않음)
+  }
+  function propsUpdate(dt) {
+    if (!P) return;
+    // 다시 생김: 근처(3.5m)에 차가 없을 때
+    for (const p of P.list) {
+      if (!p.broken || G.time < p.backT) continue;
+      if (Veh.list.some((v) => Math.abs(v.pos.x - p.cx) < p.sx / 2 + 3.5 && Math.abs(v.pos.z - p.cz) < p.sz / 2 + 3.5)) { p.backT = G.time + 1; continue; }
+      p.broken = false; p.b.y0 = p.y0; p.b.y1 = p.y1; show(p, true); FX.puff(p.cx, p.gy + 0.4, p.cz, 0xcfc8b8, 0.8, 0.5, 1.5, 0.2);
+    }
+    // 조각: 튀어 날아가 바닥에 눕고 5초 뒤 작아지며 사라짐
+    const D2 = P.deb; if (!D2.live) return;
+    let live = 0;
+    for (let i = 0; i < D2.p.length; i++) {
+      const q = D2.p[i]; if (!q || q.life <= 0) continue;
+      q.life -= dt; if (q.life <= 0) { D2.im.setMatrixAt(i, ZERO); continue; }
+      live++;
+      if (!q.rest) {
+        q.vy -= GRAVITY * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.rx += q.wx * dt; q.ry += q.wy * dt; q.rz += q.wz * dt;
+        const g = groundAt(q.x, q.z, q.y + 0.3) + q.sy / 2;
+        if (q.y < g) { q.y = g; if (q.vy < -2) { q.vy *= -0.3; q.vx *= 0.55; q.vz *= 0.55; q.wx *= 0.5; q.wy *= 0.5; q.wz *= 0.5; } else { q.rest = true; q.vx = q.vz = 0; } }
+      }
+      const s = Math.min(1, q.life * 1.5);
+      _o.position.set(q.x, q.y - q.sy / 2, q.z);
+      if (q.rest) _o.rotation.set(0, q.ry, 0); else _o.rotation.set(q.rx, q.ry, q.rz);
+      _o.scale.set(q.sx * s, q.sy * s, q.sz * s); _o.updateMatrix(); D2.im.setMatrixAt(i, _o.matrix);
+    }
+    D2.im.instanceMatrix.needsUpdate = true; D2.live = live > 0;
+  }
+  function propsDispose() {
+    if (!P) return;
+    for (const p of P.list) { p.broken = false; p.b.y0 = p.y0; p.b.y1 = p.y1; }
+    for (const M of [...P.ms.map((x) => x.m), P.deb.im]) { if (M.parent) M.parent.remove(M); M.material.dispose(); }
+    P = null;
+  }
   // 들이받기 피해 (08_vehicle.js vehVeh 가 부름): 다가오던 속도 vr(m/s)에서 2m/s 를 뺀 만큼의 1.5제곱 × 8 — 시속 30km 맞부딪힘 ≈ 세단 11%,
   //  60km ≈ 30% · 가벼운 쪽이 더(k) · 맞은 자리: 옆구리 ×1.5 · 뒤 ×1 · 앞(범퍼로 들이받음) ×0.55 · 같은 팀끼리는 없음 · 같은 두 차는 0.3초에 한 번
   const RAM = { k: 8, v0: 2, side: 1.5, rear: 1, front: 0.55 };
@@ -48668,10 +49039,12 @@ const DMX = (() => {
     a.ramW = b; a.ramT = G.time; b.ramW = a; b.ramT = G.time;
     const base = RAM.k * Math.pow(vr - RAM.v0, 1.5);
     // n 은 b → a 쪽. a 에게 맞은 자리는 -n 방향, b 에게는 +n 방향
-    const face = (f, dx, dz) => { const c = f[0] * dx + f[1] * dz; return c > 0.7 ? RAM.front : c < -0.7 ? RAM.rear : RAM.side; };
-    const fA = face(fa, -nx, -nz), fB = face(fb, nx, nz);
-    Veh.damage(a, base * ka * 2 * fA * a.T.crash / 1.5, db, 'crash');
-    Veh.damage(b, base * kb * 2 * fB * b.T.crash / 1.5, da, 'crash');
+    //  v36 차종 특징: UAZ 옆구리 ×1.2 · 픽업 뒤 ×0.6 (짐칸) · 상대가 강철 범퍼면 ×2 · 오토바이가 받으면 ×0.6 — 받는 피해 배수(오토바이 · 범퍼)는 Veh.damage 가 (vehDmgK)
+    const face = (f, dx, dz, t) => { const c = f[0] * dx + f[1] * dz; return c > 0.7 ? RAM.front : c < -0.7 ? (t === 'pickup' ? 0.6 : RAM.rear) : (t === 'uaz' ? 1.2 : RAM.side); };
+    const fA = face(fa, -nx, -nz, a.type) * atkK(b), fB = face(fb, nx, nz, b.type) * atkK(a);
+    // 같이 하기: 이 기기가 움직이는 차만 (다른 기기 차는 그 기기가 같은 맞부딪힘을 보고 스스로 다침)
+    if (local(a)) Veh.damage(a, base * ka * 2 * fA * a.T.crash / 1.5, db, 'crash');
+    if (local(b)) Veh.damage(b, base * kb * 2 * fB * b.T.crash / 1.5, da, 'crash');
     const pl = G.player && G.player.veh;
     if (pl === a || pl === b) { const hit = pl === a ? fB : fA, mine = pl === a ? fA : fB; if (vr > 7 && hit >= RAM.side && mine <= RAM.front && G.time - (RAM.tT || -9) > 1.5) { RAM.tT = G.time; HUD.toast('옆구리 들이받기!', 'ok'); } }
   }
@@ -48680,25 +49053,31 @@ const DMX = (() => {
     startMsg: '적 차를 들이받으세요! 옆구리를 노리면 크게 부서집니다 · 초록 렌치 = 수리',
     respawnMsg: '새 차로 출발 — 2.5초 동안 보호됩니다',
     setup(S) {
-      S.derby = true; S.vehLock = true; S.wallK = 0.35; S.bot = derbyBot; S.ramDmg = ramDmg;
-      D = { picks: [] };
+      S.derby = true; S.vehLock = true; S.wallK = 0.35; S.bot = derbyBot; S.ramDmg = ramDmg; S.vehDmgK = vehDmgK;
+      D = { picks: [], mines: new Map(), pads: [], q: false };
+      for (const [x, z] of PADS) { const y = heightAt(x, z), g = padMesh(); g.position.set(x, y, z); G.scene.add(g); D.pads.push({ x, z, g }); }
+      // 사람이 장착한 차량 스킨 모델은 미리 (운전석에 앉는 순간 처음 만들면 한 박자 멈춤 — 11_game.js 와 같음)
+      for (const c of CHARS) if (c.vlook) for (const t in c.vlook) { const id = c.vlook[t]; if (id && VehModels.has(id)) try { VehModels.instance(t, id, c.evo && c.evo[id] ? c.evo[id] | 0 : 0); } catch (e) { console.warn(e); } }
+      abHud(true);
       for (const [x, z] of PICKS) { const y = heightAt(x, z), g = wrenchMesh(y); g.position.set(x, y, z); G.scene.add(g); D.picks.push({ x, z, y, g, readyT: 0 }); }
+      propsInit(); Veh.onBoxHit(propHit); Veh.onBoxHit(pillarHit);   // v36 부서지는 작은 장애물 · 가운데 기둥 튕김
     },
     spawnPen(sp) { let n = 0; for (const o of Veh.list) if (!o.dead && Math.hypot(o.pos.x - sp.x, o.pos.z - sp.z) < 5.5) n++; return n * 60; },
     spawn(c, sp) {
       const inv = c.inv; inv.weapons = [null, null, null]; inv.items = {}; inv.melee = null; inv.cur = 0; inv.gear = { helmet: null, vest: null, bag: null };
       c.swing = null; c.rl = null; c.cycle = null; c.nadeQ = null;
-      const type = wpick(CARS), q = freeSpot(sp);
-      const v = Veh.make(type, q[0], q[1], sp.yaw);
-      v.prot = G.time + 2.5; v.derbyTeam = c.team;
+      const q = freeSpot(sp), v = makeCar(c, c.life || 0, q[0], q[1], sp.yaw);
+      c.abReady = G.time + 1.5; c.dK0 = c.kills || 0; c.dStk = 0;
       if (!Veh.enter(c, v, 0)) { c.setVisibleGear(); return ''; }
       beacon(v, c.team);
       if (c.brain) { c.brain.dTgt = null; c.brain.dPick = null; c.brain.revT = 0; c.brain.slowT = 0; c.brain.flipT = 0; }
       c.setVisibleGear();
-      return `${v.T.name} (내구도 ${v.T.hp})`;
+      const A = DCAR[v.type];
+      return A ? `${v.T.name} · 능력 「${A.ab}」(${IS_TOUCH ? '능력 버튼' : 'Q'})` : `${v.T.name} (내구도 ${v.T.hp})`;
     },
     update(dt) {
       if (!D) return;
+      propsUpdate(dt); extrasUpdate(dt);
       // 수리 렌치: 빙글빙글 · 차가 지나가면 수리
       for (const p of D.picks) {
         const on = G.time >= p.readyT; p.g.visible = on; if (!on) continue;
@@ -48709,9 +49088,10 @@ const DMX = (() => {
           if (Math.hypot(v.pos.x - p.x, v.pos.z - p.z) > PK.r || Math.abs(v.pos.y - p.y) > 3) continue;
           if (v.hp >= v.T.hp * 0.98 && !(v.burnT > 0)) continue;   // 멀쩡한 차는 그냥 지나감 (렌치를 남겨 둠)
           const was = v.burnT > 0;
-          v.burnT = 0; v.hp = Math.min(v.T.hp, Math.max(v.hp, 0) + v.T.hp * PK.heal); v.smokeT = 0;
-          p.readyT = G.time + PK.back;
-          if (v.driver.isPlayer) { HUD.toast(was ? '불을 끄고 수리했습니다! 내구도 +40%' : '수리 — 내구도 +40%', 'ok'); Audio.ui(); }
+          const hk = v.type === 'sedan' ? 0.6 : PK.heal;   // v36 세단 특징: 정비가 쉬움
+          v.burnT = 0; v.hp = Math.min(v.T.hp, Math.max(v.hp, 0) + v.T.hp * hk); v.smokeT = 0;
+          p.readyT = G.time + PK.back; if (G.net) Net.ev({ k: 'dmx', w: D.picks.indexOf(p) });
+          if (v.driver.isPlayer) { HUD.toast(was ? `불을 끄고 수리했습니다! 내구도 +${Math.round(hk * 100)}%` : `수리 — 내구도 +${Math.round(hk * 100)}%`, 'ok'); Audio.ui(); }
           break;
         }
       }
@@ -48722,17 +49102,45 @@ const DMX = (() => {
           if (!v.seats.some(Boolean)) { v.goneT = v.goneT || G.time + 7; if (G.time > v.goneT) { FX.puff(v.pos.x, v.pos.y + 0.8, v.pos.z, 0x2a2724, 2.2, 1.4, 2.6, 2.4); Veh.remove(v); } }
           continue;
         }
+        if (!local(v)) { v.emptyT = 0; continue; }   // 다른 기기가 움직이는 차는 그 기기가 정리
         if (!v.seats.some(Boolean) && !v.dead && v.derbyTeam !== undefined && !(v.burnT > 0)) { v.emptyT = v.emptyT || G.time + 3; if (G.time > v.emptyT) Veh.damage(v, 1e6, v.lastHitBy, 'crash'); }   // 주인 없는 차 (나가기 등)
         else v.emptyT = 0;
         if ((Math.abs(v.pos.x) > 49 || Math.abs(v.pos.z) > 49) && !(v.burnT > 0)) Veh.damage(v, 1e6, v.lastHitBy, 'crash');
       }
+      // 이 기기 캐릭터가 살아 있는데 차가 없음(다시 들어온 직후 · 타기 실패): 1초 뒤 그 자리에 차를 줌
+      for (const c of CHARS) {
+        if (!own(c) || !c.alive || c.veh) { c.noCarT = 0; continue; }
+        c.noCarT = (c.noCarT || 0) + dt; if (c.noCarT < 1) continue;
+        c.noCarT = 0; const v = makeCar(c, c.life || 0, c.pos.x, c.pos.z, c.yaw || 0);
+        if (Veh.enter(c, v, 0)) { beacon(v, c.team); c.setVisibleGear(); } else Veh.remove(v);
+      }
     },
     dispose() {
       if (D) for (const p of D.picks) { if (p.g.parent) p.g.parent.remove(p.g); p.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
-      for (const v of Veh.list) dropBeacon(v);
+      for (const v of Veh.list) { dropBeacon(v); if (v.plow) { if (v.plow.parent) v.plow.parent.remove(v.plow); v.plow = null; } }
+      propsDispose();
+      if (D) { for (const m of [...D.mines.values()]) delMine(m, false); for (const p of D.pads) { if (p.g.parent) p.g.parent.remove(p.g); p.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); } }
+      abHud(false);
       D = null;
     },
     get picks() { return D ? D.picks : []; },
+    get mines() { return D ? [...D.mines.values()] : []; },
+    DCAR, DCAR_KEYS, myCar, useAb,
+    // v36 같이 하기: 다른 기기 캐릭터의 상태 (charNet) — 차 번호 vn 의 차가 이 목숨(life)의 차가 아니면 새로 만든다 (그 뒤 10_net.js 가 태움)
+    netCar(c, vn, life, a) {
+      if (!D || vn !== c.id || !Number.isInteger(life) || life < 1 || !Number.isFinite(a[1]) || !Number.isFinite(a[3])) return;
+      const o = Net.vehAt(vn); if (o && o.lifeTag === life && !(o.dead && !(o.smokeT > 27))) return;   // 같은 목숨인데 이 기기에서만 부서진 차(주인 기기에선 멀쩡 — 받은 상태가 차에 탄 채 살아 있음)도 새로
+      if (o) for (const r of o.seats) if (r && !own(r)) Veh.exit(r, true, true);
+      const v = makeCar(c, life, clamp(a[1], -46, 46), clamp(a[3], -46, 46), Number.isFinite(a[4]) ? a[4] : 0);
+      beacon(v, c.team);
+    },
+    onNet(e) {
+      if (D && Number.isInteger(e.w) && D.picks[e.w]) D.picks[e.w].readyT = G.time + PK.back;
+      if (Number.isInteger(e.ab)) { const c = chOf(e.ab); if (c && !own(c) && c.veh) useAb(c, true); }   // 다른 기기 사람 · 봇이 능력을 씀 (효과 · 범퍼 피해)
+      if (Array.isArray(e.mn) && e.mn.length === 4 && e.mn.every(Number.isFinite) && Math.abs(e.mn[1]) < 48 && Math.abs(e.mn[2]) < 48) addMine(e.mn[0], e.mn[1], e.mn[2], e.mn[3]);   // 기름통을 놓음
+      if (Number.isFinite(e.mb) && D && D.mines.has(e.mb)) boomMine(D.mines.get(e.mb), false);   // 기름통이 터짐 (밟은 차의 기기가 알림)
+      if (P && Number.isInteger(e.b) && P.list[e.b]) breakProp(P.list[e.b], Number.isFinite(e.x) ? e.x : 0, Number.isFinite(e.z) ? e.z : 0, false);   // 다른 기기 차가 장애물을 부숨
+    },
   };
 
   const MODES = { brawl, derby };
@@ -52029,6 +52437,26 @@ ${S.lore || ''}`;
       });
       mg.appendChild(b);
     }
+    // v36 차량 난투: 내 차 고르기 (경기 전 · 파티원도 각자 고름 — 외형 묶음 look.dc 로 모두에게) · 장착한 차량 스킨 모습 그대로
+    if (fa && SETTINGS.game === 'derby') {
+      const X = DMX.derby, wrap = h('div', 'dcar-pick'), vl = Eco.vlook(), mine = X.myCar();
+      wrap.appendChild(h('h4', '', '내 차 고르기 — 차마다 능력(' + (IS_TOUCH ? '능력 버튼' : 'Q 키') + ')과 특징이 다릅니다'));
+      const MX = { kmh: 0, hp: 0, mass: 0 }; for (const t of X.DCAR_KEYS) for (const k in MX) MX[k] = Math.max(MX[k], VEH_TYPES[t][k]);
+      for (const t of X.DCAR_KEYS) {
+        const A = X.DCAR[t], VT = VEH_TYPES[t], sk = vl[t] && VSKINS[vl[t]] ? vl[t] : null, b = h('button', 'dcar-opt' + (t === mine ? ' on' : '')); b.type = 'button';
+        b.style.setProperty('--c', '#' + A.col.toString(16).padStart(6, '0'));
+        try { const src = sk ? Shop.vehThumb(sk) : Shop.vehBaseThumb(t); if (src) { const im = h('img'); im.src = src; im.alt = ''; b.appendChild(im); } } catch (e) { /* 그림 없이 */ }
+        if (sk) b.appendChild(h('em', 'dc-sk', VSKINS[sk].name));
+        const nm = h('b', '', VT.name); nm.appendChild(h('small', '', A.role)); b.appendChild(nm);
+        b.appendChild(h('span', 'dc-ab', '능력 「' + A.ab + '」 · ' + A.cd + '초'));
+        b.appendChild(h('span', 'dc-tx', A.abD)); b.appendChild(h('span', 'dc-tx', A.trait));
+        const st = h('div', 'dc-st'); for (const [lb, k] of [['속도', 'kmh'], ['내구도', 'hp'], ['무게', 'mass']]) { st.appendChild(h('span', '', lb)); const bar = h('i'); bar.style.setProperty('--w', Math.round(VT[k] / MX[k] * 100) + '%'); st.appendChild(bar); }
+        b.appendChild(st);
+        b.addEventListener('click', () => { Audio.init(); Audio.ui(); SETTINGS.dcar = t; saveSettings(); renderLobby(); });
+        wrap.appendChild(b);
+      }
+      mg.appendChild(wrap);
+    }
     $('mapWarn').hidden = dm || !(MP.big && MP.half >= 2000);
     if (!dm && MP.big && MP.half >= 2000) $('mapWarn').textContent = `⚠ 대형 맵(${mapSize(SETTINGS.map)})은 기기 성능에 따라 렉이 걸릴 수 있습니다. 로딩에 ${MP.half >= 4000 ? '수십 초' : '십여 초'}가 걸리고 메모리를 많이 씁니다(휴대폰은 경기 설정에서 봇 수를 줄이는 것을 권장). 봇 최대 ${maxB}명 · 차량 ${MP.veh || 170}대 · 한 판 약 ${mins}분.`;
     // 출격 버튼 · 요약
@@ -52036,7 +52464,7 @@ ${S.lore || ''}`;
     if (dm) { const dts = dmTeamSize(SETTINGS.game), dg = isDuel(SETTINGS.game); $('matchBrief').textContent = `${GT.name} · ${arenaLabel(arenaPick())} · ${TIMES_KO[SETTINGS.time] || ''} · ${dts} 대 ${dts} (${partyN > 1 ? `파티 ${partyN}명 + ` : ''}봇 ${Math.max(0, dts * 2 - partyN)}명, ${DIFFICULTY_NAMES[SETTINGS.difficulty]}) · 목표: ${dg ? `먼저 ${DUEL_RULES.win}라운드 (라운드 ${DUEL_RULES.round}초)` : `먼저 ${dmRules(SETTINGS.game).killTarget}킬 (최대 ${dmRules(SETTINGS.game).timeLimit / 60}분)`}`; }
     else $('matchBrief').textContent = `${hc ? '하드코어 랭크전 · ' : ranked ? '랭크전 · ' : ''}${MAPS[SETTINGS.map].name} · ${MODES[SETTINGS.mode].name} · ${TIMES_KO[SETTINGS.time] || ''} · 봇 ${nb}명(${ranked ? '자동' : DIFFICULTY_NAMES[SETTINGS.difficulty]}) · ${TS > 1 ? `${sqName}(${TS}인 팀 · ${partyN > 1 ? `파티 ${humans}명` : '나'}${mateBots ? ` + 봇 ${mateBots}명` : ''}) · 목표: ${nTeams}팀 중 최후의 팀` : `목표: ${total}명 중 최후의 1인`}`;
     $('playBtn').classList.toggle('ranked', ranked); $('playBtn').classList.toggle('hc', hc); $('playBtn').querySelector('span').textContent = hc ? '하드코어 출격' : ranked ? '랭크 출격' : '출격';
-    $('playSub').textContent = dm ? `${GT.name} · ${arenaLabel(arenaPick())}` : ranked ? `${MAPS[SETTINGS.map].name} · ${rs.label}` : `${sqName} · ${MAPS[SETTINGS.map].name} · ${DIFFICULTY_NAMES[SETTINGS.difficulty]}`;
+    $('playSub').textContent = dm ? `${GT.name} · ${SETTINGS.game === 'derby' ? VEH_TYPES[DMX.derby.myCar()].name : arenaLabel(arenaPick())}` : ranked ? `${MAPS[SETTINGS.map].name} · ${rs.label}` : `${sqName} · ${MAPS[SETTINGS.map].name} · ${DIFFICULTY_NAMES[SETTINGS.difficulty]}`;
     if (lock) Party.decoratePlay();
     MM.decorate();   // 온라인 매칭 켬/끔 · 매칭 중이면 '매칭 취소' (10_mm.js)
     setTab(lobbyTab);
@@ -54993,7 +55421,7 @@ const MM = (() => {
 //  2 = v22 데스매치 아레나(cfg.arena) · 3 = v22 시체·보급 상자(gadd bx)·근접 무기(pu w)·새 투척 무기 + v23 이어하기(로비 rj·rjok · rjs)·우승 축하(vic)
 //  4 = v31 박격포·플레어건(rkt w·s) · 플레어 보급(fdq·fdrop) · 경기 중 생기는 차량(vadd — BRDM)
 //  5 = v32 새 칼덴 섬(아이언리지를 합침 — 월드가 다름) · 문·울타리 'dz' (welcome·rjs·rsy 의 dz 상태)
-const NET_VER = 6;   // v35: 6 — 새 게임 종류(난투전)를 옛 화면이 받으면 경기를 열지 못하므로 버전을 나눔
+const NET_VER = 7;   // v35: 6 — 새 게임 종류(난투전)를 옛 화면이 받으면 경기를 열지 못하므로 버전을 나눔
 // 받은 피해('hit')의 상한 = 이 게임에서 한 번에 줄 수 있는 가장 큰 피해 — 불러올 때 표에서 계산 (판처파우스트 직격 ITEMS.pzf.dmg 가 가장 큼)
 //  보내는 값은 머리(×2.1)·기절 중 머리(×1.5)·방어구를 셈하기 전 피해(맞은 쪽 applyDamage 가 곱함)라 그 전 값끼리 견준다:
 //  총 ITEMS dmg(산탄은 한 알씩 · 거리 감쇠 ≤ 1 · pzf = 직격) · 근접 무기 ITEMS dmg(머리는 ×0.72 로 줄여 보냄) · 주먹 PUNCH · 폭발 BLAST_DMG ·
@@ -55571,7 +55999,8 @@ const Net = (() => {
       case 'fdq': if (N.host && from !== N.me) FlareDrop.request(e, from); break;   // 파티원이 쏜 신호탄 → 방장이 수송기를 보냄 (사람마다 간격 · 횟수 제한)
       case 'fdno': if (!N.host && e.from === N.cfg.host) FlareDrop.failed(); break;   // 내릴 곳이 없음 → 쏜 사람에게만
       case 'fdrop': if (!N.host && e.from === N.cfg.host && Number.isInteger(e.i) && Number.isFinite(e.x) && Number.isFinite(e.z) && Math.abs(e.x) <= HALF && Math.abs(e.z) <= HALF) FlareDrop.start(e.x, e.z, Number.isFinite(e.a) ? e.a : 0, true, null, e.i); break;
-      case 'vadd': if (!N.host && e.from === N.cfg.host) recvVadd(e); break;   // v31 경기 중 생긴 차량 (BRDM 보급)
+      case 'vadd': if (!N.host && e.from === N.cfg.host) recvVadd(e); break;
+      case 'dmx': if (G.dm && G.dm.mx && G.dm.mx.onNet) G.dm.mx.onNet(e, from); break;   // v36 모드별 사건 (차량 난투: 수리 렌치를 씀)   // v31 경기 중 생긴 차량 (BRDM 보급)
       case 'pu': remotePunch(e); break;
       case 'rc': Recall.onNet(e, from); break;   // 리콜: 등록 요청(→방장)·승인(방장→모두)·단말기 작동·거절
       case 'gadd': { if (N.items.has(e.u)) break; N.applying++; spawnItem(G.scene, e.i, e.n, e.x, e.y, e.z, e.in || null, e.u, e.bx || null); N.applying--; break; }
@@ -55601,7 +56030,7 @@ const Net = (() => {
   // ---------- 방장 → 새로 붙은 파티원: 현재 상태 ----------
   function worldSum() {
     let n = 0, s = 0; for (const it of GROUND) if (it.alive) { n++; s += (it.x * 7 + it.z * 13) | 0; }
-    let vn = 0, vs = 0; for (const v of N.vehs) { vn++; vs += (v.pos.x * 7 + v.pos.z * 13) | 0; }
+    let vn = 0, vs = 0; for (const v of N.vehs) { if (!v) continue; vn++; vs += (v.pos.x * 7 + v.pos.z * 13) | 0; }
     return { n, s, vn, vs };
   }
   function welcome(p) {
@@ -55844,6 +56273,7 @@ const Net = (() => {
     c.knocks = Math.max(c.knocks || 0, a[15] || 0);
     // 차량 좌석 — 두 사람이 거의 동시에 타 같은 좌석을 고르면(상대가 앉은 것을 보기 전) 기기마다 다른 사람이 그 자리에 남아, 한쪽 화면에서는 그 사람이 차에 없었다
     //  (운전자가 떠나면 남겨짐). 모든 기기가 같은 규칙으로 한 명만 남긴다 — seatWins · 진 쪽이 이 기기 캐릭터면 다른 빈 좌석으로 옮겨(없으면 내림) 그 상태를 보낸다
+    if (G.dm && G.dm.mx && G.dm.mx.netCar && a[10] >= 0) G.dm.mx.netCar(c, a[10], a[12], a);   // v36 차량 난투: 다른 기기 캐릭터가 새 목숨의 차에 탐 → 이 기기도 같은 번호 · 같은 종류의 차를 만듦
     const vn = a[10], v = vn >= 0 ? N.vehs[vn] : null;
     if (v) { if (c.veh !== v || c.seat !== a[11]) { if (c.veh) Veh.exit(c, true, true); const o = v.seats[a[11]]; if (o && o !== c && seatWins(c, o)) seatYield(o, v); if (!v.seats[a[11]]) Veh.enter(c, v, a[11]); } }
     else if (c.veh) Veh.exit(c, true, true);
@@ -55897,6 +56327,9 @@ const Net = (() => {
   const linkRelay = (uid) => { if (!N) return false; const p = N.peers.get(N.host ? uid : N.cfg.host); return !!p && p.relay; };
 
   // ---------- 차량 ----------
+  // v36 차량 난투: 캐릭터마다 차 번호 하나(= 캐릭터 번호) — 부활하면 새 차가 그 번호를 이어받는다 (부서진 앞 차는 번호를 잃고 7초 뒤 치워짐)
+  //  번호 사이가 비어 있을 수 있음(아직 상태를 못 받은 캐릭터) → N.vehs 를 도는 곳은 빈칸을 건너뜀
+  function vehSlot(i, v) { if (!N || !Number.isInteger(i) || i < 0 || i > 63) return; const o = N.vehs[i]; if (o && o !== v) o.nid = -1; v.nid = i; N.vehs[i] = v; v.netDirty = true; }
   function indexVehicles() { if (!N) return; N.vehs = Veh.list.slice(); N.vehs.forEach((v, i) => { v.nid = i; }); }
   function vehOwner(v) { return v.seats[0] ? ownerOf(v.seats[0]) : N.cfg.host; }
   function vehRemote(v) { return !!N && vehOwner(v) !== N.me; }
@@ -56128,7 +56561,7 @@ const Net = (() => {
       // 내 것: 캐릭터(+방장: 봇·다른 파티원) · 차량
       const mineS = [], others = [];
       for (const c of CHARS) { if (mine(c)) mineS.push(c); else if (N.host) others.push(c); }
-      const myVeh = []; for (const v of N.vehs) if (!vehRemote(v) && (v.awake || v.burnT > 0 || v.netDirty)) { myVeh.push(encVeh(v)); v.netDirty = v.awake; }
+      const myVeh = []; for (const v of N.vehs) if (v && !vehRemote(v) && (v.awake || v.burnT > 0 || v.netDirty)) { myVeh.push(encVeh(v)); v.netDirty = v.awake; }
       const w = N.host ? { t: r2(G.time), pt: G.plane && G.plane.active ? r2(G.plane.t) : undefined, isl: G.island ? r2(Island.left()) : undefined } : undefined;
       // v22: 캐릭터 상태는 틱마다 한 번만 JSON 으로 만들고, 사람마다 거리로 골라 이어 붙인다 (사람이 많아도 방장 부담이 덜 늘게)
       //  받는 사람 캐릭터에서 150m 안 = 초당 20번, 150~260m = 10번, 그 밖 = 2번 (멀리 있는 캐릭터는 작게 보여 덜 자주 보내도 티가 안 남)
@@ -56349,7 +56782,7 @@ const Net = (() => {
   window.addEventListener('pagehide', () => { try { if (N) { Resume.save(); leave(); } } catch (e) { /* */ } });
   // v32 문·울타리 사건 (08_doors.js): 문 피해 'h' 는 방장에게만, 나머지는 모두에게 (방장이 넘김)
   function dz(e) { if (!N) return; e.k = 'dz'; ev(e, e.t === 'h' && !N.host ? N.cfg.host : undefined); }
-  return { makeConfig, join, ready, onParty, onLobby, probe, tick, active, isHost, isGuest, mine, held, ownerOf, dz, charNet, updateProxy, indexVehicles, vehRemote, vehOwnerOf: vehOwner, vehInterp, vehHit, encVeh,
+  return { makeConfig, join, ready, onParty, onLobby, probe, tick, active, isHost, isGuest, mine, held, ownerOf, dz, charNet, updateProxy, indexVehicles, vehSlot, vehAt: (i) => (N ? N.vehs[i] || null : null), vehRemote, vehOwnerOf: vehOwner, vehInterp, vehHit, encVeh,
     vadd, remoteHit, killReq, sendKnock, sendDeath, sendRevive, sendShot, sendThrow, sendPunch, itemAdded, itemRemoved, itemCount, seeded, baseline, peerLeft: partyLeft, leave, close, othersPlaying, waiting, status, ev, flush, zoneSnap, applyZone,
     playing, hmac, rjKeys, devKey, ekOk, dkSave, get state() { return N; } };   // playing: 파티 채널 'bye' 확인 (10_social.js) · hmac: 채널 서명 (시험용) · rjKeys: 이어하기 저장에 남길 다시 들어오기 증명 키 (10_resume.js) · devKey·ekOk: v24.3 기기 키 (10_mm.js 줄 표) · dkSave: 이어하기 저장에 남길 그 경기 기기 키
 })();

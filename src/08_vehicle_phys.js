@@ -419,9 +419,13 @@ const VehPhys = (() => {
         C[0] = v.pos.x + lx(cg[0], cg[1], cg[2]); C[1] = cy; C[2] = v.pos.z + lz(cg[0], cg[1], cg[2]);
         V[0] = v.vx; V[1] = v.vy; V[2] = v.vz; Wv[0] = v.w.x; Wv[1] = v.w.y; Wv[2] = v.w.z;
         const prx = sp[0] - C[0], pry = 0, prz = sp[1] - C[2];
-        const vn = pvx(prx, pry, prz) * nx + pvz(prx, pry, prz) * nz;
+        let vn = pvx(prx, pry, prz) * nx + pvz(prx, pry, prz) * nz;
         // 다른 모듈의 상자별 처리 (예: 울타리는 빠르면 부서짐) — true 면 이번엔 막지 않음
-        if (ctx && ctx.hooks.length) { let pass = false; for (const f of ctx.hooks) if (f(v, b, Math.max(0, -vn), nx, nz, sp[0], cy, sp[1])) pass = true; if (pass) continue; }
+        if (ctx && ctx.hooks.length) {
+          let pass = false; for (const f of ctx.hooks) if (f(v, b, Math.max(0, -vn), nx, nz, sp[0], cy, sp[1])) pass = true; if (pass) continue;
+          // v36 처리 중에 속도를 바꾼 경우(크래시 볼 기둥 튕김) 그 속도로 다시 — 안 그러면 아래에서 처리 전 속도(V)로 되돌려 쓴다
+          if (v.vx !== V[0] || v.vz !== V[2]) { V[0] = v.vx; V[1] = v.vy; V[2] = v.vz; Wv[0] = v.w.x; Wv[1] = v.w.y; Wv[2] = v.w.z; vn = pvx(prx, pry, prz) * nx + pvz(prx, pry, prz) * nz; }
+        }
         hit = true; v.pos.x += nx * o; v.pos.z += nz * o; v.lastBox = b;
         if (vn < 0) {
           v.hitPt = [sp[0], cy, sp[1], G.time];   // v34 접점 (바닥 충돌 자국)

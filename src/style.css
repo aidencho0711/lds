@@ -3892,3 +3892,28 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
 .lb-nav > .lb-note > div { text-align: center; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); }
 /* 작은 화면: 가운데 아래는 왼쪽 카드(창고 버튼)에 닿으므로 오른쪽 위 버튼 아래(배경 위)에 띄움 */
 @media (max-width: 860px), (max-height: 520px) { .lb-nav > .lb-note { position: fixed; top: calc(48px + var(--sat)); left: auto; right: calc(10px + var(--sar)); transform: none; align-items: flex-end; max-width: min(340px, 46vw); } .lb-nav > .lb-note > div { text-align: right; } }
+/* v36 차량 난투: 능력 버튼 (PC 는 Q 안내 · 휴대폰은 누름) — --p 대기 진행 · --c 차종 색 */
+.dx-ab { position: absolute; right: 26px; bottom: 150px; width: 86px; height: 86px; border-radius: 50%; border: 0; padding: 0; z-index: 30; pointer-events: auto; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #fff; font: inherit; cursor: pointer;
+  background: radial-gradient(circle at 50% 40%, rgba(30, 36, 44, 0.92) 54%, transparent 56%), conic-gradient(var(--c, #4fc3ff) var(--p, 0%), rgba(255, 255, 255, 0.14) 0); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
+.dx-ab[hidden] { display: none; }
+.dx-ab i { position: absolute; inset: 7px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.12); pointer-events: none; }
+.dx-ab b { font-size: 0.74rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; max-width: 70px; text-align: center; z-index: 1; }
+.dx-ab span { font-size: 0.66rem; font-weight: 700; opacity: 0.8; z-index: 1; }
+.dx-ab.ready { box-shadow: 0 0 0 2px var(--c, #4fc3ff), 0 0 18px var(--c, #4fc3ff); animation: dxAbP 1.4s ease-in-out infinite; }
+.dx-ab.ready span { color: var(--c, #4fc3ff); opacity: 1; }
+.dx-ab.on { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--c, #4fc3ff) 55%, #10141a) 54%, transparent 56%), conic-gradient(var(--c, #4fc3ff) 100%, transparent 0); }
+@keyframes dxAbP { 50% { box-shadow: 0 0 0 3px var(--c, #4fc3ff), 0 0 28px var(--c, #4fc3ff); } }
+.dx-ab.touch { right: 114px; bottom: 118px; width: 66px; height: 66px; }   /* 휴대폰: 상호작용 버튼과 가속 페달 사이 (핸드브레이크를 가리지 않게) */
+.dx-ab.touch b { font-size: 0.62rem; max-width: 58px; } .dx-ab.touch span { font-size: 0.56rem; }
+/* v36 차량 난투: 로비 차 고르기 (맵 선택 창 아래) */
+.dcar-pick { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 2px; }
+.dcar-pick > h4 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 0.8rem; font-weight: 800; color: #ffd27a; letter-spacing: 0.02em; }
+.dcar-opt { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 6px 7px 8px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.12); background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.25)); color: #e9eef4; text-align: left; font: inherit; cursor: pointer; min-width: 0; }
+.dcar-opt.on { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 16px color-mix(in srgb, var(--c) 45%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 22%, transparent), rgba(0, 0, 0, 0.3)); }
+.dcar-opt img { width: 100%; aspect-ratio: 12 / 7; object-fit: cover; border-radius: 6px; background: radial-gradient(circle at 50% 60%, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.3)); }
+.dcar-opt b { font-size: 0.82rem; font-weight: 800; } .dcar-opt b small { font-weight: 600; font-size: 0.66rem; color: var(--c); margin-left: 4px; }
+.dcar-opt .dc-ab { font-size: 0.68rem; font-weight: 700; color: var(--c); } .dcar-opt .dc-tx { font-size: 0.62rem; line-height: 1.3; opacity: 0.78; }
+.dcar-opt .dc-st { display: grid; grid-template-columns: auto 1fr; gap: 1px 5px; align-items: center; font-size: 0.58rem; opacity: 0.85; }
+.dcar-opt .dc-st i { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--c) var(--w), rgba(255, 255, 255, 0.12) 0); }
+.dcar-opt .dc-sk { position: absolute; top: 9px; right: 10px; font-size: 0.55rem; font-weight: 800; padding: 1px 5px; border-radius: 3px; background: rgba(0, 0, 0, 0.6); color: #ffd27a; }
+@media (max-width: 760px), (max-height: 470px) { .dcar-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dcar-opt .dc-tx { display: none; } }

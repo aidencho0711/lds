@@ -8,7 +8,7 @@
 // ============================================================
 function buildArenaLayout(K) {
   const { w, M, frame, addBox, addRamp, PAL, DOOR, WIN, buildHouse, buildCar, getBatch } = K;
-  const G0 = heightAt(0, 0), A = w.arena = { half: M.wall || 36, spawns: [[], []], G0 };
+  const G0 = heightAt(0, 0), A = w.arena = { half: M.wall || 36, spawns: [[], []], G0, props: [] };
   w.mapRects = [];
   const P = HTX.P, T = (pat, o) => Object.assign({ mat: 'tex', pat: P[pat] }, o || {});
   const halves = [frame(0, 0, 0, G0), frame(0, 0, 2, G0)];
@@ -18,7 +18,8 @@ function buildArenaLayout(K) {
   const cyl = (F, x, z, r, y0, y1, col, o) => {
     F.geo(new THREE.CylinderGeometry(r, r, y1 - y0, Math.max(10, Math.round(r * 9))), x, (y0 + y1) / 2, z, col);
     if (o && o.noCollide) return;
-    for (const [a, b] of [[0.7, 0.7], [0.93, 0.4], [0.4, 0.93]]) F.box(x - r * a, y0 - 0.3, z - r * b, x + r * a, y1, z + r * b, col, { invisible: true });
+    const bs = []; for (const [a, b] of [[0.7, 0.7], [0.93, 0.4], [0.4, 0.93]]) { const q = F.box(x - r * a, y0 - 0.3, z - r * b, x + r * a, y1, z + r * b, col, { invisible: true }); if (q) bs.push(q); }
+    return bs;   // v36 크래시 볼 가운데 기둥: 상자에 표시 (차가 박으면 튕겨 나감)
   };
   // 눕힌 원기둥(관·쓰러진 기둥): ax 'x' 또는 'z' 방향, 충돌은 상자 하나
   const log = (F, ax, a0, a1, c, r, y, col, noCol) => {
@@ -230,10 +231,12 @@ function buildArenaLayout(K) {
       rect(F, x0, zh, x1, zl); poi(F, '점프대', cx, cz, 5);
     }
     // 낮은 콘크리트 방호벽 (차가 돌아 나가는 길을 만듦) · 타이어 더미 · 드럼통 · 폐차 한 대
-    for (const [a, b, c, d] of [[22, 31, 14.6, 15.4], [-34, -26.5, 30.6, 31.4], [3, 9.5, 27.6, 28.4]]) { F.box(a, -0.3, c, b, 0.95, d, CONC, T('concrete')); F.box(a, 0.95, c + 0.1, b, 1.02, d - 0.1, YEL, { noCollide: true }); rect(F, a, c, b, d); }
-    const tirePile = (x, z) => { F.geo(new THREE.CylinderGeometry(0.55, 0.55, 1.0, 10, 1), x, 0.5, z, TIRE); F.geo(new THREE.CylinderGeometry(0.565, 0.565, 0.22, 10, 1), x, 0.62, z, TEAM[side]); F.box(x - 0.6, -0.3, z - 0.6, x + 0.6, 1.0, z + 0.6, TIRE, { invisible: true }); rect(F, x - 0.6, z - 0.6, x + 0.6, z + 0.6); };
-    for (const [x, z] of [[30, 26], [31.2, 27], [-8, 9], [-40, 14], [40, 4], [16, 33]]) tirePile(x, z);
-    for (const [x, z] of [[-26, 7.5], [-25.2, 8.3]]) cyl(F, x, z, 0.33, -0.3, 0.95, x < -25.5 ? RED : 0x2f5a8a);
+    // v36 작은 장애물(방호벽은 3토막씩 · 타이어 더미 · 드럼통)은 차로 들이받으면 부서진다: 여기서는 보이지 않는 충돌 상자만 만들고 A.props 에 적어 둠
+    //  모양 · 부서짐 · 다시 생김은 차량 난투가 맡는다 (10_dm_modes.js Props) — 부서지면 상자 높이를 땅속 깊이 내림 (08_doors.js 울타리와 같은 방법)
+    const prop = (kind, x0, z0, x1, z1, h, col) => { const b = F.box(x0, -0.3, z0, x1, h, z1, col, { invisible: true }); rect(F, x0, z0, x1, z1); if (!b) return; b.prop = A.props.length; A.props.push({ i: A.props.length, kind, b, y0: b.y0, y1: b.y1, gy: b.y1 - h, cx: (b.x0 + b.x1) / 2, cz: (b.z0 + b.z1) / 2, sx: b.x1 - b.x0, sz: b.z1 - b.z0, h, col, team: side }); };
+    for (const [a, b, c, d] of [[22, 31, 14.6, 15.4], [-34, -26.5, 30.6, 31.4], [3, 9.5, 27.6, 28.4]]) { const L = (b - a) / 3; for (let k = 0; k < 3; k++) prop('bar', a + L * k + 0.04, c, a + L * (k + 1) - 0.04, d, 0.95, CONC); }
+    for (const [x, z] of [[30, 26], [31.2, 27], [-8, 9], [-40, 14], [40, 4], [16, 33]]) prop('tire', x - 0.6, z - 0.6, x + 0.6, z + 0.6, 1.0, TIRE);
+    for (const [x, z] of [[-26, 7.5], [-25.2, 8.3]]) prop('drum', x - 0.34, z - 0.34, x + 0.34, z + 0.34, 0.95, x < -25.5 ? RED : 0x2f5a8a);
     buildCar(F, 34.5, 8.5, side ? 0x5a3a2a : 0x4a4f55, Math.PI / 2); rect(F, 32.35, 7.6, 36.65, 9.4);
     // 관중석 (담 밖 · 보이기만): 4단 계단 + 난간 + 조명탑 2
     for (let k = 0; k < 4; k++) F.box(-40, -0.5, 50.5 + k * 1.3, 40, 0.6 + k * 0.75, 51.8 + k * 1.3, k % 2 ? 0x6a6c70 : 0x74767a, { noCollide: true });
@@ -243,7 +246,7 @@ function buildArenaLayout(K) {
     poi(F, side ? '레드 출발' : '블루 출발', 0, 40.5, 6);
     // 가운데 기둥 (한 번만): 빨강·흰 띠를 두른 콘크리트 원기둥 (반지름 3.4m)
     if (!side) {
-      cyl(F, 0, 0, 3.4, -0.3, 2.6, CONC);
+      { const p = F.pt(0, 0); for (const q of cyl(F, 0, 0, 3.4, -0.3, 2.6, CONC) || []) q.pillar = { x: p[0], z: p[1], r: 3.4 }; }   // v36 박으면 약하게 뒤로 튕겨 나감 (10_dm_modes.js pillarHit)
       for (const [y, c] of [[0.5, RED], [1.2, WHITE], [1.9, RED]]) F.geo(new THREE.CylinderGeometry(3.45, 3.45, 0.35, 28), 0, y, 0, c);
       F.geo(new THREE.CylinderGeometry(3.6, 3.6, 0.2, 28), 0, 2.7, 0, YEL);
       F.box(-6, -0.2, -0.15, 6, 0.035, 0.15, WHITE, { noCollide: true });   // 가운데 선

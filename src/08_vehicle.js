@@ -342,7 +342,9 @@ const Veh = (() => {
   function vehVeh(a) {
     const Ta = a.T;
     for (const b of near(a.pos.x, a.pos.z, Ta.R + 6, _nn)) {
-      if (b === a || (b.awake && b.id < a.id) || (b.dead && b.T.animal)) continue;
+      // 같이 하기: 다른 기기가 움직이는 차(b)는 그쪽에서 vehVeh 를 돌리지 않으므로 번호 순서와 상관없이 여기서 맞부딪힘을 본다 (예전엔 기기마다 번호가 달라 양쪽 다 건너뛰기도)
+      const bR = G.net && Net.vehRemote(b);
+      if (b === a || (b.awake && b.id < a.id && !bR) || (b.dead && b.T.animal)) continue;
       const Tb = b.T, dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z;
       if (dx * dx + dz * dz > (Ta.R + Tb.R) ** 2 || Math.abs(a.pos.y - b.pos.y) > 2.2) continue;
       const fa = [Math.sin(a.yaw), Math.cos(a.yaw)], ra = [Math.cos(a.yaw), -Math.sin(a.yaw)], fb = [Math.sin(b.yaw), Math.cos(b.yaw)], rb = [Math.cos(b.yaw), -Math.sin(b.yaw)];
@@ -384,7 +386,8 @@ const Veh = (() => {
         // v35 차량 난투: 들이받은 상대 운전자가 이 차를 부순 것으로 (다른 팀만 — 같은 팀이면 폭발 때 운전자가 다치지 않게 되므로)
         if (G.dm && G.dm.vehLock && !b.dead) { const da = a.driver || a.lastDriver, db = b.driver || b.lastDriver; if (da && db && da.team !== db.team) { b.lastHitBy = da; a.lastHitBy = db; } }
         // 속도가 바뀌는 만큼 다친다: 가벼운 쪽이 많이 (예전엔 거꾸로라 BRDM 이 세단을 받으면 BRDM 이 더 세게 받은 걸로 쳤음)
-        impact(a, -vr * ka * 1.6, null); if (!b.dead) impact(b, -vr * kb * 1.6, null);
+        //  같이 하기: 운전자가 있는 다른 기기 차는 그 기기가 같은 맞부딪힘을 보고 스스로 다친다 (여기서도 주면 두 번)
+        impact(a, -vr * ka * 1.6, null); if (!b.dead && !(bR && b.driver)) impact(b, -vr * kb * 1.6, null);
         if (G.dm && G.dm.ramDmg && !b.dead) G.dm.ramDmg(a, b, -vr, ka, kb, nx, nz, fa, fb);   // v35 차량 난투: 들이받기 피해 (옆구리 > 뒤 > 앞 — 10_dm_modes.js)
       }
       if (!b.dead) { b.awake = true; b.sleepT = 0; regrid(b); }
@@ -477,7 +480,9 @@ const Veh = (() => {
     const rk = cause === 'pzf' || (cause === 'mortar' && dmg >= 1e5);   // v31.1 박격포탄 직격(1e6)도 판처파우스트 직격처럼
     if (v.T.pzfK && rk) dmg = v.T.hp * v.T.pzfK;   // v31 BRDM: 판처파우스트 직격도 한 번에 터지지 않음
     else if (v.T.armor && cause !== 'crash') dmg *= v.T.armor;  // 장갑: 총탄·폭발 피해를 줄임 (충돌은 crash 계수로 따로)
-    v.hp -= dmg; if (attacker) v.lastHitBy = attacker;
+    if (G.dm && G.dm.vehDmgK) dmg *= G.dm.vehDmgK(v, attacker, cause);   // v36 차량 난투: 차종 특징 · 능력(강철 범퍼)
+    // v36 차량 난투: 같은 팀이 낸 피해(같은 편 차의 폭발 등)는 '마지막으로 친 사람'이 되지 않음 — 터지면 그 팀 점수가 되거나, 같은 편 피해라 운전자가 살아남아 차 밖에 서 있던 것
+    v.hp -= dmg; if (attacker && !(G.dm && G.dm.vehLock && v.derbyTeam !== undefined && attacker.team === v.derbyTeam)) v.lastHitBy = attacker;
     v.awake = true; v.sleepT = 0;
     if (attacker) for (const r of riders(v)) if (r.brain && attacker !== r && !sameTeam(attacker, r)) r.brain.onDamaged(attacker, cause);
     if (v.hp <= 0) {
@@ -498,7 +503,9 @@ const Veh = (() => {
     const x = v.pos.x, y = v.pos.y + 0.8, z = v.pos.z, by = v.lastHitBy;
     FX.blast(x, y, z, null, 1.15, true); Audio.explosion({ x, y, z }, 1.25);   // v21: 큰 폭발(불붙은 조각·잔불 많이)
     G.noises.push({ x, y, z, t: G.time, r: 300, by, kind: 'blast' });
-    for (const d of riders(v)) { applyDamage(d, BLAST_DMG.veh, 'impact', by, 'vexp'); if (d.veh) exit(d, false, true); }
+    // v36 차량 난투: 차가 곧 목숨 — 친 사람이 같은 팀(같은 편 피해는 0)이거나 없어도 탄 사람은 반드시 탈락 (그땐 누구의 킬도 아님)
+    const dk = G.dm && G.dm.vehLock;
+    for (const d of riders(v)) { const k = dk && by && by.team === d.team ? null : by; applyDamage(d, dk ? 1e4 : BLAST_DMG.veh, 'impact', k, 'vexp'); if (d.veh) exit(d, false, true); }
     for (const c of CHARS) {
       if (!c.alive || c.mode !== 'ground' || sealed(c)) continue;   // v31 다른 BRDM 안은 안전 (이 차에 탄 사람은 위 riders 에서 이미)
       c.chest(_v); const d = Math.hypot(_v.x - x, _v.y - y, _v.z - z); if (d > 8) continue;

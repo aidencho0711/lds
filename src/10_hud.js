@@ -1282,6 +1282,26 @@ ${S.lore || ''}`;
       });
       mg.appendChild(b);
     }
+    // v36 차량 난투: 내 차 고르기 (경기 전 · 파티원도 각자 고름 — 외형 묶음 look.dc 로 모두에게) · 장착한 차량 스킨 모습 그대로
+    if (fa && SETTINGS.game === 'derby') {
+      const X = DMX.derby, wrap = h('div', 'dcar-pick'), vl = Eco.vlook(), mine = X.myCar();
+      wrap.appendChild(h('h4', '', '내 차 고르기 — 차마다 능력(' + (IS_TOUCH ? '능력 버튼' : 'Q 키') + ')과 특징이 다릅니다'));
+      const MX = { kmh: 0, hp: 0, mass: 0 }; for (const t of X.DCAR_KEYS) for (const k in MX) MX[k] = Math.max(MX[k], VEH_TYPES[t][k]);
+      for (const t of X.DCAR_KEYS) {
+        const A = X.DCAR[t], VT = VEH_TYPES[t], sk = vl[t] && VSKINS[vl[t]] ? vl[t] : null, b = h('button', 'dcar-opt' + (t === mine ? ' on' : '')); b.type = 'button';
+        b.style.setProperty('--c', '#' + A.col.toString(16).padStart(6, '0'));
+        try { const src = sk ? Shop.vehThumb(sk) : Shop.vehBaseThumb(t); if (src) { const im = h('img'); im.src = src; im.alt = ''; b.appendChild(im); } } catch (e) { /* 그림 없이 */ }
+        if (sk) b.appendChild(h('em', 'dc-sk', VSKINS[sk].name));
+        const nm = h('b', '', VT.name); nm.appendChild(h('small', '', A.role)); b.appendChild(nm);
+        b.appendChild(h('span', 'dc-ab', '능력 「' + A.ab + '」 · ' + A.cd + '초'));
+        b.appendChild(h('span', 'dc-tx', A.abD)); b.appendChild(h('span', 'dc-tx', A.trait));
+        const st = h('div', 'dc-st'); for (const [lb, k] of [['속도', 'kmh'], ['내구도', 'hp'], ['무게', 'mass']]) { st.appendChild(h('span', '', lb)); const bar = h('i'); bar.style.setProperty('--w', Math.round(VT[k] / MX[k] * 100) + '%'); st.appendChild(bar); }
+        b.appendChild(st);
+        b.addEventListener('click', () => { Audio.init(); Audio.ui(); SETTINGS.dcar = t; saveSettings(); renderLobby(); });
+        wrap.appendChild(b);
+      }
+      mg.appendChild(wrap);
+    }
     $('mapWarn').hidden = dm || !(MP.big && MP.half >= 2000);
     if (!dm && MP.big && MP.half >= 2000) $('mapWarn').textContent = `⚠ 대형 맵(${mapSize(SETTINGS.map)})은 기기 성능에 따라 렉이 걸릴 수 있습니다. 로딩에 ${MP.half >= 4000 ? '수십 초' : '십여 초'}가 걸리고 메모리를 많이 씁니다(휴대폰은 경기 설정에서 봇 수를 줄이는 것을 권장). 봇 최대 ${maxB}명 · 차량 ${MP.veh || 170}대 · 한 판 약 ${mins}분.`;
     // 출격 버튼 · 요약
@@ -1289,7 +1309,7 @@ ${S.lore || ''}`;
     if (dm) { const dts = dmTeamSize(SETTINGS.game), dg = isDuel(SETTINGS.game); $('matchBrief').textContent = `${GT.name} · ${arenaLabel(arenaPick())} · ${TIMES_KO[SETTINGS.time] || ''} · ${dts} 대 ${dts} (${partyN > 1 ? `파티 ${partyN}명 + ` : ''}봇 ${Math.max(0, dts * 2 - partyN)}명, ${DIFFICULTY_NAMES[SETTINGS.difficulty]}) · 목표: ${dg ? `먼저 ${DUEL_RULES.win}라운드 (라운드 ${DUEL_RULES.round}초)` : `먼저 ${dmRules(SETTINGS.game).killTarget}킬 (최대 ${dmRules(SETTINGS.game).timeLimit / 60}분)`}`; }
     else $('matchBrief').textContent = `${hc ? '하드코어 랭크전 · ' : ranked ? '랭크전 · ' : ''}${MAPS[SETTINGS.map].name} · ${MODES[SETTINGS.mode].name} · ${TIMES_KO[SETTINGS.time] || ''} · 봇 ${nb}명(${ranked ? '자동' : DIFFICULTY_NAMES[SETTINGS.difficulty]}) · ${TS > 1 ? `${sqName}(${TS}인 팀 · ${partyN > 1 ? `파티 ${humans}명` : '나'}${mateBots ? ` + 봇 ${mateBots}명` : ''}) · 목표: ${nTeams}팀 중 최후의 팀` : `목표: ${total}명 중 최후의 1인`}`;
     $('playBtn').classList.toggle('ranked', ranked); $('playBtn').classList.toggle('hc', hc); $('playBtn').querySelector('span').textContent = hc ? '하드코어 출격' : ranked ? '랭크 출격' : '출격';
-    $('playSub').textContent = dm ? `${GT.name} · ${arenaLabel(arenaPick())}` : ranked ? `${MAPS[SETTINGS.map].name} · ${rs.label}` : `${sqName} · ${MAPS[SETTINGS.map].name} · ${DIFFICULTY_NAMES[SETTINGS.difficulty]}`;
+    $('playSub').textContent = dm ? `${GT.name} · ${SETTINGS.game === 'derby' ? VEH_TYPES[DMX.derby.myCar()].name : arenaLabel(arenaPick())}` : ranked ? `${MAPS[SETTINGS.map].name} · ${rs.label}` : `${sqName} · ${MAPS[SETTINGS.map].name} · ${DIFFICULTY_NAMES[SETTINGS.difficulty]}`;
     if (lock) Party.decoratePlay();
     MM.decorate();   // 온라인 매칭 켬/끔 · 매칭 중이면 '매칭 취소' (10_mm.js)
     setTab(lobbyTab);
