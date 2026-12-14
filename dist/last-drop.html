@@ -4103,7 +4103,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v36.4</div>
+    <div class="bs-ver">v36.41</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -44632,6 +44632,11 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v36.41', d: '2026-12-14', t: '개발자 콘솔: 모든 플레이어(봇 포함)에게 아이템 지급 /giveall', items: [
+    '개발자 콘솔에 /giveall (줄여서 /ga · /모두지급) — 경기의 살아 있는 모든 플레이어와 봇에게 총 · 탄약 · 회복 · 투척 · 장비 · 근접 무기 · 부착물을 한 번에 줍니다',
+    '대상을 고를 수 있습니다: all(모두 · 기본) · ai(봇만) · team(우리 팀) · enemy(적) — 예) /giveall awm 1 ai · /giveall frag 5 · /giveall helm3 1 enemy',
+    '총은 부착물 · 탄약까지 넣고 바로 들며, 봇도 받은 총을 씁니다 · 내가 죽어 관전 중이어도 쓸 수 있습니다 (같이 하기 경기에서는 다른 치트처럼 꺼짐)',
+  ] },
   { v: 'v36.4', d: '2026-12-14', t: '물에 갇힌 봇 고침 · 새 수영 동작', items: [
     '고침: 봇이 바다 · 강 · 호수에 빠지면 물 위에 멈춰 떠 있거나 물가를 오가며 나오지 못하던 것 — 이제 가까운 물가(자기장 안쪽 · 가던 쪽을 더 좋아함)를 찾아 곧장 헤엄쳐 나옵니다. 싸우던 중이거나 기절했어도, 서서 걷는 얕은 물에서도',
     '새 수영 동작: 앞으로 나아갈 때는 몸을 눕혀 두 팔을 번갈아 크게 젓고(자유형) 발을 차며, 손이 물에 들어갈 때 작은 물보라가 입니다',
@@ -46741,18 +46746,34 @@ const Dev = (() => {
 
   // ---------- 경기 치트 ----------
   const SCOPE_FOR = { SR: ['x6', 'x4', 'x3'], DMR: ['x4', 'x3', 'x2'] };
-  function giveGun(id) {
-    const p = G.player, d = ITEMS[id]; if (!p || !d || d.type !== 'weapon' || !p.alive) return '지금은 줄 수 없습니다';
-    const w = newWeapon(id, d.mag);
+  // v36.41 캐릭터 c(나 · 팀원 · 봇)에게 총 하나 — 부착물·탄약 포함, 빈 칸 → 든 칸 순으로 넣고 바로 든다
+  function gunFor(c, id) {
+    const d = ITEMS[id], w = newWeapon(id, d.mag);
     if (!w.att.scope) for (const s of SCOPE_FOR[d.cls] || ['reddot', 'holo', 'x2']) if (attFits(s, id)) { w.att.scope = s; break; }
     for (const a of ['comp', 'extmag', 'grip']) if (attFits(a, id)) w.att[ITEMS[a].slot] = a;
-    w.mag = p.inv.magSize(w);
-    const inv = p.inv; let slot;
+    w.mag = c.inv.magSize(w);
+    const inv = c.inv; let slot;
     if (d.slot === 'secondary') slot = 2;
     else slot = !inv.weapons[0] ? 0 : !inv.weapons[1] ? 1 : inv.cur === 1 ? 1 : 0;
     inv.weapons[slot] = w; inv.cur = slot;
     if (d.ammo) inv.items[d.ammo] = (inv.items[d.ammo] || 0) + w.mag * 5;   // 판처파우스트는 탄약 없음
-    p.rl = null; p.cycle = null; p.equipT = 0.3; p.setVisibleGear(); HUD.refreshInventory();
+    c.rl = null; c.cycle = null; c.reloadT = 0; c.equipT = 0.3; c.setVisibleGear();
+    return w;
+  }
+  // v36.41 캐릭터 c 에게 아이템 하나 (총이 아닌 것 · n = 개수) — 안 되면 까닭 글, 되면 null (/give · /giveall)
+  function giveTo(c, id, n) {
+    const d = ITEMS[id], inv = c.inv;
+    if (d.type === 'weapon') { gunFor(c, id); return null; }
+    if (d.type === 'helmet' || d.type === 'vest') inv.gear[d.type] = { id, dur: d.dur };
+    else if (d.type === 'bag') inv.gear.bag = { id };
+    else if (d.type === 'melee') inv.melee = id;
+    else if (d.type === 'att') { const w = inv.weapons[inv.cur]; if (!w || !attFits(id, w.id)) return `${d.name} 은(는) 지금 든 총에 맞지 않습니다`; w.att[d.slot] = id; if (d.slot === 'mag') w.mag = Math.min(w.mag, inv.magSize(w)); }
+    else inv.items[id] = (inv.items[id] || 0) + n;
+    c.setVisibleGear(); return null;
+  }
+  function giveGun(id) {
+    const p = G.player, d = ITEMS[id]; if (!p || !d || d.type !== 'weapon' || !p.alive) return '지금은 줄 수 없습니다';
+    const w = gunFor(p, id); HUD.refreshInventory();
     return `${d.name} 지급 (${[w.att.scope, w.att.muzzle, w.att.mag, w.att.grip].filter(Boolean).map((a) => ITEMS[a].name).join(' · ') || '부착물 없음'})`;
   }
   function kit() {
@@ -47213,7 +47234,7 @@ const Dev = (() => {
   }
   // v27 EPSILON EVOLUTION: 무료 업그레이드는 개발자 설정에서만 (공방소 LAB 의 업그레이드 버튼이 재료·재화를 쓰지 않음)
   const evoFree = () => !!F.evoFree && is();
-  return { evoFree, is, sub, roleName, cheat, onLogin, refresh, hooks, hookOk, open, close, setup, frame, mapTap, flags: F, _giveGun: giveGun, _kit: kit, _spawnVeh: spawnVeh, _killAll: killAll,
+  return { evoFree, is, sub, roleName, cheat, onLogin, refresh, hooks, hookOk, open, close, setup, frame, mapTap, flags: F, _giveGun: giveGun, _giveTo: giveTo, _kit: kit, _spawnVeh: spawnVeh, _killAll: killAll,
     // v30.4 명령어 콘솔(10_dev_con.js)이 같은 동작·같은 안내 문구를 쓰도록
     _zoneNext: zoneNext, _acc: { RES, SUB_RES, ROLE_RES, BAN_RES, rpcErr, GOLD_MAX } };
 })();
@@ -47575,13 +47596,26 @@ const DevCon = (() => {
       const p = P(), id = idMatch(need(a[0], '아이템'), GIVES(), (x) => ITEMS[x].name); if (!id) return { err: `없는 아이템: ${a[0]} — /list items` };
       const d = ITEMS[id], inv = p.inv, n = Math.round(num(a[1], d.type === 'ammo' ? (d.stack || 30) * 3 : 1, 1, 9999));
       if (d.type === 'weapon') return Dev._giveGun(id);
-      if (d.type === 'helmet' || d.type === 'vest') inv.gear[d.type] = { id, dur: d.dur };
-      else if (d.type === 'bag') inv.gear.bag = { id };
-      else if (d.type === 'melee') inv.melee = id;
-      else if (d.type === 'att') { const w = inv.weapons[inv.cur]; if (!w || !attFits(id, w.id)) return { err: `${d.name} 은(는) 지금 든 총에 맞지 않습니다` }; w.att[d.slot] = id; if (d.slot === 'mag') w.mag = Math.min(w.mag, inv.magSize(w)); }
-      else inv.items[id] = (inv.items[id] || 0) + n;
-      p.setVisibleGear(); HUD.refreshInventory();
+      const bad = Dev._giveTo(p, id, n); if (bad) return { err: bad };
+      HUD.refreshInventory();
       return `${d.name}${['ammo', 'heal', 'boost', 'throw'].includes(d.type) ? ' ×' + n : ''} 지급`;
+    } });
+  // v36.41 모두에게 지급: 경기의 살아 있는 사람·봇 모두(훈련장 과녁 더미 제외) — 대상: all(기본) · ai(봇만) · team(우리 팀) · enemy(적)
+  const GA_WHO = { all: '모두', ai: '봇', team: '우리 팀', enemy: '적' }, GA_ALIAS = { 모두: 'all', 전체: 'all', 봇: 'ai', bot: 'ai', bots: 'ai', 팀: 'team', 적: 'enemy', enemies: 'enemy' };
+  register('giveall', { cat: '경기', alias: ['ga', '모두지급'], match: true, desc: '경기의 모든 플레이어(봇 포함)에게 총·탄약·회복·투척·장비·근접 무기 지급', usage: '/giveall <아이템 id 또는 이름> [개수] [all|ai|team|enemy]', ex: ['/giveall m416', '/giveall awm 1 ai', '/giveall frag 5', '/giveall helm3 1 enemy'],
+    more: '총은 부착물·탄약까지 넣고 바로 듭니다 · 부착물은 지금 든 총에 맞는 사람에게만 · 죽은 사람·비행기 안·훈련장 더미는 빼고 · 내가 죽어 관전 중이어도 쓸 수 있음 · 아이템 id 목록: /list guns · /list items',
+    comp: (i) => (i === 0 ? GIVES() : i === 2 ? Object.keys(GA_WHO) : []),
+    run(a) {
+      const p = G.player, id = idMatch(need(a[0], '아이템'), GIVES(), (x) => ITEMS[x].name); if (!id) return { err: `없는 아이템: ${a[0]} — /list items` };
+      const d = ITEMS[id], n = Math.round(num(a[1], d.type === 'ammo' ? (d.stack || 30) * 3 : 1, 1, 9999));
+      const wk = String(a[2] || 'all').toLowerCase(), who = GA_WHO[wk] ? wk : GA_ALIAS[wk]; if (!who) return { err: `대상은 ${Object.keys(GA_WHO).join(' · ')} 중 하나` };
+      const to = CHARS.filter((c) => c.alive && !c.dummy && c.inv && c.mode !== 'plane' && (who === 'all' || (who === 'ai' ? !c.isPlayer && !c.human : who === 'team' ? c === p || sameTeam(p, c) : c !== p && !sameTeam(p, c))));   // sameTeam(나, 나) 는 false
+      if (!to.length) return { err: `지급할 ${GA_WHO[who]} 대상이 없습니다 (살아 있고 땅·낙하산에 있는 캐릭터만)` };
+      let ok = 0, skip = 0;
+      for (const c of to) { let bad = null; try { bad = Dev._giveTo(c, id, n); } catch (e) { console.warn(e); bad = e.message; } if (bad) skip++; else ok++; }
+      HUD.refreshInventory();
+      if (!ok) return { err: `아무에게도 주지 못했습니다 — ${d.type === 'att' ? '지금 든 총에 맞지 않음' : '대상 없음'}` };
+      return `${GA_WHO[who]} ${ok}명에게 ${d.name}${['ammo', 'heal', 'boost', 'throw'].includes(d.type) ? ' ×' + n : ''} 지급${skip ? ` (${skip}명은 건너뜀 — 든 총에 맞지 않음)` : ''}`;
     } });
   register('veh', { cat: '경기', alias: ['car'], match: true, desc: '차량 소환 (앞 5m)', usage: '/veh <종류>', ex: ['/veh uaz'], more: '종류: ' + Object.keys(VEH_TYPES).join(' · '),
     comp: (i) => (i === 0 ? Object.keys(VEH_TYPES) : []),

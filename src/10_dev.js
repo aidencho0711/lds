@@ -69,18 +69,34 @@ const Dev = (() => {
 
   // ---------- 경기 치트 ----------
   const SCOPE_FOR = { SR: ['x6', 'x4', 'x3'], DMR: ['x4', 'x3', 'x2'] };
-  function giveGun(id) {
-    const p = G.player, d = ITEMS[id]; if (!p || !d || d.type !== 'weapon' || !p.alive) return '지금은 줄 수 없습니다';
-    const w = newWeapon(id, d.mag);
+  // v36.41 캐릭터 c(나 · 팀원 · 봇)에게 총 하나 — 부착물·탄약 포함, 빈 칸 → 든 칸 순으로 넣고 바로 든다
+  function gunFor(c, id) {
+    const d = ITEMS[id], w = newWeapon(id, d.mag);
     if (!w.att.scope) for (const s of SCOPE_FOR[d.cls] || ['reddot', 'holo', 'x2']) if (attFits(s, id)) { w.att.scope = s; break; }
     for (const a of ['comp', 'extmag', 'grip']) if (attFits(a, id)) w.att[ITEMS[a].slot] = a;
-    w.mag = p.inv.magSize(w);
-    const inv = p.inv; let slot;
+    w.mag = c.inv.magSize(w);
+    const inv = c.inv; let slot;
     if (d.slot === 'secondary') slot = 2;
     else slot = !inv.weapons[0] ? 0 : !inv.weapons[1] ? 1 : inv.cur === 1 ? 1 : 0;
     inv.weapons[slot] = w; inv.cur = slot;
     if (d.ammo) inv.items[d.ammo] = (inv.items[d.ammo] || 0) + w.mag * 5;   // 판처파우스트는 탄약 없음
-    p.rl = null; p.cycle = null; p.equipT = 0.3; p.setVisibleGear(); HUD.refreshInventory();
+    c.rl = null; c.cycle = null; c.reloadT = 0; c.equipT = 0.3; c.setVisibleGear();
+    return w;
+  }
+  // v36.41 캐릭터 c 에게 아이템 하나 (총이 아닌 것 · n = 개수) — 안 되면 까닭 글, 되면 null (/give · /giveall)
+  function giveTo(c, id, n) {
+    const d = ITEMS[id], inv = c.inv;
+    if (d.type === 'weapon') { gunFor(c, id); return null; }
+    if (d.type === 'helmet' || d.type === 'vest') inv.gear[d.type] = { id, dur: d.dur };
+    else if (d.type === 'bag') inv.gear.bag = { id };
+    else if (d.type === 'melee') inv.melee = id;
+    else if (d.type === 'att') { const w = inv.weapons[inv.cur]; if (!w || !attFits(id, w.id)) return `${d.name} 은(는) 지금 든 총에 맞지 않습니다`; w.att[d.slot] = id; if (d.slot === 'mag') w.mag = Math.min(w.mag, inv.magSize(w)); }
+    else inv.items[id] = (inv.items[id] || 0) + n;
+    c.setVisibleGear(); return null;
+  }
+  function giveGun(id) {
+    const p = G.player, d = ITEMS[id]; if (!p || !d || d.type !== 'weapon' || !p.alive) return '지금은 줄 수 없습니다';
+    const w = gunFor(p, id); HUD.refreshInventory();
     return `${d.name} 지급 (${[w.att.scope, w.att.muzzle, w.att.mag, w.att.grip].filter(Boolean).map((a) => ITEMS[a].name).join(' · ') || '부착물 없음'})`;
   }
   function kit() {
@@ -541,7 +557,7 @@ const Dev = (() => {
   }
   // v27 EPSILON EVOLUTION: 무료 업그레이드는 개발자 설정에서만 (공방소 LAB 의 업그레이드 버튼이 재료·재화를 쓰지 않음)
   const evoFree = () => !!F.evoFree && is();
-  return { evoFree, is, sub, roleName, cheat, onLogin, refresh, hooks, hookOk, open, close, setup, frame, mapTap, flags: F, _giveGun: giveGun, _kit: kit, _spawnVeh: spawnVeh, _killAll: killAll,
+  return { evoFree, is, sub, roleName, cheat, onLogin, refresh, hooks, hookOk, open, close, setup, frame, mapTap, flags: F, _giveGun: giveGun, _giveTo: giveTo, _kit: kit, _spawnVeh: spawnVeh, _killAll: killAll,
     // v30.4 명령어 콘솔(10_dev_con.js)이 같은 동작·같은 안내 문구를 쓰도록
     _zoneNext: zoneNext, _acc: { RES, SUB_RES, ROLE_RES, BAN_RES, rpcErr, GOLD_MAX } };
 })();

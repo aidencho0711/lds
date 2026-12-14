@@ -354,13 +354,26 @@ const DevCon = (() => {
       const p = P(), id = idMatch(need(a[0], '아이템'), GIVES(), (x) => ITEMS[x].name); if (!id) return { err: `없는 아이템: ${a[0]} — /list items` };
       const d = ITEMS[id], inv = p.inv, n = Math.round(num(a[1], d.type === 'ammo' ? (d.stack || 30) * 3 : 1, 1, 9999));
       if (d.type === 'weapon') return Dev._giveGun(id);
-      if (d.type === 'helmet' || d.type === 'vest') inv.gear[d.type] = { id, dur: d.dur };
-      else if (d.type === 'bag') inv.gear.bag = { id };
-      else if (d.type === 'melee') inv.melee = id;
-      else if (d.type === 'att') { const w = inv.weapons[inv.cur]; if (!w || !attFits(id, w.id)) return { err: `${d.name} 은(는) 지금 든 총에 맞지 않습니다` }; w.att[d.slot] = id; if (d.slot === 'mag') w.mag = Math.min(w.mag, inv.magSize(w)); }
-      else inv.items[id] = (inv.items[id] || 0) + n;
-      p.setVisibleGear(); HUD.refreshInventory();
+      const bad = Dev._giveTo(p, id, n); if (bad) return { err: bad };
+      HUD.refreshInventory();
       return `${d.name}${['ammo', 'heal', 'boost', 'throw'].includes(d.type) ? ' ×' + n : ''} 지급`;
+    } });
+  // v36.41 모두에게 지급: 경기의 살아 있는 사람·봇 모두(훈련장 과녁 더미 제외) — 대상: all(기본) · ai(봇만) · team(우리 팀) · enemy(적)
+  const GA_WHO = { all: '모두', ai: '봇', team: '우리 팀', enemy: '적' }, GA_ALIAS = { 모두: 'all', 전체: 'all', 봇: 'ai', bot: 'ai', bots: 'ai', 팀: 'team', 적: 'enemy', enemies: 'enemy' };
+  register('giveall', { cat: '경기', alias: ['ga', '모두지급'], match: true, desc: '경기의 모든 플레이어(봇 포함)에게 총·탄약·회복·투척·장비·근접 무기 지급', usage: '/giveall <아이템 id 또는 이름> [개수] [all|ai|team|enemy]', ex: ['/giveall m416', '/giveall awm 1 ai', '/giveall frag 5', '/giveall helm3 1 enemy'],
+    more: '총은 부착물·탄약까지 넣고 바로 듭니다 · 부착물은 지금 든 총에 맞는 사람에게만 · 죽은 사람·비행기 안·훈련장 더미는 빼고 · 내가 죽어 관전 중이어도 쓸 수 있음 · 아이템 id 목록: /list guns · /list items',
+    comp: (i) => (i === 0 ? GIVES() : i === 2 ? Object.keys(GA_WHO) : []),
+    run(a) {
+      const p = G.player, id = idMatch(need(a[0], '아이템'), GIVES(), (x) => ITEMS[x].name); if (!id) return { err: `없는 아이템: ${a[0]} — /list items` };
+      const d = ITEMS[id], n = Math.round(num(a[1], d.type === 'ammo' ? (d.stack || 30) * 3 : 1, 1, 9999));
+      const wk = String(a[2] || 'all').toLowerCase(), who = GA_WHO[wk] ? wk : GA_ALIAS[wk]; if (!who) return { err: `대상은 ${Object.keys(GA_WHO).join(' · ')} 중 하나` };
+      const to = CHARS.filter((c) => c.alive && !c.dummy && c.inv && c.mode !== 'plane' && (who === 'all' || (who === 'ai' ? !c.isPlayer && !c.human : who === 'team' ? c === p || sameTeam(p, c) : c !== p && !sameTeam(p, c))));   // sameTeam(나, 나) 는 false
+      if (!to.length) return { err: `지급할 ${GA_WHO[who]} 대상이 없습니다 (살아 있고 땅·낙하산에 있는 캐릭터만)` };
+      let ok = 0, skip = 0;
+      for (const c of to) { let bad = null; try { bad = Dev._giveTo(c, id, n); } catch (e) { console.warn(e); bad = e.message; } if (bad) skip++; else ok++; }
+      HUD.refreshInventory();
+      if (!ok) return { err: `아무에게도 주지 못했습니다 — ${d.type === 'att' ? '지금 든 총에 맞지 않음' : '대상 없음'}` };
+      return `${GA_WHO[who]} ${ok}명에게 ${d.name}${['ammo', 'heal', 'boost', 'throw'].includes(d.type) ? ' ×' + n : ''} 지급${skip ? ` (${skip}명은 건너뜀 — 든 총에 맞지 않음)` : ''}`;
     } });
   register('veh', { cat: '경기', alias: ['car'], match: true, desc: '차량 소환 (앞 5m)', usage: '/veh <종류>', ex: ['/veh uaz'], more: '종류: ' + Object.keys(VEH_TYPES).join(' · '),
     comp: (i) => (i === 0 ? Object.keys(VEH_TYPES) : []),
