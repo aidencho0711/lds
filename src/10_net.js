@@ -994,7 +994,7 @@ const Net = (() => {
     if (t.veh) Veh.exit(t, true, true);
     t.setVisibleGear();
     if (by && !mine(by)) by.knocks = (by.knocks || 0) + 1; else if (by && mine(by)) by.knocks++;
-    HUD.killfeed(by ? by.name : null, t.name, causeName(e.c), by && by.isPlayer, t.isPlayer, 'knock', G.player && sameTeam(G.player, t), by && by.skinOf ? by.skinOf(e.c) : null, MeleeFx.ofKill(by, e.c));
+    HUD.killfeed(by ? by.name : null, t.name, causeName(e.c), by && by.isPlayer, t.isPlayer, 'knock', G.player && sameTeam(G.player, t), by && by.skinOf ? by.skinOf(e.c) : null, MeleeFx.ofKill(by, e.c), by, t);
     if (G.player && sameTeam(G.player, t)) HUD.toast(`팀원 ${t.name} 기절!`, 'warn');
   }
   function netDeath(e) {
@@ -1016,7 +1016,7 @@ const Net = (() => {
     }
     if (by) { by.kills++; countMeleeKill(t, by, typeof e.kc === 'string' ? e.kc : killCauseOf(t, by, e.c, wasKnocked)); }   // v24.2 파쇄기: 근접 처치 — 원인은 주인 기기가 정한 것(kc · 이 기기의 기절 원인은 늦거나 다를 수 있다) (06_combat.js)
     if (G.killLog) G.killLog.push({ t: Math.round(G.time), cause: e.c, kn: wasKnocked, by: by ? (by.isPlayer ? 'player' : 'bot') : 'env' });
-    if (!e.lost) HUD.killfeed(by ? by.name : null, t.name, causeName(e.c), by && by.isPlayer, !!t.isPlayer, e.c === 'wipe' ? 'wipe' : '', G.player && sameTeam(G.player, t), by && by.skinOf ? by.skinOf(e.c) : null, MeleeFx.ofKill(by, e.c));
+    if (!e.lost) HUD.killfeed(by ? by.name : null, t.name, causeName(e.c), by && by.isPlayer, !!t.isPlayer, e.c === 'wipe' ? 'wipe' : '', G.player && sameTeam(G.player, t), by && by.skinOf ? by.skinOf(e.c) : null, MeleeFx.ofKill(by, e.c), by, t);
     Audio.death(t.pos);
     // v23 근접 무기 스킨 처치 효과도 다른 기기의 처치에
     if (!e.lost) { SkinFx.kill(t, by, e.c); MeleeFx.kill(t, by, e.c); }

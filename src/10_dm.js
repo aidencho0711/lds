@@ -90,7 +90,7 @@ const DM = (() => {
       const look = hl ? Body.makeLook(hl.eq, hl.body) : sk ? sk.look : Body.makeLook(null, Body.randomBody(mulberry32((seed + 7919 * (r.id + 1)) | 0)));
       const c = new Character({ id: r.id, name: r.name || names[i % names.length], isPlayer: me, look, team: r.team });
       if (!r.human) c.diffKey = r.diff || null; else { c.human = true; if (r.uid) c.uid = r.uid; }   // 봇 난이도 — 방장을 넘겨받은 기기가 이 봇을 맡을 때 (10_net.js adopt) · 사람 표시 · uid: 나갔다 돌아온 사람에게 캐릭터를 돌려줌
-      if (hl) c.glook = hl.gun || (me ? Eco.glook() : null);   // 총기 스킨
+      if (hl) { c.glook = hl.gun || (me ? Eco.glook() : null); c.dev = hl.dv === 'm' || hl.dv === 'p' ? hl.dv : null; }   // 총기 스킨 · v36.32 기기 표시   // 총기 스킨
       // v36 차량 스킨(업그레이드 레벨까지) · 차량 난투에서 고른 차 — 파티원 · 매칭 상대는 그 사람의 외형 묶음 그대로 (모든 기기가 같은 차 · 같은 스킨)
       if (hl) { c.vlook = hl.veh || (me ? Eco.vlook() : null); c.evo = hl.ev || (me && typeof Evo !== 'undefined' ? Evo.lookLv() : null); c.dcar = hl.dc || (me ? SETTINGS.dcar : null) || null; }
       if (sk) { c.glook = sk.gun; c.vlook = sk.veh || null; G.botLooks.push(look); }

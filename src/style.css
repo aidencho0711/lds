@@ -3943,3 +3943,14 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
 .dx-ab.b2 b { font-size: 0.68rem; max-width: 60px; }
 .dx-ab.touch.b2 { right: 118px; bottom: 194px; width: 58px; height: 58px; }
 .dx-ab.touch.b2 b { font-size: 0.56rem; max-width: 50px; } .dx-ab.touch.b2 span { font-size: 0.52rem; }
+
+/* v36.32 기기 표시 — 이름 옆 모바일(초록 휴대폰) · PC(파란 모니터) */
+.dvi { display: inline-flex; align-items: center; flex: 0 0 auto; vertical-align: -0.14em; margin-right: 4px; line-height: 0; }
+.dvi svg { display: block; height: 0.98em; width: auto; overflow: visible; }
+.dvi.m { color: #7fe0a6; }
+.dvi.p { color: #8fc2ff; }
+.dvi.p svg { height: 0.9em; }
+.tm .tnm .dvi { opacity: 0.92; }
+.ttag .dvi { margin-right: 0; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9)); }
+.kf .dvi { margin-right: 3px; opacity: 0.9; }
+.kf.eps .kf-n .dvi, .kf.mku .kf-n .dvi { color: inherit; opacity: 0.85; }

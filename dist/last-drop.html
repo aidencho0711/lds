@@ -3948,6 +3948,17 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
 .dx-ab.b2 b { font-size: 0.68rem; max-width: 60px; }
 .dx-ab.touch.b2 { right: 118px; bottom: 194px; width: 58px; height: 58px; }
 .dx-ab.touch.b2 b { font-size: 0.56rem; max-width: 50px; } .dx-ab.touch.b2 span { font-size: 0.52rem; }
+
+/* v36.32 기기 표시 — 이름 옆 모바일(초록 휴대폰) · PC(파란 모니터) */
+.dvi { display: inline-flex; align-items: center; flex: 0 0 auto; vertical-align: -0.14em; margin-right: 4px; line-height: 0; }
+.dvi svg { display: block; height: 0.98em; width: auto; overflow: visible; }
+.dvi.m { color: #7fe0a6; }
+.dvi.p { color: #8fc2ff; }
+.dvi.p svg { height: 0.9em; }
+.tm .tnm .dvi { opacity: 0.92; }
+.ttag .dvi { margin-right: 0; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9)); }
+.kf .dvi { margin-right: 3px; opacity: 0.9; }
+.kf.eps .kf-n .dvi, .kf.mku .kf-n .dvi { color: inherit; opacity: 0.85; }
 </style>
 <div id="app">
   <!-- v23 게임 로고 — 기호(symbol)만 여기 한 곳에 정의하고 첫 화면·로딩·로비·앱 아이콘이 <svg><use href="#ldr-…"/></svg> 로 쓴다 (글자도 패스라 웹 글꼴 없이 똑같이 그려짐)
@@ -4103,7 +4114,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v36.41</div>
+    <div class="bs-ver">v36.42</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -5478,7 +5489,7 @@ const DIFFICULTY_NAMES ={ easy: '쉬움', normal: '보통', hard: '어려움', e
 // 내 외형: 장착 스킨(SETTINGS.look) + 몸(SETTINGS.body) — 파티·같이 하기에서 이 묶음을 주고받는다
 // veh: 장착한 차량 스킨(차종별) — 경기에서 운전석에 탈 때 그 차량을 내 스킨으로 바꾼다
 // 파티원에게 보내는 외형 묶음: 옷·몸 · 차량 스킨(veh) · 총기 스킨(gun) · 로비에서 들고 있는 총(sg — 파티원 화면의 로비에도 그 총·스킨으로)
-const myLook = () => ({ eq: SETTINGS.look || null, body: SETTINGS.body || null, veh: typeof Eco !== 'undefined' ? Eco.vlook() : null, gun: typeof Eco !== 'undefined' ? Eco.glook() : null, sg: typeof Eco !== 'undefined' ? Eco.showGun() : null, pf: typeof Prof !== 'undefined' ? Prof.my() : null, ev: typeof Evo !== 'undefined' ? Evo.lookLv() : null, pl: typeof Eco !== 'undefined' && Eco.plook ? Eco.plook() : null, ent: typeof PartyFx !== 'undefined' ? PartyFx.mineList() : null, dc: SETTINGS.dcar || null });   // ev: v27 장착한 업그레이드 스킨의 레벨 { 스킨: 레벨 } (10_evo.js) — 파티원 화면에도 그 레벨 외형   // pf: 프로필 사진·테두리·칭호 (10_ui_profile.js)
+const myLook = () => ({ eq: SETTINGS.look || null, body: SETTINGS.body || null, veh: typeof Eco !== 'undefined' ? Eco.vlook() : null, gun: typeof Eco !== 'undefined' ? Eco.glook() : null, sg: typeof Eco !== 'undefined' ? Eco.showGun() : null, pf: typeof Prof !== 'undefined' ? Prof.my() : null, ev: typeof Evo !== 'undefined' ? Evo.lookLv() : null, pl: typeof Eco !== 'undefined' && Eco.plook ? Eco.plook() : null, ent: typeof PartyFx !== 'undefined' ? PartyFx.mineList() : null, dc: SETTINGS.dcar || null, dv: IS_TOUCH ? 'm' : 'p' });   // dv: v36.32 기기(모바일 m · PC p) — 경기 중 이름 옆 기기 표시 (10_hud.js devOf)   // ev: v27 장착한 업그레이드 스킨의 레벨 { 스킨: 레벨 } (10_evo.js) — 파티원 화면에도 그 레벨 외형   // pf: 프로필 사진·테두리·칭호 (10_ui_profile.js)
 
 // ---------- 01_audio.js ----------
 // ============================================================
@@ -32690,7 +32701,7 @@ function knockChar(t, attacker, cause) {
   if (by) by.knocks++;
   if (G.knockLog) G.knockLog.push({ t: Math.round(G.time), cause, by: by ? (by.isPlayer ? 'player' : 'bot') : 'env' });
   // v23 마지막 인수: 근접 무기 스킨 id (킬 로그에 무기 이름 대신 스킨 이름 · 울트라레어는 꾸민 줄)
-  HUD.killfeed(by ? by.name : null, t.name, causeName(cause), by && by.isPlayer, t.isPlayer, 'knock', G.player && sameTeam(G.player, t), by && by.skinOf ? by.skinOf(cause) : null, MeleeFx.ofKill(by, cause));
+  HUD.killfeed(by ? by.name : null, t.name, causeName(cause), by && by.isPlayer, t.isPlayer, 'knock', G.player && sameTeam(G.player, t), by && by.skinOf ? by.skinOf(cause) : null, MeleeFx.ofKill(by, cause), by, t);
   if (t.isPlayer) { HUD.toast('기절했습니다! 팀원이 부활시켜 줄 때까지 기어서 버티세요', 'warn'); HUD.setLoot([]); Audio.hurt(); }
   else if (G.player && sameTeam(G.player, t)) HUD.toast(`팀원 ${t.name} 기절!`, 'warn');
   if (t.brain) t.brain.onKnocked();
@@ -32775,7 +32786,7 @@ function killChar(t, attacker, cause) {
   }
   t.inv.weapons = [null, null, null]; t.inv.items = {}; t.inv.cur = -1; t.inv.gear = { helmet: null, vest: null, bag: null }; t.inv.melee = null; t.swing = null; t.nadeQ = null;
   t.setVisibleGear();
-  HUD.killfeed(attacker && attacker !== t ? attacker.name : null, t.name, causeName(cause), attacker && attacker.isPlayer, t.isPlayer, cause === 'wipe' ? 'wipe' : '', G.player && sameTeam(G.player, t), attacker && attacker !== t && attacker.skinOf ? attacker.skinOf(cause) : null, attacker !== t ? MeleeFx.ofKill(attacker, cause) : null);
+  HUD.killfeed(attacker && attacker !== t ? attacker.name : null, t.name, causeName(cause), attacker && attacker.isPlayer, t.isPlayer, cause === 'wipe' ? 'wipe' : '', G.player && sameTeam(G.player, t), attacker && attacker !== t && attacker.skinOf ? attacker.skinOf(cause) : null, attacker !== t ? MeleeFx.ofKill(attacker, cause) : null, attacker !== t ? attacker : null, t);
   Audio.death(t.pos);
   SkinFx.kill(t, attacker, cause);   // 울트라레어 스킨 총으로 처치하면 그 자리에 큰 효과
   // v23 근접 무기 스킨: 울트라레어 = 모양마다 다른 처치 효과 · 슈퍼레어 = 약한 효과 (05_models_mskinfx.js)
@@ -44632,6 +44643,11 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v36.42', d: '2026-12-14', t: '경기 중 이름 옆에 모바일 · PC 표시', items: [
+    '경기 중 플레이어 이름 옆에 기기 표시가 붙습니다 — 초록 휴대폰은 모바일, 파란 모니터는 PC',
+    '팀원 목록 · 팀원 머리 위 이름표 · 킬 로그(처치한 사람 · 당한 사람) 모두에 나옵니다',
+    '같이 하기 · 매칭 상대는 그 사람의 실제 기기로 보입니다 (이 버전보다 예전 게임으로 들어온 사람은 표시 없음)',
+  ] },
   { v: 'v36.41', d: '2026-12-14', t: '개발자 콘솔: 모든 플레이어(봇 포함)에게 아이템 지급 /giveall', items: [
     '개발자 콘솔에 /giveall (줄여서 /ga · /모두지급) — 경기의 살아 있는 모든 플레이어와 봇에게 총 · 탄약 · 회복 · 투척 · 장비 · 근접 무기 · 부착물을 한 번에 줍니다',
     '대상을 고를 수 있습니다: all(모두 · 기본) · ai(봇만) · team(우리 팀) · enemy(적) — 예) /giveall awm 1 ai · /giveall frag 5 · /giveall helm3 1 enemy',
@@ -48389,7 +48405,7 @@ const DM = (() => {
       const look = hl ? Body.makeLook(hl.eq, hl.body) : sk ? sk.look : Body.makeLook(null, Body.randomBody(mulberry32((seed + 7919 * (r.id + 1)) | 0)));
       const c = new Character({ id: r.id, name: r.name || names[i % names.length], isPlayer: me, look, team: r.team });
       if (!r.human) c.diffKey = r.diff || null; else { c.human = true; if (r.uid) c.uid = r.uid; }   // 봇 난이도 — 방장을 넘겨받은 기기가 이 봇을 맡을 때 (10_net.js adopt) · 사람 표시 · uid: 나갔다 돌아온 사람에게 캐릭터를 돌려줌
-      if (hl) c.glook = hl.gun || (me ? Eco.glook() : null);   // 총기 스킨
+      if (hl) { c.glook = hl.gun || (me ? Eco.glook() : null); c.dev = hl.dv === 'm' || hl.dv === 'p' ? hl.dv : null; }   // 총기 스킨 · v36.32 기기 표시   // 총기 스킨
       // v36 차량 스킨(업그레이드 레벨까지) · 차량 난투에서 고른 차 — 파티원 · 매칭 상대는 그 사람의 외형 묶음 그대로 (모든 기기가 같은 차 · 같은 스킨)
       if (hl) { c.vlook = hl.veh || (me ? Eco.vlook() : null); c.evo = hl.ev || (me && typeof Evo !== 'undefined' ? Evo.lookLv() : null); c.dcar = hl.dc || (me ? SETTINGS.dcar : null) || null; }
       if (sk) { c.glook = sk.gun; c.vlook = sk.veh || null; G.botLooks.push(look); }
@@ -51527,7 +51543,22 @@ const HUD = (() => {
   }
   // sk: 처치한 총에 장착한 스킨 id (엡실론이면 킬 로그 줄이 그 스킨의 색·문양·이름으로 꾸며지고 더 오래 남는다)
   // ms: v23 처치·기절에 쓴 근접 무기의 스킨 id (MeleeFx.ofKill) — 무기 이름 대신 스킨 이름(레어도 색) · 울트라레어 다섯 종은 모양마다 꾸민 줄이 더 오래 남는다
-  function killfeed(killer, victim, weapon, byPlayer, playerDied, kind, mate, sk, ms) {
+  // v36.32 기기 표시: 사람은 그 사람이 보낸 외형 묶음의 dv(모바일 m · PC p — 00_core.js myLook), 나는 이 기기,
+  //  예전 화면의 사람(dv 없음)은 표시 없음, 봇은 이름·번호로 정한 값(같은 경기의 모든 기기에서 같게 · 난수를 쓰지 않음)
+  function devOf(c) {
+    if (!c) return null; if (c.isPlayer) return IS_TOUCH ? 'm' : 'p';
+    if (c.dev === 'm' || c.dev === 'p') return c.dev; if (c.human || c.uid) return null;
+    let x = 2166136261; const s = (c.name || '') + '|' + c.id; for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619);
+    return (x >>> 0) % 100 < 62 ? 'm' : 'p';
+  }
+  const DV_SVG = {
+    m: '<svg viewBox="0 0 10 14" aria-hidden="true"><rect x="1.3" y="0.8" width="7.4" height="12.4" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3.7" y="2.5" width="2.6" height="0.9" rx="0.45" fill="currentColor"/><circle cx="5" cy="10.9" r="0.9" fill="currentColor"/></svg>',
+    p: '<svg viewBox="0 0 16 14" aria-hidden="true"><rect x="0.9" y="0.9" width="14.2" height="9.2" rx="1.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 10.3v2.6M5.4 13.1h5.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  };
+  function dvEl(c) { const d = devOf(c); if (!d) return null; const i = h('i', 'dvi ' + d); i.innerHTML = DV_SVG[d]; i.title = d === 'm' ? '모바일' : 'PC'; return i; }
+  const kfN = (name, c, cls) => { const s = h('span', cls || 'kfp', name); const d = dvEl(c); if (d) s.prepend(d); return s; };   // 킬 로그 이름 + 기기 표시
+  // kc · vc: v36.32 처치한 · 당한 캐릭터 (기기 표시 — 없으면 이름만)
+  function killfeed(killer, victim, weapon, byPlayer, playerDied, kind, mate, sk, ms, kc, vc) {
     const sd = sk && typeof GSKINS !== 'undefined' ? GSKINS[sk] : null, eps = killer && sd && (sd.eps || sd.xm) && sd.fx ? sd : null;   // 엡실론·EXCLUSIVE: 그 스킨의 색·문양·이름으로 꾸민 킬 로그
     // 근접 무기 스킨 정보 · 울트라레어 주제 (엡실론 총 줄이 먼저)
     const mi = !eps && killer && ms && typeof MeleeFx !== 'undefined' ? MeleeFx.info(ms) : null, mu = mi && mi.th;
@@ -51535,16 +51566,16 @@ const HUD = (() => {
     if (eps) {
       e.style.setProperty('--sk1', hex6(eps.fx.c)); e.style.setProperty('--sk2', hex6(eps.fx.c2));
       const w = h('em', 'kf-eps'); w.innerHTML = epsIco(eps.fx.kind); w.appendChild(h('b', '', `${weapon || ''} · ${eps.name}` + (kind === 'knock' ? ' · 기절' : '')));
-      e.append(h('i', 'kf-tag', eps.xm ? '✦' : 'Ε'), h('span', 'kf-n', killer), w, h('span', 'kf-n', victim));
+      e.append(h('i', 'kf-tag', eps.xm ? '✦' : 'Ε'), kfN(killer, kc, 'kf-n'), w, kfN(victim, vc, 'kf-n'));
     } else if (mu) {
       e.style.setProperty('--sk1', hex6(mu.c)); e.style.setProperty('--sk2', hex6(mu.c2));
       const w = h('em', 'kf-mu'); w.innerHTML = mskIco(mu.kind); w.appendChild(h('b', '', mi.name + (kind === 'knock' ? ' · 기절' : '')));
-      e.append(h('span', 'kf-n', killer), w, h('span', 'kf-n', victim));
+      e.append(kfN(killer, kc, 'kf-n'), w, kfN(victim, vc, 'kf-n'));
     } else if (mi) {
       const w = h('em', 'kf-msk'); w.style.setProperty('--rc', mi.color); w.appendChild(h('b', '', mi.name)); if (kind === 'knock') w.append(' · 기절');
-      e.append(killer); e.appendChild(w); e.append(victim);
-    } else if (killer) { e.append(killer); e.appendChild(h('em', '', (weapon || '▸') + (kind === 'knock' ? ' · 기절' : kind === 'wipe' ? '' : ''))); e.append(victim); }
-    else { e.append(victim); e.appendChild(h('em', '', kind === 'knock' ? (weapon ? weapon + '(으)로 기절' : '기절') : weapon ? weapon + '(으)로 탈락' : '탈락')); }
+      e.append(kfN(killer, kc)); e.appendChild(w); e.append(kfN(victim, vc));
+    } else if (killer) { e.append(kfN(killer, kc)); e.appendChild(h('em', '', (weapon || '▸') + (kind === 'knock' ? ' · 기절' : kind === 'wipe' ? '' : ''))); e.append(kfN(victim, vc)); }
+    else { e.append(kfN(victim, vc)); e.appendChild(h('em', '', kind === 'knock' ? (weapon ? weapon + '(으)로 기절' : '기절') : weapon ? weapon + '(으)로 탈락' : '탈락')); }
     box.prepend(e); while (box.children.length > 5) box.lastChild.remove();
     setTimeout(() => e.remove(), eps || mu ? 9500 : 7000);
     if (byPlayer) toast(kind === 'knock' ? `${victim} 기절` : `${victim} 처치`, 'ok');
@@ -51691,9 +51722,9 @@ const HUD = (() => {
       hd.appendChild(x); panel.appendChild(hd);
       for (const m of ms) {
         const r = h('div', 'tm'); r.style.setProperty('--tc', teamColor(m));
-        r.appendChild(h('b', 'tn', String(m.slot + 1))); const nm = h('span', 'tnm', m.isPlayer ? '나' : m.name); r.appendChild(nm);
+        r.appendChild(h('b', 'tn', String(m.slot + 1))); const nm = h('span', 'tnm', m.isPlayer ? '나' : m.name), di = dvEl(m); if (di) nm.prepend(di); r.appendChild(nm);   // v36.32 기기 표시
         const bar = h('div', 'thp'); bar.appendChild(h('i')); r.appendChild(bar); panel.appendChild(r);
-        if (!m.isPlayer) { const t = h('div', 'ttag'); t.style.setProperty('--tc', teamColor(m)); t.appendChild(h('b', '', String(m.slot + 1))); t.appendChild(h('span')); tags.appendChild(t); }
+        if (!m.isPlayer) { const t = h('div', 'ttag'); t.style.setProperty('--tc', teamColor(m)); t.appendChild(h('b', '', String(m.slot + 1))); const di = dvEl(m); if (di) t.appendChild(di); t.appendChild(h('span')); tags.appendChild(t); }   // 이름 span 이 늘 마지막 (아래 lastChild)
       }
       panel.appendChild(h('div', 'trc'));   // 리콜 상황 한 줄 (팀원 줄 뒤 — 줄 번호는 그대로)
     }
@@ -56800,7 +56831,7 @@ const Net = (() => {
     if (t.veh) Veh.exit(t, true, true);
     t.setVisibleGear();
     if (by && !mine(by)) by.knocks = (by.knocks || 0) + 1; else if (by && mine(by)) by.knocks++;
-    HUD.killfeed(by ? by.name : null, t.name, causeName(e.c), by && by.isPlayer, t.isPlayer, 'knock', G.player && sameTeam(G.player, t), by && by.skinOf ? by.skinOf(e.c) : null, MeleeFx.ofKill(by, e.c));
+    HUD.killfeed(by ? by.name : null, t.name, causeName(e.c), by && by.isPlayer, t.isPlayer, 'knock', G.player && sameTeam(G.player, t), by && by.skinOf ? by.skinOf(e.c) : null, MeleeFx.ofKill(by, e.c), by, t);
     if (G.player && sameTeam(G.player, t)) HUD.toast(`팀원 ${t.name} 기절!`, 'warn');
   }
   function netDeath(e) {
@@ -56822,7 +56853,7 @@ const Net = (() => {
     }
     if (by) { by.kills++; countMeleeKill(t, by, typeof e.kc === 'string' ? e.kc : killCauseOf(t, by, e.c, wasKnocked)); }   // v24.2 파쇄기: 근접 처치 — 원인은 주인 기기가 정한 것(kc · 이 기기의 기절 원인은 늦거나 다를 수 있다) (06_combat.js)
     if (G.killLog) G.killLog.push({ t: Math.round(G.time), cause: e.c, kn: wasKnocked, by: by ? (by.isPlayer ? 'player' : 'bot') : 'env' });
-    if (!e.lost) HUD.killfeed(by ? by.name : null, t.name, causeName(e.c), by && by.isPlayer, !!t.isPlayer, e.c === 'wipe' ? 'wipe' : '', G.player && sameTeam(G.player, t), by && by.skinOf ? by.skinOf(e.c) : null, MeleeFx.ofKill(by, e.c));
+    if (!e.lost) HUD.killfeed(by ? by.name : null, t.name, causeName(e.c), by && by.isPlayer, !!t.isPlayer, e.c === 'wipe' ? 'wipe' : '', G.player && sameTeam(G.player, t), by && by.skinOf ? by.skinOf(e.c) : null, MeleeFx.ofKill(by, e.c), by, t);
     Audio.death(t.pos);
     // v23 근접 무기 스킨 처치 효과도 다른 기기의 처치에
     if (!e.lost) { SkinFx.kill(t, by, e.c); MeleeFx.kill(t, by, e.c); }
@@ -68371,7 +68402,8 @@ async function startMatch(cfg) {
     c.vlook = hl.veh || null; c.glook = hl.gun || null;   // 차량·총기 스킨 (파티원은 그 사람의 장착 목록)
     c.evo = hl.ev || null;   // v27 업그레이드 스킨 레벨 { 스킨: 레벨 } (10_evo.js)
     c.entL = hl.ent || null;   // v31.3 입장 연출 칭호 목록 → 강하 효과 (08_dropfx.js — PartyFx.valid 로 확인)
-    c.pf = hl.pf || null;   // 프로필 사진·테두리·칭호 — 스타트 섬 머리 위 칭호 (08_island.js)
+    c.pf = hl.pf || null;
+    c.dev = hl.dv === 'm' || hl.dv === 'p' ? hl.dv : null;   // v36.32 기기 표시 (10_hud.js devOf)   // 프로필 사진·테두리·칭호 — 스타트 섬 머리 위 칭호 (08_island.js)
     if (net) { c.net = Net.charNet(hm.uid); c.uid = hm.uid; }   // uid: 이 캐릭터의 사람 — 나갔다 돌아오면 봇에게서 돌려받는다 (10_net.js unbotize)
     const g = net && cfg.mm ? hm.g || 0 : 0; let T = grpT.get(g);
     if (!T || T.members.length >= TS) { T = newTeam(true); grpT.set(g, T); }

@@ -924,7 +924,7 @@ function knockChar(t, attacker, cause) {
   if (by) by.knocks++;
   if (G.knockLog) G.knockLog.push({ t: Math.round(G.time), cause, by: by ? (by.isPlayer ? 'player' : 'bot') : 'env' });
   // v23 마지막 인수: 근접 무기 스킨 id (킬 로그에 무기 이름 대신 스킨 이름 · 울트라레어는 꾸민 줄)
-  HUD.killfeed(by ? by.name : null, t.name, causeName(cause), by && by.isPlayer, t.isPlayer, 'knock', G.player && sameTeam(G.player, t), by && by.skinOf ? by.skinOf(cause) : null, MeleeFx.ofKill(by, cause));
+  HUD.killfeed(by ? by.name : null, t.name, causeName(cause), by && by.isPlayer, t.isPlayer, 'knock', G.player && sameTeam(G.player, t), by && by.skinOf ? by.skinOf(cause) : null, MeleeFx.ofKill(by, cause), by, t);
   if (t.isPlayer) { HUD.toast('기절했습니다! 팀원이 부활시켜 줄 때까지 기어서 버티세요', 'warn'); HUD.setLoot([]); Audio.hurt(); }
   else if (G.player && sameTeam(G.player, t)) HUD.toast(`팀원 ${t.name} 기절!`, 'warn');
   if (t.brain) t.brain.onKnocked();
@@ -1009,7 +1009,7 @@ function killChar(t, attacker, cause) {
   }
   t.inv.weapons = [null, null, null]; t.inv.items = {}; t.inv.cur = -1; t.inv.gear = { helmet: null, vest: null, bag: null }; t.inv.melee = null; t.swing = null; t.nadeQ = null;
   t.setVisibleGear();
-  HUD.killfeed(attacker && attacker !== t ? attacker.name : null, t.name, causeName(cause), attacker && attacker.isPlayer, t.isPlayer, cause === 'wipe' ? 'wipe' : '', G.player && sameTeam(G.player, t), attacker && attacker !== t && attacker.skinOf ? attacker.skinOf(cause) : null, attacker !== t ? MeleeFx.ofKill(attacker, cause) : null);
+  HUD.killfeed(attacker && attacker !== t ? attacker.name : null, t.name, causeName(cause), attacker && attacker.isPlayer, t.isPlayer, cause === 'wipe' ? 'wipe' : '', G.player && sameTeam(G.player, t), attacker && attacker !== t && attacker.skinOf ? attacker.skinOf(cause) : null, attacker !== t ? MeleeFx.ofKill(attacker, cause) : null, attacker !== t ? attacker : null, t);
   Audio.death(t.pos);
   SkinFx.kill(t, attacker, cause);   // 울트라레어 스킨 총으로 처치하면 그 자리에 큰 효과
   // v23 근접 무기 스킨: 울트라레어 = 모양마다 다른 처치 효과 · 슈퍼레어 = 약한 효과 (05_models_mskinfx.js)

@@ -549,7 +549,8 @@ async function startMatch(cfg) {
     c.vlook = hl.veh || null; c.glook = hl.gun || null;   // 차량·총기 스킨 (파티원은 그 사람의 장착 목록)
     c.evo = hl.ev || null;   // v27 업그레이드 스킨 레벨 { 스킨: 레벨 } (10_evo.js)
     c.entL = hl.ent || null;   // v31.3 입장 연출 칭호 목록 → 강하 효과 (08_dropfx.js — PartyFx.valid 로 확인)
-    c.pf = hl.pf || null;   // 프로필 사진·테두리·칭호 — 스타트 섬 머리 위 칭호 (08_island.js)
+    c.pf = hl.pf || null;
+    c.dev = hl.dv === 'm' || hl.dv === 'p' ? hl.dv : null;   // v36.32 기기 표시 (10_hud.js devOf)   // 프로필 사진·테두리·칭호 — 스타트 섬 머리 위 칭호 (08_island.js)
     if (net) { c.net = Net.charNet(hm.uid); c.uid = hm.uid; }   // uid: 이 캐릭터의 사람 — 나갔다 돌아오면 봇에게서 돌려받는다 (10_net.js unbotize)
     const g = net && cfg.mm ? hm.g || 0 : 0; let T = grpT.get(g);
     if (!T || T.members.length >= TS) { T = newTeam(true); grpT.set(g, T); }
