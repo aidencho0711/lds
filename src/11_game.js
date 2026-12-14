@@ -629,6 +629,7 @@ function disposeMatch() {
   Victory.reset();   // v23 우승 축하 창·춤 음악 정리
   // v23 근접 무기 스킨 처치 효과: 판 풀을 장면에서 뺌 (아래 장면 정리가 공유 판을 지우기 전에 · 판·재질은 다음 경기에 다시 씀)
   MeleeFx.dispose();
+  SkinFx.init(null);   // v36.51 경기 장면에 남은 폭발·처치 효과를 함께 정리 — 로비에서 계속 돌면 지운 땅(W)의 높이를 묻다 오류 → 로비가 그려지지 않아 화면이 까맣거나 지난 경기 화면 (차량 난투의 차 폭발)
   Body.fogMax.value = 1; CV.objR = 0; CAPV.clear();   // v23 캐릭터 안개 상한·건물 표시 거리 되돌림 (로비·상점 화면의 캐릭터는 지형과 같은 안개) · 안개 상한을 씌운 차 목록
   if (!G.scene) return;
   Zone.dispose(G.scene); Airdrop.dispose(); FlareDrop.dispose(); MortarMark.hide(); Mortar.reset(); DropFx.reset(); Recall.dispose(); Veh.dispose(); XmasFx.dispose(); Doors.dispose(); TeamPing.reset();   // 핑 점·링을 장면에서 뗌 (지난 장면이 메모리에 남지 않게)
@@ -1123,7 +1124,7 @@ function loop(ts) {
       // v23 로딩 화면(10_loading.js)이 화면을 다 덮는 동안: 로비 3D 와 아이콘·썸네일 미리 그리기(GPU 를 기다림)를 쉬고 맵 생성에 CPU 를 준다
       //  미리 그리기는 로비로 돌아오면 이어서 · 경기 중 필요한 아이콘은 Models.idle 이 기다리지 않고 그림
       if (G.state === 'loading' && Loading.covers()) return;
-      GunSkin.update(dt);   // 총기 스킨: 빛 애니메이션·꺼내기 효과 (경기 중에는 G.update와 함께 — 멈추면 같이 멈춤)
+      try { GunSkin.update(dt); } catch (e) { console.warn(e); }   // v36.51 효과 하나가 오류를 내도 로비 3D 는 그린다 · 총기 스킨: 빛 애니메이션·꺼내기 효과 (경기 중에는 G.update와 함께 — 멈추면 같이 멈춤)
       if (Cutscene.active) { Cutscene.update(dt); Cutscene.render(G.renderer); }
       else if (EvoLab.active) { EvoLab.update(dt); EvoLab.render(G.renderer); }   // v27 EPSILON EVOLUTION LAB (10_evo_lab.js)
       else if (UpgLab.active) { UpgLab.update(dt); UpgLab.render(G.renderer); }   // v28 UPGRADE LAB (10_upglab.js) — 열려 있는 동안 로비 3D 대신

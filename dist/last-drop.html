@@ -4116,7 +4116,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v36.5</div>
+    <div class="bs-ver">v36.51</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -22147,7 +22147,8 @@ const SkinFx = (() => {
     else if (warmGrp && --warmN <= 0) { if (warmGrp.parent) warmGrp.parent.remove(warmGrp); warmGrp = null; }
     for (let i = LIVE.length - 1; i >= 0; i--) {
       const e = LIVE[i]; e.t += dt; e.dt = dt;
-      const u = Math.min(1, e.t / e.dur); e.upd(e, u, dt);
+      let u = Math.min(1, e.t / e.dur);
+      try { e.upd(e, u, dt); } catch (err) { console.warn(err); u = 1; }   // v36.51 오류 난 효과는 바로 치움 (다음 효과·다음 프레임을 막지 않게)
       if (u >= 1) { if (e.o) { if (e.o.parent) e.o.parent.remove(e.o); free(e.o); } LIVE.splice(i, 1); }
     }
     if (BODY.size) {
@@ -44679,6 +44680,10 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v36.51', d: '2026-12-14', t: '경기를 마치고 로비로 돌아오면 화면이 까맣거나 지난 경기 화면에 멈춰 있던 것 고침', items: [
+    '특히 차량 난투 뒤에 자주 일어났습니다 — 경기가 끝날 때 남아 있던 폭발 · 처치 효과가 로비에서도 계속 돌며 오류를 내 로비 3D 가 그려지지 않았습니다',
+    '이제 경기를 나갈 때 그 효과들을 함께 치우고, 효과 하나에서 오류가 나도 그 효과만 지우고 로비는 그대로 그립니다',
+  ] },
   { v: 'v36.5', d: '2026-12-14', t: '난투전 새 기능 — 돌진 · 광폭화 · 강화 아이템 / 어려움 · 익스트림 봇이 고급 스킨을 낌', items: [
     '난투전 돌진: PC R 키 · 휴대폰 돌진 버튼 — 움직이는 쪽(가만히 있으면 보는 쪽)으로 확 뛰어들고, 1초 안에 맞히면 「돌진 베기」로 피해 ×1.2 · 7초마다',
     '난투전 강화 아이템: 경기장 가운데 줄에 빙글빙글 도는 아이템이 광폭화(붉은 마름모) → 투척 보급(초록 수류탄, +2개 · 최대 5개) → 회복(하늘색 십자, 체력 가득) 차례로 나옵니다 · 주우면 20초 뒤 다음 것',
@@ -68689,6 +68694,7 @@ function disposeMatch() {
   Victory.reset();   // v23 우승 축하 창·춤 음악 정리
   // v23 근접 무기 스킨 처치 효과: 판 풀을 장면에서 뺌 (아래 장면 정리가 공유 판을 지우기 전에 · 판·재질은 다음 경기에 다시 씀)
   MeleeFx.dispose();
+  SkinFx.init(null);   // v36.51 경기 장면에 남은 폭발·처치 효과를 함께 정리 — 로비에서 계속 돌면 지운 땅(W)의 높이를 묻다 오류 → 로비가 그려지지 않아 화면이 까맣거나 지난 경기 화면 (차량 난투의 차 폭발)
   Body.fogMax.value = 1; CV.objR = 0; CAPV.clear();   // v23 캐릭터 안개 상한·건물 표시 거리 되돌림 (로비·상점 화면의 캐릭터는 지형과 같은 안개) · 안개 상한을 씌운 차 목록
   if (!G.scene) return;
   Zone.dispose(G.scene); Airdrop.dispose(); FlareDrop.dispose(); MortarMark.hide(); Mortar.reset(); DropFx.reset(); Recall.dispose(); Veh.dispose(); XmasFx.dispose(); Doors.dispose(); TeamPing.reset();   // 핑 점·링을 장면에서 뗌 (지난 장면이 메모리에 남지 않게)
@@ -69183,7 +69189,7 @@ function loop(ts) {
       // v23 로딩 화면(10_loading.js)이 화면을 다 덮는 동안: 로비 3D 와 아이콘·썸네일 미리 그리기(GPU 를 기다림)를 쉬고 맵 생성에 CPU 를 준다
       //  미리 그리기는 로비로 돌아오면 이어서 · 경기 중 필요한 아이콘은 Models.idle 이 기다리지 않고 그림
       if (G.state === 'loading' && Loading.covers()) return;
-      GunSkin.update(dt);   // 총기 스킨: 빛 애니메이션·꺼내기 효과 (경기 중에는 G.update와 함께 — 멈추면 같이 멈춤)
+      try { GunSkin.update(dt); } catch (e) { console.warn(e); }   // v36.51 효과 하나가 오류를 내도 로비 3D 는 그린다 · 총기 스킨: 빛 애니메이션·꺼내기 효과 (경기 중에는 G.update와 함께 — 멈추면 같이 멈춤)
       if (Cutscene.active) { Cutscene.update(dt); Cutscene.render(G.renderer); }
       else if (EvoLab.active) { EvoLab.update(dt); EvoLab.render(G.renderer); }   // v27 EPSILON EVOLUTION LAB (10_evo_lab.js)
       else if (UpgLab.active) { UpgLab.update(dt); UpgLab.render(G.renderer); }   // v28 UPGRADE LAB (10_upglab.js) — 열려 있는 동안 로비 3D 대신

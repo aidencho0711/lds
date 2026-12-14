@@ -1001,7 +1001,8 @@ const SkinFx = (() => {
     else if (warmGrp && --warmN <= 0) { if (warmGrp.parent) warmGrp.parent.remove(warmGrp); warmGrp = null; }
     for (let i = LIVE.length - 1; i >= 0; i--) {
       const e = LIVE[i]; e.t += dt; e.dt = dt;
-      const u = Math.min(1, e.t / e.dur); e.upd(e, u, dt);
+      let u = Math.min(1, e.t / e.dur);
+      try { e.upd(e, u, dt); } catch (err) { console.warn(err); u = 1; }   // v36.51 오류 난 효과는 바로 치움 (다음 효과·다음 프레임을 막지 않게)
       if (u >= 1) { if (e.o) { if (e.o.parent) e.o.parent.remove(e.o); free(e.o); } LIVE.splice(i, 1); }
     }
     if (BODY.size) {
