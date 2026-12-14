@@ -3926,8 +3926,11 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
 @keyframes dxAbP { 50% { box-shadow: 0 0 0 3px var(--c, #4fc3ff), 0 0 28px var(--c, #4fc3ff); } }
 .dx-ab.touch { right: 114px; bottom: 118px; width: 66px; height: 66px; }   /* 휴대폰: 상호작용 버튼과 가속 페달 사이 (핸드브레이크를 가리지 않게) */
 .dx-ab.touch b { font-size: 0.62rem; max-width: 58px; } .dx-ab.touch span { font-size: 0.56rem; }
+/* v37 빙판 호수 눈보라: 화면 가장자리를 하얗게 덮음 (가운데는 조금 보임) */
+.dx-bliz { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.6s ease; background: radial-gradient(ellipse at 50% 52%, rgba(235, 244, 250, 0.18) 18%, rgba(235, 244, 250, 0.72) 58%, rgba(245, 250, 253, 0.95) 100%); z-index: 3; }
+.dx-bliz.on { opacity: 1; }
 /* v36 차량 난투: 로비 차 고르기 (맵 선택 창 아래) */
-.dcar-pick { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 2px; }
+.dcar-pick { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 2px; }
 .dcar-pick > h4 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 0.8rem; font-weight: 800; color: #ffd27a; letter-spacing: 0.02em; }
 .dcar-opt { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 6px 7px 8px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.12); background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.25)); color: #e9eef4; text-align: left; font: inherit; cursor: pointer; min-width: 0; }
 .dcar-opt.on { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 16px color-mix(in srgb, var(--c) 45%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 22%, transparent), rgba(0, 0, 0, 0.3)); }
@@ -3937,7 +3940,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
 .dcar-opt .dc-st { display: grid; grid-template-columns: auto 1fr; gap: 1px 5px; align-items: center; font-size: 0.58rem; opacity: 0.85; }
 .dcar-opt .dc-st i { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--c) var(--w), rgba(255, 255, 255, 0.12) 0); }
 .dcar-opt .dc-sk { position: absolute; top: 9px; right: 10px; font-size: 0.55rem; font-weight: 800; padding: 1px 5px; border-radius: 3px; background: rgba(0, 0, 0, 0.6); color: #ffd27a; }
-@media (max-width: 760px), (max-height: 470px) { .dcar-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dcar-opt .dc-tx { display: none; } }
+@media (max-width: 760px), (max-height: 470px) { .dcar-pick { grid-template-columns: repeat(3, minmax(0, 1fr)); } .dcar-opt .dc-tx { display: none; } }
 /* v36.2 차량 난투 두 번째 능력 버튼 — 첫 번째 위에 조금 작게 */
 .dx-ab.b2 { bottom: 248px; right: 33px; width: 72px; height: 72px; }
 .dx-ab.b2 b { font-size: 0.68rem; max-width: 60px; }

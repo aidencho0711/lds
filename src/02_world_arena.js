@@ -182,68 +182,80 @@ function buildArenaLayout(K) {
     if (!side) poi(F, '분수 광장', 0, 0, 7);
   }
 
-  // ---------- v35 크래시 볼 (차량 난투 전용): 96×96m 콘크리트 바닥 · 타이어를 두른 담(±48m) · 모서리 비스듬한 막이 · 점프대 2 · 가운데 기둥 · 관중석 ----------
-  //  남쪽(z+) = 블루 출발, 북쪽(z-) = 레드 — 출발 지점 8곳씩(차가 가운데를 봄) · 봇은 길찾기 없이 직접 운전 (10_dm_modes.js) → 경로 막힘 걱정 없이 넓게
-  //  담 상자는 담 면보다 0.9m 안쪽까지(타이어 줄) — 차가 타이어에 닿으면 담에 부딪친 것 (벽 충돌 피해는 모드가 줄임: G.dm.wallK)
+  // ---------- 차량 난투 경기장 (v35 크래시 볼 · v37 넓힘 + 용암 채석장 · 빙판 호수) ----------
+  //  담 안쪽 ±R (MAPS[id].wall) · 남쪽(z+) = 블루 출발, 북쪽(z-) = 레드 — 출발 지점 8곳씩(차가 가운데를 봄) · 봇은 길찾기 없이 직접 운전 (10_dm_modes.js)
+  //  담 상자는 담 면보다 0.9m 안쪽까지 — 차가 닿으면 담에 부딪친 것 (벽 충돌 피해는 모드가 줄임: G.dm.wallK)
+  //  A.dpicks 수리 렌치 · A.dpads 부스트 패드 · A.hazard 가운데 위험 지대(용암 · 얼음 구멍) · A.gift 관중석 자리 — 모양과 효과는 차량 난투가 맡는다
+  //  v36 작은 장애물(A.props)은 차로 들이받으면 부서진다: 여기서는 보이지 않는 충돌 상자만 만들고 적어 둠 — 모양 · 부서짐 · 다시 생김은 10_dm_modes.js
+  const prop = (F, side, kind, x0, z0, x1, z1, h, col) => { const b = F.box(x0, -0.3, z0, x1, h, z1, col, { invisible: true }); rect(F, x0, z0, x1, z1); if (!b) return; b.prop = A.props.length; A.props.push({ i: A.props.length, kind, b, y0: b.y0, y1: b.y1, gy: b.y1 - h, cx: (b.x0 + b.x1) / 2, cz: (b.z0 + b.z1) / 2, sx: b.x1 - b.x0, sz: b.z1 - b.z0, h, col, team: side }); };
+  const dpick = (F, x, z) => { const p = F.pt(x, z); (A.dpicks || (A.dpicks = [])).push(p); };
+  const dpad = (F, x, z) => { const p = F.pt(x, z); (A.dpads || (A.dpads = [])).push(p); };
+  // 담 · 모서리 비스듬한 막이 · 출발 구역 띠 · 출발선 · 출발 지점 8곳
+  const dshell = (F, side, S) => {
+    const R = A.half, i0 = R - 0.9, o = R + 1.2, WH = S.wallH || 2.3;
+    F.box(-o, -1, i0, o, WH, o, S.wall, S.wallO); F.box(-o, -1, 0, -i0, WH, i0, S.wall, S.wallO); F.box(i0, -1, 0, o, WH, i0, S.wall, S.wallO);
+    if (S.cap) { F.box(-o, WH, R, o, WH + 0.25, o, S.cap, { noCollide: true }); F.box(-o, WH, 0, -R, WH + 0.25, i0, S.cap, { noCollide: true }); F.box(R, WH, 0, o, WH + 0.25, i0, S.cap, { noCollide: true }); }
+    rect(F, -o, i0, o, o); rect(F, -o, 0, -i0, i0); rect(F, i0, 0, o, i0);
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {   // 차가 구석에 끼지 않게 — 45° 에 가깝게 4단
+      const a = i0 - (4 - i) * 2.2, x0 = s > 0 ? a : -i0, x1 = s > 0 ? i0 : -a;
+      F.box(x0, -0.5, i0 - (i + 1) * 2.2, x1, 1.4, i0 - i * 2.2, S.corner, S.cornerO);
+      rect(F, Math.min(x0, x1), i0 - (i + 1) * 2.2, Math.max(x0, x1), i0 - i * 2.2);
+    }
+    F.box(-(R - 10), -0.2, R - 11.6, R - 10, 0.035, R - 3.4, S.team[side], { noCollide: true });
+    for (let x = -(R - 12); x <= R - 12; x += 4) F.box(x, -0.2, R - 12, x + 2, 0.04, R - 11.6, 0xe8e4da, { noCollide: true });
+    const st = Math.min(11, (2 * R - 30) / 7.5);
+    for (let i = 0; i < 8; i++) { const q = F.pt((i - 3.5) * st, R - 7.5); A.spawns[side].push({ x: q[0], z: q[1], yaw: side ? 0 : Math.PI }); }
+    poi(F, side ? '레드 출발' : '블루 출발', 0, R - 7.5, 6);
+  };
+  // 점프대: 로컬 x [x0,x1] · 낮은 끝 zl → 높은 끝 zh (가운데 쪽으로 오르며 h) — 반대편은 180° 돌아 마주 보는 대각선
+  const jumpRamp = (F, x0, x1, zl, zh, h, col, c2, name) => {
+    const L = zl - zh, cx = (x0 + x1) / 2, cz = (zl + zh) / 2, dark = 0x2a2a2a;
+    const p0 = F.pt(x0, zh), p1 = F.pt(x1, zl), dirW = F.rot === 2 ? 1 : -1;   // 로컬 -z 로 오름 → 돌린 반쪽은 +z
+    const r = addRamp(Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), G0, G0 + h, 'z', dirW);
+    // 받침(옆·뒤에서 오는 차를 막음 — 경사로를 타고 오는 차는 08_vehicle_phys.js 가 통과): 계단 상자
+    const n = 8; for (let k = 1; k < n; k++) { const za = zl - L * k / n, zb = zl - L * (k + 1) / n, yb = h * k / n - 0.08; if (yb > 0.25) { const b = F.box(x0, -0.5, zb, x1, yb, za, col, { invisible: true }); if (b) b.vramp = r; } }
+    const wedge = (a, b, c, d, hA, hB, cl, lift = 0, top = false) => {   // x a..b · z c(높이 hA)..d(높이 hB) — 로컬 좌표로 만들어 반쪽 틀이 돌림
+      const P = [], q = (x, y, z) => [x - cx, y, z - cz], lo = -0.3;
+      const A0 = q(a, hA + lift, c), A1 = q(b, hA + lift, c), B0 = q(a, hB + lift, d), B1 = q(b, hB + lift, d), a0 = q(a, lo, c), a1 = q(b, lo, c), b0 = q(a, lo, d), b1 = q(b, lo, d);
+      const tri = (p, u, v) => P.push(...p, ...u, ...v);
+      tri(A0, B0, B1); tri(A0, B1, A1);
+      if (!top) { tri(a0, A0, B0); tri(a0, B0, b0); tri(a1, B1, A1); tri(a1, b1, B1); if (hA > 0.05) { tri(a0, a1, A1); tri(a0, A1, A0); } if (hB > 0.05) { tri(b0, B1, b1); tri(b0, B0, B1); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
+      F.geo(g, cx, 0, cz, cl); g.dispose();
+    };
+    wedge(x0, x1, zh, zl, h, 0, col);
+    for (let x = x0, i = 0; x < x1 - 0.01; x += 0.7, i++) wedge(x, Math.min(x1, x + 0.7), zh, zh + 1, h, h * (L - 1) / L, i % 2 ? dark : c2, 0.012, true);   // 높은 끝 띠
+    for (const x of [x0 - 0.15, x1]) F.box(x, -0.2, zh, x + 0.15, 0.04, zl + 3, 0xe8e4da, { noCollide: true });   // 달려오는 길 표시
+    rect(F, x0, zh, x1, zl); poi(F, name || '점프대', cx, cz, 5);
+  };
+  // 관중석 (담 밖 · 보이기만): 4단 계단 + 앉은 관중(색 상자) + 난간 + 조명탑 2 — A.gift: 관중이 선물 상자를 던지는 자리
+  const stands = (F, side, w, col1, col2) => {
+    const R = A.half, z0 = R + 2.5, STEEL = 0x5b6168, PEOPLE = [0xb8352c, 0x2f5a8a, 0xe0b040, 0x3a7a4a, 0xd8d0c0];
+    for (let k = 0; k < 4; k++) F.box(-w, -0.5, z0 + k * 1.3, w, 0.6 + k * 0.75, z0 + 1.3 + k * 1.3, k % 2 ? col1 : col2, { noCollide: true });
+    F.box(-w, 3.1, z0 + 5.1, w, 4.4, z0 + 5.4, STEEL, { noCollide: true });
+    for (let x = -w + 2, i = 0; x <= w - 2; x += 2.6, i++) { const k = i % 4; F.box(x, 0.6 + k * 0.75, z0 + 0.3 + k * 1.3, x + 0.5, 1.3 + k * 0.75, z0 + 0.7 + k * 1.3, PEOPLE[(i * 7) % 5], { noCollide: true }); }
+    for (const x of [-w - 4, w + 4]) { F.box(x - 0.3, -0.5, z0 + 1.5, x + 0.3, 14, z0 + 2.1, STEEL, { noCollide: true }); F.box(x - 2, 14, z0 + 1.3, x + 2, 15.4, z0 + 2.3, 0x2b2d30, { noCollide: true }); F.box(x - 1.8, 14.2, z0 + 1.2, x + 1.8, 15.2, z0 + 1.3, 0xfff2c0, { noCollide: true }); }
+    const p = F.pt(0, z0 + 2.5); (A.gift || (A.gift = [])).push({ x: p[0], z: p[1], w, side });
+  };
+
+  // ---------- v35 크래시 볼: 콘크리트 바닥 · 타이어를 두른 담 · 점프대 2 · 가운데 기둥 · 관중석 (v37 96m → 128m · 관중이 선물 상자를 던짐) ----------
   function bowl(F, side) {
-    const CONC = 0x9a968c, CONC2 = 0x7e7a72, TIRE = 0x1e1f21, YEL = 0xe2b23a, DARK = 0x2a2a2a, RED = 0xb8352c, WHITE = 0xe8e4da, STEEL = 0x5b6168;
-    const TEAM = [0x2f4c72, 0x7a3532], WH = 2.3;   // 팀 색 (바닥 띠는 조명에 밝게 떠서 칠한 아스팔트처럼 어둡게)
-    // 바깥 담 (남쪽 면 + 동·서 반쪽) — 콘크리트 + 위 노랑·검정 띠
-    F.box(-49.2, -1, 47.1, 49.2, WH, 49.2, CONC, T('concrete')); F.box(-49.2, WH, 48, 49.2, WH + 0.25, 49.2, YEL, { noCollide: true });
-    F.box(-49.2, -1, 0, -47.1, WH, 47.1, CONC, T('concrete')); F.box(-49.2, WH, 0, -48, WH + 0.25, 47.1, YEL, { noCollide: true });
-    F.box(47.1, -1, 0, 49.2, WH, 47.1, CONC, T('concrete')); F.box(48, WH, 0, 49.2, WH + 0.25, 47.1, YEL, { noCollide: true });
-    rect(F, -49.2, 47.1, 49.2, 49.2); rect(F, -49.2, 0, -47.1, 47.1); rect(F, 47.1, 0, 49.2, 47.1);
-    // 담 앞 타이어 줄 (보이기만 — 충돌은 위 담 상자가 0.9m 안쪽까지 받음): 쌓은 타이어 기둥 (휴대폰을 위해 기둥 하나 = 원기둥 하나 · 7개마다 팀 색 띠)
+    const R = A.half, k = R / 48, CONC = 0x9a968c, CONC2 = 0x7e7a72, TIRE = 0x1e1f21, YEL = 0xe2b23a, RED = 0xb8352c, WHITE = 0xe8e4da;
+    const TEAM = [0x2f4c72, 0x7a3532];   // 팀 색 (바닥 띠는 조명에 밝게 떠서 칠한 아스팔트처럼 어둡게)
+    dshell(F, side, { wall: CONC, wallO: T('concrete'), cap: YEL, corner: CONC2, cornerO: T('concrete'), team: TEAM });
+    // 담 앞 타이어 줄 (보이기만 — 충돌은 담 상자가 0.9m 안쪽까지 받음): 쌓은 타이어 기둥 하나 = 원기둥 하나 · 7개마다 팀 색 띠
     const tireG = new THREE.CylinderGeometry(0.42, 0.42, 1.0, 8, 1), bandG = new THREE.CylinderGeometry(0.435, 0.435, 0.22, 8, 1);
     const tcol = (x, z, i) => { F.geo(tireG, x, 0.5, z, TIRE); if (i % 7 === 3) F.geo(bandG, x, 0.62, z, TEAM[side]); };
-    let ti = 0; for (let x = -46.6; x <= 46.6; x += 0.88) tcol(x, 47.55, ti++);
-    for (let z = 0.44; z <= 46.6; z += 0.88) { tcol(-47.55, z, ti); tcol(47.55, z, ti++); }
-    // 모서리: 비스듬한 계단 막이 (차가 구석에 끼지 않게 — 45° 에 가깝게 4단) + 위 타이어 더미
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
-      const a = 47.1 - (4 - i) * 2.2, x0 = s > 0 ? a : -47.1, x1 = s > 0 ? 47.1 : -a;
-      F.box(x0, -0.5, 47.1 - (i + 1) * 2.2, x1, 1.4, 47.1 - i * 2.2, CONC2, T('concrete'));
-      rect(F, Math.min(x0, x1), 47.1 - (i + 1) * 2.2, Math.max(x0, x1), 47.1 - i * 2.2);
-    }
-    // 출발 구역 바닥 (팀 색 띠) · 출발선 · 출발 지점 8곳 (차가 가운데 쪽을 봄)
-    F.box(-38, -0.2, 36.4, 38, 0.03, 44.6, TEAM[side], { noCollide: true });
-    for (let x = -36; x <= 36; x += 4) F.box(x, -0.2, 36.0, x + 2, 0.035, 36.4, WHITE, { noCollide: true });
-    for (const x of [-31.5, -22.5, -13.5, -4.5, 4.5, 13.5, 22.5, 31.5]) { const q = F.pt(x, 40.5); A.spawns[side].push({ x: q[0], z: q[1], yaw: side ? 0 : Math.PI }); }
-    // 점프대: 로컬 x [-19.5,-12.5] · 낮은 끝 z=25 → 높은 끝 z=15.5 (가운데 쪽으로 오르며 1.5m) — 반대편은 180° 돌아 마주 보는 대각선
-    {
-      const x0 = -19.5, x1 = -12.5, zl = 25, zh = 15.5, h = 1.5, L = zl - zh, cx = (x0 + x1) / 2, cz = (zl + zh) / 2;
-      const p0 = F.pt(x0, zh), p1 = F.pt(x1, zl), dirW = F.rot === 2 ? 1 : -1;   // 로컬 -z 로 오름 → 돌린 반쪽은 +z
-      const r = addRamp(Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), G0, G0 + h, 'z', dirW);
-      // 받침(옆·뒤에서 오는 차를 막음 — 경사로를 타고 오는 차는 08_vehicle_phys.js 가 통과): 계단 상자
-      const n = 8; for (let k = 1; k < n; k++) { const za = zl - L * k / n, zb = zl - L * (k + 1) / n, yb = h * k / n - 0.08; if (yb > 0.25) { const b = F.box(x0, -0.5, zb, x1, yb, za, CONC, { invisible: true }); if (b) b.vramp = r; } }
-      // 쐐기 모양 (보이기만): 로컬 좌표로 만들어 반쪽 틀이 돌림
-      const wedge = (a, b, c, d, hA, hB, col, lift = 0, top = false) => {   // x a..b · z c(높이 hA)..d(높이 hB)
-        const P = [], q = (x, y, z) => [x - cx, y, z - cz], lo = -0.3;
-        const A0 = q(a, hA + lift, c), A1 = q(b, hA + lift, c), B0 = q(a, hB + lift, d), B1 = q(b, hB + lift, d), a0 = q(a, lo, c), a1 = q(b, lo, c), b0 = q(a, lo, d), b1 = q(b, lo, d);
-        const tri = (p, u, v) => P.push(...p, ...u, ...v);
-        tri(A0, B0, B1); tri(A0, B1, A1);
-        if (!top) { tri(a0, A0, B0); tri(a0, B0, b0); tri(a1, B1, A1); tri(a1, b1, B1); if (hA > 0.05) { tri(a0, a1, A1); tri(a0, A1, A0); } if (hB > 0.05) { tri(b0, B1, b1); tri(b0, B0, B1); } }
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
-        F.geo(g, cx, 0, cz, col); g.dispose();
-      };
-      wedge(x0, x1, zh, zl, h, 0, CONC);
-      for (let x = x0, i = 0; x < x1 - 0.01; x += 0.7, i++) wedge(x, Math.min(x1, x + 0.7), zh, zh + 1, h, h * (L - 1) / L, i % 2 ? DARK : YEL, 0.012, true);   // 높은 끝 띠
-      for (const x of [x0 - 0.15, x1]) F.box(x, -0.2, zh, x + 0.15, 0.04, zl + 3, WHITE, { noCollide: true });   // 달려오는 길 표시
-      rect(F, x0, zh, x1, zl); poi(F, '점프대', cx, cz, 5);
-    }
-    // 낮은 콘크리트 방호벽 (차가 돌아 나가는 길을 만듦) · 타이어 더미 · 드럼통 · 폐차 한 대
-    // v36 작은 장애물(방호벽은 3토막씩 · 타이어 더미 · 드럼통)은 차로 들이받으면 부서진다: 여기서는 보이지 않는 충돌 상자만 만들고 A.props 에 적어 둠
-    //  모양 · 부서짐 · 다시 생김은 차량 난투가 맡는다 (10_dm_modes.js Props) — 부서지면 상자 높이를 땅속 깊이 내림 (08_doors.js 울타리와 같은 방법)
-    const prop = (kind, x0, z0, x1, z1, h, col) => { const b = F.box(x0, -0.3, z0, x1, h, z1, col, { invisible: true }); rect(F, x0, z0, x1, z1); if (!b) return; b.prop = A.props.length; A.props.push({ i: A.props.length, kind, b, y0: b.y0, y1: b.y1, gy: b.y1 - h, cx: (b.x0 + b.x1) / 2, cz: (b.z0 + b.z1) / 2, sx: b.x1 - b.x0, sz: b.z1 - b.z0, h, col, team: side }); };
-    for (const [a, b, c, d] of [[22, 31, 14.6, 15.4], [-34, -26.5, 30.6, 31.4], [3, 9.5, 27.6, 28.4]]) { const L = (b - a) / 3; for (let k = 0; k < 3; k++) prop('bar', a + L * k + 0.04, c, a + L * (k + 1) - 0.04, d, 0.95, CONC); }
-    for (const [x, z] of [[30, 26], [31.2, 27], [-8, 9], [-40, 14], [40, 4], [16, 33]]) prop('tire', x - 0.6, z - 0.6, x + 0.6, z + 0.6, 1.0, TIRE);
-    for (const [x, z] of [[-26, 7.5], [-25.2, 8.3]]) prop('drum', x - 0.34, z - 0.34, x + 0.34, z + 0.34, 0.95, x < -25.5 ? RED : 0x2f5a8a);
-    buildCar(F, 34.5, 8.5, side ? 0x5a3a2a : 0x4a4f55, Math.PI / 2); rect(F, 32.35, 7.6, 36.65, 9.4);
-    // 관중석 (담 밖 · 보이기만): 4단 계단 + 난간 + 조명탑 2
-    for (let k = 0; k < 4; k++) F.box(-40, -0.5, 50.5 + k * 1.3, 40, 0.6 + k * 0.75, 51.8 + k * 1.3, k % 2 ? 0x6a6c70 : 0x74767a, { noCollide: true });
-    F.box(-40, 3.1, 55.6, 40, 4.4, 55.9, STEEL, { noCollide: true });
-    for (let x = -38, i = 0; x <= 38; x += 2.6, i++) { const k = i % 4; F.box(x, 0.6 + k * 0.75, 50.8 + k * 1.3, x + 0.5, 1.3 + k * 0.75, 51.2 + k * 1.3, [RED, 0x2f5a8a, 0xe0b040, 0x3a7a4a][(i * 7) % 4], { noCollide: true }); }   // 앉은 관중(색 상자)
-    for (const x of [-52, 52]) { F.box(x - 0.3, -0.5, 52, x + 0.3, 14, 52.6, STEEL, { noCollide: true }); F.box(x - 2, 14, 51.8, x + 2, 15.4, 52.8, 0x2b2d30, { noCollide: true }); F.box(x - 1.8, 14.2, 51.7, x + 1.8, 15.2, 51.8, 0xfff2c0, { noCollide: true }); }
-    poi(F, side ? '레드 출발' : '블루 출발', 0, 40.5, 6);
+    let ti = 0; for (let x = -(R - 1.4); x <= R - 1.4; x += 0.88) tcol(x, R - 0.45, ti++);
+    for (let z = 0.44; z <= R - 1.4; z += 0.88) { tcol(-(R - 0.45), z, ti); tcol(R - 0.45, z, ti++); }
+    jumpRamp(F, -19.5 * k - 3.5, -19.5 * k + 3.5, 25 * k + 4.75, 25 * k - 4.75, 1.5, CONC, YEL);
+    // 낮은 콘크리트 방호벽(3토막씩) · 타이어 더미 · 드럼통 — 들이받으면 부서짐
+    for (const [a, b, c] of [[22, 31, 15], [-34, -26.5, 31], [3, 9.5, 28], [-12, -5, 10]]) { const L = (b - a) * k / 3; for (let j = 0; j < 3; j++) prop(F, side, 'bar', a * k + L * j + 0.04, c * k - 0.4, a * k + L * (j + 1) - 0.04, c * k + 0.4, 0.95, CONC); }
+    for (const [x, z] of [[30, 26], [31.2, 27], [-8, 9], [-40, 14], [40, 4], [16, 33], [-22, 22], [24, 6]]) prop(F, side, 'tire', x * k - 0.6, z * k - 0.6, x * k + 0.6, z * k + 0.6, 1.0, TIRE);
+    for (const [x, z] of [[-26, 7.5], [-25.2, 8.3], [12, 20]]) prop(F, side, 'drum', x * k - 0.34, z * k - 0.34, x * k + 0.34, z * k + 0.34, 0.95, x < -25.5 ? RED : 0x2f5a8a);
+    buildCar(F, 34.5 * k, 8.5 * k, side ? 0x5a3a2a : 0x4a4f55, Math.PI / 2); rect(F, 34.5 * k - 2.15, 8.5 * k - 0.9, 34.5 * k + 2.15, 8.5 * k + 0.9);
+    stands(F, side, R - 8, 0x6a6c70, 0x74767a);
+    dpick(F, -31 * k, 0); dpick(F, 0, 21 * k); dpad(F, -14 * k, 6 * k); dpad(F, 38 * k, 24 * k);
     // 가운데 기둥 (한 번만): 빨강·흰 띠를 두른 콘크리트 원기둥 (반지름 3.4m)
     if (!side) {
       { const p = F.pt(0, 0); for (const q of cyl(F, 0, 0, 3.4, -0.3, 2.6, CONC) || []) q.pillar = { x: p[0], z: p[1], r: 3.4 }; }   // v36 박으면 약하게 뒤로 튕겨 나감 (10_dm_modes.js pillarHit)
@@ -254,6 +266,93 @@ function buildArenaLayout(K) {
     }
   }
 
-  const L = { factory, ruins, town, bowl }[M.layout];
+  // ---------- v37 용암 채석장: 현무암 절벽 담 · 가운데 용암 웅덩이(빠지면 불타 터짐) · 광산 크레인 · 현무암 기둥 · 광차(부서짐) · 컨베이어 점프대 ----------
+  function quarry(F, side) {
+    const R = A.half, BAS = 0x3b3430, BAS2 = 0x2c2724, ROCK = 0x5a4f46, GRAV = 0x4a423b, RUST = 0x8a4a2a, STEEL = 0x4e5459, LAVA = 0xff6a1c, EMB = 0xc83a10;
+    dshell(F, side, { wall: BAS, wallO: T('stone'), wallH: 3.2, corner: BAS2, cornerO: T('stone'), team: [0x2a3a52, 0x5a2a26] });
+    F.box(-(R - 0.9), -0.2, 0, R - 0.9, 0.02, R - 0.9, GRAV, { noCollide: true });   // 자갈 바닥
+    // 절벽 윗단: 들쭉날쭉한 바위 (보이기만)
+    let sd = 17 + side * 31; const rr = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    const crag = (x, z) => { const s = 1.4 + rr() * 1.6; F.geo(new THREE.DodecahedronGeometry(s, 0).scale(1, 0.8 + rr() * 0.9, 1), x, 3.2 + s * 0.4, z, rr() > 0.5 ? BAS : BAS2, rr() * 6); };
+    for (let x = -R; x <= R; x += 3.1) crag(x, R + 0.6);
+    for (let z = 1; z <= R; z += 3.1) { crag(-R - 0.6, z); crag(R + 0.6, z); }
+    // 바닥의 용암 틈 (빛나는 줄 — 보이기만)
+    for (const [x0, z0, x1, z1] of [[-30, 20, -18, 26], [8, 14, 22, 9], [-10, 34, 2, 38], [28, 30, 36, 22]]) {
+      const n = 6; for (let i = 0; i < n; i++) { const t = i / n, x = x0 + (x1 - x0) * t + (rr() - 0.5) * 1.2, z = z0 + (z1 - z0) * t + (rr() - 0.5) * 1.2; F.box(x - 0.9, -0.2, z - 0.12, x + 0.9, 0.04, z + 0.12, i % 2 ? LAVA : EMB, { noCollide: true }); }
+    }
+    // 광산 크레인 (다리 둘은 막힘 · 다리 사이로 지나감): 위 보 · 매달린 바가지
+    { const z = 24, h = 8.5;
+      for (const x of [-11, 11]) { F.box(x - 0.6, -0.3, z - 0.6, x + 0.6, h, z + 0.6, 0xc9a227); F.box(x - 0.9, -0.3, z - 0.9, x + 0.9, 0.5, z + 0.9, STEEL, { noCollide: true }); rect(F, x - 0.6, z - 0.6, x + 0.6, z + 0.6); }
+      F.box(-12, h, z - 0.7, 12, h + 0.9, z + 0.7, 0xc9a227, { noCollide: true }); F.box(-3, h - 0.5, z - 1, 3, h, z + 1, STEEL, { noCollide: true });
+      F.box(-0.06, 4.6, z - 0.06, 0.06, h - 0.5, z + 0.06, 0x222222, { noCollide: true }); F.box(-1.3, 3.4, z - 1, 1.3, 4.6, z + 1, RUST, { noCollide: true });
+      poi(F, '광산 크레인', 0, z, 5); }
+    // 현무암 기둥 무리 (육각 기둥 — 막힘)
+    const hexCol = (x, z, r, h) => { F.geo(new THREE.CylinderGeometry(r, r, h, 6), x, h / 2 - 0.3, z, rr() > 0.5 ? BAS : BAS2, rr()); F.box(x - r * 0.8, -0.3, z - r * 0.8, x + r * 0.8, h - 0.3, z + r * 0.8, BAS, { invisible: true }); rect(F, x - r, z - r, x + r, z + r); };
+    for (const [x, z, r, h] of [[-30, 10, 1.6, 5.5], [-28, 7.4, 1.2, 3.8], [-32.6, 7.6, 1.1, 2.6], [32, 40, 1.5, 4.8], [34.5, 38, 1.1, 3.2]]) hexCol(x, z, r, h);
+    poi(F, '현무암 기둥', -30, 9, 5);
+    // 광차 선로 (보이기만) + 광차 (들이받으면 부서짐)
+    for (let x = -(R - 4); x < -12; x += 1.2) F.box(x, -0.2, 15.6, x + 0.25, 0.08, 17.4, 0x5a4030, { noCollide: true });
+    for (const z of [15.9, 17.1]) F.box(-(R - 4), -0.2, z - 0.06, -12, 0.13, z + 0.06, STEEL, { noCollide: true });
+    for (const x of [-40, -36.6, -22]) prop(F, side, 'cart', x - 0.8, 15.7, x + 0.8, 17.3, 1.2, RUST);
+    // 바위 무더기 · 폭약 드럼통 (부서짐)
+    for (const [x, z] of [[18, 30], [-6, 22], [40, 10], [-44, 30], [6, 36]]) prop(F, side, 'rock', x - 0.75, z - 0.75, x + 0.75, z + 0.75, 1.1, ROCK);
+    for (const [x, z] of [[20, 18], [20.8, 18.8], [-18, 36]]) prop(F, side, 'drum', x - 0.34, z - 0.34, x + 0.34, z + 0.34, 0.95, 0xb8352c);
+    jumpRamp(F, 26, 33, 26, 16.5, 1.6, 0x3e3a36, 0xff8a2a, '컨베이어 점프대');
+    // 관중석 대신 절벽 위 전망대 (보이기만)
+    stands(F, side, 18, 0x3e3a36, 0x4a4540);
+    dpick(F, -40, 0); dpick(F, 0, 30); dpad(F, -16, 8); dpad(F, 40, 28);
+    // 가운데 용암 웅덩이 (한 번만): 둘레 바위(낮음 · 보이기만 — 차를 밀어 넣을 수 있게) · 빛나는 용암 면은 차량 난투가 만들어 움직임
+    if (!side) {
+      A.hazard = { kind: 'lava', x: F.pt(0, 0)[0], z: F.pt(0, 0)[1], r: 8 };
+      for (let i = 0; i < 22; i++) { const a = i / 22 * TAU + rr() * 0.2, d = 8.6 + rr() * 0.9, s = 0.45 + rr() * 0.5; F.geo(new THREE.DodecahedronGeometry(s, 0).scale(1, 0.55, 1), Math.sin(a) * d, s * 0.15, Math.cos(a) * d, rr() > 0.4 ? BAS2 : ROCK, rr() * 6); }
+      poi(F, '용암 웅덩이', 0, 0, 9);
+    }
+  }
+
+  // ---------- v37 빙판 호수: 눈 둔덕 담 · 얼음 바닥(미끄러움) · 가운데 얼음 구멍(빠지면 가라앉음) · 낚시 오두막 · 얼어붙은 배 · 눈사람(부서짐) · 눈보라 ----------
+  function icelake(F, side) {
+    const R = A.half, SNOW = 0xeef3f8, SNOW2 = 0xd8e2ec, ICE = 0x78a8c6, ICE2 = 0x9cc4da, WOOD = 0x6b4f37, WOOD2 = 0x55402e, RED = 0xa8322a;
+    dshell(F, side, { wall: SNOW, wallH: 2.0, corner: SNOW2, team: [0x5a7ea8, 0xa86a6a] });
+    // 둔덕 윗단 (둥근 눈 더미 — 보이기만) · 나무 울타리
+    let sd = 29 + side * 47; const rr = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    const mound = (x, z) => { const s = 1.6 + rr() * 1.2; F.geo(new THREE.SphereGeometry(s, 9, 6, 0, TAU, 0, Math.PI / 2).scale(1, 0.55 + rr() * 0.3, 1), x, 1.9, z, rr() > 0.5 ? SNOW : SNOW2); };
+    for (let x = -R; x <= R; x += 3) mound(x, R + 0.4);
+    for (let z = 1.5; z <= R; z += 3) { mound(-R - 0.4, z); mound(R + 0.4, z); }
+    for (let x = -R + 2; x < R - 2; x += 2.4) F.box(x, 2.6, R + 1.4, x + 0.14, 3.6, R + 1.55, WOOD, { noCollide: true });
+    F.box(-R, 3.25, R + 1.38, R, 3.37, R + 1.58, WOOD2, { noCollide: true });
+    // 얼음 판 (담 안 전부 · 보이기만) + 갈라진 금 · 하얀 눈 얼룩
+    F.box(-(R - 0.9), -0.2, 0, R - 0.9, 0.02, R - 0.9, ICE, { noCollide: true });
+    for (let i = 0; i < 26; i++) { const x = (rr() - 0.5) * (2 * R - 10), z = 4 + rr() * (R - 16), a = rr() * Math.PI, L = 2 + rr() * 5; F.geo(new THREE.BoxGeometry(L, 0.012, 0.06), x, 0.03, z, 0xe8f4fb, a); }
+    for (let i = 0; i < 10; i++) { const x = (rr() - 0.5) * (2 * R - 14), z = 6 + rr() * (R - 20), s = 1.5 + rr() * 2.5; F.geo(new THREE.CylinderGeometry(s, s * 1.1, 0.02, 12).scale(1, 1, 0.6 + rr() * 0.5), x, 0.035, z, ICE2, rr() * 3); }
+    // 얼음낚시 오두막 (막힘): 나무 벽 · 빨간 지붕 · 굴뚝
+    const hut = (x, z, ry) => {
+      F.box(x - 1.6, -0.3, z - 1.3, x + 1.6, 2.2, z + 1.3, WOOD); rect(F, x - 1.6, z - 1.3, x + 1.6, z + 1.3);
+      F.geo(new THREE.CylinderGeometry(0.01, 2.4, 1.1, 4, 1).rotateY(Math.PI / 4).scale(1.05, 1, 0.85), x, 2.75, z, RED);
+      F.box(x + 0.7, 2.2, z - 0.4, x + 1.0, 3.6, z - 0.1, 0x3a3a3a, { noCollide: true }); F.box(x - 0.5, 0, z + 1.3, x + 0.5, 1.8, z + 1.36, WOOD2, { noCollide: true });
+      F.geo(new THREE.SphereGeometry(1.0, 8, 5, 0, TAU, 0, Math.PI / 2).scale(1.7, 0.35, 1.4), x, 2.2, z, SNOW, ry);
+    };
+    hut(-34, 24, 0); hut(30, 12, 0); poi(F, '낚시 오두막', -34, 24, 5);
+    // 얼어붙은 배 (막힘): 배 몸통 + 돛대
+    { const x = 22, z = 34; F.geo(new THREE.CylinderGeometry(1.3, 0.9, 6.5, 10, 1).rotateZ(Math.PI / 2).scale(1, 0.7, 1), x, 0.55, z, 0x3e5a72, 0.3); F.box(x - 3.2, -0.3, z - 1.4, x + 3.2, 1.3, z + 1.4, 0x3e5a72, { invisible: true });
+      F.box(x - 0.08, 0.8, z - 0.08, x + 0.08, 5.4, z + 0.08, WOOD, { noCollide: true }); F.box(x - 0.04, 2.2, z - 0.05, x + 1.8, 5.0, z + 0.05, 0xe8e0d0, { noCollide: true });
+      F.geo(new THREE.SphereGeometry(1.2, 8, 5, 0, TAU, 0, Math.PI / 2).scale(2.4, 0.3, 1.1), x, 1.0, z, SNOW, 0.3); rect(F, x - 3.2, z - 1.4, x + 3.2, z + 1.4); poi(F, '얼어붙은 배', x, z, 5); }
+    // 눈사람 (들이받으면 부서짐) · 얼음 덩어리 방호벽
+    for (const [x, z] of [[-14, 12], [8, 20], [-40, 8], [44, 30], [-22, 38], [0, 40]]) prop(F, side, 'snow', x - 0.55, z - 0.55, x + 0.55, z + 0.55, 1.7, SNOW);
+    for (const [a, b, c] of [[-28, -20, 18], [12, 20, 26]]) { const L = (b - a) / 3; for (let j = 0; j < 3; j++) prop(F, side, 'ice', a + L * j + 0.04, c - 0.45, a + L * (j + 1) - 0.04, c + 0.45, 1.0, ICE2); }
+    // 눈 둔덕 점프대
+    jumpRamp(F, -26, -19, 34, 24.5, 1.5, SNOW2, 0x5a7ea8, '눈 둔덕 점프대');
+    // 담 밖 전나무 (보이기만)
+    for (let i = 0; i < 16; i++) { const x = -R - 6 + rr() * (2 * R + 12), z = R + 5 + rr() * 9, h = 5 + rr() * 4; F.geo(new THREE.CylinderGeometry(0.2, 0.28, h * 0.3, 6), x, h * 0.15, z, 0x4a3426); for (let j = 0; j < 3; j++) F.geo(new THREE.ConeGeometry(h * (0.3 - j * 0.07), h * 0.45, 8), x, h * (0.38 + j * 0.22), z, j === 2 ? SNOW : 0x2e5a3e); }
+    stands(F, side, 16, 0x6a5a4a, 0x7a6a58);
+    dpick(F, -42, 0); dpick(F, 0, 28); dpad(F, -14, 8); dpad(F, 38, 22);
+    // 가운데 얼음 구멍 (한 번만): 깨진 얼음 조각 둘레 (보이기만 — 차를 밀어 넣을 수 있게) · 물 면은 차량 난투가 만듦
+    if (!side) {
+      A.hazard = { kind: 'hole', x: F.pt(0, 0)[0], z: F.pt(0, 0)[1], r: 7 };
+      for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + rr() * 0.15, d = 7.3 + rr() * 0.8, s = 0.5 + rr() * 0.7; F.geo(new THREE.BoxGeometry(s * 1.6, 0.18 + rr() * 0.2, s), Math.sin(a) * d, 0.05, Math.cos(a) * d, rr() > 0.5 ? ICE2 : 0xe8f4fb, a + rr()); }
+      poi(F, '얼음 구멍', 0, 0, 8);
+    }
+  }
+
+  const L = { factory, ruins, town, bowl, quarry, icelake }[M.layout];
   halves.forEach((F, side) => L(F, side));
 }

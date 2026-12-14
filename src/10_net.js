@@ -25,7 +25,8 @@
 //  2 = v22 데스매치 아레나(cfg.arena) · 3 = v22 시체·보급 상자(gadd bx)·근접 무기(pu w)·새 투척 무기 + v23 이어하기(로비 rj·rjok · rjs)·우승 축하(vic)
 //  4 = v31 박격포·플레어건(rkt w·s) · 플레어 보급(fdq·fdrop) · 경기 중 생기는 차량(vadd — BRDM)
 //  5 = v32 새 칼덴 섬(아이언리지를 합침 — 월드가 다름) · 문·울타리 'dz' (welcome·rjs·rsy 의 dz 상태)
-const NET_VER = 7;   // v35: 6 — 새 게임 종류(난투전)를 옛 화면이 받으면 경기를 열지 못하므로 버전을 나눔
+//  8 = v37 차량 난투 경기장 3곳(cfg.arena) · 말 · 새 'dmx' 신호(불화살 ar · 최후의 돌격 ls · 관중 선물 gf)
+const NET_VER = 8;   // v35: 6 — 새 게임 종류(난투전)를 옛 화면이 받으면 경기를 열지 못하므로 버전을 나눔
 // 받은 피해('hit')의 상한 = 이 게임에서 한 번에 줄 수 있는 가장 큰 피해 — 불러올 때 표에서 계산 (판처파우스트 직격 ITEMS.pzf.dmg 가 가장 큼)
 //  보내는 값은 머리(×2.1)·기절 중 머리(×1.5)·방어구를 셈하기 전 피해(맞은 쪽 applyDamage 가 곱함)라 그 전 값끼리 견준다:
 //  총 ITEMS dmg(산탄은 한 알씩 · 거리 감쇠 ≤ 1 · pzf = 직격) · 근접 무기 ITEMS dmg(머리는 ×0.72 로 줄여 보냄) · 주먹 PUNCH · 폭발 BLAST_DMG ·
@@ -283,7 +284,7 @@ const Net = (() => {
     if (dm) {
       const duel = isDuel(game), ts = dmTeamSize(game);
       cfg.loadout = game === 'tdm' || duel ? DM.loadout(mulberry32(seed), DM.TDM_GUNS, null) : null;
-      cfg.arena = arenaResolve(arenaPick(), mulberry32(seed ^ 0x2545f491));   // v22: 아레나 (무작위면 시드로 뽑음 → 모두 같은 곳)
+      cfg.arena = arenaResolve(arenaPick(game), mulberry32(seed ^ 0x2545f491), game);   // v22: 아레나 (무작위면 시드로 뽑음 → 모두 같은 곳)
       // 데스매치: 파티원은 모두 같은 팀(블루) · 대결: 파티원을 번갈아 양 팀으로 (1대1 = 서로 상대)
       // 온라인 매칭: 같은 줄(파티)은 같은 팀, 큰 줄부터 사람이 적은 팀에 (양 팀 인원을 고르게)
       let teamOf = null;

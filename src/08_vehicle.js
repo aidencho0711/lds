@@ -202,11 +202,11 @@ const Veh = (() => {
     let sf = road ? 1 : sfc === 3 ? T.off * 0.82 : sfc === 2 ? T.off * 0.9 : T.off;
     if (v.depth > 0.2) sf *= clamp(1 - v.depth / (T.wade * 1.25), 0.2, 1);
     const burning = v.burnT > 0 && !T.animal;
-    const vmax = T.vmax * sf * (burning ? 0.85 : 1);
+    const spk = v.spdK || 1, vmax = T.vmax * sf * (burning ? 0.85 : 1) * spk;   // v37 spdK: 차량 난투 말 「중세기사」 · 「최후의 돌격」 (10_dm_modes.js)
     const thr = v.onGround ? C.throttle : 0;
     if (thr > 0.05) {
       if (f < -0.3) f = Math.min(0, f + T.brake * thr * dt);
-      else f += T.acc * thr * Math.max(0, 1 - Math.pow(Math.max(0, f) / vmax, 3)) * dt * (f < 3 ? 1.25 : 1);
+      else f += T.acc * spk * thr * Math.max(0, 1 - Math.pow(Math.max(0, f) / vmax, 3)) * dt * (f < 3 ? 1.25 : 1);
     } else if (thr < -0.05) {
       if (f > 0.3) f = Math.max(0, f + T.brake * thr * dt);
       else { const rm = Math.max(2, vmax * T.rev); f += T.acc * 0.75 * thr * Math.max(0, 1 - (f / rm) ** 2) * dt; }
@@ -227,7 +227,7 @@ const Veh = (() => {
     if (!v.onGround) yr *= 0.15;
     v.yawRate = yr; v.yaw -= yr * dt;
     // 옆미끄러짐: 접지력만큼 빠르게 사라진다 (핸드브레이크면 약해짐 → 드리프트)
-    const grip = T.grip * (C.hand ? 0.2 : 1) * (v.onGround ? 1 : 0.03) * (road ? 1 : 0.8) * (sfc === 3 && !road ? 0.7 : 1);
+    const grip = T.grip * (C.hand ? 0.2 : 1) * (v.onGround ? 1 : 0.03) * (road ? 1 : 0.8) * (sfc === 3 && !road ? 0.7 : 1) * (G.dm && G.dm.muK ? G.dm.muK(v) : 1);   // v37 빙판 호수
     l *= Math.exp(-grip * dt);
     v.slip = Math.abs(l);
     fx = Math.sin(v.yaw); fz = Math.cos(v.yaw); rx = Math.cos(v.yaw); rz = -Math.sin(v.yaw);
@@ -487,14 +487,16 @@ const Veh = (() => {
     if (attacker) for (const r of riders(v)) if (r.brain && attacker !== r && !sameTeam(attacker, r)) r.brain.onDamaged(attacker, cause);
     if (v.hp <= 0) {
       v.hp = 0;
-      if (v.T.animal) { kill(v); return; }
+      if (v.T.animal) { if (G.dm && G.dm.animalDown && G.dm.animalDown(v)) return; kill(v); return; }   // v37 차량 난투: 말은 쓰러지기 전에 「최후의 돌격」
       if (rk && !v.T.pzfK) { explode(v); return; }   // 판처파우스트 직격: 불붙는 시간 없이 바로 폭발
       if (v.burnT <= 0) { v.burnT = 3.6; if (G.player && G.player.veh === v) HUD.toast(G.dm && G.dm.vehLock ? '차에 불이 붙었습니다! 곧 폭발합니다 — 적에게 돌진해 함께 날려 버리세요' : '차량에 불이 붙었습니다! 곧 폭발합니다 — 내리세요 (F)', 'warn'); }
     }
   }
   function kill(v) { // 말: 쓰러짐
     v.dead = true; v.deadT = 0; v.awake = true; v.ctrl.throttle = 0;
-    for (const d of riders(v)) { exit(d, false, true); applyDamage(d, 8, 'impact', null, 'fall'); }
+    // v37 차량 난투: 말이 곧 목숨 — 탄 사람도 탈락 (말을 쓰러뜨린 사람의 킬 · 같은 편이면 누구의 킬도 아님)
+    const dk = G.dm && G.dm.vehLock && v.derbyTeam !== undefined, by = v.lastHitBy;
+    for (const d of riders(v)) { exit(d, false, true); if (dk) applyDamage(d, 1e4, 'impact', by && by.team === d.team ? null : by, 'horse'); else applyDamage(d, 8, 'impact', null, 'fall'); }
     Audio.death(v.pos);
   }
   function explode(v) {
@@ -505,7 +507,7 @@ const Veh = (() => {
     G.noises.push({ x, y, z, t: G.time, r: 300, by, kind: 'blast' });
     // v36 차량 난투: 차가 곧 목숨 — 친 사람이 같은 팀(같은 편 피해는 0)이거나 없어도 탄 사람은 반드시 탈락 (그땐 누구의 킬도 아님)
     const dk = G.dm && G.dm.vehLock;
-    for (const d of riders(v)) { const k = dk && by && by.team === d.team ? null : by; applyDamage(d, dk ? 1e4 : BLAST_DMG.veh, 'impact', k, 'vexp'); if (d.veh) exit(d, false, true); }
+    for (const d of riders(v)) { const k = dk && by && by.team === d.team ? null : by; applyDamage(d, dk ? 1e4 : BLAST_DMG.veh, 'impact', k, v.sinkT ? 'sink' : 'vexp'); if (d.veh) exit(d, false, true); }   // v37 sink: 빙판 호수 얼음 구멍
     for (const c of CHARS) {
       if (!c.alive || c.mode !== 'ground' || sealed(c)) continue;   // v31 다른 BRDM 안은 안전 (이 차에 탄 사람은 위 riders 에서 이미)
       c.chest(_v); const d = Math.hypot(_v.x - x, _v.y - y, _v.z - z); if (d > 8) continue;

@@ -168,7 +168,7 @@ const VehPhys = (() => {
     v.road = road;
     v.sf = road ? 1 : sfc === 3 ? T.off * 0.82 : sfc === 2 ? T.off * 0.9 : T.off;   // 비포장 최고 속도 배율 (예전과 같음)
     if (v.depth > 0.2) v.sf *= clamp(1 - v.depth / (T.wade * 1.25), 0.2, 1);
-    v.muK = (road ? 1 : sfc === 3 ? 0.72 : 0.86) * (v.depth > 0.3 ? 0.8 : 1);   // 노면 마찰 배율 (모래 · 흙 · 풀)
+    v.muK = (road ? 1 : sfc === 3 ? 0.72 : 0.86) * (v.depth > 0.3 ? 0.8 : 1) * (G.dm && G.dm.muK ? G.dm.muK(v) : 1);   // 노면 마찰 배율 (모래 · 흙 · 풀) · v37 빙판 호수 (10_dm_modes.js)
   }
   // 작은 걸음 하나
   const _cn = [];   // 충돌 접점 (차체 · 범프 스톱)

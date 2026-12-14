@@ -48,7 +48,7 @@ const MM = (() => {
   const own = (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null);
   function keyLabel(k) {
     const a = String(k || '').split('|'); if (a[0] !== 'v' + NET_VER) return '';
-    if (a[1] !== 'br') { const GT = own(GAME_TYPES, a[1]), ar = a[2] === 'random' || ARENAS.includes(a[2]); return GT && GT.dm && ar ? `${GT.name} · ${arenaLabel(a[2])}` : ''; }
+    if (a[1] !== 'br') { const GT = own(GAME_TYPES, a[1]), ar = a[2] === 'random' || (GT && GT.dm && modeArenas(a[1]).includes(a[2])); return GT && GT.dm && ar ? `${GT.name} · ${arenaLabel(a[2])}` : ''; }
     const M = own(MAPS, a[2]), md = own(MODES, a[3]), ts = +a[4]; if (!M || typeof M.name !== 'string') return '';
     const sq = ts === 1 ? '솔로' : (Object.values(TEAM_MODES).find((m) => m.size === ts) || TEAM_MODES.solo).name;
     return `${a[5] === 'hardcore' ? '하드코어 · ' : a[5] === 'ranked' ? '랭크 · ' : ''}${sq} · ${M.name.replace(/\s*\(.*\)$/, '')}${a[3] !== 'classic' && md ? ' · ' + md.name : ''}`;

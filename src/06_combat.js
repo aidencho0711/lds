@@ -912,7 +912,7 @@ function damageKnocked(t, dmg, part, attacker, cause) {
   if (t.hp <= 0) killChar(t, attacker && attacker !== t ? attacker : t.knockedBy, cause);
   return d;
 }
-const causeName = (cause) => cause && ITEMS[cause] ? ITEMS[cause].name : ({ zone: '자기장', fall: '낙하', frag: '수류탄', fist: '주먹', veh: '차량', vexp: '차량 폭발', crash: '충돌', bleed: '출혈', wipe: '팀 전멸' }[cause] || '');
+const causeName = (cause) => cause && ITEMS[cause] ? ITEMS[cause].name : ({ zone: '자기장', fall: '낙하', frag: '수류탄', fist: '주먹', veh: '차량', vexp: '차량 폭발', crash: '충돌', horse: '낙마', sink: '얼음 구멍', arrow: '불화살', lava: '용암', bleed: '출혈', wipe: '팀 전멸' }[cause] || '');
 function knockChar(t, attacker, cause) {
   const by = attacker && attacker !== t ? attacker : null;
   t.knocked = true; t.knockN++; t.knockedBy = by; t.hp = 100; t.knockT = G.time; t.knockCause = cause;   // knockCause: 출혈로 쓰러질 때 근접 처치인지 (countMeleeKill)

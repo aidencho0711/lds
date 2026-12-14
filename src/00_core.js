@@ -96,6 +96,7 @@ const DEFAULT_SETTINGS = {
   touchLayout: {}, stickFixed: false, tslot: 0, tslots: [null, null, null], queue: 'normal', squad: 'solo', game: 'br',
   fps: 0, showFps: false,   // v20: 프레임 제한(30·60·120, 0 = 제한 없음 — 화면 주사율까지) · FPS 표시
   online: true,             // v21: 온라인 매칭 (출격 옆 버튼, 기본 켬) — 끄면 AI 와 바로 시작 (10_mm.js)
+  darena: 'random',         // v37 차량 난투 경기장 (무작위 · 크래시 볼 · 용암 채석장 · 빙판 호수)
   arena: 'random',          // v22: 데스매치·대결 아레나 (무작위 · 컨테이너 야드 · 녹슨 공장 · 모래 사원 · 골목 마을)
   watchOk: true,            // v22: 친구가 내 경기를 관전할 수 있음 (10_watch.js · 설정 '친구 · 관전')
   autoPick: true,           // v22: 자동 줍기 (09_player.js autoPickup)
@@ -181,7 +182,10 @@ const MAPS = {
   ruins:   { name: '모래 사원', seed: 7489, desc: '72×72m · 2단 제단(계단 4곳) · 기둥 회랑 · 폐허 집 · 야자나무', arena: true, half: 100, mountain: 0, layout: 'ruins' },
   town:    { name: '골목 마을', seed: 7607, desc: '72×72m · 분수 광장 · 발코니 2층집 · 시장 가판대 · 골목', arena: true, half: 100, mountain: 0, layout: 'town' },
   // v35 차량 난투 전용 경기장 (02_world_arena.js bowl) — 96×96m 콘크리트 바닥 · 타이어 담 · 점프대 2 · 가운데 기둥 · 관중석 (ARENAS 에는 넣지 않음: 다른 모드의 무작위·맵 선택에 안 나옴)
-  bowl:    { name: '크래시 볼', seed: 7741, desc: '96×96m 차량 경기장 · 타이어 담 · 점프대 2곳 · 가운데 콘크리트 기둥 · 수리 렌치 4곳', arena: true, half: 100, mountain: 0, layout: 'bowl', wall: 48 },
+  //  v37 128×128m 로 넓힘 + 새 경기장 2곳 (모두 차량 난투 전용 — 경기장마다 효과: 관중 선물 · 용암 분화 · 빙판과 눈보라)
+  bowl:    { name: '크래시 볼', seed: 7741, desc: '128×128m 차량 경기장 · 가운데 콘크리트 기둥(박으면 튕김) · 효과: 관중이 선물 상자를 던짐', arena: true, half: 130, mountain: 0, layout: 'bowl', wall: 64, derby: true },
+  quarry:  { name: '용암 채석장', seed: 7853, desc: '120×120m · 가운데 용암 웅덩이(밀어 넣으면 불타 터짐) · 광산 크레인 · 효과: 용암 분화 — 불덩이가 떨어짐', arena: true, half: 130, mountain: 0, layout: 'quarry', wall: 60, derby: true },
+  icelake: { name: '빙판 호수', seed: 7919, desc: '120×120m · 얼음 바닥(미끄러움) · 가운데 얼음 구멍(빠지면 가라앉음) · 효과: 눈보라', arena: true, half: 130, mountain: 0, layout: 'icelake', wall: 60, derby: true },
 };
 // 게임 종류: 배틀로얄 / 팀 데스매치 / 웨폰 데스매치
 const GAME_TYPES = {
@@ -193,7 +197,7 @@ const GAME_TYPES = {
   duel2: { name: '2대2 대결', short: '2:2 대결', desc: '친구와 2 대 2 · 먼저 4라운드 · 라운드 90초 · 빈자리는 봇', dm: true, duel: 2 },
   // v35 새 모드 (10_dm_modes.js DMX): 난투전 = 총 없이 근접 무기 + 투척 무기 · 차량 난투 = 모두 차를 타고 들이받기 (혼자만 — 같이 하기는 차량을 아직 맞추지 않음)
   brawl: { name: '난투전', short: '난투전', desc: '4 대 4 · 총 없음! 근접 무기와 투척 무기만 · 돌진 · 광폭화 · 강화 아이템 · 35킬 먼저 · 같이 하기', dm: true, brawl: true, nw: true, rules: { killTarget: 35, timeLimit: 480 } },
-  derby: { name: '차량 난투', short: '차량 난투', desc: '4 대 4 · 세단 · UAZ · 픽업 · 오토바이 중 골라 들이받기 · 차마다 능력 · 차가 터지면 탈락 · 15킬 먼저 · 같이 하기', dm: true, derby: true, nw: true, arena: 'bowl', rules: { killTarget: 15, timeLimit: 480, respawn: 4 } },
+  derby: { name: '차량 난투', short: '차량 난투', desc: '4 대 4 · 세단 · UAZ · 픽업 · 오토바이 · 말 중 골라 들이받기 · 능력 두 가지 · 경기장 3곳(용암 · 빙판) · 15킬 먼저 · 같이 하기', dm: true, derby: true, nw: true, arenas: ['bowl', 'quarry', 'icelake'], rules: { killTarget: 15, timeLimit: 480, respawn: 4 } },
 };
 const DM_RULES = { killTarget: 40, timeLimit: 600, respawn: 3, protect: 2, teamSize: 4, regenDelay: 4, regenRate: 22 };
 // 모드별 규칙 (GAME_TYPES[g].rules 가 덮어씀): 난투전 30킬 · 차량 난투 20킬 등
@@ -206,12 +210,14 @@ const isDuel = (g) => !!(GAME_TYPES[g] && GAME_TYPES[g].duel);
 const isDmGame = (g) => !!(GAME_TYPES[g] && GAME_TYPES[g].dm);
 // 데스매치·대결 아레나 (맵 선택 창 순서) · SETTINGS.arena = 'random'(무작위) 또는 아레나 id
 const ARENAS = ['arena', 'factory', 'ruins', 'town'];
-//  v35: 전용 경기장이 있는 모드(GAME_TYPES[g].arena — 차량 난투 = 크래시 볼)는 언제나 그곳
-const fixedArena = (g) => (GAME_TYPES[g] && GAME_TYPES[g].arena) || null;
-const arenaPick = () => fixedArena(SETTINGS.game) || (ARENAS.includes(SETTINGS.arena) ? SETTINGS.arena : 'random');
+//  v37: 전용 경기장 목록이 있는 모드(GAME_TYPES[g].arenas — 차량 난투 = 크래시 볼 · 용암 채석장 · 빙판 호수)는 그 안에서 고름 (SETTINGS.darena)
+const modeArenas = (g) => (GAME_TYPES[g] && GAME_TYPES[g].arenas) || ARENAS;
+const ALL_ARENAS = ARENAS.concat(...Object.values(GAME_TYPES).map((t) => t.arenas || []));
+const arenaKey = (g) => (GAME_TYPES[g] && GAME_TYPES[g].arenas ? 'darena' : 'arena');
+const arenaPick = (g = SETTINGS.game) => { const v = SETTINGS[arenaKey(g)]; return modeArenas(g).includes(v) ? v : 'random'; };
 const arenaLabel = (id) => (MAPS[id] && MAPS[id].arena ? MAPS[id].name : '무작위 아레나');
 // 무작위면 하나 뽑는다 (같이 하기·온라인 매칭은 방장이 경기 시드로 뽑아 cfg.arena 로 보냄)
-const arenaResolve = (pick, rand) => (ARENAS.includes(pick) || pick === 'bowl' ? pick : ARENAS[Math.floor((rand || Math.random)() * ARENAS.length) % ARENAS.length]);
+const arenaResolve = (pick, rand, g = SETTINGS.game) => { const L = modeArenas(g); return L.includes(pick) ? pick : L[Math.floor((rand || Math.random)() * L.length) % L.length]; };
 // 한 판 최대 인원: 기본 75명(봇 74 + 나) · 노르덴 100명
 const MATCH_BOTS = 74;
 const mapMaxBots = (id) => (MAPS[id] && MAPS[id].maxBots) || MATCH_BOTS;

@@ -42,7 +42,7 @@ const DM = (() => {
     $('lobby').hidden = true; $('resultPanel').hidden = true; $('hud').hidden = true; Shop.closeAll();
     const duel = isDuel(type) ? GAME_TYPES[type].duel : 0, TSZ = dmTeamSize(type);
     const MX = DMX.get(type), R = dmRules(type);   // v35 난투전·차량 난투 (10_dm_modes.js) · 모드별 킬·시간
-    const arenaId = fixedArena(type) || (cfg.arena && MAPS[cfg.arena] && MAPS[cfg.arena].arena ? cfg.arena : arenaResolve(arenaPick()));   // v22: 아레나 4곳 (같이 하기는 방장이 정한 곳) · v35 차량 난투는 크래시 볼
+    const arenaId = cfg.arena && MAPS[cfg.arena] && MAPS[cfg.arena].arena && modeArenas(type).includes(cfg.arena) ? cfg.arena : arenaResolve(arenaPick(type), null, type);   // v22: 아레나 4곳 (같이 하기는 방장이 정한 곳) · v37 차량 난투는 전용 경기장 3곳 중
     // v23 로딩 화면 (10_loading.js): 아레나 이름 + 게임 종류 · 인원 · 시점
     Loading.show({ title: MAPS[arenaId].name, sub: `${GAME_TYPES[type].name} · ${TSZ} 대 ${TSZ} · ${SETTINGS.view === 'fpp' ? '1인칭' : '3인칭'}`, mapId: arenaId, kind: 'dm',
       tip: MX ? MX.tip : duel ? `${GAME_TYPES[type].name}: 라운드마다 모두 같은 무작위 총으로 싸웁니다. 죽으면 그 라운드는 관전, 먼저 ${DUEL_RULES.win}라운드를 이기는 팀이 승리합니다.`

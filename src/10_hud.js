@@ -620,7 +620,7 @@ const HUD = (() => {
     if (cv.width !== S) { cv.width = cv.height = S; }
     const ctx = cv.getContext('2d');
     const src = p.mode === 'plane' ? planeOf(p).pos : p.pos;
-    const R = W.isArena ? (W.arena && W.arena.half > 40 ? 58 : 42) : p.mode === 'ground' ? (p.veh ? 240 : 110) : 260, scale = S / (R * 2);
+    const R = W.isArena ? (W.arena && W.arena.half > 40 ? W.arena.half + 10 : 42) : p.mode === 'ground' ? (p.veh ? 240 : 110) : 260, scale = S / (R * 2);
     const img = W.minimap, k = img.width / SIZE;
     ctx.fillStyle = '#2c6474'; ctx.fillRect(0, 0, S, S);
     ctx.drawImage(img, (src.x - R + HALF) * k, (src.z - R + HALF) * k, R * 2 * k, R * 2 * k, 0, 0, S, S);
@@ -1145,7 +1145,8 @@ ${S.lore || ''}`;
   const ringSet = (id, f) => { $(id).style.strokeDashoffset = (100.5 * (1 - clamp(f, 0, 1))).toFixed(1); };
   const mapSize = (k) => mapKm(k);
   // 무작위 아레나 그림: 아레나 4곳을 2×2 로 (v22)
-  function arenaMosaic(el) { el.style.backgroundImage = ARENAS.map((k) => `url(${LOBBY_ART[k] || LOBBY_ART.arena || LOBBY_ART.kalden})`).join(', '); el.style.backgroundSize = '50% 50%'; el.style.backgroundPosition = '0 0, 100% 0, 0 100%, 100% 100%'; el.style.backgroundRepeat = 'no-repeat'; }
+  //  v37 차량 난투: 그 모드의 경기장 3곳 (+ 첫 그림 한 번 더 → 2×2)
+  function arenaMosaic(el) { const L = modeArenas(SETTINGS.game), K = L.length < 4 ? L.concat(L).slice(0, 4) : L; el.style.backgroundImage = K.map((k) => `url(${LOBBY_ART[k] || LOBBY_ART.arena || LOBBY_ART.kalden})`).join(', '); el.style.backgroundSize = '50% 50%'; el.style.backgroundPosition = '0 0, 100% 0, 0 100%, 100% 100%'; el.style.backgroundRepeat = 'no-repeat'; }
   function renderLobby() {
     const L = levelFromXp(STATS.xp);
     $('lvBadge').textContent = L.lv; $('lvNum').textContent = L.lv; $('xpBar').style.width = (L.cur / L.need * 100) + '%';
@@ -1264,30 +1265,30 @@ ${S.lore || ''}`;
     // 맵 선택 창
     const mg = $('mapGrid'); mg.innerHTML = '';
     // 데스매치·대결: 아레나 4곳 + 무작위 (v22) · 배틀로얄: 섬 맵들
-    const fa = dm && fixedArena(SETTINGS.game);   // v35 차량 난투: 전용 경기장 하나만
-    const ents = fa ? [[fa, MAPS[fa]]] : dm ? [['random', null]].concat(ARENAS.map((k) => [k, MAPS[k]])) : Object.entries(MAPS).filter(([, M]) => !M.training && !M.arena);
+    const MA = dm ? modeArenas(SETTINGS.game) : null;   // v37 차량 난투: 전용 경기장 3곳 + 무작위
+    const ents = dm ? [['random', null]].concat(MA.map((k) => [k, MAPS[k]])) : Object.entries(MAPS).filter(([, M]) => !M.training && !M.arena);
     for (const [k, M] of ents) {
       const on = dm ? k === arenaPick() : k === SETTINGS.map, b = h('button', 'map-opt' + (on ? ' on' : '')); b.type = 'button'; b.dataset.k = k;
       const im = h('div', 'mo-img');
       if (M) im.style.backgroundImage = `url(${LOBBY_ART[k] || LOBBY_ART.arena || LOBBY_ART.kalden})`; else arenaMosaic(im);
-      im.appendChild(h('em', M && M.big && M.half >= 2000 ? 'big' : M && M.snow ? 'xmas' : '', !M ? '4곳 중 하나' : M.wall ? `${M.wall * 2}×${M.wall * 2}m` : M.big && M.half >= 2000 ? `${mapSize(k)} · 렉 주의` : M.snow ? `${mapSize(k)} · 크리스마스` : M.arena ? '72×72m' : mapSize(k)));
+      im.appendChild(h('em', M && M.big && M.half >= 2000 ? 'big' : M && M.snow ? 'xmas' : '', !M ? `${MA.length}곳 중 하나` : M.wall ? `${M.wall * 2}×${M.wall * 2}m` : M.big && M.half >= 2000 ? `${mapSize(k)} · 렉 주의` : M.snow ? `${mapSize(k)} · 크리스마스` : M.arena ? '72×72m' : mapSize(k)));
       const tx = h('div', 'mo-txt'); tx.appendChild(h('b', '', M ? M.name.replace(/\s*\(.*\)$/, '') : '무작위'));
-      tx.appendChild(h('span', '', M ? M.desc : '경기마다 아레나 4곳 중 한 곳 (같이 하기·온라인 매칭은 방장이 뽑음)'));
-      tx.appendChild(h('span', '', !M ? '데스매치·대결' : M.layout === 'bowl' ? 'v35 차량 난투 전용 경기장' : M.arena ? (k === 'arena' ? '데스매치·대결' : 'v22 새 아레나 · 데스매치·대결') : `봇 최대 ${mapMaxBots(k)}명`));
+      tx.appendChild(h('span', '', M ? M.desc : `경기마다 ${MA.length}곳 중 한 곳 (같이 하기·온라인 매칭은 방장이 뽑음)`));
+      tx.appendChild(h('span', '', !M ? (SETTINGS.game === 'derby' ? '차량 난투' : '데스매치·대결') : M.derby ? (k === 'bowl' ? 'v37 넓어짐 · 차량 난투 전용' : 'v37 새 경기장 · 차량 난투 전용') : M.arena ? (k === 'arena' ? '데스매치·대결' : 'v22 새 아레나 · 데스매치·대결') : `봇 최대 ${mapMaxBots(k)}명`));
       b.appendChild(im); b.appendChild(tx);
       b.addEventListener('click', () => {
         if (lock && !lock.leader) { showLobbyNote('모드와 맵은 방장만 바꿀 수 있습니다'); return; }
-        if (fa) { /* 전용 경기장 — 고를 것 없음 */ } else if (dm) SETTINGS.arena = k; else SETTINGS.map = k;
+        if (dm) SETTINGS[arenaKey(SETTINGS.game)] = k; else SETTINGS.map = k;
         saveSettings(); Audio.init(); Audio.ui(); renderLobby(); if (lock) Party.settingsChanged();
         if (M && M.big && M.half >= 2000) { const mw = $('mapWarn'); mw.classList.remove('flash'); void mw.offsetWidth; mw.classList.add('flash'); }
       });
       mg.appendChild(b);
     }
     // v36 차량 난투: 내 차 고르기 (경기 전 · 파티원도 각자 고름 — 외형 묶음 look.dc 로 모두에게) · 장착한 차량 스킨 모습 그대로
-    if (fa && SETTINGS.game === 'derby') {
+    if (dm && SETTINGS.game === 'derby') {
       const X = DMX.derby, wrap = h('div', 'dcar-pick'), vl = Eco.vlook(), mine = X.myCar();
       wrap.appendChild(h('h4', '', '내 차 고르기 — 차마다 능력 두 가지(' + (IS_TOUCH ? '능력 버튼 두 개' : 'Q · R 키') + ')와 특징이 다릅니다'));
-      const val = (t, k) => k === 'hp' ? VEH_TYPES[t].hp / (t === 'moto' ? 0.32 : 1) : VEH_TYPES[t][k];   // v36.2 내구도 = 받는 피해 배수까지 친 실제 버티는 정도 (오토바이 ×0.32)
+      const val = (t, k) => k === 'hp' ? VEH_TYPES[t].hp / (X.DCAR[t].dk || 1) : VEH_TYPES[t][k];   // v36.2 내구도 = 받는 피해 배수까지 친 실제 버티는 정도 (오토바이 ×0.32 · v37 말 ×0.5)
       const MX = { kmh: 0, hp: 0, mass: 0 }; for (const t of X.DCAR_KEYS) for (const k in MX) MX[k] = Math.max(MX[k], val(t, k));
       for (const t of X.DCAR_KEYS) {
         const A = X.DCAR[t], VT = VEH_TYPES[t], sk = vl[t] && VSKINS[vl[t]] ? vl[t] : null, b = h('button', 'dcar-opt' + (t === mine ? ' on' : '')); b.type = 'button';
@@ -1311,7 +1312,7 @@ ${S.lore || ''}`;
     if (dm) { const dts = dmTeamSize(SETTINGS.game), dg = isDuel(SETTINGS.game); $('matchBrief').textContent = `${GT.name} · ${arenaLabel(arenaPick())} · ${TIMES_KO[SETTINGS.time] || ''} · ${dts} 대 ${dts} (${partyN > 1 ? `파티 ${partyN}명 + ` : ''}봇 ${Math.max(0, dts * 2 - partyN)}명, ${DIFFICULTY_NAMES[SETTINGS.difficulty]}) · 목표: ${dg ? `먼저 ${DUEL_RULES.win}라운드 (라운드 ${DUEL_RULES.round}초)` : `먼저 ${dmRules(SETTINGS.game).killTarget}킬 (최대 ${dmRules(SETTINGS.game).timeLimit / 60}분)`}`; }
     else $('matchBrief').textContent = `${hc ? '하드코어 랭크전 · ' : ranked ? '랭크전 · ' : ''}${MAPS[SETTINGS.map].name} · ${MODES[SETTINGS.mode].name} · ${TIMES_KO[SETTINGS.time] || ''} · 봇 ${nb}명(${ranked ? '자동' : DIFFICULTY_NAMES[SETTINGS.difficulty]}) · ${TS > 1 ? `${sqName}(${TS}인 팀 · ${partyN > 1 ? `파티 ${humans}명` : '나'}${mateBots ? ` + 봇 ${mateBots}명` : ''}) · 목표: ${nTeams}팀 중 최후의 팀` : `목표: ${total}명 중 최후의 1인`}`;
     $('playBtn').classList.toggle('ranked', ranked); $('playBtn').classList.toggle('hc', hc); $('playBtn').querySelector('span').textContent = hc ? '하드코어 출격' : ranked ? '랭크 출격' : '출격';
-    $('playSub').textContent = dm ? `${GT.name} · ${SETTINGS.game === 'derby' ? VEH_TYPES[DMX.derby.myCar()].name : arenaLabel(arenaPick())}` : ranked ? `${MAPS[SETTINGS.map].name} · ${rs.label}` : `${sqName} · ${MAPS[SETTINGS.map].name} · ${DIFFICULTY_NAMES[SETTINGS.difficulty]}`;
+    $('playSub').textContent = dm ? `${GT.name} · ${SETTINGS.game === 'derby' ? VEH_TYPES[DMX.derby.myCar()].name + ' · ' + arenaLabel(arenaPick()) : arenaLabel(arenaPick())}` : ranked ? `${MAPS[SETTINGS.map].name} · ${rs.label}` : `${sqName} · ${MAPS[SETTINGS.map].name} · ${DIFFICULTY_NAMES[SETTINGS.difficulty]}`;
     if (lock) Party.decoratePlay();
     MM.decorate();   // 온라인 매칭 켬/끔 · 매칭 중이면 '매칭 취소' (10_mm.js)
     setTab(lobbyTab);
@@ -1322,6 +1323,7 @@ ${S.lore || ''}`;
   let newsI = 0, newsT = null, rankBanner = null;
   const NEWS = [
     { tag: 'v36.1 알림', h: '휴대폰 · PC 알림 받기', s: '새 업데이트 · 공지 · 내 건의 글 답변, 가끔 보상 · 전투 소식을 알림으로 — 눌러서 켜기 (설정 › 기타)', img: () => Push.banner(), act: () => Push.openAsk() },
+    { tag: 'v37 차량 난투', h: '말 · 새 경기장 2곳', title: '차량 난투 — 용암 채석장 · 빙판 호수 새 경기장, 말을 타고 중세기사 돌격 · 불화살 · 최후의 돌격 (맵 고르기)', img: () => LOBBY_ART.quarry || LOBBY_ART.bowl, act: () => G.ui('mapPick') },
     { tag: 'v35 새 모드', h: '난투전 · 차량 난투', title: '난투전 — 총 없이 근접 무기와 투척 무기로 4 대 4 · 차량 난투 — 크래시 볼에서 차로 들이받아 부수기, 수리 렌치 (모드 고르기)', img: () => LOBBY_ART.bowl || LOBBY_ART.arena, act: () => G.ui('mapPick') },
     { tag: 'v30.5 튜토리얼', title: '튜토리얼 10가지 — 기본 조작 + 로비 · 경기 고르기 · 창고 · 상점 · 미션 · 랭크 · 친구 · 설정 · 경기 규칙 화면 안내 · 하나 끝낼 때마다 골드 탄피, 다 끝내면 칭호 「척척박사」', img: () => LOBBY_ART.training || LOBBY_ART.vehicles, act: () => TutTour.open() },
     { tag: 'v30.1 오늘의 스킨', title: '상점 개편 · 오늘의 스킨 — 1시간마다 새 스킨 3개(기본부터 엡실론·EXCLUSIVE·UPGRADE 까지), 골드 탄피나 공방 재료로 · 미리 바꾸는 재설정 (상점)', img: () => { try { return Shop.dsArt() || LOBBY_ART.vehicles; } catch (e) { return LOBBY_ART.vehicles; } }, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=daily]'); if (b && !b.classList.contains('on')) b.click(); } },

@@ -191,7 +191,7 @@ async function generateWorld(mapId, scene, progress) {
   // v2 생성기(노르덴 개편·키나루 정글): 02_world_v2.js. 작은 맵은 아래 기존 경로를 그대로 탄다(결과 불변)
   const V2 = M.v2 || '', JG = V2 === 'jungle', XM = V2 === 'xmas', KD = V2 === 'kalden';   // XM: 크리스마스 섬 (02_world_xmas.js) · KD: v32 칼덴 섬 (02_world_kd.js)
   const K = V2 ? { M, w, rng, R, RI, RP, n1, n2, n3, n4, V2, JG, XM, KD } : null;
-  w.xmas = XM; w.kd = KD;
+  w.xmas = XM; w.kd = KD; w.snowy = M.layout === 'icelake';   // v37 빙판 호수: 담 밖 땅을 눈밭 색으로 · 초록 나무 없음 (경기장 안 전나무만)
   w.doorsOn = !!M.doors; w.fencesOn = !!M.fences; w.doors = []; w.fences = [];   // v32 문·마당 울타리 (08_doors.js)
   w.v2 = V2; w.roadLines = [];
   // 산(여러 개 가능)·호수·강. 대형 맵은 산맥 4개, 호수 3개, 큰 강 1개
@@ -1114,6 +1114,7 @@ async function generateWorld(mapId, scene, progress) {
   if (JG) SC[8] = [0.20, 0.33, 0.15];   // 정글 숲바닥은 더 짙게
   // 크리스마스 섬: 눈밭 · 숲 눈 · 녹은 흙 · 바위 · 언 모래 · 도로 · 포장 · 눈 덮인 밭 · 얼음
   if (XM) Object.assign(SC, { 0: [0.86, 0.89, 0.93], 1: [0.62, 0.6, 0.58], 2: [0.56, 0.58, 0.62], 3: [0.66, 0.67, 0.69], 4: [0.3, 0.31, 0.33], 5: [0.6, 0.61, 0.64], 6: [0.84, 0.87, 0.91], 7: [0.8, 0.84, 0.89], 8: [0.8, 0.84, 0.9], 9: [0.7, 0.82, 0.9] });
+  if (w.snowy) Object.assign(SC, { 0: [0.86, 0.89, 0.93], 1: [0.78, 0.82, 0.87], 5: [0.6, 0.61, 0.64], 8: [0.82, 0.86, 0.91] });   // v37 빙판 호수: 눈밭
   const terrMat = KD ? kdTerrainMat() : new THREE.MeshLambertMaterial({ vertexColors: true });   // 칼덴: 비탈 바위·눈·얼룩 셰이더 (02_world_kd.js)
   const TCH = big ? (M.tch || 16) : KD ? 8 : 4, per = (HF_N - 1) / TCH;   // M.tch: 지형 청크 수 (높이맵 칸 수가 나누어떨어지게)
   function terrainChunk(ci, cj) {
@@ -1208,7 +1209,7 @@ async function generateWorld(mapId, scene, progress) {
     if (riverDist(x, z) < RV.w + 9 || w.roadDist(x, z) < 6.5) continue;
     if (poisNear(x, z).some(p => Math.hypot(p.x - x, p.z - z) < p.r + (p.type === 'village' ? -4 : 6))) continue;
     if (!footprintFree(x - 0.6, z - 0.6, x + 0.6, z + 0.6, 1.2)) continue;
-    if (AR && M.layout === 'ruins') continue;   // 모래 사원: 담 밖도 나무 없음
+    if (AR && (M.layout === 'ruins' || M.layout === 'icelake')) continue;   // 모래 사원 · v37 빙판 호수: 담 밖도 나무 없음
     if (TR && Math.max(Math.abs(x), Math.abs(z)) < 222) continue;
     if (AR && Math.max(Math.abs(x), Math.abs(z)) < (M.wall || 36) + 11) continue;
     const pine = h > 14 || mountW(x, z) > 0.3 ? rng() < 0.85 : rng() < 0.3;
@@ -1232,7 +1233,7 @@ async function generateWorld(mapId, scene, progress) {
   for (let t = 0; t < (V2 ? 0 : big ? 60000 : 4000) && bushes.length < (big ? 14000 : 700); t++) {
     const x = R(-HALF * 0.88, HALF * 0.88), z = R(-HALF * 0.88, HALF * 0.88), h = heightAt(x, z), s = surfaceAt(x, z);
     if (h < 1.3 || s === 4 || s === 5 || s === 3 || w.roadDist(x, z) < 5) continue;
-    if (AR && M.layout === 'ruins') continue;
+    if (AR && (M.layout === 'ruins' || M.layout === 'icelake')) continue;
     if (TR && Math.max(Math.abs(x), Math.abs(z)) < 222) continue;
     if (AR && Math.max(Math.abs(x), Math.abs(z)) < (M.wall || 36) + 11) continue;
     if (!footprintFree(x - 0.8, z - 0.8, x + 0.8, z + 0.8, 0.3)) continue;
@@ -1307,6 +1308,7 @@ async function generateWorld(mapId, scene, progress) {
 function mapPalette(w) {
   const SC = [[86, 120, 62], [124, 104, 74], [128, 122, 114], [196, 180, 132], [70, 70, 70], [140, 138, 132], [160, 142, 70], [110, 128, 56], [72, 100, 54], [64, 104, 92], [118, 156, 54], [132, 102, 68]];
   if (w.v2 === 'jungle') SC[8] = [52, 86, 42];
+  if (w.snowy) Object.assign(SC, { 0: [226, 232, 240], 1: [204, 212, 222], 8: [212, 220, 232] });   // v37 빙판 호수
   if (w.xmas) Object.assign(SC, { 0: [226, 232, 240], 1: [168, 160, 152], 2: [140, 146, 156], 3: [176, 178, 182], 5: [158, 160, 166], 6: [214, 222, 232], 7: [204, 214, 226], 8: [196, 208, 222], 9: [176, 210, 232] });   // 크리스마스 섬
   return SC;
 }
