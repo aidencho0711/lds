@@ -1027,6 +1027,7 @@ class Brain {
         const it = this.lootTarget;
         if (!it || !it.alive) { this.lootTarget = null; this.setState('EXPLORE'); break; }
         const dist = Math.hypot(it.x - c.pos.x, it.z - c.pos.z);
+        if (it.pu && dist < 1.9) { this.lootTarget = null; this.setState('EXPLORE'); break; }   // v37 난투전 강화 아이템: 줍기는 10_dm_modes.js 가 (닿으면 사라짐)
         if (dist < 1.9 && Math.abs(it.y - c.pos.y) < 1.6) {
           const inv = c.inv, d2 = ITEMS[it.id];
           let opts = {};

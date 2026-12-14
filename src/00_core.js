@@ -192,7 +192,7 @@ const GAME_TYPES = {
   duel1: { name: '1대1 대결', short: '1:1 대결', desc: '친구와 1 대 1 · 먼저 4라운드 · 라운드 90초 · 매 라운드 같은 무작위 총', dm: true, duel: 1 },
   duel2: { name: '2대2 대결', short: '2:2 대결', desc: '친구와 2 대 2 · 먼저 4라운드 · 라운드 90초 · 빈자리는 봇', dm: true, duel: 2 },
   // v35 새 모드 (10_dm_modes.js DMX): 난투전 = 총 없이 근접 무기 + 투척 무기 · 차량 난투 = 모두 차를 타고 들이받기 (혼자만 — 같이 하기는 차량을 아직 맞추지 않음)
-  brawl: { name: '난투전', short: '난투전', desc: '4 대 4 · 총 없음! 근접 무기와 투척 무기만 · 투척 무기는 시간마다 채워짐 · 30킬 먼저', dm: true, brawl: true, nw: true, rules: { killTarget: 30, timeLimit: 480 } },
+  brawl: { name: '난투전', short: '난투전', desc: '4 대 4 · 총 없음! 근접 무기와 투척 무기만 · 돌진 · 광폭화 · 강화 아이템 · 35킬 먼저 · 같이 하기', dm: true, brawl: true, nw: true, rules: { killTarget: 35, timeLimit: 480 } },
   derby: { name: '차량 난투', short: '차량 난투', desc: '4 대 4 · 세단 · UAZ · 픽업 · 오토바이 중 골라 들이받기 · 차마다 능력 · 차가 터지면 탈락 · 15킬 먼저 · 같이 하기', dm: true, derby: true, nw: true, arena: 'bowl', rules: { killTarget: 15, timeLimit: 480, respawn: 4 } },
 };
 const DM_RULES = { killTarget: 40, timeLimit: 600, respawn: 3, protect: 2, teamSize: 4, regenDelay: 4, regenRate: 22 };

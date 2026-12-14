@@ -873,7 +873,8 @@ const Net = (() => {
       g.helmet = hl ? { id: 'helm' + hl, dur: ITEMS['helm' + hl].dur } : null; g.vest = vl ? { id: 'vest' + vl, dur: ITEMS['vest' + vl].dur } : null; g.bag = bl ? { id: 'bag' + bl } : null;
       c.setVisibleGear();
     }
-    if (p) c.kills = Math.max(c.kills, a[14] || 0);
+    // v37 처치 수: 주인 기기 상태가 처치 사건보다 먼저 오면 그 처치는 이미 센 것(kPre) — 사건이 와도 다시 더하지 않음 (예전엔 다른 기기에서 한 명당 1씩 많아졌다)
+    if (p && (a[14] || 0) > c.kills) { n.kPre = (n.kPre || 0) + (a[14] - c.kills); c.kills = a[14]; }
     c.knocks = Math.max(c.knocks || 0, a[15] || 0);
     // 차량 좌석 — 두 사람이 거의 동시에 타 같은 좌석을 고르면(상대가 앉은 것을 보기 전) 기기마다 다른 사람이 그 자리에 남아, 한쪽 화면에서는 그 사람이 차에 없었다
     //  (운전자가 떠나면 남겨짐). 모든 기기가 같은 규칙으로 한 명만 남긴다 — seatWins · 진 쪽이 이 기기 캐릭터면 다른 빈 좌석으로 옮겨(없으면 내림) 그 상태를 보낸다
@@ -1014,7 +1015,7 @@ const Net = (() => {
       const h = N.meA, air = t.mode !== 'ground'; if (h) { t.pos.set(h[1], h[2], h[3]); t.yaw = t.bodyYaw = h[4]; } else if (air) t.pos.y = groundAt(t.pos.x, t.pos.z, t.pos.y);
       t.mode = 'ground'; t.rplane = null; t.onGround = true; t.root.position.copy(t.pos); if (air) { Audio.plane(false); Audio.wind(0); }
     }
-    if (by) { by.kills++; countMeleeKill(t, by, typeof e.kc === 'string' ? e.kc : killCauseOf(t, by, e.c, wasKnocked)); }   // v24.2 파쇄기: 근접 처치 — 원인은 주인 기기가 정한 것(kc · 이 기기의 기절 원인은 늦거나 다를 수 있다) (06_combat.js)
+    if (by) { if (by.net && !mine(by) && by.net.kPre > 0) by.net.kPre--; else by.kills++; countMeleeKill(t, by, typeof e.kc === 'string' ? e.kc : killCauseOf(t, by, e.c, wasKnocked)); }   // v24.2 파쇄기: 근접 처치 — 원인은 주인 기기가 정한 것(kc · 이 기기의 기절 원인은 늦거나 다를 수 있다) (06_combat.js)
     if (G.killLog) G.killLog.push({ t: Math.round(G.time), cause: e.c, kn: wasKnocked, by: by ? (by.isPlayer ? 'player' : 'bot') : 'env' });
     if (!e.lost) HUD.killfeed(by ? by.name : null, t.name, causeName(e.c), by && by.isPlayer, !!t.isPlayer, e.c === 'wipe' ? 'wipe' : '', G.player && sameTeam(G.player, t), by && by.skinOf ? by.skinOf(e.c) : null, MeleeFx.ofKill(by, e.c), by, t);
     Audio.death(t.pos);

@@ -415,7 +415,7 @@ function meleeHit(c, sw) {
     }
   }
   if (tgt) {
-    if (!sw.remote) applyDamage(tgt, part === 'head' ? D.dmg * 0.72 : D.dmg, part, c, sw.id, hx, hy, hz);   // 머리: applyDamage ×2.1 → 1.5배
+    if (!sw.remote) { const mk = G.dm && G.dm.meleeK ? G.dm.meleeK(c) : 1; applyDamage(tgt, (part === 'head' ? D.dmg * 0.72 : D.dmg) * mk, part, c, sw.id, hx, hy, hz); }   // v37 난투전 광폭화 · 돌진 베기   // 머리: applyDamage ×2.1 → 1.5배
     FX.impact(hx, hy, hz, 'blood'); if (D.style !== 'bash') FX.impact(hx, hy - 0.05, hz, 'blood');
     MeleeFx.hit(c, sw, hx, hy, hz, 'char');   // v26 울트라레어 근접 스킨 맞힘 효과 (뇌격 쇠지레 · 화덕 팬)
     Audio.melee('hit', sw.id, tgt.pos, c.isPlayer);

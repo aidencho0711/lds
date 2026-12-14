@@ -93,7 +93,7 @@ const DM = (() => {
       if (hl) { c.glook = hl.gun || (me ? Eco.glook() : null); c.dev = hl.dv === 'm' || hl.dv === 'p' ? hl.dv : null; }   // 총기 스킨 · v36.32 기기 표시   // 총기 스킨
       // v36 차량 스킨(업그레이드 레벨까지) · 차량 난투에서 고른 차 — 파티원 · 매칭 상대는 그 사람의 외형 묶음 그대로 (모든 기기가 같은 차 · 같은 스킨)
       if (hl) { c.vlook = hl.veh || (me ? Eco.vlook() : null); c.evo = hl.ev || (me && typeof Evo !== 'undefined' ? Evo.lookLv() : null); c.dcar = hl.dc || (me ? SETTINGS.dcar : null) || null; }
-      if (sk) { c.glook = sk.gun; c.vlook = sk.veh || null; G.botLooks.push(look); }
+      if (sk) { c.glook = sk.gun; c.vlook = sk.veh || null; c.evo = sk.evo || null; G.botLooks.push(look); }
       c.slot = G.teams[r.team].members.length; G.teams[r.team].members.push(c); CHARS.push(c); sc.add(c.root);
       if (me) G.player = c;
       if (r.net) { c.net = r.net; if (!c.net.mine) c.root.visible = false; } // 같이 하기: 다른 기기가 움직이는 캐릭터 (받은 상태로 그림)

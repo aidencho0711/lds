@@ -241,7 +241,10 @@ function collideChar(c) {
 function stepPhysics(c, dt, wx, wz, speed, jump) {
   if (c.vault) { updateVault(c, dt); return; }
   if (c.rollT > 0) speed = Math.max(speed, 3.2); // 구르는 동안은 앞으로 밀려 나간다
-  const accel = c.onGround || c.inWater ? 34 : 5;
+  // v37 난투전: 돌진(c.dashT 까지 그 방향으로 12m/s) · 광폭화(이동 ×1.15) — 10_dm_modes.js
+  const dashing = c.dashT > G.time && !c.inWater;
+  if (dashing) { wx = c.dashX; wz = c.dashZ; speed = 12; } else if (c.bzT > G.time && G.dm && G.dm.brawl) speed *= 1.15;
+  const accel = dashing ? 120 : c.onGround || c.inWater ? 34 : 5;
   c.vel.x += clamp(wx * speed - c.vel.x, -accel * dt, accel * dt);
   c.vel.z += clamp(wz * speed - c.vel.z, -accel * dt, accel * dt);
   if (jump && c.onGround && !c.inWater) {

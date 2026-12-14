@@ -3954,3 +3954,5 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
 .ttag .dvi { margin-right: 0; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9)); }
 .kf .dvi { margin-right: 3px; opacity: 0.9; }
 .kf.eps .kf-n .dvi, .kf.mku .kf-n .dvi { color: inherit; opacity: 0.85; }
+/* v37 난투전 돌진 버튼: 걸어 다닐 때 — 휴대폰은 사격 버튼 바로 위 (조준 · 재장전 · 줍기 버튼을 가리지 않게) */
+.dx-ab.bw.touch { right: 35px; bottom: 170px; width: 62px; height: 62px; }

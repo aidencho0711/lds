@@ -1,7 +1,7 @@
 // ============================================================
 // 10_dm_modes.js — v35 새 모드 두 가지 (10_dm.js 데스매치 틀 위에 규칙만 얹음: 팀 · 점수 · 부활 · 결과 화면은 그대로)
 //  · 난투전(brawl): 총 없음. 부활할 때마다 무작위 근접 무기(식칼·마체테·프라이팬·쇠지렛대) + 투척 무기 2개
-//    투척 무기는 9초마다 하나씩 채워짐(최대 3개 · 세열·충격·화염병이 많고 섬광·연막은 가끔) · 방어구 없음 · 30킬 먼저 · 최대 8분
+//    투척 무기는 9초마다 하나씩 채워짐(최대 3개 · 세열·충격·화염병이 많고 섬광·연막은 가끔) · 방어구 없음 · 35킬 먼저(v37 — 예전 30) · 최대 8분
 //    봇: 적이 보이면 곧장 달려들어 휘두르고, 5~24m 면 거리에 맞는 투척 무기를 던진다 (기본 판단은 맨손이면 싸움을 피함 → 여기서 대신 판단)
 //  · 차량 난투(derby): 크래시 볼(02_world_arena.js bowl)에서 모두 차를 타고 시작 — 차가 곧 목숨
 //    내릴 수 없음(G.dm.vehLock · 08_vehicle.js exit) · 탄 사람은 다치지 않고 차가 대신 맞음(06_combat.js applyDamage) — 차가 터지면 탈락
@@ -46,10 +46,16 @@ const DMX = (() => {
       const c = b.c; if (c.veh) return false;
       b.perceive();
       const tgt = b.pickTarget(), tr = tgt ? b.aware.get(tgt) : null; b.target = tgt;
+      // v37 강화 아이템: 가까이 싸울 적이 없으면 주우러 감 (다쳤으면 회복부터) — LOOT 상태로 걸어가고, 닿으면 brawl.update 가 줍는다
+      const pu = puFor(c, tr && tr.visible ? tr.dist : 99);
+      if (pu) { if (b.lootTarget !== pu.o) { b.lootTarget = pu.o; b.setState('LOOT'); } return true; }
+      if (b.state === 'LOOT' && b.lootTarget && b.lootTarget.pu) { b.lootTarget = null; b.setState('EXPLORE'); }
       if (!tgt || !tr) return false;
       if (tr.visible) {
         if (b.state !== 'COMBAT' && G.time - tr.first < tr.react * 0.6) { b.setState('DETECT'); return true; }
         if (b.grenadeCd <= 0 && !c.nadeQ && Math.random() < (THROW_P[b.d.key] || 0.12)) { const nt = botNade(c, tr.dist); if (nt) { b.throwAt(tr, nt); b.grenadeCd = rnd(4, 7); } }
+        // v37 돌진: 3.5~9m 앞의 적에게 뛰어들어 바로 벰 (난이도가 높을수록 자주)
+        if (tr.dist > 3.5 && tr.dist < 9 && G.time >= (c.dashReady || 0) && Math.random() < (DASH_P[b.d.key] || 0.2)) dash(c, tr.x - c.pos.x, tr.z - c.pos.z);
         if (b.state !== 'COMBAT') b.setState('COMBAT');
         return true;
       }
@@ -57,11 +63,125 @@ const DMX = (() => {
       return false;
     },
   };
+  // ---- v37 난투전 새 기능 ----
+  //  · 돌진(PC R · 휴대폰 돌진 버튼): 0.26초 동안 12m/s 로 뛰어듦 · 1초 안에 휘두르면 ×1.35 (돌진 베기 ×1.2) · 7초마다
+  //    움직임은 그 캐릭터를 움직이는 기기의 stepPhysics(04_character.js c.dashT) — 위치는 상태로 전해짐 · 먼지 효과만 'dmx' {ds}
+  //  · 광폭화: 근접 피해 ×1.3 · 이동 ×1.15 · 몸 둘레 붉은 기운 — 강화 아이템 또는 한 목숨 3킬마다(5초) · 'dmx' {bz:[id, 초]} 로 모두에게 (기운 보이기)
+  //  · 강화 아이템 3곳(경기장 가운데 줄): 광폭화 → 투척 보급(+2, 최대 5) → 회복(체력 가득) 차례로 바뀜 · 주우면 20초 뒤 다음 것
+  //    줍는 건 캐릭터를 움직이는 기기가 정하고 'dmx' {pu:[자리, 캐릭터, 몇 번째]} — 모든 기기가 같은 차례를 셈
+  const DASH = { v: 12, dur: 0.26, cd: 7, win: 1.0, k: 1.2 };
+  const DASH_P = { easy: 0.03, normal: 0.08, hard: 0.14, extreme: 0.2 };
+  const BZ = { k: 1.3, spd: 1.15, pick: 7, streak: 5, every: 3 };
+  const PU = { r: 2.3, back: 20, kinds: ['bz', 'nd', 'hp'], col: { bz: 0xff4436, nd: 0x8cff5a, hp: 0x52d8ff }, name: { bz: '광폭화', nd: '투척 보급', hp: '회복' } };
+  let BW = null;   // 이 경기 상태: 강화 아이템 자리 · 붉은 기운 · 돌진 버튼
+  function dash(c, dx, dz) {
+    const L = Math.hypot(dx, dz); if (L < 0.01 || !c.alive || c.veh || c.knocked || c.mode !== 'ground') return false;
+    if (G.time < (c.dashReady || 0)) return false;
+    c.dashReady = G.time + DASH.cd; c.dashT = G.time + DASH.dur; c.dashT0 = G.time; c.dashX = dx / L; c.dashZ = dz / L;
+    if (c.stance !== 'stand') c.stance = 'stand';
+    c.yaw = Math.atan2(c.dashX, c.dashZ);
+    dashFx(c); if (G.net) Net.ev({ k: 'dmx', ds: c.id });
+    if (c.isPlayer) { Audio.melee('swing', c.inv.melee || 'knife', c.pos, true); G.shake = Math.max(G.shake || 0, 0.12); }
+    return true;
+  }
+  function dashFx(c) { for (let i = 0; i < 3; i++) FX.puff(c.pos.x - (c.dashX || 0) * i * 0.6, c.pos.y + 0.25, c.pos.z - (c.dashZ || 0) * i * 0.6, 0xc9bfae, 0.7, 0.35, 1.2, 0.5); }
+  // 근접 피해 배수 (06_combat.js meleeHit — 휘두른 기기에서): 광폭화 · 돌진 베기
+  function meleeK(c) { let k = 1; if (c.bzT > G.time) k *= BZ.k; if (c.dashT0 && G.time - c.dashT0 < DASH.win) { k *= DASH.k; c.dashT0 = 0; if (c.isPlayer) HUD.toast('돌진 베기!', 'ok'); } return k; }
+  function berserk(c, dur, send) {
+    if (!c || !c.alive) return;
+    c.bzT = Math.max(c.bzT || 0, G.time + dur);
+    FX.puff(c.pos.x, c.pos.y + 1, c.pos.z, PU.col.bz, 1.6, 0.5, 2, 0.8);
+    if (send && G.net) Net.ev({ k: 'dmx', bz: [c.id, dur] });
+    if (c.isPlayer) { HUD.toast(`광폭화! ${dur}초 동안 근접 피해 ×${BZ.k} · 더 빠르게`, 'ok'); Audio.ui(); G.shake = Math.max(G.shake || 0, 0.2); }
+  }
+  // 붉은 기운: 발밑 고리 + 몸 둘레 불티 (모든 기기)
+  function auraMesh() {
+    const g = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.78, 28), new THREE.MeshBasicMaterial({ color: PU.col.bz, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    g.rotation.x = -Math.PI / 2; g.renderOrder = 3; return g;
+  }
+  // 강화 아이템 모양: 바닥 빛 고리 + 종류별 떠 있는 표시 (광폭화 붉은 마름모 · 투척 보급 초록 수류탄 · 회복 하늘색 십자)
+  function puMesh() {
+    const g = new THREE.Group(), add = (geo, col, y, op) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: op < 1, opacity: op })); m.position.y = y; return m; };
+    const ring = add(new THREE.RingGeometry(0.9, 1.25, 32), 0xffffff, 0.05, 0.5); ring.rotation.x = -Math.PI / 2; ring.material.depthWrite = false; ring.material.side = THREE.DoubleSide; g.add(ring);
+    const I = {};
+    I.bz = new THREE.Group(); I.bz.add(add(new THREE.OctahedronGeometry(0.42, 0), PU.col.bz, 0, 1)); I.bz.add(add(new THREE.OctahedronGeometry(0.58, 0), 0xffb0a0, 0, 0.25));
+    I.nd = new THREE.Group(); I.nd.add(add(new THREE.SphereGeometry(0.3, 12, 9), 0x3f5a2c, 0, 1)); I.nd.add(add(new THREE.CylinderGeometry(0.09, 0.11, 0.18, 8), 0x9aa0a6, 0.33, 1)); I.nd.add(add(new THREE.TorusGeometry(0.34, 0.035, 6, 20), PU.col.nd, 0, 1));
+    I.hp = new THREE.Group(); I.hp.add(add(new THREE.BoxGeometry(0.62, 0.2, 0.2), 0xffffff, 0, 1)); I.hp.add(add(new THREE.BoxGeometry(0.2, 0.62, 0.2), 0xffffff, 0, 1)); I.hp.add(add(new THREE.BoxGeometry(0.7, 0.7, 0.12), PU.col.hp, 0, 0.35));
+    for (const k in I) { I[k].position.y = 1.1; g.add(I[k]); }
+    g.userData = { ring, I }; return g;
+  }
+  // 자리: 경기장 가운데(0,0) · 옆 18m 근처 — 벽 · 상자에서 1.3m 넘게 떨어진 곳을 가까이부터 찾음 (월드가 같으니 모든 기기에서 같은 자리)
+  function freeAt(x, z) {
+    const W0 = W.arena ? W.arena.G0 : heightAt(x, z), lst = queryBoxes(x - 1.3, z - 1.3, x + 1.3, z + 1.3, []);
+    for (const b of lst) if (b.y1 > W0 + 0.25 && b.y0 < W0 + 2.2 && x + 1.3 > b.x0 && x - 1.3 < b.x1 && z + 1.3 > b.z0 && z - 1.3 < b.z1) return false;   // queryBoxes 는 격자 칸 단위라 실제로 겹치는지 다시 봄
+    return Math.abs(heightAt(x, z) - W0) < 0.6;
+  }
+  // 가운데 띠(|z| ≤ 14 · |x| ≤ 30)를 1.5m 간격으로 훑어 빈 곳 목록 (z ≥ 0 반쪽만 — 나머지 반쪽은 맞은편 짝)
+  function puFree() { const out = []; for (let z = 0; z <= 14; z += 1.5) for (let x = -30; x <= 30; x += 1.5) if (freeAt(x, z)) out.push([x, z]); return out; }
+  function puInit() {
+    BW.pu = [];
+    // 경기장은 반쪽을 180° 돌려 붙인 모양 → 고른 자리와 그 맞은편((x,z)→(-x,-z))을 짝으로 두어 두 팀에 똑같이
+    //  가운데 짝: 가운데(0,0)에 가장 가까운 빈 곳 · 옆 짝: 가운데 짝에서 8m 넘게 떨어진 곳 중 x 가 ±18 · z 가 0 에 가까운 곳
+    const F = puFree(), L = []; let c = null, sd = null, bc = 1e9, bs = 1e9;
+    for (const q of F) { const d = Math.hypot(q[0], q[1]); if (d < bc) { bc = d; c = q; } }
+    if (c) for (const q of F) { if (Math.hypot(q[0] - c[0], q[1] - c[1]) < 8 || Math.hypot(q[0] + c[0], q[1] + c[1]) < 8) continue; const k = Math.abs(Math.abs(q[0]) - 18) + q[1] * 0.8; if (k < bs) { bs = k; sd = q; } }
+    if (c) { L.push(c); if (Math.hypot(c[0], c[1]) > 0.5) L.push([-c[0], -c[1]]); }
+    if (sd) { L.push(sd); L.push([-sd[0], -sd[1]]); }
+    for (const q of L) {
+      if (BW.pu.some((o) => Math.hypot(o.x - q[0], o.z - q[1]) < 5)) continue;
+      const y = heightAt(q[0], q[1]), g = puMesh(); g.position.set(q[0], y, q[1]); G.scene.add(g);
+      const p = { i: BW.pu.length, x: q[0], y, z: q[1], g, n: 0, readyT: 0 };
+      p.o = { pu: true, x: p.x, y: p.y, z: p.z, get alive() { return G.time >= p.readyT; } };   // 봇 LOOT 목표 (07_bot.js — 닿기 전에 줍게 PU.r > 1.9)
+      BW.pu.push(p);
+    }
+  }
+  const puKind = (p) => PU.kinds[(p.i + p.n) % 3];
+  // 봇이 주우러 갈 것: 회복은 체력 60 아래일 때만 · 가까운 적(10m 안)이 보이면 싸움이 먼저
+  function puFor(c, enemyD) {
+    if (!BW || !BW.pu || enemyD < 10) return null;
+    let best = null, bd = 1e9;
+    for (const p of BW.pu) {
+      if (G.time < p.readyT) continue;
+      const k = puKind(p); if (k === 'hp' && c.hp > 60) continue; if (k === 'nd' && sum(c.inv) >= 3) continue;
+      const d = Math.hypot(p.x - c.pos.x, p.z - c.pos.z), lim = k === 'hp' ? 30 : 20; if (d < lim && d < bd) { bd = d; best = p; }
+    }
+    return best;
+  }
+  function takePu(p, c, n, send) {
+    if (n !== undefined && n < p.n) return;   // 이미 센 것 (늦게 온 알림)
+    const k = puKind(p); p.n = (n !== undefined ? n : p.n) + 1; p.readyT = G.time + PU.back;
+    FX.puff(p.x, p.y + 1, p.z, PU.col[k], 1.4, 0.45, 2.2, 0.7);
+    if (send && G.net) Net.ev({ k: 'dmx', pu: [p.i, c.id, p.n - 1] });
+    if (k === 'bz') { c.bzT = Math.max(c.bzT || 0, G.time + BZ.pick); if (c.isPlayer) berserk(c, BZ.pick, false); }
+    if (!own(c)) return;
+    if (k === 'nd') { for (let i = 0; i < 2 && sum(c.inv) < 5; i++) addNade(c, true); if (c.isPlayer) { HUD.toast('투척 보급 — 투척 무기 +2', 'ok'); Audio.ui(); if (HUD.refreshInventory) HUD.refreshInventory(); } }
+    if (k === 'hp') { c.hp = 100; if (c.isPlayer) { HUD.toast('회복 — 체력 가득', 'ok'); Audio.ui(); } }
+  }
+  // 돌진 버튼 (PC 는 R 안내 · 휴대폰은 눌러서) — 차량 난투의 능력 버튼 모양
+  function dashHud(on) {
+    if (!on) { if (BW && BW.btn) { BW.btn.remove(); BW.btn = null; } return; }
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'dx-ab bw' + (IS_TOUCH ? ' touch' : ''); b.innerHTML = '<i></i><b>돌진</b><span></span>';
+    b.style.setProperty('--c', '#ffb14a');
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); playerDash(); });
+    (document.getElementById('hud') || document.body).appendChild(b); BW.btn = b;
+  }
+  function playerDash() {
+    const p = G.player; if (!p || !p.alive || G.state !== 'play') return;
+    // 움직이는 쪽으로 (가만히 있으면 보는 쪽)
+    let mx = Input.move.x, mz = Input.move.z;
+    if (Input.keys.KeyW || Input.keys.ArrowUp) mz += 1; if (Input.keys.KeyS || Input.keys.ArrowDown) mz -= 1; if (Input.keys.KeyD || Input.keys.ArrowRight) mx += 1; if (Input.keys.KeyA || Input.keys.ArrowLeft) mx -= 1;
+    const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), rx = -Math.cos(p.yaw), rz = Math.sin(p.yaw);
+    let wx = fx * mz + rx * mx, wz = fz * mz + rz * mx; if (Math.hypot(wx, wz) < 0.1) { wx = fx; wz = fz; }
+    dash(p, wx, wz);
+  }
   const brawl = {
-    tip: '난투전: 총이 없습니다! 근접 무기와 투척 무기로 싸웁니다. 투척 무기는 9초마다 채워지고, 먼저 30킬 하는 팀이 이깁니다.',
-    startMsg: '총 없음 — 근접 무기로 달려들고, 투척 무기(G)로 몰아붙이세요',
+    tip: '난투전: 총이 없습니다! 근접 무기와 투척 무기로 싸웁니다. 돌진(R)으로 뛰어들고, 가운데 강화 아이템(광폭화 · 투척 보급 · 회복)을 차지하세요. 먼저 35킬 하는 팀이 이깁니다.',
+    startMsg: `총 없음 — 근접 무기로 달려들고, 투척 무기(G) · 돌진(${IS_TOUCH ? '돌진 버튼' : 'R'})으로 몰아붙이세요`,
     respawnMsg: '부활 — 새 근접 무기 · 2초 동안 보호됩니다',
-    setup(S) { S.brawl = true; S.bot = brawlBot; },
+    setup(S) {
+      S.brawl = true; S.bot = brawlBot; S.meleeK = meleeK;
+      BW = { pu: [], aura: new Map(), r: false }; puInit(); dashHud(true);
+    },
     spawn(c) {
       const inv = c.inv;
       inv.weapons = [null, null, null]; inv.items = {}; inv.gear = { helmet: null, vest: null, bag: null };
@@ -70,18 +190,58 @@ const DMX = (() => {
       c.rl = null; c.cycle = null; c.equipT = 0.35; c.fireCd = 0; c.bloom = 0; c.burstQ = 0; c.nadeQ = null;
       for (let i = 0; i < BR.start; i++) addNade(c, true);
       c.nadeT = G.time + BR.every;
+      c.bzT = 0; c.dashT = 0; c.dashT0 = 0; c.dashReady = G.time + 1; c.bK0 = c.kills || 0; c.bStk = 0;   // v37 돌진 · 광폭화 · 연속 처치
       c.setVisibleGear();
       if (c.isPlayer) setTimeout(() => { if (G.dm && c.alive && c.inv.melee === m) Audio.melee('draw', m, null, true); }, 150);
       return `${ITEMS[m].name} + 투척 무기 ${BR.start}개`;
     },
-    update() {
+    update(dt) {
       for (const c of CHARS) {
         if (!own(c) || !c.alive) continue;
+        // v37 한 목숨 3킬마다 광폭화 6초
+        const s = (c.kills || 0) - (c.bK0 || 0); if (s >= (c.bStk || 0) + BZ.every) { c.bStk = s; berserk(c, BZ.streak, true); if (c.isPlayer) HUD.toast(`${s}연속 처치 — 광폭화!`, 'ok'); }
+        if (BW) for (const p of BW.pu) if (G.time >= p.readyT && Math.hypot(c.pos.x - p.x, c.pos.z - p.z) < PU.r && Math.abs(c.pos.y - p.y) < 1.8) takePu(p, c, undefined, true);
         if (sum(c.inv) >= BR.cap) { c.nadeT = G.time + BR.every; continue; }   // 가득 차 있으면 하나 쓴 뒤부터 다시 잼
         if (G.time >= (c.nadeT || 0)) { addNade(c); c.nadeT = G.time + BR.every; }
       }
+      if (!BW) return;
+      // 돌진 키 (R — 총이 없어 재장전 대신) · 버튼
+      const r = !!Input.keys.KeyR; if (r && !BW.r) playerDash(); BW.r = r;
+      const p = G.player;
+      if (BW.btn) {
+        const on = !!(p && p.alive && !p.veh); BW.btn.hidden = !on;
+        if (on) { const left = Math.max(0, (p.dashReady || 0) - G.time); BW.btn.style.setProperty('--p', ((1 - left / DASH.cd) * 100).toFixed(1) + '%'); BW.btn.classList.toggle('ready', left <= 0); BW.btn.classList.toggle('on', p.bzT > G.time); BW.btn.querySelector('span').textContent = left > 0 ? left.toFixed(1) + '초' : IS_TOUCH ? '누르기' : 'R'; }
+      }
+      // 강화 아이템: 빙글빙글 · 지금 종류만 보임
+      for (const q of BW.pu) {
+        const on = G.time >= q.readyT, k = puKind(q), U = q.g.userData; q.g.visible = on; if (!on) continue;
+        for (const n in U.I) U.I[n].visible = n === k;
+        const I = U.I[k]; I.rotation.y += dt * 2; I.position.y = 1.1 + Math.sin(G.time * 2.4 + q.x) * 0.15;
+        U.ring.material.color.setHex(PU.col[k]); U.ring.material.opacity = 0.35 + 0.2 * Math.sin(G.time * 4);
+      }
+      // 붉은 기운 (모든 캐릭터 — 다른 기기 캐릭터는 'dmx' {bz} 로 받은 시간)
+      for (const c of CHARS) {
+        let m = BW.aura.get(c); const on = c.alive && c.bzT > G.time && c.mode === 'ground';
+        if (!on) { if (m) m.visible = false; continue; }
+        if (!m) { m = auraMesh(); G.scene.add(m); BW.aura.set(c, m); }
+        m.visible = true; m.position.set(c.pos.x, groundAt(c.pos.x, c.pos.z, c.pos.y + 0.5) + 0.06, c.pos.z);
+        const s = 1 + 0.12 * Math.sin(G.time * 10 + c.id); m.scale.set(s, s, s); m.material.opacity = 0.45 + 0.2 * Math.sin(G.time * 7 + c.id);
+        c.bzFx = (c.bzFx || 0) - dt; if (c.bzFx <= 0) { c.bzFx = 0.09; FX.puff(c.pos.x + rnd(-0.3, 0.3), c.pos.y + rnd(0.6, 1.5), c.pos.z + rnd(-0.3, 0.3), Math.random() < 0.5 ? 0xff4a2a : 0xffa13a, 0.22, 0.4, 1.4, 0.15); }
+      }
     },
-    dispose() {},
+    dispose() {
+      if (!BW) return;
+      for (const p of BW.pu) { if (p.g.parent) p.g.parent.remove(p.g); p.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+      for (const m of BW.aura.values()) { if (m.parent) m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); }
+      dashHud(false); BW = null;
+    },
+    onNet(e) {
+      if (!BW) return;
+      if (Number.isInteger(e.ds)) { const c = chOf(e.ds); if (c && !own(c)) { c.dashX = 0; c.dashZ = 0; dashFx(c); } }   // 다른 기기 캐릭터의 돌진 (먼지)
+      if (Array.isArray(e.bz) && e.bz.length === 2 && Number.isFinite(e.bz[1])) { const c = chOf(e.bz[0]); if (c && !own(c)) berserk(c, clamp(e.bz[1], 0, 12), false); }
+      if (Array.isArray(e.pu) && e.pu.length === 3 && e.pu.every(Number.isInteger)) { const p = BW.pu[e.pu[0]], c = chOf(e.pu[1]); if (p && c && !own(c)) takePu(p, c, e.pu[2], false); }
+    },
+    get pu() { return BW ? BW.pu : []; }, dash, meleeK,
   };
 
   // ================= 차량 난투 =================

@@ -3959,6 +3959,8 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
 .ttag .dvi { margin-right: 0; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9)); }
 .kf .dvi { margin-right: 3px; opacity: 0.9; }
 .kf.eps .kf-n .dvi, .kf.mku .kf-n .dvi { color: inherit; opacity: 0.85; }
+/* v37 난투전 돌진 버튼: 걸어 다닐 때 — 휴대폰은 사격 버튼 바로 위 (조준 · 재장전 · 줍기 버튼을 가리지 않게) */
+.dx-ab.bw.touch { right: 35px; bottom: 170px; width: 62px; height: 62px; }
 </style>
 <div id="app">
   <!-- v23 게임 로고 — 기호(symbol)만 여기 한 곳에 정의하고 첫 화면·로딩·로비·앱 아이콘이 <svg><use href="#ldr-…"/></svg> 로 쓴다 (글자도 패스라 웹 글꼴 없이 똑같이 그려짐)
@@ -4114,7 +4116,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v36.42</div>
+    <div class="bs-ver">v36.5</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -5439,7 +5441,7 @@ const GAME_TYPES = {
   duel1: { name: '1대1 대결', short: '1:1 대결', desc: '친구와 1 대 1 · 먼저 4라운드 · 라운드 90초 · 매 라운드 같은 무작위 총', dm: true, duel: 1 },
   duel2: { name: '2대2 대결', short: '2:2 대결', desc: '친구와 2 대 2 · 먼저 4라운드 · 라운드 90초 · 빈자리는 봇', dm: true, duel: 2 },
   // v35 새 모드 (10_dm_modes.js DMX): 난투전 = 총 없이 근접 무기 + 투척 무기 · 차량 난투 = 모두 차를 타고 들이받기 (혼자만 — 같이 하기는 차량을 아직 맞추지 않음)
-  brawl: { name: '난투전', short: '난투전', desc: '4 대 4 · 총 없음! 근접 무기와 투척 무기만 · 투척 무기는 시간마다 채워짐 · 30킬 먼저', dm: true, brawl: true, nw: true, rules: { killTarget: 30, timeLimit: 480 } },
+  brawl: { name: '난투전', short: '난투전', desc: '4 대 4 · 총 없음! 근접 무기와 투척 무기만 · 돌진 · 광폭화 · 강화 아이템 · 35킬 먼저 · 같이 하기', dm: true, brawl: true, nw: true, rules: { killTarget: 35, timeLimit: 480 } },
   derby: { name: '차량 난투', short: '차량 난투', desc: '4 대 4 · 세단 · UAZ · 픽업 · 오토바이 중 골라 들이받기 · 차마다 능력 · 차가 터지면 탈락 · 15킬 먼저 · 같이 하기', dm: true, derby: true, nw: true, arena: 'bowl', rules: { killTarget: 15, timeLimit: 480, respawn: 4 } },
 };
 const DM_RULES = { killTarget: 40, timeLimit: 600, respawn: 3, protect: 2, teamSize: 4, regenDelay: 4, regenRate: 22 };
@@ -13562,7 +13564,10 @@ function collideChar(c) {
 function stepPhysics(c, dt, wx, wz, speed, jump) {
   if (c.vault) { updateVault(c, dt); return; }
   if (c.rollT > 0) speed = Math.max(speed, 3.2); // 구르는 동안은 앞으로 밀려 나간다
-  const accel = c.onGround || c.inWater ? 34 : 5;
+  // v37 난투전: 돌진(c.dashT 까지 그 방향으로 12m/s) · 광폭화(이동 ×1.15) — 10_dm_modes.js
+  const dashing = c.dashT > G.time && !c.inWater;
+  if (dashing) { wx = c.dashX; wz = c.dashZ; speed = 12; } else if (c.bzT > G.time && G.dm && G.dm.brawl) speed *= 1.15;
+  const accel = dashing ? 120 : c.onGround || c.inWater ? 34 : 5;
   c.vel.x += clamp(wx * speed - c.vel.x, -accel * dt, accel * dt);
   c.vel.z += clamp(wz * speed - c.vel.z, -accel * dt, accel * dt);
   if (jump && c.onGround && !c.inWater) {
@@ -32192,7 +32197,7 @@ function meleeHit(c, sw) {
     }
   }
   if (tgt) {
-    if (!sw.remote) applyDamage(tgt, part === 'head' ? D.dmg * 0.72 : D.dmg, part, c, sw.id, hx, hy, hz);   // 머리: applyDamage ×2.1 → 1.5배
+    if (!sw.remote) { const mk = G.dm && G.dm.meleeK ? G.dm.meleeK(c) : 1; applyDamage(tgt, (part === 'head' ? D.dmg * 0.72 : D.dmg) * mk, part, c, sw.id, hx, hy, hz); }   // v37 난투전 광폭화 · 돌진 베기   // 머리: applyDamage ×2.1 → 1.5배
     FX.impact(hx, hy, hz, 'blood'); if (D.style !== 'bash') FX.impact(hx, hy - 0.05, hz, 'blood');
     MeleeFx.hit(c, sw, hx, hy, hz, 'char');   // v26 울트라레어 근접 스킨 맞힘 효과 (뇌격 쇠지레 · 화덕 팬)
     Audio.melee('hit', sw.id, tgt.pos, c.isPlayer);
@@ -35156,6 +35161,7 @@ class Brain {
         const it = this.lootTarget;
         if (!it || !it.alive) { this.lootTarget = null; this.setState('EXPLORE'); break; }
         const dist = Math.hypot(it.x - c.pos.x, it.z - c.pos.z);
+        if (it.pu && dist < 1.9) { this.lootTarget = null; this.setState('EXPLORE'); break; }   // v37 난투전 강화 아이템: 줍기는 10_dm_modes.js 가 (닿으면 사라짐)
         if (dist < 1.9 && Math.abs(it.y - c.pos.y) < 1.6) {
           const inv = c.inv, d2 = ITEMS[it.id];
           let opts = {};
@@ -35550,12 +35556,27 @@ const BotSkin = (() => {
     return base;
   }
   let OUT = null, GUN = null, VEH = null;   // 슬롯·총·차량별 후보 목록 (처음 쓸 때 만든다)
+  // v37 고급 스킨: 어려움 · 익스트림 봇은 엡실론 · EXCLUSIVE · UPGRADE 도 (상자 등급 표 위 — 따로 뽑음)
+  //  gun/veh: 총 · 차량 종류마다 고급 스킨을 낄 확률 · lv: UPGRADE 총 외형 단계 [최소, 최대] · vlv: 엡실론 차량 단계 · fit: 옷 묶음이 EXCLUSIVE 세트일 확률 · xg: 모자 · 헬멧 · 가방 EXCLUSIVE
+  const PREM = {
+    hard: { gun: 0.16, veh: 0.2, lv: [0, 3], vlv: [0, 2], fit: 0.15, xg: 0.12 },
+    extreme: { gun: 0.42, veh: 0.45, lv: [2, 7], vlv: [1, 9], fit: 0.32, xg: 0.25 },
+  };
+  let PGUN = null, PVEH = null, XFIT = null, XG = null;
+  const ri = (R, a, b) => a + Math.floor(R() * (b - a + 1));
   function lists() {
     if (OUT) return;
     OUT = {};
     for (const id in Body.SKINS) { const s = Body.SKINS[id]; if (bpLimited(s)) continue; (OUT[s.slot] || (OUT[s.slot] = [])).push({ id, rar: s.rar || 0 }); }
     GUN = {}; for (const id in GSKINS) { const s = GSKINS[id]; if ((s.rar || 0) >= 6 || bpLimited(s)) continue;   /* v29 패스 한정 스킨은 봇이 안 씀 */ (GUN[s.gun] || (GUN[s.gun] = [])).push({ id, rar: s.rar || 1 }); }
     VEH = {}; for (const id in VSKINS) { const s = VSKINS[id]; (VEH[s.veh] || (VEH[s.veh] = [])).push({ id, rar: s.rar || 3 }); }
+    // v37 고급: 엡실론(7) · EXCLUSIVE(8) · UPGRADE(9 — 기본 id 만, 단계 외형은 id_lN) · 테스터 · 패스 한정은 빼고
+    PGUN = {}; for (const id in GSKINS) { const s = GSKINS[id], r = s.rar | 0; if (r < 7 || r > 9 || s.tester || bpLimited(s) || (s.upg && s.upg.lv)) continue; (PGUN[s.gun] || (PGUN[s.gun] = [])).push(id); }
+    PVEH = {}; for (const id in VSKINS) { const s = VSKINS[id]; if (!(s.eps || (s.rar | 0) >= 7)) continue; (PVEH[s.veh] || (PVEH[s.veh] = [])).push(id); }
+    // EXCLUSIVE 옷: 같은 이름 묶음끼리 세트 (top_x_santa + bottom_x_santa …) · 모자 · 헬멧 · 가방은 따로
+    XFIT = []; XG = {}; const sets = {};
+    for (const id in Body.SKINS) { const b = Body.SKINS[id]; if ((b.rar | 0) !== 8 || bpLimited(b)) continue; if (b.slot === 'top' || b.slot === 'bottom') { const k = id.replace(/^(top|bottom)_/, ''); (sets[k] || (sets[k] = {}))[b.slot] = id; } else (XG[b.slot] || (XG[b.slot] = [])).push(id); }
+    for (const k in sets) if (sets[k].top && sets[k].bottom) XFIT.push(sets[k]);
   }
   // 옷 묶음 한 벌 (상의·하의·신발·장갑). 묶음 안에서는 등급을 비슷하게 맞춘다 (한 번 뽑은 등급 ± 1)
   function outfit(R, dk) {
@@ -35573,6 +35594,8 @@ const BotSkin = (() => {
     const R = mulberry32((seed ^ 0x51ed270b) | 0), used = KEYS.filter((k) => ds.includes(k));
     const per = Math.max(3, Math.round(16 / Math.max(1, used.length))), P = {};
     for (const k of used) { P[k] = []; for (let i = 0; i < per; i++) P[k].push({ eq: outfit(R, k), body: Body.randomBody(R) }); }
+    // v37 어려움 · 익스트림: 몇 벌은 EXCLUSIVE 세트로 (위 뽑기 뒤에 — 다른 결과는 그대로 · 벌 수는 같아 메모리도 같음)
+    for (const k of used) { const PR = PREM[k]; if (!PR || !XFIT.length) continue; for (const o of P[k]) if (R() < PR.fit) { const x = XFIT[Math.floor(R() * XFIT.length)]; o.eq = Object.assign({}, o.eq, { top: x.top, bottom: x.bottom }); } }
     return P;
   }
   // 봇 한 명분: 옷 묶음 하나 + 모자·낙하산 + 총별 스킨 + 차량별 스킨
@@ -35592,7 +35615,20 @@ const BotSkin = (() => {
     // v23 근접 무기 스킨(모양이 바뀜): 다시 그 뒤에 붙여 위의 결과는 그대로
     for (const sl of ['m_knife', 'm_machete', 'm_pan', 'm_crowbar']) eq[sl] = gearPick(sl);
     for (const s of Body.SLOTS) if (s.item) eq[s.id] = gearPick(s.id);   // v26 투척·회복 아이템 스킨: 다시 그 뒤에
-    return { look: Body.makeLook(eq, o.body), gun, veh };
+    // v37 고급 스킨 (어려움 · 익스트림): 다시 그 뒤에 붙여 위의 결과는 그대로 · evo = 엡실론 차량 단계 (08_vehicle.js 가 운전자 c.evo 로 외형)
+    const PR = PREM[dk], evo = {};
+    if (PR) {
+      for (const g in PGUN) if (R() < PR.gun) {
+        const L = PGUN[g], id = L[Math.floor(R() * L.length)];
+        if ((GSKINS[id].rar | 0) === 9) { const lv = ri(R, PR.lv[0], PR.lv[1]); gun[g] = lv > 0 && GSKINS[id + '_l' + lv] ? id + '_l' + lv : id; } else gun[g] = id;
+      }
+      for (const t in PVEH) if (R() < PR.veh) {
+        const L = PVEH[t], id = L[Math.floor(R() * L.length)]; veh[t] = id;
+        const d = typeof Evo !== 'undefined' && Evo.def ? Evo.def(id) : null; if (d && d.kind === 'veh') { const lv = Math.min(d.max, ri(R, PR.vlv[0], PR.vlv[1])); if (lv > 0) evo[id] = lv; }
+      }
+      for (const sl in XG) if (R() < PR.xg) { const id = XG[sl][Math.floor(R() * XG[sl].length)]; eq[sl] = id; }
+    }
+    return { look: Body.makeLook(eq, o.body), gun, veh, evo: Object.keys(evo).length ? evo : null };
   }
   // 난이도 하나 고르기 (하드코어 = 전원 익스트림, 랭크전 = 내 티어 비율, 아니면 설정. '섞어서'는 쉬움·보통·보통·어려움)
   function pickDiff(ranked, hc) { return hc ? 'extreme' : ranked ? Rank.botDifficulty() : SETTINGS.difficulty === 'mixed' ? pick(['easy', 'normal', 'normal', 'hard']) : SETTINGS.difficulty; }
@@ -44643,6 +44679,16 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v36.5', d: '2026-12-14', t: '난투전 새 기능 — 돌진 · 광폭화 · 강화 아이템 / 어려움 · 익스트림 봇이 고급 스킨을 낌', items: [
+    '난투전 돌진: PC R 키 · 휴대폰 돌진 버튼 — 움직이는 쪽(가만히 있으면 보는 쪽)으로 확 뛰어들고, 1초 안에 맞히면 「돌진 베기」로 피해 ×1.2 · 7초마다',
+    '난투전 강화 아이템: 경기장 가운데 줄에 빙글빙글 도는 아이템이 광폭화(붉은 마름모) → 투척 보급(초록 수류탄, +2개 · 최대 5개) → 회복(하늘색 십자, 체력 가득) 차례로 나옵니다 · 주우면 20초 뒤 다음 것',
+    '광폭화: 7초 동안 근접 피해 ×1.3 · 더 빠르게 움직임 · 발밑에 붉은 고리와 불티 — 한 목숨에 3킬마다 5초 동안 저절로도 켜집니다',
+    '봇도 돌진으로 뛰어들고, 가까이 싸울 적이 없으면 강화 아이템을 주우러 갑니다 (다쳤으면 회복부터)',
+    '난투전은 이제 35킬 먼저 (새 기능으로 처치가 빨라져 30 → 35) · 친구와 같이 하기 · 온라인 매칭에서 돌진 먼지 · 광폭화 기운 · 강화 아이템 차례가 모든 기기에서 똑같이 보입니다',
+    '어려움 · 익스트림 봇이 엡실론 · EXCLUSIVE · UPGRADE 고급 스킨도 낍니다 — 엡실론 · EXCLUSIVE · UPGRADE 총(UPGRADE 는 외형 단계까지), 엡실론 · EXCLUSIVE 차량(AURELION GT 는 단계 외형까지), EXCLUSIVE 옷 세트 · 모자 · 헬멧 · 가방',
+    '고급 스킨은 익스트림 봇이 훨씬 자주 (총마다 약 40% · 차량마다 약 45%), 어려움 봇은 가끔 (총 16% · 차량 20%) 낍니다 · 같이 하기에서는 모든 기기에 같은 봇이 같은 스킨',
+    '고침: 같이 하기에서 다른 사람 화면의 플레이어 · 봇 처치 수가 1씩 많게 보이던 것 (처치 알림보다 상태가 먼저 오면 두 번 셌음 — 팀 점수는 원래 맞았음)',
+  ] },
   { v: 'v36.42', d: '2026-12-14', t: '경기 중 이름 옆에 모바일 · PC 표시', items: [
     '경기 중 플레이어 이름 옆에 기기 표시가 붙습니다 — 초록 휴대폰은 모바일, 파란 모니터는 PC',
     '팀원 목록 · 팀원 머리 위 이름표 · 킬 로그(처치한 사람 · 당한 사람) 모두에 나옵니다',
@@ -48408,7 +48454,7 @@ const DM = (() => {
       if (hl) { c.glook = hl.gun || (me ? Eco.glook() : null); c.dev = hl.dv === 'm' || hl.dv === 'p' ? hl.dv : null; }   // 총기 스킨 · v36.32 기기 표시   // 총기 스킨
       // v36 차량 스킨(업그레이드 레벨까지) · 차량 난투에서 고른 차 — 파티원 · 매칭 상대는 그 사람의 외형 묶음 그대로 (모든 기기가 같은 차 · 같은 스킨)
       if (hl) { c.vlook = hl.veh || (me ? Eco.vlook() : null); c.evo = hl.ev || (me && typeof Evo !== 'undefined' ? Evo.lookLv() : null); c.dcar = hl.dc || (me ? SETTINGS.dcar : null) || null; }
-      if (sk) { c.glook = sk.gun; c.vlook = sk.veh || null; G.botLooks.push(look); }
+      if (sk) { c.glook = sk.gun; c.vlook = sk.veh || null; c.evo = sk.evo || null; G.botLooks.push(look); }
       c.slot = G.teams[r.team].members.length; G.teams[r.team].members.push(c); CHARS.push(c); sc.add(c.root);
       if (me) G.player = c;
       if (r.net) { c.net = r.net; if (!c.net.mine) c.root.visible = false; } // 같이 하기: 다른 기기가 움직이는 캐릭터 (받은 상태로 그림)
@@ -48736,7 +48782,7 @@ const DM = (() => {
 // ============================================================
 // 10_dm_modes.js — v35 새 모드 두 가지 (10_dm.js 데스매치 틀 위에 규칙만 얹음: 팀 · 점수 · 부활 · 결과 화면은 그대로)
 //  · 난투전(brawl): 총 없음. 부활할 때마다 무작위 근접 무기(식칼·마체테·프라이팬·쇠지렛대) + 투척 무기 2개
-//    투척 무기는 9초마다 하나씩 채워짐(최대 3개 · 세열·충격·화염병이 많고 섬광·연막은 가끔) · 방어구 없음 · 30킬 먼저 · 최대 8분
+//    투척 무기는 9초마다 하나씩 채워짐(최대 3개 · 세열·충격·화염병이 많고 섬광·연막은 가끔) · 방어구 없음 · 35킬 먼저(v37 — 예전 30) · 최대 8분
 //    봇: 적이 보이면 곧장 달려들어 휘두르고, 5~24m 면 거리에 맞는 투척 무기를 던진다 (기본 판단은 맨손이면 싸움을 피함 → 여기서 대신 판단)
 //  · 차량 난투(derby): 크래시 볼(02_world_arena.js bowl)에서 모두 차를 타고 시작 — 차가 곧 목숨
 //    내릴 수 없음(G.dm.vehLock · 08_vehicle.js exit) · 탄 사람은 다치지 않고 차가 대신 맞음(06_combat.js applyDamage) — 차가 터지면 탈락
@@ -48781,10 +48827,16 @@ const DMX = (() => {
       const c = b.c; if (c.veh) return false;
       b.perceive();
       const tgt = b.pickTarget(), tr = tgt ? b.aware.get(tgt) : null; b.target = tgt;
+      // v37 강화 아이템: 가까이 싸울 적이 없으면 주우러 감 (다쳤으면 회복부터) — LOOT 상태로 걸어가고, 닿으면 brawl.update 가 줍는다
+      const pu = puFor(c, tr && tr.visible ? tr.dist : 99);
+      if (pu) { if (b.lootTarget !== pu.o) { b.lootTarget = pu.o; b.setState('LOOT'); } return true; }
+      if (b.state === 'LOOT' && b.lootTarget && b.lootTarget.pu) { b.lootTarget = null; b.setState('EXPLORE'); }
       if (!tgt || !tr) return false;
       if (tr.visible) {
         if (b.state !== 'COMBAT' && G.time - tr.first < tr.react * 0.6) { b.setState('DETECT'); return true; }
         if (b.grenadeCd <= 0 && !c.nadeQ && Math.random() < (THROW_P[b.d.key] || 0.12)) { const nt = botNade(c, tr.dist); if (nt) { b.throwAt(tr, nt); b.grenadeCd = rnd(4, 7); } }
+        // v37 돌진: 3.5~9m 앞의 적에게 뛰어들어 바로 벰 (난이도가 높을수록 자주)
+        if (tr.dist > 3.5 && tr.dist < 9 && G.time >= (c.dashReady || 0) && Math.random() < (DASH_P[b.d.key] || 0.2)) dash(c, tr.x - c.pos.x, tr.z - c.pos.z);
         if (b.state !== 'COMBAT') b.setState('COMBAT');
         return true;
       }
@@ -48792,11 +48844,125 @@ const DMX = (() => {
       return false;
     },
   };
+  // ---- v37 난투전 새 기능 ----
+  //  · 돌진(PC R · 휴대폰 돌진 버튼): 0.26초 동안 12m/s 로 뛰어듦 · 1초 안에 휘두르면 ×1.35 (돌진 베기 ×1.2) · 7초마다
+  //    움직임은 그 캐릭터를 움직이는 기기의 stepPhysics(04_character.js c.dashT) — 위치는 상태로 전해짐 · 먼지 효과만 'dmx' {ds}
+  //  · 광폭화: 근접 피해 ×1.3 · 이동 ×1.15 · 몸 둘레 붉은 기운 — 강화 아이템 또는 한 목숨 3킬마다(5초) · 'dmx' {bz:[id, 초]} 로 모두에게 (기운 보이기)
+  //  · 강화 아이템 3곳(경기장 가운데 줄): 광폭화 → 투척 보급(+2, 최대 5) → 회복(체력 가득) 차례로 바뀜 · 주우면 20초 뒤 다음 것
+  //    줍는 건 캐릭터를 움직이는 기기가 정하고 'dmx' {pu:[자리, 캐릭터, 몇 번째]} — 모든 기기가 같은 차례를 셈
+  const DASH = { v: 12, dur: 0.26, cd: 7, win: 1.0, k: 1.2 };
+  const DASH_P = { easy: 0.03, normal: 0.08, hard: 0.14, extreme: 0.2 };
+  const BZ = { k: 1.3, spd: 1.15, pick: 7, streak: 5, every: 3 };
+  const PU = { r: 2.3, back: 20, kinds: ['bz', 'nd', 'hp'], col: { bz: 0xff4436, nd: 0x8cff5a, hp: 0x52d8ff }, name: { bz: '광폭화', nd: '투척 보급', hp: '회복' } };
+  let BW = null;   // 이 경기 상태: 강화 아이템 자리 · 붉은 기운 · 돌진 버튼
+  function dash(c, dx, dz) {
+    const L = Math.hypot(dx, dz); if (L < 0.01 || !c.alive || c.veh || c.knocked || c.mode !== 'ground') return false;
+    if (G.time < (c.dashReady || 0)) return false;
+    c.dashReady = G.time + DASH.cd; c.dashT = G.time + DASH.dur; c.dashT0 = G.time; c.dashX = dx / L; c.dashZ = dz / L;
+    if (c.stance !== 'stand') c.stance = 'stand';
+    c.yaw = Math.atan2(c.dashX, c.dashZ);
+    dashFx(c); if (G.net) Net.ev({ k: 'dmx', ds: c.id });
+    if (c.isPlayer) { Audio.melee('swing', c.inv.melee || 'knife', c.pos, true); G.shake = Math.max(G.shake || 0, 0.12); }
+    return true;
+  }
+  function dashFx(c) { for (let i = 0; i < 3; i++) FX.puff(c.pos.x - (c.dashX || 0) * i * 0.6, c.pos.y + 0.25, c.pos.z - (c.dashZ || 0) * i * 0.6, 0xc9bfae, 0.7, 0.35, 1.2, 0.5); }
+  // 근접 피해 배수 (06_combat.js meleeHit — 휘두른 기기에서): 광폭화 · 돌진 베기
+  function meleeK(c) { let k = 1; if (c.bzT > G.time) k *= BZ.k; if (c.dashT0 && G.time - c.dashT0 < DASH.win) { k *= DASH.k; c.dashT0 = 0; if (c.isPlayer) HUD.toast('돌진 베기!', 'ok'); } return k; }
+  function berserk(c, dur, send) {
+    if (!c || !c.alive) return;
+    c.bzT = Math.max(c.bzT || 0, G.time + dur);
+    FX.puff(c.pos.x, c.pos.y + 1, c.pos.z, PU.col.bz, 1.6, 0.5, 2, 0.8);
+    if (send && G.net) Net.ev({ k: 'dmx', bz: [c.id, dur] });
+    if (c.isPlayer) { HUD.toast(`광폭화! ${dur}초 동안 근접 피해 ×${BZ.k} · 더 빠르게`, 'ok'); Audio.ui(); G.shake = Math.max(G.shake || 0, 0.2); }
+  }
+  // 붉은 기운: 발밑 고리 + 몸 둘레 불티 (모든 기기)
+  function auraMesh() {
+    const g = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.78, 28), new THREE.MeshBasicMaterial({ color: PU.col.bz, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    g.rotation.x = -Math.PI / 2; g.renderOrder = 3; return g;
+  }
+  // 강화 아이템 모양: 바닥 빛 고리 + 종류별 떠 있는 표시 (광폭화 붉은 마름모 · 투척 보급 초록 수류탄 · 회복 하늘색 십자)
+  function puMesh() {
+    const g = new THREE.Group(), add = (geo, col, y, op) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: op < 1, opacity: op })); m.position.y = y; return m; };
+    const ring = add(new THREE.RingGeometry(0.9, 1.25, 32), 0xffffff, 0.05, 0.5); ring.rotation.x = -Math.PI / 2; ring.material.depthWrite = false; ring.material.side = THREE.DoubleSide; g.add(ring);
+    const I = {};
+    I.bz = new THREE.Group(); I.bz.add(add(new THREE.OctahedronGeometry(0.42, 0), PU.col.bz, 0, 1)); I.bz.add(add(new THREE.OctahedronGeometry(0.58, 0), 0xffb0a0, 0, 0.25));
+    I.nd = new THREE.Group(); I.nd.add(add(new THREE.SphereGeometry(0.3, 12, 9), 0x3f5a2c, 0, 1)); I.nd.add(add(new THREE.CylinderGeometry(0.09, 0.11, 0.18, 8), 0x9aa0a6, 0.33, 1)); I.nd.add(add(new THREE.TorusGeometry(0.34, 0.035, 6, 20), PU.col.nd, 0, 1));
+    I.hp = new THREE.Group(); I.hp.add(add(new THREE.BoxGeometry(0.62, 0.2, 0.2), 0xffffff, 0, 1)); I.hp.add(add(new THREE.BoxGeometry(0.2, 0.62, 0.2), 0xffffff, 0, 1)); I.hp.add(add(new THREE.BoxGeometry(0.7, 0.7, 0.12), PU.col.hp, 0, 0.35));
+    for (const k in I) { I[k].position.y = 1.1; g.add(I[k]); }
+    g.userData = { ring, I }; return g;
+  }
+  // 자리: 경기장 가운데(0,0) · 옆 18m 근처 — 벽 · 상자에서 1.3m 넘게 떨어진 곳을 가까이부터 찾음 (월드가 같으니 모든 기기에서 같은 자리)
+  function freeAt(x, z) {
+    const W0 = W.arena ? W.arena.G0 : heightAt(x, z), lst = queryBoxes(x - 1.3, z - 1.3, x + 1.3, z + 1.3, []);
+    for (const b of lst) if (b.y1 > W0 + 0.25 && b.y0 < W0 + 2.2 && x + 1.3 > b.x0 && x - 1.3 < b.x1 && z + 1.3 > b.z0 && z - 1.3 < b.z1) return false;   // queryBoxes 는 격자 칸 단위라 실제로 겹치는지 다시 봄
+    return Math.abs(heightAt(x, z) - W0) < 0.6;
+  }
+  // 가운데 띠(|z| ≤ 14 · |x| ≤ 30)를 1.5m 간격으로 훑어 빈 곳 목록 (z ≥ 0 반쪽만 — 나머지 반쪽은 맞은편 짝)
+  function puFree() { const out = []; for (let z = 0; z <= 14; z += 1.5) for (let x = -30; x <= 30; x += 1.5) if (freeAt(x, z)) out.push([x, z]); return out; }
+  function puInit() {
+    BW.pu = [];
+    // 경기장은 반쪽을 180° 돌려 붙인 모양 → 고른 자리와 그 맞은편((x,z)→(-x,-z))을 짝으로 두어 두 팀에 똑같이
+    //  가운데 짝: 가운데(0,0)에 가장 가까운 빈 곳 · 옆 짝: 가운데 짝에서 8m 넘게 떨어진 곳 중 x 가 ±18 · z 가 0 에 가까운 곳
+    const F = puFree(), L = []; let c = null, sd = null, bc = 1e9, bs = 1e9;
+    for (const q of F) { const d = Math.hypot(q[0], q[1]); if (d < bc) { bc = d; c = q; } }
+    if (c) for (const q of F) { if (Math.hypot(q[0] - c[0], q[1] - c[1]) < 8 || Math.hypot(q[0] + c[0], q[1] + c[1]) < 8) continue; const k = Math.abs(Math.abs(q[0]) - 18) + q[1] * 0.8; if (k < bs) { bs = k; sd = q; } }
+    if (c) { L.push(c); if (Math.hypot(c[0], c[1]) > 0.5) L.push([-c[0], -c[1]]); }
+    if (sd) { L.push(sd); L.push([-sd[0], -sd[1]]); }
+    for (const q of L) {
+      if (BW.pu.some((o) => Math.hypot(o.x - q[0], o.z - q[1]) < 5)) continue;
+      const y = heightAt(q[0], q[1]), g = puMesh(); g.position.set(q[0], y, q[1]); G.scene.add(g);
+      const p = { i: BW.pu.length, x: q[0], y, z: q[1], g, n: 0, readyT: 0 };
+      p.o = { pu: true, x: p.x, y: p.y, z: p.z, get alive() { return G.time >= p.readyT; } };   // 봇 LOOT 목표 (07_bot.js — 닿기 전에 줍게 PU.r > 1.9)
+      BW.pu.push(p);
+    }
+  }
+  const puKind = (p) => PU.kinds[(p.i + p.n) % 3];
+  // 봇이 주우러 갈 것: 회복은 체력 60 아래일 때만 · 가까운 적(10m 안)이 보이면 싸움이 먼저
+  function puFor(c, enemyD) {
+    if (!BW || !BW.pu || enemyD < 10) return null;
+    let best = null, bd = 1e9;
+    for (const p of BW.pu) {
+      if (G.time < p.readyT) continue;
+      const k = puKind(p); if (k === 'hp' && c.hp > 60) continue; if (k === 'nd' && sum(c.inv) >= 3) continue;
+      const d = Math.hypot(p.x - c.pos.x, p.z - c.pos.z), lim = k === 'hp' ? 30 : 20; if (d < lim && d < bd) { bd = d; best = p; }
+    }
+    return best;
+  }
+  function takePu(p, c, n, send) {
+    if (n !== undefined && n < p.n) return;   // 이미 센 것 (늦게 온 알림)
+    const k = puKind(p); p.n = (n !== undefined ? n : p.n) + 1; p.readyT = G.time + PU.back;
+    FX.puff(p.x, p.y + 1, p.z, PU.col[k], 1.4, 0.45, 2.2, 0.7);
+    if (send && G.net) Net.ev({ k: 'dmx', pu: [p.i, c.id, p.n - 1] });
+    if (k === 'bz') { c.bzT = Math.max(c.bzT || 0, G.time + BZ.pick); if (c.isPlayer) berserk(c, BZ.pick, false); }
+    if (!own(c)) return;
+    if (k === 'nd') { for (let i = 0; i < 2 && sum(c.inv) < 5; i++) addNade(c, true); if (c.isPlayer) { HUD.toast('투척 보급 — 투척 무기 +2', 'ok'); Audio.ui(); if (HUD.refreshInventory) HUD.refreshInventory(); } }
+    if (k === 'hp') { c.hp = 100; if (c.isPlayer) { HUD.toast('회복 — 체력 가득', 'ok'); Audio.ui(); } }
+  }
+  // 돌진 버튼 (PC 는 R 안내 · 휴대폰은 눌러서) — 차량 난투의 능력 버튼 모양
+  function dashHud(on) {
+    if (!on) { if (BW && BW.btn) { BW.btn.remove(); BW.btn = null; } return; }
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'dx-ab bw' + (IS_TOUCH ? ' touch' : ''); b.innerHTML = '<i></i><b>돌진</b><span></span>';
+    b.style.setProperty('--c', '#ffb14a');
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); playerDash(); });
+    (document.getElementById('hud') || document.body).appendChild(b); BW.btn = b;
+  }
+  function playerDash() {
+    const p = G.player; if (!p || !p.alive || G.state !== 'play') return;
+    // 움직이는 쪽으로 (가만히 있으면 보는 쪽)
+    let mx = Input.move.x, mz = Input.move.z;
+    if (Input.keys.KeyW || Input.keys.ArrowUp) mz += 1; if (Input.keys.KeyS || Input.keys.ArrowDown) mz -= 1; if (Input.keys.KeyD || Input.keys.ArrowRight) mx += 1; if (Input.keys.KeyA || Input.keys.ArrowLeft) mx -= 1;
+    const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), rx = -Math.cos(p.yaw), rz = Math.sin(p.yaw);
+    let wx = fx * mz + rx * mx, wz = fz * mz + rz * mx; if (Math.hypot(wx, wz) < 0.1) { wx = fx; wz = fz; }
+    dash(p, wx, wz);
+  }
   const brawl = {
-    tip: '난투전: 총이 없습니다! 근접 무기와 투척 무기로 싸웁니다. 투척 무기는 9초마다 채워지고, 먼저 30킬 하는 팀이 이깁니다.',
-    startMsg: '총 없음 — 근접 무기로 달려들고, 투척 무기(G)로 몰아붙이세요',
+    tip: '난투전: 총이 없습니다! 근접 무기와 투척 무기로 싸웁니다. 돌진(R)으로 뛰어들고, 가운데 강화 아이템(광폭화 · 투척 보급 · 회복)을 차지하세요. 먼저 35킬 하는 팀이 이깁니다.',
+    startMsg: `총 없음 — 근접 무기로 달려들고, 투척 무기(G) · 돌진(${IS_TOUCH ? '돌진 버튼' : 'R'})으로 몰아붙이세요`,
     respawnMsg: '부활 — 새 근접 무기 · 2초 동안 보호됩니다',
-    setup(S) { S.brawl = true; S.bot = brawlBot; },
+    setup(S) {
+      S.brawl = true; S.bot = brawlBot; S.meleeK = meleeK;
+      BW = { pu: [], aura: new Map(), r: false }; puInit(); dashHud(true);
+    },
     spawn(c) {
       const inv = c.inv;
       inv.weapons = [null, null, null]; inv.items = {}; inv.gear = { helmet: null, vest: null, bag: null };
@@ -48805,18 +48971,58 @@ const DMX = (() => {
       c.rl = null; c.cycle = null; c.equipT = 0.35; c.fireCd = 0; c.bloom = 0; c.burstQ = 0; c.nadeQ = null;
       for (let i = 0; i < BR.start; i++) addNade(c, true);
       c.nadeT = G.time + BR.every;
+      c.bzT = 0; c.dashT = 0; c.dashT0 = 0; c.dashReady = G.time + 1; c.bK0 = c.kills || 0; c.bStk = 0;   // v37 돌진 · 광폭화 · 연속 처치
       c.setVisibleGear();
       if (c.isPlayer) setTimeout(() => { if (G.dm && c.alive && c.inv.melee === m) Audio.melee('draw', m, null, true); }, 150);
       return `${ITEMS[m].name} + 투척 무기 ${BR.start}개`;
     },
-    update() {
+    update(dt) {
       for (const c of CHARS) {
         if (!own(c) || !c.alive) continue;
+        // v37 한 목숨 3킬마다 광폭화 6초
+        const s = (c.kills || 0) - (c.bK0 || 0); if (s >= (c.bStk || 0) + BZ.every) { c.bStk = s; berserk(c, BZ.streak, true); if (c.isPlayer) HUD.toast(`${s}연속 처치 — 광폭화!`, 'ok'); }
+        if (BW) for (const p of BW.pu) if (G.time >= p.readyT && Math.hypot(c.pos.x - p.x, c.pos.z - p.z) < PU.r && Math.abs(c.pos.y - p.y) < 1.8) takePu(p, c, undefined, true);
         if (sum(c.inv) >= BR.cap) { c.nadeT = G.time + BR.every; continue; }   // 가득 차 있으면 하나 쓴 뒤부터 다시 잼
         if (G.time >= (c.nadeT || 0)) { addNade(c); c.nadeT = G.time + BR.every; }
       }
+      if (!BW) return;
+      // 돌진 키 (R — 총이 없어 재장전 대신) · 버튼
+      const r = !!Input.keys.KeyR; if (r && !BW.r) playerDash(); BW.r = r;
+      const p = G.player;
+      if (BW.btn) {
+        const on = !!(p && p.alive && !p.veh); BW.btn.hidden = !on;
+        if (on) { const left = Math.max(0, (p.dashReady || 0) - G.time); BW.btn.style.setProperty('--p', ((1 - left / DASH.cd) * 100).toFixed(1) + '%'); BW.btn.classList.toggle('ready', left <= 0); BW.btn.classList.toggle('on', p.bzT > G.time); BW.btn.querySelector('span').textContent = left > 0 ? left.toFixed(1) + '초' : IS_TOUCH ? '누르기' : 'R'; }
+      }
+      // 강화 아이템: 빙글빙글 · 지금 종류만 보임
+      for (const q of BW.pu) {
+        const on = G.time >= q.readyT, k = puKind(q), U = q.g.userData; q.g.visible = on; if (!on) continue;
+        for (const n in U.I) U.I[n].visible = n === k;
+        const I = U.I[k]; I.rotation.y += dt * 2; I.position.y = 1.1 + Math.sin(G.time * 2.4 + q.x) * 0.15;
+        U.ring.material.color.setHex(PU.col[k]); U.ring.material.opacity = 0.35 + 0.2 * Math.sin(G.time * 4);
+      }
+      // 붉은 기운 (모든 캐릭터 — 다른 기기 캐릭터는 'dmx' {bz} 로 받은 시간)
+      for (const c of CHARS) {
+        let m = BW.aura.get(c); const on = c.alive && c.bzT > G.time && c.mode === 'ground';
+        if (!on) { if (m) m.visible = false; continue; }
+        if (!m) { m = auraMesh(); G.scene.add(m); BW.aura.set(c, m); }
+        m.visible = true; m.position.set(c.pos.x, groundAt(c.pos.x, c.pos.z, c.pos.y + 0.5) + 0.06, c.pos.z);
+        const s = 1 + 0.12 * Math.sin(G.time * 10 + c.id); m.scale.set(s, s, s); m.material.opacity = 0.45 + 0.2 * Math.sin(G.time * 7 + c.id);
+        c.bzFx = (c.bzFx || 0) - dt; if (c.bzFx <= 0) { c.bzFx = 0.09; FX.puff(c.pos.x + rnd(-0.3, 0.3), c.pos.y + rnd(0.6, 1.5), c.pos.z + rnd(-0.3, 0.3), Math.random() < 0.5 ? 0xff4a2a : 0xffa13a, 0.22, 0.4, 1.4, 0.15); }
+      }
     },
-    dispose() {},
+    dispose() {
+      if (!BW) return;
+      for (const p of BW.pu) { if (p.g.parent) p.g.parent.remove(p.g); p.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+      for (const m of BW.aura.values()) { if (m.parent) m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); }
+      dashHud(false); BW = null;
+    },
+    onNet(e) {
+      if (!BW) return;
+      if (Number.isInteger(e.ds)) { const c = chOf(e.ds); if (c && !own(c)) { c.dashX = 0; c.dashZ = 0; dashFx(c); } }   // 다른 기기 캐릭터의 돌진 (먼지)
+      if (Array.isArray(e.bz) && e.bz.length === 2 && Number.isFinite(e.bz[1])) { const c = chOf(e.bz[0]); if (c && !own(c)) berserk(c, clamp(e.bz[1], 0, 12), false); }
+      if (Array.isArray(e.pu) && e.pu.length === 3 && e.pu.every(Number.isInteger)) { const p = BW.pu[e.pu[0]], c = chOf(e.pu[1]); if (p && c && !own(c)) takePu(p, c, e.pu[2], false); }
+    },
+    get pu() { return BW ? BW.pu : []; }, dash, meleeK,
   };
 
   // ================= 차량 난투 =================
@@ -56710,7 +56916,8 @@ const Net = (() => {
       g.helmet = hl ? { id: 'helm' + hl, dur: ITEMS['helm' + hl].dur } : null; g.vest = vl ? { id: 'vest' + vl, dur: ITEMS['vest' + vl].dur } : null; g.bag = bl ? { id: 'bag' + bl } : null;
       c.setVisibleGear();
     }
-    if (p) c.kills = Math.max(c.kills, a[14] || 0);
+    // v37 처치 수: 주인 기기 상태가 처치 사건보다 먼저 오면 그 처치는 이미 센 것(kPre) — 사건이 와도 다시 더하지 않음 (예전엔 다른 기기에서 한 명당 1씩 많아졌다)
+    if (p && (a[14] || 0) > c.kills) { n.kPre = (n.kPre || 0) + (a[14] - c.kills); c.kills = a[14]; }
     c.knocks = Math.max(c.knocks || 0, a[15] || 0);
     // 차량 좌석 — 두 사람이 거의 동시에 타 같은 좌석을 고르면(상대가 앉은 것을 보기 전) 기기마다 다른 사람이 그 자리에 남아, 한쪽 화면에서는 그 사람이 차에 없었다
     //  (운전자가 떠나면 남겨짐). 모든 기기가 같은 규칙으로 한 명만 남긴다 — seatWins · 진 쪽이 이 기기 캐릭터면 다른 빈 좌석으로 옮겨(없으면 내림) 그 상태를 보낸다
@@ -56851,7 +57058,7 @@ const Net = (() => {
       const h = N.meA, air = t.mode !== 'ground'; if (h) { t.pos.set(h[1], h[2], h[3]); t.yaw = t.bodyYaw = h[4]; } else if (air) t.pos.y = groundAt(t.pos.x, t.pos.z, t.pos.y);
       t.mode = 'ground'; t.rplane = null; t.onGround = true; t.root.position.copy(t.pos); if (air) { Audio.plane(false); Audio.wind(0); }
     }
-    if (by) { by.kills++; countMeleeKill(t, by, typeof e.kc === 'string' ? e.kc : killCauseOf(t, by, e.c, wasKnocked)); }   // v24.2 파쇄기: 근접 처치 — 원인은 주인 기기가 정한 것(kc · 이 기기의 기절 원인은 늦거나 다를 수 있다) (06_combat.js)
+    if (by) { if (by.net && !mine(by) && by.net.kPre > 0) by.net.kPre--; else by.kills++; countMeleeKill(t, by, typeof e.kc === 'string' ? e.kc : killCauseOf(t, by, e.c, wasKnocked)); }   // v24.2 파쇄기: 근접 처치 — 원인은 주인 기기가 정한 것(kc · 이 기기의 기절 원인은 늦거나 다를 수 있다) (06_combat.js)
     if (G.killLog) G.killLog.push({ t: Math.round(G.time), cause: e.c, kn: wasKnocked, by: by ? (by.isPlayer ? 'player' : 'bot') : 'env' });
     if (!e.lost) HUD.killfeed(by ? by.name : null, t.name, causeName(e.c), by && by.isPlayer, !!t.isPlayer, e.c === 'wipe' ? 'wipe' : '', G.player && sameTeam(G.player, t), by && by.skinOf ? by.skinOf(e.c) : null, MeleeFx.ofKill(by, e.c), by, t);
     Audio.death(t.pos);
@@ -68427,7 +68634,7 @@ async function startMatch(cfg) {
     const body0 = Body.randomBody(srand), dk = dks[i], sk = dk ? BotSkin.forBot(BP, dk, bseed, i) : null;
     const b = new Character({ id: i + H0, name: (names[i % names.length]) + (i >= names.length ? '_' + i : ''), look: sk ? sk.look : Body.makeLook(null, body0) });
     b.diffKey = dk || null;   // 봇 난이도 — 스타트 섬 머리 위 표시
-    if (sk) { b.glook = sk.gun; b.vlook = sk.veh; G.botLooks.push(b.look); }
+    if (sk) { b.glook = sk.gun; b.vlook = sk.veh; b.evo = sk.evo || null; G.botLooks.push(b.look); }
     if (!hostSide) { b.net = Net.charNet(cfg.host); botTeam(b); CHARS.push(b); continue; } // 파티원 기기: 봇은 방장이 움직인다
     const br = new Brain(b, dk);
     const T = botTeam(b), lead = T.members[0], mate = T.human ? T.members.find((m) => m.human) : null;
@@ -69029,7 +69236,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Push, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, Skid, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get DMX() { return DMX; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Perf() { return Perf; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Push, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, Veh, Skid, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get BotSkin() { return BotSkin; }, get DMX() { return DMX; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Perf() { return Perf; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));
