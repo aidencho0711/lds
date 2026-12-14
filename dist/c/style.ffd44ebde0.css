@@ -1993,9 +1993,6 @@ body.touch .pg span { font-size: 0.7rem; }
 /* 배틀패스 칭호·테두리 */
 .fr-bp_plus { --rg: conic-gradient(#ffd36b, #ff9a3c, #fff3c4, #ffb347, #ffd36b); --w: calc(var(--s) * 0.1); --gl: rgba(255, 190, 80, 0.6); }
 .fr-bp_plus .pf-ring { animation: pfSpin 6s linear infinite; }
-.fr-bp_s1 { --rg: conic-gradient(#fff3c4, #ffd36b, #7ad7ff, #c084fc, #ffd36b, #fff3c4); --w: calc(var(--s) * 0.11); --gl: rgba(255, 220, 120, 0.75); }
-.fr-bp_s1 .pf-ring { animation: pfSpin 3.4s linear infinite; }
-.fr-bp_s1::after { animation: pfPulse 2.2s ease-in-out infinite; }
 .ttl-bp_run { background: linear-gradient(90deg, rgba(40, 60, 30, 0), #3d6b2c 14%, #6fae4a 50%, #3d6b2c 86%, rgba(40, 60, 30, 0)); border-color: rgba(170, 230, 120, 0.7); }
 .ttl-bp_run::before { content: '▲'; color: #d6ffb0; }
 .ttl-bp_plus { background: linear-gradient(90deg, rgba(90, 50, 0, 0), #8a5a08 14%, #e0962c 50%, #8a5a08 86%, rgba(90, 50, 0, 0)); border-color: rgba(255, 211, 107, 0.85); }
@@ -2031,9 +2028,6 @@ body.touch .pg span { font-size: 0.7rem; }
 .gres-bp i { font-style: normal; color: #ffd27a; font-weight: 700; }
 #gachaRes.bp .gres-box { border-color: rgba(255, 138, 61, 0.75); box-shadow: 0 0 40px rgba(224, 69, 123, 0.35), inset 0 -3px 0 rgba(255, 210, 122, 0.5); }
 #gachaRes.bp #gresKicker { color: #ffb45a; }
-.fr-bp_s2 { --rg: conic-gradient(from 90deg, #ffd27a, #ff8a3d, #e0457b, #6b3fa0, #1b1530, #6b3fa0, #e0457b, #ff8a3d, #ffd27a); --w: calc(var(--s) * 0.11); --gl: rgba(255, 138, 61, 0.75); }
-.fr-bp_s2 .pf-ring { animation: pfSpin 5s linear infinite; }
-.fr-bp_s2::after { animation: pfPulse 2.6s ease-in-out infinite; }
 .ttl-bp_run2 { background: linear-gradient(90deg, rgba(90, 30, 60, 0), #8a3a5a 14%, #e0773d 50%, #8a3a5a 86%, rgba(90, 30, 60, 0)); border-color: rgba(255, 180, 90, 0.75); }
 .ttl-bp_run2::before { content: '◒'; color: #ffd27a; }
 .ttl-bp_s2 { background: linear-gradient(90deg, rgba(27, 21, 48, 0), #4a2a7a 12%, #e0457b 38%, #ff8a3d 62%, #4a2a7a 88%, rgba(27, 21, 48, 0)); border-color: rgba(255, 210, 122, 0.9); }
@@ -2229,17 +2223,8 @@ body.touch.teammode .kf.mku:nth-child(n+3) { display: none; }
 .lad-tier img { width: 32px; height: 32px; object-fit: contain; }
 .lad-c .lad-tier img { width: 46px; height: 46px; } .lad-c .lad-lv b, .lad-c .lad-tier b { font-size: 1.1rem; }
 .lad-sep { font: 700 0.7rem/1 var(--f-display); letter-spacing: 0.12em; color: var(--dim); margin: 4px 0 3px; }
-/* 랭킹 1위 테두리 · 칭호 */
-.fr-champ_lv { --rg: conic-gradient(#fff3c4, #6fd36a 50deg, #1d5a1a 130deg, #ffd36b 200deg, #6fd36a 280deg, #fff3c4); --w: calc(var(--s) * 0.12); --gl: rgba(160, 230, 120, 0.8); }
-.fr-champ_lv .pf-ring { animation: pfSpin 3.2s linear infinite; }
-.fr-champ_lv::after, .fr-champ_tier::after, .fr-champ_hc::after { animation: pfPulse 2s ease-in-out infinite; }
-.fr-champ_lv .pf-orn { animation: pfFloat 2.4s ease-in-out infinite; }
+/* 랭킹 1위 칭호 (테두리는 v37.2 명예 테두리 .pz — 정점의 베테랑 뒤 햇살 .pf-rays.lv 만 여기) */
 .pf-rays.lv { background: repeating-conic-gradient(rgba(170, 240, 130, 0.55) 0 5deg, transparent 5deg 15deg); }
-.fr-champ_tier { --rg: conic-gradient(#ffffff, #ffd36b 40deg, #5a2aa8 120deg, #7ad7ff 200deg, #ffd36b 280deg, #ffffff); --w: calc(var(--s) * 0.13); --gl: rgba(150, 190, 255, 0.95); }
-.fr-champ_tier .pf-ring { animation: pfSpin 2.2s linear infinite; }
-.fr-champ_tier .pf-orn { animation: pfFloat 2s ease-in-out infinite; }
-.fr-champ_hc { --rg: conic-gradient(#ffb02e, #c4203a 60deg, #1a0505 150deg, #ff3352 220deg, #c4203a 290deg, #ffb02e); --w: calc(var(--s) * 0.13); --gl: rgba(255, 50, 60, 0.9); }
-.fr-champ_hc .pf-ring { animation: pfSpin 1.8s linear infinite; box-shadow: 0 0 0 calc(var(--s) * 0.03) #120202; }
 .ttl-champ_lv { background: linear-gradient(90deg, rgba(20, 70, 20, 0), #1d5a1a 12%, #6fd36a 40%, #ffd36b 60%, #1d5a1a 88%, rgba(20, 70, 20, 0)); border-color: rgba(255, 230, 150, 0.9); }
 .ttl-champ_lv::before { content: '1'; color: #fff3c4; font-weight: 900; }
 .ttl-champ_tier { background: linear-gradient(90deg, rgba(60, 20, 120, 0), #5a2aa8 12%, #3a8ad8 40%, #ffd36b 62%, #5a2aa8 88%, rgba(60, 20, 120, 0)); border-color: rgba(200, 225, 255, 0.95); background-size: 200% 100%; animation: ttlFlow 4s linear infinite; }
@@ -2334,11 +2319,7 @@ body.touch.teammode .kf.mku:nth-child(n+3) { display: none; }
 .ttl-shredder::before { content: '⚙'; color: #ffcf7a; }
 .ttl-hidden { background: repeating-linear-gradient(90deg, #1a1a14 0 6px, #24241a 6px 12px); border-color: rgba(255, 226, 110, 0.5); color: #d8d0a0; letter-spacing: 0.3em; }
 @keyframes brFlicker { 0%, 100% { opacity: 1; } 46% { opacity: 1; } 47% { opacity: 0.25; } 48% { opacity: 1; } 52% { opacity: 0.4; } 53% { opacity: 1; } }
-/* v22 백룸 완전 탈출(12가지) 테두리 · 칭호: 노란 벽지 고리에 초록 비상등 줄 + EXIT 표지 */
-.fr-br_all { --rg: repeating-conic-gradient(#efd978 0 6deg, #b49a3a 6deg 13deg, #8dff9a 13deg 15deg); --w: calc(var(--s) * 0.12); --gl: rgba(150, 255, 140, 0.65); }
-.fr-br_all .pf-ring { animation: pfSpin 6s linear infinite; }
-.fr-br_all::after { animation: brFlicker 3.6s steps(1) infinite; }
-.pf-rays.br { background: repeating-conic-gradient(rgba(170, 255, 150, 0.5) 0 4deg, transparent 4deg 14deg); }
+/* v22 백룸 완전 탈출(12가지) 칭호 (테두리는 v37.2 명예 테두리 .pz) */
 .ttl-br_all { background: linear-gradient(90deg, rgba(10, 50, 18, 0), #0d3a16 12%, #1f6c2c 40%, #3a9a46 50%, #1f6c2c 60%, #0d3a16 88%, rgba(10, 50, 18, 0)); border-color: rgba(190, 255, 170, 0.85); color: #eaffde; text-shadow: 0 0 6px rgba(120, 255, 130, 0.85); }
 .ttl-lw_entry { background: linear-gradient(90deg, rgba(8, 30, 34, 0), #0b2226 12%, #1d4a50 40%, #7fa3a8 50%, #1d4a50 60%, #0b2226 88%, rgba(8, 30, 34, 0)); border-color: rgba(190, 230, 235, 0.8); color: #eef8f9; text-shadow: 0 0 6px rgba(127, 200, 210, 0.7); }
 .ttl-lw_entry::before { content: '≈'; color: #bfe6ea; text-shadow: 0 0 6px #7fd0dc; }
@@ -2629,11 +2610,7 @@ body.touch #qpop .qi .ico { width: 40px; height: 40px; }
 .rkc-gift .rkc-ico img, .rkc-gift .rkc-ico svg { max-width: 100%; max-height: 54px; }
 .rkc-gift b { font-size: 0.74rem; line-height: 1.2; } .rkc-gift small { font-size: 0.64rem; color: var(--rc); }
 
-/* ---------- 상위 티어 테두리 (pfx) — 기존 테두리와 다른 새 효과 ---------- */
-.fr-nova { --rg: conic-gradient(from 0deg, #ffffff, #8fe3ff 12%, #1d5fb8 25%, #8fe3ff 37%, #ffffff 50%, #8fe3ff 62%, #1d5fb8 75%, #8fe3ff 87%, #ffffff); --w: calc(var(--s) * 0.13); --gl: rgba(120, 215, 255, 0.95); --p1: #ffffff; --p2: #5fd8ff; --p3: #1d5fb8; --pt: rgba(150, 230, 255, 0.95); }
-.fr-celestial { --rg: conic-gradient(from 0deg, #fffdf3, #f3d98b 12%, #a8780a 25%, #f3d98b 37%, #fffdf3 50%, #f3d98b 62%, #a8780a 75%, #f3d98b 87%, #fffdf3); --w: calc(var(--s) * 0.13); --gl: rgba(255, 225, 150, 0.95); --p1: #fffdf3; --p2: #ffe39a; --p3: #a9d8ff; --pt: rgba(255, 236, 170, 0.95); }
-.fr-eclipse { --rg: conic-gradient(from 0deg, #2a0306, #ff4a2e 9%, #ffcf6a 14%, #ff4a2e 19%, #2a0306 32%, #0c0103 50%, #2a0306 68%, #ff4a2e 81%, #ffcf6a 86%, #ff4a2e 91%, #2a0306); --w: calc(var(--s) * 0.135); --gl: rgba(255, 70, 30, 0.95); --p1: #ffcf6a; --p2: #ff4a2e; --p3: #3a0508; --pt: rgba(255, 120, 60, 0.95); }
-.fr-zenith { --rg: conic-gradient(from 0deg, #ffffff, #ffd76a 8%, #ff9be8 17%, #a99bff 26%, #7fe0ff 35%, #fff08a 44%, #ffd76a 52%, #ffffff 60%, #ffd76a 68%, #ff9be8 77%, #7fe0ff 88%, #ffffff); --w: calc(var(--s) * 0.14); --gl: rgba(255, 236, 170, 1); --p1: #ffffff; --p2: #ffd76a; --p3: #a99bff; --pt: rgba(255, 240, 190, 1); }
+/* ---------- 효과 묶음 pfx (지금은 고급 수집가 — 상위 티어 네 개 노바 · 셀레스티얼 · 이클립스 · 제니스 테두리는 v37.2 명예 테두리 .pz 로 옮김) ---------- */
 .pfx .pf-ring { animation: pfSpin 7s linear infinite; }
 .pfx::after { box-shadow: 0 0 calc(var(--s) * 0.2) var(--gl), 0 0 calc(var(--s) * 0.06) rgba(255, 255, 255, 0.8); animation: pfPulse 2.6s ease-in-out infinite; }
 .pfx .pf-orn { animation: pfFloat 2.4s ease-in-out infinite; }
@@ -2642,7 +2619,6 @@ body.touch #qpop .qi .ico { width: 40px; height: 40px; }
   -webkit-mask: radial-gradient(closest-side, transparent 50%, #000 62%, rgba(0, 0, 0, 0.3) 80%, transparent 100%); mask: radial-gradient(closest-side, transparent 50%, #000 62%, rgba(0, 0, 0, 0.3) 80%, transparent 100%);
   animation: pfSpin 9s linear infinite reverse, pxAura 3s ease-in-out infinite; }
 @keyframes pxAura { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.9; } }
-.fr-zenith .px-aura { animation: pfSpin 9s linear infinite reverse, pxAura 3s ease-in-out infinite, pfHue 7s linear infinite; }
 /* 뒤: 영문 이름이 새겨진 고리 */
 .px-sig { position: absolute; inset: -16%; z-index: 0; animation: pfSpin 26s linear infinite; }
 .px-sig svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -2673,7 +2649,6 @@ body.touch #qpop .qi .ico { width: 40px; height: 40px; }
 @keyframes pxTw { 0%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); } 35% { opacity: 1; transform: scale(1) rotate(45deg); } 65% { opacity: 0.15; transform: scale(0.45) rotate(90deg); } }
 /* 장식 선을 따라 흐르는 빛 */
 .px-flow { fill: none; stroke: #ffffff; stroke-width: 1.1; stroke-linecap: round; stroke-dasharray: 2.2 12; opacity: 0.9; animation: pxFlow 1.6s linear infinite; }
-.fr-eclipse .px-flow { stroke: #ffcf6a; } .fr-celestial .px-flow { stroke: #fffbe8; }
 @keyframes pxFlow { to { stroke-dashoffset: -28.4; } }
 @media (prefers-reduced-motion: reduce) { .pfx *, .pfx::after, .px-flow { animation: none !important; } .px-spk { opacity: 0.8; } }
 /* ---------- 상위 티어 칭호: 빛나는 띠 + 지나가는 반사광 ---------- */
@@ -3959,3 +3934,114 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
 .kf.eps .kf-n .dvi, .kf.mku .kf-n .dvi { color: inherit; opacity: 0.85; }
 /* v37 난투전 돌진 버튼: 걸어 다닐 때 — 휴대폰은 사격 버튼 바로 위 (조준 · 재장전 · 줍기 버튼을 가리지 않게) */
 .dx-ab.bw.touch { right: 35px; bottom: 170px; width: 62px; height: 62px; }
+
+/* ============================================================
+   v37.2 명예 테두리 (.pz — 10_ui_profile_pz.js): 얻기 어려운 칭호 10종
+   랭킹 1위(정점의 베테랑 · 랭크 챔피언 · 하드코어 패왕) · 상위 티어(노바 · 셀레스티얼 · 이클립스 · 제니스) · 시즌 1 · 2 정복자 · 백룸 정복자
+   겹: 뒤판(pz-back) · 도는 문양(pz-spin · pz-spin2) · 칭호별 아래 겹 · 사진 · 사진 빛(px-sheen) · 금속 베젤(pz-bez) · 반사광(pz-glint) · 앞 장식(pf-orn) · 입자(pz-fx)
+   크기는 모두 --s 기준 (뒤판·장식·입자 겹은 31.25% 씩 밖으로) · isolation 으로 겹 순서를 테두리 안에 가둠
+   ============================================================ */
+.pf.pz { isolation: isolate; }
+.pz .pz-l { position: absolute; inset: -31.25%; z-index: 0; pointer-events: none; }
+.pz .pz-l svg, .pz .pz-bez svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pz .pf-orn.pz-l { z-index: 3; }
+.pz-spin { animation: pfSpin 46s linear infinite; }
+.pz-spin2 { animation: pfSpin 70s linear infinite reverse; }
+.pz-bez { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.pz-glint { position: absolute; inset: 2.2%; border-radius: 50%; z-index: 2; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0 292deg, rgba(255, 255, 255, 0) 292deg, rgba(255, 255, 255, 0.75) 330deg, rgba(255, 255, 255, 0) 348deg, transparent 348deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent 76.5%, #000 78%, #000 97%, transparent 100%); mask: radial-gradient(farthest-side, transparent 76.5%, #000 78%, #000 97%, transparent 100%);
+  animation: pfSpin 3.4s linear infinite; }
+.pz::after { box-shadow: 0 0 calc(var(--s) * 0.22) var(--gl, transparent), 0 0 calc(var(--s) * 0.05) rgba(255, 255, 255, 0.55); animation: pfPulse 2.8s ease-in-out infinite; }
+.pz-t { font-family: 'Saira Condensed', 'Arial Narrow', Arial, sans-serif; font-weight: 900; }
+.pz-flow { fill: none; stroke: #fffbe0; stroke-width: 0.9; stroke-linecap: round; stroke-dasharray: 2 10; opacity: 0.95; animation: pzFlow 1.4s linear infinite; }
+@keyframes pzFlow { to { stroke-dashoffset: -24; } }
+.pz-wav { transform-box: fill-box; transform-origin: 0 50%; animation: pzWave 2.6s ease-in-out infinite; }
+@keyframes pzWave { 0%, 100% { transform: skewY(0deg) scaleX(1); } 50% { transform: skewY(-6deg) scaleX(0.92); } }
+/* 입자: 기본은 반짝이는 네 갈래 별 (--z 크기 · --c 색) */
+.pz-fx { position: absolute; inset: -31.25%; z-index: 4; pointer-events: none; }
+.pz-fx s { position: absolute; inset: 0; text-decoration: none; }
+.pz-fx b { position: absolute; width: var(--z); height: var(--z); margin: calc(var(--z) / -2) 0 0 calc(var(--z) / -2); opacity: 0;
+  background: radial-gradient(circle, #fff 0 20%, var(--c, #ffe8a0) 45%, transparent 70%); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  animation: pzTw 2.6s ease-in-out infinite; }
+@keyframes pzTw { 0%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); } 40% { opacity: 1; transform: scale(1) rotate(45deg); } 70% { opacity: 0.2; transform: scale(0.5) rotate(90deg); } }
+
+/* 정점의 베테랑: 경험치 띠가 차올랐다 번쩍 · 정상 깃발 펄럭 · 금빛 잎이 흩날림 */
+.fr-champ_lv { --gl: rgba(170, 240, 130, 0.8); }
+.fr-champ_lv .pz-spin { animation-duration: 40s; }
+.pz-xp { stroke-dasharray: 100 100; stroke-dashoffset: 0; animation: pzXp 5s ease-in-out infinite; }
+@keyframes pzXp { 0% { stroke-dashoffset: 100; opacity: 0.55; } 70% { stroke-dashoffset: 0; opacity: 0.55; } 78% { opacity: 1; } 90% { stroke-dashoffset: 0; opacity: 0.6; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+.fr-champ_lv .pz-fx b { height: calc(var(--z) * 0.5); clip-path: none; border-radius: 0 100% 0 100%; background: linear-gradient(135deg, #fff3c4, #ffd36b 45%, #8a5a08); animation-name: pzLeaf; animation-timing-function: linear; }
+@keyframes pzLeaf { 0% { opacity: 0; transform: translate(0, 0) rotate(0deg); } 12% { opacity: 1; } 25% { transform: translate(calc(var(--s) * 0.06), calc(var(--s) * 0.17)) rotate(80deg); } 50% { transform: translate(calc(var(--s) * -0.02), calc(var(--s) * 0.35)) rotate(160deg); } 75% { transform: translate(calc(var(--s) * 0.05), calc(var(--s) * 0.52)) rotate(240deg); } 85% { opacity: 0.9; } 100% { opacity: 0; transform: translate(0, calc(var(--s) * 0.7)) rotate(320deg); } }
+/* 랭크 챔피언: 티어 보석 고리 · 별 고리가 반대로 돎 */
+.fr-champ_tier { --gl: rgba(170, 150, 255, 0.95); }
+.fr-champ_tier .pz-spin { animation-duration: 40s; } .fr-champ_tier .pz-spin2 { animation-duration: 60s; }
+.fr-champ_tier .pz-fx b { --c: #c8b4ff; }
+/* 하드코어 패왕: 칼날 태양 뒤로 넘실대는 불길 · 마그마 띠가 숨 쉼 · 불티가 솟음 */
+.fr-champ_hc { --gl: rgba(255, 60, 40, 0.95); }
+.fr-champ_hc .pz-spin { animation-duration: 60s; animation-direction: reverse; }
+.pz-flame { z-index: -1 !important; animation: pzFlick 1.3s ease-in-out infinite; }
+.pz-flame.b { animation-duration: 0.9s; animation-delay: -0.4s; }
+@keyframes pzFlick { 0%, 100% { transform: scale(1); opacity: 0.95; } 35% { transform: scale(1.05); opacity: 0.7; } 60% { transform: scale(0.97); opacity: 1; } }
+.pz-mag { animation: pzMag 2.2s ease-in-out infinite; }
+@keyframes pzMag { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+.fr-champ_hc .pz-glint { background: conic-gradient(from 0deg, transparent 0 292deg, rgba(255, 120, 60, 0) 292deg, rgba(255, 170, 110, 0.7) 330deg, rgba(255, 120, 60, 0) 348deg, transparent 348deg); animation-duration: 2.6s; }
+.fr-champ_hc .pz-fx b { clip-path: none; border-radius: 50%; background: radial-gradient(circle, #fff6c8 0 22%, #ff9a2e 48%, rgba(255, 60, 20, 0) 72%); animation-name: pzEmber; animation-timing-function: ease-out; }
+@keyframes pzEmber { 0% { opacity: 0; transform: translate(0, 0) scale(0.7); } 15% { opacity: 1; } 60% { transform: translate(calc(var(--s) * 0.06), calc(var(--s) * -0.5)) scale(0.55); } 100% { opacity: 0; transform: translate(calc(var(--s) * -0.03), calc(var(--s) * -0.9)) scale(0.2); } }
+/* 제니스: 무지개 띠가 흐르고 프리즘 빛살·보석 고리가 반대로 돎 */
+.fr-zenith { --gl: rgba(255, 240, 200, 1); }
+.fr-zenith .pz-spin { animation-duration: 30s; } .fr-zenith .pz-spin2 { animation-duration: 50s; }
+.pz-band { position: absolute; inset: 3.4%; border-radius: 50%; z-index: 1; pointer-events: none; background: conic-gradient(#ff9be8, #a99bff, #7fe0ff, #8fffd0, #fff08a, #ffb36b, #ff9be8);
+  -webkit-mask: radial-gradient(farthest-side, transparent 81%, #000 82.5%); mask: radial-gradient(farthest-side, transparent 81%, #000 82.5%); animation: pfSpin 4s linear infinite; }
+/* 이클립스: 검은 띠를 도는 다이아몬드 반지 섬광 · 코로나 빛줄기가 천천히 돎 · 재가 날림 */
+.fr-eclipse { --gl: rgba(255, 80, 40, 0.95); }
+.fr-eclipse .pz-spin { animation-duration: 90s; } .fr-eclipse .pz-spin2 { animation-duration: 40s; }
+.fr-eclipse .pz-flow { stroke: #fff3c4; }
+.fr-eclipse .pz-glint { background: conic-gradient(from 0deg, transparent 0 300deg, rgba(255, 220, 150, 0) 300deg, rgba(255, 220, 150, 0.6) 335deg, rgba(255, 220, 150, 0) 350deg, transparent 350deg); animation-duration: 5.5s; }
+.pz-dring { position: absolute; inset: 1.4%; z-index: 3; pointer-events: none; animation: pfSpin 5.5s linear infinite; }
+.pz-dring::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 250deg, rgba(255, 214, 140, 0.9) 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2px)); }
+.pz-dring b { position: absolute; top: -5%; left: 50%; width: 14%; height: 14%; margin-left: -7%; border-radius: 50%; background: radial-gradient(circle, #fff 0 22%, #ffe6a0 40%, rgba(255, 140, 40, 0.45) 58%, transparent 72%); }
+.fr-eclipse .pz-fx b { clip-path: none; border-radius: 50%; background: radial-gradient(circle, #ffcf6a 0 25%, #ff4a2e 50%, rgba(120, 0, 0, 0) 72%); animation-name: pzAsh; animation-timing-function: ease-out; }
+@keyframes pzAsh { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 0.9; } 100% { opacity: 0; transform: translate(calc(var(--s) * 0.14), calc(var(--s) * -0.32)); } }
+/* 셀레스티얼: 천구 고리가 돌고 깃털이 내려앉으며 빛 알갱이가 오름 */
+.fr-celestial { --gl: rgba(255, 225, 150, 0.95); }
+.fr-celestial .pz-spin { animation-duration: 36s; } .fr-celestial .pz-spin2 { animation-duration: 80s; }
+.fr-celestial .pz-fx > b { height: calc(var(--z) * 0.4); clip-path: none; border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%; background: linear-gradient(90deg, #fff, #fff6dc 55%, #e8c470); animation-name: pzFeather; animation-timing-function: ease-in-out; }
+@keyframes pzFeather { 0% { opacity: 0; transform: translate(0, 0) rotate(-20deg); } 15% { opacity: 1; } 35% { transform: translate(calc(var(--s) * 0.08), calc(var(--s) * 0.22)) rotate(25deg); } 65% { transform: translate(calc(var(--s) * -0.04), calc(var(--s) * 0.48)) rotate(-25deg); } 85% { opacity: 0.85; } 100% { opacity: 0; transform: translate(calc(var(--s) * 0.04), calc(var(--s) * 0.7)) rotate(15deg); } }
+.fr-celestial .pz-fx s b { clip-path: none; border-radius: 50%; background: radial-gradient(circle, #fff 0 25%, #ffe39a 50%, transparent 72%); animation-name: pzMote; animation-timing-function: ease-out; }
+@keyframes pzMote { 0% { opacity: 0; transform: translate(0, 0); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(0, calc(var(--s) * -0.55)); } }
+/* 노바: 충격파가 거듭 퍼지고 수정 조각 빛줄기가 사방으로 튐 */
+.fr-nova { --gl: rgba(120, 215, 255, 0.95); }
+.fr-nova .pz-spin { animation-duration: 60s; }
+.fr-nova .pz-fx b { --c: #8fe3ff; }
+.pz-wave { position: absolute; inset: 1%; border-radius: 50%; z-index: 0; pointer-events: none; border: calc(var(--s) * 0.035) solid rgba(170, 235, 255, 0.85); box-shadow: 0 0 calc(var(--s) * 0.08) rgba(120, 215, 255, 0.8), inset 0 0 calc(var(--s) * 0.06) rgba(120, 215, 255, 0.6); opacity: 0; animation: pzRing 2.8s ease-out infinite; }
+.pz-wave.b { animation-delay: -1.4s; }
+@keyframes pzRing { 0% { opacity: 0.9; transform: scale(0.95); } 100% { opacity: 0; transform: scale(1.55); } }
+.fr-nova .pz-fx s b { width: calc(var(--z) * 0.5); height: calc(var(--z) * 2.2); clip-path: none; border-radius: 50%; background: linear-gradient(180deg, #fff, #8fe3ff 50%, rgba(95, 216, 255, 0)); animation-name: pzBurst; animation-timing-function: ease-out; }
+@keyframes pzBurst { 0% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--s) * -0.4)); } 20% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--s) * -0.8)); } }
+/* 시즌 1 정복자: 군기가 펄럭이고 금별 고리가 돎 */
+.fr-bp_s1 { --gl: rgba(255, 200, 90, 0.8); }
+.fr-bp_s1 .pz-spin { animation-duration: 50s; }
+/* 시즌 2 정복자: 햇살이 숨 쉬고 노을 구름이 흐르며 첫 별이 반짝임 */
+.fr-bp_s2 { --gl: rgba(255, 138, 61, 0.85); }
+.fr-bp_s2 .pz-spin { animation-duration: 90s; animation-direction: reverse; }
+.fr-bp_s2 .pz-fx b { --c: #ffd27a; }
+.pz-sunray { transform-box: fill-box; transform-origin: 50% 100%; animation: pzRay 3.6s ease-in-out infinite; }
+@keyframes pzRay { 0%, 100% { transform: scale(0.92); opacity: 0.7; } 50% { transform: scale(1.06); opacity: 1; } }
+.pz-cloud { animation: pzDrift 7s ease-in-out infinite; }
+.pz-cloud.b { animation-delay: -3.5s; }
+@keyframes pzDrift { 50% { transform: translateX(2.5px); } }
+/* 백룸 정복자: 비상등이 하나씩 켜지고 형광등이 깜빡 · 먼지가 떠다님 */
+.fr-br_all { --gl: rgba(150, 255, 140, 0.6); }
+.fr-br_all::after { animation: brFlicker 3.6s steps(1) infinite; }
+.pz-fluo { animation: brFlicker 4.4s steps(1) infinite; }
+.pz-lamp { animation: pzLamp 4.4s linear infinite; }
+@keyframes pzLamp { 0% { opacity: 0.12; } 6% { opacity: 1; } 62% { opacity: 1; } 68%, 100% { opacity: 0.12; } }
+.fr-br_all .pz-fx b { clip-path: none; border-radius: 50%; background: radial-gradient(circle, rgba(255, 250, 220, 0.9) 0 30%, transparent 70%); animation-name: pzDust; animation-timing-function: ease-in-out; }
+@keyframes pzDust { 0%, 100% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 0.8; } 70% { opacity: 0.5; transform: translate(calc(var(--s) * 0.1), calc(var(--s) * 0.06)); } }
+/* 작은 크기: 글자 · 두 번째 고리 · 입자 일부 숨김 / 아주 작은 크기(이벤트 칩 등): 움직이는 겹을 거의 숨김 */
+.pf-sm .pz-t, .pf-sm .pz-spin2, .pf-sm .pz-fx s, .pf-sm .pz-fx b:nth-child(n+4) { display: none; }
+.pf-xs .pz-spin, .pf-xs .pz-fx, .pf-xs .pz-glint, .pf-xs .px-sheen, .pf-xs .pz-flame, .pf-xs .pz-wave, .pf-xs .pz-dring, .pf-xs .pf-rays { display: none; }
+/* 움직임 줄이기: 테두리 안 가상 요소(사진 빛 · 일식 구슬 등)까지 멈춤 — 입자는 숨김 (멈춘 입자는 얼룩처럼 보임) */
+@media (prefers-reduced-motion: reduce) { .pz *::before, .pz *::after { animation: none !important; } .pz .pz-fx, .pz .px-sheen { display: none; } }

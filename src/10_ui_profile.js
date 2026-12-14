@@ -102,30 +102,11 @@ const Prof = (() => {
   ORN.hc_reaper = `<path d="M-4 18C2 -6 30 -14 52 -6c-14-2-30 2-40 14z" fill="#9aa8a2" stroke="#4dffa6" stroke-width="1.2"/><path d="M12 8L60 70" stroke="#2a2a2e" stroke-width="3.2" stroke-linecap="round"/><circle cx="66" cy="20" r="3.2" fill="#4dffa6"/><circle cx="-2" cy="46" r="2.4" fill="#4dffa6"/><circle cx="58" cy="60" r="2" fill="#4dffa6"/>`;
   ORN.hc_overlord = Array.from({ length: 7 }, (_, i) => { const a = -Math.PI / 2 + (i - 3) * 0.32, L = 14 - Math.abs(i - 3) * 2, x = 32 + Math.cos(a) * 30, y = 32 + Math.sin(a) * 30, x2 = 32 + Math.cos(a) * (30 + L), y2 = 32 + Math.sin(a) * (30 + L), px = -Math.sin(a) * 3.2, py = Math.cos(a) * 3.2; return `<path d="M${(x - px).toFixed(1)} ${(y - py).toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}L${(x + px).toFixed(1)} ${(y + py).toFixed(1)}z" fill="#2a0800" stroke="#ff9a2e" stroke-width="1"/>`; }).join('') + `<circle cx="32" cy="-6" r="3" fill="#ffb02e"/>`;
   ORN.beta = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = i / 8 * Math.PI * 2, x = 32 + Math.cos(a) * 34, y = 32 + Math.sin(a) * 34, x2 = 32 + Math.cos(a) * 40, y2 = 32 + Math.sin(a) * 40; return `<path d="M${x.toFixed(1)} ${y.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="#3ff5d6" stroke-width="1.6"/><rect x="${(x2 - 2.2).toFixed(1)}" y="${(y2 - 2.2).toFixed(1)}" width="4.4" height="4.4" fill="#e9fffb" stroke="#0f5560" stroke-width=".6"/>`; }).join('') + `<path d="M18 62h28l5 6-5 6H18l-5-6z" fill="#03151b" stroke="#3ff5d6" stroke-width="1.4"/><text x="32" y="71.5" font-size="9" font-weight="900" text-anchor="middle" fill="#3ff5d6" font-family="Arial,sans-serif">β TESTER</text>`;
-  // 배틀패스: 패스 플러스 = 위의 금빛 ＋ 명판과 양옆 화살 무늬 · 시즌 1 정복자 = 월계수와 별
+  // 배틀패스: 패스 플러스 = 위의 금빛 ＋ 명판과 양옆 화살 무늬 (시즌 1 · 2 정복자 테두리는 v37.2 명예 테두리 — 10_ui_profile_pz.js)
   ORN.bp_plus = `<path d="M22 -12h20l4 8-4 8H22l-4-8z" fill="#ffd36b" stroke="#6b4a08" stroke-width="1.2"/><path d="M32 -9v10M27 -4h10" stroke="#3a2504" stroke-width="2.4" stroke-linecap="round"/><path d="M-6 22l6 4-6 4zM-6 34l6 4-6 4zM70 22l-6 4 6 4zM70 34l-6 4 6 4z" fill="#ffb347"/>`;
-  ORN.bp_s1 = [-1, 1].map((s) => [0, 1, 2, 3, 4].map((i) => { const a = Math.PI / 2 + s * (0.5 + i * 0.36), x = 32 + Math.cos(a) * 36, y = 32 + Math.sin(a) * 36; return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="6" ry="2.6" transform="rotate(${(a * 180 / Math.PI + s * 55).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="#ffe08a" stroke="#8a5a08" stroke-width=".8"/>`; }).join('')).join('') + `<path d="M32 -14l3.4 7.4 8 .9-6 5.4 1.7 7.9-7.1-4.1-7.1 4.1 1.7-7.9-6-5.4 8-.9z" fill="#fff3c4" stroke="#b07a10" stroke-width="1.1"/>`;
-  // v29 시즌 2 정복자: 아래로 노을 띠 세 겹(주황 · 장밋빛 · 보라) · 위에 지평선에 반쯤 걸린 금빛 해와 햇살 일곱 · 양옆 첫 별
-  ORN.bp_s2 = ['#ff8a3d', '#e0457b', '#6b3fa0'].map((c, i) => { const r = 35 + i * 3.4; return `<path d="M${(32 - r).toFixed(1)} 32A${r} ${r} 0 0 0 ${(32 + r).toFixed(1)} 32" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" opacity="${(1 - i * 0.15).toFixed(2)}"/>`; }).join('')
-    + Array.from({ length: 7 }, (_, i) => { const a = Math.PI + (i + 1) / 8 * Math.PI, x = 32 + Math.cos(a) * 12, y = -6 + Math.sin(a) * 12, x2 = 32 + Math.cos(a) * 19, y2 = -6 + Math.sin(a) * 19; return `<path d="M${x.toFixed(1)} ${y.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="#ffd27a" stroke-width="2" stroke-linecap="round"/>`; }).join('')
-    + `<path d="M22 -6a10 10 0 0 1 20 0z" fill="#ffb45a" stroke="#7a3a08" stroke-width="1"/><path d="M14 -6h36" stroke="#fff2d0" stroke-width="1.6" stroke-linecap="round"/>`
-    + [[-4, 12], [68, 12], [-7, 26], [71, 26]].map(([x, y], i) => `<path d="M${x} ${y - 3.2}l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1z" fill="${i < 2 ? '#fff2d0' : '#ffd27a'}"/>`).join('');
-  // 랭킹 1위: 정점의 베테랑 = 위의 '1' 메달 + 양옆 월계수(초록·금) · 랭크 챔피언 = 보석 박힌 왕관 + 양옆 날개 + 아래 '1ST' 띠 · 하드코어 패왕 = 휘어 오른 두 뿔 + 붉은 '1' 보석 + 아래 가시
-  const laurel = (col, edge) => [-1, 1].map((s) => [0, 1, 2, 3, 4, 5].map((i) => { const a = Math.PI / 2 + s * (0.42 + i * 0.3), x = 32 + Math.cos(a) * 37, y = 32 + Math.sin(a) * 37; return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="6.4" ry="2.8" transform="rotate(${(a * 180 / Math.PI + s * 62).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${col}" stroke="${edge}" stroke-width=".8"/>`; }).join('')).join('');
-  const medal1 = (cy, fill, edge, txt) => `<circle cx="32" cy="${cy}" r="9.5" fill="${fill}" stroke="${edge}" stroke-width="1.6"/><circle cx="32" cy="${cy}" r="7" fill="none" stroke="#fff" stroke-width=".7" opacity=".7"/><text x="32" y="${cy + 4.2}" text-anchor="middle" font-family="Saira Condensed,Arial Narrow,Arial,sans-serif" font-weight="900" font-size="12" fill="${txt}">1</text>`;
-  ORN.champ_lv = laurel('#6fd36a', '#1d5a1a') + `<path d="M24 -6l-6 -9h8l6 7zM40 -6l6 -9h-8l-6 7z" fill="#2fa84a" stroke="#0e3a14" stroke-width=".8"/>` + medal1(-3, '#ffd36b', '#7a4e05', '#3a2402');
-  ORN.champ_tier = [-1, 1].map((s) => `<path d="M${32 + s * 30} 22c${s * 10}-8 ${s * 19}-7 ${s * 22}-1-${s * 6}-1-${s * 9} 1-${s * 11} 4 ${s * 6}-1 ${s * 10} 0 ${s * 12} 3-${s * 7} 0-${s * 12} 2-${s * 15} 6z" fill="#7ad7ff" stroke="#fff" stroke-width=".9"/>`).join('')
-    + `<path d="M16 6l-2-15 9 7 9-12 9 12 9-7-2 15z" fill="#ffd36b" stroke="#7a4e05" stroke-width="1.2"/><circle cx="32" cy="-14" r="2.6" fill="#fff"/><path d="M32 -2l3.6 4-3.6 4-3.6-4z" fill="#c084fc" stroke="#fff" stroke-width=".7"/><circle cx="21" cy="1" r="1.8" fill="#7ad7ff"/><circle cx="43" cy="1" r="1.8" fill="#7ad7ff"/>`
-    + `<path d="M14 62h36l-4 6 4 6H14l4-6z" fill="#5a2aa8" stroke="#ffd36b" stroke-width="1.1"/><text x="32" y="71.5" text-anchor="middle" font-family="Saira Condensed,Arial Narrow,Arial,sans-serif" font-weight="900" font-size="8.5" fill="#fff3c4" letter-spacing=".6">1ST</text>`;
-  ORN.champ_hc = [-1, 1].map((s) => `<path d="M${32 + s * 20} 6C${32 + s * 30} -2 ${32 + s * 34} -10 ${32 + s * 30} -16C${32 + s * 40} -8 ${32 + s * 40} 6 ${32 + s * 28} 14z" fill="#2a1414" stroke="#ff3352" stroke-width="1.3"/><path d="M${32 + s * 27} -4l${s * 3} -2" stroke="#ff8a3c" stroke-width="1.2"/>`).join('')
-    + [-2, -1, 0, 1, 2].map((i) => { const x = 32 + i * 9, h = 9 - Math.abs(i) * 2; return `<path d="M${x - 3.2} 63l3.2 ${h}l3.2-${h}z" fill="#1a0a0a" stroke="#ff3352" stroke-width=".9"/>`; }).join('')
-    + `<path d="M32 -12l9 9-9 10-9-10z" fill="#c4203a" stroke="#ffb02e" stroke-width="1.3"/><text x="32" y="-0.6" text-anchor="middle" font-family="Saira Condensed,Arial Narrow,Arial,sans-serif" font-weight="900" font-size="10" fill="#fff">1</text>`;
   ORN.br_escape = `<rect x="12" y="-12" width="40" height="7" rx="3.5" fill="#fffbe0" stroke="#8a7a2a" stroke-width="1.1"/><rect x="15" y="-10.4" width="34" height="3.8" rx="1.9" fill="#ffffff"/><path d="M20 -5l-4 7M44 -5l4 7" stroke="#6a5a1a" stroke-width="1.1"/>`
     + `<path d="M18 63c4 7 24 7 28 0-2 5-8 9-14 9s-12-4-14-9z" fill="#0b0904" stroke="#fffbe0" stroke-width="1.1"/><path d="M20 64.5l2 2.6 2-2.2 2 2.8 2-2.4 2 3 2-2.6 2 3 2-2.4 2 2.8 2-2.2 2 2.6 2-2.2" fill="none" stroke="#fffbe0" stroke-width="1" stroke-linejoin="round"/>`
     + `<path d="M-4 30c3-2 6-2 8 0-3 1-6 1-8 0zM60 30c2-2 5-2 8 0-2 1-5 1-8 0z" fill="#fffbe0"/>`;
-  ORN.br_all = [40, 60, 80, 100, 120, 140, -40, -60, -80, -100, -120, -140].map((d) => { const a = (d - 90) * Math.PI / 180, x = 32 + Math.cos(a) * 37.5, y = 32 + Math.sin(a) * 37.5; return `<rect x="${(x - 3.3).toFixed(1)}" y="${(y - 1.6).toFixed(1)}" width="6.6" height="3.2" rx="1.3" transform="rotate(${d} ${x.toFixed(1)} ${y.toFixed(1)})" fill="#dcffcc" stroke="#2f7a2a" stroke-width=".8"/>`; }).join('')
-    + `<rect x="15" y="-15.5" width="34" height="12" rx="2" fill="#0c3a16" stroke="#8dff9a" stroke-width="1.3"/><text x="29" y="-6.2" text-anchor="middle" font-family="Saira Condensed,Arial Narrow,Arial,sans-serif" font-weight="900" font-size="9" fill="#c4ffbe" letter-spacing=".7">EXIT</text><path d="M39.5 -9.5h5.5m-2.2 -2.6 2.6 2.6-2.6 2.6" fill="none" stroke="#c4ffbe" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`
-    + `<path d="M14 62h36l-4 6 4 6H14l4-6z" fill="#2a2208" stroke="#f4e07a" stroke-width="1.1"/><text x="32" y="71.3" text-anchor="middle" font-family="Saira Condensed,Arial Narrow,Arial,sans-serif" font-weight="900" font-size="8.4" fill="#fff3b0" letter-spacing=".5">12 / 12</text>`;
   // v24.2 우로보로스 ('영원과 순환' — 칭호 「광인」 테두리): 은빛 비늘 뱀이 고리를 이루며 제 꼬리를 문다
   //  몸: 아래 오른쪽 목에서 화면상 시계 반대 방향으로 한 바퀴 돌아 꼬리 끝이 아래 왼쪽에서 입속으로 · 두께는 목 8.2 → 꼬리 2.4
   //  배 쪽 어두운 띠 위에 비늘 세 줄(안·바깥·등)을 꼬리부터 그려 머리 쪽 비늘이 위에 겹친다 · 등줄기를 따라 도는 빛(순환)
@@ -163,18 +144,11 @@ const Prof = (() => {
     s += `<g class="oro-txt"><text font-size="3.5" font-weight="800" textLength="236" lengthAdjust="spacing" fill="#e6dcae" opacity=".8" font-family="Saira Condensed,Arial Narrow,Arial,sans-serif"><textPath href="#oro-c">${'시작은 끝 · 끝은 시작 · '.repeat(3)}</textPath></text>${SM('<animateTransform attributeName="transform" type="rotate" from="0 32 32" to="-360 32 32" dur="48s" repeatCount="indefinite"/>')}</g>`;
     return s;
   })();
-  const ORN_FX = { br_escape: '<i class="pf-scan"></i>', br_all: '<i class="pf-rays br"></i>', champ_lv: '<i class="pf-rays lv"></i>', champ_tier: '<i class="pf-rays"></i><i class="pf-orb"></i><i class="pf-orb b"></i>', champ_hc: '<i class="pf-rays hc"></i>', eternal: '<i class="pf-orb"></i><i class="pf-orb b"></i>', grandmaster: '', legend: '<i class="pf-rays"></i>', hc_overlord: '<i class="pf-rays hc"></i>', beta: '<i class="pf-scan"></i>' };
-  // ---------- v23 상위 티어 테두리 (노바 · 셀레스티얼 · 이클립스 · 제니스) — 기존 테두리와 다른 새 효과 묶음 'pfx' ----------
-  //  뒤: 천천히 도는 색 후광(px-aura) · 영문 이름이 새겨져 도는 고리(px-sig — 작은 크기에선 숨김)
-  //  사진 위: 비스듬히 훑고 지나가는 빛(px-sheen) / 고리 위: 금속 고리를 따라 도는 반사광(px-glint)
-  //  앞: 꼬리 달린 혜성 둘(px-orbit — 바깥은 시계 방향, 안쪽은 반대) · 번갈아 반짝이는 별 넷(px-spk) · 장식 선을 따라 흐르는 빛(px-flow)
-  //  장식(관·날개·아래 장식)의 그라데이션은 index.html 전역 defs(pxg-*) · 글자 고리 경로는 #pxc
+  const ORN_FX = { br_escape: '<i class="pf-scan"></i>', eternal: '<i class="pf-orb"></i><i class="pf-orb b"></i>', grandmaster: '', legend: '<i class="pf-rays"></i>', hc_overlord: '<i class="pf-rays hc"></i>', beta: '<i class="pf-scan"></i>' };
+  // ---------- v23 효과 묶음 'pfx' (지금은 고급 수집가 — 상위 티어 네 개는 v37.2 명예 테두리로 옮김) ----------
+  //  뒤: 천천히 도는 색 후광(px-aura) · 글자가 새겨져 도는 고리(px-sig — 작은 크기에선 숨김) / 사진 위: 비스듬히 훑는 빛(px-sheen) / 고리 위: 반사광(px-glint)
+  //  앞: 꼬리 달린 혜성 둘(px-orbit) · 번갈아 반짝이는 별 넷(px-spk) · 장식 선을 따라 흐르는 빛(px-flow) · 글자 고리 경로는 index.html 전역 defs #pxc
   const f1 = (v) => v.toFixed(1);
-  // 끝이 뾰족한 수정 조각: (x,y)에서 a 방향으로 길이 L, 반폭 w
-  const shard = (x, y, a, L, w, fill, edge = '#e9fbff') => {
-    const c = Math.cos(a), s = Math.sin(a), nx = -s, ny = c, p = (k, m) => `${f1(x + c * L * k + nx * w * m)} ${f1(y + s * L * k + ny * w * m)}`;
-    return `<path d="M${p(0, 1)}L${p(0.62, 0.9)}L${p(1, 0)}L${p(0.62, -0.9)}L${p(0, -1)}z" fill="${fill}" stroke="${edge}" stroke-width=".7"/>`;
-  };
   // 깃털(잎) 모양: 밑동 (x,y)에서 a 방향으로 L, 폭 w
   const leaf = (x, y, a, L, w, fill, edge) => {
     const tx = x + Math.cos(a) * L, ty = y + Math.sin(a) * L, mx = (x + tx) / 2, my = (y + ty) / 2, nx = -Math.sin(a), ny = Math.cos(a);
@@ -184,27 +158,6 @@ const Prof = (() => {
   const flow = (d) => `<path class="px-flow" d="${d}"/>`;
   const gemD = (x, y, r, fill) => `<path d="M${f1(x)} ${f1(y - r)}l${f1(r * 0.8)} ${f1(r)}-${f1(r * 0.8)} ${f1(r)}-${f1(r * 0.8)}-${f1(r)}z" fill="${fill}" stroke="#fff" stroke-width=".7"/>`;
   const star4 = (x, y, r, fill) => `<path d="M${f1(x)} ${f1(y - r)}l${f1(r * 0.25)} ${f1(r * 0.75)} ${f1(r * 0.75)} ${f1(r * 0.25)}-${f1(r * 0.75)} ${f1(r * 0.25)}-${f1(r * 0.25)} ${f1(r * 0.75)}-${f1(r * 0.25)}-${f1(r * 0.75)}-${f1(r * 0.75)}-${f1(r * 0.25)} ${f1(r * 0.75)}-${f1(r * 0.25)}z" fill="${fill}"/>`;
-  // 노바: 수정 조각 관 + 양옆 수정 칼날 + 아래 보석
-  ORN.nova = shard(25, 6, -Math.PI / 2 - 0.5, 14, 2.6, 'url(#pxg-nova)') + shard(39, 6, -Math.PI / 2 + 0.5, 14, 2.6, 'url(#pxg-nova)') + shard(32, 4, -Math.PI / 2, 20, 3.5, 'url(#pxg-nova)')
-    + mirror(shard(5, 21, -2.5, 21, 2.7, 'url(#pxg-nova)') + shard(3, 28, -2.95, 19, 2.5, 'url(#pxg-nova)') + shard(4, 36, 2.8, 14, 2.2, 'url(#pxg-nova)') + flow('M5 21l-17-12M3 28l-18-4'))
-    + flow('M32 4V-15M25 6l-6.5-12M39 6l6.5-12') + gemD(32, 4, 4, '#bff3ff') + gemD(32, 64, 4.2, '#8fe3ff') + star4(32, 64, 2.2, '#fff');
-  // 셀레스티얼: 금빛 후광 + 여섯 깃 천사 날개(두 겹) + 아래 별
-  ORN.celestial = mirror(Array.from({ length: 6 }, (_, i) => leaf(6 - i * 0.2, 19 + i * 3, -2.2 - i * 0.24, 26 - i * 2, 5.2, i % 2 ? 'url(#pxg-cel)' : '#fffdf3', '#a8780a')).join('')
-      + Array.from({ length: 4 }, (_, i) => leaf(5, 33 + i * 3, 2.75 + i * 0.16, 16 - i * 1.6, 4, '#fff6dc', '#a8780a')).join('') + flow('M6 19l-15-14M5 28l-19-6'))
-    + `<ellipse cx="32" cy="-7" rx="16" ry="4.4" fill="none" stroke="#fff6d0" stroke-width="5" opacity=".35"/><ellipse cx="32" cy="-7" rx="16" ry="4.4" fill="none" stroke="url(#pxg-cel)" stroke-width="2.4"/>`
-    + `<ellipse class="px-flow" cx="32" cy="-7" rx="16" ry="4.4"/>` + gemD(32, 1, 4, '#a9d8ff') + star4(32, 65, 6, '#fffbe8') + star4(32, 65, 2.6, '#ffd76a');
-  // 이클립스: 위에 검은 태양(코로나 가시 + 다이아몬드 반지 섬광) + 양옆 흑요석 불꽃 칼날 + 아래 가시
-  ORN.eclipse = Array.from({ length: 16 }, (_, i) => { const a = i / 16 * Math.PI * 2 + 0.1, L = i % 2 ? 5 : 8.5, x = 32 + Math.cos(a) * 6.5, y = -5 + Math.sin(a) * 6.5; return shard(x, y, a, L, 1.7, '#ff4a1e', 'none') + shard(x, y, a, L * 0.55, 1.1, '#ffd27a', 'none'); }).join('')
-    + mirror(shard(5, 22, -2.45, 21, 2.8, 'url(#pxg-ecl)', '#ff5a2a') + shard(3, 29, -2.9, 20, 2.6, 'url(#pxg-ecl)', '#ff5a2a') + shard(4, 37, 2.75, 15, 2.3, 'url(#pxg-ecl)', '#ff5a2a') + flow('M5 22l-16-13M3 29l-19-5'))
-    + `<circle cx="32" cy="-5" r="7" fill="#050102" stroke="#ffcf6a" stroke-width="1.2"/>` + star4(37.2, -9.6, 4.4, '#fffaf0')
-    + shard(32, 61, Math.PI / 2, 13, 2.6, 'url(#pxg-ecl)', '#ff5a2a') + shard(26, 60, Math.PI / 2 + 0.5, 9, 2, 'url(#pxg-ecl)', '#ff5a2a') + shard(38, 60, Math.PI / 2 - 0.5, 9, 2, 'url(#pxg-ecl)', '#ff5a2a') + gemD(32, 60, 3.4, '#ff3b1f');
-  // 제니스: 무지개 후광 + 보석 박힌 큰 왕관 + 무지개 칼날·금빛 깃털 이중 날개 + 아래 ZENITH 명판
-  ORN.zenith = mirror(shard(4, 24, -2.55, 25, 2.8, 'url(#pxg-prism)', '#ffffff') + shard(2, 31, -2.95, 22, 2.6, 'url(#pxg-prism)', '#ffffff')
-      + Array.from({ length: 5 }, (_, i) => leaf(6, 22 + i * 3.2, -2.35 - i * 0.26, 21 - i * 2.2, 3, i % 2 ? '#fffdf3' : 'url(#pxg-zen)', '#9a6a08')).join('') + flow('M4 24l-19-14M2 31l-21-4'))
-    + `<circle cx="32" cy="-5" r="12" fill="none" stroke="url(#pxg-prism)" stroke-width="2.2"/>`
-    + `<path d="M18 5l-3-14 8 6 9-12 9 12 8-6-3 14z" fill="url(#pxg-zen)" stroke="#7a4e05" stroke-width="1"/>` + flow('M18 5l-3-14 8 6 9-12 9 12 8-6-3 14z')
-    + `<circle cx="15" cy="-9" r="1.9" fill="#fff"/><circle cx="32" cy="-15" r="2.2" fill="#fff"/><circle cx="49" cy="-9" r="1.9" fill="#fff"/>` + gemD(32, 0, 3.8, '#ff9bf0') + gemD(23.5, 1.5, 2.4, '#7fe0ff') + gemD(40.5, 1.5, 2.4, '#7fe0ff')
-    + `<path d="M15 62h34l-4 5.5 4 5.5H15l4-5.5z" fill="#2a1060" stroke="#ffd76a" stroke-width="1.1"/><text x="32" y="69.6" text-anchor="middle" font-family="Saira Condensed,Arial Narrow,Arial,sans-serif" font-weight="900" font-size="7" fill="#fff3c4" letter-spacing=".9">ZENITH</text>`;
   // v33.1 고급 수집가: 샴페인 금 세공 — 바깥 금 알 줄(보석 받침) · 둘레에 여섯 등급 보석(금 받침 · 네 발톱 · 깎은 면 · 빛점)
   //  위: 금빛 햇살 위 브릴리언트 컷 큰 다이아 + 양옆 금 소용돌이 덩굴(빛이 흐름) · 아래: 버건디 벨벳 명판 「COLLECTOR」 양끝 금 알
   //  그라데이션은 index.html 전역 defs(gcg-*) · 뒤의 도는 글자 고리 「GRAND COLLECTOR」와 여섯 보석 궤도는 PXF.gcollector
@@ -230,12 +183,14 @@ const Prof = (() => {
       + `<text x="32" y="70.4" text-anchor="middle" font-family="Saira Condensed,Arial Narrow,Arial,sans-serif" font-weight="900" font-size="6.6" fill="#ffecb8" letter-spacing=".7">COLLECTOR</text>` + gemD(8, 68, 2.4, '#ffd36b') + gemD(56, 68, 2.4, '#ffd36b');
   })();
   const PXF = {};
-  for (const id of ['nova', 'celestial', 'eclipse', 'zenith']) { const en = RANK_TIERS.find((T) => T.id === id).en, n = Math.max(3, Math.round(50 / (en.length + 3))); PXF[id] = `<i class="px-aura"></i><i class="px-sig"><svg viewBox="0 0 100 100" aria-hidden="true"><text><textPath href="#pxc">${(en + ' ✦ ').repeat(n)}</textPath></text></svg></i>`; }
   // v33.1 고급 수집가: 상위 티어와 같은 효과 묶음(pfx) + 바깥을 천천히 도는 여섯 등급 보석(gc-gems — 작은 크기에선 셋만)
   PXF.gcollector = `<i class="px-aura"></i><i class="px-sig"><svg viewBox="0 0 100 100" aria-hidden="true"><text><textPath href="#pxc">${'GRAND COLLECTOR ◆ '.repeat(3)}</textPath></text></svg></i><i class="gc-gems">${'<b></b>'.repeat(6)}</i>`;
   const PX_TOP = '<i class="px-glint"></i><i class="px-orbit"><b></b></i><i class="px-orbit b"><b></b></i><i class="px-spk s1"></i><i class="px-spk s2"></i><i class="px-spk s3"></i><i class="px-spk s4"></i>';
+  // v37.2 명예 테두리(얻기 어려운 칭호 10종 — 랭킹 1위 · 상위 티어 4종 · 시즌 정복자 · 백룸 정복자)는 10_ui_profile_pz.js 가 그린다 (뒤에 실행되며 has · draw 를 채움)
+  const PZ = { has: () => false, draw: null };
   function frameHTML(fr, av, size = 44, extra = '') {
     const f = FR.find((x) => x.id === fr) || FR[0], o = ORN[f.id], px = PXF[f.id];
+    if (PZ.has(f.id)) return PZ.draw(f.id, av, size, extra);
     return `<span class="pf fr-${f.id}${px ? ' pfx' : ''}${size < 46 ? ' pf-sm' : ''}${extra ? ' ' + extra : ''}" style="--s:${size}px">${px || ORN_FX[f.id] || ''}<span class="pf-av">${avatarSVG(av)}</span>${px ? '<i class="px-sheen"></i>' : ''}<span class="pf-ring"></span>${f.id === 'grandmaster' ? '<span class="pf-spk"><svg viewBox="-16 -16 96 96">' + o + '</svg></span>' : o ? `<span class="pf-orn"><svg viewBox="-16 -16 96 96">${o}</svg></span>` : ''}${px ? PX_TOP : ''}</span>`;
   }
 
@@ -468,5 +423,5 @@ const Prof = (() => {
     $('profPanel').addEventListener('click', (e) => { if (e.target === $('profPanel')) close(); });
     renderChip();
   }
-  return { AV, FR, TI, my, set, refresh: changed, open, close, render, renderChip, setup, lobbyTags, frameHTML, avatarSVG, titleHTML, titleName, ultraOwned, collection, earned: () => TI.filter((t) => t.ok()).map((t) => t.id) };
+  return { AV, FR, TI, PZ, my, set, refresh: changed, open, close, render, renderChip, setup, lobbyTags, frameHTML, avatarSVG, titleHTML, titleName, ultraOwned, collection, earned: () => TI.filter((t) => t.ok()).map((t) => t.id) };
 })();

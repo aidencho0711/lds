@@ -3044,3 +3044,12 @@ v30.9 을 본 사용자 의견: 총 돌리기가 어색하고, 같은 시간에 
 - `SkinFx.update`: 효과 하나의 `upd` 가 오류를 내면 그 효과만 치움 (나머지 · 다음 프레임은 그대로)
 - `loop()` 로비 줄: `GunSkin.update` 를 try 로 감싸 효과 오류가 있어도 로비 3D 는 그림
 - 확인: 차량 난투(오토바이) 300~400 프레임 → 경기 나가기 → 로비 3초에 180장 그림 · 오류 0 (고치기 전 0장 · 매 프레임 `reading 'hf'`) · 다시 출격 → 나가기도 같음 · 배틀로얄 → 로비도 120장/2초
+
+## v37.2 — 명예 테두리 개편 (2026-12-14 · `10_ui_profile_pz.js` · `10_ui_profile.js` · `style.css` · `index.html`)
+
+- 얻기 어려운 칭호의 테두리 10종(`champ_lv` · `champ_tier` · `champ_hc` · `zenith` · `eclipse` · `celestial` · `nova` · `bp_s1` · `bp_s2` · `br_all`)을 새 파일 `10_ui_profile_pz.js`(`ProfPZ`)가 그린다. `Prof.frameHTML` 은 `PZ.has(id)` 면 `PZ.draw` 로 넘김 (`10_ui_profile.js` 의 `PZ` 자리는 뒤 파일이 채움 — 파일 이름 순서상 `_pz` 가 뒤)
+- 겹 (`.pf.pz` · `isolation: isolate`): 뒤판 `pz-back` → 도는 문양 `pz-spin`(46s) · `pz-spin2`(70s 반대) → 칭호별 아래 겹(햇살 · 홍염 구슬 · 충격파 · 프리즘 띠) → 사진 → `px-sheen` → 금속 베젤 `pz-bez`(viewBox 0..64) → 반사광 `pz-glint` → 앞 장식 `pf-orn.pz-l` → 입자 `pz-fx`. 뒤판 · 장식 SVG 는 viewBox -20..84 를 `inset: -31.25%` 에 맞춤
+- 그라데이션은 처음 그릴 때 숨은 `<svg id="pzDefs">` 에 한 번 넣음(`pzg-*`). 움직임은 CSS 만 — `prefers-reduced-motion` 이면 `.pf *` · `.pz *::before/::after` 를 멈추고 입자 · 사진 빛은 숨김(움직이는 애니메이션 0 확인)
+- 작은 크기: `--s` < 46px `pf-sm` (글자 · 두 번째 고리 · 잔 입자 숨김) · < 30px `pf-xs` (이벤트 칩 26px — 움직이는 겹 거의 숨김)
+- 지운 것: 옛 `ORN` · `ORN_FX` 의 10종 · 상위 티어 `PXF` 4종(`pfx` 묶음은 고급 수집가만) · `laurel` · `medal1` · `shard` · `index.html` 의 `pxg-*` · `style.css` 의 옛 `.fr-*` 규칙(옛 `.pf-orn` 떠오르기가 새 장식을 흔들던 것 포함) · `.pf-rays.br`
+- 확인: 1280×720 · 휴대폰 가로 915×412 에서 계정 칩(40 · 32px) · 랭킹 줄(34px) · 1위 칸(64px) · 1위 보상 · 프로필 대표(76px) · 테두리 목록(58px) · 개발자 패널(54px) · 이벤트 칩(26px) 잘림 · 넘침 없음, 오류 0. 다른 테두리는 움직임 줄이기 상태에서 고치기 전 빌드와 같은 그림(같은 빌드를 두 번 찍은 차이 안)
