@@ -392,7 +392,7 @@ const DMX = (() => {
       else if (t === 'uaz' && foe((dx, dz, dd) => dd < 6)) useAb2(c);
       else if (t === 'pickup' && foe((dx, dz, dd) => dd < 14 && Math.abs(angleDiff(v.yaw, Math.atan2(dx, dz))) > 2.4)) useAb2(c);
       else if (t === 'moto' && ram && ae < 0.25 && dReal > 6 && dReal < 22) useAb2(c);
-      else if (t === 'horse') { const tg = arrowTarget(c, v); if (tg && tg.veh && Math.hypot(tg.veh.pos.x - v.pos.x, tg.veh.pos.z - v.pos.z) > 7) useAb2(c); }   // v37 불화살: 앞쪽에 적이 있으면
+      else if (t === 'horse') { const tg = arrowTarget(c, v); if (tg && tg.veh && Math.hypot(tg.veh.pos.x - v.pos.x, tg.veh.pos.z - v.pos.z) > 8) useAb2(c); }   // v37.1 천둥 창: 앞쪽에 적이 있으면
     }
     return true;
   }
@@ -403,7 +403,7 @@ const DMX = (() => {
     sedan: { role: '균형형', ab: '니트로', abD: '2.5초 동안 크게 가속 · 최고 속도 +45%', cd: 10, dur: 2.5, ab2: '긴급 수리', ab2D: '내구도 +30% 바로 회복 · 불 끔', cd2: 24, dur2: 0.6, trait: '정비가 쉬움 — 수리 렌치로 60% 회복 (다른 차 40%)', col: 0x4fc3ff },
     uaz: { role: '돌격형', ab: '강철 범퍼', abD: '3초 동안 들이받는 피해 2배 · 받는 피해 절반', cd: 14, dur: 3, ab2: '지면 강타', ab2D: '땅을 내리찍어 9m 안 적 차를 띄우고 밀쳐 냄 (가까울수록 큰 피해)', cd2: 16, dur2: 0.5, trait: '무겁고 튼튼함 — 옆구리를 받혀도 ×1.2 (다른 차 ×1.5)', col: 0xffb13d },
     pickup: { role: '함정형', ab: '기름통 투하', abD: '짐칸에서 기름통을 떨굼 — 적 차가 닿으면 폭발 (3개까지 · 30초)', cd: 7, dur: 0, ab2: '고철 산탄', ab2D: '짐칸에서 뒤로 고철을 쏨 — 뒤 16m 부채꼴의 적 차에 피해 · 크게 느려짐', cd2: 12, dur2: 0.4, trait: '짐칸이 받쳐 줌 — 뒤를 받혀도 ×0.6 (다른 차 ×1)', col: 0xff5a3d },
-    horse: { role: '기사형', ab: '중세기사', abD: '6초 동안 말과 내가 철갑을 두르고 창을 듦 — 속도 +45% · 들이받는 힘 ×1.7 · 받는 피해 절반', cd: 16, dur: 6, ab2: '불화살', ab2D: '앞쪽 46m 안의 적에게 불화살 3발 — 쫓아가 맞고(발마다 110) 3초 동안 불', cd2: 9, dur2: 0.5, trait: '느리고 약함(받는 피해 ×0.5) · Space 점프 · 쓰러질 때 「최후의 돌격」 3.5초 무적 — 그 사이 처치하면 다시 일어섬', col: 0xe0b45a, dk: 0.5 },
+    horse: { role: '기사형', ab: '중세기사', abD: '6초 동안 말과 내가 철갑을 두르고 창을 듦 — 속도 +45% · 들이받는 힘 ×2.6 · 받는 피해 -60%', cd: 16, dur: 6, ab2: '천둥 창', ab2D: '창을 들어 번개를 모아 앞쪽 60m 안의 적에게 던짐 — 벼락 1200 피해 · 2.2초 감전 · 충격파 · 둘레 적 2대에게 연쇄 번개 (중세기사 중이면 「천둥 강림」: ×1.25 · 연쇄 4대)', cd2: 14, dur2: 0.5, trait: '느리지만 단단한 철갑 말(받는 피해 ×0.24 · 들이받는 힘 ×1.8) · Space 점프 · 쓰러질 때 「최후의 돌격」 3.5초 무적 — 그 사이 처치하면 다시 일어섬', col: 0xe0b45a, dk: 0.24 },
     moto: { dk: 0.32, role: '기동형', ab: '점프 덮치기', abD: '높이 뛰어 들이받기를 피하고(공중에선 받는 피해 ¼), 내려앉는 자리 6m 에 충격파', cd: 6, dur: 0.9, ab2: '번개 질주', ab2D: '1.5초 동안 시속 200km 가까이 순간 가속 · 무적 · 들이받는 힘 3배 — 적 차를 뚫고 지나감', cd2: 10, dur2: 1.5, trait: '가장 빠르고 작음 — 받는 피해 ×0.32 · 들이받는 힘 ×0.85', col: 0x7dff7a },
   };
   const DCAR_KEYS = ['sedan', 'uaz', 'pickup', 'moto', 'horse'];
@@ -413,9 +413,9 @@ const DMX = (() => {
   // 받는 피해 배수 (08_vehicle.js damage — 그 차를 움직이는 기기에서): 오토바이 작은 차체 · 강철 범퍼
   //  v36.2 오토바이 ×0.32 (예전 ×0.55 — 세단과 맞부딪히면 한두 번에 터졌다) · 점프 덮치기로 떠 있는 동안 ×0.25 · 번개 질주 중 0 (무적)
   const ab2On = (v) => !!v && G.time < (v.ab2T || 0);
-  function vehDmgK(v) { if (v.derbyTeam === undefined) return 1; if (v.type === 'horse') return G.time < (v.lsT || 0) ? 0 : 0.5 * (abOn(v) ? KN.take : 1); let k = v.type === 'moto' ? 0.32 : 1; if (v.type === 'uaz' && abOn(v)) k *= 0.5; if (v.type === 'moto' && v.slamArm) k *= 0.25; if (v.type === 'moto' && ab2On(v)) k = 0; return k; }
+  function vehDmgK(v) { if (v.derbyTeam === undefined) return 1; if (v.type === 'horse') return G.time < (v.lsT || 0) ? 0 : DCAR.horse.dk * (abOn(v) ? KN.take : 1); let k = v.type === 'moto' ? 0.32 : 1; if (v.type === 'uaz' && abOn(v)) k *= 0.5; if (v.type === 'moto' && v.slamArm) k *= 0.25; if (v.type === 'moto' && ab2On(v)) k = 0; return k; }
   // 들이받는 힘 배수 (상대 차 o 가 줌)
-  const atkK = (o) => (o.type === 'uaz' && abOn(o) ? 2 : 1) * (o.type === 'moto' ? (ab2On(o) ? 3 : 0.85) : 1) * (o.type === 'horse' ? (G.time < (o.lsT || 0) ? LS.atk : abOn(o) ? KN.atk : 1.2) : 1);   // v37 말: 가볍지만 창끝 (중세기사 ×1.7 · 최후의 돌격 ×2.2)
+  const atkK = (o) => (o.type === 'uaz' && abOn(o) ? 2 : 1) * (o.type === 'moto' ? (ab2On(o) ? 3 : 0.85) : 1) * (o.type === 'horse' ? (G.time < (o.lsT || 0) ? LS.atk : abOn(o) ? KN.atk : HORSE_ATK) : 1);   // v37 말: 가볍지만 창끝 · v37.1 더 세게 (평소 ×1.8 · 중세기사 ×2.6 · 최후의 돌격 ×3.2)
   // 능력 효과 (모든 기기 — 보이는 것): 니트로 불꽃 · 범퍼 강철판 · 점프 먼지
   function abFx(v, t) {
     if (!v || v.dead) return;
@@ -493,13 +493,13 @@ const DMX = (() => {
       Audio.impact && Audio.impact({ x: bx, y: v.pos.y + 0.8, z: bz }, false); Audio.explosion({ x: bx, y: v.pos.y + 0.8, z: bz }, 0.35);
       const n = areaHit(bx, bz, SCRAP.R, SCRAP.dmg, c, c.team, 1.5, 3, (o, dx, dz, d) => { const ok = -(dx * fx + dz * fz) / (d || 1) > SCRAP.cos; if (ok) { o.vx *= 0.45; o.vz *= 0.45; } return ok; });
       if (c.isPlayer && n) HUD.toast('고철 산탄 명중!', 'ok');
-    } else if (t === 'horse') {   // v37 불화살: 과녁은 쏜 기기가 고름 → 모두 같은 과녁으로 날림
-      if (!net) { const tg = arrowTarget(c, v); c.arT = tg ? tg.id : -1; fireArrows(c, c.arT); if (G.net) Net.ev({ k: 'dmx', ar: [c.id, c.arT] }); if (c.isPlayer && !tg) HUD.toast('앞쪽에 적이 없어 화살이 빗나갑니다', 'info'); }
+    } else if (t === 'horse') {   // v37.1 천둥 창: 과녁은 던진 기기가 고름 → 모두 같은 과녁으로 날림
+      if (!net) { const tg = arrowTarget(c, v); c.arT = tg ? tg.id : -1; const mg = abOn(v); fireLance(c, c.arT, mg); if (G.net) Net.ev({ k: 'dmx', th: [c.id, c.arT, mg ? 1 : 0] }); if (c.isPlayer && !tg) HUD.toast('앞쪽에 적이 없어 창이 땅에 꽂힙니다', 'info'); }
     } else if (t === 'moto') {
       if (!net) { const f = v.vx * fx + v.vz * fz, want = T.vmax * 1.4; if (f < want) { v.vx += fx * (want - f); v.vz += fz * (want - f); } v.awake = true; }
       v.burnT = 0;
     }
-    if (!net && G.net && t !== 'horse') Net.ev({ k: 'dmx', ab2: c.id });   // 말 불화살은 위에서 과녁과 함께 ('ar')
+    if (!net && G.net && t !== 'horse') Net.ev({ k: 'dmx', ab2: c.id });   // 말 천둥 창은 위에서 과녁과 함께 ('th')
     if (c.isPlayer && !net) HUD.toast(`${A.ab2}!`, 'ok');
     return true;
   }
@@ -641,67 +641,46 @@ const DMX = (() => {
     horseUpdate(dt); arrowsUpdate(dt);
     abHudUpd();
   }
-  // ================= v37 말 (중세기사 · 불화살 · 최후의 돌격) =================
+  // ================= v37 말 (중세기사 · 천둥 창 · 최후의 돌격) =================
   //  중세기사(Q): 6초 동안 말과 탄 사람이 철갑을 두르고 창을 듦 — 속도 ×1.45 · 들이받는 힘 ×1.7 · 받는 피해 절반 (모양은 모든 기기 — 'dmx' {ab})
-  //  불화살(R): 앞쪽 적 차에 불화살 3발 — 쫓아가 맞고 3초 동안 불 (화살은 모든 기기가 같이 날리고, 피해는 맞은 차를 움직이는 기기만) 'dmx' {ar}
+  //  천둥 창(R · v37.1 — 예전 불화살): 앞쪽 적 차에 번개 창 — 쫓아가 꽂히면 벼락 · 큰 피해 + 감전 · 둘레 번개 (창은 모든 기기가 같이 날리고, 피해는 맞은 차를 움직이는 기기만) 'dmx' {th}
   //  최후의 돌격: 내구도가 다 되면 바로 쓰러지지 않고 3.5초 동안 무적 · 철갑 · 더 빠름 — 그 사이 적을 처치하면 말이 다시 일어섬(35%) 'dmx' {ls} {lr}
-  const KN = { spd: 1.45, atk: 1.7, take: 0.5, kick: 4 };
-  const LS = { dur: 3.5, spd: 1.6, atk: 2.2, back: 0.35 };
-  const ARW = { n: 3, gap: 0.14, dmg: 110, dot: 26, burn: 3, range: 46, cone: 1.05, v: 36 };
+  const KN = { spd: 1.45, atk: 2.6, take: 0.4, kick: 4 };   // v37.1 공격 1.7 → 2.6 · 받는 피해 ×0.5 → ×0.4
+  const LS = { dur: 3.5, spd: 1.6, atk: 3.2, back: 0.35 };
+  const HORSE_ATK = 1.8;   // v37.1 평소 들이받는 힘 (1.2 → 1.8)
+  const ARW = { dot: 26 };   // 불 붙은 차가 초마다 입는 피해 (용암)
+  const THL = { dmg: 1200, mega: 1.25, R: 7, splash: 260, chain: 2, chainM: 4, chainR: 16, chainDmg: 380, stun: 2.2, range: 60, cone: 1.05, v: 50, wind: 0.3, lift: 3.6, push: 14 };   // v37.1 천둥 창: 직격 1200 (불화살은 3발 + 불 ≈ 400 — 오토바이 내구도의 ¼ 남짓이었음) + 2.2초 감전 · 둘레 7m 충격파 최대 260 · 연쇄 번개 2대(16m 안 · 380)
+  //  오토바이는 받는 피해 ×0.32 라 직격 한 번에 내구도 85% · 세단은 불이 붙음(긴급 수리로 살 수 있음) · 중세기사 중이면 ×1.25 · 연쇄 4대
   const knOn = (v) => !!v && v.type === 'horse' && (abOn(v) || G.time < (v.lsT || 0));
-  const steelM = () => new THREE.MeshPhongMaterial({ color: 0x646c75, specular: 0x5a6068, shininess: 26 });
+  // 갑옷 모양은 10_dm_knight.js (말 몸 · 목 · 꼬리 · 기사창은 말 그룹에, 사람 판금은 그 사람 뼈대에 묶인 스킨드 메시)
   function knightOn(v) {
     if (!v || v.dead || v.type !== 'horse') return;
-    const team = v.derbyTeam || 0, TC = TEAM_COL[team], P = v.P;
+    const TC = TEAM_COL[v.derbyTeam || 0], P = v.P;
     if (!v.knG && P.body) {
-      const g = new THREE.Group(), st = steelM(), gold = new THREE.MeshPhongMaterial({ color: 0xd8b24a, specular: 0xfff0c0, shininess: 60 }), cloth = new THREE.MeshLambertMaterial({ color: TC, side: THREE.DoubleSide });
-      const add = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0, par = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; par.add(o); return o; };
-      for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.04, 0.62, 1.75), cloth, s * 0.42, 1.02, -0.06);   // 팀 색 마의(옆 자락)
-      add(new THREE.BoxGeometry(0.86, 0.5, 0.04), cloth, 0, 1.05, -1.0);
-      add(new THREE.SphereGeometry(0.4, 12, 6, 0, TAU, 0, Math.PI / 2).scale(1, 0.45, 0.95), st, 0, 1.52, -0.74);   // 엉덩이 판 + 금 테
-      add(new THREE.TorusGeometry(0.39, 0.025, 6, 20).rotateX(Math.PI / 2).scale(1, 1, 0.95), gold, 0, 1.53, -0.74);
-      add(new THREE.BoxGeometry(0.76, 0.44, 0.12), st, 0, 1.3, 0.93, -0.25);   // 가슴 판 + 금 테
-      add(new THREE.BoxGeometry(0.8, 0.05, 0.14), gold, 0, 1.53, 0.96, -0.25);
-      for (let i = 0; i < 3; i++) add(new THREE.ConeGeometry(0.04, 0.16, 6), gold, (i - 1) * 0.22, 1.3, 1.02, Math.PI / 2 - 0.25);   // 가슴 판 뿔
-      // 창: 오른쪽 옆구리에서 앞으로 길게 (팀 색 깃발)
-      const lance = new THREE.Group(); lance.position.set(-0.46, 1.9, 0.1); lance.rotation.set(0.06, 0.05, 0);   // 오른손 쪽 (말 로컬 -x) g.add(lance);
-      const wht = new THREE.MeshLambertMaterial({ color: 0xf2efe6 });
-      add(new THREE.CylinderGeometry(0.045, 0.07, 3.4, 8).rotateX(Math.PI / 2), cloth, 0, 0, 1.4, 0, 0, 0, lance);   // 팀 색 자루 + 흰 줄무늬
-      for (let i = 0; i < 6; i++) add(new THREE.CylinderGeometry(0.06 - i * 0.003, 0.062 - i * 0.003, 0.16, 8).rotateX(Math.PI / 2), wht, 0, 0, 0.25 + i * 0.5, 0, 0, 0, lance);
-      add(new THREE.ConeGeometry(0.07, 0.5, 8).rotateX(Math.PI / 2), st, 0, 0, 3.35, 0, 0, 0, lance);
-      add(new THREE.ConeGeometry(0.13, 0.32, 10).rotateX(-Math.PI / 2), st, 0, 0, 0.05, 0, 0, 0, lance);   // 손 가리개
-      add(new THREE.BoxGeometry(0.01, 0.22, 0.42), cloth, 0, -0.12, 2.6, 0, 0, 0, lance);
-      P.body.add(g); v.knG = g;
-      if (P.neck) {   // 머리 덮개(챈프론) + 뿔 · 목 판
-        const n = new THREE.Group(); P.neck.add(n);
-        add(new THREE.BoxGeometry(0.2, 0.09, 0.44), st, 0, 0.6, 0.63, 0.52, 0, 0, n);
-        add(new THREE.ConeGeometry(0.035, 0.2, 6), gold, 0, 0.7, 0.62, 0.6, 0, 0, n);
-        for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.26, 0.07, 0.24), st, 0, 0.12 + i * 0.18, -0.12 + i * 0.13, -0.9, 0, 0, n);
-        v.knN = n;
-      }
+      const K = Knight.horse(TC);
+      P.body.add(K.body); v.knG = K.body; P.body.add(K.lance); v.knL = K.lance;
+      if (P.neck) { P.neck.add(K.neck); v.knN = K.neck; }
+      if (P.tail) { P.tail.add(K.tail); v.knT = K.tail; }
     }
-    if (v.knG) v.knG.visible = true; if (v.knN) v.knN.visible = true;
-    const c = v.driver; if (c && c.rig && (!v.knR || v.knR.c !== c)) {
-      knightRiderOff(v);
-      const r = c.rig, st = steelM(), plume = new THREE.MeshLambertMaterial({ color: TC }), dark = new THREE.MeshBasicMaterial({ color: 0x0b0c0e }), parts = [];
-      const add = (par, geo, m, x, y, z, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.x = rx; par.add(o); parts.push(o); return o; };
-      add(r.head, new THREE.CylinderGeometry(0.128, 0.138, 0.27, 14), st, 0, 0.09, -0.004);   // 통 투구 · 눈 틈 · 숨구멍 · 깃털
-      add(r.head, new THREE.BoxGeometry(0.22, 0.026, 0.03), dark, 0, 0.115, 0.128); add(r.head, new THREE.BoxGeometry(0.024, 0.1, 0.03), dark, 0, 0.04, 0.132);
-      add(r.head, new THREE.SphereGeometry(0.09, 8, 6).scale(0.5, 1, 1.4), plume, 0, 0.29, -0.03);
-      add(r.chest, new THREE.CylinderGeometry(0.2, 0.18, 0.3, 14).scale(1, 1, 0.78), st, 0, 0.1, 0.01);   // 흉갑 · 어깨 판
-      for (const s of [-1, 1]) add(r.chest, new THREE.SphereGeometry(0.105, 10, 6, 0, TAU, 0, Math.PI / 2).scale(1.15, 0.85, 1.15), st, s * 0.2, 0.235, 0);
-      v.knR = { c, parts, hat: r.hat.visible, helm: r.helmet.visible }; r.hat.visible = false; r.helmet.visible = false;
-    }
+    for (const k of KN_G) if (v[k]) v[k].visible = true;
+    const c = v.driver; if (c && c.rig && (!v.knR || v.knR.c !== c)) { knightRiderOff(v); v.knR = Knight.rider(c.rig, TC); v.knR.c = c; }
+    lanceAt(v);
+  }
+  const KN_G = ['knG', 'knN', 'knT', 'knL'], _lw = new THREE.Vector3();
+  // 기사창: 오른손(고삐 쥔 손) 자리에 끼고 앞으로 — 조금 위로 들고 말 목 위를 지나 왼쪽 앞으로 (말 그룹 좌표)
+  function lanceAt(v) {
+    const L = v.knL, c = v.driver; if (!L || !L.visible) return;
+    if (c && c.rig && v.P.body) { c.rig.armR.hand.getWorldPosition(_lw); v.P.body.worldToLocal(_lw); L.position.set(_lw.x - 0.03, _lw.y - 0.03, _lw.z); }
+    else L.position.set(-0.22, 1.95, 0.2);
+    L.rotation.set(-0.1, 0.075, 0);
   }
   function knightRiderOff(v) {
-    const K = v.knR; if (!K) return; v.knR = null;
-    for (const o of K.parts) { if (o.parent) o.parent.remove(o); o.geometry.dispose(); o.material.dispose(); }
-    if (K.c && K.c.rig) { K.c.rig.helmet.visible = K.helm; K.c.rig.hat.visible = K.hat && !K.c.rig.far; }
+    const K = v.knR; if (!K) return; v.knR = null; Knight.riderOff(K);
   }
   function knightOff(v, gone) {
-    if (v.knG) v.knG.visible = false; if (v.knN) v.knN.visible = false;
+    for (const k of KN_G) if (v[k]) v[k].visible = false;
     knightRiderOff(v);
-    if (gone) for (const k of ['knG', 'knN']) if (v[k]) { const g = v[k]; if (g.parent) g.parent.remove(g); g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); v[k] = null; }
+    if (gone) for (const k of KN_G) if (v[k]) { const g = v[k]; if (g.parent) g.parent.remove(g); v[k] = null; }   // 지오메트리 · 재질은 모두 같이 쓰므로 지우지 않음
   }
   // 최후의 돌격 (Veh.damage 가 말 내구도가 다 됐을 때 부름 — 그 말을 움직이는 기기): true 면 아직 쓰러지지 않음
   function animalDown(v) {
@@ -717,63 +696,203 @@ const DMX = (() => {
     if (c.isPlayer) { HUD.toast('최후의 돌격! 3.5초 동안 무적 — 적을 처치하면 말이 다시 일어섭니다', 'warn'); G.shake = Math.max(G.shake, 0.45); }
     if (send && G.net) Net.ev({ k: 'dmx', ls: c.id });
   }
-  // 불화살: 쏜 기기가 고른 과녁(적 운전자 id · 없으면 -1 = 앞으로)을 알리고 모든 기기가 같이 날림
+  // 천둥 창 과녁: 던진 기기가 고른 과녁(적 운전자 id · 없으면 -1 = 앞으로)을 알리고 모든 기기가 같이 날림
   function arrowTarget(c, v) {
     let best = null, bs = 1e9; const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
     for (const o of Veh.list) {
       const dr = o.driver; if (o === v || o.dead || !dr || !dr.alive || dr.team === c.team) continue;
-      const dx = o.pos.x - v.pos.x, dz = o.pos.z - v.pos.z, d = Math.hypot(dx, dz); if (d > ARW.range) continue;
-      const a = Math.acos(clamp((dx * fx + dz * fz) / (d || 1), -1, 1)); if (a > ARW.cone) continue;
+      const dx = o.pos.x - v.pos.x, dz = o.pos.z - v.pos.z, d = Math.hypot(dx, dz); if (d > THL.range) continue;
+      const a = Math.acos(clamp((dx * fx + dz * fz) / (d || 1), -1, 1)); if (a > THL.cone) continue;
       const s = d + a * 18; if (s < bs) { bs = s; best = dr; }
     }
     return best;
   }
-  function arrowMesh() {
-    const g = new THREE.Group(), sh = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.0, 5).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8a5a2a }));
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffb040 })); tip.position.z = 0.5; g.add(sh); g.add(tip);
+  // v37.1 천둥 창 (R): 기사가 창을 머리 위로 들어 번개를 모았다가(0.3초) 던짐 → 번개를 감은 창이 과녁을 쫓아 날아가 꽂힘
+  //  꽂히면 하늘에서 벼락 · 땅에 퍼지는 충격파 고리 · 둘레 적에게 번개가 옮겨 붙음(연쇄) · 맞은 차는 감전(거의 못 움직임) · 창은 잠깐 땅에 꽂혀 지직거림
+  //  중세기사(Q) 중에 던지면 「천둥 강림」: 피해 ×1.25 · 연쇄 4대 · 벼락 셋
+  //  같이 하기: 과녁은 던진 기기가 고름 'th' · 직격 피해는 맞은 차를 움직이는 기기 · 연쇄 대상은 던진 기기가 정해 알림 'tc' → 기기마다 자기 차만 다침
+  //  재질 · 모양은 모든 창이 같이 씀 (지울 때 버리지 않음 — 창마다 새로 만드는 건 지직거리는 선뿐)
+  const ADDM = (col, op) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending });
+  let thlR = null;
+  function thlRes() {
+    if (thlR) return thlR;
+    const M = { core: new THREE.MeshBasicMaterial({ color: 0xf2fbff }), gold: new THREE.MeshBasicMaterial({ color: 0xffd36a }), glow: ADDM(0x6fc4ff, 0.5), halo: ADDM(0x3a8cff, 0.3), arc: new THREE.LineBasicMaterial({ color: 0xd6f2ff, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }) };
+    const rx = (g) => g.rotateX(Math.PI / 2);
+    const P = [   // [모양, 재질, z] — 창은 +z 가 앞
+      [rx(new THREE.CylinderGeometry(0.04, 0.06, 2.6, 6)), 'core', 0], [rx(new THREE.ConeGeometry(0.11, 0.62, 4)), 'core', 1.6], [rx(new THREE.CylinderGeometry(0.075, 0.075, 0.1, 8)), 'gold', 1.25],
+      [rx(new THREE.ConeGeometry(0.16, 0.28, 10)).rotateX(Math.PI), 'gold', -0.42], [rx(new THREE.CylinderGeometry(0.17, 0.24, 3.0, 8)), 'glow', 0.05], [new THREE.SphereGeometry(0.42, 10, 8), 'halo', 1.5],
+      [rx(new THREE.ConeGeometry(0.2, 3, 8)).rotateX(Math.PI), 'halo', -2.7],
+    ];
+    return (thlR = { M, P });
+  }
+  const ARC_N = 3, ARC_S = 7;   // 창을 감는 번개 줄기 3개 × 7마디
+  function lanceMesh() {
+    const R = thlRes(), g = new THREE.Group();
+    for (const [geo, m, z] of R.P) { const o = new THREE.Mesh(geo, R.M[m]); o.position.z = z; g.add(o); g.userData.trail = o; }   // 마지막 것 = 꼬리 빛 (날 때만)
+    const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ARC_N * ARC_S * 6), 3));
+    const arc = new THREE.LineSegments(ag, R.M.arc); arc.frustumCulled = false; g.add(arc); g.userData.arc = arc;
     return g;
   }
-  function fireArrows(c, tid) {
-    const v = c.veh; if (!v || !D) return;
-    const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
-    for (let i = 0; i < ARW.n; i++) {
-      const g = arrowMesh(); g.visible = false; G.scene.add(g);
-      const fb = [v.pos.x + fx * 30 + Math.cos(v.yaw) * (i - 1) * 2.2, v.pos.z + fz * 30 - Math.sin(v.yaw) * (i - 1) * 2.2];
-      D.arrows.push({ g, by: c.id, team: c.team, tid, t: -i * ARW.gap, sx: 0, sy: 0, sz: 0, fb, side: (i - 1) * 0.7, dur: 0.8, set: false });
+  // 지직: 창을 감는 번개를 매 프레임 새로 (k: 세기 0..1)
+  function crackle(g, k) {
+    const arc = g.userData.arc, p = arc.geometry.attributes.position.array; let n = 0;
+    for (let s = 0; s < ARC_N; s++) {
+      let px = 0, py = 0, pz = -1.2; const a0 = rnd(0, 6.28);
+      for (let j = 1; j <= ARC_S; j++) {
+        const z = -1.2 + j / ARC_S * 3, an = a0 + j * 1.7, r = (0.12 + rnd(0, 0.22)) * k, x = Math.cos(an) * r, y = Math.sin(an) * r;
+        p[n++] = px; p[n++] = py; p[n++] = pz; p[n++] = x; p[n++] = y; p[n++] = z; px = x; py = y; pz = z;
+      }
     }
-    FX.puff(v.pos.x + fx * 0.6, v.pos.y + 2.3, v.pos.z + fz * 0.6, 0xffa040, 0.6, 0.3, 1.4, 0.2);
+    arc.geometry.attributes.position.needsUpdate = true; arc.visible = k > 0.05;
+  }
+  function lanceFree(g) { if (g.parent) g.parent.remove(g); if (g.userData.arc) g.userData.arc.geometry.dispose(); }
+  function fireLance(c, tid, mega) {
+    const v = c.veh; if (!v || !D) return;
+    const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), g = lanceMesh(); g.visible = false; g.userData.trail.visible = false; G.scene.add(g);
+    D.arrows.push({ g, by: c.id, team: c.team, tid, mega: !!mega, t: -THL.wind, sx: 0, sy: 0, sz: 0, fb: [v.pos.x + fx * 34, v.pos.z + fz * 34], dur: 0.8, set: false });
+    if (v.knL) v.knLHide = G.time + THL.wind + 1.4;   // 들고 있던 창을 던짐 (중세기사 중)
+    FX.puff(v.pos.x, v.pos.y + 3, v.pos.z, 0xbfe8ff, 1.1, 0.35, 1.8, 0.3);
     Audio.impact && Audio.impact({ x: v.pos.x, y: v.pos.y + 2, z: v.pos.z }, true);
   }
-  function arrowsUpdate(dt) {
-    for (let i = D.arrows.length - 1; i >= 0; i--) {
-      const a = D.arrows[i]; a.t += dt; if (a.t < 0) continue;
-      const sc = chOf(a.by), tc = a.tid >= 0 ? chOf(a.tid) : null, tv = tc && tc.veh && !tc.veh.dead ? tc.veh : null;
-      if (!a.set) { const sv = sc && sc.veh; if (!sv) { a.t = 9; } else { a.sx = sv.pos.x; a.sy = sv.pos.y + 2.3; a.sz = sv.pos.z; const tx = tv ? tv.pos.x : a.fb[0], tz = tv ? tv.pos.z : a.fb[1]; a.dur = clamp(Math.hypot(tx - a.sx, tz - a.sz) / ARW.v, 0.3, 1.3); } a.set = true; a.g.visible = true; }
-      const k = Math.min(1, a.t / a.dur), tx = tv ? tv.pos.x : a.fb[0], ty = tv ? tv.pos.y + 1.1 : groundAt(a.fb[0], a.fb[1], a.sy) + 0.2, tz = tv ? tv.pos.z : a.fb[1];
-      const x = lerp(a.sx, tx, k) + Math.cos(Math.atan2(tx - a.sx, tz - a.sz)) * a.side * Math.sin(k * Math.PI), y = lerp(a.sy, ty, k) + Math.sin(k * Math.PI) * (2 + a.dur * 3), z = lerp(a.sz, tz, k) - Math.sin(Math.atan2(tx - a.sx, tz - a.sz)) * a.side * Math.sin(k * Math.PI);
-      const px = a.g.position.x, py = a.g.position.y, pz = a.g.position.z; a.g.position.set(x, y, z); if (k > 0.02) a.g.lookAt(x + (x - px), y + (y - py), z + (z - pz));
-      a.fxT = (a.fxT || 0) - dt; if (a.fxT <= 0) { a.fxT = 0.03; FX.puff(x, y, z, 0xff8a30, 0.28, 0.18, 1, 0); }
-      if (k < 1) continue;
-      D.arrows.splice(i, 1); if (a.g.parent) a.g.parent.remove(a.g); a.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-      FX.puff(tx, ty, tz, 0xff6a20, 0.9, 0.5, 2, 0.4);
-      if (tv) {
-        tv.fireT = G.time + ARW.burn; tv.fireBy = a.by;
-        if (local(tv) && tv.derbyTeam !== a.team) { Veh.damage(tv, ARW.dmg, sc, 'blast'); if (sc && sc.isPlayer) HUD.toast('불화살 명중!', 'ok'); }
+  // 번개 줄기 (a → b 지그재그 · 굵기 w) — 0.35초 동안 두 번 번쩍. 빛(PointLight)은 늘리면 모든 재질을 다시 만들어 멈칫하므로 쓰지 않음
+  const boltGeo = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true), _bq = new THREE.Quaternion(), _bu = new THREE.Vector3(0, 1, 0);
+  function zap(ax, ay, az, bx, by, bz, seg, jit, w, delay, life) {
+    const R = thlRes(), g = new THREE.Group(); let p = new THREE.Vector3(ax, ay, az); const q = new THREE.Vector3(), d = new THREE.Vector3();
+    for (let i = 1; i <= seg; i++) {
+      const t = i / seg, j = i < seg ? jit * Math.sin(t * Math.PI) : 0;
+      q.set(lerp(ax, bx, t) + rnd(-j, j), lerp(ay, by, t) + rnd(-j, j) * 0.5, lerp(az, bz, t) + rnd(-j, j));
+      d.subVectors(q, p); const L = d.length(); d.normalize(); _bq.setFromUnitVectors(_bu, d);
+      for (const [m, r] of [[R.M.core, w], [R.M.glow, w * 4.2]]) { const o = new THREE.Mesh(boltGeo, m); o.position.copy(p).addScaledVector(d, L * 0.5); o.quaternion.copy(_bq); o.scale.set(r, L, r); g.add(o); }
+      p = q.clone();
+    }
+    g.visible = false; G.scene.add(g); D.bolts.push({ g, t: -(delay || 0), life: life || 0.35 });
+  }
+  // 하늘에서 벼락 (곁가지 둘)
+  function skyBolt(x, y, z, delay, w) {
+    const sx = x + rnd(-3, 3), sz = z + rnd(-3, 3); zap(sx, y + 30, sz, x, y, z, 10, 1.6, w || 0.1, delay, 0.4);
+    for (let k = 0; k < 2; k++) { const t = rnd(0.3, 0.6), mx = lerp(sx, x, t), my = y + 30 * (1 - t), mz = lerp(sz, z, t); zap(mx, my, mz, mx + rnd(-5, 5), my - rnd(4, 8), mz + rnd(-5, 5), 4, 0.8, 0.045, delay, 0.3); }
+  }
+  // 충격파 고리 (재질은 고리마다 — 흐려지게)
+  const ringGeo = new THREE.RingGeometry(0.82, 1, 40).rotateX(-Math.PI / 2);
+  function shockRing(x, y, z, R, col) { const m = ADDM(col, 0.75), o = new THREE.Mesh(ringGeo, m); o.position.set(x, y + 0.15, z); G.scene.add(o); D.bolts.push({ g: o, t: 0, life: 0.5, ring: R, m }); }
+  function boltsUpdate(dt) {
+    for (let i = D.bolts.length - 1; i >= 0; i--) {
+      const b = D.bolts[i]; b.t += dt; if (b.t < 0) continue;
+      if (b.ring) { const k = b.t / b.life; b.g.scale.setScalar(1 + b.ring * Math.sqrt(k)); b.m.opacity = 0.75 * (1 - k); }
+      else b.g.visible = b.t < 0.09 || (b.t > 0.14 && b.t < b.life);
+      if (b.t > b.life) { D.bolts.splice(i, 1); if (b.g.parent) b.g.parent.remove(b.g); if (b.m) b.m.dispose(); }
+    }
+  }
+  function lanceHit(a, x, y, z, tv, sc) {
+    const mul = a.mega ? THL.mega : 1;
+    skyBolt(x, y, z, 0, a.mega ? 0.16 : 0.11);
+    if (a.mega) for (let k = 0; k < 2; k++) { const an = rnd(0, 6.28); skyBolt(x + Math.sin(an) * 3.5, groundAt(x + Math.sin(an) * 3.5, z + Math.cos(an) * 3.5, y), z + Math.cos(an) * 3.5, 0.12 + k * 0.12, 0.08); }
+    shockRing(x, groundAt(x, z, y), z, THL.R * (a.mega ? 1.5 : 1.1), 0x7cc8ff); shockRing(x, groundAt(x, z, y), z, THL.R * 0.6, 0xffffff);
+    FX.flashBurst(x, y + 1, z, 0xa6dcff, a.mega ? 2 : 1.5); FX.blast(x, y + 0.4, z, null, 0.4, false);
+    for (let k = 0; k < 12; k++) { const an = k / 12 * Math.PI * 2; FX.puff(x + Math.sin(an) * THL.R * 0.45, y + 0.3, z + Math.cos(an) * THL.R * 0.45, k % 2 ? 0x8fd8ff : 0xffffff, 0.8, 0.4, 2, 0.6); }
+    Audio.explosion({ x, y, z }, a.mega ? 1 : 0.85); Audio.impact && Audio.impact({ x, y: y + 1, z }, true);
+    if (G.player && G.player.alive) { const d = Math.hypot(G.player.pos.x - x, G.player.pos.z - z); if (d < 45) G.shake = Math.max(G.shake, (1 - d / 45) * (a.mega ? 0.8 : 0.6)); }
+    if (tv) {
+      tv.stunT = G.time + THL.stun;
+      if (local(tv) && tv.derbyTeam !== a.team) {
+        Veh.damage(tv, THL.dmg * mul, sc, 'blast');
+        const dx = tv.pos.x - a.sx, dz = tv.pos.z - a.sz, dd = Math.hypot(dx, dz) || 1; tv.vx = tv.vx * 0.3 + dx / dd * THL.push; tv.vz = tv.vz * 0.3 + dz / dd * THL.push; tv.vy = Math.max(tv.vy, THL.lift); tv.awake = true;
+        if (tv.driver && tv.driver.isPlayer) { HUD.toast('천둥 창에 맞아 감전! 잠시 움직일 수 없습니다', 'warn'); G.shake = Math.max(G.shake, 0.9); }
       }
+      if (sc && sc.isPlayer) HUD.toast(a.mega ? '천둥 강림 명중!' : '천둥 창 명중!', 'ok');
+    }
+    areaHit(x, z, THL.R, THL.splash * mul, sc, a.team, 2.5, 7, (o) => { if (o === tv) return false; o.stunT = G.time + THL.stun * 0.5; return true; });   // 둘레 충격파 (기기마다 자기 차만)
+    // 연쇄 번개: 던진 기기가 대상을 정해 알림 (모든 기기가 같은 차로)
+    if (sc && own(sc)) {
+      const ids = [], hit = new Set(tv ? [tv] : []); let px = x, pz = z;
+      for (let k = 0; k < (a.mega ? THL.chainM : THL.chain); k++) {
+        let best = null, bd = THL.chainR;
+        for (const o of Veh.list) { const dr = o.driver; if (o.dead || hit.has(o) || !dr || !dr.alive || o.derbyTeam === undefined || o.derbyTeam === a.team) continue; const d = Math.hypot(o.pos.x - px, o.pos.z - pz); if (d < bd) { bd = d; best = o; } }
+        if (!best) break; hit.add(best); ids.push(best.driver.id); px = best.pos.x; pz = best.pos.z;
+      }
+      if (ids.length) { chainZap(a.by, a.team, x, y, z, a.mega, ids); if (G.net) Net.ev({ k: 'dmx', tc: [a.by, Math.round(x * 100), Math.round(y * 100), Math.round(z * 100), a.mega ? 1 : 0, ...ids] }); if (sc.isPlayer) HUD.toast(`연쇄 번개 ×${ids.length}!`, 'ok'); }
+    }
+  }
+  // 연쇄 번개: 0.1초마다 한 대씩 옮겨 붙음 — 피해는 그 차를 움직이는 기기만
+  function chainZap(by, team, x, y, z, mega, ids) { const st = { p: [x, y + 1, z] }; ids.forEach((id, k) => D.chains.push({ by, team, id, mega, t: -0.12 * (k + 1), st })); }
+  function chainsUpdate(dt) {
+    for (let i = D.chains.length - 1; i >= 0; i--) {
+      const q = D.chains[i]; q.t += dt; if (q.t < 0) continue; D.chains.splice(i, 1);
+      const c = chOf(q.id), v = c && c.veh; if (!v || v.dead) continue;
+      const [ax, ay, az] = q.st.p;   // 앞 차(처음엔 꽂힌 자리)에서 이 차로
+      zap(ax, ay, az, v.pos.x, v.pos.y + 1.1, v.pos.z, 7, 1.1, 0.06, 0, 0.32); q.st.p = [v.pos.x, v.pos.y + 1.1, v.pos.z];
+      FX.puff(v.pos.x, v.pos.y + 1.2, v.pos.z, 0xbfe8ff, 1.2, 0.3, 2, 0.4); Audio.impact && Audio.impact({ x: v.pos.x, y: v.pos.y + 1, z: v.pos.z }, true);
+      v.stunT = Math.max(v.stunT || 0, G.time + THL.stun * 0.6);
+      if (local(v) && v.derbyTeam !== q.team) { Veh.damage(v, THL.chainDmg * (q.mega ? THL.mega : 1), chOf(q.by), 'blast'); if (v.driver && v.driver.isPlayer) HUD.toast('연쇄 번개에 감전!', 'warn'); }
+    }
+  }
+  // 감전된 차: 차체를 감는 번개 (차마다 선 하나 — 감전이 끝나면 숨김)
+  function stunArc(v, on) {
+    if (!on) { if (v.stArc) v.stArc.visible = false; return; }
+    if (!v.stArc) { const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.BufferAttribute(new Float32Array(4 * 6 * 6), 3)); v.stArc = new THREE.LineSegments(ag, thlRes().M.arc); v.stArc.frustumCulled = false; G.scene.add(v.stArc); D.stArcs.push(v.stArc); }
+    const A = v.stArc, p = A.geometry.attributes.position.array, T = v.T, R = Math.max(T.hw, T.hl) + 0.25; let n = 0;
+    A.visible = true; A.position.set(v.pos.x, v.pos.y, v.pos.z);
+    for (let s = 0; s < 4; s++) { let an = rnd(0, 6.28), px = Math.sin(an) * R, py = rnd(0.2, T.H), pz = Math.cos(an) * R; for (let j = 0; j < 6; j++) { an += rnd(0.4, 0.9); const x = Math.sin(an) * R * rnd(0.7, 1.1), y = clamp(py + rnd(-0.5, 0.5), 0.1, T.H + 0.3), z = Math.cos(an) * R * rnd(0.7, 1.1); p[n++] = px; p[n++] = py; p[n++] = pz; p[n++] = x; p[n++] = y; p[n++] = z; px = x; py = y; pz = z; } }
+    A.geometry.attributes.position.needsUpdate = true;
+  }
+  function arrowsUpdate(dt) {
+    boltsUpdate(dt); chainsUpdate(dt);
+    for (let i = D.arrows.length - 1; i >= 0; i--) {
+      const a = D.arrows[i]; a.t += dt;
+      if (a.stuck) {   // 땅에 꽂혀 지직거리다 사라짐
+        const k = 1 - a.t / 1.4; crackle(a.g, Math.max(0, k)); a.g.scale.setScalar(Math.min(1, 0.3 + k * 1.2));
+        if (a.t > 1.4) { D.arrows.splice(i, 1); lanceFree(a.g); }
+        continue;
+      }
+      const sc = chOf(a.by), tc = a.tid >= 0 ? chOf(a.tid) : null, tv = tc && tc.veh && !tc.veh.dead ? tc.veh : null, sv = sc && sc.veh;
+      if (a.t < 0) {   // 모으기: 머리 위로 창을 들어 번개를 모음
+        if (!sv || sv.dead) { a.t = 0; }
+        else {
+          const k = 1 + a.t / THL.wind, tx = tv ? tv.pos.x : a.fb[0], tz = tv ? tv.pos.z : a.fb[1];
+          a.g.visible = true; a.g.position.set(sv.pos.x - Math.sin(sv.yaw) * 0.4, sv.pos.y + 3.1 + k * 0.4, sv.pos.z - Math.cos(sv.yaw) * 0.4);
+          a.g.lookAt(tx, a.g.position.y + 1.2 * (1 - k), tz); a.g.scale.setScalar(0.35 + 0.65 * k); crackle(a.g, 0.6 + k);
+          a.fxT = (a.fxT || 0) - dt; if (a.fxT <= 0) { a.fxT = 0.04; FX.puff(a.g.position.x + rnd(-0.6, 0.6), a.g.position.y + rnd(-0.4, 0.6), a.g.position.z + rnd(-0.6, 0.6), 0xcfeeff, 0.3, 0.14, 1.2, 0.5); }
+          continue;
+        }
+      }
+      if (!a.set) {
+        if (!sv && !a.g.visible) { a.t = 9; a.sx = a.fb[0]; a.sy = 3; a.sz = a.fb[1]; }
+        else { const o = a.g.visible ? a.g.position : null; a.sx = o ? o.x : sv.pos.x; a.sy = o ? o.y : sv.pos.y + 3.3; a.sz = o ? o.z : sv.pos.z; }
+        const tx = tv ? tv.pos.x : a.fb[0], tz = tv ? tv.pos.z : a.fb[1]; a.dur = clamp(Math.hypot(tx - a.sx, tz - a.sz) / THL.v, 0.22, 1.2); a.set = true; a.g.visible = true; a.g.userData.trail.visible = true; a.g.scale.setScalar(1); a.t = 0;
+        if (sv) FX.puff(a.sx, a.sy, a.sz, 0xffffff, 1.4, 0.2, 2.4, 0);
+      }
+      const k = Math.min(1, a.t / a.dur), tx = tv ? tv.pos.x : a.fb[0], ty = tv ? tv.pos.y + 1.1 : groundAt(a.fb[0], a.fb[1], a.sy) + 0.2, tz = tv ? tv.pos.z : a.fb[1];
+      const x = lerp(a.sx, tx, k), y = lerp(a.sy, ty, k) + Math.sin(k * Math.PI) * (0.6 + a.dur * 1.4), z = lerp(a.sz, tz, k);
+      const px = a.g.position.x, py = a.g.position.y, pz = a.g.position.z; a.g.position.set(x, y, z); if (k > 0.02) a.g.lookAt(x + (x - px), y + (y - py), z + (z - pz));
+      crackle(a.g, 1);
+      a.fxT = (a.fxT || 0) - dt; if (a.fxT <= 0) { a.fxT = 0.025; FX.puff(x + rnd(-0.2, 0.2), y + rnd(-0.2, 0.2), z + rnd(-0.2, 0.2), rnd(0, 1) > 0.4 ? 0x8fd8ff : 0xffffff, 0.34, 0.16, 1, 0); }
+      if (k < 1) continue;
+      lanceHit(a, tx, ty, tz, tv, sc);
+      // 꽂힘: 날아온 쪽으로 비스듬히 땅에 (차에 맞았으면 차 옆 땅에)
+      const gy = groundAt(tx, tz, ty), dx = tx - a.sx, dz = tz - a.sz, dd = Math.hypot(dx, dz) || 1;
+      a.g.position.set(tx - dx / dd * 0.6, gy + 0.9, tz - dz / dd * 0.6); a.g.lookAt(tx + dx / dd * 0.7, gy - 0.6, tz + dz / dd * 0.7);
+      a.stuck = true; a.t = 0; a.g.userData.trail.visible = false;
     }
   }
   // 말 · 불: 매 프레임 (extrasUpdate 가 부름)
   function horseUpdate(dt) {
     for (const v of Veh.list) {
       if (v.derbyTeam === undefined) continue;
-      if (v.fireT && G.time < v.fireT && !v.dead) {   // 불화살 불: 붉은 불꽃 · 그 차를 움직이는 기기만 피해
+      if (v.fireT && G.time < v.fireT && !v.dead) {   // 불 (용암): 붉은 불꽃 · 그 차를 움직이는 기기만 피해
         v.ffT = (v.ffT || 0) - dt; if (v.ffT <= 0) { v.ffT = 0.09; FX.puff(v.pos.x + rnd(-0.6, 0.6), v.pos.y + v.T.H * 0.8, v.pos.z + rnd(-0.6, 0.6), rnd(0, 1) > 0.5 ? 0xff6a20 : 0xffb040, 0.45, 0.4, 1.6, 0.1); }
         if (local(v)) Veh.damage(v, ARW.dot * dt, chOf(v.fireBy), 'blast');
       }
+      if (v.stunT && G.time < v.stunT && !v.dead) {   // v37.1 천둥 창 감전
+        v.stT = (v.stT || 0) - dt; if (v.stT <= 0) { v.stT = 0.06; FX.puff(v.pos.x + rnd(-0.8, 0.8), v.pos.y + rnd(0.3, v.T.H), v.pos.z + rnd(-0.8, 0.8), rnd(0, 1) > 0.5 ? 0x8fd8ff : 0xffffff, 0.3, 0.12, 1.4, 0.4); }
+        if (local(v)) { const k = Math.exp(-4 * dt); v.vx *= k; v.vz *= k; }
+        stunArc(v, true);
+      } else if (v.stArc && v.stArc.visible) stunArc(v, false);
       if (v.type !== 'horse') continue;
       const on = knOn(v);
       if (on && !v.dead && (!v.knG || !v.knG.visible || (v.driver && (!v.knR || v.knR.c !== v.driver)))) knightOn(v);
       else if ((!on || v.dead) && (v.knG && v.knG.visible || v.knR)) knightOff(v);
+      if (v.knL) v.knL.visible = on && !v.dead && G.time >= (v.knLHide || 0);   // v37.1 천둥 창을 던지면 잠깐 빈손
+      if (on && !v.dead) lanceAt(v);
       if (v.dead) continue;
       if (local(v)) v.spdK = G.time < (v.lsT || 0) ? LS.spd : abOn(v) ? KN.spd : 1;
       if (G.time < (v.lsT || 0)) {   // 최후의 돌격: 불꽃 · 처치하면 다시 일어섬 · 끝나면 쓰러짐
@@ -935,7 +1054,10 @@ const DMX = (() => {
     if (D.haz) disposeObj(D.haz.g);
     if (D.eru) for (const b of D.eru.balls) { disposeObj(b.ring); disposeObj(b.ball); }
     for (const q of D.gifts.values()) disposeObj(q.g);
-    for (const a of D.arrows) disposeObj(a.g);
+    for (const a of D.arrows) lanceFree(a.g);
+    for (const b of D.bolts) { if (b.g.parent) b.g.parent.remove(b.g); if (b.m) b.m.dispose(); }
+    for (const o of D.stArcs) { if (o.parent) o.parent.remove(o); o.geometry.dispose(); }
+    for (const v of Veh.list) v.stArc = null;
     if (D.blizEl) D.blizEl.remove();
   }
   const T_HW = (v) => v.T.hw * 0.6;
@@ -1111,7 +1233,8 @@ const DMX = (() => {
     respawnMsg: '새 차로 출발 — 2.5초 동안 보호됩니다',
     setup(S) {
       S.derby = true; S.vehLock = true; S.wallK = 0.35; S.bot = derbyBot; S.ramDmg = ramDmg; S.vehDmgK = vehDmgK;
-      D = { picks: [], mines: new Map(), pads: [], q: false, arrows: [], gifts: new Map(), giftDone: new Set(), haz: null, eru: null, blizEl: null };
+      D = { picks: [], mines: new Map(), pads: [], q: false, arrows: [], bolts: [], chains: [], stArcs: [], gifts: new Map(), giftDone: new Set(), haz: null, eru: null, blizEl: null };
+      try { Knight.prewarm(TEAM_COL); } catch (e) { console.warn(e); }   // v37.1 기사 갑옷을 미리 만들어 둠 (처음 쓸 때 멈칫하지 않게)
       S.animalDown = animalDown; S.muK = muK;   // v37 말 최후의 돌격 · 빙판
       hazardInit();
       for (const [x, z] of (W.arena && W.arena.dpads) || PADS) { const y = heightAt(x, z), g = padMesh(); g.position.set(x, y, z); G.scene.add(g); D.pads.push({ x, z, g }); }
@@ -1185,7 +1308,7 @@ const DMX = (() => {
     },
     get picks() { return D ? D.picks : []; },
     get mines() { return D ? [...D.mines.values()] : []; },
-    get fx() { return D; },   // v37 시험용 (불화살 · 선물 · 위험 지대)
+    get fx() { return D; },   // v37 시험용 (천둥 창 · 선물 · 위험 지대)
     DCAR, DCAR_KEYS, myCar, useAb, useAb2,
     // v36 같이 하기: 다른 기기 캐릭터의 상태 (charNet) — 차 번호 vn 의 차가 이 목숨(life)의 차가 아니면 새로 만든다 (그 뒤 10_net.js 가 태움)
     netCar(c, vn, life, a) {
@@ -1202,7 +1325,8 @@ const DMX = (() => {
       if (Array.isArray(e.sl) && e.sl.length === 4 && e.sl.every(Number.isFinite) && Math.abs(e.sl[1]) < AH() + 12 && Math.abs(e.sl[3]) < AH() + 12) { const c = chOf(e.sl[0]); if (c && !own(c)) slam(c, e.sl[1], e.sl[2], e.sl[3], false); }   // 오토바이 덮치기 착지
       if (Array.isArray(e.mn) && e.mn.length === 4 && e.mn.every(Number.isFinite) && Math.abs(e.mn[1]) < AH() && Math.abs(e.mn[2]) < AH()) addMine(e.mn[0], e.mn[1], e.mn[2], e.mn[3]);   // 기름통을 놓음
       if (Number.isFinite(e.mb) && D && D.mines.has(e.mb)) boomMine(D.mines.get(e.mb), false);   // 기름통이 터짐 (밟은 차의 기기가 알림)
-      if (D && Array.isArray(e.ar) && e.ar.length === 2 && e.ar.every(Number.isInteger)) { const c = chOf(e.ar[0]); if (c && !own(c) && c.veh) { c.veh.ab2T = G.time + 0.5; fireArrows(c, e.ar[1]); } }   // v37 말 불화살
+      if (D && Array.isArray(e.th) && (e.th.length === 2 || e.th.length === 3) && e.th.every(Number.isInteger)) { const c = chOf(e.th[0]); if (c && !own(c) && c.veh) { c.veh.ab2T = G.time + 0.5; fireLance(c, e.th[1], e.th[2] === 1); } }
+      if (D && Array.isArray(e.tc) && e.tc.length >= 6 && e.tc.length <= 9 && e.tc.every(Number.isInteger)) { const c = chOf(e.tc[0]); if (c && !own(c)) chainZap(c.id, c.team, e.tc[1] / 100, e.tc[2] / 100, e.tc[3] / 100, e.tc[4] === 1, e.tc.slice(5)); }   // v37.1 연쇄 번개   // v37.1 말 천둥 창
       if (D && Number.isInteger(e.ls)) { const c = chOf(e.ls); if (c && !own(c) && c.veh && c.veh.type === 'horse') lastStand(c.veh, c, false); }   // 최후의 돌격 (보이기만)
       if (D && Number.isInteger(e.lr)) { const c = chOf(e.lr); if (c && !own(c) && c.veh) { c.veh.lsT = 0; FX.puff(c.veh.pos.x, c.veh.pos.y + 1.4, c.veh.pos.z, 0xffe27a, 1.8, 0.6, 2.4, 0.8); } }
       if (D && Number.isInteger(e.gf) && e.gf >= 0 && e.gf < 999) { const q = D.gifts.get(e.gf); if (q) takeGift(q, null, false); else D.giftDone.add(e.gf); }   // 관중 선물을 다른 기기가 주움
