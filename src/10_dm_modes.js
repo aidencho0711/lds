@@ -403,8 +403,8 @@ const DMX = (() => {
     sedan: { role: '균형형', ab: '니트로', abD: '2.5초 동안 크게 가속 · 최고 속도 +45%', cd: 10, dur: 2.5, ab2: '긴급 수리', ab2D: '내구도 +30% 바로 회복 · 불 끔', cd2: 24, dur2: 0.6, trait: '정비가 쉬움 — 수리 렌치로 60% 회복 (다른 차 40%)', col: 0x4fc3ff },
     uaz: { role: '돌격형', ab: '강철 범퍼', abD: '3초 동안 들이받는 피해 2배 · 받는 피해 절반', cd: 14, dur: 3, ab2: '지면 강타', ab2D: '땅을 내리찍어 9m 안 적 차를 띄우고 밀쳐 냄 (가까울수록 큰 피해)', cd2: 16, dur2: 0.5, trait: '무겁고 튼튼함 — 옆구리를 받혀도 ×1.2 (다른 차 ×1.5)', col: 0xffb13d },
     pickup: { role: '함정형', ab: '기름통 투하', abD: '짐칸에서 기름통을 떨굼 — 적 차가 닿으면 폭발 (3개까지 · 30초)', cd: 7, dur: 0, ab2: '고철 산탄', ab2D: '짐칸에서 뒤로 고철을 쏨 — 뒤 16m 부채꼴의 적 차에 피해 · 크게 느려짐', cd2: 12, dur2: 0.4, trait: '짐칸이 받쳐 줌 — 뒤를 받혀도 ×0.6 (다른 차 ×1)', col: 0xff5a3d },
-    horse: { role: '기사형', ab: '중세기사', abD: '6초 동안 말과 내가 철갑을 두르고 창을 듦 — 속도 +45% · 들이받는 힘 ×2.6 · 받는 피해 -60%', cd: 16, dur: 6, ab2: '천둥 창', ab2D: '창을 들어 번개를 모아 앞쪽 60m 안의 적에게 던짐 — 벼락 1200 피해 · 2.2초 감전 · 충격파 · 둘레 적 2대에게 연쇄 번개 (중세기사 중이면 「천둥 강림」: ×1.25 · 연쇄 4대)', cd2: 14, dur2: 0.5, trait: '느리지만 단단한 철갑 말(받는 피해 ×0.24 · 들이받는 힘 ×1.8) · Space 점프 · 쓰러질 때 「최후의 돌격」 3.5초 무적 — 그 사이 처치하면 다시 일어섬', col: 0xe0b45a, dk: 0.24 },
-    moto: { dk: 0.32, role: '기동형', ab: '점프 덮치기', abD: '높이 뛰어 들이받기를 피하고(공중에선 받는 피해 ¼), 내려앉는 자리 6m 에 충격파', cd: 6, dur: 0.9, ab2: '번개 질주', ab2D: '1.5초 동안 시속 200km 가까이 순간 가속 · 무적 · 들이받는 힘 3배 — 적 차를 뚫고 지나감', cd2: 10, dur2: 1.5, trait: '가장 빠르고 작음 — 받는 피해 ×0.32 · 들이받는 힘 ×0.85', col: 0x7dff7a },
+    horse: { role: '기사형', ab: '중세기사', abD: '6초 동안 말과 내가 철갑을 두르고 창을 듦 — 속도 +45% · 들이받는 힘 ×2.6 · 받는 피해 -40%', cd: 16, dur: 6, ab2: '천둥 창', ab2D: '창을 들어 번개를 모아 앞쪽 60m 안의 적에게 던짐 — 벼락 1200 피해 · 2.2초 감전 · 충격파 · 둘레 적 2대에게 연쇄 번개 (중세기사 중이면 「천둥 강림」: ×1.25 · 연쇄 4대)', cd2: 14, dur2: 0.5, trait: '느리고 내구도는 오토바이보다 조금 낮지만 들이받는 힘이 셈(×1.8) · Space 점프 · 쓰러질 때 「최후의 돌격」 3.5초 무적 — 그 사이 처치하면 다시 일어섬', col: 0xe0b45a, dk: 0.205 },
+    moto: { dk: 0.32, role: '기동형', ab: '점프 덮치기', abD: '높이 뛰어 들이받기를 피하고(공중에선 받는 피해 ¼), 내려앉는 자리 6m 에 충격파', cd: 6, dur: 0.9, ab2: '번개 질주', ab2D: '1.5초 동안 초록 번개를 두르고 시속 200km 가까이 순간 가속 · 무적 · 들이받는 힘 3배 — 지나간 자리에 「번개 자국」(닿은 적 차 피해 90 · 감전) · 끝날 때 「천둥 폭음」 6m 충격파', cd2: 10, dur2: 1.5, trait: '가장 빠르고 작음 — 받는 피해 ×0.32 · 들이받는 힘 ×0.85', col: 0x7dff7a },
   };
   const DCAR_KEYS = ['sedan', 'uaz', 'pickup', 'moto', 'horse'];
   const BOT_CARS = [['sedan', 4], ['pickup', 3], ['uaz', 3], ['moto', 1.5], ['horse', 1.4]];   // v37 말
@@ -413,7 +413,7 @@ const DMX = (() => {
   // 받는 피해 배수 (08_vehicle.js damage — 그 차를 움직이는 기기에서): 오토바이 작은 차체 · 강철 범퍼
   //  v36.2 오토바이 ×0.32 (예전 ×0.55 — 세단과 맞부딪히면 한두 번에 터졌다) · 점프 덮치기로 떠 있는 동안 ×0.25 · 번개 질주 중 0 (무적)
   const ab2On = (v) => !!v && G.time < (v.ab2T || 0);
-  function vehDmgK(v) { if (v.derbyTeam === undefined) return 1; if (v.type === 'horse') return G.time < (v.lsT || 0) ? 0 : DCAR.horse.dk * (abOn(v) ? KN.take : 1); let k = v.type === 'moto' ? 0.32 : 1; if (v.type === 'uaz' && abOn(v)) k *= 0.5; if (v.type === 'moto' && v.slamArm) k *= 0.25; if (v.type === 'moto' && ab2On(v)) k = 0; return k; }
+  function vehDmgK(v, at, cause) { if (v.derbyTeam === undefined) return 1; if (v.type === 'horse') return G.time < (v.lsT || 0) ? 0 : DCAR.horse.dk * (cause === 'crash' ? HORSE_RAMK : 1) * (abOn(v) ? KN.take : 1); let k = v.type === 'moto' ? 0.32 : 1; if (v.type === 'uaz' && abOn(v)) k *= 0.5; if (v.type === 'moto' && v.slamArm) k *= 0.25; if (v.type === 'moto' && ab2On(v)) k = 0; return k; }
   // 들이받는 힘 배수 (상대 차 o 가 줌)
   const atkK = (o) => (o.type === 'uaz' && abOn(o) ? 2 : 1) * (o.type === 'moto' ? (ab2On(o) ? 3 : 0.85) : 1) * (o.type === 'horse' ? (G.time < (o.lsT || 0) ? LS.atk : abOn(o) ? KN.atk : HORSE_ATK) : 1);   // v37 말: 가볍지만 창끝 · v37.1 더 세게 (평소 ×1.8 · 중세기사 ×2.6 · 최후의 돌격 ×3.2)
   // 능력 효과 (모든 기기 — 보이는 것): 니트로 불꽃 · 범퍼 강철판 · 점프 먼지
@@ -497,7 +497,7 @@ const DMX = (() => {
       if (!net) { const tg = arrowTarget(c, v); c.arT = tg ? tg.id : -1; const mg = abOn(v); fireLance(c, c.arT, mg); if (G.net) Net.ev({ k: 'dmx', th: [c.id, c.arT, mg ? 1 : 0] }); if (c.isPlayer && !tg) HUD.toast('앞쪽에 적이 없어 창이 땅에 꽂힙니다', 'info'); }
     } else if (t === 'moto') {
       if (!net) { const f = v.vx * fx + v.vz * fz, want = T.vmax * 1.4; if (f < want) { v.vx += fx * (want - f); v.vz += fz * (want - f); } v.awake = true; }
-      v.burnT = 0;
+      v.burnT = 0; mzStart(c, v);   // v37.3 음속 폭음 · 번개 자국 (모든 기기)
     }
     if (!net && G.net && t !== 'horse') Net.ev({ k: 'dmx', ab2: c.id });   // 말 천둥 창은 위에서 과녁과 함께 ('th')
     if (c.isPlayer && !net) HUD.toast(`${A.ab2}!`, 'ok');
@@ -598,9 +598,9 @@ const DMX = (() => {
       if (v.plow) v.plow.visible = on && v.type === 'uaz';
       // v36.2 점프 덮치기: 이 기기가 움직이는 오토바이가 다시 땅에 닿으면 그 자리에 충격파 (3초 넘게 안 내려오면 취소)
       if (v.slamArm) { if (v.dead || G.time - v.slamT0 > 3) v.slamArm = false; else if (local(v) && v.onGround && G.time - v.slamT0 > 0.25) { v.slamArm = false; const dr = v.driver; if (dr) slam(dr, v.pos.x, v.pos.y, v.pos.z, true); } }
-      if (v.type === 'moto' && ab2On(v)) {   // 번개 질주: 초록 · 노랑 잔상 + 속도 유지
+      if (v.type === 'moto' && ab2On(v)) {   // 번개 질주: 속도 유지 + 튀는 불꽃 (몸을 감는 번개 · 바퀴 고리 · 번개 자국은 mzUpdate)
         if (local(v)) { const f = v.vx * fx + v.vz * fz; if (f < T.vmax * 1.35) { v.vx += fx * 22 * dt; v.vz += fz * 22 * dt; } }
-        v.dsT = (v.dsT || 0) - dt; if (v.dsT <= 0) { v.dsT = 0.035; FX.puff(v.pos.x - fx * 0.9, v.pos.y + 0.6, v.pos.z - fz * 0.9, 0x7dff7a, 0.5, 0.22, 1.1, 0); FX.puff(v.pos.x - fx * 1.4, v.pos.y + 0.5, v.pos.z - fz * 1.4, 0xfff27a, 0.35, 0.18, 1, 0); }
+        v.dsT = (v.dsT || 0) - dt; if (v.dsT <= 0) { v.dsT = 0.045; FX.puff(v.pos.x - fx * 1.1 + rnd(-0.3, 0.3), v.pos.y + rnd(0.3, 1.1), v.pos.z - fz * 1.1 + rnd(-0.3, 0.3), rnd(0, 1) > 0.5 ? 0xd8ff7a : 0xffffff, 0.3, 0.16, 1.2, 0.6); }
       }
       if (on && v.type === 'sedan') {   // 니트로: 앞으로 계속 밀어 줌 (최고 속도의 1.45배까지) · 뒤로 파란·주황 불꽃
         if (local(v)) { const f = v.vx * fx + v.vz * fz; if (f < T.vmax * 1.45) { v.vx += fx * 15 * dt; v.vz += fz * 15 * dt; v.awake = true; } }
@@ -645,7 +645,9 @@ const DMX = (() => {
   //  중세기사(Q): 6초 동안 말과 탄 사람이 철갑을 두르고 창을 듦 — 속도 ×1.45 · 들이받는 힘 ×1.7 · 받는 피해 절반 (모양은 모든 기기 — 'dmx' {ab})
   //  천둥 창(R · v37.1 — 예전 불화살): 앞쪽 적 차에 번개 창 — 쫓아가 꽂히면 벼락 · 큰 피해 + 감전 · 둘레 번개 (창은 모든 기기가 같이 날리고, 피해는 맞은 차를 움직이는 기기만) 'dmx' {th}
   //  최후의 돌격: 내구도가 다 되면 바로 쓰러지지 않고 3.5초 동안 무적 · 철갑 · 더 빠름 — 그 사이 적을 처치하면 말이 다시 일어섬(35%) 'dmx' {ls} {lr}
-  const KN = { spd: 1.45, atk: 2.6, take: 0.4, kick: 4 };   // v37.1 공격 1.7 → 2.6 · 받는 피해 ×0.5 → ×0.4
+  const KN = { spd: 1.45, atk: 2.6, take: 0.6, kick: 4 };   // v37.1 공격 1.7 → 2.6 · v37.3 받는 피해 ×0.4 → ×0.6 (너무 단단했음)
+  //  v37.3 말 내구도를 오토바이(450 ÷ 0.32 ≈ 1400)의 0.9 배쯤으로: 폭발 · 창 등은 ×0.205 (260 ÷ 0.205 ≈ 1270) · 들이받기는 ×0.205 × 1.38 ≈ ×0.28 (말은 crash 0.55 · 가벼워 더 크게 받음 — 오토바이 대비 0.9)
+  const HORSE_RAMK = 1.38;
   const LS = { dur: 3.5, spd: 1.6, atk: 3.2, back: 0.35 };
   const HORSE_ATK = 1.8;   // v37.1 평소 들이받는 힘 (1.2 → 1.8)
   const ARW = { dot: 26 };   // 불 붙은 차가 초마다 입는 피해 (용암)
@@ -716,14 +718,18 @@ const DMX = (() => {
   let thlR = null;
   function thlRes() {
     if (thlR) return thlR;
-    const M = { core: new THREE.MeshBasicMaterial({ color: 0xf2fbff }), gold: new THREE.MeshBasicMaterial({ color: 0xffd36a }), glow: ADDM(0x6fc4ff, 0.5), halo: ADDM(0x3a8cff, 0.3), arc: new THREE.LineBasicMaterial({ color: 0xd6f2ff, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }) };
+    const M = { core: new THREE.MeshBasicMaterial({ color: 0xf2fbff }), gold: new THREE.MeshBasicMaterial({ color: 0xffd36a }), glow: ADDM(0x6fc4ff, 0.5), halo: ADDM(0x3a8cff, 0.3), arc: new THREE.LineBasicMaterial({ color: 0xd6f2ff, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }),
+      // v37.3 번개 질주(오토바이): 초록 번개 · 빛 띠(점마다 색 — 더하기 섞기라 어두울수록 투명) · 바퀴 빛 고리
+      arcG: new THREE.LineBasicMaterial({ color: 0x6dff38, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }), coreG: new THREE.MeshBasicMaterial({ color: 0xe6ffcc }), glowG: ADDM(0x2cff3a, 0.55), ring: ADDM(0x5dff3a, 0.9),
+      halo: ADDM(0x34ff4a, 0.2), tail: ADDM(0x4dff3a, 0.26),   // 혜성처럼: 몸을 감싼 빛 · 뒤로 가늘어지는 빛 꼬리
+      rib: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }) };
     const rx = (g) => g.rotateX(Math.PI / 2);
     const P = [   // [모양, 재질, z] — 창은 +z 가 앞
       [rx(new THREE.CylinderGeometry(0.04, 0.06, 2.6, 6)), 'core', 0], [rx(new THREE.ConeGeometry(0.11, 0.62, 4)), 'core', 1.6], [rx(new THREE.CylinderGeometry(0.075, 0.075, 0.1, 8)), 'gold', 1.25],
       [rx(new THREE.ConeGeometry(0.16, 0.28, 10)).rotateX(Math.PI), 'gold', -0.42], [rx(new THREE.CylinderGeometry(0.17, 0.24, 3.0, 8)), 'glow', 0.05], [new THREE.SphereGeometry(0.42, 10, 8), 'halo', 1.5],
       [rx(new THREE.ConeGeometry(0.2, 3, 8)).rotateX(Math.PI), 'halo', -2.7],
     ];
-    return (thlR = { M, P });
+    return (thlR = { M, P, wheel: new THREE.TorusGeometry(0.38, 0.07, 6, 26).rotateY(Math.PI / 2), halo: new THREE.SphereGeometry(1, 14, 10), tail: new THREE.ConeGeometry(0.8, 4.2, 14, 1, true).rotateX(-Math.PI / 2) });
   }
   const ARC_N = 3, ARC_S = 7;   // 창을 감는 번개 줄기 3개 × 7마디
   function lanceMesh() {
@@ -756,13 +762,13 @@ const DMX = (() => {
   }
   // 번개 줄기 (a → b 지그재그 · 굵기 w) — 0.35초 동안 두 번 번쩍. 빛(PointLight)은 늘리면 모든 재질을 다시 만들어 멈칫하므로 쓰지 않음
   const boltGeo = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true), _bq = new THREE.Quaternion(), _bu = new THREE.Vector3(0, 1, 0);
-  function zap(ax, ay, az, bx, by, bz, seg, jit, w, delay, life) {
+  function zap(ax, ay, az, bx, by, bz, seg, jit, w, delay, life, gr) {   // gr: 초록 번개 (번개 질주)
     const R = thlRes(), g = new THREE.Group(); let p = new THREE.Vector3(ax, ay, az); const q = new THREE.Vector3(), d = new THREE.Vector3();
     for (let i = 1; i <= seg; i++) {
       const t = i / seg, j = i < seg ? jit * Math.sin(t * Math.PI) : 0;
       q.set(lerp(ax, bx, t) + rnd(-j, j), lerp(ay, by, t) + rnd(-j, j) * 0.5, lerp(az, bz, t) + rnd(-j, j));
       d.subVectors(q, p); const L = d.length(); d.normalize(); _bq.setFromUnitVectors(_bu, d);
-      for (const [m, r] of [[R.M.core, w], [R.M.glow, w * 4.2]]) { const o = new THREE.Mesh(boltGeo, m); o.position.copy(p).addScaledVector(d, L * 0.5); o.quaternion.copy(_bq); o.scale.set(r, L, r); g.add(o); }
+      for (const [m, r] of [[gr ? R.M.coreG : R.M.core, w], [gr ? R.M.glowG : R.M.glow, w * 4.2]]) { const o = new THREE.Mesh(boltGeo, m); o.position.copy(p).addScaledVector(d, L * 0.5); o.quaternion.copy(_bq); o.scale.set(r, L, r); g.add(o); }
       p = q.clone();
     }
     g.visible = false; G.scene.add(g); D.bolts.push({ g, t: -(delay || 0), life: life || 0.35 });
@@ -826,17 +832,118 @@ const DMX = (() => {
       if (local(v) && v.derbyTeam !== q.team) { Veh.damage(v, THL.chainDmg * (q.mega ? THL.mega : 1), chOf(q.by), 'blast'); if (v.driver && v.driver.isPlayer) HUD.toast('연쇄 번개에 감전!', 'warn'); }
     }
   }
-  // 감전된 차: 차체를 감는 번개 (차마다 선 하나 — 감전이 끝나면 숨김)
-  function stunArc(v, on) {
-    if (!on) { if (v.stArc) v.stArc.visible = false; return; }
-    if (!v.stArc) { const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.BufferAttribute(new Float32Array(4 * 6 * 6), 3)); v.stArc = new THREE.LineSegments(ag, thlRes().M.arc); v.stArc.frustumCulled = false; G.scene.add(v.stArc); D.stArcs.push(v.stArc); }
-    const A = v.stArc, p = A.geometry.attributes.position.array, T = v.T, R = Math.max(T.hw, T.hl) + 0.25; let n = 0;
+  // 감전된 차: 차체를 감는 번개 (차마다 선 하나 — 감전이 끝나면 숨김) · v37.3 번개 질주 중인 오토바이를 감는 초록 번개도 같은 모양 (key · 재질만 다름)
+  function stunArc(v, on) { cage(v, 'stArc', 'arc', on); }
+  function cage(v, key, mk, on) {
+    if (!on) { if (v[key]) v[key].visible = false; return; }
+    if (!v[key]) { const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.BufferAttribute(new Float32Array(4 * 6 * 6), 3)); v[key] = new THREE.LineSegments(ag, thlRes().M[mk]); v[key].frustumCulled = false; G.scene.add(v[key]); D.stArcs.push(v[key]); }
+    const A = v[key], p = A.geometry.attributes.position.array, T = v.T, R = Math.max(T.hw, T.hl) + 0.25; let n = 0;
     A.visible = true; A.position.set(v.pos.x, v.pos.y, v.pos.z);
     for (let s = 0; s < 4; s++) { let an = rnd(0, 6.28), px = Math.sin(an) * R, py = rnd(0.2, T.H), pz = Math.cos(an) * R; for (let j = 0; j < 6; j++) { an += rnd(0.4, 0.9); const x = Math.sin(an) * R * rnd(0.7, 1.1), y = clamp(py + rnd(-0.5, 0.5), 0.1, T.H + 0.3), z = Math.cos(an) * R * rnd(0.7, 1.1); p[n++] = px; p[n++] = py; p[n++] = pz; p[n++] = x; p[n++] = y; p[n++] = z; px = x; py = y; pz = z; } }
     A.geometry.attributes.position.needsUpdate = true;
   }
+  // ================= v37.3 번개 질주 (오토바이 R) 다시 꾸밈 =================
+  //  출발: 음속 폭음 — 앞쪽에 세로 충격파 고리 둘 · 땅 고리 · 번쩍 · 뒤로 땅을 때리는 초록 번개
+  //  달리는 동안: 몸을 감는 초록 번개 · 바퀴마다 빛 고리 · 0.09초마다 땅을 때리는 번개 · 지나간 자리에 「번개 자국」(땅 빛 띠 + 빛 벽 — 1.6초 동안 흐려짐)
+  //   번개 자국에 닿은 적 차: 피해 90 · 0.6초 감전 · 크게 느려짐 (달릴 때마다 차마다 한 번 · 모양은 모든 기기가 저마다 본 오토바이 자리로, 피해는 그 차를 움직이는 기기만)
+  //  끝날 때: 「천둥 폭음」 6m 충격파 150 (기기마다 자기 차만) — 시작은 'dmx' {ab2} 그대로, 끝은 시간으로 (모든 기기가 같은 ab2T)
+  const MZ = { life: 1.6, step: 1.4, N: 64, w: 1.15, H: 1.15, dmg: 90, stun: 0.6, slow: 0.55, R: 6, burst: 150 };
+  function sonicRing(x, y, z, yaw, R, col) { const m = ADDM(col, 0.8), o = new THREE.Mesh(ringGeo, m); o.position.set(x, y, z); o.rotation.set(Math.PI / 2, yaw, 0, 'YXZ'); G.scene.add(o); D.bolts.push({ g: o, t: 0, life: 0.42, ring: R, m }); }   // 앞을 보는 세로 고리
+  function mzPush(tr, x, y, z) { if (tr.n >= MZ.N) { tr.p.copyWithin(0, 4); tr.n--; } const j = tr.n * 4; tr.p[j] = x; tr.p[j + 1] = y; tr.p[j + 2] = z; tr.p[j + 3] = G.time; tr.n++; }
+  function mzFree(tr) { if (tr.m.parent) tr.m.parent.remove(tr.m); tr.m.geometry.dispose(); }
+  function mzStart(c, v) {
+    if (!D) return;
+    const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), x = v.pos.x, y = v.pos.y, z = v.pos.z, gy = groundAt(x, z, y);
+    shockRing(x, gy, z, 8, 0x2cff4a); shockRing(x, gy, z, 4, 0xb4ff3a);
+    sonicRing(x + fx * 1.6, y + 0.75, z + fz * 1.6, v.yaw, 3.4, 0x4aff3a); sonicRing(x + fx * 3.6, y + 0.75, z + fz * 3.6, v.yaw, 2.2, 0xd2ff6a);
+    FX.flashBurst(x, y + 0.8, z, 0x8aff6a, 0.85);
+    for (let k = 0; k < 5; k++) { const an = v.yaw + Math.PI + rnd(-1.4, 1.4), d = rnd(2, 4), gx = x + Math.sin(an) * d, gz = z + Math.cos(an) * d; zap(x, y + 0.8, z, gx, groundAt(gx, gz, y), gz, 4, 0.5, 0.04, k * 0.04, 0.3, true); }
+    Audio.zoneZap({ x, y: y + 1, z }, 2); Audio.explosion({ x, y, z }, 0.3);
+    if (G.player && G.player.alive) { const d = Math.hypot(G.player.pos.x - x, G.player.pos.z - z); if (d < 30) G.shake = Math.max(G.shake, (1 - d / 30) * 0.45); }
+    if (v.mzTr) v.mzTr.rec = false;
+    // 번개 자국: 점마다 꼭짓점 4개 (땅 띠 왼 · 오른 · 빛 벽 아래 · 위)
+    const N = MZ.N, g = new THREE.BufferGeometry(), idx = [];
+    for (let i = 0; i < N - 1; i++) { const a = i * 4; idx.push(a, a + 1, a + 4, a + 1, a + 5, a + 4, a + 2, a + 3, a + 6, a + 3, a + 7, a + 6); }
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 12), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 12), 3)); g.setIndex(idx); g.setDrawRange(0, 0);
+    const m = new THREE.Mesh(g, thlRes().M.rib); m.frustumCulled = false; G.scene.add(m);
+    const tr = { v, by: c.id, team: c.team, p: new Float32Array(N * 4), n: 0, rec: true, m, hit: new Set() };
+    mzPush(tr, x, y, z); mzPush(tr, x, y, z); v.mzTr = tr; v.mzOn = true; D.mzT.push(tr);
+  }
+  // 빛 띠 그리기: 오래된 점일수록 좁고 낮고 어두움 · 지직거림 — 돌려주는 값 = 아직 보이는 점 수 (0 이면 지움 · 달리는 중엔 머리 점이 늘 보임)
+  function mzDraw(tr) {
+    const P = tr.p, g = tr.m.geometry, pos = g.attributes.position.array, col = g.attributes.color.array; let live = 0;
+    for (let i = 0; i < tr.n; i++) {
+      const q = i * 4, x = P[q], y = P[q + 1], z = P[q + 2], a = clamp(1 - (G.time - P[q + 3]) / MZ.life, 0, 1); if (a > 0) live++;
+      const i0 = Math.max(0, i - 1) * 4, i1 = Math.min(tr.n - 1, i + 1) * 4; let dx = P[i1] - P[i0], dz = P[i1 + 2] - P[i0 + 2]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+      const hw = MZ.w * (0.35 + 0.65 * a) * 0.5, f = a * a * (0.7 + 0.3 * Math.sin(G.time * 40 + i * 1.9)), gy = y + 0.12, j = i * 12;
+      pos[j] = x + dz * hw; pos[j + 1] = gy; pos[j + 2] = z - dx * hw; pos[j + 3] = x - dz * hw; pos[j + 4] = gy; pos[j + 5] = z + dx * hw;
+      pos[j + 6] = x; pos[j + 7] = y + 0.1; pos[j + 8] = z; pos[j + 9] = x + rnd(-0.08, 0.08); pos[j + 10] = y + MZ.H * (0.4 + 0.6 * a) + rnd(-0.12, 0.12) * a; pos[j + 11] = z + rnd(-0.08, 0.08);
+      col[j] = col[j + 3] = 0.16 * f; col[j + 1] = col[j + 4] = 1.0 * f; col[j + 2] = col[j + 5] = 0.2 * f;
+      col[j + 6] = 0.3 * f; col[j + 7] = 1.0 * f; col[j + 8] = 0.18 * f; col[j + 9] = 0.06 * f; col[j + 10] = 0.32 * f; col[j + 11] = 0.03 * f;
+    }
+    g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true; g.setDrawRange(0, Math.max(0, tr.n - 1) * 12);
+    return live;
+  }
+  // 번개 자국에 닿은 적 차 (모든 기기가 봄 — 번개 · 감전 모양은 모두, 피해 · 느려짐은 그 차를 움직이는 기기만)
+  function mzHits(tr) {
+    const P = tr.p;
+    for (const o of Veh.list) {
+      if (o === tr.v || o.dead || o.derbyTeam === undefined || o.derbyTeam === tr.team || tr.hit.has(o)) continue;
+      const r = MZ.w + T_HW(o);
+      for (let i = 0; i + 1 < tr.n; i++) {
+        const q = i * 4; if (G.time - P[q + 3] > MZ.life * 0.8) continue;
+        const ax = P[q], az = P[q + 2], dx = P[q + 4] - ax, dz = P[q + 6] - az, L2 = dx * dx + dz * dz || 1e-6, t = clamp(((o.pos.x - ax) * dx + (o.pos.z - az) * dz) / L2, 0, 1), hx = ax + dx * t, hz = az + dz * t;
+        if ((hx - o.pos.x) ** 2 + (hz - o.pos.z) ** 2 > r * r || Math.abs(o.pos.y - P[q + 1]) > 2.2) continue;
+        tr.hit.add(o);
+        zap(hx, P[q + 1] + 0.2, hz, o.pos.x, o.pos.y + o.T.H * 0.7, o.pos.z, 5, 0.6, 0.05, 0, 0.3, true);
+        o.stunT = Math.max(o.stunT || 0, G.time + MZ.stun); Audio.zoneZap({ x: o.pos.x, y: o.pos.y + 1, z: o.pos.z }, 1);
+        const sc = chOf(tr.by);
+        if (local(o)) { Veh.damage(o, MZ.dmg, sc, 'blast'); o.vx *= MZ.slow; o.vz *= MZ.slow; if (o.driver && o.driver.isPlayer) HUD.toast('번개 자국에 감전!', 'warn'); }
+        if (sc && sc.isPlayer) HUD.toast('번개 자국 감전!', 'ok');
+        break;
+      }
+    }
+  }
+  function mzComet(v, on) {
+    if (on && !v.mzG && v.P && v.P.root) { const R = thlRes(), g = new THREE.Group(), h = new THREE.Mesh(R.halo, R.M.halo), t = new THREE.Mesh(R.tail, R.M.tail); h.scale.set(0.9, 0.85, 1.5); h.position.y = 0.75; t.position.set(0, 0.7, -2.6); g.add(h); g.add(t); v.P.root.add(g); v.mzG = g; }
+    if (v.mzG) { v.mzG.visible = on; if (on) { const k = 1 + 0.12 * Math.sin(G.time * 27); v.mzG.children[1].scale.set(k, k, 0.9 + 0.25 * Math.sin(G.time * 19)); } }
+  }
+  function mzWheels(v, on) {
+    mzComet(v, on);
+    const W = v.P && v.P.wheels; if (!W || !W.length) return;
+    if (on && !v.mzW) { const R = thlRes(); v.mzW = W.map((w) => { const o = new THREE.Mesh(R.wheel, R.M.ring); o.position.copy(w.position); w.parent.add(o); return o; }); }
+    if (v.mzW) for (const o of v.mzW) { o.visible = on; if (on) o.scale.setScalar(1 + 0.1 * Math.sin(G.time * 32 + o.id)); }
+  }
+  function mzEnd(v) {
+    v.mzOn = false; cage(v, 'mzArc', 'arcG', false); mzWheels(v, false);
+    if (v.mzTr) { v.mzTr.rec = false; v.mzTr = null; }
+    if (v.dead || !D || v.derbyTeam === undefined) return;
+    // 천둥 폭음
+    const dr = v.driver || v.lastDriver, x = v.pos.x, y = v.pos.y, z = v.pos.z, gy = groundAt(x, z, y);
+    shockRing(x, gy, z, MZ.R * 1.35, 0x2cff4a); shockRing(x, gy, z, MZ.R * 0.7, 0xd2ff4a);
+    FX.flashBurst(x, y + 1, z, 0x8aff6a, 1); FX.blast(x, y + 0.4, z, null, 0.3, false);
+    for (let k = 0; k < 6; k++) { const an = k / 6 * Math.PI * 2 + rnd(-0.3, 0.3), d = rnd(3, MZ.R), gx = x + Math.sin(an) * d, gz = z + Math.cos(an) * d; zap(x, y + 1, z, gx, groundAt(gx, gz, y), gz, 5, 0.7, 0.05, k * 0.03, 0.32, true); }
+    Audio.explosion({ x, y, z }, 0.55); Audio.zoneZap({ x, y: y + 1, z }, 2);
+    if (G.player && G.player.alive) { const d = Math.hypot(G.player.pos.x - x, G.player.pos.z - z); if (d < 30) G.shake = Math.max(G.shake, (1 - d / 30) * 0.5); }
+    if (dr) { const n = areaHit(x, z, MZ.R, MZ.burst, dr, v.derbyTeam, 3.5, 8); if (dr.isPlayer && n) HUD.toast('천둥 폭음 명중!', 'ok'); }
+  }
+  function mzUpdate(dt) {
+    for (const v of Veh.list) {
+      if (!v.mzOn) continue;
+      if (v.dead || !ab2On(v)) { mzEnd(v); continue; }
+      cage(v, 'mzArc', 'arcG', true); mzWheels(v, true);
+      const tr = v.mzTr;
+      if (tr) { const j = (tr.n - 1) * 4, i0 = j - 4; tr.p[j] = v.pos.x; tr.p[j + 1] = v.pos.y; tr.p[j + 2] = v.pos.z; tr.p[j + 3] = G.time; if (Math.hypot(v.pos.x - tr.p[i0], v.pos.z - tr.p[i0 + 2]) >= MZ.step) mzPush(tr, v.pos.x, v.pos.y, v.pos.z); }
+      v.mzZ = (v.mzZ || 0) - dt;
+      if (v.mzZ <= 0) { v.mzZ = 0.09; const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), s = rnd(0, 1) > 0.5 ? 1 : -1, b = rnd(0.5, 2.5), w = s * rnd(0.6, 1.6), gx = v.pos.x - fx * b + fz * w, gz = v.pos.z - fz * b - fx * w; zap(v.pos.x, v.pos.y + 0.9, v.pos.z, gx, groundAt(gx, gz, v.pos.y), gz, 3, 0.35, 0.03, 0, 0.18, true); }
+    }
+    for (let i = D.mzT.length - 1; i >= 0; i--) {
+      const tr = D.mzT[i]; if (!mzDraw(tr)) { D.mzT.splice(i, 1); mzFree(tr); continue; }
+      mzHits(tr);
+    }
+  }
   function arrowsUpdate(dt) {
-    boltsUpdate(dt); chainsUpdate(dt);
+    boltsUpdate(dt); chainsUpdate(dt); mzUpdate(dt);
     for (let i = D.arrows.length - 1; i >= 0; i--) {
       const a = D.arrows[i]; a.t += dt;
       if (a.stuck) {   // 땅에 꽂혀 지직거리다 사라짐
@@ -1057,7 +1164,8 @@ const DMX = (() => {
     for (const a of D.arrows) lanceFree(a.g);
     for (const b of D.bolts) { if (b.g.parent) b.g.parent.remove(b.g); if (b.m) b.m.dispose(); }
     for (const o of D.stArcs) { if (o.parent) o.parent.remove(o); o.geometry.dispose(); }
-    for (const v of Veh.list) v.stArc = null;
+    for (const tr of D.mzT) mzFree(tr);
+    for (const v of Veh.list) { v.stArc = null; v.mzArc = null; v.mzTr = null; v.mzOn = false; if (v.mzW) { for (const o of v.mzW) if (o.parent) o.parent.remove(o); v.mzW = null; } if (v.mzG) { if (v.mzG.parent) v.mzG.parent.remove(v.mzG); v.mzG = null; } }
     if (D.blizEl) D.blizEl.remove();
   }
   const T_HW = (v) => v.T.hw * 0.6;
@@ -1233,7 +1341,7 @@ const DMX = (() => {
     respawnMsg: '새 차로 출발 — 2.5초 동안 보호됩니다',
     setup(S) {
       S.derby = true; S.vehLock = true; S.wallK = 0.35; S.bot = derbyBot; S.ramDmg = ramDmg; S.vehDmgK = vehDmgK;
-      D = { picks: [], mines: new Map(), pads: [], q: false, arrows: [], bolts: [], chains: [], stArcs: [], gifts: new Map(), giftDone: new Set(), haz: null, eru: null, blizEl: null };
+      D = { picks: [], mines: new Map(), pads: [], q: false, arrows: [], bolts: [], chains: [], stArcs: [], mzT: [], gifts: new Map(), giftDone: new Set(), haz: null, eru: null, blizEl: null };
       try { Knight.prewarm(TEAM_COL); } catch (e) { console.warn(e); }   // v37.1 기사 갑옷을 미리 만들어 둠 (처음 쓸 때 멈칫하지 않게)
       S.animalDown = animalDown; S.muK = muK;   // v37 말 최후의 돌격 · 빙판
       hazardInit();
