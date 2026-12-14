@@ -239,6 +239,7 @@ class Brain {
       this.moveGoal(this.crawlGoal.x, this.crawlGoal.z, 'crawl'); wish = this.steer();
       if (!wish && !this.wantPath) this.crawlGoal = null;
     }
+    if (this.wet() && !c.revivedBy) wish = this.swimWish();   // v36.4 기절한 채 물에 빠져도 뭍으로 기어(헤엄쳐) 나감
     if (wish && (wish[0] || wish[1])) c.yaw += angleDiff(c.yaw, Math.atan2(wish[0], wish[1])) * clamp(dt * 3, 0, 1);
     stepPhysics(c, dt, wish ? wish[0] : 0, wish ? wish[1] : 0, c.revivedBy ? 0 : CRAWL_SPEED * (c.inWater ? 1.6 : 1), false);
   }
@@ -790,6 +791,35 @@ class Brain {
   }
 
   // ---------- 행동 (매 프레임) ----------
+  // v36.4 물에서 나오기: 깊은 물은 길찾기 격자에서 막힌 칸이라 물속에서 출발하는 경로를 찾지 못해, 봇이 목표만 계속 바꾸며 제자리에 떠 있거나
+  //  물가에서 오갔다 → 물에 있으면 16방향으로 가까운 뭍(걸을 수 있는 칸)을 찾아 곧장 헤엄친다. 자기장 안 · 가던 목표 쪽 뭍을 조금 더 좋아하고,
+  //  바로 앞이 막힌 물가(바위 · 벽)는 고르지 않는다. 8초마다(또는 닿으면) 다시 고름 — 뭍에 오르면 원래 길찾기로
+  swimOut() {
+    const c = this.c, S = this.shore;
+    const sd = S ? Math.hypot(S.x - c.pos.x, S.z - c.pos.z) : 0;
+    if (S && sd > 1.5 && (G.time - S.t < 8 || sd < S.d - 3)) { if (G.time - S.t >= 8) { S.t = G.time; S.d = sd; } return S; }   // 8초마다 다가갔는지 봐서, 다가가고 있으면 그대로 (강 한가운데서 양쪽 물가를 번갈아 고르며 오가지 않게)
+    const zn = Zone.next || Zone.cur, g = this.goal, a0 = (this.shoreN = (this.shoreN || 0) + 1) * 0.37;
+    let best = null, bs = 1e9;
+    for (let i = 0; i < 16; i++) {
+      const a = a0 + i * Math.PI / 8, dx = Math.sin(a), dz = Math.cos(a);
+      for (let r = 2; r < 700; r += r < 40 ? 2 : 6) {
+        const x = c.pos.x + dx * r, z = c.pos.z + dz * r;
+        if (Math.abs(x) > HALF - 4 || Math.abs(z) > HALF - 4) break;
+        if (heightAt(x, z) < WATER_Y - 0.9) continue;
+        let fx = null; for (const e of [2, 4, 7]) if (Nav.isFree(x + dx * e, z + dz * e)) { fx = [x + dx * e, z + dz * e]; break; }
+        if (fx) {
+          let s = r + (zn && zn.r ? Math.max(0, Math.hypot(fx[0] - zn.x, fx[1] - zn.z) - zn.r) * 0.6 : 0) + (g ? Math.hypot(fx[0] - g.x, fx[1] - g.z) * 0.05 : 0);
+          if (s < bs) { bs = s; best = { x: fx[0], z: fx[1] }; }
+        }
+        break;
+      }
+    }
+    if (!best) best = { x: c.pos.x + (zn ? zn.x - c.pos.x : 1) * 0.2, z: c.pos.z + (zn ? zn.z - c.pos.z : 0) * 0.2 };   // 뭍이 안 보이면 자기장 가운데 쪽으로
+    best.t = G.time; best.d = Math.hypot(best.x - c.pos.x, best.z - c.pos.z); this.shore = best; return best;
+  }
+  // 물속(헤엄) 또는 길찾기 격자가 물로 막은 얕은 물(헤엄치기엔 얕아 서서 걷는 곳 — 여기서도 경로를 못 찾아 멈췄다)
+  wet() { const c = this.c; return c.inWater || (c.onGround && heightAt(c.pos.x, c.pos.z) < WATER_Y - 0.85 && !Nav.isFree(c.pos.x, c.pos.z)); }
+  swimWish() { const s = this.swimOut(), c = this.c, dx = s.x - c.pos.x, dz = s.z - c.pos.z, L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L]; }
   update(dt) {
     const c = this.c, d = this.d;
     if (!c.alive) return;
@@ -1061,6 +1091,9 @@ class Brain {
       if (L < 0.05) { ax = Math.sin(c.yaw + Math.PI); az = Math.cos(c.yaw + Math.PI); } else { ax /= L; az /= L; }
       if (Nav.isFree(c.pos.x + ax * 1.2, c.pos.z + az * 1.2)) { wish = [ax, az]; speed = 6; wantStance = 'stand'; if (c.heal) c.heal = null; }
     }
+    // v36.4 물속: 쏠 수도 길을 찾을 수도 없으니 무엇을 하던 중이든 가까운 뭍으로 헤엄쳐 나간다 (swimOut)
+    if (this.wet()) { wish = this.swimWish(); c.combatFacing = false; c.aiming = false; c.sprint = false; c.yaw += angleDiff(c.yaw, Math.atan2(wish[0], wish[1])) * clamp(dt * 4, 0, 1); }
+    else if (this.shore) this.shore = null;
     // 자세 (엎드리기/앉기)
     if (c.stance !== wantStance && !c.inWater) {
       if (wantStance !== 'stand' || Nav.isFree(c.pos.x, c.pos.z) || c.stance === 'prone') c.stance = wantStance;

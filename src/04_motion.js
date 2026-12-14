@@ -481,7 +481,7 @@ function animateChar(c, dt) {
   // v22 근접 무기: 들고 있음(a.mel) · 휘두르는 중(sw)
   const md = c.alive && !c.knocked && c.mode === 'ground' && !c.veh ? c.melee : null, sw = md && c.swing && c.swing.id === md ? c.swing : null;
   a.mel = lerp(a.mel || 0, md && (c.equipT <= 0.15 || KAnim.on(c)) ? 1 : 0, clamp(dt * 10, 0, 1)); if (md) a.melId = md;   // v23 나비 나이프·카람빗은 꺼내는 동작이 바로 보이게
-  const busy = Math.max(a.heal, a.nade, climb ? Math.min(1, vk * 2) : 0, rk, a.rev);   // 총을 내려놓는 동작
+  const busy = Math.max(a.heal, a.nade, climb ? Math.min(1, vk * 2) : 0, rk, a.rev, a.swim || 0);   // 총을 내려놓는 동작 (v36.4 헤엄칠 때도 — 두 팔로 물을 저음)
   a.crouch = lerp(a.crouch, c.stance === 'crouch' ? 1 : 0, k);
   a.prone = lerp(a.prone, c.stance === 'prone' ? 1 : 0, clamp(dt * 6, 0, 1));
   const hasGun = !!(c.weapon && !c.knocked && r.gunObj);
@@ -500,7 +500,11 @@ function animateChar(c, dt) {
   a.land = Math.max(0, a.land - dt * 3);
   a.fall = lerp(a.fall, c.mode === 'fall' ? 1 : 0, clamp(dt * 4, 0, 1));
   a.chute = lerp(a.chute, c.mode === 'chute' ? 1 : 0, clamp(dt * 4, 0, 1));
-  a.swim = lerp(a.swim || 0, c.inWater ? 1 : 0, clamp(dt * 5, 0, 1));
+  a.swim = lerp(a.swim || 0, c.inWater && c.alive ? 1 : 0, clamp(dt * 5, 0, 1));
+  // v36.4 헤엄: a.swc 0 = 제자리에 떠 있기(선헤엄 — 몸을 세우고 팔·다리로 물을 저음) · 1 = 앞으로 나아갈 때 자유형. a.sst = 젓기 위상(자유형이 더 빠름)
+  a.swc = lerp(a.swc || 0, c.inWater && sp > 0.8 ? 1 : 0, clamp(dt * 3, 0, 1));
+  if (c.inWater) a.sst = ((a.sst || 0) + dt * lerp(2.3, 4.6, a.swc)) % TAU;
+  const swim = a.swim, swN = a.swc, sst = a.sst || 0;
   if (!c.alive) a.dead = Math.min(1, a.dead + dt * 1.6);
   // 걸음 위상: 이동 거리 ÷ 보폭
   const crouchW = a.crouch * (1 - a.prone);
@@ -544,6 +548,11 @@ function animateChar(c, dt) {
   r.neck.rotation.set(-pitch * 0.3 * (1 - a.prone) - a.prone * 0.55, look * 0.45, 0);
   r.head.rotation.set(-pitch * 0.25 * (1 - a.prone) - a.prone * 0.55 + a.aim * 0.08, look * 0.55, -a.aim * 0.12 * armed);
   // 기울이기: 발은 그대로 두고 허리·가슴을 옆으로 꺾는다(머리는 반대로 조금 세워 눈이 수평에 가깝게)
+  // v36.4 헤엄: 허리는 곧게(바라보는 위아래를 따라 꺾지 않음) · 자유형은 고개를 들어 앞을 보고 숨 쉴 때 옆으로 돌림
+  if (swim > 0.01) {
+    r.spine.rotation.x = lerp(r.spine.rotation.x, lerp(0.1, -0.06, swN), swim); r.chest.rotation.x = lerp(r.chest.rotation.x, lerp(0.04, -0.05, swN), swim);
+    r.neck.rotation.x -= swim * lerp(0.2, 0.85, swN); r.head.rotation.x -= swim * swN * 0.3; r.neck.rotation.y += swim * swN * Math.sin(sst) * 0.32;
+  }
   if (c.leanA) { const lk = c.leanA * (1 - a.prone); r.hips.rotation.z += lk * 0.06; r.spine.rotation.z += lk * 0.27; r.chest.rotation.z += lk * 0.2; r.head.rotation.z -= lk * 0.17; }
   // v22 던지기·근접 무기: 허리를 틀고 숙이며 골반을 낮춰 체중을 싣는다 (머리·목은 반대로 돌려 겨눈 쪽을 그대로 본다)
   const act = c.alive ? actPose(c, a, tm, sw, busy, dt) : null;
@@ -560,6 +569,11 @@ function animateChar(c, dt) {
   if (a.dead > 0 && a.prone < 0.5) { const d = smoothstep01(clamp(a.dead * 1.15 - 0.15, 0, 1)); bx = lerp(bx, -Math.PI / 2, d); by = lerp(by, 0.16, d); }
   if (c.rollT > 0 && c.alive) { const th = TAU * sstep(0.08, 0.88, ru), pv = 0.5; bx += th; by += pv - pv * Math.cos(th); bz = -pv * Math.sin(th); }
   r.body.rotation.x = bx; r.body.position.set(0, by + a.fall * 0.7, bz);
+  // v36.4 헤엄: 선헤엄은 어깨가 물에 잠기게 살짝 낮추고 출렁임 · 자유형은 몸을 거의 눕혀(발 쪽 원점에서 앞으로 기욺) 등이 물 위로 오게 올리고, 젓는 팔 쪽으로 몸을 굴림
+  if (swim > 0.01) {
+    r.body.rotation.x += swim * lerp(0.08, 1.32, swN); r.body.rotation.y = swim * swN * Math.sin(sst) * 0.42;
+    r.body.position.y += swim * lerp(-0.2 + Math.sin(T * 2.3) * 0.035, 0.84 + Math.sin(sst * 2) * 0.02, swN); r.body.position.z -= swim * swN * 0.85;
+  }
   // ----- 다리 (FK 기본: 엎드림·낙하·공중·접기) -----
   const dk = a.dead > 0 && a.prone < 0.5 ? sstep(0, 0.6, a.dead) * (1 - sstep(0.6, 1, a.dead)) : 0;   // 쓰러지며 무릎이 꺾임
   const tuck = Math.max(rk, V && !climb ? vk : 0);
@@ -575,7 +589,12 @@ function animateChar(c, dt) {
     if (a.air > 0.01) { hx = lerp(hx, s > 0 ? -0.8 : 0.12, a.air); kx = lerp(kx, s > 0 ? 1.3 : 0.6, a.air); fx = lerp(fx, 0.3, a.air); }
     if (tuck > 0.01) { hx = lerp(hx, -1.45 - (s > 0 ? 0.2 : 0), tuck); kx = lerp(kx, 2.1, tuck); hz = lerp(hz, (V && !climb ? 0.45 : s * 0.1) * 1, tuck); }
     if (climb) { const up = s > 0 ? sstep(0.25, 0.55, vu) * (1 - sstep(0.75, 1, vu)) : 0, w = Math.max(up, vk * 0.4); hx = lerp(hx, s > 0 ? -1.55 : 0.15, w); kx = lerp(kx, s > 0 ? 2.0 : 0.4, w); }
-    if (a.swim > 0.01) { hx = lerp(hx, 0.1 + Math.sin(lp * 1.0) * 0.35, a.swim); kx = lerp(kx, 0.35 + Math.max(0, Math.sin(lp)) * 0.6, a.swim); fx = lerp(fx, 0.8, a.swim); }
+    // v36.4 헤엄 다리: 선헤엄 = 무릎을 굽혀 두 다리를 번갈아 둥글게 저음 · 자유형 = 팔 한 바퀴에 발차기 세 번(위아래로 번갈아, 발끝을 폄)
+    if (swim > 0.01) {
+      const tl = sst + (s > 0 ? 0 : Math.PI), fk = Math.sin(sst * 3 + (s > 0 ? 0 : Math.PI));
+      hx = lerp(hx, lerp(-0.5 + Math.sin(tl) * 0.28, 0.06 + fk * 0.3, swN), swim); hz = lerp(hz, lerp(s * (0.22 + Math.cos(tl) * 0.1), s * 0.04, swN), swim);
+      kx = lerp(kx, lerp(1.05 + Math.sin(tl) * 0.4, 0.2 + Math.max(0, -fk) * 0.45, swN), swim); fx = lerp(fx, lerp(0.35, 0.95, swN), swim);
+    }
     if (dk > 0) { hx = lerp(hx, -0.6, dk); kx = lerp(kx, 1.4, dk); }
     L.hip.rotation.set(hx, 0, hz); L.knee.rotation.set(kx, 0, 0); L.foot.rotation.set(fx, 0, 0);
   }
@@ -617,11 +636,23 @@ function animateChar(c, dt) {
     let x = -Math.sin(lp) * lerp(0.42, 0.75, run) * swingK + 0.04, e = -0.18 - run * 0.95 * swingK - 0.2 * swingK, z = s * (0.07 + run * 0.08 * swingK);
     if (a.prone > 0.01) { const cr = a.prone * clamp(a.speed / 1.0, 0, 1) * Math.sin(lp); x = lerp(x, -Math.PI + 0.35 + cr * 0.5 + a.knock * 0.3, a.prone); e = lerp(e, -0.5 - Math.max(0, cr) * 0.6, a.prone); z = lerp(z, s * (0.35 + a.knock * 0.2), a.prone); }
     const ak = a.air * (1 - armed * 0.7); x = lerp(x, -1.0, ak); e = lerp(e, -0.6, ak); z = lerp(z, s * 1.05, ak);
-    if (a.swim > 0.01) { const st = Math.sin(T * 3.2 + (s > 0 ? 0 : 0.4)); x = lerp(x, -2.4 + st * 0.5, a.swim); e = lerp(e, -0.6 - Math.max(0, st) * 0.6, a.swim); z = lerp(z, s * (0.5 + st * 0.3), a.swim); }
+    // v36.4 헤엄 팔: 선헤엄 = 팔을 앞 물속에 두고 손을 안팎으로 저음 · 자유형 = 두 팔을 번갈아 크게 돌림
+    //  (앞으로 뻗어 물에 넣고 → 몸 아래로 당겨 허리까지 밀고 → 팔꿈치를 높이 든 채 물 위로 되돌림). 몸이 누운 만큼 어깨 각 -π 가 머리 쪽(앞)
+    if (swim > 0.01) {
+      const sc = Math.sin(sst * 1.6), u = (sst + (s > 0 ? 0 : Math.PI)) % TAU, pull = u < Math.PI;
+      let xc = -Math.PI + u; if (xc > Math.PI - 1.2) xc -= TAU;   // 선헤엄 자세(-1.05) 근처에서 끊기지 않게 각을 이음
+      const ec = pull ? -0.15 - Math.sin(u) * 0.95 : -0.25 - Math.sin(u - Math.PI) * 1.5, zc = s * (pull ? 0.08 + Math.sin(u) * 0.12 : 0.3 + Math.sin(u - Math.PI) * 0.5);
+      x = lerp(x, lerp(-1.05, xc, swN), swim); e = lerp(e, lerp(-0.85 - sc * 0.15, ec, swN), swim); z = lerp(z, lerp(s * (0.5 + sc * 0.32), zc, swN), swim);
+    }
     if (dk > 0 || (!c.alive && a.prone < 0.5)) { const d = Math.max(dk, a.dead); x = lerp(x, -0.6, d); e = lerp(e, -0.4, d); z = lerp(z, s * 0.9, d); }
     A.sh.rotation.set(x, 0, z); A.el.rotation.set(e, 0, 0);
     if (fine) setFingers(A, FING.relax);
   }
+  // v36.4 자유형: 손이 앞으로 물에 들어갈 때마다 작은 물보라 (가까운 사람만)
+  if (swim > 0.5 && swN > 0.5 && fine && a.sstP !== undefined) for (const off of [0, Math.PI]) {
+    if ((sst + off) % TAU < (a.sstP + off) % TAU) { const sd = off ? -1 : 1, fx2 = Math.sin(c.bodyYaw), fz2 = Math.cos(c.bodyYaw); FX.puff(c.pos.x + fx2 * 1.15 + fz2 * 0.22 * sd, WATER_Y + 0.06, c.pos.z + fz2 * 1.15 - fx2 * 0.22 * sd, 0xe6f0f4, 0.18, 0.4, 1.6, 0.6); }
+  }
+  a.sstP = c.inWater ? sst : undefined;
   // ----- 총 -----
   let gun = r.gunObj, gunVis = !!gun && hasGun && busy < 0.5 && a.chute < 0.3 && a.fall < 0.3 && c.equipT <= 0.25;
   r.gunMount.visible = gunVis;
