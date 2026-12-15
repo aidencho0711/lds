@@ -245,7 +245,7 @@ class Brain {
   }
 
   // ---------- 장비 판단 ----------
-  usableWeapons() { const inv = this.c.inv; return [0, 1, 2].filter(i => { const w = inv.weapons[i]; return w && !ITEMS[w.id].lob && !ITEMS[w.id].flare && (w.mag > 0 || inv.count(ITEMS[w.id].ammo) > 0); }); }   // v31 박격포·플레어건은 봇이 쓰지 않음 (봇이 이어 맡은 사람 캐릭터 포함)
+  usableWeapons() { const inv = this.c.inv; return [0, 1, 2].filter(i => { const w = inv.weapons[i]; return w && !botArm(w.id) && (w.mag > 0 || inv.count(ITEMS[w.id].ammo) > 0); }); }   // 평소에 드는 총 — v37.9 박격포·플레어건·판처파우스트는 쓸 때만 꺼냄 (07_bot_arms.js)
   chooseWeapon(dist) {
     const c = this.c, inv = c.inv, list = this.usableWeapons();
     if (!list.length) return;
@@ -268,13 +268,13 @@ class Brain {
     const inv = this.c.inv, d = ITEMS[it.id];
     switch (d.type) {
       case 'weapon': {
-        if (d.rocket || d.lob) return 0;   // 판처파우스트·플레어건·박격포는 봇이 줍지 않음 (플레이어 전용)
+        if (d.rocket || d.lob) return this.armsDesire(it);   // v37.9 판처파우스트·플레어건·박격포 (07_bot_arms.js)
         if (d.slot === 'secondary') return inv.weapons[2] ? 0 : (inv.weapons[0] ? 6 : 45);
         const a = inv.weapons[0], b = inv.weapons[1];
         if (!a || !b) return (a || b) && (a || b).id === it.id ? 4 : 60 + weaponScore(it.inst) / 3;
-        return weaponScore(it.inst) > Math.min(weaponScore(a), weaponScore(b)) + 10 ? 22 : 0;
+        return weaponScore(it.inst) > Math.min(this.keepScore(a), this.keepScore(b)) + 10 ? 22 : 0;   // (탄이 남은 특수 무기는 바꾸지 않음)
       }
-      case 'ammo': return inv.weapons.some(w => w && ITEMS[w.id].ammo === it.id) && inv.count(it.id) < 150 && inv.room(it.id) > 5 ? 30 : 0;
+      case 'ammo': return inv.weapons.some(w => w && ITEMS[w.id].ammo === it.id) && inv.count(it.id) < (it.id === 'a60' ? 8 : 150) && inv.room(it.id) > 5 ? 30 : 0;
       case 'heal': return inv.healCount() < 9 && inv.room(it.id) > 0 ? 22 : 0;
       case 'boost': return inv.count(it.id) < 2 && inv.room(it.id) > 0 ? (it.id === 'pills' ? 10 : 8) : 0;
       case 'melee': return inv.melee ? 0 : this.usableWeapons().length ? 8 : 30;   // v22 근접 무기 (맨손이면 꽤 원함)
@@ -353,7 +353,8 @@ class Brain {
     const cautious = this.cautious = recovering || c.hp < 35;
 
     // 무기 정비
-    if (usable && (!c.weapon || ITEMS[c.weapon.id].lob || ITEMS[c.weapon.id].flare || (c.weapon.mag === 0 && c.inv.count(ITEMS[c.weapon.id].ammo) === 0))) this.chooseWeapon(tr ? tr.dist : undefined);   // v31 사람이 들던 박격포·플레어건은 내려놓음
+    if (c.weapon && botArm(c.weapon.id)) { if (!this.armsBusy()) this.armsPut(tr ? tr.dist : undefined); }   // v37.9 특수 무기는 쓸 때만 들고 다시 총으로 (사람이 들던 것 포함 — 07_bot_arms.js)
+    else if (usable && (!c.weapon || (c.weapon.mag === 0 && c.inv.count(ITEMS[c.weapon.id].ammo) === 0))) this.chooseWeapon(tr ? tr.dist : undefined);
     if (c.weapon && c.weapon.mag === 0 && c.reloadT <= 0) startReload(c);
     if (!tgt && c.weapon && c.reloadT <= 0 && c.weapon.mag < c.inv.magSize(c.weapon) * 0.5) startReload(c);
 
@@ -410,6 +411,7 @@ class Brain {
     //  v23 작은 맵: 교전 템포로 늦추는 봇끼리만(둘 다 c._pf — 사람·사람의 팀원·사람을 상대하는 봇, 랭크전·하드코어는 예전 그대로),
     //   첫 자기장 단계에 착지 뒤 45~60초(공격적인 봇일수록 짧게) · 18m (75명이 착지 2분 만에 10명이 되던 문제 — 07_bot_pace.js)
     const lootPhase = G.time - c.lastDamageT > 4 && (W.big ? G.time - this.landT < 100 : !!(tgt && c._pf && tgt._pf) && !Zone.phase && G.time - this.landT < 60 - 15 * this.personal), lootD = W.big ? 28 : 18;
+    if (this.armsThink({ tgt, tr, threatD, lootPhase, inZoneNow, pskip, cautious })) return;   // v37.9 박격포 포격 · 플레어건 보급 (07_bot_arms.js)
     if (tgt && tr.visible && !usable) {
       // 비무장: 무장한 적이 가까우면 잠시 이탈, 둘 다 맨손이고 가까우면 근접전, 아니면 파밍 계속
       if (threatArmed && tr.dist < 35 && (G.time - c.lastDamageT < 3 || tr.dist < 15)) {
@@ -837,6 +839,7 @@ class Brain {
     const tgt = this.target, tr = tgt && this.aware.get(tgt);
     switch (this.state) {
       case 'LANDING': case 'DEAD': break;
+      case 'MORTAR': case 'FLARE': wantStance = this.armsUpdate(dt); break;   // v37.9 박격포 설치·포격 / 신호탄 (07_bot_arms.js)
       case 'DETECT': {
         if (tr) this.faceToward(tr.x, tr.y + 1.2, tr.z, dt, 3);
         wantStance = d.key !== 'easy' && tr && tr.dist > 25 ? 'crouch' : 'stand';
@@ -1032,7 +1035,7 @@ class Brain {
         if (dist < 1.9 && Math.abs(it.y - c.pos.y) < 1.6) {
           const inv = c.inv, d2 = ITEMS[it.id];
           let opts = {};
-          if (d2.type === 'weapon' && d2.slot === 'primary' && inv.weapons[0] && inv.weapons[1]) opts.slot = weaponScore(inv.weapons[0]) <= weaponScore(inv.weapons[1]) ? 0 : 1;
+          if (d2.type === 'weapon' && d2.slot === 'primary' && inv.weapons[0] && inv.weapons[1]) opts.slot = this.keepScore(inv.weapons[0]) <= this.keepScore(inv.weapons[1]) ? 0 : 1;
           pickupItem(c, it, G.scene, opts);
           if (!c.weapon && this.usableWeapons().length) this.chooseWeapon();
           if (c.weapon && c.weapon.mag === 0) startReload(c);
@@ -1165,6 +1168,7 @@ class Brain {
   }
   combat(dt, tgt, tr) {
     const c = this.c, d = this.d;
+    if (this.armsCombat(dt, tgt, tr)) return;   // v37.9 판처파우스트 (07_bot_arms.js)
     if (!c.weapon || (c.weapon.mag === 0 && c.inv.count(ITEMS[c.weapon.id].ammo) === 0)) {
       // 맨손: 붙어서 주먹 · v22 근접 무기가 있으면 꺼내 휘두른다 (쓸 총이 하나도 없을 때)
       if (c.weapon && c.inv.melee && !this.usableWeapons().length) { c.inv.cur = -1; c.equipT = 0.35; c.reloadT = 0; c.cycle = null; c.setVisibleGear(); }

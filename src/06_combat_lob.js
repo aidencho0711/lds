@@ -29,6 +29,13 @@ function mortarAim(c, out) {
   out.y = groundAt(out.x, out.z, 999); if (out.y < WATER_Y && heightAt(out.x, out.z) < WATER_Y) out.y = WATER_Y;
   return out;
 }
+// v37.9 봇 박격포(07_bot_arms.js): 겨눈 땅 p {x, z} — 수평 거리는 rMin~rMax 로 자름 (mortarAim 과 같은 out)
+function lobAt(c, p, out) {
+  const d = ITEMS.mortar, hx = p.x - c.pos.x, hz = p.z - c.pos.z, hd = Math.hypot(hx, hz) || 1, k = clamp(hd, d.rMin, d.rMax) / hd;
+  out.x = c.pos.x + hx * k; out.z = c.pos.z + hz * k; out.d = hd * k; out.clamped = k !== 1;
+  out.y = groundAt(out.x, out.z, 999); if (out.y < WATER_Y && heightAt(out.x, out.z) < WATER_Y) out.y = WATER_Y;
+  return out;
+}
 // ---------- v31.1 박격포 설치 · 조준 ----------
 //  들고 사격 = 그 자리에 설치(MORTAR_SET초 · 무릎 꿇고 받침판을 몸 앞 땅에) → 설치된 동안은 움직이지 않고:
 //   · 겨눌 자리 = 카메라 방향 + 거리(스틱·W/S 위아래 · 휠) 또는 지도에서 찍은 자리(지도 조준 — 카메라를 돌려도 그대로 · 스틱을 움직이면 그 자리에서 이어서 손조준)
@@ -181,7 +188,7 @@ function fireLob(c, wi, d, id, origin, dir, g, meta) {
   const start = tip && tip.distanceTo(origin) < 3 ? tip.clone() : origin.clone().addScaledVector(dir, 0.6);
   let D, sp;
   if (d.lob) {
-    const A = c.isPlayer && c.mdep ? Mortar.aim(c, {}) : mortarAim(c, {}), e = mortarSpread(A.d) * Math.sqrt(Math.random()), ea = Math.random() * TAU;   // v31.1 설치한 박격포: 겨눈 자리(손조준·지도 조준)
+    const A = c.isPlayer && c.mdep ? Mortar.aim(c, {}) : c.botLob && c.botLob.x !== undefined ? lobAt(c, c.botLob, {}) : mortarAim(c, {}), e = mortarSpread(A.d) * Math.sqrt(Math.random()), ea = Math.random() * TAU;   // v31.1 설치한 박격포: 겨눈 자리(손조준·지도 조준)
     const tx = A.x + Math.cos(ea) * e, tz = A.z + Math.sin(ea) * e, ty = Math.max(groundAt(tx, tz, 999), WATER_Y - 0.3);
     const T = mortarT(A.d), gg = d.rg, vx = (tx - start.x) / T, vz = (tz - start.z) / T, vy = (ty - start.y + 0.5 * gg * T * T) / T;
     sp = Math.hypot(vx, vy, vz); D = new THREE.Vector3(vx / sp, vy / sp, vz / sp);

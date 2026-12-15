@@ -4219,7 +4219,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v37.8</div>
+    <div class="bs-ver">v37.9</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -14473,7 +14473,7 @@ function animateChar(c, dt) {
   a.nade = lerp(a.nade || 0, nadeOn ? 1 : 0, clamp(dt * 12, 0, 1)); if (tm) a.nadeId = tm.type;
   const rv = c.revive && c.revive.tgt; a.rev = lerp(a.rev || 0, rv ? 1 : 0, clamp(dt * 6, 0, 1));
   // v31.1 박격포 설치(06_combat_lob.js Mortar): 무릎 꿇고 몸 앞 땅에 놓은 박격포를 잡음 — 관 방향·고각은 풀 때도 쓰도록 기억 (봇이 이어 맡으면 없음)
-  const mdp = c.mdep && c.alive && !c.knocked && c.mode === 'ground' && !c.veh && !(c.brain && !c.isPlayer) && c.weapon && ITEMS[c.weapon.id].lob ? c.mdep : null;
+  const mdp = c.mdep && c.alive && !c.knocked && c.mode === 'ground' && !c.veh && !(c.brain && !c.isPlayer && !c.mdep.bot) && c.weapon && ITEMS[c.weapon.id].lob ? c.mdep : null;   // (v37.9 봇이 직접 설치한 박격포 mdep.bot 은 보임 — 07_bot_arms.js)
   a.dep = lerp(a.dep || 0, mdp && mdp.on ? 1 : 0, clamp(dt * (mdp && mdp.on ? 3 / MORTAR_SET : 3 / MORTAR_PACK), 0, 1)); if (mdp) { const k2 = clamp(dt * 12, 0, 1); if (a.dAz === undefined || a.dep < 0.05) { a.dAz = mdp.az; a.dEl = mdp.el; } else { a.dAz += angleDiff(a.dAz, mdp.az) * k2; a.dEl += (mdp.el - a.dEl) * k2; } } else if (a.dep < 0.02) a.dep = 0;
   // v22 근접 무기: 들고 있음(a.mel) · 휘두르는 중(sw)
   const md = c.alive && !c.knocked && c.mode === 'ground' && !c.veh ? c.melee : null, sw = md && c.swing && c.swing.id === md ? c.swing : null;
@@ -32193,7 +32193,7 @@ function fireWeapon(c, origin, dir) {
   const d = ITEMS[wi.id];
   if (wi.mag <= 0) { if (c.isPlayer) Audio.dryfire(); return false; }
   if (c.veh && (c.veh.T.closed || d.lob || d.flare)) return false;   // v31 닫힌 장갑차 안 · 박격포·플레어건은 차에서 못 씀
-  if ((d.lob || d.flare) && c.brain && !c.isPlayer) return false;   // 봇(봇이 이어 맡은 사람 캐릭터 포함)은 박격포·플레어건을 쏘지 않음
+  if ((d.lob || d.flare) && c.brain && !c.isPlayer && !c.botLob) return false;   // 봇(봇이 이어 맡은 사람 캐릭터 포함)은 v37.9 07_bot_arms.js 가 겨눌 자리(c.botLob)를 정해 쏠 때만 박격포·플레어건을 쏨
   if (d.lob && c.isPlayer && !Mortar.ready(c)) return false;   // v31.1 내 박격포는 땅에 설치해야 쏨 (06_combat_lob.js Mortar)
   if (d.lob && !mortarSky(c)) { if (c.isPlayer && G.time - (c.mortarTold || -9) > 2) { c.mortarTold = G.time; HUD.toast('지붕 아래에서는 박격포를 쏠 수 없습니다', 'warn'); } return false; }
   // 남은 시간을 이어 받아 프레임 단위 반올림으로 연사 속도가 떨어지지 않게 한다
@@ -33620,6 +33620,13 @@ function mortarAim(c, out) {
   out.y = groundAt(out.x, out.z, 999); if (out.y < WATER_Y && heightAt(out.x, out.z) < WATER_Y) out.y = WATER_Y;
   return out;
 }
+// v37.9 봇 박격포(07_bot_arms.js): 겨눈 땅 p {x, z} — 수평 거리는 rMin~rMax 로 자름 (mortarAim 과 같은 out)
+function lobAt(c, p, out) {
+  const d = ITEMS.mortar, hx = p.x - c.pos.x, hz = p.z - c.pos.z, hd = Math.hypot(hx, hz) || 1, k = clamp(hd, d.rMin, d.rMax) / hd;
+  out.x = c.pos.x + hx * k; out.z = c.pos.z + hz * k; out.d = hd * k; out.clamped = k !== 1;
+  out.y = groundAt(out.x, out.z, 999); if (out.y < WATER_Y && heightAt(out.x, out.z) < WATER_Y) out.y = WATER_Y;
+  return out;
+}
 // ---------- v31.1 박격포 설치 · 조준 ----------
 //  들고 사격 = 그 자리에 설치(MORTAR_SET초 · 무릎 꿇고 받침판을 몸 앞 땅에) → 설치된 동안은 움직이지 않고:
 //   · 겨눌 자리 = 카메라 방향 + 거리(스틱·W/S 위아래 · 휠) 또는 지도에서 찍은 자리(지도 조준 — 카메라를 돌려도 그대로 · 스틱을 움직이면 그 자리에서 이어서 손조준)
@@ -33772,7 +33779,7 @@ function fireLob(c, wi, d, id, origin, dir, g, meta) {
   const start = tip && tip.distanceTo(origin) < 3 ? tip.clone() : origin.clone().addScaledVector(dir, 0.6);
   let D, sp;
   if (d.lob) {
-    const A = c.isPlayer && c.mdep ? Mortar.aim(c, {}) : mortarAim(c, {}), e = mortarSpread(A.d) * Math.sqrt(Math.random()), ea = Math.random() * TAU;   // v31.1 설치한 박격포: 겨눈 자리(손조준·지도 조준)
+    const A = c.isPlayer && c.mdep ? Mortar.aim(c, {}) : c.botLob && c.botLob.x !== undefined ? lobAt(c, c.botLob, {}) : mortarAim(c, {}), e = mortarSpread(A.d) * Math.sqrt(Math.random()), ea = Math.random() * TAU;   // v31.1 설치한 박격포: 겨눈 자리(손조준·지도 조준)
     const tx = A.x + Math.cos(ea) * e, tz = A.z + Math.sin(ea) * e, ty = Math.max(groundAt(tx, tz, 999), WATER_Y - 0.3);
     const T = mortarT(A.d), gg = d.rg, vx = (tx - start.x) / T, vz = (tz - start.z) / T, vy = (ty - start.y + 0.5 * gg * T * T) / T;
     sp = Math.hypot(vx, vy, vz); D = new THREE.Vector3(vx / sp, vy / sp, vz / sp);
@@ -34662,7 +34669,7 @@ class Brain {
   }
 
   // ---------- 장비 판단 ----------
-  usableWeapons() { const inv = this.c.inv; return [0, 1, 2].filter(i => { const w = inv.weapons[i]; return w && !ITEMS[w.id].lob && !ITEMS[w.id].flare && (w.mag > 0 || inv.count(ITEMS[w.id].ammo) > 0); }); }   // v31 박격포·플레어건은 봇이 쓰지 않음 (봇이 이어 맡은 사람 캐릭터 포함)
+  usableWeapons() { const inv = this.c.inv; return [0, 1, 2].filter(i => { const w = inv.weapons[i]; return w && !botArm(w.id) && (w.mag > 0 || inv.count(ITEMS[w.id].ammo) > 0); }); }   // 평소에 드는 총 — v37.9 박격포·플레어건·판처파우스트는 쓸 때만 꺼냄 (07_bot_arms.js)
   chooseWeapon(dist) {
     const c = this.c, inv = c.inv, list = this.usableWeapons();
     if (!list.length) return;
@@ -34685,13 +34692,13 @@ class Brain {
     const inv = this.c.inv, d = ITEMS[it.id];
     switch (d.type) {
       case 'weapon': {
-        if (d.rocket || d.lob) return 0;   // 판처파우스트·플레어건·박격포는 봇이 줍지 않음 (플레이어 전용)
+        if (d.rocket || d.lob) return this.armsDesire(it);   // v37.9 판처파우스트·플레어건·박격포 (07_bot_arms.js)
         if (d.slot === 'secondary') return inv.weapons[2] ? 0 : (inv.weapons[0] ? 6 : 45);
         const a = inv.weapons[0], b = inv.weapons[1];
         if (!a || !b) return (a || b) && (a || b).id === it.id ? 4 : 60 + weaponScore(it.inst) / 3;
-        return weaponScore(it.inst) > Math.min(weaponScore(a), weaponScore(b)) + 10 ? 22 : 0;
+        return weaponScore(it.inst) > Math.min(this.keepScore(a), this.keepScore(b)) + 10 ? 22 : 0;   // (탄이 남은 특수 무기는 바꾸지 않음)
       }
-      case 'ammo': return inv.weapons.some(w => w && ITEMS[w.id].ammo === it.id) && inv.count(it.id) < 150 && inv.room(it.id) > 5 ? 30 : 0;
+      case 'ammo': return inv.weapons.some(w => w && ITEMS[w.id].ammo === it.id) && inv.count(it.id) < (it.id === 'a60' ? 8 : 150) && inv.room(it.id) > 5 ? 30 : 0;
       case 'heal': return inv.healCount() < 9 && inv.room(it.id) > 0 ? 22 : 0;
       case 'boost': return inv.count(it.id) < 2 && inv.room(it.id) > 0 ? (it.id === 'pills' ? 10 : 8) : 0;
       case 'melee': return inv.melee ? 0 : this.usableWeapons().length ? 8 : 30;   // v22 근접 무기 (맨손이면 꽤 원함)
@@ -34770,7 +34777,8 @@ class Brain {
     const cautious = this.cautious = recovering || c.hp < 35;
 
     // 무기 정비
-    if (usable && (!c.weapon || ITEMS[c.weapon.id].lob || ITEMS[c.weapon.id].flare || (c.weapon.mag === 0 && c.inv.count(ITEMS[c.weapon.id].ammo) === 0))) this.chooseWeapon(tr ? tr.dist : undefined);   // v31 사람이 들던 박격포·플레어건은 내려놓음
+    if (c.weapon && botArm(c.weapon.id)) { if (!this.armsBusy()) this.armsPut(tr ? tr.dist : undefined); }   // v37.9 특수 무기는 쓸 때만 들고 다시 총으로 (사람이 들던 것 포함 — 07_bot_arms.js)
+    else if (usable && (!c.weapon || (c.weapon.mag === 0 && c.inv.count(ITEMS[c.weapon.id].ammo) === 0))) this.chooseWeapon(tr ? tr.dist : undefined);
     if (c.weapon && c.weapon.mag === 0 && c.reloadT <= 0) startReload(c);
     if (!tgt && c.weapon && c.reloadT <= 0 && c.weapon.mag < c.inv.magSize(c.weapon) * 0.5) startReload(c);
 
@@ -34827,6 +34835,7 @@ class Brain {
     //  v23 작은 맵: 교전 템포로 늦추는 봇끼리만(둘 다 c._pf — 사람·사람의 팀원·사람을 상대하는 봇, 랭크전·하드코어는 예전 그대로),
     //   첫 자기장 단계에 착지 뒤 45~60초(공격적인 봇일수록 짧게) · 18m (75명이 착지 2분 만에 10명이 되던 문제 — 07_bot_pace.js)
     const lootPhase = G.time - c.lastDamageT > 4 && (W.big ? G.time - this.landT < 100 : !!(tgt && c._pf && tgt._pf) && !Zone.phase && G.time - this.landT < 60 - 15 * this.personal), lootD = W.big ? 28 : 18;
+    if (this.armsThink({ tgt, tr, threatD, lootPhase, inZoneNow, pskip, cautious })) return;   // v37.9 박격포 포격 · 플레어건 보급 (07_bot_arms.js)
     if (tgt && tr.visible && !usable) {
       // 비무장: 무장한 적이 가까우면 잠시 이탈, 둘 다 맨손이고 가까우면 근접전, 아니면 파밍 계속
       if (threatArmed && tr.dist < 35 && (G.time - c.lastDamageT < 3 || tr.dist < 15)) {
@@ -35254,6 +35263,7 @@ class Brain {
     const tgt = this.target, tr = tgt && this.aware.get(tgt);
     switch (this.state) {
       case 'LANDING': case 'DEAD': break;
+      case 'MORTAR': case 'FLARE': wantStance = this.armsUpdate(dt); break;   // v37.9 박격포 설치·포격 / 신호탄 (07_bot_arms.js)
       case 'DETECT': {
         if (tr) this.faceToward(tr.x, tr.y + 1.2, tr.z, dt, 3);
         wantStance = d.key !== 'easy' && tr && tr.dist > 25 ? 'crouch' : 'stand';
@@ -35449,7 +35459,7 @@ class Brain {
         if (dist < 1.9 && Math.abs(it.y - c.pos.y) < 1.6) {
           const inv = c.inv, d2 = ITEMS[it.id];
           let opts = {};
-          if (d2.type === 'weapon' && d2.slot === 'primary' && inv.weapons[0] && inv.weapons[1]) opts.slot = weaponScore(inv.weapons[0]) <= weaponScore(inv.weapons[1]) ? 0 : 1;
+          if (d2.type === 'weapon' && d2.slot === 'primary' && inv.weapons[0] && inv.weapons[1]) opts.slot = this.keepScore(inv.weapons[0]) <= this.keepScore(inv.weapons[1]) ? 0 : 1;
           pickupItem(c, it, G.scene, opts);
           if (!c.weapon && this.usableWeapons().length) this.chooseWeapon();
           if (c.weapon && c.weapon.mag === 0) startReload(c);
@@ -35582,6 +35592,7 @@ class Brain {
   }
   combat(dt, tgt, tr) {
     const c = this.c, d = this.d;
+    if (this.armsCombat(dt, tgt, tr)) return;   // v37.9 판처파우스트 (07_bot_arms.js)
     if (!c.weapon || (c.weapon.mag === 0 && c.inv.count(ITEMS[c.weapon.id].ammo) === 0)) {
       // 맨손: 붙어서 주먹 · v22 근접 무기가 있으면 꺼내 휘두른다 (쓸 총이 하나도 없을 때)
       if (c.weapon && c.inv.melee && !this.usableWeapons().length) { c.inv.cur = -1; c.equipT = 0.35; c.reloadT = 0; c.cycle = null; c.setVisibleGear(); }
@@ -35636,6 +35647,229 @@ class Brain {
     }
   }
 }
+
+// ---------- 07_bot_arms.js ----------
+// ============================================================
+// 07_bot_arms.js — v37.9 봇이 특수 무기를 쓴다: 박격포 · 플레어건 · 판처파우스트 (예전엔 봇이 줍지도 쏘지도 않았다)
+//  · 줍기(desire): 쓸 총이 따로 있을 때 빈 칸에만 — 쓰던 총을 버리지 않는다 (플레어건은 권총 자리와 바꿈 · 박격포탄은 8발까지)
+//    탄이 남은 특수 무기는 새 총을 주울 때도 버리지 않는다(keepScore) · 데스매치·차량 난투(G.dm)·스타트 섬에서는 줍지도 쓰지도 않음
+//  · 평소에는 총을 든다: 특수 무기는 쓸 때만 꺼냈다가 다 쓰면 다시 총으로 (usableWeapons 에서 빠짐 → 맨손 판단에도 셈하지 않음)
+//  · 박격포(MORTAR 상태): 알고 있는(보이거나 10초 안에 본 · 팀원이 알려 준) 45~420m 적 — 숨었거나 멈춰 있을수록 — 에게
+//    그 자리에 설치(c.mdep.bot → 04_motion.js 무릎 자세 · 땅에 놓인 박격포)하고 2~4발. 겨눌 땅 = 마지막으로 안 위치 + 움직임 앞지르기(난이도)
+//    + 오차(난이도 · 거리 비례 · 쏠수록 줄어드는 '탄착 수정') → 06_combat.js fireWeapon(c.botLob = 겨눌 땅 → 06_combat_lob.js lobAt)
+//    — 플레이어와 같은 포물선·흩어짐·폭발. 팀원이 떨어질 자리 16m 안이면 쏘지 않음 · 35m 안에 적이 보이거나 맞으면 접고 총으로 · 끝나면 18~32초 쉼
+//  · 플레어건(FLARE 상태): 조용할 때(10초 동안 안 맞음 · 150m 안에 보이는 적 없음 · 체력 50↑) 안전구역 안 · 머리 위가 트인 곳에서 하늘로(69°)
+//    → BRDM 보급(08_flaredrop.js)이 내려앉으면 가서 운전(TOVEH) · 근처 팀원은 그 자리로 와서 동승(boardTarget)
+//    자기장 가운데까지 멀어 차가 쓸모 있을 때 쏘고, 2분 넘게 들고만 있었으면 그냥 쏜다 · 팀에서 한 번에 하나
+//  · 판처파우스트(전투 중): 보이는 적이 22~150m — 차에 탄 적이면 언제나, 걸어 다니는 적은 난이도 확률로(6초에 한 번 굴림) — 꺼내 겨눠(앞지르기 · 낙차 보정) 한 발
+//    → 빈 발사관은 06_combat.js discardSpent 가 버림 · 적 곁 12m 안에 팀원이 있으면 쏘지 않음
+//  · 테스트: G.botArms = { mortar, flare, pzf (쏜 수), pick (주운 수) }
+// ============================================================
+STATE_KO.MORTAR = '박격포 포격'; STATE_KO.FLARE = '신호탄 발사';
+// 봇이 따로 다루는 무기 (박격포 · 플레어건 · 판처파우스트)
+function botArm(id) { const d = ITEMS[id]; return !!d && !!(d.lob || d.flare || d.rocket); }
+// 난이도별: err 100m 당 오차 반지름(m) · lead 움직임 앞지르기 · p 걸어 다니는 적에게 판처파우스트를 쓸 확률
+const BOT_LOB = { easy: { err: 9, lead: 0, p: 0.25 }, normal: { err: 6, lead: 0.5, p: 0.4 }, hard: { err: 4, lead: 0.8, p: 0.55 }, extreme: { err: 2.5, lead: 1, p: 0.65 } };
+const FLARE_PITCH = 1.2;   // 신호탄을 쏘는 각도(라디안 · 약 69°) — 35° 넘게 위로 쏴야 보급이 옴 (06_combat.js spawnRocket)
+const _amA = new THREE.Vector3(), _amB = new THREE.Vector3(), _amD = new THREE.Vector3(), _armSeen = new WeakSet();
+const armStat = (k) => { const s = G.botArms || (G.botArms = { mortar: 0, flare: 0, pzf: 0, pick: 0 }); s[k]++; };
+Object.assign(Brain.prototype, {
+  armsOff() { return !!G.dm || !!G.island; },
+  // 조건 f(d, w) 에 맞는 무기 칸 (없으면 -1)
+  armSlot(f) { const w = this.c.inv.weapons; for (let i = 0; i < 3; i++) if (w[i] && f(ITEMS[w[i].id], w[i])) return i; return -1; },
+  mortarSlot() { const inv = this.c.inv; return this.armSlot((d, w) => d.lob && (w.mag > 0 || inv.count(d.ammo) > 0)); },
+  armsBusy() { return this.state === 'MORTAR' || this.state === 'FLARE' || (!!this.pzf && G.time - this.pzf.t < 6); },
+  // 총을 바꿀 때 남길 점수: 탄이 남은 특수 무기는 버리지 않음(999) · 다 쓴 것은 0
+  keepScore(w) {
+    if (!w) return 0; const d = ITEMS[w.id]; if (!botArm(w.id)) return weaponScore(w);
+    return (d.lob ? w.mag + this.c.inv.count(d.ammo) > 0 : w.mag > 0) ? 999 : 0;
+  },
+  armsDesire(it) {
+    const inv = this.c.inv, d = ITEMS[it.id];
+    if (this.armsOff() || inv.weapons.some((w) => w && w.id === it.id)) return 0;   // 같은 것은 하나만
+    const armed = this.usableWeapons().length > 0;
+    if (d.flare) { const s = inv.weapons[2]; return !s ? (armed ? 20 : 8) : armed && !botArm(s.id) ? 12 : 0; }   // 권총 자리 (권총과 바꿈)
+    if (inv.weapons[0] && inv.weapons[1]) return 0;   // 빈 주무기 칸에만
+    if (d.lob) return armed ? 24 : 0;                  // 박격포: 쓸 총이 따로 있을 때만
+    return armed ? 28 : 14;                            // 판처파우스트
+  },
+  armsEquip(i) { const c = this.c; if (c.inv.cur === i) return; c.inv.cur = i; c.equipT = 0.55; c.reloadT = 0; c.cycle = null; c.setVisibleGear(); },
+  armsStow() { const c = this.c; c.inv.cur = -1; c.equipT = 0.35; c.reloadT = 0; c.cycle = null; c.setVisibleGear(); },
+  // 특수 무기를 내려놓고 총으로 (쓸 총이 없으면 맨손·근접 무기)
+  armsPut(dist) { const c = this.c; if (!c.weapon || !botArm(c.weapon.id)) return; if (this.usableWeapons().length) this.chooseWeapon(dist); else this.armsStow(); },
+  armsEnd() {
+    const c = this.c;
+    if (c.mdep && c.mdep.bot) c.mdep = null;
+    if (this.state === 'MORTAR') { this.lobCd = G.time + (this.lobN >= this.lobMax ? rnd(18, 32) : rnd(8, 14)); this.setState('EXPLORE'); }
+    else if (this.state === 'FLARE') this.setState('EXPLORE');
+    this.pzf = null; this.lobO = null; this.armsPut();
+  },
+  // 이 자리 r 안에 팀원(사람 포함)이 있나
+  lobMateNear(x, z, r = 16) { const c = this.c; for (const m of teamMembers(c)) if (m !== c && m.alive && Math.hypot(m.pos.x - x, m.pos.z - z) < r) return true; return false; },
+  // 적 o 의 아는 자리 [x, z] — 보이면 지금 자리, 10초 안에 봤으면 마지막 자리, 팀원이 8초 안에 알려 줬으면 그 자리
+  lobKnown(o, r) {
+    if (r.visible) return [o.pos.x, o.pos.z];
+    if (G.time - r.last < 10) return [r.x, r.z];
+    const iv = this.intel; if (iv && iv.o === o && G.time - iv.t < 8) return [iv.x, iv.z];
+    return null;
+  },
+  // ---------- 판단 (think — 07_bot.js 가 자기장 판단 다음에 부름) · true = 이번 판단은 여기서 끝 ----------
+  //  k: { tgt, tr, threatD, lootPhase, inZoneNow, pskip, cautious }
+  armsThink(k) {
+    const c = this.c;
+    for (const w of c.inv.weapons) if (w && botArm(w.id) && !_armSeen.has(w)) { _armSeen.add(w); armStat('pick'); }
+    if (c.mdep && c.mdep.bot && this.state !== 'MORTAR') c.mdep = null;
+    if (this.armsOff() || c.veh || c.mode !== 'ground') { if (this.armsBusy()) this.armsEnd(); return false; }
+    if (this.state === 'MORTAR') return this.mortarKeep(k);
+    if (this.state === 'FLARE') return this.flareKeep(k);
+    if (this.state === 'SKY') return false;   // v37.9 칼덴 타워에 가는 중이면 그 일을 먼저 (08_skytower.js)
+    if ((this.flareCall || this.flareMate) && this.flareFollow(k)) return true;
+    return this.mortarStart(k) || this.flareStart(k);
+  },
+  // ---------- 박격포 ----------
+  lobTarget() {
+    const c = this.c, M = ITEMS.mortar; let best = null, bs = -1e9;
+    for (const [o, r] of this.aware) {
+      if (!o.alive || o.knocked || o.mode !== 'ground' || o.team === c.team || Pace.ign(c, o, r)) continue;
+      const P = this.lobKnown(o, r); if (!P) continue;
+      const dist = Math.hypot(P[0] - c.pos.x, P[1] - c.pos.z); if (dist < 45 || dist > Math.min(M.rMax, 420)) continue;
+      const v = o.veh, sp = v ? Math.hypot(v.vx, v.vz) : Math.hypot(o.vel.x, o.vel.z);
+      if (v ? sp > 5 : r.visible && sp > 3.2 && dist < 160) continue;   // 달리는 차 · 가까이 보이며 뛰는 적은 총으로
+      if (this.lobMateNear(P[0], P[1])) continue;
+      let s = (r.visible ? (sp < 1 ? 1.2 : 0.6) : 1.5) - dist / 600 - (r.visible ? 0 : (G.time - r.last) * 0.05);
+      if (o === this.target) s += 0.2;
+      if (s > bs) { bs = s; best = o; }
+    }
+    return best;
+  },
+  mortarStart(k) {
+    const c = this.c, i = this.mortarSlot();
+    if (i < 0 || G.time < (this.lobCd || 0) || k.lootPhase || k.cautious || !k.inZoneNow || k.threatD < 40 || G.time - c.lastDamageT < 4) return false;
+    if (c.heal || c.revive || c.recall || c.inWater || !c.onGround || c.nadeQ || Math.random() > 0.35) return false;
+    const o = this.lobTarget(); if (!o) return false;
+    if (!mortarSky(c)) { this.lobCd = G.time + 6; return false; }   // 지붕·다리 아래 — 잠시 뒤 다시
+    const w = c.inv.weapons[i];
+    this.lobO = o; this.lobN = 0; this.lobMax = Math.min(rndi(2, 4), w.mag + c.inv.count('a60')); this.lobT0 = G.time; this.lobFail = 0;
+    this.armsEquip(i); this.goal = null; this.path = null; this.wantPath = null; this.target = o;
+    this.setState('MORTAR'); return true;
+  },
+  mortarKeep(k) {
+    const c = this.c, o = this.lobO, r = o && this.aware.get(o);
+    const done = this.lobN >= this.lobMax || this.mortarSlot() < 0 || this.lobFail > 40;
+    const lost = !o || !o.alive || o.knocked || !r || !this.lobKnown(o, r);
+    const hot = k.threatD < 35 || G.time - c.lastDamageT < 1 || (!k.inZoneNow && Zone.state === 'shrink') || G.time - this.lobT0 > 30;
+    if (done || lost || hot) { this.armsEnd(); return false; }
+    this.target = o; return true;
+  },
+  mortarUpdate(dt) {
+    const c = this.c, o = this.lobO, r = o && this.aware.get(o), P = r ? this.lobKnown(o, r) : null;
+    c.combatFacing = true; if (!P) return 'stand';
+    const dx = P[0] - c.pos.x, dz = P[1] - c.pos.z, dist = Math.hypot(dx, dz), az = Math.atan2(dx, dz);
+    c.yaw += angleDiff(c.yaw, az) * clamp(dt * 5, 0, 1); c.pitch = lerp(c.pitch, 0.1, clamp(dt * 3, 0, 1));
+    if (c.equipT > 0 || !c.weapon || !ITEMS[c.weapon.id].lob) return 'stand';   // 꺼내는 중
+    let m = c.mdep;
+    if (!m || !m.bot) { m = c.mdep = { on: true, t: 0, az, el: Mortar.el(dist), bot: true }; Audio.mech('equip', c.pos, 'mortar', false); }
+    m.t = Math.min(1, m.t + dt / MORTAR_SET); m.az += angleDiff(m.az, az) * clamp(dt * 9, 0, 1); m.el += (Mortar.el(dist) - m.el) * clamp(dt * 5, 0, 1);
+    if (m.t < 1 || c.rl || c.cycle || c.fireCd > 0) return 'stand';
+    if (c.weapon.mag <= 0) { if (!startReload(c)) this.lobFail++; return 'stand'; }
+    if (Math.abs(angleDiff(m.az, az)) > 0.05) return 'stand';
+    // 겨눌 땅: 아는 자리 + 앞지르기 + 오차 (쏠 때마다 0.72 배로 — 앞 탄이 떨어진 걸 보고 고침)
+    const B = BOT_LOB[this.d.key] || BOT_LOB.normal, T = mortarT(dist), v = o.veh, vis = r.visible;
+    const lx = vis ? (v ? v.vx : o.vel.x) * T * B.lead : 0, lz = vis ? (v ? v.vz : o.vel.z) * T * B.lead : 0;
+    const e = Math.max(1.5, B.err * dist / 100) * Math.pow(0.72, this.lobN) * (vis ? 1 : 1.4) / Pace.pk(c, o), ea = Math.random() * TAU, er = e * Math.sqrt(Math.random());
+    const tx = P[0] + lx + Math.cos(ea) * er, tz = P[1] + lz + Math.sin(ea) * er;
+    if (this.lobMateNear(tx, tz) || Math.hypot(tx - c.pos.x, tz - c.pos.z) < 40) { this.lobN = this.lobMax; return 'stand'; }   // 팀원 곁 · 너무 가까움 → 다음 판단에서 접음
+    c.eye(_amA); _amB.set(Math.sin(m.az), 1, Math.cos(m.az)).normalize();
+    c.botLob = { x: tx, z: tz }; const ok = fireWeapon(c, _amA, _amB); c.botLob = null;
+    if (ok) { c.lastShotT = G.time; this.lobN++; armStat('mortar'); if (c.weapon && c.weapon.mag <= 0) startReload(c); }
+    else this.lobFail++;
+    return 'stand';
+  },
+  // ---------- 플레어건 ----------
+  flareSlot() { return this.armSlot((d, w) => d.flare && w.mag > 0); },
+  flareStart(k) {
+    const c = this.c, i = this.flareSlot();
+    if (i < 0) { this.flareHeld = 0; return false; }
+    if (!this.flareHeld) this.flareHeld = G.time;
+    if (typeof FlareDrop === 'undefined' || this.flareCall || G.time < (this.flareCd || 0) || G.time - this.landT < 20) return false;
+    if ((k.tgt && k.tr && k.tr.visible && !k.pskip) || k.threatD < 150 || G.time - c.lastDamageT < 10 || c.hp < 50) return false;
+    if (c.heal || c.revive || c.recall || c.inWater || !c.onGround || c.nadeQ || !Zone.inside(c.pos.x, c.pos.z, Zone.cur, 0)) return false;
+    for (const m of teamMembers(c)) if (m !== c && m.brain && (m.brain.state === 'FLARE' || m.brain.flareCall)) return false;   // 팀에서 한 번에 하나
+    const z = Zone.next || Zone.cur, far = !!z && Math.hypot(c.pos.x - z.x, c.pos.z - z.z) > z.r * 0.55 + 70;
+    if ((!far && G.time - this.flareHeld < 120) || Math.random() > 0.5) return false;
+    if (!mortarSky(c)) { this.flareCd = G.time + 5; return false; }   // 지붕 아래
+    this.armsEquip(i); this.goal = null; this.path = null; this.wantPath = null; this.flareT0 = G.time;
+    this.setState('FLARE'); return true;
+  },
+  flareKeep(k) {
+    const c = this.c;
+    if (this.flareSlot() < 0 || (k.tgt && k.tr && k.tr.visible && !k.pskip && k.tr.dist < 90) || G.time - c.lastDamageT < 2 || G.time - this.flareT0 > 8) {
+      if (!this.flareCall) this.flareCd = G.time + 20;
+      this.armsEnd(); return false;
+    }
+    return true;
+  },
+  flareUpdate(dt) {
+    const c = this.c; c.combatFacing = true; c.aiming = true;
+    c.pitch = lerp(c.pitch, FLARE_PITCH, clamp(dt * 4, 0, 1));
+    const w = c.weapon; if (c.equipT > 0 || !w || !ITEMS[w.id].flare || c.fireCd > 0 || w.mag <= 0 || Math.abs(c.pitch - FLARE_PITCH) > 0.06) return 'stand';
+    c.eye(_amA); _amB.set(Math.sin(c.yaw) * Math.cos(FLARE_PITCH), Math.sin(FLARE_PITCH), Math.cos(c.yaw) * Math.cos(FLARE_PITCH));
+    c.botLob = { flare: true }; const ok = fireWeapon(c, _amA, _amB); c.botLob = null;
+    if (!ok) return 'stand';
+    c.lastShotT = G.time; armStat('flare');
+    const F = this.flareCall = { x: c.pos.x, z: c.pos.z, t: G.time };
+    for (const m of teamMembers(c)) if (m !== c && m.brain && standing(m) && !m.veh && Math.hypot(m.pos.x - c.pos.x, m.pos.z - c.pos.z) < 150) m.brain.flareMate = F;   // 근처 팀원도 보급 자리로
+    if (G.player && sameTeam(G.player, c)) HUD.toast(`팀원 ${c.name} 이(가) 신호탄을 쐈습니다 — BRDM 보급`, 'info');
+    return 'stand';
+  },
+  // 신호탄을 쏜 뒤: 내려오는 BRDM 자리로 가고(investigate 'crate'), 내려앉으면 쏜 봇은 운전하러(TOVEH) — 팀원은 곁으로 와서 동승(boardTarget)
+  flareFollow(k) {
+    const c = this.c, F = this.flareCall || this.flareMate;
+    const drop = () => { this.flareCall = this.flareMate = null; return false; };
+    if (G.time - F.t > 100 || typeof FlareDrop === 'undefined') return drop();
+    let D = null, bd = 130; for (const d of FlareDrop.drops) { const dd = Math.hypot(d.x - F.x, d.z - F.z); if (dd < bd) { bd = dd; D = d; } }
+    if (!D) return G.time - F.t > 12 ? drop() : false;   // 평지가 없어 수송기가 돌아감
+    if ((k.tgt && k.tr && k.tr.visible && !k.pskip) || k.cautious) return false;   // 싸움·회복이 먼저
+    if (D.landed) {
+      const v = Veh.nearestFree(D.x, D.z, 14, (o) => o.T.key === 'brdm');
+      if (!v) return G.time - D.landT > 6 ? drop() : false;   // 다른 사람이 먼저 탐
+      if (this.flareCall && !this.playerMate()) { this.flareCall = null; this.vehTarget = v; this.setState('TOVEH'); return true; }
+      if (G.time - D.landT > 25) return drop();
+    }
+    if (Math.hypot(D.x - c.pos.x, D.z - c.pos.z) > 10) this.investigate = { x: D.x + rnd(-4, 4), z: D.z + rnd(-4, 4), t: G.time + 6, kind: 'crate' };
+    return false;
+  },
+  // ---------- 판처파우스트 (combat 맨 앞에서) · true = 이번 프레임은 여기서 끝 ----------
+  armsCombat(dt, tgt, tr) {
+    const c = this.c, w = c.weapon;
+    if (this.pzf) return this.pzfAim(dt, tgt, tr);
+    if (w && botArm(w.id) && !this.armsBusy()) { this.armsPut(tr.dist); return false; }   // 사람이 들던 것 · 다 쓴 것 → 총으로
+    if (this.armsOff() || c.veh || !tr.visible || G.time - tr.first < tr.react || c.heal || (c.rl && !c.rl.canCancel) || G.time < (this.pzfT || 0)) return false;
+    const i = this.armSlot((d, wi) => d.rocket && !d.flare && wi.mag > 0), dist = tr.dist || 50;
+    if (i < 0 || dist < 22 || dist > 150) return false;
+    this.pzfT = G.time + 6;
+    if (Math.random() > (tgt.veh ? 1 : (BOT_LOB[this.d.key] || BOT_LOB.normal).p) || this.lobMateNear(tgt.pos.x, tgt.pos.z, 12)) return false;
+    const e = this.d.aimErr * DEG * 0.6;
+    this.pzf = { o: tgt, t: G.time, ey: rnd(-e, e), ep: rnd(-e, e) };
+    if (c.rl) cancelReload(c);
+    this.armsEquip(i); return true;
+  },
+  pzfAim(dt, tgt, tr) {
+    const c = this.c, P = this.pzf, w = c.weapon, d = w && ITEMS[w.id];
+    if (!d || !d.rocket || d.flare || w.mag <= 0 || P.o !== tgt || !tr.visible || G.time - P.t > 6 || (tr.dist || 50) < 16) { this.pzf = null; this.armsPut(tr.dist); return false; }
+    const v = tgt.veh; if (v) _amB.set(v.pos.x, v.pos.y + 1.1, v.pos.z); else tgt.chest(_amB);
+    c.eye(_amA); const B = BOT_LOB[this.d.key] || BOT_LOB.normal, T = _amA.distanceTo(_amB) / d.rv;
+    _amB.x += (v ? v.vx : tgt.vel.x) * T * B.lead; _amB.z += (v ? v.vz : tgt.vel.z) * T * B.lead; _amB.y += 0.5 * d.rg * T * T;   // 앞지르기 · 낙차
+    const yaw = Math.atan2(_amB.x - _amA.x, _amB.z - _amA.z) + P.ey, pitch = Math.atan2(_amB.y - _amA.y, Math.hypot(_amB.x - _amA.x, _amB.z - _amA.z)) + P.ep, turn = clamp(dt * 6, 0, 1);
+    c.aiming = true; c.yaw += angleDiff(c.yaw, yaw) * turn; c.pitch = lerp(c.pitch, pitch, turn);
+    if (c.equipT > 0 || c.fireCd > 0 || G.time - P.t < 0.8 || Math.abs(angleDiff(c.yaw, yaw)) > 0.04) return true;
+    _amD.set(Math.sin(c.yaw) * Math.cos(c.pitch), Math.sin(c.pitch), Math.cos(c.yaw) * Math.cos(c.pitch));
+    if (fireWeapon(c, _amA, _amD)) { c.lastShotT = G.time; armStat('pzf'); this.pzf = null; }
+    return true;
+  },
+  // 매 프레임 (update 의 MORTAR · FLARE) — 원하는 자세
+  armsUpdate(dt) { return this.state === 'MORTAR' ? this.mortarUpdate(dt) : this.flareUpdate(dt); },
+});
 
 // ---------- 07_bot_hunt.js ----------
 // ============================================================
@@ -45303,6 +45537,14 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v37.9', d: '2026-12-15', t: '봇이 박격포 · 플레어건 · 판처파우스트를 씁니다', items: [
+    '봇이 이제 박격포 · 플레어건 · 판처파우스트를 주워서 씁니다 — 쓸 총이 따로 있을 때 빈 칸에만 넣고, 평소에는 총을 들다가 쓸 때만 꺼냅니다',
+    '박격포: 숨어 있거나 멈춰 있는 45~420m 적(보았거나 팀원이 알려 준 적)이 있으면 그 자리에 설치하고 2~4발 쏩니다 — 플레이어와 같은 포탄 · 같은 폭발, 난이도가 높을수록 정확하고 쏠수록 탄착을 고쳐 잡습니다',
+    '박격포를 설치한 봇은 무릎을 꿇고 땅에 박격포를 놓습니다 · 가까이 적이 보이거나 맞으면 바로 접고 총을 듭니다 · 팀원 곁에는 쏘지 않습니다',
+    '플레어건: 조용할 때 안전구역 안 트인 곳에서 하늘로 쏘고, BRDM 보급이 내려오면 가서 몰고 갑니다 — 근처 팀원은 같이 와서 올라탑니다 (팀원 봇이 쏘면 알림)',
+    '판처파우스트: 22~150m 의 적 — 차에 탄 적이면 꼭, 걸어 다니는 적은 가끔 — 에게 겨눠 한 발 쏘고 빈 발사관을 버립니다',
+    '난투전 · 차량 난투 · 훈련장에서는 예전처럼 쓰지 않습니다',
+  ] },
   { v: 'v37.8', d: '2026-12-15', t: '칼덴 타워 — 들어갈 수 있는 고층 빌딩 · 최고층 보급 단말기 · 팀원 소환', items: [
     '칼덴 섬 벨라포트 시의 가장 높은 빌딩이 「칼덴 타워」가 되었습니다 — 1층 로비로 걸어 들어가 엘리베이터(F · 2.5초)를 타면 최고층 관제실까지 올라갑니다 (지도에 금색 빌딩 표시)',
     '관제실 「보급 단말기」(F · 6초 · 경기마다 한 번): 보급에서 나오는 총 3자루와 탄 · 골드 탄피 600~7000 · 플레어건(40%) · 3레벨 헬멧 · 조끼 · 가방(각 70%) · 고배율 스코프 · 의료 키트가 든 상자가 나옵니다',

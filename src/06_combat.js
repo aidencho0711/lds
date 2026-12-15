@@ -128,7 +128,7 @@ function fireWeapon(c, origin, dir) {
   const d = ITEMS[wi.id];
   if (wi.mag <= 0) { if (c.isPlayer) Audio.dryfire(); return false; }
   if (c.veh && (c.veh.T.closed || d.lob || d.flare)) return false;   // v31 닫힌 장갑차 안 · 박격포·플레어건은 차에서 못 씀
-  if ((d.lob || d.flare) && c.brain && !c.isPlayer) return false;   // 봇(봇이 이어 맡은 사람 캐릭터 포함)은 박격포·플레어건을 쏘지 않음
+  if ((d.lob || d.flare) && c.brain && !c.isPlayer && !c.botLob) return false;   // 봇(봇이 이어 맡은 사람 캐릭터 포함)은 v37.9 07_bot_arms.js 가 겨눌 자리(c.botLob)를 정해 쏠 때만 박격포·플레어건을 쏨
   if (d.lob && c.isPlayer && !Mortar.ready(c)) return false;   // v31.1 내 박격포는 땅에 설치해야 쏨 (06_combat_lob.js Mortar)
   if (d.lob && !mortarSky(c)) { if (c.isPlayer && G.time - (c.mortarTold || -9) > 2) { c.mortarTold = G.time; HUD.toast('지붕 아래에서는 박격포를 쏠 수 없습니다', 'warn'); } return false; }
   // 남은 시간을 이어 받아 프레임 단위 반올림으로 연사 속도가 떨어지지 않게 한다

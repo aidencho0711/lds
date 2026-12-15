@@ -476,7 +476,7 @@ function animateChar(c, dt) {
   a.nade = lerp(a.nade || 0, nadeOn ? 1 : 0, clamp(dt * 12, 0, 1)); if (tm) a.nadeId = tm.type;
   const rv = c.revive && c.revive.tgt; a.rev = lerp(a.rev || 0, rv ? 1 : 0, clamp(dt * 6, 0, 1));
   // v31.1 박격포 설치(06_combat_lob.js Mortar): 무릎 꿇고 몸 앞 땅에 놓은 박격포를 잡음 — 관 방향·고각은 풀 때도 쓰도록 기억 (봇이 이어 맡으면 없음)
-  const mdp = c.mdep && c.alive && !c.knocked && c.mode === 'ground' && !c.veh && !(c.brain && !c.isPlayer) && c.weapon && ITEMS[c.weapon.id].lob ? c.mdep : null;
+  const mdp = c.mdep && c.alive && !c.knocked && c.mode === 'ground' && !c.veh && !(c.brain && !c.isPlayer && !c.mdep.bot) && c.weapon && ITEMS[c.weapon.id].lob ? c.mdep : null;   // (v37.9 봇이 직접 설치한 박격포 mdep.bot 은 보임 — 07_bot_arms.js)
   a.dep = lerp(a.dep || 0, mdp && mdp.on ? 1 : 0, clamp(dt * (mdp && mdp.on ? 3 / MORTAR_SET : 3 / MORTAR_PACK), 0, 1)); if (mdp) { const k2 = clamp(dt * 12, 0, 1); if (a.dAz === undefined || a.dep < 0.05) { a.dAz = mdp.az; a.dEl = mdp.el; } else { a.dAz += angleDiff(a.dAz, mdp.az) * k2; a.dEl += (mdp.el - a.dEl) * k2; } } else if (a.dep < 0.02) a.dep = 0;
   // v22 근접 무기: 들고 있음(a.mel) · 휘두르는 중(sw)
   const md = c.alive && !c.knocked && c.mode === 'ground' && !c.veh ? c.melee : null, sw = md && c.swing && c.swing.id === md ? c.swing : null;
