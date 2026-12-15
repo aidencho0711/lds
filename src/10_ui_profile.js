@@ -251,6 +251,10 @@ const Prof = (() => {
     { id: 'champ_lv', name: '정점의 베테랑', desc: '레벨 랭킹 1위 (1위를 빼앗기면 회수 · 테두리 함께)', prog: () => Ladder.posText('lv'), ok: () => Ladder.champ('lv'), fr: 'champ_lv' },
     { id: 'champ_tier', name: '랭크 챔피언', desc: '랭크 티어 랭킹 1위 (1위를 빼앗기면 회수 · 테두리 함께)', prog: () => Ladder.posText('tier'), ok: () => Ladder.champ('tier'), fr: 'champ_tier' },
     { id: 'champ_hc', name: '하드코어 패왕', desc: '하드코어 랭킹 1위 (1위를 빼앗기면 회수 · 테두리 함께)', prog: () => Ladder.posText('hc'), ok: () => Ladder.champ('hc'), fr: 'champ_hc' },
+    // v37.7 기록 랭킹 1위 (칭호만 · 빼앗기면 회수)
+    { id: 'champ_kill', name: '전장의 포식자', desc: '처치 랭킹 1위 — 배틀로얄 + 데스매치 계열 처치 합계 (1위를 빼앗기면 회수)', prog: () => Ladder.posText('kill'), ok: () => Ladder.champ('kill') },
+    { id: 'champ_games', name: '끝없는 강하자', desc: '판 수 랭킹 1위 — 배틀로얄 + 데스매치 계열 경기 수 (1위를 빼앗기면 회수)', prog: () => Ladder.posText('games'), ok: () => Ladder.champ('games') },
+    { id: 'champ_time', name: '잠들지 않는 자', desc: '플레이타임 랭킹 1위 — 경기 중 머문 시간, v37.7부터 잼 (1위를 빼앗기면 회수)', prog: () => Ladder.posText('time'), ok: () => Ladder.champ('time') },
   ];
   // 하드코어 최고 티어 번호 (한 판도 안 했으면 -1)
   function hcPeakT() { const H = Rank.hc; return (H.games || 0) > 0 ? Rank.hcTierOf(Math.max(H.peak || 0, H.rp || 0)).t : -1; }

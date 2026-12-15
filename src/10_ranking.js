@@ -1,20 +1,30 @@
 // ============================================================
-// 10_ranking.js — 랭킹 (로비 '랭킹' 탭): 레벨 · 랭크 티어 · 하드코어 티어의 1~15위
+// 10_ranking.js — 랭킹 (로비 '랭킹' 탭): 레벨 · 랭크 티어 · 하드코어 티어 · (v37.7) 처치 · 판 수 · 플레이타임의 1~15위
 //  · 순위는 서버 함수 rank_boards() (supabase/ranking.sql)가 저장된 기록으로 그때그때 계산 — 로그인한 계정만 볼 수 있음
 //  · 랭킹마다 1위는 그 주제의 칭호·테두리를 받는다 (10_ui_profile.js TI · FR 의 champ_lv / champ_tier / champ_hc)
+//    v37.7 기록 랭킹(처치 · 판 수 · 플레이타임)의 1위는 칭호만 (champ_kill / champ_games / champ_time — 테두리 없음)
 //    1위인지는 이 랭킹 결과로만 판정 → 다른 사람이 1위가 되면 이전 1위 계정에서 칭호·테두리가 회수된다
 //    회수되면 그 칭호·테두리를 달고 있던 경우 기본으로 되돌리고 서버에도 저장한다. 얻거나 잃으면 로비에 알림
-//  · STATS.champ = { lv, tier, hc } : 마지막으로 확인한 1위 여부 (다시 접속했을 때 랭킹을 받기 전까지 쓰는 값)
+//  · STATS.champ = { lv, tier, hc, kill, games, time } : 마지막으로 확인한 1위 여부 (다시 접속했을 때 랭킹을 받기 전까지 쓰는 값)
 //  · 갱신: 로그인할 때 · 랭킹 탭을 열 때 · 로비에 있는 동안 90초마다
 //  · 관리자(개발자) 계정은 랭킹에서 빠진다 (개발자 도구로 기록을 바꿀 수 있으므로)
+//  · v37.7 플레이타임 STATS.pt(초): 경기 중(배틀로얄 · 데스매치 계열 — 훈련장 · 일시정지 · 다른 탭에 있을 때는 빼고) 실제로 흐른 시간을 잰다
+//    그 전 기록은 남아 있지 않아 v37.7 부터 0 에서 시작 · 기기 사이 합치기는 바뀐 양만 더함 (Eco.mergeStats)
 // ============================================================
 const Ladder = (() => {
   const KINDS = {
     lv: { name: '레벨', title: 'champ_lv', what: '경험치가 가장 높은 계정' },
     tier: { name: '랭크 티어', title: 'champ_tier', what: '랭크 RP가 가장 높은 계정 (배치고사 완료)' },
     hc: { name: '하드코어', title: 'champ_hc', what: '하드코어 RP가 가장 높은 계정 (한 판 이상)' },
+    // v37.7 기록 랭킹 — 데스매치 계열 = 팀 · 웨폰 데스매치 · 대결 · 난투전 · 차량 난투 (훈련장 제외) · 1위 보상은 칭호만 (nofr)
+    kill: { name: '처치', title: 'champ_kill', what: '처치가 가장 많은 계정 (배틀로얄 + 데스매치 계열)', nofr: 1 },
+    games: { name: '판 수', title: 'champ_games', what: '경기를 가장 많이 한 계정 (배틀로얄 + 데스매치 계열)', nofr: 1 },
+    time: { name: '플레이타임', title: 'champ_time', what: '경기 시간이 가장 긴 계정 (v37.7부터 잼)', nofr: 1 },
   };
-  const ORDER = ['lv', 'tier', 'hc'];
+  const ORDER = ['lv', 'tier', 'hc', 'kill', 'games', 'time'];
+  // 아직 순위에 없을 때 안내
+  const JOIN = { lv: '경험치를 얻으면 순위에 오릅니다', tier: '랭크전 배치고사 3판을 마치면 순위에 오릅니다', hc: '하드코어 랭크전을 한 판 이상 하면 순위에 오릅니다 (일반 랭크 다이아 4 이상)',
+    kill: '배틀로얄이나 데스매치 계열 경기에서 적을 처치하면 순위에 오릅니다', games: '배틀로얄이나 데스매치 계열 경기를 한 판 마치면 순위에 오릅니다', time: '경기를 1분 이상 하면 순위에 오릅니다 (v37.7부터 잼 · 훈련장 제외)' };
   let data = null, at = 0, loading = null, err = '', kind = 'lv', uid = null;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -69,7 +79,7 @@ const Ladder = (() => {
   function check() {
     if (!data || !Cloud.user) return;
     const prev = STATS.champ && typeof STATS.champ === 'object' ? STATS.champ : {}, now = {}, got = [], lost = [];
-    for (const k of ORDER) { const t = topOf(k); now[k] = t && t.me ? 1 : 0; if (now[k] && !prev[k]) got.push(k); if (!now[k] && prev[k]) lost.push(k); }
+    for (const k of ORDER) { if (!data[k]) { if (prev[k]) now[k] = prev[k]; continue; } const t = topOf(k); now[k] = t && t.me ? 1 : 0; if (now[k] && !prev[k]) got.push(k); if (!now[k] && prev[k]) lost.push(k); }   // 서버가 아직 안 주는 랭킹은 그대로
     if (!got.length && !lost.length) return;
     STATS.champ = now;
     const p = STATS.prof && typeof STATS.prof === 'object' ? STATS.prof : null;
@@ -86,7 +96,13 @@ const Ladder = (() => {
   function clear() { data = null; uid = null; err = ''; render(); }
 
   // ---------- 화면 ----------
+  // 플레이타임 글자: 1시간 넘으면 'N시간 M분', 아니면 'M분'
+  const hm = (s) => { const m = Math.floor((s || 0) / 60), h = Math.floor(m / 60); return h ? `${fmt(h)}시간 ${m % 60}분` : `${m}분`; };
   function valueHTML(k, r) {
+    // v37.7 기록 랭킹: 큰 글자 = 합계 · 작은 글자 = 배틀로얄 / 데스매치 계열 나눠서
+    if (k === 'kill') return `<span class="lad-lv lad-rec"><b>${fmt((r.kl || 0) + (r.dk || 0))}<i>킬</i></b><small>배틀로얄 ${fmt(r.kl)} · 데스매치 ${fmt(r.dk)}</small></span>`;
+    if (k === 'games') return `<span class="lad-lv lad-rec"><b>${fmt((r.gm || 0) + (r.dg || 0))}<i>판</i></b><small>배틀로얄 ${fmt(r.gm)} · 데스매치 ${fmt(r.dg)}</small></span>`;
+    if (k === 'time') return `<span class="lad-lv lad-rec"><b>${hm(r.pt)}</b>${(r.pt || 0) >= 86400 ? `<small>약 ${((r.pt || 0) / 86400).toFixed(1)}일</small>` : ''}</span>`;
     if (k === 'lv') { const L = levelFromXp(r.xp || 0); return `<span class="lad-lv"><b>Lv ${L.lv}</b><small>${fmt(r.xp)} XP</small></span>`; }
     const T = k === 'tier' ? Rank.tierOf(r.rp || 0, r.sg) : Rank.hcTierOf(r.hrp || 0), rp = k === 'tier' ? r.rp : r.hrp;
     return `<span class="lad-tier"><img src="${Rank.embOf(T, 64)}" alt=""><span><b>${esc(T.label)}</b><small>${fmt(rp)} RP</small></span></span>`;
@@ -103,15 +119,17 @@ const Ladder = (() => {
     const pane = document.querySelector('[data-pane=ladder]'); if (!pane || pane.hidden) return;
     document.querySelectorAll('#ladTabs button').forEach((b) => b.classList.toggle('on', b.dataset.k === kind));
     const K = KINDS[kind], champBox = $('ladChamp'), list = $('ladList'), meBox = $('ladMe'), note = $('ladNote');
-    const reward = `<span class="lad-rw"><small>1위 보상</small>${Prof.titleHTML(K.title, 'sm')}${Prof.frameHTML(K.title, Cloud.user ? Prof.my().av : 'helmet', 34)}</span>`;
+    const reward = `<span class="lad-rw"><small>1위 보상</small>${Prof.titleHTML(K.title, 'sm')}${K.nofr ? '<small>칭호</small>' : Prof.frameHTML(K.title, Cloud.user ? Prof.my().av : 'helmet', 34)}</span>`;
     meBox.innerHTML = ''; list.innerHTML = '';
     if (!Cloud.user) {
-      champBox.innerHTML = `<div class="lad-empty"><b>로그인하면 랭킹을 볼 수 있습니다</b><small>레벨 · 랭크 티어 · 하드코어 티어 1~15위 — 각 랭킹 1위는 전용 칭호와 테두리를 받습니다</small><button class="btn amber" type="button" id="ladLogin">로그인</button></div>`;
+      champBox.innerHTML = `<div class="lad-empty"><b>로그인하면 랭킹을 볼 수 있습니다</b><small>레벨 · 랭크 티어 · 하드코어 · 처치 · 판 수 · 플레이타임 1~15위 — 각 랭킹 1위는 전용 칭호(실력 랭킹 셋은 테두리도)를 받습니다</small><button class="btn amber" type="button" id="ladLogin">로그인</button></div>`;
       $('ladLogin').onclick = () => { Audio.init(); Audio.ui(); Cloud.open(); };
       note.textContent = ''; return;
     }
     if (!data) { champBox.innerHTML = `<div class="lad-empty"><b>${err ? esc(err) : '랭킹을 불러오는 중…'}</b>${reward}</div>`; note.textContent = ''; return; }
-    const B = data[kind] || { n: 0, top: [] }, top = B.top || [], c = top[0];
+    // 서버 함수가 아직 옛 것(v37.5 이하 supabase/ranking.sql — 다시 실행하면 나옴)이라 이 랭킹이 없을 때
+    if (!data[kind]) { champBox.innerHTML = `<div class="lad-empty"><b>${K.name} 랭킹을 준비하고 있습니다</b><small>서버 준비가 끝나면 이곳에 순위가 나옵니다</small>${reward}</div>`; note.textContent = ''; return; }
+    const B = data[kind], top = B.top || [], c = top[0];
     if (c) {
       const ti = tiOf(c);
       champBox.innerHTML = `<div class="lad-c${c.me ? ' me' : ''}"><span class="lad-crown">1</span>${Prof.frameHTML(frOf(c), c.av || 'helmet', 64)}`
@@ -120,9 +138,9 @@ const Ladder = (() => {
     list.innerHTML = top.map((r) => rowHTML(kind, r)).join('');
     const mine = B.mine;
     if (mine && mine.pos > 15) meBox.innerHTML = `<div class="lad-sep">내 순위</div><ol class="lad-list">${rowHTML(kind, mine)}</ol>`;
-    else if (!mine) meBox.innerHTML = `<div class="lad-sep">내 순위</div><p class="micro">${data.admin ? '개발자(관리자) 계정은 랭킹에 들어가지 않습니다' : kind === 'lv' ? '경험치를 얻으면 순위에 오릅니다' : kind === 'tier' ? '랭크전 배치고사 3판을 마치면 순위에 오릅니다' : '하드코어 랭크전을 한 판 이상 하면 순위에 오릅니다 (일반 랭크 다이아 4 이상)'}</p>`;
+    else if (!mine) meBox.innerHTML = `<div class="lad-sep">내 순위</div><p class="micro">${data.admin ? '개발자(관리자) 계정은 랭킹에 들어가지 않습니다' : JOIN[kind]}</p>`;
     const ago = Math.max(0, Math.round((Date.now() - at) / 1000));
-    note.textContent = `${K.what} 순 · 참가 ${fmt(B.n)}명 · ${ago < 5 ? '방금' : ago < 60 ? ago + '초 전' : Math.round(ago / 60) + '분 전'} 갱신 — 1위가 바뀌면 이전 1위의 칭호·테두리는 회수됩니다${err ? ' · ' + err : ''}`;
+    note.textContent = `${K.what} 순 · 참가 ${fmt(B.n)}명 · ${ago < 5 ? '방금' : ago < 60 ? ago + '초 전' : Math.round(ago / 60) + '분 전'} 갱신 — 1위가 바뀌면 이전 1위의 ${K.nofr ? '칭호는' : '칭호·테두리는'} 회수됩니다${err ? ' · ' + err : ''}`;
   }
   // 랭킹 탭을 열 때 (HUD.setTab)
   function open() { render(); refresh(Date.now() - at > 20000); }
@@ -133,6 +151,15 @@ const Ladder = (() => {
     const prev = G.onAuth;
     G.onAuth = (on) => { if (prev) try { prev(on); } catch (e) { console.warn(e); } if (on) refresh(true); else clear(); };
     setInterval(() => { if (G.state === 'lobby' && Cloud.user && document.visibilityState !== 'hidden' && Date.now() - at > 90000) refresh(true); }, 15000);
+    // v37.7 플레이타임: 1초마다 지난 시간을 더함 (한 번에 최대 5초 — 기기가 잠들었다 깨어난 시간은 빼려고) · 1분마다 이 기기에 저장 (서버에는 경기 끝 저장 때 함께)
+    let last = performance.now(), frac = 0, unsaved = 0;
+    setInterval(() => {
+      const now = performance.now(), dt = Math.min(5, Math.max(0, (now - last) / 1000)); last = now;
+      if (G.state !== 'play' || G.training || G.paused || document.visibilityState === 'hidden') return;
+      frac += dt; const w = Math.floor(frac); if (!w) return;
+      frac -= w; STATS.pt = (STATS.pt || 0) + w; unsaved += w;
+      if (unsaved >= 60) { unsaved = 0; store.set('stats', STATS); }
+    }, 1000);
   }
   return { KINDS, champ, champName, allowed, kindOfTitle, posText, myPos, refresh, render, open, setup, get data() { return data; } };
 })();

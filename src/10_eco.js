@@ -558,6 +558,7 @@ const Eco = (() => {
     const B = base || {}, L = local || {}, S = server || {}, out = Object.assign({}, S);
     const delta = (b, l, s) => (s || 0) + ((l || 0) - (b || 0));
     for (const k of ['matches', 'wins', 'kills', 'xp']) out[k] = Math.max(0, base ? delta(B[k], L[k], S[k]) : Math.max(L[k] || 0, S[k] || 0));
+    if (L.pt || S.pt) out.pt = Math.max(0, base ? delta(B.pt, L.pt, S.pt) : Math.max(L.pt || 0, S.pt || 0));   // v37.7 플레이타임(초 — 10_ranking.js): 바뀐 양만 더함
     out.best = Math.min(L.best || 99, S.best || 99);
     { const mb = Math.max(L.meleeBest || 0, S.meleeBest || 0); if (mb) out.meleeBest = mb; }   // v24.2 한 경기 근접 처치 최고 (파쇄기) — 큰 쪽
     out.recent = JSON.stringify(L.recent || []) !== JSON.stringify(B.recent || []) ? (L.recent || []) : (S.recent || L.recent || []);
