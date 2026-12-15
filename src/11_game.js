@@ -415,16 +415,70 @@ function updateDrop(c, dt, sx, sz, dive) {
     c.vel.y += clamp(vy - c.vel.y, -25 * dt, 25 * dt);
     c.vel.x += clamp(sx * hs - c.vel.x, -6 * dt, 6 * dt); c.vel.z += clamp(sz * hs - c.vel.z, -6 * dt, 6 * dt);
   }
-  c.pos.x += c.vel.x * dt; c.pos.y += c.vel.y * dt; c.pos.z += c.vel.z * dt;
-  const lim = HALF - 3; c.pos.x = clamp(c.pos.x, -lim, lim); c.pos.z = clamp(c.pos.z, -lim, lim);
-  const g2 = groundAt(c.pos.x, c.pos.z, c.pos.y);
-  if (c.pos.y <= g2 || (g2 < WATER_Y - 1.25 && c.pos.y < WATER_Y - 1.2)) {
-    if (c.pos.y <= g2) c.pos.y = g2;
+  // v37.91 건물 충돌: 예전엔 한 프레임 이동을 통째로 하고 새 발 높이로만 땅을 찾아, 빠르게 떨어지면 지붕을 건너뛰고(한 프레임 0.6m 넘게)
+  //  벽은 아예 막지 않아 건물·고층 빌딩을 뚫고 들어갔다 → 0.25m 이하 조각으로 나눠 벽은 걷기와 같은 충돌(collideChar: 밀어내고 벽 쪽 속도를 없애 미끄러짐)로 막고,
+  //  지붕·바닥은 조각 전 발 높이 기준으로 찾아(그 사이에 지나친 지붕도) 그 위에 내린다
+  const n = Math.min(60, Math.max(1, Math.ceil(Math.hypot(c.vel.x, c.vel.y, c.vel.z) * dt / 0.25))), h = dt / n;
+  let landed = false;
+  for (let s = 0; s < n; s++) {
+    const y0 = c.pos.y;
+    c.pos.x += c.vel.x * h; c.pos.z += c.vel.z * h; collideChar(c);   // 맵 가장자리 제한도 collideChar 가
+    c.pos.y += c.vel.y * h;
+    const g2 = groundAt(c.pos.x, c.pos.z, y0);
+    if (c.pos.y <= g2 && dropPerch(c, g2)) continue;   // 나무 꼭대기 · 담 · 울타리 윗면: 올라서지 않고 옆으로 밀려 계속 떨어짐
+    if (c.pos.y <= g2 || (g2 < WATER_Y - 1.25 && c.pos.y < WATER_Y - 1.2)) { if (c.pos.y <= g2) c.pos.y = g2; landed = true; break; }
+  }
+  if (landed) {
+    collideChar(c); c.perchN = 0;   // 내린 자리에서 벽 속에 끼지 않게
     c.mode = 'ground'; c.vel.set(0, 0, 0); c.anim.land = 1; c.onGround = true; c.stance = 'stand';
     if (c.brain) { c.brain.landT = G.time; c.brain.setState('LANDING'); }
     if (c.isPlayer) { Audio.wind(0); HUD.toast('착지! 무기와 장비를 찾으세요', 'ok'); }
   }
   c.bodyYaw = c.yaw; c.root.position.copy(c.pos); c.root.rotation.y = c.bodyYaw;
+}
+// v37.91 봇이 내려올 길이 없는 지붕에 내리지 않게 (이제 강하 중에도 지붕·벽에 막히므로): 0.4초마다
+//  착지 목표가 지붕·건물 위면 가까운 열린 땅으로 옮기고, 지붕 위 60m 안까지 내려왔으면 지붕 밖 가까운 열린 땅(원래 목표에 가까운 쪽)으로 방향을 바꾼다
+//  지붕을 벗어나는 동안(b.roofEsc)은 낙하산을 앞으로 당겨 멀리 활공 (수평 10m/s · 하강 7.4m/s — 넓은 고층 빌딩 지붕도 벗어나게)
+//  열린 땅: pickDropTarget 과 같은 기준 (구조물 위가 아니고 · 물이 아니고 · 걸을 수 있는 칸) — 봇은 목표 3m 안에서 방향을 잡지 않고 그대로 내려오므로
+//  둘레 3.5m 도 열린 땅이어야 한다 (예전 목표가 처마 바로 밖이면 지붕 끝 위에 멈춰 지붕에 내렸다)
+const dropOpen = (x, z) => { const h = heightAt(x, z); return h >= 0.8 && groundAt(x, z, 9999) - h <= 1.0 && Nav.isFree(x, z); };
+const dropClear = (x, z) => dropOpen(x, z) && dropOpen(x + 3.5, z) && dropOpen(x - 3.5, z) && dropOpen(x, z + 3.5) && dropOpen(x, z - 3.5);
+function openNear(x, z, fx, fz) {
+  for (let r = 3; r <= 60; r += 3) {
+    let o = null, bd = 1e9;
+    for (let k = 0; k < 16; k++) { const a = k * TAU / 16, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (Math.abs(px) > HALF - 9 || Math.abs(pz) > HALF - 9 || !dropClear(px, pz)) continue; const d = Math.hypot(px - fx, pz - fz); if (d < bd) { bd = d; o = { x: px, z: pz }; } }
+    if (o) return o;
+  }
+  return null;
+}
+function dropAvoidRoof(c, b, fp) {
+  if (G.time < (b.roofT || 0)) return; b.roofT = G.time + 0.4;
+  const t = b.dropTarget, fol = b.followJump && fp, set = (o) => { if (fol) b.followOff = [o.x - fp.pos.x, o.z - fp.pos.z]; t.x = o.x; t.z = o.z; };
+  // 목표는 80m 안에 들어왔을 때 · 바뀐 목표만 (팀원을 따라 뛰는 봇은 목표가 계속 움직여 매번) — 둘레에 열린 땅이 없으면(바다·숲) 2초 쉼
+  if (Math.hypot(t.x - c.pos.x, t.z - c.pos.z) < 80 && (b.dropOkX !== t.x || b.dropOkZ !== t.z)) {
+    if (!dropClear(t.x, t.z)) { const o = openNear(t.x, t.z, t.x, t.z); if (o) set(o); else b.roofT = G.time + 2; }
+    b.dropOkX = t.x; b.dropOkZ = t.z;
+  }
+  const gb = groundAt(c.pos.x, c.pos.z, c.pos.y), hb = heightAt(c.pos.x, c.pos.z);
+  //  목표가 멀어도 지붕 위 20m 안으로 낮게 활공 중이면 (먼 목표로 일찍 낙하산을 편 봇이 지붕 위에서 모자라 내려앉음)
+  if (gb - hb > 1.0 && (c.pos.y - gb < 60 && Math.hypot(t.x - c.pos.x, t.z - c.pos.z) < 60 || c.pos.y - gb < 20)) { b.roofEsc = G.time + 0.5; const o = openNear(c.pos.x, c.pos.z, t.x, t.z); if (o) { set(o); b.dropOkX = t.x; b.dropOkZ = t.z; } else b.roofT = G.time + 2; }
+}
+// 강하 중 나무 줄기 · 몸보다 좁은 상자 윗면(담 · 울타리 — 폭 0.9m 미만) — 땅보다 STEP_H 넘게 높은 것에 닿으면: 그 위에 서지 않고 좁은 쪽으로 몸 반경만큼 밀어
+//  계속 떨어지게 한다 (예전엔 15m 나무 꼭대기 · 담 위에 내려앉았다) — 밀었으면 true
+function dropPerch(c, top) {
+  const x = c.pos.x, z = c.pos.z; if (top - heightAt(x, z) <= STEP_H || (c.perchN | 0) > 30) return false;   // 30번 넘게 밀렸으면(나무와 벽 사이 등) 그냥 내린다
+  const list = W.grid[cellIndex(x, z)]; let p = null;   // 같은 높이에 넓은 윗면(지붕 판 등)이 함께 있으면 그냥 내린다
+  for (let n = 0; n < list.length; n++) {
+    const b = list[n]; if (Math.abs(b.y1 - top) > 0.01 || x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue;
+    if (b.kind !== 'tree' && Math.min(b.x1 - b.x0, b.z1 - b.z0) >= 0.9) return false; p = p || b;
+  }
+  if (!p) return false;
+  const e = CHAR_R + 0.05;
+  if (p.x1 - p.x0 <= p.z1 - p.z0) c.pos.x = x >= (p.x0 + p.x1) / 2 ? p.x1 + e : p.x0 - e; else c.pos.z = z >= (p.z0 + p.z1) / 2 ? p.z1 + e : p.z0 - e;
+  collideChar(c);
+  // 옆이 벽이라 밀어도 그 윗면 위로 되돌아오면(벽 사이 좁은 틈) 그냥 내린다 — 매 프레임 밀고 되돌아와 공중에 멈춰 있지 않게
+  if (c.pos.x >= p.x0 && c.pos.x <= p.x1 && c.pos.z >= p.z0 && c.pos.z <= p.z1) { c.pos.x = x; c.pos.z = z; return false; }
+  c.perchN = (c.perchN | 0) + 1; return true;
 }
 // 활강 배율: 작은 맵 1 · 4km 1.5 · 8km 2.2
 function glideMul() { return W && W.big ? clamp(0.8 + HALF / 2850, 1, 2.2) : 1; }
@@ -874,12 +928,14 @@ G.update = function (dt) {
         b.dropTarget.x = fp.pos.x + b.followOff[0]; b.dropTarget.z = fp.pos.z + b.followOff[1];
         if (c.mode === 'fall' && fp.mode !== 'fall' && G.time - c.jumpT > 1) openChute(c);
       }
+      dropAvoidRoof(c, b, fp);
       const dx = b.dropTarget.x - c.pos.x, dz = b.dropTarget.z - c.pos.z, L = Math.hypot(dx, dz);
-      const sx = L > 3 ? dx / L : 0, sz = L > 3 ? dz / L : 0;
+      const st = L > 3 || (L > 0.3 && groundAt(c.pos.x, c.pos.z, c.pos.y) - heightAt(c.pos.x, c.pos.z) > 1.0);   // v37.91 목표 3m 안에서도 지붕 위면 목표(열린 땅)까지 계속 — 대각선으로 처마 안쪽에 내리던 것
+      const sx = st ? dx / L : 0, sz = st ? dz / L : 0;
       c.yaw = Math.atan2(sx || 0.001, sz || 1);
       // 자유낙하로는 못 닿을 만큼 멀면 낙하산을 일찍 펴서 활공 (낙하산이 수평 거리/낙하 비율이 약 3배)
       if (c.mode === 'fall' && G.time - c.jumpT > 1.5 && L > (c.pos.y - Math.max(heightAt(c.pos.x, c.pos.z), WATER_Y)) * 1.05) openChute(c);
-      updateDrop(c, dt, sx, sz, L > 120 ? 1 : L > 30 ? 0.5 : -0.3);
+      updateDrop(c, dt, sx, sz, L > 120 || (c.mode === 'chute' && b.roofEsc > G.time && L > 3) ? 1 : L > 30 ? 0.5 : -0.3);
     } else if (c.mode === 'ground') {
       if (Math.hypot(c.pos.x - camP.x, c.pos.z - camP.z) < lodR || b.state === 'COMBAT' || c.root.visible || nearHum(c)) { if (c._lod) { b.update(c._lod + dt); c._lod = 0; } else b.update(dt); }
       else { c._lod = (c._lod || 0) + dt; if ((G.frame + c.id) % 2 === 0) { b.update(c._lod); c._lod = 0; } }
