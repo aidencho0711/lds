@@ -4059,3 +4059,15 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
 .pf-xs .pz-spin, .pf-xs .pz-fx, .pf-xs .pz-glint, .pf-xs .px-sheen, .pf-xs .pz-flame, .pf-xs .pz-wave, .pf-xs .pz-dring, .pf-xs .pf-rays { display: none; }
 /* 움직임 줄이기: 테두리 안 가상 요소(사진 빛 · 일식 구슬 등)까지 멈춤 — 입자는 숨김 (멈춘 입자는 얼룩처럼 보임) */
 @media (prefers-reduced-motion: reduce) { .pz *::before, .pz *::after { animation: none !important; } .pz .pz-fx, .pz .px-sheen { display: none; } }
+/* v37.92 칼덴 타워 보안 해제 진행 막대 (08_skytower.js hud) */
+.sky-hack { position: absolute; left: 50%; top: calc(70px + var(--sat, 0px)); transform: translateX(-50%); width: min(360px, 70vw); padding: 7px 12px 8px; background: linear-gradient(180deg, rgba(40,10,6,.82), rgba(22,8,6,.82)); border: 1px solid rgba(255,110,80,.55); border-radius: 6px; box-shadow: 0 0 18px rgba(255,60,30,.25); text-align: center; color: #ffe6dc; font: 700 13px/1.2 var(--f-body, sans-serif); }
+.sky-hack b { display: block; letter-spacing: .04em; color: #ffb49c; }
+.sky-hack i { display: block; height: 7px; margin: 5px 0 4px; background: rgba(255,255,255,.12); border-radius: 4px; overflow: hidden; }
+.sky-hack s { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff5a3a, #ffc04a); transition: width .3s linear; }
+.sky-hack em { display: block; font: 500 12px/1.2 var(--f-body, sans-serif); font-style: normal; color: #f3d3c8; }
+.sky-hack.contest, .sky-hack.pause { animation: skyHackBlink 1s steps(2) infinite; }
+.sky-hack.contest s, .sky-hack.pause s { background: #9a7a70; }
+.sky-hack.foe { border-color: rgba(255,200,90,.5); }
+.sky-hack.foe b { color: #ffd36a; }
+@keyframes skyHackBlink { 50% { border-color: rgba(255,230,120,.9); } }
+@media (prefers-reduced-motion: reduce) { .sky-hack { animation: none !important; } }

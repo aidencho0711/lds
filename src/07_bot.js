@@ -1055,7 +1055,7 @@ class Brain {
         this.scan(dt);
         break;
       }
-      case 'SKY': { const r = SkyTower.botStep(this, dt); if (r) { wish = [r[0], r[1]]; speed = r[2]; } if (!c.recall) this.scan(dt); break; }   // v36.6 칼덴 타워
+      case 'SKY': { const r = SkyTower.botStep(this, dt); if (r) { wish = [r[0], r[1]]; speed = r[2]; } if (!c.recall && !c.combatFacing) this.scan(dt); break; }   // v36.6 칼덴 타워
       case 'RECALL': { // 팀원 리콜 카드를 들고 가까운 리콜 타워 단말기 앞으로 → 멈춰 서서 8초 등록
         const tw = this.rcTower;
         if (!tw || !Recall.open() || !Recall.validCards(c).length) { if (c.recall) Recall.cancel(c, true); this.rcTower = null; this.setState('EXPLORE'); break; }

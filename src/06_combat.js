@@ -91,9 +91,11 @@ function raycastAll(ox, oy, oz, dx, dy, dz, maxD, ignore) {
   if (tt < best) { best = tt; type = 'terrain'; n = [0, 1, 0]; }
   let veh = null;
   if (Veh.active) { const vh = Veh.ray(ox, oy, oz, dx, dy, dz, Math.min(best, maxD), ignore && ignore.veh); if (vh.t < best) { best = vh.t; type = 'veh'; veh = vh.v; n = [0, 1, 0]; box = null; } }
+  let tur = -1;
+  { const th = SkyTower.ray(ox, oy, oz, dx, dy, dz, Math.min(best, maxD)); if (th && th.t < best) { best = th.t; type = 'sky'; tur = th.i; n = [0, 1, 0]; box = null; veh = null; } }   // v37.92 칼덴 타워 보안 포탑
   const ch = rayChars(ox, oy, oz, dx, dy, dz, Math.min(best, maxD), ignore);
   if (ch.t < best) return { t: ch.t, type: 'char', char: ch.char, part: ch.part, n: [0, 0, 0] };
-  return { t: best, type, n, box, veh };
+  return { t: best, type, n, box, veh, tur };
 }
 
 // ---------- 사격 ----------
@@ -173,7 +175,8 @@ function fireWeapon(c, origin, dir) {
       Veh.damage(h.veh, d.dmg * fall, c, wi.id);
       FX.impact(ex, ey, ez, h.veh.T.animal ? 'blood' : 'spark'); if (p === 0) Audio.impact({ x: ex, y: ey, z: ez }, !!h.veh.T.animal);
       if (c.isPlayer && !h.veh.dead) HUD.hitmarker(false, false);
-    } else if (h.type === 'wall' && h.box && h.box.door) Doors.hit(h.box, d.dmg * fall, ex, ey, ez, dx, dz);   // v32 닫힌 문: 맞으면 흔들리고 어느 정도 맞으면 부서짐 (08_doors.js)
+    } else if (h.type === 'sky') { SkyTower.hit(h.tur, d.dmg * fall, c); FX.impact(ex, ey, ez, 'spark'); if (p === 0) Audio.impact({ x: ex, y: ey, z: ez }, false); }   // v37.92 보안 포탑
+    else if (h.type === 'wall' && h.box && h.box.door) Doors.hit(h.box, d.dmg * fall, ex, ey, ez, dx, dz);   // v32 닫힌 문: 맞으면 흔들리고 어느 정도 맞으면 부서짐 (08_doors.js)
     else if (h.type) { FX.impact(ex, ey, ez, h.type === 'terrain' ? 'dirt' : 'spark'); if (p === 0) Audio.impact({ x: ex, y: ey, z: ez }, false); }
   }
   if (hitFoe && c.isPlayer) G.stats.hits++;
@@ -315,7 +318,7 @@ function rocketBoom(r, x, y, z, hit) {
     const cover = losClear(x, y + 0.3, z, _v1.x, _v1.y, _v1.z, dveh) ? 1 : 0.2;
     applyDamage(ch, BLAST_DMG.pzf * Math.pow(1 - dd / R, 1.1) * cover, 'blast', own, 'pzf');
   }
-  Veh.blast(x, y, z, R, 1400, own, dveh);
+  Veh.blast(x, y, z, R, 1400, own, dveh); SkyTower.blast(x, y, z, R, 500, own);
 }
 // 쏜 뒤 빈 발사관 버리기 → 다른 무기를 든다 (주무기 → 보조무기 순)
 function discardSpent(c) {
@@ -912,7 +915,7 @@ function damageKnocked(t, dmg, part, attacker, cause) {
   if (t.hp <= 0) killChar(t, attacker && attacker !== t ? attacker : t.knockedBy, cause);
   return d;
 }
-const causeName = (cause) => cause && ITEMS[cause] ? ITEMS[cause].name : ({ zone: '자기장', fall: '낙하', frag: '수류탄', fist: '주먹', veh: '차량', vexp: '차량 폭발', crash: '충돌', horse: '낙마', sink: '얼음 구멍', arrow: '불화살', lava: '용암', bleed: '출혈', wipe: '팀 전멸' }[cause] || '');
+const causeName = (cause) => cause && ITEMS[cause] ? ITEMS[cause].name : ({ zone: '자기장', fall: '낙하', frag: '수류탄', fist: '주먹', veh: '차량', vexp: '차량 폭발', crash: '충돌', horse: '낙마', sink: '얼음 구멍', arrow: '불화살', lava: '용암', bleed: '출혈', wipe: '팀 전멸', turret: '보안 포탑' }[cause] || '');
 function knockChar(t, attacker, cause) {
   const by = attacker && attacker !== t ? attacker : null;
   t.knocked = true; t.knockN++; t.knockedBy = by; t.hp = 100; t.knockT = G.time; t.knockCause = cause;   // knockCause: 출혈로 쓰러질 때 근접 처치인지 (countMeleeKill)
@@ -1150,6 +1153,7 @@ function explode(p, R = 9, dmg = BLAST_DMG.frag, vR = 8, vD = 420, k = 0.62) {
     applyDamage(c, p.inHand && c === p.owner ? BLAST_DMG.held : dmg * Math.pow(1 - d / R, 1.35) * cover, 'blast', p.owner, p.type);
   }
   Veh.blast(p.x, p.y, p.z, vR, vD, p.owner);
+  SkyTower.blast(p.x, p.y, p.z, R, dmg * 1.4, p.owner);   // v37.92 보안 포탑
   Doors.blast(p.x, p.y, p.z, R, dmg);   // v32 문은 크게 다치고 가까운 울타리는 부서짐
 }
 // 섬광탄 (v22): 번쩍 + 귀 울림 · 25m 안에서 터진 곳이 보이면(벽·연막 없이) 거리·바라보는 방향에 따라 최대 5.5초 눈이 멂 (등지면 짧게)

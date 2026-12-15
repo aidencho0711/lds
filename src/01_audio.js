@@ -996,6 +996,8 @@ const Audio = (() => {
       else { tone(sfxBus, t, 0.08, 'sine', 740, 760, 0.16); tone(sfxBus, t + 0.09, 0.1, 'sine', 990, 1010, 0.16); }
     },
     // 리콜 타워 단말기: 등록 시작(짧은 두 음) · 완료(올라가는 세 음 + 전파 잡음) · 실패(낮은 경고음)
+    // v37.92 칼덴 타워 보안 해제 경보 (오르내리는 사이렌 · v = 거리로 줄인 크기)
+    skyAlarm(v = 1) { if (!ctx || v <= 0.02) return; const t = ctx.currentTime; tone(sfxBus, t, 0.42, 'sawtooth', 560, 900, 0.045 * v); tone(sfxBus, t + 0.46, 0.42, 'sawtooth', 900, 560, 0.045 * v); },
     recall(kind) {
       if (!ctx) return; const t = ctx.currentTime;
       if (kind === 'done') { for (let i = 0; i < 3; i++) tone(sfxBus, t + i * 0.11, 0.1, 'sine', 660 + i * 220, 680 + i * 220, 0.14); noise(sfxBus, t + 0.34, 0.3, 'bandpass', 2600, 2, 0.05); }

@@ -265,7 +265,7 @@ function mortarBoom(r, x, y, z, hit) {
     if (k <= (clear ? MORTAR_KILL_K : 0.35)) { mortarLethal(ch, own); continue; }
     applyDamage(ch, clear ? 30 + 190 * Math.pow((1 - k) / (1 - MORTAR_KILL_K), 1.1) : BLAST_DMG.mortar * Math.pow(1 - k, 0.9) * 0.2, 'blast', own, 'mortar');
   }
-  Veh.blast(x, y, z, R, 2000, own, dveh);
+  Veh.blast(x, y, z, R, 2000, own, dveh); SkyTower.blast(x, y, z, R, 600, own);
 }
 // v33.3 박격포 폭발 처치 범위(반경 비율)와 처치: 기절시키는 피해 → 기절했으면 한 번 더 (다른 기기 캐릭터는 그 기기에 처치 요청)
 const MORTAR_KILL_K = 0.85;
