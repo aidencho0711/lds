@@ -26,7 +26,7 @@
 //  4 = v31 박격포·플레어건(rkt w·s) · 플레어 보급(fdq·fdrop) · 경기 중 생기는 차량(vadd — BRDM)
 //  5 = v32 새 칼덴 섬(아이언리지를 합침 — 월드가 다름) · 문·울타리 'dz' (welcome·rjs·rsy 의 dz 상태)
 //  8 = v37 차량 난투 경기장 3곳(cfg.arena) · 말 · 새 'dmx' 신호(불화살 ar · 최후의 돌격 ls · 관중 선물 gf)
-const NET_VER = 11;   // v37.4: 11 — 세단 · UAZ · 픽업 강화(받는 피해 · 기절 · 불 — 기기마다 자기 차 피해)로 옛 화면과 나눔 · v37.3: 10 — 말 내구도 · 번개 질주(번개 자국 · 천둥 폭음 — 기기마다 자기 차 피해)가 달라져 옛 화면과 나눔 · v37.1: 9 — 말 천둥 창(새 사건 th) · 말 능력치가 달라져 옛 화면과 나눔 · v35: 6 — 새 게임 종류(난투전)를 옛 화면이 받으면 경기를 열지 못하므로 버전을 나눔
+const NET_VER = 12;   // v37.5: 12 — 같이 하기 경기의 개발자 치트('dv' 사건 · 자기장 멈춤 fz)로 옛 화면과 나눔 · v37.4: 11 — 세단 · UAZ · 픽업 강화(받는 피해 · 기절 · 불 — 기기마다 자기 차 피해)로 옛 화면과 나눔 · v37.3: 10 — 말 내구도 · 번개 질주(번개 자국 · 천둥 폭음 — 기기마다 자기 차 피해)가 달라져 옛 화면과 나눔 · v37.1: 9 — 말 천둥 창(새 사건 th) · 말 능력치가 달라져 옛 화면과 나눔 · v35: 6 — 새 게임 종류(난투전)를 옛 화면이 받으면 경기를 열지 못하므로 버전을 나눔
 // 받은 피해('hit')의 상한 = 이 게임에서 한 번에 줄 수 있는 가장 큰 피해 — 불러올 때 표에서 계산 (판처파우스트 직격 ITEMS.pzf.dmg 가 가장 큼)
 //  보내는 값은 머리(×2.1)·기절 중 머리(×1.5)·방어구를 셈하기 전 피해(맞은 쪽 applyDamage 가 곱함)라 그 전 값끼리 견준다:
 //  총 ITEMS dmg(산탄은 한 알씩 · 거리 감쇠 ≤ 1 · pzf = 직격) · 근접 무기 ITEMS dmg(머리는 ×0.72 로 줄여 보냄) · 주먹 PUNCH · 폭발 BLAST_DMG ·
@@ -605,6 +605,7 @@ const Net = (() => {
       case 'fdno': if (!N.host && e.from === N.cfg.host) FlareDrop.failed(); break;   // 내릴 곳이 없음 → 쏜 사람에게만
       case 'fdrop': if (!N.host && e.from === N.cfg.host && Number.isInteger(e.i) && Number.isFinite(e.x) && Number.isFinite(e.z) && Math.abs(e.x) <= HALF && Math.abs(e.z) <= HALF) FlareDrop.start(e.x, e.z, Number.isFinite(e.a) ? e.a : 0, true, null, e.i); break;
       case 'vadd': if (!N.host && e.from === N.cfg.host) recvVadd(e); break;
+      case 'dv': Dev.onNet(e, e.from || from); break;   // v37.5 개발자 치트 (10_dev.js — 보낸 사람이 서버가 확인한 관리자일 때만 따름)
       case 'dmx': if (G.dm && G.dm.mx && G.dm.mx.onNet) G.dm.mx.onNet(e, from); break;   // v36 모드별 사건 (차량 난투: 수리 렌치를 씀)   // v31 경기 중 생긴 차량 (BRDM 보급)
       case 'pu': remotePunch(e); break;
       case 'rc': Recall.onNet(e, from); break;   // 리콜: 등록 요청(→방장)·승인(방장→모두)·단말기 작동·거절
@@ -1105,12 +1106,12 @@ const Net = (() => {
   // ---------- 자기장 ----------
   function zoneSnap() {
     const Z = Zone; if (!Z.cur) return null;
-    return { c: Object.assign({}, Z.cur), n: Z.next ? Object.assign({}, Z.next) : null, f: Z.from ? Object.assign({}, Z.from) : null, p: Z.phase, s: Z.state, t: r2(Z.timer), d: Z.dps, st: Z.shrinkTotal || 0, ft: Z.finalT || 0, w: !!Z.warned };
+    return { c: Object.assign({}, Z.cur), n: Z.next ? Object.assign({}, Z.next) : null, f: Z.from ? Object.assign({}, Z.from) : null, p: Z.phase, s: Z.state, t: r2(Z.timer), d: Z.dps, st: Z.shrinkTotal || 0, ft: Z.finalT || 0, w: !!Z.warned, fz: Z.fz ? 1 : 0 };   // fz: v37.5 개발자 자기장 멈춤
   }
   function applyZone(z) {
     if (!z || !Zone.mesh) return;
     const nk = JSON.stringify(z.n), ok = JSON.stringify(Zone.next);
-    Zone.cur = z.c; Zone.next = z.n; Zone.from = z.f; Zone.phase = z.p; Zone.state = z.s; Zone.timer = z.t; Zone.dps = z.d; Zone.shrinkTotal = z.st; Zone.finalT = z.ft; Zone.warned = z.w;
+    Zone.cur = z.c; Zone.next = z.n; Zone.from = z.f; Zone.phase = z.p; Zone.state = z.s; Zone.timer = z.t; Zone.dps = z.d; Zone.shrinkTotal = z.st; Zone.finalT = z.ft; Zone.warned = z.w; Zone.fz = !!z.fz;
     Zone.updateMeshes(); if (nk !== ok) Zone.updateRing();
     Loading.zone();   // v23 로딩 화면 마지막 연출 중이면 방장 자기장을 그림 (파티원은 이때부터 맞는 자기장)
   }

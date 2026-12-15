@@ -6,7 +6,8 @@
 //  · 개발자 도구: 로비 오른쪽 위 'DEV' 버튼 · 경기 중 메뉴 → '개발자 도구'
 //    재화·레벨·출석·미션 / 경기: 무적 · 무한 탄약 · 총 지급(부착물·탄약 포함) · 장비 풀세트 · 차량 소환
 //    · 지도 눌러 순간이동 · 자기장 멈춤 / 다음 단계 · 적 모두 탈락 / FPS·좌표 표시
-//  · 같이 하기(파티) 경기에서는 경기 치트가 꺼진다 (다른 사람의 경기에 영향을 주지 않게)
+//  · v37.5 친구 파티의 같이 하기(일반) 경기에서도 경기 치트를 쓴다 — 봇·자기장·차량·다른 사람 캐릭터는 그 기기·방장 기기로 보내 맞춤 (아래 '같이 하기 경기의 경기 치트')
+//    온라인 매칭(모르는 사람과 하는 경기)·랭크·하드코어(다른 사람의 랭크 점수가 걸림) 같이 하기 경기에서는 예전처럼 꺼진다
 //  · v22 관전: 경기 중인 모든 계정 목록 → 누르면 그 계정의 화면을 본다 (10_watch.js · 서버 supabase/spectate.sql 이 관리자인지 확인)
 //  · 켜고 끄는 값은 이 기기에만 저장(서버로 가지 않음)
 //  · 한계: 재화·판정이 모두 기기에서 돌아가는 구조라 서버가 지켜 주는 권한이 아니다. 아이디는 먼저 가입한 사람이 가진다
@@ -25,8 +26,12 @@ const Dev = (() => {
   const sub = () => is() && Cloud.role === 'sub';   // v23 부개발자
   const roleName = () => (sub() ? '부개발자' : '개발자');
   const inMatch = () => G.state === 'play' && !!G.player;
-  const cheatsOk = () => is() && inMatch() && !G.net;
-  const cheat = (k) => !!F[k] && is() && !G.net;   // 경기 코드에서 부르는 검사 (같이 하기에선 항상 꺼짐)
+  // v37.5 같이 하기 경기에서 치트가 꺼지는 때: 온라인 매칭(모르는 사람) · 랭크·하드코어(다른 사람의 랭크 점수) — 친구 파티의 일반 경기는 켬
+  const netOff = () => !!G.net && (!!G.ranked || !!G.hc || !!(G.net.cfg && G.net.cfg.mm));
+  const offWhy = () => (G.ranked || G.hc ? '랭크·하드코어 같이 하기 경기에서는 경기 치트가 꺼집니다 (다른 사람의 랭크 점수가 걸림)' : '온라인 매칭 경기에서는 경기 치트가 꺼집니다 (모르는 사람과 하는 경기)');
+  const coop = () => !!G.net && !netOff();   // 치트를 쓰는 같이 하기 경기
+  const cheatsOk = () => is() && inMatch() && !netOff();
+  const cheat = (k) => !!F[k] && is() && !netOff();   // 경기 코드에서 부르는 검사 (온라인 매칭·랭크 같이 하기에선 꺼짐)
   const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
 
   // ---------- 로그인 · 표시 ----------
@@ -112,22 +117,114 @@ const Dev = (() => {
   function spawnVeh(type) {
     const p = G.player; if (!p || !p.alive || p.mode !== 'ground' || p.veh) return '땅에 서 있을 때만 소환할 수 있습니다';
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), x = p.pos.x + fx * 5, z = p.pos.z + fz * 5;
-    Veh.make(type, x, z, p.yaw);
-    return `${VEH_TYPES[type].name} 소환 (앞 5m)`;
+    const v = mkVeh(type, x, z, p.yaw); say('veh', type);
+    return `${VEH_TYPES[type].name} 소환 (앞 5m)${v ? '' : ' — 방장 기기가 만들어 모두에게 보냄'}`;
   }
   // 적 모두 탈락 (비행기 안 포함). 처치 기록·알림이 쏟아지지 않게 처치자 없이 → 배틀로얄이면 바로 우승 화면
   function killAll() {
     const p = G.player; if (!p) return '';
     if (G.training) return '훈련장 더미는 쏴서 쓰러뜨리세요';
     let n = 0;
-    for (const c of CHARS.slice()) if (c !== p && c.alive && !sameTeam(p, c)) { killChar(c, null, 'dev'); n++; }
+    for (const c of CHARS.slice()) if (c !== p && c.alive && !sameTeam(p, c)) { killChar(c, null, 'dev'); n++; }   // 같이 하기: 다른 기기 캐릭터는 killChar 가 그 주인 기기에 부탁(kreq)
+    if (n) say('ka', n);
     return n ? `적 ${n}명 탈락` : '남은 적이 없습니다';
   }
   function zoneNext() {
     if (G.training || G.dm || !Zone.cur) return '자기장이 없는 모드입니다';
     if (Zone.state === 'final') return '마지막 단계입니다';
-    Zone.timer = Math.min(Zone.timer, 0.05);
-    return Zone.state === 'wait' ? '자기장 축소를 바로 시작합니다' : '이번 축소를 바로 끝냅니다';
+    const w = Zone.state === 'wait';
+    hostOp('zn'); say('zn');   // 같이 하기: 자기장은 방장 기기가 계산 → 방장에게
+    if (!host()) return '방장 기기에 자기장 다음 단계를 보냈습니다';
+    return w ? '자기장 축소를 바로 시작합니다' : '이번 축소를 바로 끝냅니다';
+  }
+  function zoneNext0() { if (Zone.cur && Zone.state !== 'final') Zone.timer = Math.min(Zone.timer, 0.05); }
+  // v37.5 자기장 멈춤: 같이 하기는 경기 전체(방장 기기의 Zone.fz — 자기장 상태와 함께 모두에게 · 08_zone.js update) · 혼자 하기는 예전처럼 이 기기 설정(F.zone)
+  function zoneStop(on) {
+    if (!coop()) { setFlag('zone', on); return `자기장 멈춤 ${on ? '켬' : '끔'}`; }
+    if (G.training || G.dm || !Zone.cur) return '자기장이 없는 모드입니다';
+    hostOp('z', { on: on ? 1 : 0 }); say('z', on ? 1 : 0);
+    return host() ? `자기장 멈춤 ${on ? '켬' : '끔'} (모두에게)` : `방장 기기에 자기장 멈춤 ${on ? '켬' : '끔'}을 보냈습니다`;
+  }
+  function setFlag(k, v) { F[k] = !!v; save(); refresh(); if (k === 'god' && coop() && inMatch()) say('god', F.god ? 1 : 0); }   // 무적은 같이 하는 사람에게 알림
+
+  // ---------- v37.5 같이 하기(파티) 경기의 경기 치트 ----------
+  //  친구 파티의 일반 경기에서도 쓴다 (온라인 매칭·랭크·하드코어는 꺼짐 — netOff). 사건 'dv' 하나로 보낸다 (10_net.js handle → onNet)
+  //  · 내 캐릭터만 바꾸는 것(무적·무한 탄약·순간이동·총/장비 지급·체력)은 내 기기에서 그대로 — 내 상태가 다른 기기로 간다
+  //  · 다른 캐릭터(봇·파티원)를 바꾸는 것 → 그 캐릭터를 움직이는 기기로 (charOp: 모두 지급·체력 1·데려오기·봇 난이도·멈춤) · 적 탈락은 원래 길(killChar → kreq)
+  //  · 경기 전체(자기장 멈춤·다음 단계·차량 소환·보급품) → 방장 기기로 (hostOp) · 경기 배속·폭발 모양 → 모두에게 (allOp · fx)
+  //  · 받는 기기는 보낸 사람이 서버가 확인한 관리자(개발자·부개발자)일 때만 따른다 (Cloud.staffRole — 꾸민 사건으로 다른 사람이 치트를 쓰지 못하게)
+  //  · 다른 사람 화면에는 「🛠 이름 — 무엇」 알림 (say — 왜 모두 쓰러졌는지 알 수 있게 · 글은 받는 기기가 표 SAY 에서 만든다)
+  const host = () => !G.net || Net.isHost();
+  const fin = (...a) => a.every(Number.isFinite);
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+  const n0 = (a) => (Number.isFinite(+a) ? clamp(Math.round(+a), 0, 999) : 0);
+  const dvE = (o, d) => Object.assign({ k: 'dv', o }, d);
+  function hostOp(o, d) { const e = dvE(o, d); if (host()) runOp(e, Cloud.uid); else Net.ev(e, Net.ownerOf(null)); }
+  function charOp(c, o, d) { const e = dvE(o, Object.assign({ c: c.id }, d)); if (!G.net || Net.mine(c)) runOp(e, Cloud.uid); else Net.ev(e, Net.ownerOf(c)); }
+  function allOp(o, d) { runOp(dvE(o, d), Cloud.uid); if (G.net) Net.ev(dvE(o, d)); }
+  function say(s, a) { if (coop()) Net.ev(dvE('say', { s, a })); }
+  function fx(x, y, z, s) { if (coop()) Net.ev(dvE('boom', { x: r2(x), y: r2(y), z: r2(z), s })); }   // 내 기기가 터뜨린 폭발(피해는 내 기기가 판정)을 다른 화면에도 — 모양만
+  // 차량 만들기 — 같이 하기는 방장 기기가 만들고 번호를 알린다(vadd) · 파티원 기기는 방장에게 부탁 (null)
+  function mkVeh(t, x, z, y) {
+    if (!G.net) return Veh.make(t, x, z, y);
+    if (Net.isHost()) { const v = Veh.make(t, x, z, y); Net.vadd(v); return v; }
+    hostOp('veh', { t, x: r2(x), z: r2(z), y: r2(y) }); return null;
+  }
+  // 보급품 — 같이 하기는 방장 기기가 부른다 (모두에게 'air'). 되면 true · 방장에게 보냄 'sent' · 안 되는 모드 false
+  function drop(x, z) {
+    if (G.net && !Net.isHost()) { if (G.dm || G.training) return false; hostOp('drop', { x: r2(x), z: r2(z) }); return 'sent'; }
+    return !!Airdrop.launch(x, z);
+  }
+  const isBot = (c) => !c.isPlayer && !c.human && !c.dummy;   // 파티원 기기의 봇은 생각(brain)이 없다 — 방장이 움직임
+  const nameOf = (uid) => { const c = CHARS.find((x) => x.uid === uid); return c ? c.name : ''; };
+  const SAY = {
+    god: (a) => `무적 ${+a ? '켬' : '끔'}`, z: (a) => `자기장 멈춤 ${+a ? '켬' : '끔'}`, zn: () => '자기장 다음 단계', ka: (a) => `적 ${n0(a)}명 탈락`, lo: (a) => `적 ${n0(a)}명 탈락 (한 팀만 남김)`,
+    oh: (a) => `적 ${n0(a)}명 체력 1`, pull: (a) => `적 ${n0(a)}명을 앞으로 데려옴`, frz: (a) => (+a ? '적 봇 멈춤' : '적 봇 다시 움직임'), diff: (a) => `적 봇 난이도 → ${own(DIFF, a) ? a : '?'}`,
+    ga: (a) => `${own(ITEMS, a) ? ITEMS[a].name : '아이템'} 모두 지급`, ts: (a) => `경기 시간 ${Number.isFinite(+a) ? clamp(+a, 0.1, 5) : 1}배속`, strike: (a) => `공습 ${n0(a)}곳`, boom: () => '폭발',
+    drop: () => '보급품 호출', veh: (a) => `${own(VEH_TYPES, a) ? VEH_TYPES[a].name : '차량'} 소환`, cars: () => '모든 차량 소환', rain: (a) => `아이템 ${n0(a)}개 뿌림`,
+  };
+  const GIVE_T = new Set(['weapon', 'ammo', 'heal', 'boost', 'throw', 'helmet', 'vest', 'bag', 'melee', 'att']);
+  // 캐릭터에게 하는 것 — 그 캐릭터를 움직이는 기기에서 (10_dev_con_ex.js /pull · /onehit · /diff · /freeze · /giveall 도 이것으로)
+  const COP = {
+    give(c, e) { if (!own(ITEMS, e.i) || !GIVE_T.has(ITEMS[e.i].type) || !c.inv || c.mode === 'plane') return; giveTo(c, e.i, clamp(Math.round(+e.n) || 1, 1, 9999)); if (c.isPlayer) HUD.refreshInventory(); },
+    oh(c) { c.hp = Math.min(c.hp, 1); c.inv.gear.helmet = null; c.inv.gear.vest = null; c.setVisibleGear(); if (c.isPlayer) HUD.refreshInventory(); },
+    pull(c, e) {
+      if (c.mode !== 'ground' || !fin(e.x, e.z, e.h, e.y) || Math.abs(e.x) > HALF || Math.abs(e.z) > HALF) return;
+      if (c.veh) Veh.exit(c, true, true);
+      c.pos.set(e.x, groundAt(e.x, e.z, e.h) + 0.05, e.z); c.vel.set(0, 0, 0); c.onGround = true; c.yaw = c.bodyYaw = e.y;
+      if (c.brain) { c.brain.path = null; c.brain.goal = null; c.brain.thinkT = 0; }
+    },
+    diff(c, e) { if (c.brain && own(DIFF, e.d)) c.brain.d = DIFF[e.d]; },   // 시야·반응·조준 오차·엄폐 성향이 모두 이 표(DIFF)에서
+    // Brain.update(생각·이동·사격)를 이 봇만 빈 함수로 덮음 → 지우면 원래(prototype) 것으로
+    frz(c, e) { const b = c.brain; if (!b) return; if (+e.on) { b.frozen = true; b.update = function () {}; c.vel.set(0, 0, 0); c.moving = false; c.aiming = false; } else { delete b.frozen; delete b.update; } },
+  };
+  function runOp(e, by) {
+    const me = by === Cloud.uid;
+    switch (e.o) {
+      case 'say': if (!me && own(SAY, e.s)) HUD.toast(`🛠 ${nameOf(by) || '개발자'} — ${SAY[e.s](e.a)}`, 'info'); return;
+      case 'z': if (host() && !G.dm && Zone.cur) { Zone.fz = !!+e.on; if (G.net) Net.ev({ k: 'zone', z: Net.zoneSnap() }); } return;
+      case 'zn': if (host()) zoneNext0(); return;
+      case 'veh': if (host() && own(VEH_TYPES, e.t) && fin(e.x, e.z, e.y) && Math.abs(e.x) < HALF && Math.abs(e.z) < HALF) mkVeh(e.t, e.x, e.z, e.y); return;
+      case 'drop': if (host() && fin(e.x, e.z) && Math.abs(e.x) < HALF && Math.abs(e.z) < HALF) Airdrop.launch(e.x, e.z); return;
+      case 'ts': if (fin(e.v)) G.timeScale = clamp(e.v, 0.1, 5); return;
+      case 'boom': if (!me && fin(e.x, e.y, e.z, e.s) && G.scene) { const s = clamp(e.s, 0.3, 3); explode({ x: e.x, y: e.y, z: e.z, owner: null, type: 'frag', remote: true }, 9 * s, BLAST_DMG.frag, 8 * s, 420, 0.62 * s); } return;
+    }
+    if (!own(COP, e.o)) return;
+    const c = CHARS.find((x) => x.id === e.c); if (!c || !c.alive || (G.net && !Net.mine(c))) return;
+    COP[e.o](c, e);
+  }
+  // 다른 기기에서 온 'dv' — 보낸 사람이 관리자인지 서버에 물어본 답이 있어야 따른다 (모르면 물어보고 0.4초마다 다시 · 5초 넘게 답이 없으면 버림)
+  function onNet(e, by) {
+    if (!e || typeof e.o !== 'string' || typeof by !== 'string' || !coop() || G.state !== 'play') return;
+    const go = (n) => {
+      if (!coop() || G.state !== 'play') return;
+      const nm = nameOf(by), r = Cloud.staffRole(by, nm);
+      if (r === 'dev' || r === 'sub') { try { runOp(e, by); } catch (er) { console.warn('개발자 치트 받기', er); } return; }
+      if (n >= 12 || Cloud.staffKnown(by)) return;   // 관리자가 아님 → 버림
+      Cloud.staffAsk([by]); setTimeout(() => go(n + 1), 400);
+    };
+    go(0);
   }
   // 지도(전체 지도)를 짧게 누른 자리로 이동 — 순간이동이 켜져 있을 때. 처리했으면 true
   function mapTap(x, z) {
@@ -484,7 +581,7 @@ const Dev = (() => {
       b.addEventListener('click', () => { Audio.ui(); const r = fn(); if (typeof r === 'string') say(r); render2(); });
       row.appendChild(b); return b;
     };
-    const tg = (row, k, label, needMatch = true) => btn(row, label + (F[k] ? ' 켬' : ' 끔'), () => { F[k] = !F[k]; save(); refresh(); return `${label} ${F[k] ? '켬' : '끔'}`; }, { on: F[k], dis: needMatch && !!G.net });
+    const tg = (row, k, label, needMatch = true) => btn(row, label + (F[k] ? ' 켬' : ' 끔'), () => { setFlag(k, !F[k]); return `${label} ${F[k] ? '켬' : '끔'}`; }, { on: F[k], dis: needMatch && netOff() });
     let render2 = () => {};
     const L = levelFromXp(STATS.xp || 0), own = (o, all) => `${o}/${all}`;
     box.appendChild(h('div', 'dev-who', `${roleName()} 계정: ${Cloud.name} · 옷 ${own(Eco.ownedSkins().size, Object.keys(Body.SKINS).length)} · 차량 ${own((STATS.vskins || []).length, Object.keys(VSKINS).length)} · 총기 ${own(Eco.gskinsOwned().length, Object.keys(GSKINS).filter((id) => !(GSKINS[id].upg && GSKINS[id].upg.lv) && (!GSKINS[id].tester || Eco.isBeta())).length)}`));
@@ -510,9 +607,11 @@ const Dev = (() => {
     btn(r, '스킨 다시 지급', () => { const n = Eco.devGrantAll(); return n ? `스킨 ${n}개 지급` : '이미 모든 스킨을 가지고 있습니다'; });
     // 경기
     const note = !inMatch() ? '경기·훈련장·데스매치 중에 메뉴 → 개발자 도구에서 씁니다. 켜고 끄는 항목은 여기서 미리 켜 둘 수 있습니다'
-      : G.net ? '같이 하기 경기에서는 꺼집니다 (다른 사람의 경기에 영향을 주지 않게)' : '이 경기에서 바로 적용';
+      : netOff() ? offWhy() : G.net ? '같이 하기 경기 — 친구들 경기에도 바로 적용 (봇·자기장·차량은 방장 기기를 거침 · 다른 사람 화면에 알림)' : '이 경기에서 바로 적용';
     r = sec('경기', note);
-    tg(r, 'god', '무적'); tg(r, 'ammo', '무한 탄약'); tg(r, 'tp', '지도 눌러 순간이동'); tg(r, 'zone', '자기장 멈춤');
+    tg(r, 'god', '무적'); tg(r, 'ammo', '무한 탄약'); tg(r, 'tp', '지도 눌러 순간이동');
+    if (coop() && inMatch()) btn(r, '자기장 멈춤' + (Zone.fz ? ' 켬' : ' 끔'), () => zoneStop(!Zone.fz), { on: !!Zone.fz, dis: G.training || !!G.dm || !Zone.cur });   // 같이 하기: 경기 전체 자기장 (방장 기기)
+    else tg(r, 'zone', '자기장 멈춤');
     const off = !cheatsOk();
     const r2 = h('div', 'dev-row'); r.parentNode.appendChild(r2);
     const gsel = h('select', 'dev-sel'); const byCls = {};
@@ -557,7 +656,7 @@ const Dev = (() => {
   }
   // v27 EPSILON EVOLUTION: 무료 업그레이드는 개발자 설정에서만 (공방소 LAB 의 업그레이드 버튼이 재료·재화를 쓰지 않음)
   const evoFree = () => !!F.evoFree && is();
-  return { evoFree, is, sub, roleName, cheat, onLogin, refresh, hooks, hookOk, open, close, setup, frame, mapTap, flags: F, _giveGun: giveGun, _giveTo: giveTo, _kit: kit, _spawnVeh: spawnVeh, _killAll: killAll,
+  return { evoFree, is, sub, roleName, cheat, netOff, offWhy, coop, onNet, setFlag, onLogin, refresh, hooks, hookOk, open, close, setup, frame, mapTap, flags: F, _giveGun: giveGun, _giveTo: giveTo, _kit: kit, _spawnVeh: spawnVeh, _killAll: killAll,
     // v30.4 명령어 콘솔(10_dev_con.js)이 같은 동작·같은 안내 문구를 쓰도록
-    _zoneNext: zoneNext, _acc: { RES, SUB_RES, ROLE_RES, BAN_RES, rpcErr, GOLD_MAX } };
+    _zoneNext: zoneNext, _zoneStop: zoneStop, _charOp: charOp, _allOp: allOp, _say: say, _fx: fx, _mkVeh: mkVeh, _drop: drop, _isBot: isBot, _acc: { RES, SUB_RES, ROLE_RES, BAN_RES, rpcErr, GOLD_MAX } };
 })();

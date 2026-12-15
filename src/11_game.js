@@ -530,7 +530,7 @@ async function startMatch(cfg) {
   CHARS = []; G.noises = []; G.time = 0; G.stats = { shots: 0, hits: 0 }; G.killLog = []; G.knockLog = []; G.marker = null; G.updateMarker(); G.spec = null;
   G.teamOrder = null; G.spotted = new Map(); G.danger = null;
   G.hc = net ? !!cfg.hc : rs ? !!rs.hc : SETTINGS.queue === 'hardcore' && Rank.hcOk();   // 하드코어 랭크전 (다이아 4 이상 경험자 · 전원 익스트림 봇)
-  G.ranked = net ? !!cfg.ranked : rs ? !!rs.rk : (SETTINGS.queue === 'ranked' || G.hc) && Rank.unlocked(); G.quit = false; G.rankResult = null; G.hostGone = false;
+  G.ranked = net ? !!cfg.ranked : rs ? !!rs.rk : (SETTINGS.queue === 'ranked' || G.hc) && Rank.unlocked(); G.quit = false; G.rankResult = null; G.hostGone = false; G.timeScale = 1;   // timeScale: v37.5 같이 하기에서 개발자가 바꾼 배속이 다음 경기로 이어지지 않게
   // 팀 구성 (혼자 랭크전은 솔로 고정, 파티 랭크전은 고른 팀 구성)
   const TS = G.teamSize = net ? cfg.teamSize : rs ? rs.ts : G.ranked ? 1 : (TEAM_MODES[SETTINGS.squad] || TEAM_MODES.solo).size;
   G.teams = [];

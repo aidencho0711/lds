@@ -158,7 +158,7 @@ const DevCon = (() => {
     if (spec.devOnly && Dev.sub()) { out(`/${spec.name} 은 개발자만 쓸 수 있습니다 (부개발자 안 됨)`, 'bad', ctx); return; }
     if (spec.match) {
       if (!inMatch()) { out(`/${spec.name} 은 경기·훈련장·데스매치 중에만 쓸 수 있습니다`, 'bad', ctx); return; }
-      if (G.net) { out('같이 하기(파티) 경기에서는 경기 치트가 꺼집니다', 'bad', ctx); return; }
+      if (Dev.netOff()) { out(Dev.offWhy(), 'bad', ctx); return; }   // v37.5 친구 파티의 같이 하기(일반) 경기는 됨 — 온라인 매칭·랭크만 꺼짐
     }
     try {
       const r = await spec.run(args, rest, ctx);
@@ -190,7 +190,7 @@ const DevCon = (() => {
     cmd: (name, spec) => { if (typeof spec === 'function') spec = { run: spec }; const n0 = String(name).toLowerCase(); if ((CMDS[n0] && !CMDS[n0].ext) || ALIAS[n0]) throw new Error(`/${n0} 은 내장 명령입니다`); const s = register(name, Object.assign({ cat: '확장', desc: '스크립트로 추가한 명령' }, spec, { ext: 1 })); return `/${s.name} 추가`; },
     toast: (t, k) => HUD.toast(String(t), k || 'ok'),
     // v30.71 경기 치트 스크립트의 첫 줄: 경기 중 · 혼자 하는 경기 · 살아 있음을 확인하고 내 캐릭터를 돌려줌 (아니면 오류로 멈춤 — 내장 경기 명령과 같은 규칙)
-    cheat() { const p = G.player; if (G.state !== 'play' || !p) throw new Error('경기·훈련장·데스매치 중에만 쓸 수 있습니다'); if (G.net) throw new Error('같이 하기(파티) 경기에서는 경기 치트가 꺼집니다'); if (!p.alive) throw new Error('살아 있을 때만 쓸 수 있습니다'); return p; },
+    cheat() { const p = G.player; if (G.state !== 'play' || !p) throw new Error('경기·훈련장·데스매치 중에만 쓸 수 있습니다'); if (Dev.netOff()) throw new Error(Dev.offWhy()); if (!p.alive) throw new Error('살아 있을 때만 쓸 수 있습니다'); return p; },
     get player() { return G.player; }, get state() { return G.state; },
     get cmds() { return Object.keys(CMDS); }, store: { get: (k, d) => store.get('devcon.u.' + k, d), set: (k, v) => store.set('devcon.u.' + k, v) },
   };
@@ -241,7 +241,7 @@ const DevCon = (() => {
   const onOff = (a, cur) => { const s = String(a || '').toLowerCase(); return /^(on|1|켬|켜|true|y)$/.test(s) ? true : /^(off|0|끔|꺼|false|n)$/.test(s) ? false : !cur; };
   const OOC = () => ['on', 'off'];
   const F = Dev.flags;
-  function flag(k, label, a) { F[k] = onOff(a, F[k]); store.set('dev', F); Dev.refresh(); return `${label} ${F[k] ? '켬' : '끔'}`; }
+  function flag(k, label, a) { Dev.setFlag(k, onOff(a, F[k])); return `${label} ${F[k] ? '켬' : '끔'}`; }   // setFlag: 저장 · 같이 하기면 무적을 알림
   const num = (a, def, lo = -Infinity, hi = Infinity) => { if (a === undefined || a === '') return def; const n = Number(String(a).replace(/[,_]/g, '')); if (!Number.isFinite(n)) throw new Error(`숫자가 아닙니다: ${a}`); return clamp(n, lo, hi); };
   const need = (a, what) => { if (a === undefined || a === '') throw new Error(`${what}을(를) 적어 주세요`); return a; };
   const P = () => { const p = G.player; if (!p || !p.alive) throw new Error('살아 있을 때만 쓸 수 있습니다'); return p; };
@@ -295,7 +295,7 @@ const DevCon = (() => {
   } });
   register('status', { cat: '기본', alias: ['who'], desc: '내 계정·권한·지금 상태', usage: '/status', run() {
     const p = G.player;
-    return `${Dev.roleName()} ${Cloud.name || '?'} · 화면 ${G.state}${inMatch() ? ` · ${G.training ? '훈련장' : G.dm ? '데스매치' : '배틀로얄'}${G.net ? ' · 같이 하기(치트 꺼짐)' : ''}` : ''}` +
+    return `${Dev.roleName()} ${Cloud.name || '?'} · 화면 ${G.state}${inMatch() ? ` · ${G.training ? '훈련장' : G.dm ? '데스매치' : '배틀로얄'}${G.net ? Dev.netOff() ? ' · 같이 하기(치트 꺼짐)' : ' · 같이 하기(치트 켬)' : ''}` : ''}` +
       (p && inMatch() ? ` · 체력 ${Math.round(p.hp)} · X ${p.pos.x.toFixed(1)} Z ${p.pos.z.toFixed(1)}` : '') +
       ` · 켜 둔 것: ${['god', 'ammo', 'tp', 'zone', 'stats', 'evoFree'].filter((k) => F[k]).map((k) => FLAGN[k]).join(', ') || '없음'}`;
   } });
@@ -341,9 +341,9 @@ const DevCon = (() => {
     comp: (i, a) => (i === 0 ? ['stop', 'next', 'info'] : i === 1 && a[0] === 'stop' ? OOC() : []),
     run(a) {
       const s = a[0] || 'info';
-      if (s === 'stop') return flag('zone', '자기장 멈춤', a[1]);
-      if (s === 'next') { if (!inMatch()) return { err: '경기 중에만' }; if (G.net) return { err: '같이 하기 경기에서는 꺼집니다' }; return Dev._zoneNext(); }
-      if (s === 'info') { if (!inMatch() || !Zone.cur) return '지금 자기장이 없습니다'; return `자기장 ${Zone.state} · 남은 ${Math.ceil(Zone.timer || 0)}초 · 중심 (${Math.round(Zone.cur.x)}, ${Math.round(Zone.cur.z)}) · 반지름 ${Math.round(Zone.cur.r)}m${F.zone ? ' · 멈춤 켬' : ''}`; }
+      if (s === 'stop') return Dev.coop() && inMatch() ? Dev._zoneStop(onOff(a[1], !!Zone.fz)) : flag('zone', '자기장 멈춤', a[1]);   // v37.5 같이 하기: 경기 전체 (방장 기기)
+      if (s === 'next') { if (!inMatch()) return { err: '경기 중에만' }; if (Dev.netOff()) return { err: Dev.offWhy() }; return Dev._zoneNext(); }
+      if (s === 'info') { if (!inMatch() || !Zone.cur) return '지금 자기장이 없습니다'; return `자기장 ${Zone.state} · 남은 ${Math.ceil(Zone.timer || 0)}초 · 중심 (${Math.round(Zone.cur.x)}, ${Math.round(Zone.cur.z)}) · 반지름 ${Math.round(Zone.cur.r)}m${(Dev.coop() ? Zone.fz : F.zone) ? ' · 멈춤 켬' : ''}`; }
       return { err: '알 수 없는 하위 명령 — /help zone' };
     } });
   const GUNS = () => ids((d) => d.type === 'weapon');
@@ -370,9 +370,13 @@ const DevCon = (() => {
       const to = CHARS.filter((c) => c.alive && !c.dummy && c.inv && c.mode !== 'plane' && (who === 'all' || (who === 'ai' ? !c.isPlayer && !c.human : who === 'team' ? c === p || sameTeam(p, c) : c !== p && !sameTeam(p, c))));   // sameTeam(나, 나) 는 false
       if (!to.length) return { err: `지급할 ${GA_WHO[who]} 대상이 없습니다 (살아 있고 땅·낙하산에 있는 캐릭터만)` };
       let ok = 0, skip = 0;
-      for (const c of to) { let bad = null; try { bad = Dev._giveTo(c, id, n); } catch (e) { console.warn(e); bad = e.message; } if (bad) skip++; else ok++; }
+      for (const c of to) {
+        if (G.net && !Net.mine(c)) { Dev._charOp(c, 'give', { i: id, n }); ok++; continue; }   // v37.5 같이 하기: 다른 기기 캐릭터(파티원 · 파티원 기기의 봇)는 그 기기가 넣는다
+        let bad = null; try { bad = Dev._giveTo(c, id, n); } catch (e) { console.warn(e); bad = e.message; } if (bad) skip++; else ok++;
+      }
       HUD.refreshInventory();
       if (!ok) return { err: `아무에게도 주지 못했습니다 — ${d.type === 'att' ? '지금 든 총에 맞지 않음' : '대상 없음'}` };
+      Dev._say('ga', id);
       return `${GA_WHO[who]} ${ok}명에게 ${d.name}${['ammo', 'heal', 'boost', 'throw'].includes(d.type) ? ' ×' + n : ''} 지급${skip ? ` (${skip}명은 건너뜀 — 든 총에 맞지 않음)` : ''}`;
     } });
   register('veh', { cat: '경기', alias: ['car'], match: true, desc: '차량 소환 (앞 5m)', usage: '/veh <종류>', ex: ['/veh uaz'], more: '종류: ' + Object.keys(VEH_TYPES).join(' · '),
@@ -394,7 +398,12 @@ const DevCon = (() => {
       return `순간이동 (${Math.round(x)}, ${Math.round(z)})`;
     } });
   register('hp', { cat: '경기', alias: ['heal'], match: true, desc: '체력 정하기 (기본 100) · 부스트도 가득', usage: '/hp [0~100]', run(a) { const p = P(); p.hp = num(a[0], 100, 1, 100); p.boost = 100; return `체력 ${Math.round(p.hp)} · 부스트 100`; } });
-  register('speed', { cat: '경기', alias: ['timescale'], match: true, desc: '경기 시간 배속 (0.1 ~ 5 · 1 = 보통)', usage: '/speed [배속]', ex: ['/speed 0.3', '/speed 1'], run(a) { if (!a.length) return `지금 ${G.timeScale}배속`; G.timeScale = num(a[0], 1, 0.1, 5); return `경기 시간 ${G.timeScale}배속${G.timeScale !== 1 ? ' — 되돌리려면 /speed 1' : ''}`; } });
+  register('speed', { cat: '경기', alias: ['timescale'], match: true, desc: '경기 시간 배속 (0.1 ~ 5 · 1 = 보통)', usage: '/speed [배속]', ex: ['/speed 0.3', '/speed 1'], run(a) {
+      if (!a.length) return `지금 ${G.timeScale}배속`;
+      const v = num(a[0], 1, 0.1, 5);
+      if (Dev.coop()) { Dev._allOp('ts', { v }); Dev._say('ts', v); } else G.timeScale = v;   // v37.5 같이 하기: 모든 기기가 같은 배속 (시간이 어긋나지 않게)
+      return `경기 시간 ${G.timeScale}배속${Dev.coop() ? ' (모두에게)' : ''}${G.timeScale !== 1 ? ' — 되돌리려면 /speed 1' : ''}`;
+    } });
   register('pos', { cat: '경기', desc: '내 좌표·방향', usage: '/pos', run() { const p = G.player; if (!p || !inMatch()) return { err: '경기 중에만' }; return `X ${p.pos.x.toFixed(2)} Y ${p.pos.y.toFixed(2)} Z ${p.pos.z.toFixed(2)} · 방향 ${Math.round(((p.yaw * 180 / Math.PI) % 360 + 360) % 360)}° · 땅 ${groundAt(p.pos.x, p.pos.z, 999).toFixed(2)}`; } });
   register('list', { cat: '경기', alias: ['ls'], desc: 'id 목록 — guns · items · veh · tiers · chars', usage: '/list <guns|items|veh|tiers|chars>', ex: ['/list guns'],
     comp: (i) => (i === 0 ? ['guns', 'items', 'veh', 'tiers', 'chars'] : []),

@@ -3,7 +3,8 @@
 //  · /ex 목록 · /ex 이름 = 코드 보기 · /ex run 이름 [인자] = 설치 없이 한 번 · /ex add 이름|all = 내 명령으로 설치 (/이름 으로 쓰고 /edit 이름 으로 고침)
 //  · 본문은 아래 함수의 몸통 그대로(toString) — 설치하면 /def·/edit 로 만든 자바스크립트 명령과 똑같이 저장된다 (args = 인자 배열 · return 값이 출력)
 //    그래서 이 파일이 곧 예제 코드: 콘솔 안에서 실행되므로 게임의 이름(G · CHARS · ITEMS · Veh · Zone · Airdrop · explode · killChar · aimPoint …)과
-//    도우미(print · run · sleep · ask · ld)를 그대로 쓴다 · 경기 치트는 첫 줄 ld.cheat() 로 확인 (같이 하기 경기에서는 막힘 — 내장 경기 명령과 같은 규칙)
+//    도우미(print · run · sleep · ask · ld)를 그대로 쓴다 · 경기 치트는 첫 줄 ld.cheat() 로 확인 (온라인 매칭·랭크 같이 하기 경기에서는 막힘 — 내장 경기 명령과 같은 규칙)
+//    v37.5 친구 파티의 같이 하기 경기: 다른 캐릭터를 바꾸는 명령은 Dev._charOp 로 그 캐릭터를 움직이는 기기에 · 차량·보급품은 방장 기기 · 폭발 모양은 Dev._fx · 알림 Dev._say
 //  · 처치·피해를 내 이름으로 남기지 않는다(폭발·탈락은 처치자 없음) — 개발자 계정 전적이 치트로 부풀지 않게
 // ============================================================
 (() => {
@@ -82,18 +83,15 @@
       L.forEach((c, i) => {
         const a = p.yaw + (L.length > 1 ? (i / (L.length - 1) - 0.5) * Math.PI * 0.8 : 0);   // 앞 144° 에 고르게
         const x = p.pos.x + Math.sin(a) * R, z = p.pos.z + Math.cos(a) * R;
-        if (c.veh) Veh.exit(c, true, true);
-        c.pos.set(x, groundAt(x, z, p.pos.y + 3) + 0.05, z); c.vel.set(0, 0, 0); c.onGround = true;
-        c.yaw = c.bodyYaw = Math.atan2(p.pos.x - x, p.pos.z - z);   // 나를 보게
-        if (c.brain) { c.brain.path = null; c.brain.goal = null; c.brain.thinkT = 0; }
+        Dev._charOp(c, 'pull', { x, z, h: p.pos.y + 3, y: Math.atan2(p.pos.x - x, p.pos.z - z) });   // 나를 보게 · 같이 하기: 그 캐릭터를 움직이는 기기가 옮김
       });
+      if (L.length) Dev._say('pull', L.length);
       return L.length ? `적 ${L.length}명을 ${R}m 앞으로` : '데려올 적이 없습니다 (땅에 있는 적만)';
     } },
     { n: 'onehit', c: '경기', d: '적 모두 체력 1 · 헬멧·조끼 벗김', u: '/onehit', f: async function (args) {
       const p = ld.cheat(); let n = 0;
-      for (const c of CHARS) if (c.alive && c !== p && !sameTeam(p, c)) {
-        c.hp = Math.min(c.hp, 1); c.inv.gear.helmet = null; c.inv.gear.vest = null; c.setVisibleGear(); n++;
-      }
+      for (const c of CHARS) if (c.alive && c !== p && !sameTeam(p, c)) { Dev._charOp(c, 'oh'); n++; }   // 같이 하기: 그 캐릭터를 움직이는 기기가
+      if (n) Dev._say('oh', n);
       return `적 ${n}명 체력 1`;
     } },
     { n: 'lastone', c: '경기', d: '가장 가까운 적(팀) 하나만 남기고 모두 탈락 — 우승 화면 시험', u: '/lastone', f: async function (args) {
@@ -102,6 +100,7 @@
       const keep = E.reduce((a, c) => (!a || c.pos.distanceTo(p.pos) < a.pos.distanceTo(p.pos) ? c : a), null);
       if (!keep || E.every((c) => c.team === keep.team)) return '이미 적 팀이 하나뿐입니다';
       let n = 0; for (const c of E) if (c.team !== keep.team) { killChar(c, null, 'dev'); n++; }
+      if (n) Dev._say('lo', n);
       return `${n}명 탈락 · 남은 적 ${keep.name} (${Math.round(keep.pos.distanceTo(p.pos))}m)`;
     } },
     { n: 'strike', c: '경기', d: '공습 — 가까운 적 자리에 차례로 폭발 (12m 안은 건너뜀)', u: '/strike [명수=5]', f: async function (args) {
@@ -114,8 +113,10 @@
         if (!c.alive) continue;
         if (c.pos.distanceTo(p.pos) < 12) { print(`  ${c.name} — 너무 가까워 건너뜀`, 'dim'); continue; }
         explode({ x: c.pos.x, y: c.pos.y + 0.2, z: c.pos.z, owner: null, type: 'frag' });   // 수류탄과 같은 폭발 (처치자 없음)
+        Dev._fx(c.pos.x, c.pos.y + 0.2, c.pos.z, 1);   // 같이 하기: 다른 화면에도 폭발 모양 (피해는 이 기기가 판정해 보냄)
         k++; await sleep(0.35);
       }
+      if (k) Dev._say('strike', k);
       return `공습 ${k}곳`;
     } },
     { n: 'boom', c: '경기', d: '조준점(화면 가운데가 가리키는 곳)에 폭발 · 크기 배율', u: '/boom [배율=1 · 0.3~3]', f: async function (args) {
@@ -125,6 +126,7 @@
       if (d < 9 * k + 2 && !Dev.flags.god) return `너무 가깝습니다 (${Math.round(d)}m) — /god on 이면 됩니다`;
       // explode(위치, 피해 반경, 최대 피해, 차량 반경, 차량 피해, 모양 크기)
       explode({ x: pt.x, y: pt.y, z: pt.z, owner: null, type: 'frag' }, 9 * k, BLAST_DMG.frag, 8 * k, 420, 0.62 * k);
+      Dev._fx(pt.x, pt.y, pt.z, k); Dev._say('boom');
       return `폭발 ${Math.round(d)}m 앞 (×${k})`;
     } },
     { n: 'tpaim', c: '경기', d: '조준점으로 순간이동 (지붕·먼 언덕도)', u: '/tpaim', f: async function (args) {
@@ -140,8 +142,9 @@
     { n: 'drop', c: '경기', d: '보급품 수송기를 불러 내 앞에 떨어뜨리기', u: '/drop [앞 거리=25]', f: async function (args) {
       const p = ld.cheat(), d = +args[0] || 25;
       const x = p.pos.x + Math.sin(p.yaw) * d, z = p.pos.z + Math.cos(p.yaw) * d;
-      const pl = Airdrop.launch(x, z); if (!pl) return '이 모드에서는 보급품을 부를 수 없습니다';
-      return `보급품 → (${Math.round(x)}, ${Math.round(z)}) · 수송기 접근 중`;
+      const r = Dev._drop(x, z); if (!r) return '이 모드에서는 보급품을 부를 수 없습니다';   // 같이 하기: 방장 기기가 불러 모두에게
+      Dev._say('drop');
+      return `보급품 → (${Math.round(x)}, ${Math.round(z)}) · ${r === 'sent' ? '방장 기기에 보냄' : '수송기 접근 중'}`;
     } },
     { n: 'rain', c: '경기', d: '내 둘레에 아이템 뿌리기 — all · guns · gear · heal · throw', u: '/rain [개수=12] [종류=all]', f: async function (args) {
       const p = ld.cheat(), n = Math.min(+args[0] || 12, 60), kind = args[1] || 'all';
@@ -160,29 +163,29 @@
         if (d.type === 'weapon' && d.ammo) spawnItem(G.scene, d.ammo, ITEMS[d.ammo].stack || 30, x + 0.4, groundAt(x + 0.4, z, p.pos.y + 1), z);   // 탄약도 옆에
         got[KO[d.type]] = (got[KO[d.type]] || 0) + 1;
       }
+      Dev._say('rain', n);   // 바닥 아이템은 같이 하기에서도 저절로 모두에게 (gadd)
       return `아이템 ${n}개 — ` + Object.entries(got).map(([k, v]) => `${k} ${v}`).join(' · ');
     } },
     { n: 'cars', c: '경기', d: '모든 종류의 차량을 내 앞에 한 줄로', u: '/cars', f: async function (args) {
       const p = ld.cheat(); if (p.mode !== 'ground' || p.veh) return '땅에 서 있을 때만';
       const K = Object.keys(VEH_TYPES), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), rx = -Math.cos(p.yaw), rz = Math.sin(p.yaw);
-      K.forEach((k, i) => { const o = (i - (K.length - 1) / 2) * 6; Veh.make(k, p.pos.x + fx * 12 + rx * o, p.pos.z + fz * 12 + rz * o, p.yaw); });
+      K.forEach((k, i) => { const o = (i - (K.length - 1) / 2) * 6; Dev._mkVeh(k, p.pos.x + fx * 12 + rx * o, p.pos.z + fz * 12 + rz * o, p.yaw); });   // 같이 하기: 방장 기기가 만들어 모두에게
+      Dev._say('cars');
       return `차량 ${K.length}대 (12m 앞 · 6m 간격): ${K.map((k) => VEH_TYPES[k].name).join(' · ')}`;
     } },
     { n: 'diff', c: '경기', d: '적 봇 난이도를 한꺼번에 (이번 경기만)', u: '/diff <easy|normal|hard|extreme>', f: async function (args) {
       const k = String(args[0] || '').toLowerCase();
       if (!DIFF[k]) return '난이도: ' + Object.keys(DIFF).join(' · ');
       const p = ld.cheat(); let n = 0;
-      for (const c of CHARS) if (c.alive && c.brain && !sameTeam(p, c)) { c.brain.d = DIFF[k]; n++; }   // 시야·반응·조준 오차·엄폐 성향이 모두 이 표(DIFF)에서
+      for (const c of CHARS) if (c.alive && (c.brain || (G.net && Dev._isBot(c))) && !sameTeam(p, c)) { Dev._charOp(c, 'diff', { d: k }); n++; }   // 같이 하기: 봇을 움직이는 방장 기기가
+      if (n) Dev._say('diff', k);
       return `적 봇 ${n}명 → ${k}`;
     } },
     { n: 'freeze', c: '경기', d: '적 봇을 그 자리에 멈추기 · 한 번 더 = 풀기', u: '/freeze', f: async function (args) {
-      const p = ld.cheat(), B = CHARS.filter((c) => c.alive && c.brain && !sameTeam(p, c));
-      const on = !B.some((c) => c.brain.frozen);
-      for (const c of B) {
-        // Brain.update(생각·이동·사격)를 이 봇만 빈 함수로 덮음 → 지우면 원래(prototype) 것으로
-        if (on) { c.brain.frozen = true; c.brain.update = function () {}; c.vel.set(0, 0, 0); c.moving = false; c.aiming = false; }
-        else { delete c.brain.frozen; delete c.brain.update; }
-      }
+      const p = ld.cheat(), B = CHARS.filter((c) => c.alive && (c.brain || (G.net && Dev._isBot(c))) && !sameTeam(p, c));   // 파티원 기기의 봇은 생각(brain)이 없다
+      const on = !B.some((c) => (c.brain && c.brain.frozen) || c.dvFrz);   // dvFrz: 같이 하기에서 방장에게 멈추라고 보낸 봇
+      for (const c of B) { c.dvFrz = on; Dev._charOp(c, 'frz', { on: on ? 1 : 0 }); }   // 멈춤은 10_dev.js COP.frz — 봇을 움직이는 기기가
+      if (B.length) Dev._say('frz', on ? 1 : 0);
       return `적 봇 ${B.length}명 ${on ? '멈춤 — 풀려면 /freeze 한 번 더' : '다시 움직임'}`;
     } },
 
@@ -252,6 +255,11 @@
     return L.map((l) => l.slice(ind)).join('\n');
   };
   for (const e of EX) e.b = bodyOf(e.f);
+  // v37.5 예전(v30.71) 본문 그대로 설치한 경기 예제는 새 본문으로 바꿔 준다 — 같이 하기 경기에서 쓰도록 고친 것 (다른 캐릭터는 그 기기에 · 차량·보급품은 방장 기기에)
+  //  예전 본문 그대로인 것만(본문 해시가 같음) · 고쳐 쓴 것은 그대로 둔다. 예전 /cars 는 같이 하기에서 이 기기에만 차를 만든다
+  const OLD = { pull: '7bbe1ce3', onehit: 'd09789e6', lastone: '12e276d3', strike: 'd72d7ef8', boom: '1d0c2eb4', drop: 'f9deba22', rain: 'b1d37e46', cars: '8ec61b43', diff: 'dfd16b19', freeze: '67f367ee' };
+  const fnv = (s) => { s = String(s).replace(/\r/g, ''); let x = 0x811c9dc5; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 0x01000193) >>> 0; } return x.toString(16).padStart(8, '0'); };
+  for (const e of EX) { const u = OLD[e.n] && DevCon.user(e.n); if (u && u.k === 'js' && fnv(u.body) === OLD[e.n]) DevCon.addUser(e.n, e.b, u.desc || e.d); }
   const find = (n) => EX.find((e) => e.n === String(n || '').replace(/^\//, '').toLowerCase()) || null;
   // 설치 상태: 없음 · 설치됨(본문 같음) · 고쳐 씀(같은 이름 · 본문 다름 — 덮어쓰지 않는다)
   const stOf = (e) => { const u = DevCon.user(e.n); return !u ? '' : u.body === e.b ? 'in' : 'mod'; };
@@ -260,7 +268,7 @@
   DevCon.register('ex', { cat: '프로그래밍', alias: ['examples', '예제'], desc: `/js 예제 ${EX.length}개 — 코드 보기 · 한 번 실행 · 내 명령으로 설치`,
     usage: '/ex (목록) · /ex 이름 (코드 보기) · /ex run 이름 [인자…] · /ex add 이름|all', ex: ['/ex', '/ex near', '/ex run perf', '/ex add all'],
     more: '설치한 예제는 /이름 으로 바로 쓰고 /edit 이름 으로 고칩니다 (지우기 /undef 이름) · 이미 고쳐 쓰고 있는 이름은 덮어쓰지 않습니다\n' +
-      '경기 예제는 같이 하기(파티) 경기에서 막힙니다 (ld.cheat) · 처치·피해는 내 이름으로 남기지 않습니다',
+      '경기 예제는 온라인 매칭·랭크 같이 하기 경기에서 막힙니다 (ld.cheat — 친구 파티의 일반 경기는 됨) · 처치·피해는 내 이름으로 남기지 않습니다',
     comp: (i, a) => (i === 0 ? ['run', 'add', ...EX.map((e) => e.n)] : i === 1 && (a[0] === 'run' || a[0] === 'add') ? [...(a[0] === 'add' ? ['all'] : []), ...EX.map((e) => e.n)] : []),
     async run(a) {
       const s = String(a[0] || '').toLowerCase();

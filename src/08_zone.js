@@ -46,7 +46,7 @@ const Zone = {
   // 로비 예상 경기 시간(10_hud.js) — 섬 전체 원은 그 맵을 한 번 만든 뒤에 알 수 있어 그 전에는 zone0 × 1.25 로 어림
   firstPlan(mapId, scale) { const MP = MAPS[mapId] || {}; return { w0: this.firstWait(MP, scale), k0: this.firstK(MP, this.coverR[mapId] || (MP.zone0 || 330) * 1.25) }; },
   init(scene, scale, mapId) {
-    this.scale = scale;
+    this.scale = scale; this.fz = false;   // fz: v37.5 같이 하기 경기의 개발자 자기장 멈춤 (방장이 정해 자기장 상태와 함께 보냄 — 10_dev.js zoneStop)
     const MP = MAPS[mapId] || {};
     this.phases = MP.zone || Zone.basePhases;
     // 첫 구역: 섬 전체(위 cover) — 1단계 원은 예전처럼 「중앙에서 zoneOff 까지 옮긴 zone0 원」 안에서 고른다 (원이 잡히는 자리 분포 그대로)
@@ -83,7 +83,7 @@ const Zone = {
   timeToNextEdge() { if (!this.next) return 999; return this.state === 'wait' ? this.timer + this.shrinkT(this.phase) * 0.6 : this.timer * 0.6; },
   update(dt) {
     if (!this.cur) return;
-    if (Dev.cheat('zone')) return;   // 개발자 도구: 자기장 멈춤 (줄어들지도 피해를 주지도 않음)
+    if (G.net ? this.fz : Dev.cheat('zone')) return;   // 개발자 도구: 자기장 멈춤 (줄어들지도 피해를 주지도 않음) — 같이 하기는 경기 전체(fz)
     this.timer -= dt;
     const P = this.phases[this.phase];
     if (this.state === 'wait') {
