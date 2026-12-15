@@ -1,11 +1,12 @@
 // ============================================================
-// 10_rank.js — 랭크전: 배치고사 3판 → 10티어 × 4단계(4→1) + 상위 티어 4종 × 5단계(5→1), RP, 티어 엠블럼(캔버스로 직접 그림)
+// 10_rank.js — 랭크전: 배치고사 3판 → 10티어 × 4단계(4→1) + 상위 티어 노바~이클립스 × 5단계(5→1) + 제니스(단계 없음), RP, 티어 엠블럼(캔버스로 직접 그림)
 //  티어: 아이언 · 브론즈 · 실버 · 골드 · 플래티넘 · 다이아 · 마스터 · 그랜드마스터 · 레전드 · 이터널  (한 단계 100 RP, 한 티어 400 RP · 이터널 = 3600~4000)
 //  v23 상위 티어: 노바 · 셀레스티얼 · 이클립스 · 제니스 — 이터널 아래 티어들과 격이 다른 티어. 한 단계 200 RP, 한 티어 1000 RP (노바 5 = 4000 RP)
 //   · 티어 끝(이터널 1 = 4000 · 노바 1 = 5000 · 셀레스티얼 1 = 6000 · 이클립스 1 = 7000)에 닿으면 RP가 멈추고 '승급전'
 //   · 승급전: 맵마다 정한 순위 안에 들고(SERIES_TOP) 처치 2 이상이면 1회 성공(우승은 처치 수 상관없이) — 연속으로 3 → 3 → 4 → 5번 성공하면 다음 티어 5단계
 //     실패하면 연속 기록이 0부터 · 승급전 동안 RP는 그대로 · 봇 95% 익스트림 · 숨어 있으면 봇이 찾아온다(07_bot_hunt.js)
-//   · 한 번 오른 상위 티어 밑으로는 떨어지지 않는다(강등 보호). 제니스 1부터는 상한 없이 RP만 쌓인다
+//   · 한 번 오른 상위 티어 밑으로는 떨어지지 않는다(강등 보호). v37.6 제니스는 단계가 없다 — 오르면 그냥 「제니스」, 상한 없이 RP만 쌓이고
+//     제니스끼리는 RP(랭킹 순위)로 가린다 (div 0 · label 은 이름만 · 엠블럼 명판 없음)
 //   · 저장: S.sg = 통과한 승급전 수(0~4) · S.ss = 지금 승급전 연속 성공 · S.cv = 개편 뒤 기록 표식
 //     S.cv 가 없는 옛 기록은 4000 RP를 넘으면 4000(이터널 1 · 승급전 대기)으로 내리고 S.cut 에 남긴다 → 최상위 스킨 3종 + 안내 (settle)
 // ============================================================
@@ -37,7 +38,7 @@ const SERIES_KILLS = 2;
 // 승급전 1회 판정: '' = 성공, 아니면 실패 까닭 (quit 탈주 · place 순위 밖 · kills 처치 부족)
 const seriesWhy = (r) => (r.quit ? 'quit' : r.win ? '' : r.place > seriesTop(r.map) ? 'place' : (r.kills || 0) < SERIES_KILLS ? 'kills' : '');
 // 하드코어 랭크전 티어 (다이아 4 이상을 찍어 본 사람만): 방패·날개 대신 각진 흑철 휘장 · 갈라진 틈에서 빛이 샌다
-//  스토커 → 헌터 → 슬레이어 → 리퍼 → 오버로드. 단계는 4→1 동일, 오버로드 1부터 상한 없이 RP
+//  스토커 → 헌터 → 슬레이어 → 리퍼 → 오버로드. 단계는 4→1 동일. v37.6 오버로드는 단계 없이 「오버로드」 — 1600 RP 부터 상한 없이 RP(랭킹 순위)로 가린다
 const HC_TIERS = [
   { id: 'stalker', name: '스토커', c: ['#d6d0cb', '#6d6560', '#221d1b'], glow: null, ln: '#b8433a' },
   { id: 'hunter', name: '헌터', c: ['#ffd9c2', '#b8673c', '#3e1608'], glow: 'rgba(230,120,60,0.3)', ln: '#ff8a3c' },
@@ -75,7 +76,7 @@ const Rank = (() => {
   const sgGuess = (rp) => (rp > SUP.base ? Math.min(4, Math.ceil((rp - SUP.base) / SUP.span)) : 0);
   function mk(t, div, rp, into, need, top, series, sg) {
     const T = RANK_TIERS[t];
-    return { t, div, rp, sg, name: T.name, label: `${T.name} ${div}`, into, need, top, series, sup: !!T.sup, pct: top ? 100 : clamp(into / need * 100, 0, 100) };
+    return { t, div, rp, sg, name: T.name, label: div ? `${T.name} ${div}` : T.name, into, need, top, series, sup: !!T.sup, pct: top ? 100 : clamp(into / need * 100, 0, 100) };
   }
   // RP(+통과한 승급전 수) → 티어. series: 티어 끝에서 승급전 중 · pct: 막대 % · sup: 상위 티어
   function tierOf(rp, sg) {
@@ -87,8 +88,9 @@ const Rank = (() => {
       return mk(t, div, rp, Math.min(100, rp - base), 100, false, rp >= SUP.base, 0);
     }
     const k = Math.min(sg - 1, Math.floor((rp - SUP.base) / SUP.span)), t = SUP.t0 + k, b0 = SUP.base + k * SUP.span, last = t === RANK_TIERS.length - 1;
-    const div = Math.max(1, 5 - Math.floor((rp - b0) / SUP.div)), base = b0 + (5 - div) * SUP.div, top = last && div === 1;
-    return mk(t, div, rp, top ? rp - base : Math.min(SUP.div, rp - base), top ? null : SUP.div, top, !last && k === sg - 1 && rp >= b0 + SUP.span, sg);
+    if (last) return mk(t, 0, rp, rp - b0, null, true, false, sg);   // v37.6 제니스: 단계 없음 · RP만 (div 0)
+    const div = Math.max(1, 5 - Math.floor((rp - b0) / SUP.div)), base = b0 + (5 - div) * SUP.div;
+    return mk(t, div, rp, Math.min(SUP.div, rp - base), SUP.div, false, k === sg - 1 && rp >= b0 + SUP.span, sg);
   }
   const mine = () => tierOf(S.rp, S.sg);
   const peakTier = () => tierOf(Math.max(S.peak || 0, S.rp || 0), S.sg);
@@ -98,7 +100,7 @@ const Rank = (() => {
     const cut = (v) => (R.cv ? +v || 0 : Math.min(+v || 0, SUP.base)), sg = R.cv ? +R.sg || 0 : 0, rp = cut(R.rp);
     return { rp, now: tierOf(rp, sg), peak: tierOf(Math.max(rp, cut(R.peak)), sg) };
   }
-  const ord = (x) => x.t * 10 + (10 - x.div);   // 티어·단계 순서 (단계는 5·4→1)
+  const ord = (x) => x.t * 10 + (10 - x.div);   // 티어·단계 순서 (단계는 5·4→1 · 제니스 div 0 은 그 티어 하나)
   // 승급전 정보 (승급전 중이 아니면 null)
   function series() {
     const ti = mine(); if (!placed() || !ti.series) return null;
@@ -566,9 +568,9 @@ const Rank = (() => {
   function hcTierOf(rp) {
     rp = Math.max(0, Math.floor(rp || 0));
     const t = Math.min(4, Math.floor(rp / 400)), inT = rp - t * 400;
-    const div = t === 4 ? Math.max(1, 4 - Math.floor(inT / 100)) : 4 - Math.floor(inT / 100);
-    const top = t === 4 && div === 1, base = t * 400 + (4 - div) * 100;
-    return { hc: true, t, div, rp, name: HC_TIERS[t].name, label: `${HC_TIERS[t].name} ${div}`, into: rp - base, need: top ? null : 100, top, pct: top ? 100 : rp - base };
+    if (t === 4) return { hc: true, t, div: 0, rp, name: HC_TIERS[t].name, label: HC_TIERS[t].name, into: inT, need: null, top: true, pct: 100 };   // v37.6 오버로드: 단계 없음 · RP만
+    const div = 4 - Math.floor(inT / 100), base = t * 400 + (4 - div) * 100;
+    return { hc: true, t, div, rp, name: HC_TIERS[t].name, label: `${HC_TIERS[t].name} ${div}`, into: rp - base, need: 100, top: false, pct: rp - base };
   }
   // v23 잠수 막기: 순위 점수는 싸운 만큼만 — 처치 2 (또는 피해 300, 처치 1 + 피해 150)면 다 받고, 한 번도 안 싸웠으면 20%만
   const fightK = (r) => clamp(((r.kills || 0) + (r.dmg || 0) / 150) / 2, 0, 1);
@@ -685,19 +687,21 @@ const Rank = (() => {
     if (!cache[key]) { try { cache[key] = drawHc(t, div, size).toDataURL('image/png'); } catch (e) { cache[key] = ''; } }
     return cache[key];
   }
+  // v37.6 제니스 · 오버로드(단계 없음): RP 옆에 랭킹 순위 (랭킹을 받아 둔 로그인 계정만 — 10_ranking.js Ladder.myPos)
+  const topSub = (rp, k) => { const p = typeof Ladder !== 'undefined' ? Ladder.myPos(k) : 0; return `${rp.toLocaleString('ko-KR')} RP` + (p ? ` · 랭킹 ${p}위` : ''); };
   const embOf = (x, size) => x.hc ? hcEmblem(x.t, x.div, size) : emblem(x.t, x.div, size);   // tierOf / hcTierOf 결과 → 엠블럼
   function hcStatus() {
     if (!hcOk()) return { kind: 'locked', hc: true, emb: emblem(-2, 0), label: '하드코어 잠김', sub: `일반 랭크 최고 다이아 4 이상 (현재 최고 ${placed() ? peakTier().label : '배치 전'})` };
     const H = hcS(), ti = hcTierOf(H.rp);
-    return { kind: 'ranked', hc: true, emb: hcEmblem(ti.t, ti.div), label: ti.label, sub: ti.top ? `${H.rp} RP` : `${ti.into} / 100 RP`, tier: ti };
+    return { kind: 'ranked', hc: true, emb: hcEmblem(ti.t, ti.div), label: ti.label, sub: ti.top ? topSub(H.rp, 'hc') : `${ti.into} / 100 RP`, tier: ti };
   }
   // 현재 상태의 엠블럼/라벨 (승급전 중이면 series: { n 연속 성공, need, next 다음 티어 번호 })
   function status() {
     if (!unlocked()) return { kind: 'locked', emb: emblem(-2, 0), label: '랭크 잠김', sub: `레벨 3부터 (현재 레벨 ${levelFromXp(STATS.xp).lv})` };
     if (!placed()) return { kind: 'placement', emb: emblem(-1, 0), label: '배치고사', sub: `${S.placed} / 3 완료` };
     const ti = mine();
-    if (ti.series) { const need = SUP.need[S.sg]; return { kind: 'ranked', emb: emblem(ti.t, ti.div), label: `${ti.label} · 승급전`, sub: `연속 성공 ${S.ss} / ${need} → ${RANK_TIERS[ti.t + 1].name} 5`, tier: ti, series: { n: S.ss, need, next: ti.t + 1 } }; }
-    return { kind: 'ranked', emb: emblem(ti.t, ti.div), label: ti.label, sub: ti.top ? `${S.rp} RP` : `${ti.into} / ${ti.need} RP`, tier: ti };
+    if (ti.series) { const need = SUP.need[S.sg]; return { kind: 'ranked', emb: emblem(ti.t, ti.div), label: `${ti.label} · 승급전`, sub: `연속 성공 ${S.ss} / ${need} → ${RANK_TIERS[ti.t + 1].name}${ti.t + 1 === RANK_TIERS.length - 1 ? '' : ' 5'}`, tier: ti, series: { n: S.ss, need, next: ti.t + 1 } }; }
+    return { kind: 'ranked', emb: emblem(ti.t, ti.div), label: ti.label, sub: ti.top ? topSub(S.rp, 'tier') : `${ti.into} / ${ti.need} RP`, tier: ti };
   }
   return { get state() { return S; }, get hc() { return hcS(); }, hcOk, hcTierOf, applyHc, hcEmblem, hcStatus, embOf, embCanvas, embParts, rpDeltaHc, unlocked, placed, tierOf, mine, peakTier, viewOf, series, settle, cutSeen, ord, apply, botDifficulty, botCount, mixOf, emblem, status, placementScore, rpDelta,
     reset() { S = S0(); norm(S); save(); }, _set(o) { Object.assign(S, o); norm(S); save(); },

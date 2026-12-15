@@ -42,6 +42,8 @@ const Ladder = (() => {
     const B = data[k], mine = B && B.mine;
     return mine ? `지금 ${mine.pos}위 / ${fmt(B.n)}명` : '순위 없음';
   }
+  // v37.6 내 k 랭킹 순위 (모르면 0) — 단계 없는 제니스 · 오버로드는 RP 순위로 가린다 (Rank.status)
+  const myPos = (k) => (Cloud.user && data && uid === Cloud.uid && data[k] && data[k].mine && +data[k].mine.pos) || 0;
 
   // ---------- 서버에서 받기 ----------
   async function refresh(force) {
@@ -132,5 +134,5 @@ const Ladder = (() => {
     G.onAuth = (on) => { if (prev) try { prev(on); } catch (e) { console.warn(e); } if (on) refresh(true); else clear(); };
     setInterval(() => { if (G.state === 'lobby' && Cloud.user && document.visibilityState !== 'hidden' && Date.now() - at > 90000) refresh(true); }, 15000);
   }
-  return { KINDS, champ, champName, allowed, kindOfTitle, posText, refresh, render, open, setup, get data() { return data; } };
+  return { KINDS, champ, champName, allowed, kindOfTitle, posText, myPos, refresh, render, open, setup, get data() { return data; } };
 })();

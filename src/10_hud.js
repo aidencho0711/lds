@@ -1353,7 +1353,7 @@ ${S.lore || ''}`;
     const c = document.createElement('canvas'); c.width = 720; c.height = 240; const g = c.getContext('2d');
     const gr = g.createLinearGradient(0, 0, 720, 240); gr.addColorStop(0, '#1a1230'); gr.addColorStop(1, '#3a2363'); g.fillStyle = gr; g.fillRect(0, 0, 720, 240);
     const tiers = [9, 10, 11, 12, 13]; let n = 0;   // v23: 이터널 + 상위 티어 4종
-    tiers.forEach((t, i) => { const im = new Image(); im.onload = () => { const s = 96 + i * 14; g.drawImage(im, 60 + i * 130 - s / 2 + 30, 112 - s / 2, s, s); if (++n === tiers.length) { rankBanner = c.toDataURL('image/jpeg', 0.85); showNews(0); } }; im.src = Rank.emblem(t, 1, 160); });
+    tiers.forEach((t, i) => { const im = new Image(); im.onload = () => { const s = 96 + i * 14; g.drawImage(im, 60 + i * 130 - s / 2 + 30, 112 - s / 2, s, s); if (++n === tiers.length) { rankBanner = c.toDataURL('image/jpeg', 0.85); showNews(0); } }; im.src = Rank.emblem(t, t === 13 ? 0 : 1, 160); });
   }
   // v33.3 소식 카드 개편: 긴 문장을 짧은 제목(h — 없으면 ' — ' 앞) + 설명 두 줄(s)로 나누고, 끝의 '(… 보기)' 같은 안내는 오른쪽 아래 바로가기 글자로
   const CTA_RE = /\s*\(([^()]*(?:보기|상점|맵 선택|눌러서 설치))\)\s*$/;
@@ -1428,7 +1428,7 @@ ${S.lore || ''}`;
     let sg = null;
     RANK_TIERS.forEach((T, t) => {
       if (T.sup && !sg) { g.appendChild(h('div', 'tier-sep', '상위 티어 — 이터널 1(4000 RP)에서 승급전을 통과해야 오를 수 있는, 격이 다른 티어')); sg = h('div', 'tier-sup'); g.appendChild(sg); }
-      const d = h('div', 'tier' + (cur && cur.t === t ? ' me' : '') + (T.sup ? ' sup sup-' + T.id : '')), im = h('img'); im.src = Rank.emblem(t, cur && cur.t === t ? cur.div : T.sup ? 5 : 1, 160); im.alt = '';
+      const d = h('div', 'tier' + (cur && cur.t === t ? ' me' : '') + (T.sup ? ' sup sup-' + T.id : '')), im = h('img'); im.src = Rank.emblem(t, cur && cur.t === t ? cur.div : t === RANK_TIERS.length - 1 ? 0 : T.sup ? 5 : 1, 160);   // v37.6 제니스는 단계 명판 없음 im.alt = '';
       const b0 = T.sup ? SUP.base + (t - SUP.t0) * SUP.span : 0;
       d.appendChild(im); d.appendChild(h('b', '', T.name));
       d.appendChild(h('span', '', !T.sup ? (t === 9 ? '3600–4000 RP' : `${t * 400}–${t * 400 + 399} RP`) : t === RANK_TIERS.length - 1 ? `${b0} RP 이상` : `${b0}–${b0 + SUP.span} RP`));
@@ -1441,24 +1441,24 @@ ${S.lore || ''}`;
     [`레벨 3부터 참여할 수 있습니다. 처음 3판은 배치고사이며, 결과에 따라 시작 티어가 정해집니다(최대 플래티넘 1).`,
       `아이언~이터널은 4 → 3 → 2 → 1 단계로 올라갑니다. 한 단계는 100 RP, 한 티어는 400 RP입니다.`,
       `RP는 순위(상위일수록 크게), 우승, 처치, 가한 피해로 오르고, 하위권이면 내려갑니다. 높은 티어일수록 오르기 어렵습니다.`,
-      `상위 티어(노바 · 셀레스티얼 · 이클립스 · 제니스)는 5 → 4 → 3 → 2 → 1 단계, 한 단계 200 RP입니다. 티어 끝(이터널 1 · 노바 1 · 셀레스티얼 1 · 이클립스 1)에 닿으면 RP가 멈추고 승급전이 열립니다.`,
-      `승급전: 칼덴 섬은 10위 안, 키나루 · 크리스마스 섬은 13위 안, 노르덴은 17위 안에 들고 처치 ${SERIES_KILLS} 이상이면 1회 성공(우승은 처치 수와 상관없이 성공). 연속 성공 ${SUP.need.join(' → ')}번(노바 → 셀레스티얼 → 이클립스 → 제니스)이면 다음 티어 5단계로 오릅니다. 한 번이라도 실패하면 연속 기록은 0부터 — RP는 깎이지 않습니다. 승급전 봇은 95%가 익스트림입니다.`,
+      `상위 티어 노바 · 셀레스티얼 · 이클립스는 5 → 4 → 3 → 2 → 1 단계, 한 단계 200 RP입니다. 최고 티어 제니스는 단계가 없습니다. 티어 끝(이터널 1 · 노바 1 · 셀레스티얼 1 · 이클립스 1)에 닿으면 RP가 멈추고 승급전이 열립니다.`,
+      `승급전: 칼덴 섬은 10위 안, 키나루 · 크리스마스 섬은 13위 안, 노르덴은 17위 안에 들고 처치 ${SERIES_KILLS} 이상이면 1회 성공(우승은 처치 수와 상관없이 성공). 연속 성공 ${SUP.need.join(' → ')}번(노바 → 셀레스티얼 → 이클립스 → 제니스)이면 다음 티어 5단계로 오릅니다(제니스는 단계 없이 바로 제니스). 한 번이라도 실패하면 연속 기록은 0부터 — RP는 깎이지 않습니다. 승급전 봇은 95%가 익스트림입니다.`,
       `잠수 추적(승급전 · 하드코어): 땅에 내리고 1분이 지난 뒤, 반경 ${HUNT.R}m 안에서 ${HUNT.idle}초 동안 한 번도 피해를 주지 않으면 가까운 봇들이 대략적인 위치를 알아채고 찾아옵니다(${HUNT.warn}초 전에 경고). 움직이거나 싸우면 풀립니다.`,
-      `한 번 오른 상위 티어 밑으로는 떨어지지 않습니다. 제니스 1부터는 상한 없이 RP만 쌓입니다. 상위 티어에 오르면 그 티어의 칭호와 전용 테두리를 얻습니다.`,
+      `한 번 오른 상위 티어 밑으로는 떨어지지 않습니다. 제니스부터는 상한 없이 RP만 쌓이고, 제니스끼리는 랭킹(랭크 티어 — RP 순)으로 순위를 가립니다. 상위 티어에 오르면 그 티어의 칭호와 전용 테두리를 얻습니다.`,
       `봇 수는 고정(기본 맵·키나루 74명, 노르덴 99명)이고 봇 난이도는 티어가 높을수록 어려워집니다. 골드부터 익스트림 봇(어려움보다 조준·반응·무빙·판단이 한 단계 위)이 섞이고, 이터널은 절반, 상위 티어는 60~88%가 익스트림입니다. 경기 도중 나가면 패배 처리와 추가 감점이 있습니다(승급전이면 실패).`,
       Rank.placed() ? `현재 ${cur.label}${se ? ` · 승급전 연속 ${se.n} / ${se.need}` : ''} · ${st.rp} RP · 최고 ${Rank.peakTier().label} · 랭크 ${st.games}판 ${st.wins}승` : `배치고사 ${st.placed} / 3 진행`].forEach((t) => ul.appendChild(h('li', '', t)));
     // 하드코어 티어표
     const hg = $('hcGrid'); if (!hg) return; hg.innerHTML = '';
     const ok = Rank.hcOk(), H = Rank.hc, hcur = ok ? Rank.hcTierOf(H.rp) : null, PERK = ['', '', '칭호·테두리', '칭호·테두리', '칭호·테두리'];
     HC_TIERS.forEach((T, t) => {
-      const d = h('div', 'tier' + (hcur && hcur.t === t ? ' me' : '')), im = h('img'); im.src = Rank.hcEmblem(t, hcur && hcur.t === t ? hcur.div : 1, 160); im.alt = '';
+      const d = h('div', 'tier' + (hcur && hcur.t === t ? ' me' : '')), im = h('img'); im.src = Rank.hcEmblem(t, hcur && hcur.t === t ? hcur.div : t === 4 ? 0 : 1, 160);   // v37.6 오버로드는 단계 명판 없음 im.alt = '';
       d.appendChild(im); d.appendChild(h('b', '', T.name)); d.appendChild(h('span', '', t === 4 ? '1600 RP 이상' : `${t * 400}–${t * 400 + 399} RP`));
       if (PERK[t]) d.appendChild(h('span', 'tier-perk', PERK[t]));
       hg.appendChild(d);
     });
     const hl = $('hcRules'); hl.innerHTML = '';
     [`일반 랭크에서 최고 다이아 4 이상을 찍어 본 사람만 참여할 수 있습니다 (파티면 파티원 모두). 배치고사 없이 스토커 4부터 시작합니다.`,
-      `티어는 스토커 · 헌터 · 슬레이어 · 리퍼 · 오버로드 5종, 각 4 → 3 → 2 → 1 단계(한 단계 100 RP). 오버로드 1부터는 RP만 쌓입니다.`,
+      `티어는 스토커 · 헌터 · 슬레이어 · 리퍼 · 오버로드 5종. 스토커~리퍼는 4 → 3 → 2 → 1 단계(한 단계 100 RP), 최고 티어 오버로드는 단계 없이 RP만 쌓이고 오버로드끼리는 랭킹(하드코어 — RP 순)으로 순위를 가립니다.`,
       `봇은 전원 익스트림. 일반 랭크보다 티어 세금과 하위권·탈주 감점이 큽니다. 슬레이어 · 리퍼 · 오버로드에 오르면 그 티어의 칭호와 테두리를 얻습니다(최고 기록 기준, 계정 정보에서 장착).`,
       `순위 점수는 싸운 만큼만 받습니다 — 처치 2(또는 피해 300)면 전부, 한 번도 싸우지 않았으면 20%만. 숨어서 순위만 올려서는 RP가 오르지 않습니다. 한곳에 숨어 있으면 봇들이 찾아옵니다(잠수 추적).`,
       ok ? `현재 ${hcur.label} · ${H.rp} RP · 최고 ${Rank.hcTierOf(H.peak || 0).label} · 하드코어 ${H.games || 0}판 ${H.wins || 0}승` : `잠김 — 일반 랭크 최고 ${Rank.placed() ? Rank.peakTier().label : '배치고사 전'}`].forEach((t) => hl.appendChild(h('li', '', t)));
@@ -1495,7 +1495,7 @@ ${S.lore || ''}`;
         // v23 잠수 막기: 순위 안 + 처치 2 이상 (우승은 처치 상관없이) — 실패 까닭(why)을 함께
         const nk = R.needK || SERIES_KILLS, kl = R.kills !== undefined ? R.kills : p.kills, cond = `${mp} ${R.lim}위 안 + 처치 ${nk} · 이번 #${place} · ${kl}킬`;
         const fw = R.why === 'quit' ? '탈주' : R.why === 'place' ? `${R.lim}위 밖` : R.why === 'kills' ? `처치 부족 (${kl} / ${nk})` : '';
-        $('resRkSub').textContent = R.passed ? `${RANK_TIERS[a.t].name} 5단계부터 · 0 / ${SUP.div} RP` : `${cond} → ${R.ok ? `${win && kl < nk ? '우승 · ' : ''}성공 (${R.need - R.streak}번 더 연속이면 ${RANK_TIERS[b.t + 1].name})` : `실패${fw ? ' — ' + fw : ''} · 연속 기록이 0부터 (RP는 그대로)`}`;
+        $('resRkSub').textContent = R.passed ? (a.top ? `최고 티어 — 이제 단계 없이 RP만 쌓입니다 · 제니스끼리는 랭킹(RP 순)으로 · ${a.rp} RP` : `${RANK_TIERS[a.t].name} 5단계부터 · 0 / ${SUP.div} RP`) : `${cond} → ${R.ok ? `${win && kl < nk ? '우승 · ' : ''}성공 (${R.need - R.streak}번 더 연속이면 ${RANK_TIERS[b.t + 1].name})` : `실패${fw ? ' — ' + fw : ''} · 연속 기록이 0부터 (RP는 그대로)`}`;
         if (pips) { pips.hidden = R.passed; pips.innerHTML = pipsHTML(R.streak, R.need, !R.ok); }
         dEl.textContent = R.ok ? '✓' : '✕'; dEl.classList.add(R.ok ? 'up' : 'down');
         bar.style.transition = 'none'; bar.style.width = (R.passed ? 0 : (R.ok ? R.streak - 1 : 0) / R.need * 100) + '%'; void bar.offsetWidth; bar.style.transition = 'width 1.2s ease-out'; bar.style.width = (R.passed ? a.pct : R.streak / R.need * 100) + '%';
@@ -1504,7 +1504,7 @@ ${S.lore || ''}`;
         const a = R.after; $('resEmb').src = Rank.embOf(a, 160);
         $('resRkKicker').textContent = (R.hc ? '하드코어 · ' : '') + (R.tierUp ? '티어 승급!' : R.seriesStart ? '승급전 시작!' : R.promoted ? '승급' : R.demoted ? '강등' : R.guard ? '강등 보호' : '랭크');
         $('resRkLabel').textContent = a.label + (a.series ? ' · 승급전' : '');
-        $('resRkSub').textContent = (a.series ? `${RANK_TIERS[a.t + 1].name} 승급전 — 맵마다 정한 순위 안 + 처치 ${SERIES_KILLS} 이상을 ${SUP.need[a.sg]}번 연속으로 하면 승급 · 총 ${a.rp} RP` : a.top ? `${a.rp} RP` : `${a.into} / ${a.need} RP · 총 ${a.rp} RP` + (R.guard ? ' · 상위 티어 밑으로는 떨어지지 않습니다' : ''))
+        $('resRkSub').textContent = (a.series ? `${RANK_TIERS[a.t + 1].name} 승급전 — 맵마다 정한 순위 안 + 처치 ${SERIES_KILLS} 이상을 ${SUP.need[a.sg]}번 연속으로 하면 승급 · 총 ${a.rp} RP` : a.top ? `${a.rp} RP · 최고 티어 — 랭킹(RP 순)으로 순위를 가립니다` : `${a.into} / ${a.need} RP · 총 ${a.rp} RP` + (R.guard ? ' · 상위 티어 밑으로는 떨어지지 않습니다' : ''))
           + (R.hc && R.lazy ? ` · 싸운 게 적어 순위 점수 −${R.lazy}` : '');   // v23 하드코어: 숨어서 받은 순위 점수는 20%만
         dEl.textContent = (R.delta >= 0 ? '+' : '') + R.delta; dEl.classList.add(R.delta >= 0 ? 'up' : 'down');
         // 막대: 이전 값에서 새 값으로

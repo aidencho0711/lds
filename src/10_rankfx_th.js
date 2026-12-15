@@ -504,14 +504,15 @@ const RankTheme = (() => {
   const ZPART = {
     orbB: { r: 0.8, s: 1.4, n: 2 }, wingL: { ox: -0.8, oy: 0.04, r: 0.5, ax: 95, ay: 112, n: 1 }, wingR: { ox: 0.8, oy: 0.04, r: -0.5, ax: 161, ay: 112, n: 1 },
     seal: { r: -1.2, s: 1.12, n: 0 }, face: { z: 0.4, n: 3 }, star: { z: 0.75, r: 1.3, n: 4 }, gem: { z: 1.15, r: 0.9, s: 1.2, n: 7 },
-    orbF: { r: 0.8, s: 1.4, n: 2 }, crown: { oy: -0.1, z: 0.25, r: -0.3, ay: 40, n: 5 }, plaque: { oy: 0.12, z: 0.25, r: 0.25, ay: 224, n: 6 },
+    orbF: { r: 0.8, s: 1.4, n: 2 }, crown: { oy: -0.1, z: 0.25, r: -0.3, ay: 40, n: 5 },
   };
-  const ZLOCK = [3.6, 3.82, 4.0, 4.15, 4.28, 4.4, 4.5, 4.75];   // 차례(n)마다 맞물리는 시각 — 마지막(보석) = 완성(P.land)
+  const ZLOCK = [3.6, 3.84, 4.04, 4.2, 4.34, 4.48, 4.6, 4.75];   // 차례(n)마다 맞물리는 시각 — 마지막(보석) = 완성(P.land)
+  const ZN = 6;   // v37.6 제니스는 단계가 없어 명판(예전 차례 6)이 빠짐 → 작은 구성품 차례 0~5 (보석 7 은 따로)
   const eBackIn = (x) => 2.70158 * x * x * x - 1.70158 * x * x;   // 살짝 물러났다가 빨려 들어감
   const ZEN = {
     id: 'zenith', Tm: { title: 5.7, dur: 10.95 },
     P: { ascend: 1.7, crown: 0.95, white: 1.95, prism: 2.35, form: 2.4, pull: 3.3, land: 4.75 },
-    cues: [[0, 'gather'], [0.95, 'crown'], [2.35, 'prism'], [2.42, 'form'], [3.3, 'pull'], [4.37, 'charge'], [4.75, 'land'], [5.7, 'title']].concat(ZLOCK.slice(0, 7).map((t, i) => [t, 'lock' + i])).sort((a, b) => a[0] - b[0]),
+    cues: [[0, 'gather'], [0.95, 'crown'], [2.35, 'prism'], [2.42, 'form'], [3.3, 'pull'], [4.37, 'charge'], [4.75, 'land'], [5.7, 'title']].concat(ZLOCK.slice(0, ZN).map((t, i) => [t, 'lock' + i])).sort((a, b) => a[0] - b[0]),
     text: { kick: '승급전 통과  ·  APEX', rainbow: true, glow: '#fff3c8' },
     build(X, R) {
       const sf = starfield(R, 600, 1024, ['#ffffff', '#ffffff', '#fff2c4', '#d8c8ff', '#a8d8ff']);
@@ -557,7 +558,7 @@ const RankTheme = (() => {
       const { W, cx, cy, E } = S, P = ZEN.P, ce = eInOut(seg(t, P.pull, P.land - 0.12));
       // 카메라: 비스듬히 내려다본 펼친 모습(앞 층일수록 오른쪽 아래) → 맞물릴수록 정면으로
       const th = lerp(0.5, 0.36, seg(t, P.form, P.pull)) * (1 - ce), ph = -(0.42 + 0.04 * Math.sin(t * 1.1)) * (1 - ce);
-      let last = -9, nOn = 0; for (let n = 0; n < 7; n++) if (t >= ZLOCK[n]) { last = ZLOCK[n]; nOn++; }
+      let last = -9, nOn = 0; for (let n = 0; n < ZN; n++) if (t >= ZLOCK[n]) { last = ZLOCK[n]; nOn++; }
       const cam = { ct: Math.cos(th), st: Math.sin(th), cp: Math.cos(ph), sp: Math.sin(ph), zc: 0.55 * (1 - ce), spread: clamp((W * 0.5 / E - 0.75) / 0.55, 0.35, 1), pu: 1 + 0.045 * Math.exp(-(t - last) * 11) };
       cam.ux = cam.ct; cam.uy = cam.st * cam.sp; cam.vx = 0; cam.vy = cam.cp;
       const Q = D.parts, L = Q.map((q) => ZEN.lay(q, t, cam)), sl = L[D.iSeal] || { x: cx, y: cy, m: 1 };
@@ -590,7 +591,7 @@ const RankTheme = (() => {
         dot(glow('#fff3c8', 0.2), l.x, l.y, E * 0.24, 0.6 * Math.exp(-dl * 6)); star4(l.x, l.y, E * 0.2 * (1 - p), '#ffffff', 1 - p, p * 1.6);
         for (const s of q.sp) { if (dl > s.life) continue; const d = E * s.s * eOut(dl / s.life) * 0.6; dot(hueGlow(s.h + t * 60), l.x + Math.cos(s.a) * d, l.y + Math.sin(s.a) * d, E * 0.02, 0.9 * (1 - dl / s.life)); }
       }
-      for (let n = 0; n < 7; n++) { const p = seg(t - ZLOCK[n], 0, 0.55); if (p > 0 && p < 1) ring(sl.x, sl.y, E * (0.28 + 0.5 * eOut(p)), 3 * (1 - p) + 0.6, hsl(n * 50 + 40, 75), (1 - p) * 0.7); }
+      for (let n = 0; n < ZN; n++) { const p = seg(t - ZLOCK[n], 0, 0.55); if (p > 0 && p < 1) ring(sl.x, sl.y, E * (0.28 + 0.5 * eOut(p)), 3 * (1 - p) + 0.6, hsl(n * 50 + 40, 75), (1 - p) * 0.7); }
       // 마지막: 인장 끝 열두 곳에서 빛이 가운데로 모임 → 보석이 박힘
       const chg = seg(t, P.land - 0.4, P.land);
       if (chg > 0) {
@@ -600,7 +601,7 @@ const RankTheme = (() => {
     },
     draw(X, t) {
       const D = X.td, P = ZEN.P, { W, H, cx, cy, E, MX } = S, fin = seg(t, 0, 0.5), dP = t - P.prism, dL = t - P.land;
-      let lk = 0; for (let n = 0; n < 7; n++) { const d = t - ZLOCK[n]; if (d >= 0 && d < 0.6) lk += Math.exp(-d * 12); }   // 맞물릴 때마다 '쿵'
+      let lk = 0; for (let n = 0; n < ZN; n++) { const d = t - ZLOCK[n]; if (d >= 0 && d < 0.6) lk += Math.exp(-d * 12); }   // 맞물릴 때마다 '쿵'
       const asc = eInOut(seg(t, 0.15, P.ascend)), shk = (dL >= 0 ? Math.min(W, H) * 0.05 * Math.exp(-dL * 4.2) : 0) + (dP >= 0 && dL < 0 ? Math.min(W, H) * (0.02 * Math.exp(-dP * 6) + 0.011 * lk) : 0) + 2 * bump(t, 0.2, P.ascend), [jx, jy] = jit(t, shk);
       // 하늘 → 우주 (위로 올라감)
       const sky = g.createLinearGradient(0, 0, 0, H);

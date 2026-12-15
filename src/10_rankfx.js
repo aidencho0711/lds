@@ -63,8 +63,9 @@ const RankFx = (() => {
     const top = !to.hc && to.t === RANK_TIERS.length - 1;
     const kick = th ? th.text.kick : opt.series ? '승급전 통과  ·  TIER UP' : to.hc ? 'HARDCORE  ·  TIER UP' : 'TIER UP';
     const line3 = `${b.en}  ${ROMAN[to.div] || ''}`.trim();
-    const sub = sup ? (top ? '최고 티어 — 제니스 1부터 RP가 끝없이 쌓입니다' : `${b.name} 1에서 다음 승급전 — ${SUP.need[to.t - SUP.t0 + 1]}연속 성공`)
-      : `${a.name} ${from.div}  →  ${b.name} ${to.div}`;
+    const nm = (T, x) => (x.div ? `${T.name} ${x.div}` : T.name);   // v37.6 제니스 · 오버로드: 단계 없음
+    const sub = sup ? (top ? '최고 티어 — 단계 없이 RP가 끝없이 쌓이고, 랭킹으로 순위를 가립니다' : `${b.name} 1에서 다음 승급전 — ${SUP.need[to.t - SUP.t0 + 1]}연속 성공`)
+      : `${nm(a, from)}  →  ${nm(b, to)}`;
     const sweeps = sup ? [Tm.settle, Tm.title + 1.3, Tm.title + 3.1] : [Tm.settle, Tm.title + 1.6];
     const sh = document.createElement('canvas'); sh.width = sh.height = 256;
     const X = { from, to, a, b, sup, th, Tm, shards, cracks, gath, burst, embers, sweeps, sh, txt: { kick, name: b.name, line3, sub },
@@ -330,8 +331,8 @@ const RankFx = (() => {
   // 개발자 도구: t번째 티어로 오르는 컷신 (상위 티어는 승급전 통과로)
   function demo(t) {
     t = clamp(t | 0, 1, RANK_TIERS.length - 1);
-    const sup = !!RANK_TIERS[t].sup, mk = (tt, div) => ({ t: tt, div, label: `${RANK_TIERS[tt].name} ${div}` });
-    return play(mk(t - 1, 1), mk(t, sup ? 5 : 4), { series: sup });
+    const sup = !!RANK_TIERS[t].sup, mk = (tt, div) => ({ t: tt, div, label: div ? `${RANK_TIERS[tt].name} ${div}` : RANK_TIERS[tt].name });
+    return play(mk(t - 1, 1), mk(t, t === RANK_TIERS.length - 1 ? 0 : sup ? 5 : 4), { series: sup });
   }
   // 테스트용: 그 순간 한 장면만 그림 (requestAnimationFrame 없이)
   function still(from, to, opt, t) {
@@ -351,7 +352,7 @@ const RankFx = (() => {
     $('rkCutTo').textContent = `${SUP.base.toLocaleString()} RP`;
     $('rkCutText').textContent = `이터널 위에 격이 다른 상위 티어 4개(노바 · 셀레스티얼 · 이클립스 · 제니스)가 생기면서, 4,000 RP를 넘던 기록은 4,000 RP(이터널 1 · 승급전 대기)로 조정됐습니다. 다음 랭크전부터 노바 승급전이 시작됩니다 — 맵마다 정해진 순위 안에 들고 처치 ${SERIES_KILLS} 이상을 ${SUP.need[0]}번 연속으로 하면 노바 5로 오릅니다.`;
     const tr = $('rkCutTiers'); tr.innerHTML = '';
-    for (let t = SUP.t0; t < RANK_TIERS.length; t++) { const d = document.createElement('div'); d.className = 'rkc-tier'; d.innerHTML = `<img alt="" src="${Rank.emblem(t, 5, 128)}"><b>${RANK_TIERS[t].name}</b>`; tr.appendChild(d); }
+    for (let t = SUP.t0; t < RANK_TIERS.length; t++) { const d = document.createElement('div'); d.className = 'rkc-tier'; d.innerHTML = `<img alt="" src="${Rank.emblem(t, t === RANK_TIERS.length - 1 ? 0 : 5, 128)}"><b>${RANK_TIERS[t].name}</b>`; tr.appendChild(d); }
     const gl = $('rkCutGifts'); gl.innerHTML = '';
     const KIND = { skin: '옷', gskin: '총기 스킨', vskin: '차량 스킨', gold: '재화' };
     for (const o of C.got || []) {
