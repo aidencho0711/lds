@@ -475,7 +475,7 @@ const HUD = (() => {
     const free = !v && p.alive && !p.knocked && p.mode === 'ground';
     const riding = !!v && p.seat > 0;
     const km = free && !p.revive ? nearestKnockedMate(p, 1.9) : null;
-    const rp = free && !km && !p.revive && !p.recall ? Recall.promptFor(p) : null;   // 리콜 타워 단말기 앞
+    const rp = free && !km && !p.revive && !p.recall ? Recall.promptFor(p) || SkyTower.promptFor(p) : null;   // 리콜 타워 단말기 앞 · v36.6 칼덴 타워 엘리베이터 · 단말기
     const nv = free && !km && !(rp && rp.act) ? Veh.nearestBoardable(p) : null, vp = $('vehPrompt');
     const fv = free && !km && !(rp && rp.act) && !nv ? Veh.nearestFlipped(p) : null;   // v33 뒤집힌 차 옆
     const dh = free && !km && !rp && !nv && !fv && !p.revive && p.doorHint && (!focusItem() || p.doorHint.dist < 1.15) ? p.doorHint : null;   // v32 문 (09_player.js 와 같은 조건)
@@ -484,7 +484,7 @@ const HUD = (() => {
     document.body.classList.toggle('driving', !!v && !riding); document.body.classList.toggle('riding', riding);
     // v22 모바일 버튼: 글자 대신 그림 (상황에 따라 그림이 바뀜 — 10_touch.js Touch.icon)
     if (v && !riding) { const db = $('tb_dBrake'); if (db) { Touch.setIcon(db, v.T.animal ? 'jump' : 'dbrake', v.T.animal ? '점프' : '브레이크'); db.classList.toggle('brake', !v.T.animal); } }   // v34 말: 브레이크 버튼 = 점프
-    const ib = $('tb_interact'); if (ib) { const [ic, lb] = v ? (v.flip && p.seat === 0 && !(v.burnT > 0) ? ['vright', '세우기'] : ['exit', '하차']) : p.revive || p.recall ? ['cancel', '취소'] : km ? ['revive', '부활'] : rp && rp.act ? ['recall', '리콜'] : nv ? ['board', '탑승'] : fv ? ['vright', '세우기'] : dh ? ['door', dh.d.open ? '문 닫기' : '문 열기'] : ['pickup', '줍기']; Touch.setIcon(ib, ic, lb); }
+    const ib = $('tb_interact'); if (ib) { const [ic, lb] = v ? (v.flip && p.seat === 0 && !(v.burnT > 0) ? ['vright', '세우기'] : ['exit', '하차']) : p.revive || p.recall ? ['cancel', '취소'] : km ? ['revive', '부활'] : rp && rp.act ? ['recall', rp.btn || '리콜'] : nv ? ['board', '탑승'] : fv ? ['vright', '세우기'] : dh ? ['door', dh.d.open ? '문 닫기' : '문 열기'] : ['pickup', '줍기']; Touch.setIcon(ib, ic, lb); }
     if (IS_TOUCH || $('tb_jump')) {
       const jb = $('tb_jump'); if (p.mdep) Touch.setIcon(jb, 'mpack', '박격포 해체'); else Touch.setIcon(jb, p.vaultHint === 'vault' ? 'vault' : p.vaultHint === 'climb' ? 'climb' : 'jump', p.vaultHint === 'vault' ? '넘기' : p.vaultHint === 'climb' ? '오르기' : '점프'); if (jb) jb.classList.toggle('hint', !!p.vaultHint);
       Touch.setIcon($('tb_heal'), p.heal ? 'cancel' : 'heal', p.heal ? '회복 취소' : '회복'); Touch.setIcon($('tb_throw'), p.throwMode ? 'cancel' : 'throw', p.throwMode ? '투척 취소' : '투척');
@@ -511,7 +511,7 @@ const HUD = (() => {
     // 진행 표시 (재장전/회복/장착)
     let prog = null;
     if (p.revive) prog = [`${p.revive.tgt.name} 부활 중 · 움직이면 취소`, p.revive.t / p.revive.total];
-    else if (p.recall) prog = ['리콜 등록 중 · 움직이면 취소', p.recall.t / p.recall.total];
+    else if (p.recall) prog = [p.recall.label || '리콜 등록 중 · 움직이면 취소', p.recall.t / p.recall.total];
     else if (p.mdep && (!p.mdep.on || p.mdep.t < 1)) prog = [p.mdep.on ? '박격포 설치' : '박격포 해체', p.mdep.on ? p.mdep.t : 1 - p.mdep.t];   // v31.1
     else if (p.rl) prog = [p.rl.kind === 'mag' || p.rl.kind === 'belt' ? '재장전' : `장전 ${p.weapon ? p.weapon.mag : 0}/${p.weapon ? p.inv.magSize(p.weapon) : 0}`, p.rl.t / p.rl.total];
     else if (p.heal) prog = [ITEMS[p.heal.id].name + ' 사용 중' + (p.heal.chain ? ` · 이어서 ${Math.max(0, p.inv.count('bandage') - 1)}개` : ''), 1 - p.heal.t / p.heal.total];
@@ -557,7 +557,7 @@ const HUD = (() => {
       ctx.fillStyle = '#f2ecd8'; ctx.fillRect(cx - s * 0.6, cy - 1, s * 1.2, 2); ctx.fillRect(cx - 1, cy - s * 0.6, 2, s * 1.2);
     }
     // 리콜 타워 · 팀원 리콜 카드 · 리콜 수송기 (듀오·스쿼드)
-    Recall.drawMap(ctx, toPx, opts);
+    Recall.drawMap(ctx, toPx, opts); SkyTower.drawMap(ctx, toPx, opts);
     if (opts.labels) {
       ctx.font = `600 ${Math.round(S / 52)}px 'IBM Plex Sans KR', sans-serif`; ctx.textAlign = 'center';
       // 길가 마을·주유소(minor)는 확대했을 때만 (2km 이하가 보일 때) — 전체 지도에서는 글자가 겹친다

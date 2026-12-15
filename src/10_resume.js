@@ -156,7 +156,7 @@ const Resume = (() => {
     const rps = Recall.snapPlanes(), vh = vehSnap(), pl = G.plane, vi = (v) => v.rsI;
     return { kind: 'br', seed: G.mseed, bd: G.bd || '', nb: CHARS.length - 1, ts: G.teamSize, rk: G.ranked ? 1 : 0, hc: G.hc ? 1 : 0, t: r2(G.time),
       pl: pl ? { a: pl.a, off: pl.offN, t: r2(pl.t), on: pl.active ? 1 : 0 } : null, z: Net.zoneSnap(), tp: G.teams.map((T) => T.place || 0),
-      ch: CHARS.map((c) => encChar(c, vi)), vh, rp: rps, lo: lootSnap(), ad: Airdrop.snap(), dz: Doors.pack(), st: G.stats, kl: G.killLog, nl: G.knockLog, mk: G.marker || null, q: quitSum() };
+      ch: CHARS.map((c) => encChar(c, vi)), vh, rp: rps, lo: lootSnap(), ad: Airdrop.snap(), sk: SkyTower.snap(), dz: Doors.pack(), st: G.stats, kl: G.killLog, nl: G.knockLog, mk: G.marker || null, q: quitSum() };
   }
   function snapDm() {
     const S = G.dm, p = G.player;
@@ -200,7 +200,7 @@ const Resume = (() => {
     for (const o of rs.ch || []) { const c = byId(o.i); if (c) charApply(c, o, vehs, rps); }
     for (const c of CHARS) brainApply(c);
     if (rs.tp) rs.tp.forEach((v, i) => { if (G.teams[i]) G.teams[i].place = v; });
-    Airdrop.restore(rs.ad);
+    Airdrop.restore(rs.ad); SkyTower.restore(rs.sk);   // v36.6 칼덴 타워 단말기 쓴 기록
     G.marker = rs.mk || null; G.updateMarker();
     afterApply();
   }

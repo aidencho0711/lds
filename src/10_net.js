@@ -608,7 +608,8 @@ const Net = (() => {
       case 'dv': Dev.onNet(e, e.from || from); break;   // v37.5 개발자 치트 (10_dev.js — 보낸 사람이 서버가 확인한 관리자일 때만 따름)
       case 'dmx': if (G.dm && G.dm.mx && G.dm.mx.onNet) G.dm.mx.onNet(e, from); break;   // v36 모드별 사건 (차량 난투: 수리 렌치를 씀)   // v31 경기 중 생긴 차량 (BRDM 보급)
       case 'pu': remotePunch(e); break;
-      case 'rc': Recall.onNet(e, from); break;   // 리콜: 등록 요청(→방장)·승인(방장→모두)·단말기 작동·거절
+      case 'rc': Recall.onNet(e, from); break;
+      case 'sky': SkyTower.onNet(e, from); break;   // v36.6 칼덴 타워 단말기: 사용 요청(→방장) · 승인(방장→모두) · 거절   // 리콜: 등록 요청(→방장)·승인(방장→모두)·단말기 작동·거절
       case 'gadd': { if (N.items.has(e.u)) break; N.applying++; spawnItem(G.scene, e.i, e.n, e.x, e.y, e.z, e.in || null, e.u, e.bx || null); N.applying--; break; }
       case 'gdel': { const it = N.items.get(e.u); if (it && it.alive) { N.applying++; removeItem(it); N.applying--; } break; }
       case 'gcnt': { const it = N.items.get(e.u); if (it) it.count = e.n; break; }

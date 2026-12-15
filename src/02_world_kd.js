@@ -156,7 +156,7 @@ function kdPlacePois(K) {
   //  [종류, 반경, 등급, x, z, 추가]
   const S = [
     ['military', 72, 'top', 232, -196, { kdPlat: true, dropW: 3.2 }],
-    ['city', 90, 'high', 244, 92, { dropW: 3.4 }],
+    ['city', 90, 'high', 244, 92, { dropW: 3.4, sky: true }],   // v36.6 sky: 가운데 고층 건물 중 가장 높은 것 = 들어갈 수 있는 칼덴 타워 (02_world.js buildSky)
     ['radar', 50, 'top', -252, -292, { dropW: 2.2 }],
     ['quarry', 64, 'mid', -150, -160, { dropW: 1.6 }],
     ['docks', 58, 'mid', 385, -45, { coast: true, dropW: 2.2 }],

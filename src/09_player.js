@@ -592,11 +592,11 @@ function updatePlayer(dt) {
   if (p.pendingBoard) { const pb = p.pendingBoard; if (p.veh || !p.alive || G.time > pb.until) p.pendingBoard = null; else if (Veh.freeSeats(pb.v) && Veh.nearestEnterable(p, 3) === pb.v) { p.pendingBoard = null; if (Veh.enter(p, pb.v)) HUD.setLoot([]); } }
   p.doorHint = Doors.count ? Doors.near(p) : null;   // v32 앞에 있는 문 (HUD 안내·모바일 버튼 그림)
   if (Input.consume('interact')) {
-    const km = !p.revive && nearestKnockedMate(p, 1.9), rp = !km && !p.revive && !p.recall && Recall.promptFor(p), v = !km && !(rp && rp.act) && Veh.nearestBoardable(p), fv = !km && !(rp && rp.act) && !v && Veh.nearestFlipped(p);
+    const km = !p.revive && nearestKnockedMate(p, 1.9), rp = !km && !p.revive && !p.recall && (Recall.promptFor(p) || SkyTower.promptFor(p)), v = !km && !(rp && rp.act) && Veh.nearestBoardable(p), fv = !km && !(rp && rp.act) && !v && Veh.nearestFlipped(p);
     if (p.revive) cancelRevive(p);
-    else if (p.recall) Recall.cancel(p);
+    else if (p.recall) { if (p.recall.sky) SkyTower.cancel(p); else Recall.cancel(p); }
     else if (km) startRevive(p, km);
-    else if (rp && rp.act) Recall.start(p, rp.tw);
+    else if (rp && rp.act) { if (rp.sky) SkyTower.start(p, rp.sky); else Recall.start(p, rp.tw); }   // v36.6 칼덴 타워 엘리베이터 · 단말기
     else if (v) { const r = Veh.board(p, v); if (r === 'in') HUD.setLoot([]); else if (r === 'wait') HUD.toast('봇 팀원이 자리를 비켜 줍니다…', 'info'); }
     else if (fv) Veh.right(fv, p);   // v33 걸어서 뒤집힌 차 밀어 세우기
     else { const it = HUD.focusItem(), dh = p.doorHint; if (dh && (!it || dh.dist < 1.15)) { if (!Doors.act(dh.d, !dh.d.open, p) && dh.d.open) HUD.toast('문 앞에 누가 있어 닫을 수 없습니다', 'info'); } else if (it) doPickup(p, it); }   // v32 문 여닫기 (아이템이 있으면 문에 아주 가까울 때만)
@@ -983,7 +983,7 @@ function updateCharTimers(c, dt) {
   if (c.spentT > 0) { c.spentT -= dt; if (c.spentT <= 0) discardSpent(c); }   // 판처파우스트: 쏜 뒤 빈 발사관 버리기
   if (c.knocked) { updateKnocked(c, dt); return; }
   if (c.revive) updateRevive(c, dt);
-  if (c.recall && !c.recall.net) Recall.updateReg(c, dt);
+  if (c.recall && !c.recall.net) { if (c.recall.sky) SkyTower.updateUse(c, dt); else Recall.updateReg(c, dt); }
   c.fireCd -= dt; c.bloom = Math.max(0, c.bloom - dt * 2.4);
   if (c.equipT > 0) { c.equipT -= dt; if (c.equipT <= 0.25 && c.rig.gunId !== (c.weapon && c.weapon.id)) c.setVisibleGear(); }
   if (c.rl) updateReload(c, dt);

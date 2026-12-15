@@ -691,6 +691,79 @@ async function generateWorld(mapId, scene, progress) {
     F.box(-hw - 0.2, ht, -hd - 0.2, hw + 0.2, ht + 0.8, hd + 0.2, pal[0], { noCollide: true });
     F.box(-2, ht + 0.8, -2, 2, ht + 3, 2, 0x5a5f63, { noCollide: true });
   }
+  // ----- v36.6 칼덴 타워: 들어갈 수 있는 고층 건물 (1층 로비 · 엘리베이터 · 최고층 관제실 · 옥상) — 월드 난수를 쓰지 않음 -----
+  //  1층 로비(정면 출입구 3m) → 뒤쪽 엘리베이터 앞에서 F → 최고층 관제실: 보급 단말기 · 소환 단말기 (08_skytower.js)
+  //  관제실 왼쪽 벽 계단 → 옥상 구멍 (옥상에 내린 사람도 들어올 수 있게) · 가운데 층들은 막힌 덩어리(겉모습만 유리 · 띠)
+  function buildSky(F, wd, dp, ht, pal) {
+    wd = Math.max(wd, 12.4); dp = Math.max(dp, 12.4); const H = Math.max(ht, 40), hw = wd / 2, hd = dp / 2, t = 0.3, LH = 4.6, FY = H - 4.65, TOP = H - 0.4;
+    const FR = pal[0], GL = pal[1], IN = 0xc9c4ba, FLR = 0x8d9094, CORE = 0x565d66, DOORC = 0xb9c0c6;
+    // 바닥 · 입구 계단참
+    F.box(-hw - 0.2, -1.5, -hd - 0.2, hw + 0.2, 0.15, hd + 0.2, FLR, { nav: true, mat: 'tex', pat: HTX.P.concrete });
+    F.box(-2.8, -1.2, -hd - 2.6, 2.8, 0.06, -hd - 0.2, 0x7a7d80, {});
+    // 1층 로비 벽 (정면 출입구 3m × 3.3m · 양옆 통유리 모양)
+    F.wallX(-hd, -hw, hw, 0.15, LH - 0.15, t, [{ a: -1.5, b: 1.5, lo: 0, hi: 3.3 }], GL);
+    F.wallX(hd, -hw, hw, 0.15, LH - 0.15, t, [], IN);
+    F.wallZ(-hw, -hd + t / 2, hd - t / 2, 0.15, LH - 0.15, t, [], IN);
+    F.wallZ(hw, -hd + t / 2, hd - t / 2, 0.15, LH - 0.15, t, [], IN);
+    for (const x of [-hw, -1.75, 1.75, hw]) F.box(x - 0.18, 0.15, -hd - 0.22, x + 0.18, LH, -hd + 0.1, FR, { noCollide: true });   // 정면 기둥
+    F.box(-1.75, 3.3, -hd - 0.24, 1.75, 3.62, -hd + 0.1, FR, { noCollide: true });
+    F.box(-2.3, 3.75, -hd - 1.6, 2.3, 3.95, -hd - 0.15, FR, {});   // 출입구 차양
+    // 로비 안: 안내 데스크 · 화분 · 천장
+    F.box(-hw + 0.9, 0.15, -1.6, -hw + 1.6, 1.1, 1.2, 0x6b5a48);
+    F.box(-hw + 0.85, 1.1, -1.65, -hw + 1.65, 1.16, 1.25, 0xd8d2c4, { noCollide: true });
+    for (const s of [-1, 1]) { F.box(s * (hw - 1.0) - 0.35, 0.15, -hd + 0.7, s * (hw - 1.0) + 0.35, 0.75, -hd + 1.4, 0x4d4a45); F.box(s * (hw - 1.0) - 0.45, 0.75, -hd + 0.6, s * (hw - 1.0) + 0.45, 1.6, -hd + 1.5, 0x3f6b3a, { noCollide: true }); }
+    F.box(-hw + t / 2, LH - 0.12, -hd + t / 2, hw - t / 2, LH, hd - t / 2, 0xe8e4dc, { noCollide: true });
+    // 엘리베이터 (로비 · 관제실 같은 자리) — 문 앞에서 F
+    const core = (y0, y1) => {
+      F.box(-1.5, y0, hd - 3.0, 1.5, y1, hd - t / 2, CORE);
+      F.box(-0.95, y0, hd - 3.1, 0.95, y0 + 2.5, hd - 3.0, DOORC, { noCollide: true });
+      F.box(-0.02, y0, hd - 3.12, 0.02, y0 + 2.5, hd - 3.08, 0x6f777f, { noCollide: true });
+      F.box(-1.15, y0 + 2.5, hd - 3.12, 1.15, y0 + 2.75, hd - 3.0, 0x30353b, { noCollide: true });
+      F.box(1.15, y0 + 1.05, hd - 3.12, 1.35, y0 + 1.45, hd - 3.06, 0x2a2e33, { noCollide: true });
+    };
+    core(0.15, LH);
+    // 가운데 층들: 막힌 덩어리 (충돌) + 겉모습 (유리 · 층 띠 · 세로 살)
+    F.box(-hw, LH, -hd, hw, FY, hd, GL, { invisible: true });
+    F.box(-hw + 0.25, LH, -hd + 0.25, hw - 0.25, FY - 0.3, hd - 0.25, GL, { noCollide: true });
+    for (let y = LH; y < FY - 0.5; y += 3.4) F.box(-hw, y, -hd, hw, y + 0.75, hd, FR, { noCollide: true });
+    for (let x = -hw; x <= hw + 0.01; x += wd / Math.max(2, Math.round(wd / 4))) { F.box(x - 0.25, LH, -hd - 0.02, x + 0.25, TOP, -hd + 0.4, FR, { noCollide: true }); F.box(x - 0.25, LH, hd - 0.4, x + 0.25, TOP, hd + 0.02, FR, { noCollide: true }); }
+    // 최고층 관제실: 바닥 · 사방 전망창(턱 1m · 쏠 수 있음) · 엘리베이터 · 단말기 둘
+    F.box(-hw, FY - 0.3, -hd, hw, FY + 0.15, hd, FLR, { mat: 'tex', pat: HTX.P.concrete });
+    const fy = FY + 0.15, wh = TOP - fy, wins = (L) => { const o = [], n = Math.max(2, Math.round(L / 3.2)), s = L / n; for (let i = 0; i < n; i++) o.push({ a: -L / 2 + i * s + 0.35, b: -L / 2 + (i + 1) * s - 0.35, lo: 1.0, hi: 3.0 }); return o; };
+    F.wallX(-hd, -hw, hw, fy, wh, t, wins(wd), FR);
+    F.wallX(hd, -hw, hw, fy, wh, t, wins(wd).filter((o) => o.b < -1.6 || o.a > 1.6), FR);
+    F.wallZ(-hw, -hd + t / 2, hd - t / 2, fy, wh, t, wins(dp).filter((o) => o.a > -hd + 7.2), FR);   // 계단 쪽 벽은 앞부분 막힘
+    F.wallZ(hw, -hd + t / 2, hd - t / 2, fy, wh, t, wins(dp), FR);
+    core(fy, TOP);
+    // 단말기 (오른쪽 벽): 앞 = 보급(금색) · 뒤 = 소환(하늘색)
+    const term = (lz, col) => { F.box(hw - 1.15, fy, lz - 0.8, hw - 0.3, fy + 1.05, lz + 0.8, 0x2b3036); F.box(hw - 1.2, fy + 1.05, lz - 0.75, hw - 0.5, fy + 1.15, lz + 0.75, 0x1b1f24, { noCollide: true }); F.box(hw - 0.62, fy + 1.15, lz - 0.6, hw - 0.5, fy + 1.95, lz + 0.6, col, { noCollide: true }); };
+    term(-1.6, 0xd9a83a); term(2.2, 0x4fb3d9);
+    F.box(-1.2, fy, -1.0, 1.2, fy + 0.8, 0.0, 0x3a4048);   // 가운데 작전 탁자
+    F.box(-1.25, fy + 0.8, -1.05, 1.25, fy + 0.86, 0.05, 0x26303a, { noCollide: true });
+    // 옥상으로 가는 계단 (왼쪽 벽을 따라 앞 → 뒤로 오름) · 옥상 구멍
+    const sz0 = -hd + 0.6, sz1 = sz0 + 6.2, sx0 = -hw + t / 2 + 0.02, sx1 = -hw + 1.55;
+    F.ramp(sx0, sz0, sx1, sz1, fy, H, 'z', 0x6f7378);
+    F.box(sx1, fy, sz0 + 0.4, sx1 + 0.08, fy + 1.0, sz1 - 0.2, 0x9aa0a6, { noCollide: true });   // 난간 모양
+    const hz0 = sz0 + 2.0;   // 계단 위 머리 높이: 구멍이 계단 중간부터 열려야 걸려 멈추지 않는다
+    F.box(-hw, TOP, -hd, sx1 + 0.05, H, hz0, FR); F.box(-hw, TOP, sz1, sx1 + 0.05, H, hd, FR); F.box(sx1 + 0.05, TOP, -hd, hw, H, hd, FR);
+    F.box(-hw + t / 2, TOP - 0.1, -hd + t / 2, hw - t / 2, TOP, hd - t / 2, 0xdedad2, { noCollide: true });
+    // 옥상: 난간 · 구멍 둘레 난간 · 헬기장 · 안테나
+    F.box(-hw - 0.2, H, -hd - 0.2, hw + 0.2, H + 1.0, -hd + 0.1, FR); F.box(-hw - 0.2, H, hd - 0.1, hw + 0.2, H + 1.0, hd + 0.2, FR);
+    F.box(-hw - 0.2, H, -hd, -hw + 0.1, H + 1.0, hd, FR); F.box(hw - 0.1, H, -hd, hw + 0.2, H + 1.0, hd, FR);
+    F.box(sx1 + 0.05, H, hz0, sx1 + 0.17, H + 1.0, sz1, 0x9aa0a6); F.box(-hw + 0.1, H, hz0 - 0.12, sx1 + 0.17, H + 1.0, hz0, 0x9aa0a6);
+    F.box(0.2, H, -3.2, 4.6, H + 0.03, 1.2, 0x3b3f44, { noCollide: true });
+    F.box(1.6, H + 0.03, -2.0, 1.85, H + 0.05, 0.0, 0xe8e2d0, { noCollide: true }); F.box(2.95, H + 0.03, -2.0, 3.2, H + 0.05, 0.0, 0xe8e2d0, { noCollide: true }); F.box(1.85, H + 0.03, -1.12, 2.95, H + 0.05, -0.88, 0xe8e2d0, { noCollide: true });
+    F.box(-0.4, H, hd - 2.2, 0.4, H + 6.5, hd - 1.4, 0x5a5f63);
+    // 타워 정보 (08_skytower.js): 월드 좌표 · 높이
+    const P = (lx, lz) => { const q = F.pt(lx, lz); return { x: q[0], z: q[1] }; }, by = F.by;
+    const r = worldRect(F.cx, F.cz, F.rot, wd, dp);
+    w.sky = { x: F.cx, z: F.cz, rot: F.rot, by, H: by + H, lobbyY: by + 0.15, topY: by + fy, LH: by + LH, rect: r, hw, hd,
+      door: P(0, -hd - 1.6), doorIn: P(0, -hd + 1.4), cabL: P(0, hd - 3.85), cabT: P(0, hd - 3.85), mid: P(0, 1.0), liftL: P(1.25, hd - 3.14), liftT: P(1.25, hd - 3.14), mast: P(0, hd - 1.8),
+      in: { x: P(-1, 0).x - P(0, 0).x, z: P(-1, 0).z - P(0, 0).z }, fw: { x: P(0, -1).x - P(0, 0).x, z: P(0, -1).z - P(0, 0).z },
+      spots: [[0, -3.8], [-2.2, -3.0], [2.2, -3.0], [-3.2, 1.6], [3.0, 0.6], [-3.4, 3.8], [2.9, 4.6], [0, 2.2]].map(([a, b]) => P(a, b)),
+      sup: P(hw - 1.75, -1.6), supC: P(hw - 0.6, -1.6), call: P(hw - 1.75, 2.2), callC: P(hw - 0.6, 2.2), crate: P(hw - 2.6, -3.6), ramp: P(-hw + 0.85, sz0 - 0.2), roof: P(-hw + 0.85, sz1 + 0.8) };
+    if (F.bld) { F.bld.sky = true; F.bld.name = '칼덴 타워'; }
+  }
   function buildContainer(F, lx, lz, ly, color, open, tier) {
     const L = 6.1, Wd = 2.44, H = 2.6;
     if (!open) { F.box(lx, ly, lz, lx + Wd, ly + H, lz + L, color); return; }
@@ -976,13 +1049,15 @@ async function generateWorld(mapId, scene, progress) {
           }
           const rot = RI(0, 3);
           if (central && rng() < (p.towerP !== undefined ? p.towerP : 0.55)) {
-            const F = placeLot(bx + ox, bz + oz, rot, 12, 12, 'tower', 3, 1, 0.5); if (F) buildTower(F, R(10, 13), R(10, 13), R(p.towerH || 16, p.towerH ? p.towerH + 8 : 38), RP(p.pal || PAL.city));
+            const F = placeLot(bx + ox, bz + oz, rot, 12, 12, 'tower', 3, 1, 0.5);
+            if (F) { const q = [F, R(10, 13), R(10, 13), R(p.towerH || 16, p.towerH ? p.towerH + 8 : 38), RP(p.pal || PAL.city)]; if (p.sky) (p.skyQ || (p.skyQ = [])).push(q); else buildTower(...q); }   // v36.6 칼덴: 다 놓은 뒤 가장 높은 것을 타워로 (난수는 예전 그대로 · 모양만 나중에)
           } else {
             const wd = R(9, 12), dp = R(8, 11), F = placeLot(bx + ox, bz + oz, rot, wd, dp, 'house', 3, 1, 0.5);
             if (F) buildHouse(F, wd, dp, rng() < 0.65 ? 2 : 1, RP(p.pal || PAL.city), { flatRoof: true, balcony: rng() < 0.4, tier: p.tier });
           }
         }
       }
+      if (p.skyQ) { const Q = p.skyQ; p.skyQ = null; let bi = 0; Q.forEach((q, i) => { if (q[3] > Q[bi][3]) bi = i; }); Q.forEach((q, i) => { if (i === bi) buildSky(...q); else buildTower(...q); }); }
       for (let c = 0; c < 10; c++) { // 길가 폐차
         const r = RP(w.roads.filter(r => r.kind === 'street')), t = R(0.1, 0.9);
         const x = r.ax + (r.bx - r.ax) * t + (Math.abs(r.dx) > 0.5 ? 0 : 2.6), z = r.az + (r.bz - r.az) * t + (Math.abs(r.dx) > 0.5 ? 2.6 : 0);

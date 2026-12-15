@@ -372,7 +372,7 @@ class Brain {
     // 리콜 등록 중: 남은 시간이 2.5초를 넘고 맞거나 25m 안에 적이 보이면 멈추고 싸운다 (아니면 끝까지)
     if (c.recall) {
       const rem = c.recall.total - c.recall.t, shot = G.time - c.lastDamageT < 1.2;
-      if (rem > 2.5 && (threatD < 25 || shot)) Recall.cancel(c, true); else return;
+      if (rem > 2.5 && (threatD < 25 || shot)) { if (c.recall.sky) SkyTower.cancel(c, true); else Recall.cancel(c, true); } else return;
     }
     if (this.state === 'REVIVE' && this.reviveTgt && this.reviveTgt.alive && this.reviveTgt.knocked && (calm || c.revive) && this.stateT < 45) return;
     if (calm && !(this.state === 'REVIVE' && this.stateT >= 45)) {
@@ -447,6 +447,7 @@ class Brain {
     }
     if (this.state === 'RETREAT' && this.stateT < (usable ? 4 : 2.5)) return;
     if (healable && c.hp < 80 && G.time - c.lastDamageT > (cautious ? 1.5 : 2.5) && (!tgt || pskip || G.time - tr.last > (cautious ? 1.5 : 3))) { this.startHeal(); this.setState('HEAL'); return; }
+    if (SkyTower.on() && SkyTower.towerThink(this, threatD)) return;   // v36.6 칼덴 타워: 팀원 소환 · 보급 / 관제실에 있으면 일을 마치고 엘리베이터로 (08_skytower.js)
     if (!inZoneNow && (Zone.state === 'shrink' || c.outsideZoneT > 1)) { this.setState('ZONE'); return; }
     if (zonePressure && !(this.state === 'LOOT' && this.lootTarget && Math.hypot(this.lootTarget.x - c.pos.x, this.lootTarget.z - c.pos.z) < 8)) { this.setState('ZONE'); return; }
     // 리콜 (듀오·스쿼드): 팀원 카드 줍기 / 카드를 들고 리콜 타워로 — 플레이어 지시·따라가기보다 먼저
@@ -1051,6 +1052,7 @@ class Brain {
         this.scan(dt);
         break;
       }
+      case 'SKY': { const r = SkyTower.botStep(this, dt); if (r) { wish = [r[0], r[1]]; speed = r[2]; } if (!c.recall) this.scan(dt); break; }   // v36.6 칼덴 타워
       case 'RECALL': { // 팀원 리콜 카드를 들고 가까운 리콜 타워 단말기 앞으로 → 멈춰 서서 8초 등록
         const tw = this.rcTower;
         if (!tw || !Recall.open() || !Recall.validCards(c).length) { if (c.recall) Recall.cancel(c, true); this.rcTower = null; this.setState('EXPLORE'); break; }
