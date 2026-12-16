@@ -1,7 +1,7 @@
 // ============================================================
 // 01_audio.js — WebAudio 사운드 엔진 (외부 음원 없음, 전부 합성)
-//  · 총성: 무기별 파라미터로 '초음속 크랙 + 폭압 + 저역 펀치 + 총몸 공명 + 근거리 반사'를
-//    OfflineAudioContext에서 미리 렌더(무기당 3가지 변형) → 재생 시 비용이 낮다
+//  · 총성: 무기별 파라미터로 '초음속 크랙 + 폭압 펄스·두 공명대 + 저역 펀치 + 제퇴기·산탄 + 작동음 + 근거리 반사'를
+//    OfflineAudioContext에서 미리 렌더(무기당 2가지 변형) → 재생 시 비용이 낮다. v37.93 부터 총마다 공명대·길이·크랙·작동음이 달라 귀로 구별됨
 //  · 거리: 음속 지연(거리/343초), 거리 감쇠, 고역 감쇠, 좌우 패닝, 멀수록 잔향 비율 증가
 //  · 잔향: 야외(길고 성긴 반사) / 실내(짧고 밀도 높은 반사) 컨볼루션
 //  · 장전·볼트·펌프·탄피 등 기계음도 미리 렌더
@@ -124,47 +124,82 @@ const Audio = (() => {
     if (loud) loudness(b, loud);
     return normalize(b, peak);
   }
-  // 무기별 총성 파라미터
-  //  tf→te: 저역 펀치(킥) 시작·끝 주파수 / lo: 저중역 폭압 대역(휴대폰 스피커에서도 '묵직함'이 들리는 150~350Hz)
-  //  body: 중역 스냅 / tail: 야외 잔향 꼬리 길이(초) / drv: 포화(밀도·음압) / sec: 렌더 길이
+  // 무기별 총성 파라미터 — v37.93 총마다 다른 목소리
+  //  예전엔 모든 총이 같은 틀에 숫자만 조금씩 달랐고, 100~200Hz 저역 킥(피치가 떨어지는 '붕')이 에너지의 대부분이라
+  //  어느 총이든 같은 '쿵'으로 들렸다(휴대폰 스피커는 그 대역을 거의 못 냄). 지금은 총성의 성격을 휴대폰에서도 들리는
+  //  중역의 두 공명대 + 길이 + 크랙 유무 + 작동음이 정한다:
+  //  crack·hp·cl: 초음속 크랙 크기·대역·길이 (아음속 .45·산탄은 0에 가깝게) / T: 폭압 펄스 양압 길이(ms — 클수록 굵고 낮은 '퍽')
+  //  lo·lq·tl: 가슴 공명(저중역) 주파수·Q·길이 배수 / body·bq·bdc: 짖음 공명(중고역) 주파수·Q·감쇠 — 구경이 클수록·총열이 길수록 낮게
+  //  boom: 폭압 크기 / lp·bd: 넓은 대역 폭압의 밝기·길이 / att: 폭압이 차오르는 시간(산탄총은 느리게) / th·tf·te: 저역 킥 크기·시작·끝 주파수
+  //  brake: 제퇴기의 두 번째 폭압(초) / hiss: 산탄 '쉬익' / act·ag: 작동음 종류(아래 ACT)·크기 / pre: 열린 노리쇠가 먼저 닫히는 시간(초)
+  //  er: 반사 / tail: 꼬리 길이(초) / drv: 포화 / loud: 렌더 뒤 음압 / gain·own: 남·내 총 재생 크기 / range: 들리는 거리 / mech: 내 총에 얹는 노리쇠 소리 / sec: 렌더 길이
   const GUN = {
-    m416: { crack: 1.0, hp: 3100, cl: 1, boom: 1.0, lp: 3300, bd: 0.17, th: 0.9, tf: 118, te: 46, tl: 1, lo: 230, body: 1300, bq: 1.6, bdc: 0.06, er: 1, tail: 1.05, drv: 1.0, gain: 1.0, own: 0.95, range: 850, mech: 'mech_rifle' },
-    aug: { crack: 1.1, hp: 3400, cl: 0.9, boom: 0.95, lp: 3800, bd: 0.15, th: 0.85, tf: 125, te: 50, tl: 0.9, lo: 250, body: 1650, bq: 1.9, bdc: 0.05, er: 0.95, tail: 1.0, drv: 0.95, gain: 1.0, own: 0.95, range: 850, mech: 'mech_rifle' },
-    akm: { crack: 1.05, hp: 2500, cl: 1.15, boom: 1.15, lp: 2300, bd: 0.24, th: 1.1, tf: 88, te: 36, tl: 1.15, lo: 190, body: 760, bq: 1.25, bdc: 0.09, er: 1.12, tail: 1.25, drv: 1.08, gain: 1.07, own: 1.0, range: 850, mech: 'mech_ak' },
-    asm: { crack: 0.95, hp: 3300, cl: 0.9, boom: 0.95, lp: 3000, bd: 0.15, th: 0.85, tf: 122, te: 48, tl: 0.85, lo: 240, body: 1450, bq: 1.8, bdc: 0.05, er: 0.95, tail: 0.95, drv: 0.95, gain: 0.98, own: 0.92, range: 820, mech: 'mech_ak' },
-    vk9: { crack: 0.45, hp: 3600, cl: 0.8, boom: 0.8, lp: 4200, bd: 0.1, th: 0.7, tf: 150, te: 60, tl: 0.8, lo: 300, body: 1700, bq: 2, bdc: 0.04, er: 0.8, tail: 0.6, drv: 0.85, gain: 0.78, own: 0.78, range: 450, mech: 'mech_smg', sec: 1.0 },
-    mini14: { crack: 1.0, hp: 3300, cl: 0.95, boom: 0.9, lp: 3500, bd: 0.16, th: 0.8, tf: 130, te: 52, tl: 0.9, lo: 245, body: 1500, bq: 1.7, bdc: 0.055, er: 1.0, tail: 1.1, drv: 0.95, gain: 0.97, own: 0.95, range: 900, mech: 'mech_rifle' },
-    slr: { crack: 1.25, hp: 2600, cl: 1.2, boom: 1.2, lp: 2200, bd: 0.28, th: 1.15, tf: 92, te: 34, tl: 1.25, lo: 180, body: 850, bq: 1.25, bdc: 0.1, er: 1.2, tail: 1.45, drv: 1.1, gain: 1.12, own: 1.05, range: 1000, mech: 'mech_ak' },
-    m24: { crack: 1.35, hp: 2500, cl: 1.25, boom: 1.2, lp: 2000, bd: 0.32, th: 1.2, tf: 84, te: 32, tl: 1.3, lo: 175, body: 760, bq: 1.2, bdc: 0.1, er: 1.4, tail: 1.7, drv: 1.1, gain: 1.2, own: 1.08, range: 1100, mech: null, sec: 2.0 },
-    awm: { crack: 1.6, hp: 2200, cl: 1.5, boom: 1.45, lp: 1600, bd: 0.42, th: 1.45, tf: 70, te: 26, tl: 1.6, lo: 165, body: 600, bq: 1.0, bdc: 0.13, er: 1.6, tail: 2.0, drv: 1.15, gain: 1.35, own: 1.12, range: 1300, mech: null, sec: 2.4 },
-    s686: { crack: 0.55, hp: 2000, cl: 1.7, boom: 1.35, lp: 1600, bd: 0.4, th: 1.4, tf: 66, te: 28, tl: 1.7, lo: 175, body: 520, bq: 1.0, bdc: 0.12, er: 1.35, tail: 1.4, drv: 1.15, gain: 1.2, own: 1.05, range: 720, mech: null },
-    s12k: { crack: 0.65, hp: 2300, cl: 1.5, boom: 1.2, lp: 1900, bd: 0.33, th: 1.25, tf: 76, te: 32, tl: 1.5, lo: 180, body: 640, bq: 1.1, bdc: 0.1, er: 1.25, tail: 1.3, drv: 1.1, gain: 1.12, own: 1.02, range: 700, mech: 'mech_ak' },
-    m249: { crack: 0.95, hp: 2900, cl: 1.0, boom: 1.05, lp: 2900, bd: 0.18, th: 0.95, tf: 110, te: 44, tl: 0.95, lo: 215, body: 1100, bq: 1.5, bdc: 0.07, er: 1.05, tail: 1.1, drv: 1.05, gain: 1.02, own: 0.95, range: 880, mech: 'mech_lmg' },
-    mg3: { crack: 1.1, hp: 2600, cl: 0.95, boom: 1.1, lp: 2500, bd: 0.14, th: 1.0, tf: 96, te: 40, tl: 0.8, lo: 200, body: 900, bq: 1.4, bdc: 0.06, er: 0.9, tail: 1.05, drv: 1.05, gain: 1.05, own: 0.95, range: 900, mech: 'mech_lmg' },
-    p19: { crack: 0.6, hp: 3400, cl: 0.9, boom: 0.75, lp: 4000, bd: 0.09, th: 0.75, tf: 165, te: 65, tl: 0.8, lo: 320, body: 1850, bq: 2.2, bdc: 0.035, er: 0.8, tail: 0.55, drv: 0.85, gain: 0.75, own: 0.75, range: 400, mech: 'mech_pistol', sec: 1.0 },
-    // v16 — Beryl: AKM보다 조금 밝고 날카로움 / M16A4: 건조한 5.56 / Vector·Bizon: 가벼운 9mm(Vector가 더 높고 짧음)
-    //  Tommy·Win94: .45는 음속보다 느려 크랙이 거의 없고 둔탁한 '퍽' / Kar98k: 긴 꼬리의 큰 소총 / DP-28: 느린 7.62 / Deagle: 묵직한 권총
-    beryl: { crack: 1.1, hp: 2700, cl: 1.1, boom: 1.15, lp: 2400, bd: 0.23, th: 1.08, tf: 92, te: 37, tl: 1.1, lo: 195, body: 820, bq: 1.3, bdc: 0.085, er: 1.1, tail: 1.22, drv: 1.08, gain: 1.07, own: 1.0, range: 850, mech: 'mech_ak' },
-    m16a4: { crack: 1.05, hp: 3200, cl: 0.95, boom: 0.95, lp: 3400, bd: 0.16, th: 0.88, tf: 122, te: 48, tl: 0.95, lo: 235, body: 1400, bq: 1.7, bdc: 0.055, er: 1.0, tail: 1.1, drv: 0.98, gain: 1.0, own: 0.95, range: 880, mech: 'mech_rifle' },
-    vector: { crack: 0.42, hp: 3800, cl: 0.75, boom: 0.75, lp: 4400, bd: 0.09, th: 0.65, tf: 160, te: 64, tl: 0.75, lo: 310, body: 1900, bq: 2.1, bdc: 0.035, er: 0.75, tail: 0.55, drv: 0.85, gain: 0.74, own: 0.74, range: 430, mech: 'mech_smg', sec: 1.0 },
-    bizon: { crack: 0.45, hp: 3500, cl: 0.82, boom: 0.82, lp: 4000, bd: 0.11, th: 0.72, tf: 145, te: 58, tl: 0.82, lo: 290, body: 1550, bq: 1.9, bdc: 0.045, er: 0.82, tail: 0.62, drv: 0.86, gain: 0.8, own: 0.78, range: 450, mech: 'mech_smg', sec: 1.0 },
-    tommy: { crack: 0.15, hp: 2900, cl: 1.0, boom: 1.0, lp: 2600, bd: 0.15, th: 0.95, tf: 112, te: 46, tl: 1.0, lo: 235, body: 1050, bq: 1.5, bdc: 0.07, er: 0.95, tail: 0.75, drv: 0.95, gain: 0.86, own: 0.85, range: 480, mech: 'mech_smg', sec: 1.1 },
-    kar98k: { crack: 1.4, hp: 2400, cl: 1.3, boom: 1.25, lp: 1900, bd: 0.34, th: 1.25, tf: 80, te: 30, tl: 1.35, lo: 170, body: 720, bq: 1.15, bdc: 0.11, er: 1.45, tail: 1.8, drv: 1.12, gain: 1.22, own: 1.08, range: 1100, mech: null, sec: 2.0 },
-    win94: { crack: 0.35, hp: 2600, cl: 1.15, boom: 1.1, lp: 2200, bd: 0.24, th: 1.05, tf: 95, te: 38, tl: 1.15, lo: 200, body: 880, bq: 1.3, bdc: 0.09, er: 1.15, tail: 1.25, drv: 1.05, gain: 1.05, own: 1.0, range: 750, mech: null, sec: 1.6 },
-    s1897: { crack: 0.55, hp: 2000, cl: 1.65, boom: 1.3, lp: 1650, bd: 0.38, th: 1.35, tf: 68, te: 29, tl: 1.65, lo: 178, body: 540, bq: 1.0, bdc: 0.12, er: 1.3, tail: 1.35, drv: 1.15, gain: 1.18, own: 1.04, range: 720, mech: null },
-    dp28: { crack: 1.15, hp: 2500, cl: 1.05, boom: 1.15, lp: 2300, bd: 0.2, th: 1.05, tf: 90, te: 37, tl: 1.0, lo: 192, body: 800, bq: 1.3, bdc: 0.08, er: 1.05, tail: 1.2, drv: 1.07, gain: 1.07, own: 0.98, range: 900, mech: 'mech_lmg' },
-    deagle: { crack: 0.85, hp: 2900, cl: 1.1, boom: 1.1, lp: 2700, bd: 0.17, th: 1.0, tf: 110, te: 45, tl: 1.05, lo: 240, body: 1150, bq: 1.6, bdc: 0.07, er: 1.0, tail: 0.95, drv: 1.0, gain: 0.95, own: 0.9, range: 600, mech: 'mech_pistol', sec: 1.3 },
-    groza: { crack: 1.08, hp: 2700, cl: 1.15, boom: 1.1, lp: 2300, bd: 0.24, th: 1.1, tf: 88, te: 36, tl: 1.15, lo: 190, body: 760, bq: 1.25, bdc: 0.09, er: 1.12, tail: 1.2, drv: 1.08, gain: 1.07, own: 1.0, range: 850, mech: 'mech_ak' },
-    amr: { crack: 1.8, hp: 1900, cl: 1.5, boom: 1.7, lp: 1600, bd: 0.42, th: 1.45, tf: 70, te: 26, tl: 1.6, lo: 165, body: 600, bq: 1.0, bdc: 0.13, er: 1.6, tail: 2.4, drv: 1.15, gain: 1.45, own: 1.12, range: 1300, mech: null, sec: 2.4 },
-    dbs: { crack: 0.55, hp: 2000, cl: 1.65, boom: 1.35, lp: 1650, bd: 0.38, th: 1.35, tf: 68, te: 29, tl: 1.65, lo: 178, body: 540, bq: 1.0, bdc: 0.12, er: 1.3, tail: 1.35, drv: 1.15, gain: 1.18, own: 1.04, range: 720, mech: null },
+    // 5.56 — 밝고 날카로운 '딱-탕'. M416 = 기준 / AUG = 둥근 불펍 / ASM = 거친 짖음 / M16A4 = 긴 총열이라 가장 날카롭고 스프링 울림 큼 / Mini14 = 맑고 긴 꼬리 / M249 = 열린 노리쇠 + 탄띠
+    m416: { crack: 1, hp: 3200, cl: 1, boom: 1, lp: 3900, bd: 0.13, T: 0.45, lo: 540, lq: 1.3, tl: 0.8, body: 2100, bq: 1.5, bdc: 0.05, th: 0.55, tf: 95, te: 45, act: 'ar', ag: 0.75, er: 1, tail: 1.05, drv: 1, loud: 1.15, gain: 1, own: 0.95, range: 850, mech: 'mech_rifle' },
+    aug: { crack: 1, hp: 3000, cl: 0.9, boom: 0.95, lp: 3300, bd: 0.13, T: 0.5, lo: 460, lq: 1.2, tl: 0.85, body: 1550, bq: 1.2, bdc: 0.055, th: 0.6, tf: 92, te: 44, act: 'bull', ag: 0.8, er: 0.95, tail: 1, drv: 1, loud: 1.15, gain: 1, own: 0.95, range: 850, mech: 'mech_rifle' },
+    asm: { crack: 0.95, hp: 3400, cl: 0.9, boom: 0.95, lp: 3500, bd: 0.12, T: 0.42, lo: 650, lq: 1.3, tl: 0.8, body: 1800, bq: 1.4, bdc: 0.05, th: 0.5, tf: 98, te: 46, act: 'ak', ag: 0.34, er: 0.95, tail: 0.95, drv: 1.08, loud: 1.1, gain: 0.98, own: 0.92, range: 820, mech: 'mech_ak' },
+    m16a4: { crack: 1.25, hp: 3800, cl: 1, boom: 0.95, lp: 5200, bd: 0.11, T: 0.4, lo: 680, lq: 1.4, tl: 0.75, body: 2650, bq: 1.9, bdc: 0.045, th: 0.5, tf: 100, te: 48, act: 'ar', ag: 0.75, er: 1, tail: 1.1, drv: 0.98, loud: 1.15, gain: 1, own: 0.95, range: 880, mech: 'mech_rifle' },
+    mini14: { crack: 1.2, hp: 3500, cl: 1, boom: 0.95, lp: 4400, bd: 0.12, T: 0.45, lo: 620, lq: 1.3, tl: 0.85, body: 2450, bq: 1.9, bdc: 0.05, th: 0.55, tf: 96, te: 46, act: 'semi', ag: 0.45, er: 1, tail: 1.25, drv: 0.95, loud: 1.15, gain: 0.97, own: 0.95, range: 900, mech: 'mech_rifle' },
+    m249: { crack: 0.95, hp: 3000, cl: 1, boom: 1, lp: 3800, bd: 0.14, T: 0.5, lo: 520, lq: 1.2, tl: 0.9, body: 1900, bq: 1.4, bdc: 0.055, th: 0.6, tf: 92, te: 44, act: 'belt', ag: 0.51, pre: 0.008, er: 1.05, tail: 1.1, drv: 1.05, loud: 1.15, gain: 1.02, own: 0.95, range: 880, mech: 'mech_lmg' },
+    // 7.62x39 — 굵고 거친 '컹'. AKM = 짧고 거친 짖음 / Beryl = 제퇴기로 밝고 날카롭게 / Groza = 짧은 총열 불펍이라 어둡고 눌린 소리
+    akm: { crack: 1.05, hp: 2600, cl: 1.15, boom: 1.1, lp: 2600, bd: 0.15, T: 0.7, lo: 420, lq: 1.1, tl: 1, body: 1400, bq: 1.5, bdc: 0.08, th: 0.75, tf: 80, te: 38, act: 'ak', ag: 0.54, er: 1.12, tail: 1.25, drv: 1.15, loud: 1.2, gain: 1.07, own: 1, range: 850, mech: 'mech_ak' },
+    beryl: { crack: 1.1, hp: 3100, cl: 1.1, boom: 1.1, lp: 3500, bd: 0.16, T: 0.6, lo: 440, lq: 1.2, tl: 1, body: 1800, bq: 1.7, bdc: 0.07, th: 0.7, tf: 84, te: 40, brake: 0.0035, act: 'ak', ag: 0.48, er: 1.1, tail: 1.22, drv: 1.08, loud: 1.2, gain: 1.07, own: 1, range: 850, mech: 'mech_ak' },
+    groza: { crack: 1.1, hp: 2700, cl: 1.15, boom: 1.15, lp: 2500, bd: 0.18, T: 0.8, lo: 360, lq: 1, tl: 1.15, body: 1150, bq: 1.25, bdc: 0.085, th: 0.8, tf: 78, te: 36, act: 'bull', ag: 1.26, er: 1.12, tail: 1.15, drv: 1.22, loud: 1.25, gain: 1.07, own: 1, range: 850, mech: 'mech_ak' },
+    // 7.62 풀 파워 — 묵직한 '쾅'. SLR = 무겁고 긴 반자동 / DP-28 = 열린 노리쇠가 먼저 '철컥' / MG3 = 롤러식의 빠르고 거친 소리
+    slr: { crack: 1.3, hp: 2700, cl: 1.2, boom: 1.15, lp: 2400, bd: 0.27, T: 1, lo: 310, lq: 1.1, tl: 1.35, body: 1000, bq: 1.3, bdc: 0.1, th: 0.9, tf: 72, te: 32, act: 'semi', ag: 0.7, er: 1.2, tail: 1.5, drv: 1.12, loud: 1.25, gain: 1.12, own: 1.05, range: 1000, mech: 'mech_ak' },
+    dp28: { crack: 1.1, hp: 2400, cl: 1.05, boom: 1.1, lp: 2100, bd: 0.2, T: 0.9, lo: 330, lq: 1, tl: 1.2, body: 1000, bq: 1.1, bdc: 0.1, th: 0.85, tf: 74, te: 34, act: 'open', ag: 0.55, pre: 0.012, er: 1.05, tail: 1.3, drv: 1.1, loud: 1.2, gain: 1.07, own: 0.98, range: 900, mech: 'mech_lmg' },
+    mg3: { crack: 1.25, hp: 3100, cl: 0.95, boom: 1.05, lp: 3000, bd: 0.12, T: 0.6, lo: 410, lq: 1.3, tl: 0.75, body: 1500, bq: 1.7, bdc: 0.05, th: 0.7, tf: 86, te: 40, act: 'roll', ag: 0.6, pre: 0.004, er: 0.9, tail: 1.05, drv: 1.12, loud: 1.15, gain: 1.05, own: 0.95, range: 900, mech: 'mech_lmg' },
+    // 저격·레버 — 긴 꼬리. M24 = 현대식 또렷 / Kar98k = 오래된 깊은 소리 + 총열 울림 / AWM = 제퇴기 두 겹 폭압 / AMR = 땅 울리는 대물 / Win94 = 가벼운 레버 소총 + 가는 총열 울림
+    m24: { crack: 1.4, hp: 3000, cl: 1.25, boom: 1.2, lp: 2500, bd: 0.28, T: 1, lo: 300, lq: 1.1, tl: 1.35, body: 1250, bq: 1.3, bdc: 0.11, th: 0.95, tf: 68, te: 30, er: 1.4, tail: 1.7, drv: 1.1, loud: 1.3, gain: 1.2, own: 1.08, range: 1100, mech: null, sec: 2 },
+    kar98k: { crack: 1.3, hp: 2500, cl: 1.3, boom: 1.25, lp: 1750, bd: 0.3, T: 1.1, lo: 250, lq: 1, tl: 1.45, body: 820, bq: 1.1, bdc: 0.12, th: 1, tf: 64, te: 28, act: 'ring', ag: 1.4, er: 1.45, tail: 1.8, drv: 1.12, loud: 1.3, gain: 1.22, own: 1.08, range: 1100, mech: null, sec: 2 },
+    awm: { crack: 1.6, hp: 3000, cl: 1.5, boom: 1.35, lp: 2600, bd: 0.35, T: 1.3, lo: 240, lq: 1, tl: 1.5, body: 1300, bq: 1, bdc: 0.12, th: 1.1, tf: 60, te: 26, brake: 0.004, er: 1.6, tail: 2, drv: 1.15, loud: 1.35, gain: 1.35, own: 1.12, range: 1300, mech: null, sec: 2.4 },
+    amr: { crack: 1.8, hp: 2400, cl: 1.5, boom: 1.5, lp: 1700, bd: 0.45, T: 2, lo: 170, lq: 0.9, tl: 1.8, body: 750, bq: 0.9, bdc: 0.16, th: 1.3, tf: 52, te: 22, brake: 0.005, er: 1.6, tail: 2.4, drv: 1.2, loud: 1.45, gain: 1.45, own: 1.12, range: 1300, mech: null, sec: 2.4 },
+    win94: { crack: 0.6, hp: 2700, cl: 1.15, boom: 1.05, lp: 3000, bd: 0.16, T: 0.7, lo: 520, lq: 1.2, tl: 1, body: 1700, bq: 1.6, bdc: 0.07, th: 0.7, tf: 80, te: 38, act: 'ring', ag: 1.1, er: 1.15, tail: 1.3, drv: 1.05, loud: 1.15, gain: 1.05, own: 1, range: 750, mech: null, sec: 1.6 },
+    // 산탄총 — 크랙 없이 넓고 깊은 '쿵'. S686 = 가장 깊고 둥근 소리(느린 어택·긴 꼬리) / S1897 = 거칠고 밝은 '쾅' / S12K = AK식 노리쇠 / DBS = 짧고 단단한 불펍
+    s686: { crack: 0, hp: 2000, cl: 1.7, boom: 1.35, lp: 1500, bd: 0.32, att: 0.003, T: 1.8, lo: 210, lq: 0.9, tl: 1.6, body: 720, bq: 0.9, bdc: 0.16, th: 1.1, tf: 62, te: 28, hiss: 0.4, er: 1.35, tail: 1.5, drv: 1.15, loud: 1.4, gain: 1.2, own: 1.05, range: 720, mech: null },
+    s1897: { crack: 0, hp: 2000, cl: 1.65, boom: 1.3, lp: 2600, bd: 0.28, att: 0.001, T: 1.2, lo: 300, lq: 1, tl: 1.5, body: 1100, bq: 1.3, bdc: 0.11, th: 1, tf: 64, te: 29, hiss: 0.35, er: 1.3, tail: 1.3, drv: 1.15, loud: 1.4, gain: 1.18, own: 1.04, range: 720, mech: null },
+    s12k: { crack: 0.1, hp: 2300, cl: 1.5, boom: 1.2, lp: 2200, bd: 0.24, att: 0.0015, T: 1.2, lo: 300, lq: 1, tl: 1.3, body: 1050, bq: 1.2, bdc: 0.11, th: 0.95, tf: 70, te: 32, hiss: 0.3, act: 'ak', ag: 0.5, er: 1.25, tail: 1.3, drv: 1.1, loud: 1.35, gain: 1.12, own: 1.02, range: 700, mech: 'mech_ak' },
+    dbs: { crack: 0, hp: 2000, cl: 1.65, boom: 1.25, lp: 2400, bd: 0.18, att: 0.0015, T: 1.1, lo: 290, lq: 1, tl: 1.1, body: 980, bq: 1.3, bdc: 0.1, th: 0.9, tf: 72, te: 33, hiss: 0.35, act: 'bull', ag: 1.12, er: 1.3, tail: 1.3, drv: 1.15, loud: 1.35, gain: 1.18, own: 1.04, range: 720, mech: null },
+    // 9mm — 가볍고 높은 '탁'. VK9 = 롤러식 '탁탁' / Vector = 아주 짧고 가는 '틱' / Bizon = AK식 노리쇠 / P-19 = 권총 슬라이드 '착'
+    vk9: { crack: 0.45, hp: 3800, cl: 0.8, boom: 0.85, lp: 5000, bd: 0.075, T: 0.3, lo: 760, lq: 1.4, tl: 0.6, body: 2600, bq: 2, bdc: 0.04, th: 0.35, tf: 120, te: 55, act: 'roll', ag: 0.55, er: 0.8, tail: 0.6, drv: 0.9, loud: 1, gain: 0.78, own: 0.78, range: 450, mech: 'mech_smg', sec: 1 },
+    vector: { crack: 0.3, hp: 4200, cl: 0.75, boom: 0.8, lp: 6000, bd: 0.045, T: 0.25, lo: 1050, lq: 1.5, tl: 0.4, body: 3700, bq: 2.2, bdc: 0.022, th: 0.3, tf: 130, te: 60, act: 'vec', ag: 0.52, er: 0.75, tail: 0.55, drv: 0.88, loud: 0.95, gain: 0.74, own: 0.74, range: 430, mech: 'mech_smg', sec: 1 },
+    bizon: { crack: 0.45, hp: 3500, cl: 0.82, boom: 0.85, lp: 4400, bd: 0.08, T: 0.35, lo: 720, lq: 1.3, tl: 0.6, body: 2500, bq: 1.7, bdc: 0.04, th: 0.4, tf: 115, te: 52, act: 'ak', ag: 0.28, er: 0.82, tail: 0.65, drv: 0.9, loud: 1, gain: 0.8, own: 0.78, range: 450, mech: 'mech_smg', sec: 1 },
+    p19: { crack: 0.6, hp: 3600, cl: 0.9, boom: 0.8, lp: 5200, bd: 0.06, T: 0.28, lo: 900, lq: 1.5, tl: 0.5, body: 3100, bq: 2.1, bdc: 0.03, th: 0.35, tf: 125, te: 58, act: 'pistol', ag: 0.44, er: 0.8, tail: 0.55, drv: 0.88, loud: 1, gain: 0.75, own: 0.75, range: 400, mech: 'mech_pistol', sec: 1 },
+    // .45 · 대구경 권총 — Tommy = 크랙 없는 굵은 '퍽' + 무거운 노리쇠가 먼저 '철컥' / Deagle = 밝은 크랙의 큰 권총 '빵'
+    tommy: { crack: 0.1, hp: 2800, cl: 1, boom: 1, lp: 2600, bd: 0.12, T: 0.8, lo: 480, lq: 1, tl: 0.85, body: 1300, bq: 1.2, bdc: 0.06, th: 0.6, tf: 85, te: 40, act: 'open', ag: 0.47, pre: 0.012, er: 0.95, tail: 0.8, drv: 1, loud: 1.1, gain: 0.86, own: 0.85, range: 480, mech: 'mech_smg', sec: 1.1 },
+    deagle: { crack: 0.9, hp: 3300, cl: 1.1, boom: 1.1, lp: 3000, bd: 0.16, T: 0.7, lo: 470, lq: 1.1, tl: 1, body: 1750, bq: 1.6, bdc: 0.07, th: 0.8, tf: 80, te: 36, act: 'pistol', ag: 0.8, er: 1, tail: 0.95, drv: 1.05, loud: 1.2, gain: 0.95, own: 0.9, range: 600, mech: 'mech_pistol', sec: 1.3 },
+  };
+  // 폭압 펄스(프리드랜더 파형): 아주 짧은 양압 뒤 긴 음압 — 잡음만으로는 안 나는 '퍽' 하는 압력감. T = 양압 길이(ms) · 클수록 굵고 낮게
+  function blastPulse(oc, T) {
+    const sr = oc.sampleRate, n = Math.ceil(sr * T * 0.001 * 9), b = oc.createBuffer(1, n, sr), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) { const x = i / (sr * T * 0.001); d[i] = (1 - x) * Math.exp(-1.6 * x) * (i < 3 ? i / 3 : 1); }
+    return b;
+  }
+  // 총마다 다른 작동음 — 총성 안에 작게(본체보다 RMS 12~15dB 아래, 링은 ~20dB) 들어가 멀어지면 고역 감쇠로 자연히 묻힘
+  //  ar = AR-15 완충 스프링 '징' · ak = 무거운 강철 노리쇠 '철컹' · semi = 반자동 가스 피스톤 딸깍 · roll = 롤러 지연식의 가볍고 빠른 '착'
+  //  vec = 폴리머 몸통 '톡' · bull = 뺨 옆 불펍 플라스틱 '턱' · open = 열린 노리쇠가 먼저 '철컥' 닫히며 쏨 · belt = open + 탄띠 고리 찰랑
+  //  pistol = 슬라이드 '착-칵' · ring = 긴 총열 울림. g = 0.4 × ag
+  const ACT = {
+    ar: (oc, o, t, g) => { tick(oc, o, t + 0.013, 2600, 0.3 * g); modal(oc, o, t + 0.013, M_SMALL(2750), 0.32 * g); nz(oc, o, t + 0.015, 0.16, 'bandpass', 2450, 2400, 14, 0.5 * g, 0.002); nz(oc, o, t + 0.016, 0.12, 'bandpass', 3900, 3850, 14, 0.3 * g, 0.002); modal(oc, o, t + 0.036, M_RECV(1.15), 0.22 * g); },
+    ak: (oc, o, t, g) => { tick(oc, o, t + 0.017, 1700, 0.4 * g, 0.003); body(oc, o, t + 0.017, 165, 0.45 * g, 0.05); modal(oc, o, t + 0.017, M_RECV(0.8), 0.5 * g); modal(oc, o, t + 0.043, M_SMALL(2100), 0.3 * g); body(oc, o, t + 0.043, 180, 0.25 * g, 0.04); },
+    semi: (oc, o, t, g) => { tick(oc, o, t + 0.02, 2100, 0.35 * g); modal(oc, o, t + 0.02, M_RECV(0.95), 0.4 * g); modal(oc, o, t + 0.052, M_SMALL(2500), 0.28 * g); },
+    roll: (oc, o, t, g) => { tick(oc, o, t + 0.006, 3400, 0.35 * g); modal(oc, o, t + 0.006, M_SMALL(3600), 0.22 * g); tick(oc, o, t + 0.019, 3000, 0.25 * g); modal(oc, o, t + 0.019, M_SMALL(3950), 0.17 * g); },
+    vec: (oc, o, t, g) => { modal(oc, o, t + 0.007, M_POLY(1.3), 0.45 * g); tick(oc, o, t + 0.007, 3200, 0.3 * g); modal(oc, o, t + 0.018, M_SMALL(3300), 0.22 * g); },
+    bull: (oc, o, t, g) => { nz(oc, o, t + 0.009, 0.03, 'lowpass', 1300, 500, 0.8, 0.45 * g, 0.001); modal(oc, o, t + 0.009, M_POLY(0.85), 0.45 * g); modal(oc, o, t + 0.03, M_SMALL(2450), 0.22 * g); },
+    open: (oc, o, t, g, P) => { const t0 = t - (P.pre || 0.01); tick(oc, o, t0, 1500, 0.45 * g, 0.003); body(oc, o, t0, 130, 0.55 * g, 0.06); modal(oc, o, t0, M_RECV(0.75), 0.5 * g); },
+    belt: (oc, o, t, g, P) => { ACT.open(oc, o, t, g * 0.8, P); for (let i = 0; i < 4; i++) modal(oc, o, t + 0.012 + i * 0.011 + Math.random() * 0.006, M_BRASS(0.85 + Math.random() * 0.25), 0.1 * g); },
+    pistol: (oc, o, t, g) => { tick(oc, o, t + 0.011, 2800, 0.4 * g); modal(oc, o, t + 0.011, M_PISTOL(1.05), 0.42 * g); modal(oc, o, t + 0.038, M_PISTOL(0.95), 0.3 * g); tick(oc, o, t + 0.038, 2400, 0.25 * g); },
+    ring: (oc, o, t, g) => modal(oc, o, t + 0.002, [[1870, 0.09, 1], [3010, 0.06, 0.55], [4630, 0.04, 0.3]], 0.12 * g),
   };
   // 총성 합성 (실제 녹음의 구조를 흉내):
-  //  ① 초음속 크랙(아주 짧은 고역) ② 폭압: 광대역 잡음 + 150~350Hz 저중역 덩어리 ③ 피치가 빠르게 떨어지는 저역 킥
-  //  ④ 중역 스냅(총몸 공명) ⑤ 가스 '훅' ⑥ 근거리 반사 + 지형 메아리 + 0.6~2초 굴러가는 저역 꼬리('탕~')
-  //  ①은 깨끗하게, 나머지는 tanh 포화로 밀도를 높여 같은 피크에서 체감 음량을 키운다
+  //  ① 초음속 크랙 ② 폭압 펄스 → 가슴(lo)·짖음(body) 두 공명대 + 넓은 대역 ③ 폭압 잡음(같은 두 공명대) ④ 작은 저역 킥
+  //  ⑤ 가스 '훅' ⑥ 제퇴기 두 번째 폭압 ⑦ 산탄 '쉬익' ⑧ 작동음 ⑨ 근거리 반사 + 지형 메아리 + 굴러가는 꼬리('탕~')
+  //  ①·⑦·⑧은 깨끗하게, 나머지는 tanh 포화로 밀도를 높여 같은 피크에서 체감 음량을 키운다
   function shotGraph(P) {
-    return (oc, out) => {
-      const j = () => 0.94 + Math.random() * 0.12, t = 0.004;
+    return (oc, dst) => {
+      const j = () => 0.94 + Math.random() * 0.12, t = 0.004 + (P.pre || 0), at = P.att || 0.0006;
+      // 50Hz 아래(펄스의 직류·킥 끝자락)는 들리지 않고 음량 여유만 먹음 → 걸러서 정규화 뒤 들리는 대역이 커지게
+      const out = oc.createBiquadFilter(); out.type = 'highpass'; out.frequency.value = 50; out.Q.value = 0.6; out.connect(dst);
       const pre = oc.createGain(); pre.gain.value = 1;
       const sat = oc.createWaveShaper(); sat.curve = tanhCurve(1.5 * P.drv); sat.oversample = '2x';
       const post = oc.createGain(); post.gain.value = 0.85; pre.connect(sat); sat.connect(post); post.connect(out);
@@ -182,28 +217,40 @@ const Audio = (() => {
         const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = f; lp.Q.value = 0.5;
         const gn = oc.createGain(); gn.gain.value = g * P.er; post.connect(d); d.connect(lp); lp.connect(gn); gn.connect(merger, 0, ch);
       });
-      // ① 크랙 (포화 전, 바로 출력)
-      nz(oc, out, t, 0.012 * P.cl, 'highpass', P.hp * j(), P.hp, 0.7, 0.9 * P.crack, 0.0002);
-      nz(oc, out, t, 0.007, 'bandpass', 5600 * j(), 3800, 1.3, 0.55 * P.crack, 0.0002);
-      // ② 폭압: 광대역 + 저중역 덩어리(휴대폰에서도 '쿵'이 들리는 대역)
-      nz(oc, pre, t, P.bd * 1.3 * j(), 'lowpass', P.lp * j(), P.lp * 0.3, 0.8, 1.0 * P.boom, 0.0006);
-      nz(oc, pre, t, 0.2 * P.tl * j(), 'bandpass', P.lo * j(), P.lo * 0.75, 1.1, 2.2 * P.boom, 0.0012);
-      nz(oc, pre, t + 0.001, 0.13 * P.tl, 'bandpass', P.lo * 2.3 * j(), P.lo * 1.6, 1.2, 1.5 * P.boom, 0.001);
-      // ③ 저역 킥: 피치가 60ms 안에 급강하 → 지수 감쇠
+      // ① 크랙 (포화 전, 바로 출력) — 아음속 탄·산탄은 없음
+      if (P.crack > 0.02) { nz(oc, out, t, 0.012 * P.cl, 'highpass', P.hp * j(), P.hp, 0.7, 0.9 * P.crack, 0.0002); nz(oc, out, t, 0.007, 'bandpass', P.hp * 1.8 * j(), P.hp * 1.2, 1.3, 0.55 * P.crack, 0.0002); }
+      // ② 폭압 펄스 → 가슴 공명 · 짖음 공명 · 넓은 대역
+      {
+        const src = oc.createBufferSource(); src.buffer = blastPulse(oc, P.T * j());
+        const f1 = oc.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = P.lo * j(); f1.Q.value = P.lq || 1.1;
+        const f2 = oc.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = P.body * j(); f2.Q.value = P.bq;
+        const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = P.lp;
+        const g1 = oc.createGain(), g2 = oc.createGain(), g3 = oc.createGain(); g1.gain.value = 2.6 * P.boom; g2.gain.value = 2.4 * P.boom; g3.gain.value = 0.6 * P.boom;
+        src.connect(f1); f1.connect(g1); g1.connect(pre); src.connect(f2); f2.connect(g2); g2.connect(pre); src.connect(lp); lp.connect(g3); g3.connect(pre); src.start(t);
+      }
+      // ③ 폭압 잡음: 넓은 대역 + 가슴 공명 + 짖음 공명
+      nz(oc, pre, t, P.bd * 1.3 * j(), 'lowpass', P.lp * j(), P.lp * 0.3, 0.8, 0.6 * P.boom, at);
+      nz(oc, pre, t, 0.2 * P.tl * j(), 'bandpass', P.lo * j(), P.lo * 0.75, P.lq || 1.1, 2.4 * P.boom, at * 2);
+      nz(oc, pre, t, P.bdc * 1.6 * j(), 'bandpass', P.body * j(), P.body * 0.85, P.bq, 2.6 * P.boom, at);
+      // ④ 저역 킥: 작게 — 예전엔 이 '붕'(피치가 떨어지는 사인)이 모든 총을 같은 소리로 덮었다
       {
         const o = oc.createOscillator(); o.type = 'sine';
-        o.frequency.setValueAtTime(P.tf * 2.2 * j(), t); o.frequency.exponentialRampToValueAtTime(P.te * 1.3, t + 0.06 * P.tl);
-        const g = oc.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.75 * Math.min(P.th, 1) * (P.te < 36 ? 0.75 : 1), t + 0.0015); g.gain.setTargetAtTime(0.0001, t + 0.008, 0.042 * P.tl);
-        o.connect(g); g.connect(pre); o.start(t); o.stop(t + 0.6 * P.tl);
+        o.frequency.setValueAtTime(P.tf * 1.6 * j(), t); o.frequency.exponentialRampToValueAtTime(P.te, t + 0.05 * P.tl);
+        const g = oc.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.32 * P.th, t + 0.002); g.gain.setTargetAtTime(0.0001, t + 0.008, 0.035 * P.tl);
+        o.connect(g); g.connect(pre); o.start(t); o.stop(t + 0.5 * P.tl);
       }
-      // ④ 중역 스냅 (총몸·총구 공명)
-      nz(oc, pre, t, P.bdc * 1.6, 'bandpass', P.body * j(), P.body * 0.85, P.bq, 1.45, 0.0005);
-      // ⑤ 가스 '훅' (조금 늦게, 낮게)
-      nz(oc, pre, t + 0.01, 0.3 * P.tl, 'bandpass', 420 * j(), 200, 0.8, 0.8 * P.boom, 0.006);
-      // ⑥ 굴러가는 꼬리: 저역 잡음이 서서히 사라짐 (포화 뒤에 섞어 왜곡 없이)
+      // ⑤ 가스 '훅' (조금 늦게, 가슴 공명 근처에서 아래로)
+      nz(oc, pre, t + 0.008, 0.28 * P.tl, 'bandpass', P.lo * 1.1 * j(), P.lo * 0.5, 0.8, 0.7 * P.boom, 0.006);
+      // ⑥ 제퇴기: 옆 구멍으로 터지는 두 번째 폭압 (더 밝고 날카롭게)
+      if (P.brake) { nz(oc, pre, t + P.brake, 0.06 * P.tl, 'bandpass', P.body * 1.35 * j(), P.body, 1.0, 1.3 * P.boom, 0.0004); nz(oc, out, t + P.brake, 0.01, 'highpass', P.hp * 0.8, P.hp * 0.8, 0.7, 0.5 * P.crack, 0.0002); }
+      // ⑦ 산탄: 알갱이·와드가 공기를 찢는 '쉬익'
+      if (P.hiss) nz(oc, out, t + 0.002, 0.09, 'highpass', 3800, 5200, 0.7, 0.22 * P.hiss, 0.003);
+      // ⑧ 작동음
+      if (P.act && ACT[P.act]) ACT[P.act](oc, out, t, 0.4 * (P.ag || 1), P);
+      // ⑨ 굴러가는 꼬리: 저역 잡음이 서서히 사라짐 (포화 뒤에 섞어 왜곡 없이) — 큰 총일수록 낮게 구름
       {
-        const s = oc.createBufferSource(); s.buffer = oNoise(oc);
-        const f = oc.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.6; f.frequency.setValueAtTime(900 * j(), t + 0.02); f.frequency.exponentialRampToValueAtTime(260, t + P.tail);
+        const s = oc.createBufferSource(), f0 = Math.min(1500, Math.max(500, P.lo * 2.2)); s.buffer = oNoise(oc);
+        const f = oc.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.6; f.frequency.setValueAtTime(f0 * j(), t + 0.02); f.frequency.exponentialRampToValueAtTime(Math.max(180, f0 * 0.3), t + P.tail);
         const hp = oc.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 110; f.connect(hp);
         const g = oc.createGain(); g.gain.setValueAtTime(0.0001, t + 0.015); g.gain.linearRampToValueAtTime(0.36 * P.boom, t + 0.06); g.gain.setTargetAtTime(0.0001, t + 0.07, P.tail * 0.26);
         s.connect(f); hp.connect(g); g.connect(out); s.start(t + 0.015, Math.random() * 0.5); s.stop(t + P.tail + 0.4);
@@ -404,7 +451,7 @@ const Audio = (() => {
     if (!(window.OfflineAudioContext || window.webkitOfflineAudioContext)) return;
     // 소리마다 첫 번째 버전을 먼저 모두 만들고(그 소리는 바로 쓸 수 있음), 두 번째 이후 버전은 나중에 → 총이 많아져도 시작 직후 빈 소리 구간이 짧다
     const first = [], rest = [];
-    for (const id in GUN) for (let v = 0; v < 2; v++) (v ? rest : first).push(['g_' + id, GUN[id].sec || 1.5, shotGraph(GUN[id]), 0.95, 1.15]);
+    for (const id in GUN) for (let v = 0; v < 2; v++) (v ? rest : first).push(['g_' + id, GUN[id].sec || 1.5, shotGraph(GUN[id]), 0.95, GUN[id].loud || 1.15]);
     for (const k in MECH) { const n = k === 'brass' ? 3 : ONE_VAR.has(k) ? 1 : (k.startsWith('mech') || MPEAK[k] ? 2 : 1); for (let v = 0; v < n; v++) (v ? rest : first).push([k, MECH_SEC[k] || (k === 'equip' ? 0.35 : MPEAK[k] ? 0.45 : 0.25), MECH[k], MPEAK[k] || 0.8, 0]); }
     for (const [name, sec, fn, peak, loud] of first.concat(rest)) { const b = await render(sec, fn, peak, loud); (bank[name] || (bank[name] = [])).push(b); }
     bankReady = true;
@@ -703,7 +750,7 @@ const Audio = (() => {
         const d = isOwn ? 0 : geom(pos).d;
         const send = isOwn ? (indoor ? 0.6 : 0.4) : clamp(0.3 + d / 260, 0.3, 1.15);
         playBuf(sb || 'g_' + id, isOwn ? null : pos, isOwn ? P.own : P.gain, { own: isOwn, sonic: true, range: P.range, ref: 18, lpRef: 75, send, room: indoor && d < 80, jitter: 0.05, vdur: 0.6, at: at || 0, rate: U ? (U.kind === 'night' ? 0.88 : U.kind === 'ion' ? 1.08 : 1.05) * (U.lv >= 7 ? (U.kind === 'night' ? 0.96 : 1.02) : 1) : 1 });
-        if (isOwn && P.mech) playBuf(P.mech, null, 0.32, { own: true, jitter: 0.08, at: 0.012 + (at || 0) });
+        if (isOwn && P.mech) playBuf(P.mech, null, P.act ? 0.2 : 0.32, { own: true, jitter: 0.08, at: 0.012 + (at || 0) });
         return;
       }
       if (!voice(0.4)) return;

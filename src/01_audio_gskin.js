@@ -270,7 +270,7 @@ const GunSnd = (() => {
     const d = D[kind], P0 = S().GUN[gunOf(gun)], P = Object.assign({}, P0);
     for (const k in d.tw || {}) P[k] = P0[k] * d.tw[k];
     const L = Math.min(2, Math.max(0.55, P0.tail / 1.1));
-    return { sec: (P0.sec || 1.5) + (d.sec || 0), fn: (oc, out) => { const o = d.wrap ? d.wrap(oc, out) : out; S().shotGraph(P)(oc, o); d.lay(oc, o, P, 0.004, L); } };
+    return { sec: (P0.sec || 1.5) + (d.sec || 0), loud: P0.loud || 1.15, fn: (oc, out) => { const o = d.wrap ? d.wrap(oc, out) : out; S().shotGraph(P)(oc, o); d.lay(oc, o, P, 0.004, L); } };
   }
   function want(kind, gun, first) {
     if (!D[kind] || !S()) return;
@@ -291,7 +291,7 @@ const GunSnd = (() => {
       const [kind, gun, k, v] = q.shift(); if (st[k] === undefined) continue;   // 그 사이 버려짐
       st[k] = Math.max(st[k], 1);
       try {
-        const g = graph(kind, gun), b = fadeEnd(await S().render(g.sec, g.fn, 0.95, 1.15)), bank = S().bank;
+        const g = graph(kind, gun), b = fadeEnd(await S().render(g.sec, g.fn, 0.95, g.loud)), bank = S().bank;
         if (st[k] === undefined) continue;
         (bank[k] || (bank[k] = [])).push(b); st[k] = v ? 3 : 2;
         if (!v) { used[k] = performance.now(); evict(k); done(k, k); }
