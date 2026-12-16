@@ -31,8 +31,12 @@ const DM = (() => {
 
   // ---------- 시작 ----------
   // cfg(같이 하기): { type, seed, roster:[{id,name,team,slot,human,look,diff,owner}], loadout, myId }
+  //  v38.01 만들다 오류가 나면 로비로 (11_game.js startFail — 예전엔 UI 없는 로비 3D 에 멈춤)
   async function start(cfg) {
     if (G.state === 'loading') return;
+    try { await startIn(cfg); } catch (e) { startFail(e, '데스매치'); }
+  }
+  async function startIn(cfg) {
     cfg = cfg || {};
     if (!cfg.resume) Resume.fresh();   // v23 이어하기(cfg.resume): 혼자 하던 판을 같은 명단·총으로 다시 연다 (10_resume.js) · 아니면 새 판
     const type = cfg.type || (isDmGame(SETTINGS.game) ? SETTINGS.game : 'tdm');

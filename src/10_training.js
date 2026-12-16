@@ -18,8 +18,12 @@ const Training = (() => {
   const _p = new THREE.Vector3();
 
   // ---------- 시작 ----------
+  //  v38.01 만들다 오류가 나면 로비로 (11_game.js startFail — 예전엔 UI 없는 로비 3D 에 멈춤)
   async function start() {
     if (G.state === 'loading') return;
+    try { await startIn(); } catch (e) { startFail(e, '훈련장'); }
+  }
+  async function startIn() {
     G.state = 'loading'; G.paused = false; G.over = false; G.training = true;
     Audio.music(false);
     $('lobby').hidden = true; $('resultPanel').hidden = true; $('hud').hidden = true; Shop.closeAll();

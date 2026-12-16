@@ -529,8 +529,13 @@ function pickDropTarget() {
 
 // ---------- 경기 ----------
 // cfg: 같이 하기(파티) 경기 설정 — 없으면 혼자 · { resume }: 혼자 하던 경기를 저장한 상태로 다시 연다 (10_resume.js)
+//  v38.01 안전망: 만드는 도중 어디서 오류가 나든 로비로 되돌리고 오류 글을 보여 준다 (startFail) — 예전엔 로비를 숨긴 채 상태가 'loading' 으로 남아
+//  UI 없는 로비 3D 만 보이고 출격도 다시 누를 수 없었다 (일부 기기에서 출격을 누르면 멈춤)
 async function startMatch(cfg) {
   if (G.state === 'loading') return;
+  try { await startMatchIn(cfg); } catch (e) { startFail(e, '배틀로얄'); }
+}
+async function startMatchIn(cfg) {
   const net = !!(cfg && G.net), rs = !net && cfg && cfg.resume ? cfg.resume : null, rj = net && G.net.rj ? G.net.rj : null;   // rj: 나갔다가 같이 하기 경기로 돌아옴
   if (!rs) Resume.fresh();   // 새 경기 — 답하지 않은 이어하기 창이 남아 있으면 그 경기는 포기로 기록
   G.state = 'loading'; G.paused = false; G.over = false; G.training = false; G.matchT = 0; G.victory = null;
@@ -1138,6 +1143,22 @@ function applyCssVars() {
   const s = document.documentElement.style;
   s.setProperty('--bs', SETTINGS.btnScale); s.setProperty('--hud-s', SETTINGS.hudScale); s.setProperty('--hud-o', SETTINGS.hudOpacity);
   // 조준점 색 · 크기는 v36.2 부터 10_hud_xhair.js 가 캔버스에 직접 그림 (CSS 변수 쓰지 않음)
+}
+// v38.01 경기(배틀로얄 · 데스매치 · 훈련장)를 만들다 오류: 로비로 되돌리고 오류 한 줄을 안내에 남긴다 — 바로 다시 출격할 수 있게 · 계속되면 캡처해 알려 달라고
+//  이미 경기가 시작된 뒤(G.state 'play')의 오류는 경기를 그대로 둔다 (콘솔만) · 맵 생성 오류는 예전처럼 fatal (새로고침 화면)
+function startFail(e, what) {
+  console.error(what + ' 시작 실패', e);
+  if (G.state !== 'loading') return;
+  try { toLobby(); } catch (e2) { console.error(e2); try { Loading.hideNow(); } catch (e3) { /* 그대로 */ } G.state = 'lobby'; $('hud').hidden = true; $('lobby').hidden = false; }
+  try { HUD.lobbyNote(`경기를 시작하지 못했습니다 — ${startErrText(e)} · 다시 출격을 눌러 주세요 (계속되면 이 화면을 캡처해 알려 주세요)`, 30000); } catch (e2) { console.error(e2); }
+}
+// 오류 한 줄: 종류·글 + 처음 난 곳 [함수:줄] — Chrome 'at f (주소:줄:칸)' · Safari 'f@주소:줄:칸' (줄 = 배포 코드 last-drop.js 의 줄)
+function startErrText(e) {
+  const m = (e && e.message ? (e.name || 'Error') + ': ' + e.message : String(e)).slice(0, 160);
+  const fr = String((e && e.stack) || '').split('\n').map((l) => l.trim()).find((l) => /:\d+:\d+\)?$/.test(l));
+  if (!fr) return m;
+  const ln = fr.match(/:(\d+):\d+\)?$/)[1], fn = (fr.match(/^at ([^\s(]+) \(/) || fr.match(/^([^@\s]+)@/) || [])[1] || '?';
+  return `${m} [${fn}:${ln}]`;
 }
 function fatal(msg) { if (window.LDBoot) window.LDBoot.fail(true); const f = $('fatal'); f.hidden = false; f.innerHTML = ''; const d = document.createElement('div'); d.innerHTML = '<p class="eyebrow">실행 오류</p>'; const p = document.createElement('p'); p.textContent = msg; d.appendChild(p); const b = document.createElement('button'); b.className = 'btn'; b.textContent = '새로고침'; b.onclick = () => location.reload(); d.appendChild(b); f.appendChild(d); }
 

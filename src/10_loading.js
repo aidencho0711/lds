@@ -24,7 +24,7 @@ const Loading = (() => {
   const TYPE_MS = 26;   // 타자 효과: 글자 하나 간격
   // 마지막 연출 (화면에 오른 때부터 ms): 도장이 '쾅' 닿는 때(CSS ldStamp 지연 + 0.2초) · 사라지기 시작 · 자기장 고정음
   const FIN = { zone: { stamp: 790, out: 1350, lock: 300 }, nz: { stamp: 290, out: 800, lock: 0 }, quick: { stamp: 140, out: 560, lock: 0 } };
-  let E = null, S = null, marks = {};
+  let E = null, S = null, marks = {}, plain = false;   // plain: v38.01 꾸민 화면이 오류로 걷혔지만 경기를 아직 만드는 중 — 빈 가림막만 (fail)
   const now = () => performance.now();
   const mq = (q) => { try { return matchMedia(q).matches; } catch (e) { return false; } };
   const fmtN = (n) => Math.round(n).toLocaleString('ko-KR');
@@ -66,7 +66,7 @@ const Loading = (() => {
     S = { o, t0: t, kind: o.kind || 'br', rm, maxLines: mq('(max-height: 520px), (max-width: 860px)') ? 4 : 6, target: 0, shown: 0, pc: -1, label: '', lines: [], timers: new Set(), raf: 0, ft: t, txtT: 0, hdg: -1,
       w: null, view: null, R: 0, idx: null, pal: null, py: 0, rows: 0, scan: false, scanned: false, curF: 0, lastT: t, hmax: 0, roads: false, bldN: 0, rectN: 0, treeN: 0, treeImg: null, mini: false,
       pois: new Map(), tgtI: 0, tgtT: 0, tips: o.tips && o.tips.length ? o.tips : null, tipI: 0, tipT: 0, fin: false, out: false, onCancel: null };
-    const r = e.loading; r.classList.remove('fin', 'out', 'q'); r.hidden = false;
+    const r = e.loading; r.classList.remove('fin', 'out', 'q', 'plain'); plain = false; r.hidden = false;
     e.ldSat.className = 'ld-sat acq';
     e.ldTitle.textContent = String(o.title || '').replace(/\s*\(.*\)$/, '');
     e.ldSub.textContent = o.sub || '';
@@ -404,6 +404,7 @@ const Loading = (() => {
   //  zone: true = 지금 Zone.cur·next 를 그림 · 'wait' = 같이 하기 파티원(이 기기의 Zone 은 아직 방장 것이 아님) — 방장 자기장이 오면 zone() 이 그림
   //  plane: 비행 경로(G.plane) · stamp: 도장 글 · sub: 도장 아래 작은 글 · quick: 진행 중인 경기를 여는 경우(이어하기·다시 들어오기)와 데스매치 — 바로 도장 · 짧게
   function finale(o) {
+    if (!S && plain) { hideNow(); return; }   // 빈 가림막(꾸민 화면 오류)이면 그냥 걷고 경기로
     if (!S || S.fin || S.out) return;
     o = o || {}; const e = E, t = now(), q = !!o.quick;
     if (S.w) { if (!S.scanned) finishScan(t); if (!S.roads && S.w.roads.length) drawRoads(S.w); drawBlds(S.w); if (!S.mini && S.w.minimap) showMini(S.w); revealRest(); }
@@ -440,7 +441,7 @@ const Loading = (() => {
     sfx('lock', S.quick ? 0 : 0.3);
     S.finMin = Math.min(2100, Math.max(S.finMin, (S.finT ? now() - S.finT : 0) + (S.quick ? 450 : 900)));
   }
-  function fadeOut() { if (!S || S.out) return; S.out = true; E.loading.classList.add('out'); later(hideNow, S.quick ? 340 : 540); }
+  function fadeOut() { if (!S && plain) { hideNow(); return; } if (!S || S.out) return; S.out = true; E.loading.classList.add('out'); later(hideNow, S.quick ? 340 : 540); }
   // 같이 하기로 돌아온 사람: 방장이 지금 상태를 보낼 때까지 가림막 (10_resume.js — 0.3초마다 불려도 같음) · onCancel: '로비로' 단추 (기다리다 그만두기)
   function hold(label, onCancel) {
     label = label || '경기 상태를 받는 중…';
@@ -458,7 +459,7 @@ const Loading = (() => {
   const hide = () => fadeOut();
   function hideNow() {
     const e = els(); teardown();
-    e.loading.hidden = true; e.loading.classList.remove('fin', 'out', 'q');
+    e.loading.hidden = true; e.loading.classList.remove('fin', 'out', 'q', 'plain'); plain = false;
     e.ldSat.className = 'ld-sat'; e.ldPois.textContent = ''; e.ldLog.textContent = ''; e.ldCancel.hidden = true;
     for (const c of [e.ldTerr, e.ldTree, e.ldRoad, e.ldBld, e.ldMap]) { c.width = c.height = 1; c.classList.remove('on'); }   // 큰 캔버스 메모리 반납
     const cu = e.ldCur.style; cu.transition = 'none'; cu.transform = ''; cu.opacity = '';
@@ -468,9 +469,15 @@ const Loading = (() => {
     cancelAnimationFrame(s.raf); for (const id of s.timers) clearTimeout(id); s.timers.clear(); clearInterval(s.tipT);
   }
   // 꾸밈 화면 오류: 경기는 그대로 두고 화면만 걷음
-  function fail(err) { console.warn('로딩 화면 오류 — 화면만 걷음', err); try { hideNow(); } catch (e) { try { teardown(); document.getElementById('loading').hidden = true; } catch (e2) { /* 그대로 */ } } }
+  //  v38.01 경기를 만드는 중(G.state 'loading')이면 빈 가림막(.plain — 「경기를 준비하는 중」)은 남긴다: 다 걷으면 UI 없는 로비 3D 가 멈춘 듯 보이고
+  //  로비 그리기가 맵 생성과 CPU 를 다툰다 (일부 기기) · 경기가 시작되면 finale · hide · hideNow 가 걷음
+  function fail(err) {
+    console.warn('로딩 화면 오류 — 화면만 걷음', err);
+    try { hideNow(); } catch (e) { try { teardown(); document.getElementById('loading').hidden = true; } catch (e2) { /* 그대로 */ } }
+    try { if (G.state === 'loading') { const r = document.getElementById('loading'); r.classList.add('plain'); r.hidden = false; plain = true; } } catch (e) { /* 그대로 */ }
+  }
   const safe = (fn) => (...a) => { try { return fn(...a); } catch (e) { fail(e); } };
   // 로딩 화면이 화면을 다 덮고 있음 (도장·사라지는 중이면 아님) — 11_game.js loop 가 로비 3D 를 건너뜀
-  const covers = () => !!S && !S.fin && !S.out;
+  const covers = () => plain || (!!S && !S.fin && !S.out);
   return { show: safe(show), prog: safe(prog), hold: safe(hold), finale: safe(finale), zone: safe(zone), hide: safe(hide), hideNow: safe(hideNow), covers, brSub, get marks() { return marks; } };
 })();
