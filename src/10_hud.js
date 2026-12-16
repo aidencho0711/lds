@@ -140,6 +140,7 @@ const HUD = (() => {
       const b = h('button', 'loot' + (i === focusIdx ? ' focus' : '') + (it._want ? ' want' : '') + (it.bx ? ' inbox' : ''));
       b.appendChild(ico(it.id, it.inst && it.inst.att, wideItem(it.id) ? 'ico wide sm' : 'ico sm'));
       b.appendChild(h('span', 'lt', itemLabel(it)));
+      if (ITEMS[it.id].only) { b.title = attOnlyText(it.id); b.appendChild(h('small', 'lonly', attOnlyText(it.id, true))); }   // v37.93 8배율: 장착 가능한 총(짧게)
       const mk = h('span', 'micro'); if (i === 0) { if (IS_TOUCH) mk.innerHTML = Touch.icon('pickup'); else mk.textContent = 'F'; } b.appendChild(mk);
       b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (it.alive && G.player) doPickup(G.player, it); });
       box.appendChild(b);
@@ -498,14 +499,14 @@ const HUD = (() => {
     drawSound(p, dt); updateFuse(p);
     // 조준점: 모양 · 색 · 크기 · 벌어짐은 10_hud_xhair.js (캔버스에 그림 · 산탄총 호 · 투척 점 포함)
     const chOn = ground && adsE < 0.3; setSt($('crosshair'), 'display', chOn ? '' : 'none'); Xhair.frame(p, dt, chOn);
-    // 배율 조준경: 렌즈 밖은 검게, 안쪽에 조준선 / 레드닷·홀로: 유리 위에 빛나는 조준점
+    // 배율 조준경: 렌즈 밖은 검게(접안부 판 · 흔들리면 어긋남), 그 아래 조준선 / 레드닷·홀로: 유리 위에 빛나는 조준점
     const scopeOn = ground && si && si.mag && adsE > 0.72;
-    const sc = $('scopeCv'); sc.hidden = !scopeOn;
-    if (scopeOn) { if (scopeKey !== si.key + innerWidth + 'x' + innerHeight) { drawScope(si.key); scopeKey = si.key + innerWidth + 'x' + innerHeight; } sc.style.opacity = clamp((adsE - 0.72) / 0.22, 0, 1); }
+    const sc = $('scopeCv'), sr = $('scopeRet'); sc.hidden = sr.hidden = !scopeOn;
+    if (scopeOn) { if (scopeKey !== si.key + innerWidth + 'x' + innerHeight) { drawScope(si.key); scopeKey = si.key + innerWidth + 'x' + innerHeight; } const sk = clamp((adsE - 0.72) / 0.22, 0, 1); sc.style.opacity = sr.style.opacity = sk; scopeDrift(sc, p, sk); }
     const rt = $('reticle'), dotOn = ground && si && (si.key === 'reddot' || si.key === 'holo') && adsE > 0.8 && !p.rl;
     rt.hidden = !dotOn;
-    if (dotOn) { if (reticleKey !== si.key) { drawDot(si.key); reticleKey = si.key; } rt.style.opacity = clamp((adsE - 0.8) / 0.15, 0, 1); }
-    const br = $('breath'); br.hidden = !(scopeOn && !IS_TOUCH && (si.key === 'x3' || si.key === 'x4' || si.key === 'x6' || si.key === 'w94'));
+    if (dotOn) { if (reticleKey !== si.key + innerHeight) { drawDot(si.key); reticleKey = si.key + innerHeight; } rt.style.opacity = clamp((adsE - 0.8) / 0.15, 0, 1); }
+    const br = $('breath'); br.hidden = !(scopeOn && !IS_TOUCH && SCOPE_SWAY[si.key]);
     if (!br.hidden) br.firstElementChild.style.width = Math.round(Cam.breath * 100) + '%';
     if (hmT > 0) { hmT -= dt; if (hmT <= 0) $('hitmark').style.opacity = 0; }
     // 진행 표시 (재장전/회복/장착)
@@ -735,7 +736,7 @@ const HUD = (() => {
     // 주변 아이템
     const gbox = $('invGround'); gbox.innerHTML = '';
     if (!loot.length) gbox.appendChild(h('div', 'micro', '주변에 아이템이 없습니다'));
-    loot.forEach(it => { const r = row(itemLabel(it), it.box ? Crates.label(it.box) : '', [btn('줍기', () => doPickup(p, it))], ico(it.id, it.inst && it.inst.att, wideItem(it.id) ? 'ico wide' : 'ico')); if (it._want) r.classList.add('want'); gbox.appendChild(r); });
+    loot.forEach(it => { const r = row(itemLabel(it), it.box ? Crates.label(it.box) : attOnlyText(it.id), [btn('줍기', () => doPickup(p, it))], ico(it.id, it.inst && it.inst.att, wideItem(it.id) ? 'ico wide' : 'ico')); if (it._want) r.classList.add('want'); gbox.appendChild(r); });
     // 가방
     const cap = inv.capacity(), wgt = inv.weight();
     $('invCap').textContent = `${Math.round(wgt)} / ${cap}`; $('capBar').style.width = clamp(wgt / cap * 100, 0, 100) + '%';
@@ -745,11 +746,11 @@ const HUD = (() => {
     for (const id of ids) {
       const d = ITEMS[id], acts = [];
       if (d.type === 'heal' || d.type === 'boost') acts.push(btn('사용', () => { useConsumable(p, id); closeInv(); }));
-      if (d.type === 'att') acts.push(btn('장착', () => { if (!attachFromBag(p, id)) toast('장착할 수 있는 무기가 없습니다', 'warn'); }));
+      if (d.type === 'att') acts.push(btn('장착', () => { if (!attachFromBag(p, id)) toast(d.only ? `장착할 수 있는 무기가 없습니다 · ${attOnlyText(id)}` : '장착할 수 있는 무기가 없습니다', 'warn'); }));
       if (d.type === 'throw') acts.push(btn(inv.throwSel === id ? '선택됨' : '선택', () => { inv.throwSel = id; }));
       acts.push(btn('1개 버리기', () => dropFromInventory(p, G.scene, { item: id, count: 1 })));
       if (inv.count(id) > 1) acts.push(btn('모두', () => dropFromInventory(p, G.scene, { item: id })));
-      ibox.appendChild(row(`${d.name} ×${inv.count(id)}`, `무게 ${(d.w * inv.count(id)).toFixed(1)}`, acts, ico(id)));
+      ibox.appendChild(row(`${d.name} ×${inv.count(id)}`, `무게 ${(d.w * inv.count(id)).toFixed(1)}` + (d.only ? ' · ' + attOnlyText(id) : ''), acts, ico(id)));   // v37.93 8배율: 장착 가능한 총
     }
     // 장비
     const gb = $('invGear'); gb.innerHTML = '';
@@ -810,57 +811,119 @@ const HUD = (() => {
   function renderSettings() { SetUI.render(); }
 
   // ---------- 조준경 화면 ----------
+  //  v37.93 배율 조준경 = 접안부 그림자 판(#scopeCv · 화면보다 사방 m 만큼 크게 그려서 어긋나도 빈틈 없음) + 그 아래 조준선(#scopeRet · 늘 화면 가운데)
+  //   판은 숨 흔들림 · 걸음 · 반동 · 조준 들어갈 때 살짝 어긋나 그림자 테가 한쪽으로 몰림 (눈이 조준경 바로 뒤에서 벗어날 때처럼) — 탄은 늘 조준선 가운데
+  //   조준선 크기·굵기는 렌즈 반지름 R 비례 → 폰 가로(높이 412)와 PC(720~1440)에서 같은 모양
+  const SCOPE_VIEW = { x2: { r: 0.47, tint: 'rgba(140,190,255,0.035)' }, x3: { r: 0.45, tint: 'rgba(255,196,120,0.04)' }, x4: { r: 0.43, tint: 'rgba(255,176,110,0.04)' }, x6: { r: 0.41, tint: 'rgba(120,230,170,0.035)' }, x8: { r: 0.4, tint: 'rgba(255,214,140,0.045)' }, w94: { r: 0.44, tint: 'rgba(255,220,170,0.05)' } };
   let scopeKey = '', reticleKey = '';
   function drawScope(key) {
-    const cv = $('scopeCv'), dpr = Math.min(2, window.devicePixelRatio || 1), W = window.innerWidth, H = window.innerHeight;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
-    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const R = Math.min(W, H) * ({ x2: 0.47, x3: 0.45, x4: 0.43, x6: 0.41, w94: 0.44 }[key] || 0.43), cx = W / 2, cy = H / 2;
-    c.fillStyle = '#000'; c.beginPath(); c.rect(0, 0, W, H); c.arc(cx, cy, R, 0, TAU, true); c.fill('evenodd');
-    const edge = c.createRadialGradient(cx, cy, R * 0.72, cx, cy, R); edge.addColorStop(0, 'rgba(0,0,0,0)'); edge.addColorStop(0.82, 'rgba(0,0,0,0.3)'); edge.addColorStop(1, 'rgba(0,0,0,0.95)');
-    c.fillStyle = edge; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill();
-    c.fillStyle = 'rgba(110,160,190,0.05)'; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill();
-    const hl = c.createLinearGradient(cx - R, cy - R, cx, cy); hl.addColorStop(0, 'rgba(255,255,255,0.09)'); hl.addColorStop(0.5, 'rgba(255,255,255,0)');
-    c.fillStyle = hl; c.beginPath(); c.arc(cx, cy, R * 0.97, 0, TAU); c.fill();
-    c.strokeStyle = 'rgba(40,40,40,0.9)'; c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, R - 1.5, 0, TAU); c.stroke();
-    const line = (x0, y0, x1, y1, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
-    const red = (fn) => { c.save(); c.shadowColor = 'rgba(255,50,30,0.85)'; c.shadowBlur = 6; c.strokeStyle = c.fillStyle = '#ff3b2f'; fn(); c.restore(); };
-    const ink = 'rgba(8,8,8,0.92)'; c.lineCap = 'round';
-    if (key === 'x2') {
-      line(cx - R, cy, cx - R * 0.06, cy, 1.6, ink); line(cx + R * 0.06, cy, cx + R, cy, 1.6, ink); line(cx, cy + R * 0.06, cx, cy + R, 2.2, ink);
-      red(() => { c.beginPath(); c.arc(cx, cy, 2.6, 0, TAU); c.fill(); });
-    } else if (key === 'x3') {
-      line(cx - R, cy, cx - R * 0.12, cy, 1.2, ink); line(cx + R * 0.12, cy, cx + R, cy, 1.2, ink);
-      red(() => { c.lineWidth = 2.6; c.beginPath(); c.moveTo(cx - 10, cy + 11); c.lineTo(cx, cy); c.lineTo(cx + 10, cy + 11); c.stroke(); });
-      line(cx, cy + 16, cx, cy + R * 0.62, 1.4, ink);
-      [0.16, 0.27, 0.38, 0.49].forEach((f, i) => line(cx - (16 - i * 3), cy + R * f, cx + (16 - i * 3), cy + R * f, 1.4, ink));
-    } else if (key === 'w94') {
-      // 고전 듀플렉스: 바깥쪽 굵은 기둥 + 가운데 가는 십자 (빛나는 점 없음)
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { line(cx + dx * R, cy + dy * R, cx + dx * R * 0.3, cy + dy * R * 0.3, 5, ink); line(cx + dx * R * 0.3, cy + dy * R * 0.3, cx, cy, 1.1, ink); }
-    } else if (key === 'x4') {
-      line(cx - R, cy, cx - R * 0.5, cy, 4, ink); line(cx + R * 0.5, cy, cx + R, cy, 4, ink);
-      line(cx - R * 0.5, cy, cx - R * 0.08, cy, 1.1, ink); line(cx + R * 0.08, cy, cx + R * 0.5, cy, 1.1, ink);
-      red(() => { c.lineWidth = 3; c.beginPath(); c.moveTo(cx - 13, cy + 15); c.lineTo(cx, cy); c.lineTo(cx + 13, cy + 15); c.stroke(); });
-      line(cx, cy + 20, cx, cy + R * 0.58, 1.3, ink);
-      c.fillStyle = ink; c.font = '600 11px "Saira Condensed", Arial, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle';
-      [[0.12, 26, '2'], [0.22, 21, '4'], [0.32, 16, '6'], [0.42, 11, '8']].forEach(([f, w, n]) => { line(cx - w, cy + R * f, cx + w, cy + R * f, 1.4, ink); c.fillText(n, cx - w - 5, cy + R * f); });
-    } else {
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { line(cx + dx * R, cy + dy * R, cx + dx * R * 0.42, cy + dy * R * 0.42, 4.5, ink); line(cx + dx * R * 0.42, cy + dy * R * 0.42, cx + dx * 3, cy + dy * 3, 1, ink); }
-      c.fillStyle = ink; for (let i = 1; i <= 5; i++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.beginPath(); c.arc(cx + dx * R * 0.075 * i, cy + dy * R * 0.075 * i, 1.8, 0, TAU); c.fill(); }
-      red(() => { c.beginPath(); c.arc(cx, cy, 2.2, 0, TAU); c.fill(); });
-    }
+    const cv = $('scopeCv'), dpr = Math.min(2, window.devicePixelRatio || 1), W = window.innerWidth, H = window.innerHeight, u = Math.min(W, H), m = Math.round(u * 0.14);
+    const CW = W + m * 2, CH = H + m * 2, V = SCOPE_VIEW[key] || SCOPE_VIEW.x4, R = u * V.r, cx = CW / 2, cy = CH / 2;
+    cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr); cv.style.width = CW + 'px'; cv.style.height = CH + 'px'; cv.style.left = cv.style.top = -m + 'px';
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, CW, CH);
+    // 접안부: 바깥은 검게 · 렌즈 둘레는 경통 안쪽 금속(짙은 회색 → 검정) · 왼쪽 위로 가는 빛 테 · 바깥 고무 테 자국
+    c.fillStyle = '#000'; c.fillRect(0, 0, CW, CH);
+    const rim = c.createRadialGradient(cx, cy, R * 0.98, cx, cy, R * 1.24); rim.addColorStop(0, '#2b2e33'); rim.addColorStop(0.16, '#15171a'); rim.addColorStop(0.6, '#07080a'); rim.addColorStop(1, '#000');
+    c.fillStyle = rim; c.beginPath(); c.arc(cx, cy, R * 1.24, 0, TAU); c.fill();
+    const hl = c.createLinearGradient(cx - R, cy - R, cx + R * 0.2, cy + R * 0.2); hl.addColorStop(0, 'rgba(200,208,222,0.34)'); hl.addColorStop(1, 'rgba(200,208,222,0)');
+    c.lineCap = 'round'; c.strokeStyle = hl; c.lineWidth = Math.max(1.5, R * 0.012); c.beginPath(); c.arc(cx, cy, R * 1.045, Math.PI * 0.92, Math.PI * 1.62); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,0.045)'; c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, R * 1.15, 0, TAU); c.stroke();
+    c.save(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill(); c.restore();
+    // 렌즈 안: 가장자리 어둡게(비네팅) · 조준경마다 코팅 색 · 가장자리 색 번짐(안 청 · 밖 주황) · 유리 반사 한 줄기
+    c.save(); c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.clip();
+    const vg = c.createRadialGradient(cx, cy, R * 0.6, cx, cy, R); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(0.68, 'rgba(0,0,0,0.2)'); vg.addColorStop(0.92, 'rgba(0,0,0,0.72)'); vg.addColorStop(1, 'rgba(0,0,0,0.97)');
+    c.fillStyle = vg; c.fillRect(cx - R, cy - R, R * 2, R * 2); c.fillStyle = V.tint; c.fillRect(cx - R, cy - R, R * 2, R * 2);
+    c.lineWidth = Math.max(1.5, R * 0.011); c.strokeStyle = 'rgba(70,130,255,0.17)'; c.beginPath(); c.arc(cx, cy, R * 0.952, 0, TAU); c.stroke();
+    c.strokeStyle = 'rgba(255,140,60,0.12)'; c.beginPath(); c.arc(cx, cy, R * 0.974, 0, TAU); c.stroke();
+    const gl = c.createLinearGradient(cx - R * 0.85, cy - R * 0.85, cx, cy - R * 0.1); gl.addColorStop(0, 'rgba(255,255,255,0.09)'); gl.addColorStop(0.55, 'rgba(255,255,255,0.02)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.beginPath(); c.ellipse(cx - R * 0.34, cy - R * 0.42, R * 0.56, R * 0.24, -0.62, 0, TAU); c.fill();
+    c.restore();
+    drawRet(key, R);
   }
-  function drawDot(key) {
-    const cv = $('reticle'), dpr = Math.min(2, window.devicePixelRatio || 1), S = 120;
-    cv.width = cv.height = S * dpr; cv.style.width = cv.style.height = S + 'px';
+  // 조준선 그림 — 검은 선(ink) + 빛나는 붉은 부분(lit) · E = 렌즈 밖까지(판이 어긋나도 끝이 보이지 않게)
+  const ARMS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const RETICLES = {
+    // 2배: 굵은 기둥 → 가는 십자(위는 비움) · 붉은 원 + 점 (가까운 거리 빠른 조준)
+    x2({ c, cx, cy, R, k, E, L, lit }) {
+      L(cx - E, cy, cx - R * 0.68, cy, 3.4 * k); L(cx + R * 0.68, cy, cx + E, cy, 3.4 * k); L(cx, cy + R * 0.68, cx, cy + E, 3.4 * k);
+      L(cx - R * 0.68, cy, cx - R * 0.2, cy, 1.2 * k); L(cx + R * 0.2, cy, cx + R * 0.68, cy, 1.2 * k); L(cx, cy + R * 0.2, cx, cy + R * 0.68, 1.6 * k);
+      lit(() => { c.lineWidth = 1.8 * k; c.beginPath(); c.arc(cx, cy, R * 0.15, 0, TAU); c.stroke(); c.beginPath(); c.arc(cx, cy, 2.3 * k, 0, TAU); c.fill(); });
+    },
+    // 3배: 붉은 말굽(아래가 트임) + 가운데 점 · 아래로 낙차 점·눈금(4·5·6·8 백 m)
+    x3({ c, cx, cy, R, k, E, L, D, T, lit }) {
+      L(cx - E, cy, cx - R * 0.62, cy, 3.6 * k); L(cx + R * 0.62, cy, cx + E, cy, 3.6 * k); L(cx, cy + R * 0.62, cx, cy + E, 3.6 * k);
+      L(cx - R * 0.62, cy, cx - R * 0.13, cy, 1.1 * k); L(cx + R * 0.13, cy, cx + R * 0.62, cy, 1.1 * k); L(cx, cy + R * 0.11, cx, cy + R * 0.62, 1 * k);
+      [[0.17, '4'], [0.26, '5'], [0.36, '6'], [0.48, '8']].forEach(([f, n], i) => { const w = R * (0.05 - i * 0.008); L(cx - w, cy + R * f, cx + w, cy + R * f, 1.2 * k); D(cx, cy + R * f, 1.8 * k); T(n, cx + w + 5 * k, cy + R * f, 'left'); });
+      lit(() => { c.lineWidth = 2.3 * k; c.beginPath(); c.arc(cx, cy, R * 0.075, Math.PI * 0.5 + 0.6, Math.PI * 2.5 - 0.6); c.stroke(); c.beginPath(); c.arc(cx, cy, 2 * k, 0, TAU); c.fill(); });
+    },
+    // 4배: 빛나는 쐐기(광섬유 주황) · 굵은 옆 기둥 · 아래 낙차 사다리(3·4·5·6·8 백 m, 멀수록 좁고 촘촘)
+    x4({ c, cx, cy, R, k, E, L, T, lit }) {
+      L(cx - E, cy, cx - R * 0.55, cy, 4 * k); L(cx + R * 0.55, cy, cx + E, cy, 4 * k); L(cx, cy + R * 0.66, cx, cy + E, 4 * k);
+      L(cx - R * 0.55, cy, cx - R * 0.09, cy, 1.1 * k); L(cx + R * 0.09, cy, cx + R * 0.55, cy, 1.1 * k); L(cx, cy + R * 0.075, cx, cy + R * 0.66, 1.2 * k);
+      [[0.12, 0.075, '3'], [0.19, 0.062, '4'], [0.27, 0.05, '5'], [0.36, 0.04, '6'], [0.5, 0.028, '8']].forEach(([f, w, n]) => { L(cx - R * w, cy + R * f, cx + R * w, cy + R * f, 1.3 * k); T(n, cx - R * w - 5 * k, cy + R * f, 'right'); });
+      lit(() => { c.lineWidth = 2.7 * k; c.lineJoin = 'miter'; c.beginPath(); c.moveTo(cx - R * 0.045, cy + R * 0.052); c.lineTo(cx, cy); c.lineTo(cx + R * 0.045, cy + R * 0.052); c.stroke(); c.lineWidth = 1.4 * k; c.beginPath(); c.moveTo(cx, cy + R * 0.012); c.lineTo(cx, cy + R * 0.05); c.stroke(); }, '#ff5a22');
+    },
+    // 6배: 밀 도트 듀플렉스 — 굵은 기둥 · 가는 십자 · 팔마다 점 5개(끝 점은 조금 크게) · 가운데 붉은 점
+    x6({ c, cx, cy, R, k, E, L, D, lit }) {
+      for (const [dx, dy] of ARMS) {
+        L(cx + dx * E, cy + dy * E, cx + dx * R * 0.46, cy + dy * R * 0.46, 4.4 * k); L(cx + dx * R * 0.46, cy + dy * R * 0.46, cx + dx * R * 0.012, cy + dy * R * 0.012, 1 * k);
+        for (let i = 1; i <= 5; i++) D(cx + dx * R * 0.077 * i, cy + dy * R * 0.077 * i, (i === 5 ? 2.2 : 1.6) * k);
+      }
+      lit(() => { c.beginPath(); c.arc(cx, cy, 2 * k, 0, TAU); c.fill(); });
+    },
+    // 8배 (새로): 정밀 트리 — 가는 십자에 0.04R 눈금(5칸마다 길게 + 숫자) · 아래로 줄마다 점이 늘어나는 바람·낙차 트리 · 떠 있는 붉은 점 + 가는 고리
+    x8({ c, cx, cy, R, k, E, L, D, T, lit }) {
+      for (const [dx, dy] of ARMS) {
+        L(cx + dx * E, cy + dy * E, cx + dx * R * 0.62, cy + dy * R * 0.62, 4 * k); L(cx + dx * R * 0.62, cy + dy * R * 0.62, cx + dx * R * 0.024, cy + dy * R * 0.024, 0.9 * k);
+        for (let i = 1; i <= 14; i++) {
+          if (dy < 0 && i > 6) break;
+          const h = R * (i % 5 ? 0.011 : 0.026), x = cx + dx * R * 0.04 * i, y = cy + dy * R * 0.04 * i; L(x - dy * h, y - dx * h, x + dy * h, y + dx * h, (i % 5 ? 0.8 : 1.1) * k);
+          if (!(i % 5) && dx > 0) T(String(i), x, y - R * 0.045, 'center'); else if (!(i % 5) && dy > 0) T(String(i), x + R * 0.04, y, 'left');
+        }
+      }
+      for (let j = 1; j <= 6; j++) for (let i = 1; i <= j; i++) for (const s of [-1, 1]) D(cx + s * R * 0.04 * i, cy + R * 0.08 * j, 1.15 * k);
+      lit(() => { c.beginPath(); c.arc(cx, cy, 1.8 * k, 0, TAU); c.fill(); c.globalAlpha = 0.8; c.lineWidth = 1.1 * k; c.beginPath(); c.arc(cx, cy, R * 0.022, 0, TAU); c.stroke(); }, '#ff3328');
+    },
+    // Win94 고전 듀플렉스: 바깥 굵은 기둥 + 가운데 가는 십자 (빛나는 점 없음)
+    w94({ cx, cy, R, k, E, L }) { for (const [dx, dy] of ARMS) { L(cx + dx * E, cy + dy * E, cx + dx * R * 0.3, cy + dy * R * 0.3, 5 * k); L(cx + dx * R * 0.3, cy + dy * R * 0.3, cx, cy, 1.1 * k); } },
+  };
+  function drawRet(key, R) {
+    const cv = $('scopeRet'), dpr = Math.min(2, window.devicePixelRatio || 1), S = Math.ceil(R * 2.5);
+    cv.width = cv.height = Math.round(S * dpr); cv.style.width = cv.style.height = S + 'px';
     const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, S, S);
-    c.shadowColor = 'rgba(255,50,30,0.9)'; c.shadowBlur = 5; c.fillStyle = c.strokeStyle = '#ff3d30';
-    if (key === 'reddot') { c.beginPath(); c.arc(S / 2, S / 2, 2.4, 0, TAU); c.fill(); }
-    else {
-      c.lineWidth = 1.8; c.beginPath(); c.arc(S / 2, S / 2, 26, 0, TAU); c.stroke();
-      c.beginPath(); c.arc(S / 2, S / 2, 1.8, 0, TAU); c.fill();
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.beginPath(); c.moveTo(S / 2 + dx * 26, S / 2 + dy * 26); c.lineTo(S / 2 + dx * 20, S / 2 + dy * 20); c.stroke(); }
+    const ink = 'rgba(5,5,6,0.94)', cx = S / 2, cy = S / 2, k = Math.max(0.75, R / 300), E = R * 1.2; c.lineCap = 'butt';
+    const L = (x0, y0, x1, y1, w) => { c.strokeStyle = ink; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
+    const D = (x, y, r) => { c.fillStyle = ink; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
+    const T = (s, x, y, al) => { c.fillStyle = ink; c.font = '600 ' + Math.round(11 * k) + 'px "Saira Condensed", Arial, sans-serif'; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(s, x, y); };
+    const lit = (fn, col) => { c.save(); c.shadowColor = 'rgba(255,46,26,0.9)'; c.shadowBlur = 6 * k; c.strokeStyle = c.fillStyle = col || '#ff3b2f'; fn(); c.restore(); };
+    (RETICLES[key] || RETICLES.x4)({ c, cx, cy, R, k, E, L, D, T, lit });
+  }
+  // 판 어긋남(매 프레임): 숨 흔들림 · 걸음 · 반동 · 조준 들어가는 중(아래에서 올라오며 테가 좁아짐) — 화면 짧은 변의 4.5% 까지
+  function scopeDrift(sc, p, k) {
+    const u = Math.min(innerWidth, innerHeight), sp = clamp((p.anim.speed || 0) / 5, 0, 1), t = Cam.swayT, lim = u * 0.045;
+    const ox = clamp((Cam.swayX * 6 + Math.sin(t * 6.6) * sp * 0.012) * u, -lim, lim);
+    const oy = clamp((-Cam.swayY * 6 + Math.abs(Math.cos(t * 6.6)) * sp * 0.016 + Cam.recoilP * 2.2 + (1 - k) * 0.06) * u, -lim, lim + u * 0.03);
+    setSt(sc, 'transform', 'translate(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px) scale(' + (1 + (1 - k) * 0.1 + Math.min(0.04, Cam.recoilP * 3)).toFixed(3) + ')');
+  }
+  // 레드닷 · 홀로 (#reticle · 화면 높이 비례): 레드닷 = 또렷한 점 하나(번짐 + 뜨거운 가운데) · 홀로 = 원 + 위·옆 안쪽 눈금 + 아래 낙차 점 + 가운데 점, 홀로그램 잔 알갱이
+  function drawDot(key) {
+    const cv = $('reticle'), dpr = Math.min(2, window.devicePixelRatio || 1), H = window.innerHeight, S = Math.round(Math.max(110, H * 0.2));
+    cv.width = cv.height = Math.round(S * dpr); cv.style.width = cv.style.height = S + 'px';
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, S, S);
+    const x = S / 2, y = S / 2, k = Math.max(0.8, H / 720);
+    if (key === 'reddot') {
+      const r = 2.5 * k, bl = c.createRadialGradient(x, y, 0, x, y, r * 4.5); bl.addColorStop(0, 'rgba(255,70,40,0.5)'); bl.addColorStop(0.35, 'rgba(255,40,25,0.16)'); bl.addColorStop(1, 'rgba(255,30,20,0)');
+      c.fillStyle = bl; c.beginPath(); c.arc(x, y, r * 4.5, 0, TAU); c.fill();
+      c.shadowColor = 'rgba(255,40,25,0.95)'; c.shadowBlur = 4 * k; c.fillStyle = '#ff2b1c'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+      c.shadowBlur = 0; c.fillStyle = 'rgba(255,214,190,0.95)'; c.beginPath(); c.arc(x, y, r * 0.42, 0, TAU); c.fill();
+      return;
     }
+    const R = Math.max(18, H * 0.036), rnd = mulberry32(4117);
+    c.fillStyle = 'rgba(255,70,50,0.18)'; for (let i = 0; i < 160; i++) { const a = rnd() * TAU, d = R * (0.82 + rnd() * 0.36); c.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 0.9 * k, 0.9 * k); }
+    c.shadowColor = 'rgba(255,50,30,0.9)'; c.shadowBlur = 5 * k; c.strokeStyle = c.fillStyle = '#ff3d2e'; c.lineWidth = 1.7 * k; c.lineCap = 'round';
+    c.beginPath(); c.arc(x, y, R, 0, TAU); c.stroke();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, -1]]) { c.beginPath(); c.moveTo(x + dx * R, y + dy * R); c.lineTo(x + dx * R * 0.76, y + dy * R * 0.76); c.stroke(); }
+    c.beginPath(); c.arc(x, y + R * 0.55, 1.5 * k, 0, TAU); c.fill(); c.beginPath(); c.arc(x, y, 1.9 * k, 0, TAU); c.fill();
   }
 
   // ---------- 로비 ----------

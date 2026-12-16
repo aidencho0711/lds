@@ -69,7 +69,7 @@ const Airdrop = (() => {
     const am = ITEMS[gun].ammo; for (let i = 0; i < (gun === 'mg3' ? 3 : 2); i++) put(am, ITEMS[am].stack);
     if (Math.random() < 0.5) put('helm3', 1, { id: 'helm3', dur: ITEMS.helm3.dur });
     if (Math.random() < 0.5) put('vest3', 1, { id: 'vest3', dur: ITEMS.vest3.dur });
-    if (Math.random() < 0.7) put(gun === 'awm' || gun === 'amr' ? weightedPick([['x6', 60], ['x4', 40]]) : weightedPick([['x4', 40], ['x3', 35], ['x6', 25]]), 1);
+    if (Math.random() < 0.7) put(gun === 'awm' || gun === 'amr' ? weightedPick([['x8', 40], ['x6', 40], ['x4', 20]]) : weightedPick([['x4', 40], ['x3', 35], ['x6', 25]]), 1);
     put(Math.random() < 0.55 ? 'medkit' : 'firstaid', 1);
     if (gun === 'slr' && Math.random() < 0.5) put('extmag', 1);
     if (Math.random() < 0.45) put('pzf', 1, newWeapon('pzf', 1));   // v21: 판처파우스트 (보급상자에서만, 45%)

@@ -541,7 +541,9 @@ input[type=range] { width: 100%; accent-color: var(--amber); }
 #dmgRing { position: absolute; inset: 0; }
 .dmg { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px; border-radius: 50%; border-top: 5px solid rgba(229, 72, 77, 0.9); animation: dmgFade 1.4s forwards; filter: drop-shadow(0 0 4px rgba(229, 72, 77, 0.8)); }
 @keyframes dmgFade { to { opacity: 0; } }
-#scopeCv { position: absolute; left: 0; top: 0; }
+#scopeCv { position: absolute; left: 0; top: 0; will-change: transform; pointer-events: none; }   /* v37.93 화면보다 크게 그려 left/top 을 음수로 (10_hud.js drawScope) */
+#lootList .loot .lonly { font-size: 0.62rem; color: #e2c27a; opacity: 0.85; margin-left: 4px; white-space: nowrap; }   /* v37.93 8배율: 장착 가능한 총 */
+#scopeRet { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; }
 #reticle { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 #breath { position: absolute; left: 50%; top: calc(50% + min(30vh, 30vw)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; width: 140px; font-size: 0.7rem; color: var(--dim); }
 #breath i { display: block; height: 3px; width: 100%; background: var(--sand); align-self: flex-start; transition: width 0.1s; }
@@ -4231,7 +4233,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v37.93</div>
+    <div class="bs-ver">v38</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -4931,6 +4933,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
     <div id="hitmark"></div>
     <div id="skinKill" aria-hidden="true"></div>
     <div id="dmgRing"></div>
+    <canvas id="scopeRet" hidden></canvas>
     <canvas id="scopeCv" hidden></canvas>
     <canvas id="reticle" hidden></canvas>
     <div id="breath" hidden><i></i><span>Shift 숨 참기</span></div>
@@ -5453,7 +5456,7 @@ const DEFAULT_SETTINGS = {
   view: 'tpp', difficulty: 'normal', bots: 24,
   btnScale: 1.0, hudOpacity: 0.95, hudScale: 1.0,
   mode: 'classic', map: 'kalden', time: 'day', look: null, lobby: null, body: null, vlook: null, dcar: 'sedan', plook: null, glook: null, gshow: null,
-  sens_iron: 1, sens_reddot: 1, sens_holo: 1, sens_x2: 1, sens_x3: 1, sens_x4: 1, sens_x6: 1,
+  sens_iron: 1, sens_reddot: 1, sens_holo: 1, sens_x2: 1, sens_x3: 1, sens_x4: 1, sens_x6: 1, sens_x8: 1,
   touchLayout: {}, stickFixed: false, tslot: 0, tslots: [null, null, null], queue: 'normal', squad: 'solo', game: 'br',
   fps: 0, showFps: false,   // v20: 프레임 제한(30·60·120, 0 = 제한 없음 — 화면 주사율까지) · FPS 표시
   online: true,             // v21: 온라인 매칭 (출격 옆 버튼, 기본 켬) — 끄면 AI 와 바로 시작 (10_mm.js)
@@ -8543,7 +8546,7 @@ async function generateWorld(mapId, scene, progress) {
       const rows = [
         { lz: -5.6, ids: guns(['AR', 'SMG', 'PISTOL']), title: '총기 ① 돌격·기관단총·권총', sub: '탄창 가득 · 가져가면 잠시 뒤 다시 놓임', wide: true },
         { lz: -1.8, ids: guns(['DMR', 'SR', 'SG', 'LMG', 'RL']), title: '총기 ② 저격·산탄·기관총·로켓', sub: '지정사수·저격·산탄·경기관총·판처파우스트 · 볼트·레버·펌프식은 한 발씩', wide: true },
-        { lz: 2.0, ids: ['reddot', 'holo', 'x2', 'x3', 'x4', 'x6', 'comp', 'extmag', 'grip', 'a556', 'a762', 'a9', 'a12', 'a300', 'a45', 'a50'], title: '부착물 · 탄약', sub: '훈련장에서는 쏜 만큼 탄약이 자동으로 채워짐' },
+        { lz: 2.0, ids: ['reddot', 'holo', 'x2', 'x3', 'x4', 'x6', 'x8', 'comp', 'extmag', 'grip', 'a556', 'a762', 'a9', 'a12', 'a300', 'a45', 'a50'], title: '부착물 · 탄약', sub: '훈련장에서는 쏜 만큼 탄약이 자동으로 채워짐' },
         { lz: 5.8, ids: ['bandage', 'firstaid', 'medkit', 'drink', 'pills', 'frag', 'impact', 'molotov', 'zonegren', 'flash', 'smoke', 'knife', 'machete', 'pan', 'crowbar', 'helm1', 'helm2', 'helm3', 'vest1', 'vest2', 'vest3', 'bag1', 'bag2', 'bag3'], title: '회복 · 투척 · 근접 무기 · 방어구', sub: '투척 무기는 북쪽 벽 너머 더미에게 연습 · 근접 무기는 하나만' },
       ];
       for (const R0 of rows) {
@@ -15293,6 +15296,8 @@ const ITEMS = {
   x3: { type: 'att', slot: 'scope', name: '3배율 스코프', zoom: 3, aimT: 0.23, w: 5, color: 0x305090 },
   x4: { type: 'att', slot: 'scope', name: '4배율 스코프', zoom: 4, aimT: 0.26, w: 5, color: 0x309050 },
   x6: { type: 'att', slot: 'scope', name: '6배율 스코프', zoom: 6, aimT: 0.3, w: 5, color: 0x309050 },
+  // v37.93 8배율: 바닥에서 드물게(일반 부착물 칸 ~1~2%) · AWM·AMR 보급상자 · 스카이타워 — only: 장착 가능한 총 종류(cls)·총 id (attFits)
+  x8: { type: 'att', slot: 'scope', name: '8배율 스코프', zoom: 8, aimT: 0.34, w: 6, only: ['DMR', 'SR', 'm16a4'], color: 0xa07a2a },
   comp: { type: 'att', slot: 'muzzle', name: '보정기', recoilMul: 0.72, w: 5, color: 0x707070 },
   extmag: { type: 'att', slot: 'mag', name: '대용량 탄창', magMul: 1.4, w: 5, color: 0x505030 },
   grip: { type: 'att', slot: 'grip', name: '수직 손잡이', spreadMul: 0.8, w: 5, color: 0x4a4a4a },
@@ -15372,11 +15377,16 @@ class Inventory {
 }
 function newWeapon(id, loaded = 0) { const d = ITEMS[id]; return { id, mag: loaded, fm: 0, att: { scope: d.defScope || null, muzzle: null, mag: null, grip: null } }; }
 function weaponScore(wi) { if (!wi) return 0; const d = ITEMS[wi.id]; return { AR: 60, LMG: 63, DMR: 55, SR: 50, SMG: 45, SG: 40, PISTOL: 15, RL: 30 }[d.cls] + (d.supply ? 12 : 0) + Object.values(wi.att).filter(Boolean).length * 4; }
+// v37.93 장착 제한 글자: '지정사수소총 · 저격소총 · M16A4 전용' (only 가 있는 부착물만 · 없으면 '')
+const ATT_CLS_KO = { AR: '돌격소총', SMG: '기관단총', DMR: '지정사수소총', SR: '저격소총', SG: '산탄총', LMG: '경기관총', PISTOL: '권총' };
+//  short: 줍기 목록용 짧은 글자 '지정사수·저격·M16A4'
+function attOnlyText(attId, short) { const a = ITEMS[attId]; if (!a || !a.only) return ''; const n = a.only.map((k) => ATT_CLS_KO[k] ? (short ? ATT_CLS_KO[k].replace(/소총|총$/, '') : ATT_CLS_KO[k]) : ITEMS[k] ? ITEMS[k].name.split(' ')[0] : k); return short ? n.join('·') : n.join(' · ') + ' 전용'; }
 function attFits(attId, wid) {
   const a = ITEMS[attId], d = ITEMS[wid];
   if (wid === 's686') return false; // 중절식 2연발: 부착 불가
   if (a.slot === 'scope') {
     if (d.noScope) return false;
+    if (a.only) return a.only.includes(d.cls) || a.only.includes(wid);   // v37.93 8배율: 지정사수·저격소총·M16A4 만
     if (d.cls === 'PISTOL') return attId === 'reddot' || attId === 'holo';
     if (d.cls === 'SG') return a.zoom <= 2;
     if (d.cls === 'SMG') return a.zoom <= 4;
@@ -15521,7 +15531,7 @@ function populateLoot(scene) {
     else if (kind === 'vest' || kind === 'helmet' || kind === 'bag') {
       const lv = weightedPick(LVL_TABLE[s.tier]); const id = (kind === 'helmet' ? 'helm' : kind) + lv;
       spawnItem(scene, id, 1, jx, sy, jz, kind === 'bag' ? { id } : { id, dur: ITEMS[id].dur });
-    } else if (kind === 'att') { const a = weightedPick([['reddot', 16], ['holo', 13], ['x2', 11], ['x3', 8], ['x4', 7], ['x6', s.tier === 'low' ? 2 : 5], ['comp', 16], ['extmag', 14], ['grip', 11]]); spawnItem(scene, a, 1, jx, sy, jz); }
+    } else if (kind === 'att') { const a = weightedPick([['reddot', 16], ['holo', 13], ['x2', 11], ['x3', 8], ['x4', 7], ['x6', s.tier === 'low' ? 2 : 5], ['x8', s.tier === 'low' ? 0.6 : s.tier === 'mid' ? 1.2 : 2], ['comp', 16], ['extmag', 14], ['grip', 11]]); spawnItem(scene, a, 1, jx, sy, jz); }
     else if (kind === 'throw') { const t = weightedPick(THROW_TABLE); spawnItem(scene, t, 1, jx, sy, jz); }
   }
   // 골드 탄피 주머니: 작은 맵 8개 · 대형 맵 48개 (훈련장·데스매치 맵에는 없음)
@@ -15635,7 +15645,8 @@ function pickupItemRaw(c, it, scene, opts = {}) {
   if (n <= 0) return { ok: false, msg: '가방 공간이 부족합니다' };
   it.count -= n;
   if (it.count <= 0) removeItem(it); else if (G.net) Net.itemCount(it);
-  return { ok: true, msg: `${d.name} ${n > 1 ? '×' + n : ''} 획득${it.count > 0 ? ' (일부)' : ''}` };
+  const only = d.type === 'att' && d.only && !inv.weapons.some((w) => w && attFits(it.id, w.id)) ? ' — ' + attOnlyText(it.id) : '';   // v37.93 8배율: 맞는 총이 없으면 알려 줌
+  return { ok: true, msg: `${d.name} ${n > 1 ? '×' + n : ''} 획득${it.count > 0 ? ' (일부)' : ''}${only}` };
 }
 function dropFromInventory(c, scene, what) {
   const inv = c.inv, x = c.pos.x + rnd(-0.5, 0.5), z = c.pos.z + rnd(-0.5, 0.5), y = c.pos.y;
@@ -15735,7 +15746,7 @@ function attachFromBag(c, attId) {
 // 05_models.js — 정밀 3D 모델과 인벤토리 아이콘
 //  · 총기: 본체 + 움직이는 부품(탄창·장전손잡이·펌프·볼트·슬라이드·급탄 덮개·꺾이는 총열)
 //    VK9·P-19는 여기, 나머지 12종은 05_models_guns.js
-//  · 조준경 6종(레드닷·홀로·2·3·4·6배), 보정기·수직손잡이·대용량 탄창
+//  · 조준경 7종(레드닷·홀로·2·3·4·6·8배), 보정기·수직손잡이·대용량 탄창
 //  · 탄약·회복·방어구·가방·투척 아이템 (라벨은 캔버스로 그린 자체 디자인)
 //  · 재질은 광택 금속 / 무광 금속 / 비금속 3계열로 묶고 색은 정점 색으로 → 드로우콜 최소화
 //  · 같은 부품의 지오메트리는 한 번만 만들고 모든 인스턴스가 공유
@@ -15787,6 +15798,13 @@ const Models = (() => {
     CLS.glass = S({ color: 0xb4dcf5, roughness: 0.04, metalness: 0.25, transparent: true, opacity: 0.18, depthWrite: false, envMapIntensity: 1.6 });
     CLS.lens = S({ color: 0x14233a, roughness: 0.02, metalness: 0.9, envMapIntensity: 1.9 });
     CLS.glow = new THREE.MeshBasicMaterial({ color: 0xff5a2e });
+    // v37.93 조준경 렌즈 — 대물(호박·녹색)·접안(남보라) 코팅, 레드닷 창(주황)·홀로 창(청록), 홀로 뒤창 얇은 유리
+    CLS.lensA = S({ color: 0x5a3a10, roughness: 0.04, metalness: 0.95, envMapIntensity: 2.1 });
+    CLS.lensG = S({ color: 0x17382a, roughness: 0.04, metalness: 0.95, envMapIntensity: 2.0 });
+    CLS.lensB = S({ color: 0x241d48, roughness: 0.04, metalness: 0.92, envMapIntensity: 1.8 });
+    CLS.coatR = S({ color: 0xff6a30, roughness: 0.05, metalness: 0.6, transparent: true, opacity: 0.42, depthWrite: false, envMapIntensity: 2.2 });
+    CLS.coatH = S({ color: 0x58d0c0, roughness: 0.05, metalness: 0.6, transparent: true, opacity: 0.36, depthWrite: false, envMapIntensity: 2.2 });
+    CLS.eyeG = S({ color: 0xcfe6ff, roughness: 0.02, metalness: 0.3, transparent: true, opacity: 0.1, depthWrite: false, envMapIntensity: 0.9 });
     CLS.shadow = new THREE.MeshBasicMaterial({ map: blobTex(), color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     for (const k in CLS) CLS[k].userData.clsKey = 'cls:' + k;
   }
@@ -16039,57 +16057,190 @@ const Models = (() => {
     },
   };
 
-  // ---------- 조준경 ----------
+  // ---------- 조준경 (v37.93 리모델링) ----------
+  //  모두 레일 윗면이 원점(+z 앞) · eyeY 조준선 높이 · len 길이(뒤 끝 = −len/2, 눈은 그 뒤 relief) · 렌즈는 한쪽 면만 그리는 원판
+  //   — 레드닷·홀로의 앞유리는 앞에서만 코팅 반사가 보이고, 뒤(눈)에서는 맑은 뒷유리만 보임
+  //  부품: 톱니 고리 RIBC · 터릿 turret · 레일 집게 sclamp · 링 마운트 srings · 속 빈 경통 bell · 옆면 글자 smark
+  function RBs(w, h, l, r = 0.004) {   // 가벼운 둥근 상자(곡선 2 · 모따기 1단) — 조준경은 작아서 이걸로 충분 · 정점 절반
+    const b = Math.min(r * 0.5, w * 0.25, 0.006), d = Math.max(0.0005, w - 2 * b);
+    const geo = new THREE.ExtrudeGeometry(rrShape(Math.max(0.001, l - 2 * b), Math.max(0.001, h - 2 * b), Math.max(0, r - b)), { depth: d, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelSegments: 1, curveSegments: 2 });
+    geo.rotateY(-Math.PI / 2); geo.translate(d / 2, 0, 0); return geo;
+  }
+  function RIBC(r0, r1, len, n = 16, axis = 'z') {   // 톱니(널링) 고리: 옆면을 마루 r1 / 골 r0 로 번갈아 · 각진 면
+    let g = new THREE.CylinderGeometry(r1, r1, len, n * 2, 1, true); const p = g.attributes.position, k = r0 / r1;
+    for (let i = 0; i < p.count; i++) if ((i % (n * 2 + 1)) % 2) { p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
+    g = g.toNonIndexed(); g.computeVertexNormals();
+    if (axis === 'z') g.rotateX(Math.PI / 2); else if (axis === 'x') g.rotateZ(-Math.PI / 2);
+    return g;
+  }
+  const DISC = (r, seg = 20, back) => { const g = new THREE.CircleGeometry(r, seg); if (back) g.rotateY(Math.PI); return g; };
+  const RING = (r0, r1, seg = 20, back) => { const g = new THREE.RingGeometry(r0, r1, seg); if (back) g.rotateY(Math.PI); return g; };
+  function bell(g, rf, rb, len, t, m, y, z, seg = 22) {   // 속 빈 경통(앞 반지름 rf · 뒤 rb · 두께 t): 후드 · 눈받이
+    A(g, CY(rf, rb, len, seg, 'z', true), m, 0, y, z); A(g, flip(CY(rf - t, rb - t, len, seg, 'z', true)), m, 0, y, z);
+    A(g, RING(rf - t, rf, seg), m, 0, y, z + len / 2); A(g, RING(rb - t, rb, seg, true), m, 0, y, z - len / 2);
+  }
+  // 터릿: 받침 + 톱니 뚜껑 + 윗면 + 흰 눈금선 · axis 'y'(위) / 'x'(옆, s ±1) · (x,y,z) 경통 쪽 시작점 · r 뚜껑 반지름 · h 높이 · ticks 받침 둘레 눈금
+  function turret(g, m, wm, axis, s, x, y, z, r, h, n = 14, ticks = 0) {
+    const P = (d) => axis === 'y' ? [x, y + d, z] : [x + d * s, y, z], C = (ra, rb, l, seg) => axis === 'x' && s < 0 ? CY(rb, ra, l, seg, 'x') : CY(ra, rb, l, seg, axis);
+    const b = h * 0.34, k = h * 0.52, t = h - b - k;
+    A(g, C(r * 1.08, r * 1.16, b, 14), m, ...P(b / 2)); A(g, RIBC(r * 0.9, r, k, n, axis), m, ...P(b + k / 2)); A(g, C(r * 0.9, r * 0.97, t, 14), m, ...P(b + k + t / 2));
+    if (axis === 'y') A(g, BX(0.0008, 0.0005, r * 0.7), wm, x, y + h + 0.0002, z - r * 0.42); else A(g, BX(0.0005, r * 0.7, 0.0008), wm, x + s * (h + 0.0002), y + r * 0.42, z);
+    for (let i = 0; i < ticks; i++) { const a = i / ticks * TAU, rr = r * 1.13, q = i % 4 ? 0.45 : 0.75; if (axis === 'y') A(g, BX(0.0007, b * q, 0.0007), wm, x + Math.cos(a) * rr, y + b * (1 - q / 2), z + Math.sin(a) * rr); else A(g, BX(b * q, 0.0007, 0.0007), wm, x + s * b * (1 - q / 2), y + Math.cos(a) * rr, z + Math.sin(a) * rr); }
+  }
+  // 피카티니 레일 집게: 길이 L · 받침 높이 h · 폭 w · 오른쪽 십자 볼트 너트(nuts = z 자리) · 왼쪽은 QD 레버(qd) 또는 너트
+  function sclamp(g, m, dk, L, h, w, z = 0, qd = false, nuts = [0]) {
+    A(g, RBs(w, h, L, 0.0025), m, 0, h / 2, z);
+    for (const sx of [-1, 1]) A(g, RBs(0.0034, 0.009, L * 0.92, 0.0012), m, sx * 0.0125, -0.0022, z);
+    for (const dz of nuts) { A(g, CY(0.0036, 0.0036, 0.004, 6, 'x'), dk, 0.0162, -0.0015, z + dz); A(g, CY(0.0018, 0.0018, 0.0016, 8, 'x'), dk, 0.0188, -0.0015, z + dz); }
+    if (qd) { A(g, PF([[-0.004, 0.0028], [L * 0.62, 0.0008], [L * 0.68, -0.0034], [-0.004, -0.0032]], 0.0026), m, -0.0152, -0.0016, z - L * 0.28); A(g, CY(0.0036, 0.0036, 0.0042, 14, 'x'), dk, -0.0158, -0.0016, z - L * 0.28); }
+    else for (const dz of nuts) A(g, CY(0.0032, 0.0032, 0.003, 12, 'x'), dk, -0.0152, -0.0015, z + dz);
+  }
+  // 링 마운트: 경통 반지름 R · 중심 높이 Y · 링 자리 zs · 링 폭 wl (링 뚜껑 이음 + 나사 2개씩)
+  function srings(g, m, dk, R, Y, zs, wl = 0.013) {
+    for (const z of zs) {
+      sclamp(g, m, dk, wl + 0.007, 0.007, 0.026, z);
+      A(g, PF([[-wl / 2 - 0.0035, 0.006], [wl / 2 + 0.0035, 0.006], [wl / 2, Y - R * 0.55], [-wl / 2, Y - R * 0.55]], 0.017), m, 0, 0, z);
+      tube(g, R + 0.0034, R, wl, m, 0, Y, z, 22);
+      for (const sx of [-1, 1]) { A(g, BX(0.0046, 0.0017, wl * 0.92), m, sx * (R + 0.0036), Y + 0.0009, z); for (const dz of [-wl * 0.25, wl * 0.25]) A(g, CY(0.0015, 0.0015, 0.0012, 8, 'x'), dk, sx * (R + 0.0064), Y + 0.0009, z + dz); }
+    }
+  }
+  // 옆면 글자(흰 인쇄, 자체 표기): 왼쪽(side −1)·오른쪽(+1) 면에 붙는 얇은 판 · w = 가로 길이(m)
+  function smark(g, text, w, x, y, z, side = -1) {
+    const tex = ctex('scm:' + text, 256, 64, (c, W, H) => { c.clearRect(0, 0, W, H); txt(c, text, W / 2, H / 2 + 2, 46, '#e6e1d4', 700); });
+    A(g, PL(w, w / 4), MT(tex, { alpha: true, rough: 0.6 }), x, y, z, 0, side * Math.PI / 2, 0);
+  }
   const SC = {
-    reddot: { eyeY: 0.031, len: 0.07, relief: 0.36, build(g) {
-      const an = M('anod', 0x1d1f22);
-      A(g, RB(0.024, 0.01, 0.046, 0.002), an, 0, 0.005, 0); A(g, BX(0.014, 0.012, 0.03), an, 0, 0.015, 0);
-      tube(g, 0.0185, 0.0155, 0.062, an, 0, 0.031, 0);
-      tube(g, 0.0205, 0.0165, 0.012, an, 0, 0.031, 0.031);
-      A(g, CY(0.0155, 0.0155, 0.0015, 20), CLS.glass, 0, 0.031, 0.026);
-      A(g, CY(0.007, 0.007, 0.014, 10, 'y'), an, 0, 0.054, 0); A(g, CY(0.007, 0.007, 0.014, 10, 'x'), an, 0.024, 0.031, 0);
+    // 레드닷: 작은 관형 도트 사이트 — 높은 받침(QD 레버) · 위 터릿을 감싼 귀 · 오른쪽 터릿 · 왼쪽 밝기 다이얼(붉은 표시) · 앞 덮개를 젖혀 올림
+    //  앞유리는 붉은 반사 코팅(앞에서만) · 뒷유리는 맑은 유리 — 정조준하면 관 속으로 빛나는 점(10_hud.js drawDot)
+    reddot: { eyeY: 0.04, len: 0.056, relief: 0.17, build(g) {
+      const an = M('anod', 0x1c1e21), dk = M('anod', 0x111214), rb = M('rubber', 0x18181a), wm = M('paper', 0xe8e4d8), Y = 0.04;
+      sclamp(g, an, dk, 0.034, 0.008, 0.024, 0, true);
+      A(g, PF([[-0.017, 0.007], [0.017, 0.007], [0.0135, 0.0262], [-0.0135, 0.0262]], 0.016), an);
+      tube(g, 0.0168, 0.0138, 0.042, an, 0, Y, 0, 24);
+      tube(g, 0.0179, 0.0146, 0.01, an, 0, Y, 0.023, 24); tube(g, 0.0176, 0.0142, 0.006, an, 0, Y, -0.025, 24);
+      A(g, RBs(0.015, 0.009, 0.017, 0.003), an, 0, Y + 0.0188, 0); turret(g, an, wm, 'y', 1, 0, Y + 0.0232, 0, 0.0068, 0.0076, 12);
+      for (const sx of [-1, 1]) A(g, PF([[-0.0125, 0.052], [0.0125, 0.052], [0.0105, 0.069], [0.006, 0.0725], [-0.006, 0.0725], [-0.0105, 0.069]], 0.0032, 0.0008), an, sx * 0.0098, 0, 0);
+      A(g, CY(0.0078, 0.0078, 0.004, 14, 'x'), an, 0.0185, Y, 0); turret(g, an, wm, 'x', 1, 0.0205, Y, 0, 0.0066, 0.0068, 12);
+      A(g, CY(0.0102, 0.0102, 0.003, 16, 'x'), an, -0.0182, Y, 0.003); A(g, RIBC(0.0097, 0.0106, 0.0065, 14, 'x'), an, -0.0228, Y, 0.003); A(g, CY(0.0095, 0.0095, 0.0012, 16, 'x'), dk, -0.0266, Y, 0.003);
+      A(g, CY(0.0013, 0.0013, 0.0008, 8, 'x'), CLS.glow, -0.0273, Y + 0.0062, 0.003);
+      A(g, DISC(0.0146, 24), CLS.coatR, 0, Y, 0.0262); A(g, RING(0.0128, 0.0146, 24), dk, 0, Y, 0.0264);
+      A(g, DISC(0.0142, 24, true), CLS.eyeG, 0, Y, -0.0232);
+      // 앞 덮개: 고무 띠 + 경첩 + 젖혀 올린 뚜껑(앞으로 약 106°)
+      tube(g, 0.0189, 0.0179, 0.006, rb, 0, Y, 0.025, 24); A(g, BX(0.009, 0.0042, 0.006), rb, 0, Y + 0.0205, 0.0285);
+      A(g, CY(0.0186, 0.0186, 0.0028, 20), rb, 0, Y + 0.0262, 0.0502, -1.85, 0, 0); A(g, BX(0.007, 0.003, 0.006), rb, 0, Y + 0.0285, 0.0688, -1.85, 0, 0);
     } },
-    holo: { eyeY: 0.037, len: 0.1, relief: 0.36, build(g) {
-      const an = M('anod', 0x1d1f22), dk = M('polymer', 0x111213);
-      A(g, RB(0.03, 0.02, 0.1, 0.004), an, 0, 0.01, 0);
-      for (const sx of [-1, 1]) A(g, BX(0.004, 0.036, 0.05), an, sx * 0.0155, 0.038, 0.018);
-      A(g, RB(0.035, 0.005, 0.05, 0.002), an, 0, 0.0585, 0.018);
-      A(g, BX(0.027, 0.032, 0.002), CLS.glass, 0, 0.037, 0.04); A(g, BX(0.027, 0.032, 0.002), CLS.glass, 0, 0.037, -0.004);
-      for (let i = 0; i < 3; i++) A(g, BX(0.006, 0.004, 0.004), dk, -0.008 + i * 0.008, 0.021, -0.048);
+    // 홀로그램: 상자형 창 + 창을 감싼 덮개(후드) · 앞쪽 가로 배터리 · 뒤쪽 버튼 3개 · 오른쪽 QD 레버 · 덮개 윗면 미끄럼 방지 홈
+    //  앞유리는 청록 반사(앞에서만), 뒷유리는 맑게 — 정조준하면 창 속에 원+점 홀로그램(10_hud.js drawDot)
+    holo: { eyeY: 0.037, len: 0.1, relief: 0.18, build(g) {
+      const an = M('anod', 0x1d1f22), dk = M('anod', 0x121315), rb = M('rubber', 0x101011), Y = 0.037;
+      A(g, RBs(0.031, 0.007, 0.094, 0.0025), an, 0, 0.0035, 0);
+      for (const sx of [-1, 1]) A(g, RBs(0.0034, 0.009, 0.07, 0.0012), an, sx * 0.0125, -0.0022, 0.004);
+      A(g, PF([[-0.022, 0.0028], [0.018, 0.0012], [0.021, -0.0032], [-0.02, -0.0034]], 0.0028), an, 0.0168, -0.0012, 0.008); A(g, CY(0.0036, 0.0036, 0.0042, 14, 'x'), dk, 0.0172, -0.0012, -0.012);
+      A(g, CY(0.0036, 0.0036, 0.004, 6, 'x'), dk, -0.0162, -0.0015, 0.008);
+      A(g, RBs(0.03, 0.016, 0.098, 0.004), an, 0, 0.0152, 0);
+      A(g, CY(0.0082, 0.0082, 0.031, 14, 'x'), an, 0, 0.0158, 0.0405); A(g, RIBC(0.0077, 0.0085, 0.0055, 12, 'x'), an, 0.0182, 0.0158, 0.0405); A(g, CY(0.0072, 0.0072, 0.001, 16, 'x'), dk, 0.0212, 0.0158, 0.0405); A(g, CY(0.0084, 0.0084, 0.002, 14, 'x'), dk, -0.0162, 0.0158, 0.0405);
+      { // 덮개: ㄷ자 단면(바깥 ±0.0198 · 안 ±0.0158, 위 0.0548/0.0505)을 앞뒤로 밀어냄 — 안쪽 빈 곳이 창
+        const s = new THREE.Shape(), o = 0.0198, i = 0.0158, y0 = 0.021, to = 0.0548, ti = 0.0505, ro = 0.0075, ri = 0.0045;
+        s.moveTo(-o, y0); s.lineTo(-o, to - ro); s.quadraticCurveTo(-o, to, -o + ro, to); s.lineTo(o - ro, to); s.quadraticCurveTo(o, to, o, to - ro); s.lineTo(o, y0);
+        s.lineTo(i, y0); s.lineTo(i, ti - ri); s.quadraticCurveTo(i, ti, i - ri, ti); s.lineTo(-i + ri, ti); s.quadraticCurveTo(-i, ti, -i, ti - ri); s.lineTo(-i, y0); s.closePath();
+        const hg = new THREE.ExtrudeGeometry(s, { depth: 0.062, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0006, bevelSegments: 1, curveSegments: 4 }); hg.translate(0, 0, -0.031); A(g, hg, an);
+      }
+      for (const z of [-0.015, -0.005, 0.005, 0.015]) A(g, BX(0.022, 0.0007, 0.0022), dk, 0, 0.0553, z);
+      A(g, BX(0.0318, 0.0016, 0.003), dk, 0, 0.0496, 0.0305); A(g, BX(0.0318, 0.0014, 0.003), dk, 0, 0.0238, 0.0305); for (const sx of [-1, 1]) A(g, BX(0.0014, 0.027, 0.003), dk, sx * 0.0151, Y, 0.0305);
+      A(g, PL(0.0306, 0.0262), CLS.coatH, 0, Y, 0.0322); A(g, PL(0.0316, 0.0272), CLS.eyeG, 0, Y, -0.026, 0, Math.PI, 0);
+      for (const sx of [-1, 0, 1]) { A(g, RBs(0.0068, 0.0058, 0.0032, 0.0016), rb, sx * 0.0086, 0.0148, -0.0497); }
+      A(g, BX(0.028, 0.0012, 0.004), an, 0, 0.0187, -0.0497);
+      for (const sx of [-1, 1]) { A(g, RBs(0.0012, 0.0088, 0.046, 0.0025), dk, sx * 0.0151, 0.0152, -0.008); for (const z of [-0.026, 0.01]) A(g, CY(0.0011, 0.0011, 0.0008, 8, 'x'), an, sx * 0.0158, 0.0152, z); }
     } },
-    x2: { eyeY: 0.04, len: 0.12, relief: 0.26, build(g) {
-      const an = M('anod', 0x202226), rb = M('rubber', 0x111111);
-      A(g, RB(0.024, 0.012, 0.05, 0.002), an, 0, 0.006, 0); A(g, BX(0.014, 0.02, 0.03), an, 0, 0.018, 0);
-      A(g, CY(0.019, 0.019, 0.08, 18), an, 0, 0.04, 0); A(g, CY(0.023, 0.019, 0.025, 18), an, 0, 0.04, 0.05); A(g, CY(0.021, 0.021, 0.02, 18), rb, 0, 0.04, -0.05);
-      A(g, CY(0.0195, 0.0195, 0.002, 18), CLS.lens, 0, 0.04, 0.063); A(g, CY(0.017, 0.017, 0.002, 18), CLS.lens, 0, 0.04, -0.061);
-      A(g, CY(0.008, 0.008, 0.012, 10, 'y'), an, 0, 0.064, 0);
+    // 2배율: 30mm 짧은 경통 + 한 몸 마운트(QD) · 위·오른쪽 터릿 · 왼쪽 조명 다이얼 · 고무 눈받이 — 원·점 붉은 조준선
+    x2: { eyeY: 0.042, len: 0.128, relief: 0.2, build(g) {
+      const an = M('anod', 0x1e2023), dk = M('anod', 0x121315), rb = M('rubber', 0x0f0f10), wm = M('paper', 0xe8e4d8), Y = 0.042, R = 0.0152;
+      sclamp(g, an, dk, 0.05, 0.008, 0.024, -0.003, true);
+      A(g, PF([[-0.03, 0.007], [0.025, 0.007], [0.022, 0.018], [0.013, Y - R * 0.6], [-0.025, Y - R * 0.6], [-0.03, 0.018]], 0.017), an);
+      for (const z of [-0.022, 0.016]) { tube(g, R + 0.003, R, 0.011, an, 0, Y, z, 22); for (const sx of [-1, 1]) A(g, CY(0.0016, 0.0016, 0.0016, 8, 'x'), dk, sx * (R + 0.0036), Y + 0.007, z); }
+      A(g, CY(R, R, 0.07, 24), an, 0, Y, -0.004);
+      A(g, CY(0.0196, R, 0.014, 24), an, 0, Y, 0.038); A(g, CY(0.0198, 0.0198, 0.012, 24), an, 0, Y, 0.051); bell(g, 0.0201, 0.0201, 0.005, 0.0025, an, Y, 0.0595, 24);
+      A(g, DISC(0.0176, 24), CLS.lens, 0, Y, 0.0572); A(g, RING(0.0166, 0.0177, 24), dk, 0, Y, 0.0574);
+      A(g, CY(R, 0.0182, 0.008, 24), an, 0, Y, -0.043); A(g, RIBC(0.0184, 0.0192, 0.008, 16), an, 0, Y, -0.051); bell(g, 0.0196, 0.0196, 0.009, 0.003, rb, Y, -0.0595, 24);
+      A(g, DISC(0.0166, 24, true), CLS.lensB, 0, Y, -0.0585);
+      A(g, CY(0.0078, 0.0082, 0.003, 14, 'y'), an, 0, Y + R + 0.0008, -0.004); turret(g, an, wm, 'y', 1, 0, Y + R + 0.0023, -0.004, 0.0068, 0.0072, 12);
+      turret(g, an, wm, 'x', 1, R - 0.001, Y, -0.004, 0.0068, 0.0082, 12); turret(g, an, wm, 'x', -1, -R + 0.001, Y, -0.004, 0.0074, 0.0085, 14);
+      A(g, CY(0.0016, 0.0016, 0.0008, 8, 'x'), CLS.glow, -R - 0.0078, Y + 0.0048, -0.004);
+      smark(g, '2×', 0.012, -0.0199, Y, 0.051);
     } },
-    x3: { eyeY: 0.044, len: 0.135, relief: 0.26, build(g) {
-      const an = M('anod', 0x23262a), rb = M('rubber', 0x111111);
-      A(g, RB(0.024, 0.012, 0.06, 0.002), an, 0, 0.006, 0); A(g, BX(0.016, 0.014, 0.04), an, 0, 0.016, 0);
-      A(g, RB(0.036, 0.042, 0.08, 0.01), an, 0, 0.04, -0.005);
-      A(g, CY(0.022, 0.022, 0.035, 18), an, 0, 0.044, 0.05); A(g, CY(0.02, 0.02, 0.025, 18), rb, 0, 0.044, -0.056);
-      A(g, CY(0.0195, 0.0195, 0.002, 18), CLS.lens, 0, 0.044, 0.068); A(g, CY(0.017, 0.017, 0.002, 18), CLS.lens, 0, 0.044, -0.069);
-      A(g, CY(0.009, 0.009, 0.014, 10, 'x'), an, 0.024, 0.044, 0);
-      rail(g, -0.025, 0.02, 0.061, 0.016, an);
+    // 3배율: 프리즘 상자형 — 고무 옆판 · 윗면 레일 · 엄지 나사 2개 · 왼쪽 조명 다이얼 — 말굽 붉은 조준선 + 낙차 점
+    x3: { eyeY: 0.046, len: 0.132, relief: 0.2, build(g) {
+      const an = M('anod', 0x22252a), dk = M('anod', 0x131416), rb = M('rubber', 0x111113), wm = M('paper', 0xe8e4d8), Y = 0.046;
+      sclamp(g, an, dk, 0.06, 0.009, 0.026, -0.004, false, [-0.02, 0.008]);
+      for (const z of [-0.024, 0.004]) { A(g, RIBC(0.0051, 0.0058, 0.0055, 10, 'x'), dk, -0.0185, -0.0015, z); A(g, CY(0.0052, 0.0052, 0.0008, 12, 'x'), dk, -0.0217, -0.0015, z); A(g, CY(0.0024, 0.0024, 0.003, 8, 'x'), dk, -0.0148, -0.0015, z); }
+      A(g, PF([[-0.04, 0.008], [0.034, 0.008], [0.036, 0.02], [0.03, 0.025], [-0.034, 0.025], [-0.04, 0.019]], 0.02), an);
+      A(g, RBs(0.034, 0.048, 0.072, 0.009), an, 0, 0.047, -0.004);
+      for (const sx of [-1, 1]) A(g, RBs(0.002, 0.03, 0.05, 0.006), rb, sx * 0.0172, 0.046, -0.006);
+      A(g, CY(0.0215, 0.0195, 0.014, 24), an, 0, Y, 0.038); A(g, CY(0.022, 0.022, 0.012, 24), an, 0, Y, 0.051); bell(g, 0.0224, 0.0224, 0.009, 0.0028, an, Y, 0.0615, 24);
+      A(g, DISC(0.0194, 24), CLS.lens, 0, Y, 0.0572); A(g, RING(0.0184, 0.0195, 24), dk, 0, Y, 0.0574);
+      A(g, CY(0.0172, 0.0176, 0.01, 24), an, 0, Y, -0.045); A(g, RIBC(0.0178, 0.0186, 0.006, 14), an, 0, Y, -0.053); bell(g, 0.019, 0.019, 0.01, 0.003, rb, Y, -0.061, 24);
+      A(g, DISC(0.016, 24, true), CLS.lensB, 0, Y, -0.0605);
+      rail(g, -0.03, 0.02, 0.071, 0.016, an);
+      turret(g, an, wm, 'y', 1, 0, 0.071, 0.026, 0.0052, 0.006, 10);
+      turret(g, an, wm, 'x', 1, 0.017, Y, 0.012, 0.0062, 0.007, 12); turret(g, an, wm, 'x', -1, -0.0182, Y, -0.02, 0.0085, 0.008, 16);
+      A(g, CY(0.0016, 0.0016, 0.0008, 8, 'x'), CLS.glow, -0.0266, Y + 0.0055, -0.02);
+      smark(g, '3×32', 0.022, -0.0184, 0.0565, 0.006);
     } },
-    x4: { eyeY: 0.047, len: 0.16, relief: 0.26, build(g) {
-      const an = M('anod', 0x2a2c2f), rb = M('rubber', 0x111111);
-      A(g, RB(0.024, 0.012, 0.07, 0.002), an, 0, 0.006, 0); A(g, BX(0.018, 0.014, 0.05), an, 0, 0.016, 0);
-      A(g, PF([[-0.055, 0.02], [0.05, 0.02], [0.062, 0.072], [-0.045, 0.072]], 0.042), an);
-      A(g, CY(0.024, 0.024, 0.032, 18), an, 0, 0.047, 0.072); A(g, CY(0.019, 0.019, 0.026, 18), rb, 0, 0.047, -0.066);
-      A(g, CY(0.0215, 0.0215, 0.002, 18), CLS.lens, 0, 0.047, 0.089); A(g, CY(0.016, 0.016, 0.002, 18), CLS.lens, 0, 0.047, -0.08);
-      A(g, CY(0.0035, 0.0035, 0.085, 8), CLS.glow, 0.012, 0.075, 0.0);
-      A(g, CY(0.009, 0.009, 0.014, 10, 'x'), an, 0.026, 0.05, -0.01); A(g, CY(0.008, 0.008, 0.01, 10, 'y'), an, -0.008, 0.077, -0.03);
+    // 4배율: 단조 몸통(ACOG 풍 일반형) — 윗면 광섬유(빛 · 보호 턱) · 큰 대물 후드 · 아래 받침에 엄지 나사 2개 — 쐐기 + 낙차 사다리
+    x4: { eyeY: 0.048, len: 0.165, relief: 0.2, build(g) {
+      const an = M('anod', 0x272a2e), dk = M('anod', 0x141517), rb = M('rubber', 0x111112), wm = M('paper', 0xe8e4d8), Y = 0.048;
+      sclamp(g, an, dk, 0.07, 0.009, 0.026, -0.006, false, [-0.022, 0.012]);
+      for (const z of [-0.028, 0.006]) { A(g, RIBC(0.0052, 0.0059, 0.0055, 10, 'x'), dk, -0.0185, -0.0015, z); A(g, CY(0.0053, 0.0053, 0.0008, 12, 'x'), dk, -0.0217, -0.0015, z); A(g, CY(0.0024, 0.0024, 0.003, 8, 'x'), dk, -0.0148, -0.0015, z); }
+      A(g, RBs(0.026, 0.02, 0.08, 0.004), an, 0, 0.017, -0.006);
+      A(g, PF([[-0.054, 0.024], [0.044, 0.024], [0.05, 0.03], [0.05, 0.068], [0.04, 0.075], [-0.044, 0.075], [-0.054, 0.066]], 0.036, 0.003), an);
+      for (const sx of [-1, 1]) A(g, BX(0.0028, 0.0045, 0.06), an, sx * 0.0058, 0.0772, 0.004);
+      A(g, CY(0.0027, 0.0027, 0.058, 10), CLS.glow, 0, 0.0772, 0.004); for (const z of [-0.026, 0.034]) A(g, CY(0.0034, 0.0034, 0.003, 10), dk, 0, 0.0772, z);
+      A(g, CY(0.0255, 0.0228, 0.022, 24), an, 0, Y, 0.061); bell(g, 0.0262, 0.0262, 0.01, 0.003, an, Y, 0.077, 24);
+      A(g, DISC(0.0228, 24), CLS.lens, 0, Y, 0.0722); A(g, RING(0.0216, 0.0229, 24), dk, 0, Y, 0.0724);
+      A(g, CY(0.0188, 0.0176, 0.014, 24), an, 0, Y, -0.061); A(g, RIBC(0.019, 0.0198, 0.006, 16), an, 0, Y, -0.071); bell(g, 0.0202, 0.0202, 0.0085, 0.003, rb, Y, -0.07825, 24);
+      A(g, DISC(0.0172, 24, true), CLS.lensB, 0, Y, -0.0775);
+      turret(g, an, wm, 'x', 1, 0.0188, Y, 0.02, 0.0064, 0.0068, 12); turret(g, an, wm, 'y', 1, 0, 0.075, -0.039, 0.006, 0.0062, 12);
+      smark(g, '4×32', 0.026, -0.0183, 0.062, 0.002);
     } },
-    x6: { eyeY: 0.052, len: 0.29, relief: 0.26, build(g) {
-      const an = M('anod', 0x1b1d20), rb = M('rubber', 0x101010);
-      for (const z of [-0.055, 0.055]) { A(g, RB(0.022, 0.026, 0.02, 0.003), an, 0, 0.013, z); A(g, TOR(0.0142, 0.004, 8, 18), an, 0, 0.052, z); }
-      A(g, CY(0.0127, 0.0127, 0.16, 18), an, 0, 0.052, 0);
-      A(g, CY(0.026, 0.0127, 0.055, 20), an, 0, 0.052, 0.107); A(g, CY(0.026, 0.026, 0.02, 20), an, 0, 0.052, 0.144);
-      A(g, CY(0.0127, 0.019, 0.035, 18), an, 0, 0.052, -0.097); A(g, CY(0.02, 0.02, 0.035, 18), rb, 0, 0.052, -0.13);
-      A(g, CY(0.024, 0.024, 0.002, 20), CLS.lens, 0, 0.052, 0.155); A(g, CY(0.017, 0.017, 0.002, 18), CLS.lens, 0, 0.052, -0.148);
-      A(g, CY(0.0105, 0.0105, 0.022, 14, 'y'), an, 0, 0.074, 0); A(g, CY(0.0105, 0.0105, 0.022, 14, 'x'), an, -0.024, 0.052, 0); A(g, CY(0.0085, 0.0085, 0.016, 12, 'x'), an, 0.022, 0.052, 0);
+    // 6배율: 30mm 사냥·저격 조준경 — 링 마운트 2개 · 터릿 3개(왼쪽 조명 붉은 끝) · 배율 고리 + 손잡이 · 초록 코팅 대물렌즈 — 밀 도트 조준선
+    x6: { eyeY: 0.052, len: 0.29, relief: 0.2, build(g) {
+      const an = M('anod', 0x1b1d20), dk = M('anod', 0x111214), rb = M('rubber', 0x0e0e0f), wm = M('paper', 0xe8e4d8), Y = 0.052, R = 0.0152;
+      srings(g, an, dk, R, Y, [-0.058, 0.058]);
+      A(g, CY(R, R, 0.17, 24), an, 0, Y, 0);
+      A(g, RBs(0.0335, 0.0335, 0.046, 0.011), an, 0, Y, 0.002);
+      turret(g, an, wm, 'y', 1, 0, Y + 0.0165, 0.002, 0.0108, 0.0135, 14, 12); turret(g, an, wm, 'x', 1, 0.0165, Y, 0.002, 0.0102, 0.012, 14);
+      turret(g, an, wm, 'x', -1, -0.0165, Y, 0.002, 0.0112, 0.011, 14); A(g, CY(0.0024, 0.0024, 0.0012, 10, 'x'), CLS.glow, -0.0281, Y, 0.002);
+      A(g, CY(0.0255, R, 0.05, 24), an, 0, Y, 0.11); A(g, CY(0.0258, 0.0258, 0.014, 24), an, 0, Y, 0.142); bell(g, 0.0262, 0.0262, 0.006, 0.003, an, Y, 0.152, 24);
+      A(g, DISC(0.0226, 24), CLS.lensG, 0, Y, 0.1492); A(g, RING(0.0214, 0.0227, 24), dk, 0, Y, 0.1494);
+      A(g, RIBC(0.0166, 0.0176, 0.014, 16), an, 0, Y, -0.093); A(g, BX(0.003, 0.009, 0.007), an, 0.0184, Y + 0.004, -0.093, 0, 0, -0.35);
+      A(g, CY(0.0166, 0.0196, 0.024, 24), an, 0, Y, -0.112); A(g, RIBC(0.0198, 0.0206, 0.008, 16), an, 0, Y, -0.128); bell(g, 0.0208, 0.0208, 0.013, 0.0032, rb, Y, -0.1385, 24);
+      A(g, DISC(0.0174, 24, true), CLS.lensB, 0, Y, -0.143);
+      smark(g, '6×40', 0.022, -(R + 0.0003), Y, -0.036);
+    } },
+    // 8배율 (v37.93 새로): 34mm 정밀 저격 조준경 — 일체형 마운트(링 2 · 수평계) · 노출형 고도 터릿(제로 스톱 띠 · 눈금) · 오른쪽 터릿
+    //  왼쪽 시차·조명 겸용 큰 다이얼(붉은 끝) · 배율 고리 + 손잡이 · 긴 차광 후드 · 금빛 코팅 대물렌즈 — 정밀 트리 조준선 (지정사수·저격소총·M16A4 전용, 05_items.js)
+    x8: { eyeY: 0.056, len: 0.332, relief: 0.2, build(g) {
+      const an = M('anod', 0x1a1c1f), dk = M('anod', 0x101113), rb = M('rubber', 0x0d0d0e), al = M('alu', 0x8d9298), wm = M('paper', 0xe8e4d8), Y = 0.056, R = 0.017;
+      sclamp(g, an, dk, 0.138, 0.009, 0.026, -0.007, false, [-0.05, -0.006, 0.04]);
+      for (const z of [-0.064, 0.05]) {
+        A(g, PF([[-0.012, 0.008], [0.012, 0.008], [0.0085, Y - R * 0.5], [-0.0085, Y - R * 0.5]], 0.018), an, 0, 0, z);
+        tube(g, R + 0.0036, R, 0.016, an, 0, Y, z, 24);
+        for (const sx of [-1, 1]) { A(g, BX(0.0046, 0.0018, 0.0148), an, sx * (R + 0.0038), Y + 0.001, z); for (const dz of [-0.0045, 0.0045]) A(g, CY(0.0016, 0.0016, 0.0012, 8, 'x'), dk, sx * (R + 0.0067), Y + 0.001, z + dz); }
+      }
+      A(g, RBs(0.006, 0.0075, 0.014, 0.002), an, -(R + 0.0072), Y - 0.0085, -0.064); A(g, CY(0.0019, 0.0019, 0.0095, 10), CLS.lensG, -(R + 0.0072), Y - 0.0045, -0.064);
+      A(g, CY(R, R, 0.19, 24), an, 0, Y, 0);
+      A(g, RBs(0.038, 0.038, 0.054, 0.012), an, 0, Y, 0.006);
+      turret(g, an, wm, 'y', 1, 0, Y + 0.0188, 0.006, 0.0128, 0.02, 16, 16); A(g, CY(0.0133, 0.0133, 0.0022, 18, 'y'), al, 0, Y + 0.0188 + 0.0072, 0.006);
+      turret(g, an, wm, 'x', 1, 0.0188, Y, 0.006, 0.0118, 0.014, 14, 12);
+      turret(g, an, wm, 'x', -1, -0.0188, Y, 0.006, 0.0145, 0.009, 16);
+      A(g, CY(0.0082, 0.0082, 0.006, 14, 'x'), an, -0.031, Y, 0.006); A(g, RIBC(0.0075, 0.0082, 0.005, 12, 'x'), an, -0.0365, Y, 0.006); A(g, CY(0.0074, 0.0074, 0.001, 16, 'x'), dk, -0.0392, Y, 0.006); A(g, CY(0.0036, 0.0036, 0.0012, 14, 'x'), CLS.glow, -0.0399, Y, 0.006);
+      A(g, CY(0.0282, R, 0.056, 26), an, 0, Y, 0.123); A(g, CY(0.0285, 0.0285, 0.016, 26), an, 0, Y, 0.159); bell(g, 0.0289, 0.0289, 0.034, 0.0026, an, Y, 0.184, 26);
+      for (const z of [0.176, 0.192]) A(g, CY(0.0292, 0.0292, 0.0016, 26), dk, 0, Y, z);
+      A(g, DISC(0.0255, 26), CLS.lensA, 0, Y, 0.1672); A(g, RING(0.0244, 0.0256, 26), dk, 0, Y, 0.1674);
+      A(g, RIBC(0.0188, 0.0198, 0.016, 18), an, 0, Y, -0.104); A(g, BX(0.0034, 0.011, 0.008), an, 0.0208, Y + 0.0045, -0.104, 0, 0, -0.42);
+      A(g, CY(0.0186, 0.0222, 0.03, 26), an, 0, Y, -0.127); A(g, RIBC(0.0222, 0.023, 0.01, 18), an, 0, Y, -0.147); bell(g, 0.0232, 0.0232, 0.014, 0.0034, rb, Y, -0.159, 26);
+      A(g, DISC(0.0196, 26, true), CLS.lensB, 0, Y, -0.1645);
+      smark(g, '8×44', 0.026, -(R + 0.0003), Y, -0.0385);
     } },
     // Win94 고정 조준경 (주울 수 없음): 가는 몸통의 고전 사냥용 2.7배 스코프 · 받침 위 링 2개 · 접안부에 놋쇠 띠
     w94: { eyeY: 0.042, len: 0.28, relief: 0.26, build(g) {
@@ -24814,13 +24965,14 @@ const UPGM = (() => {
   //    대용량 탄창: 탄창 바닥 면 가운데(+y 탄창 안 · sub = [폭, 깊이]) — 05_models_gupgfx.js magFloor 가 실제 탄창(외장 포함)에서 잼
   //  조준경 표: arc = 관 둘레 판 { yc 관 중심 높이, r 관 반지름, zs 구간들(손잡이·링을 피함), a [아래 각, 위 각] (+x 쪽, −x 는 거울) } · pl = 상자형 옆판 [x 바깥 면, y0, y1, z0, z1]
   //    ring = 대물렌즈 둘레 [z, R, yc]. 조준선(관 안·위)은 비워 둠 — 위에는 아무것도 붙이지 않음
-  const ASC = {
-    reddot: { arc: { yc: 0.031, r: 0.0185, zs: [[-0.029, 0.023]], a: [-1.08, -0.45] }, ring: [0.037, 0.0205, 0.031] },
-    holo: { pl: [[0.0175, 0.024, 0.052, -0.002, 0.04], [0.015, 0.004, 0.016, -0.046, 0.046]] },
-    x2: { arc: { yc: 0.04, r: 0.019, zs: [[-0.036, 0.034]], a: [-1.1, -0.4] }, ring: [0.0625, 0.023, 0.04] },
-    x3: { pl: [[0.018, 0.03, 0.05, -0.04, -0.013], [0.018, 0.03, 0.05, 0.013, 0.03]], ring: [0.0675, 0.022, 0.044] },
-    x4: { pl: [[0.021, 0.024, 0.038, -0.048, 0.05]], ring: [0.089, 0.024, 0.047] },
-    x6: { arc: { yc: 0.052, r: 0.0127, zs: [[-0.048, -0.014], [0.014, 0.048]], a: [-1.2, -0.35] }, ring: [0.154, 0.026, 0.052] },
+  const ASC = {   // v37.93 조준경 리모델링에 맞춘 자리 (8배율 추가)
+    reddot: { arc: { yc: 0.04, r: 0.0168, zs: [[-0.02, 0.016]], a: [-1.0, -0.75] }, ring: [0.028, 0.0179, 0.04] },
+    holo: { pl: [[0.0198, 0.026, 0.05, -0.028, 0.028], [0.0158, 0.009, 0.021, -0.045, 0.03]] },
+    x2: { arc: { yc: 0.042, r: 0.0152, zs: [[-0.016, 0.0105]], a: [-0.95, -0.62] }, ring: [0.062, 0.0201, 0.042] },
+    x3: { pl: [[0.0182, 0.062, 0.068, -0.036, 0.028], [0.0182, 0.025, 0.031, -0.036, 0.028]], ring: [0.066, 0.0224, 0.046] },
+    x4: { pl: [[0.0182, 0.028, 0.038, -0.048, 0.044]], ring: [0.082, 0.0262, 0.048] },
+    x6: { arc: { yc: 0.052, r: 0.0152, zs: [[-0.051, -0.0215], [0.0255, 0.051]], a: [-1.2, -0.35] }, ring: [0.155, 0.0262, 0.052] },
+    x8: { arc: { yc: 0.056, r: 0.017, zs: [[-0.055, -0.0225], [0.061, 0.092]], a: [-1.2, -0.35] }, ring: [0.201, 0.0289, 0.056] },
   };
   // 관 둘레 판: 반지름 R0~R1 · 각 a0~a1 (x 축에서 반시계) · 길이 len (z 가운데 0)
   function ARCG(R0, R1, a0, a1, len, seg = 8) {
@@ -36298,7 +36450,7 @@ const Airdrop = (() => {
     const am = ITEMS[gun].ammo; for (let i = 0; i < (gun === 'mg3' ? 3 : 2); i++) put(am, ITEMS[am].stack);
     if (Math.random() < 0.5) put('helm3', 1, { id: 'helm3', dur: ITEMS.helm3.dur });
     if (Math.random() < 0.5) put('vest3', 1, { id: 'vest3', dur: ITEMS.vest3.dur });
-    if (Math.random() < 0.7) put(gun === 'awm' || gun === 'amr' ? weightedPick([['x6', 60], ['x4', 40]]) : weightedPick([['x4', 40], ['x3', 35], ['x6', 25]]), 1);
+    if (Math.random() < 0.7) put(gun === 'awm' || gun === 'amr' ? weightedPick([['x8', 40], ['x6', 40], ['x4', 20]]) : weightedPick([['x4', 40], ['x3', 35], ['x6', 25]]), 1);
     put(Math.random() < 0.55 ? 'medkit' : 'firstaid', 1);
     if (gun === 'slr' && Math.random() < 0.5) put('extmag', 1);
     if (Math.random() < 0.45) put('pzf', 1, newWeapon('pzf', 1));   // v21: 판처파우스트 (보급상자에서만, 45%)
@@ -38230,7 +38382,7 @@ const SkyTower = (() => {
     if (Math.random() < SKY.gear) put('helm3', 1, { id: 'helm3', dur: ITEMS.helm3.dur });
     if (Math.random() < SKY.gear) put('vest3', 1, { id: 'vest3', dur: ITEMS.vest3.dur });
     if (Math.random() < SKY.gear) put('bag3', 1);
-    put(Math.random() < 0.5 ? 'x4' : 'x6', 1); put('medkit', 1);
+    const sr = Math.random(); put(sr < 0.5 ? 'x4' : sr < 0.85 ? 'x6' : 'x8', 1); put('medkit', 1);   // v37.93 8배율 15%
   }
   // 모든 기기
   function go(e) {
@@ -41109,6 +41261,10 @@ function updateMeleeVM(dt, p) {
   }
   if (G.sunDir) { _q.copy(G.camera.quaternion).invert(); VM.dir.position.copy(G.sunDir).applyQuaternion(_q).multiplyScalar(5); }
 }
+// v37.93 배율 → 시야각: 화면 가운데 크기가 기준 시야 b° 의 z 배가 되는 시야각 (z 배율 조준경)
+const magFov = (b, z) => Math.atan(Math.tan(b * Math.PI / 360) / z) * 360 / Math.PI;
+// 배율 조준경 숨 흔들림 세기 (10_hud.js 숨 막대도 이 목록에 있는 조준경만)
+const SCOPE_SWAY = { x3: 0.0011, x4: 0.0017, x6: 0.0027, x8: 0.0034, w94: 0.001 };
 function sightInfo(p) {
   const w = p.weapon; if (!w) return { key: 'iron', zoom: 1.05, mag: false, aimT: 0.18, reticle: null };
   const am = ITEMS[w.id].adsMul || 1;
@@ -41152,9 +41308,12 @@ function updateCamera(dt) {
   const fppBase = G.firstPerson && p.mode === 'ground' && p.alive && !p.mdep;   // v31.1 박격포를 설치한 동안은 3인칭 (땅에 놓인 박격포와 날아갈 길을 봄)
   const PK = pickTick(dt, p, fppBase && !p.veh && !p.knocked);   // v23 1인칭 줍기 진행
   // v29.2 시야각 설정: 3인칭 72° 기준의 차이를 더함 — 정조준할수록 줄여 조준경 배율은 그대로
-  cam.fov = ((fppBase ? 78 : lerp(72, 78, adsE)) + ((SETTINGS.fov || 72) - 72) * (1 - adsE)) / Cam.zoom; cam.updateProjectionMatrix();
+  //  v37.93 배율 조준경은 진짜 배율: 화면 가운데 물체가 맨눈(78°)보다 정확히 N배 크게 — tan(시야/2) 를 N 으로 나눔 (예전엔 각도를 나눠 6배가 7.1배·4배가 4.7배로 보였음)
+  //   레드닷·홀로·가늠자(1.05~1.3)는 예전처럼 각도를 나눠 그대로
+  const fb = (fppBase ? 78 : lerp(72, 78, adsE)) + ((SETTINGS.fov || 72) - 72) * (1 - adsE);
+  cam.fov = si.mag ? magFov(fb, Cam.zoom) : fb / Cam.zoom; cam.updateProjectionMatrix();
   // 배율 조준경 흔들림 (호흡). PC는 Shift로 잠시 숨참기
-  const swayBase = adsE > 0.5 ? ({ x3: 0.0011, x4: 0.0017, x6: 0.0027, w94: 0.001 }[si.key] || 0) : 0;
+  const swayBase = adsE > 0.5 ? (SCOPE_SWAY[si.key] || 0) : 0;
   const hold = (Input.keys.ShiftLeft || Input.keys.ShiftRight) && swayBase > 0 && Cam.breath > 0;
   Cam.breath = clamp(Cam.breath + (hold ? -dt / 4.5 : dt / 7), 0, 1);
   const amp = swayBase * (p.stance === 'prone' ? 0.35 : p.stance === 'crouch' ? 0.6 : 1) * (p.anim.speed > 0.8 ? 2 : 1) * (hold ? 0.15 : 1) * (IS_TOUCH ? 0.6 : 1);
@@ -45821,6 +45980,16 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v38', d: '2026-12-16', t: '조준경 전면 리모델링 · 새 8배율 스코프 · 배율이 진짜 배율로', items: [
+    '모든 조준경을 새로 만들었습니다 — 경통 · 대물/접안 렌즈 경통 · 톱니 터릿과 눈금 · 링 마운트와 레일 집게 · 코팅된 렌즈 색 · 옆면 표기까지',
+    '레드닷은 작은 관형 도트 사이트로(높은 받침 · 위·옆 터릿 · 밝기 다이얼 · 젖혀 올린 앞 덮개 · 붉은 코팅 앞유리), 홀로그램은 덮개를 두른 상자형 창으로(가로 배터리 · 뒤쪽 버튼 · 청록 코팅 창) — 둘이 확실히 달라 보입니다',
+    '레드닷은 또렷한 점 하나(가운데가 뜨겁게 빛나고 살짝 번짐), 홀로그램은 원 + 안쪽 눈금 + 아래 낙차 점 + 가운데 점에 홀로그램 특유의 잔 알갱이',
+    '배율이 이제 진짜 배율입니다 — 예전엔 시야각을 그냥 나눠서 6배가 실제로는 7.1배, 4배가 4.7배, 3배가 3.5배, 2배가 2.3배로 보였습니다. 이제 화면 가운데 물체가 맨눈보다 정확히 2 · 3 · 4 · 6 · 8배 (Win94 도 정확히 2.7배)',
+    '배율 조준경 화면 새 단장 — 접안부 금속 테와 빛 테, 렌즈 가장자리 어둠 · 색 번짐 · 유리 반사, 조준경마다 다른 렌즈 색. 숨 흔들림 · 걸음 · 반동 때 그림자 테가 한쪽으로 살짝 몰립니다 (탄은 늘 조준선 가운데로)',
+    '조준선도 모두 새로 — 2배 붉은 원·점, 3배 붉은 말굽 + 낙차 점, 4배 빛나는 쐐기 + 낙차 사다리(3~8 백 m), 6배 밀 도트, 8배 정밀 트리(눈금 · 바람·낙차 점 줄) · 폰과 PC 에서 같은 모양',
+    '새 부착물 「8배율 스코프」 — 바닥에서 드물게 나오고 AWM · AMR 보급 상자와 칼덴 타워 보급에서도 나옵니다. 지정사수소총(Mini14 · SLR) · 저격소총(M24 · AWM · Kar98k · AMR) · M16A4 에만 달 수 있습니다 (가방 · 줍기 목록에 표시)',
+    '설정 → 조준경별 감도에 8배율 추가 · 훈련장 부속품 탁자에도 8배율',
+  ] },
   { v: 'v37.93', d: '2026-12-16', t: '총소리가 총마다 달라졌습니다 — 소리만 듣고도 어떤 총인지 구별', items: [
     '예전엔 모든 총이 같은 낮은 「쿵」 소리에 묻혀 비슷하게 들렸습니다 — 이제 총마다 소리의 높낮이 · 길이 · 날카로움이 다르고, 휴대폰 스피커에서도 차이가 들립니다',
     '5.56 소총(M416 · M16A4 · AUG · Mini14 · M249)은 밝고 날카롭게, 7.62 소총(AKM · Beryl · Groza · SLR · DP-28 · MG3)은 굵고 거칠게, 저격총은 길게 울리고, 산탄총은 크랙 없이 깊게, 9mm 기관단총 · 권총은 가볍고 짧게',
@@ -48071,7 +48240,7 @@ const Dev = (() => {
   }
 
   // ---------- 경기 치트 ----------
-  const SCOPE_FOR = { SR: ['x6', 'x4', 'x3'], DMR: ['x4', 'x3', 'x2'] };
+  const SCOPE_FOR = { SR: ['x8', 'x6', 'x4', 'x3'], DMR: ['x4', 'x3', 'x2'] };
   // v36.41 캐릭터 c(나 · 팀원 · 봇)에게 총 하나 — 부착물·탄약 포함, 빈 칸 → 든 칸 순으로 넣고 바로 든다
   function gunFor(c, id) {
     const d = ITEMS[id], w = newWeapon(id, d.mag);
@@ -49752,7 +49921,7 @@ const DM = (() => {
   let S = null;
   const ALL_GUNS = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'weapon' && !ITEMS[k].rocket && !ITEMS[k].lob);   // 판처파우스트(1회용 로켓)는 대결·데스매치 총에서 제외
   const TDM_GUNS = ALL_GUNS.filter((k) => ITEMS[k].cls !== 'PISTOL');          // 전원 권총만 드는 판은 제외
-  const SCOPES = ['reddot', 'holo', 'x2', 'x3', 'x4', 'x6'];
+  const SCOPES = ['reddot', 'holo', 'x2', 'x3', 'x4', 'x6', 'x8'];
   const TEAM_NAMES = ['블루', '레드'];
 
   // 무작위 장비: 총 + 그 총에 맞는 스코프(없으면 기본 가늠자). prev와 다른 조합
@@ -54146,6 +54315,7 @@ const HUD = (() => {
       const b = h('button', 'loot' + (i === focusIdx ? ' focus' : '') + (it._want ? ' want' : '') + (it.bx ? ' inbox' : ''));
       b.appendChild(ico(it.id, it.inst && it.inst.att, wideItem(it.id) ? 'ico wide sm' : 'ico sm'));
       b.appendChild(h('span', 'lt', itemLabel(it)));
+      if (ITEMS[it.id].only) { b.title = attOnlyText(it.id); b.appendChild(h('small', 'lonly', attOnlyText(it.id, true))); }   // v37.93 8배율: 장착 가능한 총(짧게)
       const mk = h('span', 'micro'); if (i === 0) { if (IS_TOUCH) mk.innerHTML = Touch.icon('pickup'); else mk.textContent = 'F'; } b.appendChild(mk);
       b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (it.alive && G.player) doPickup(G.player, it); });
       box.appendChild(b);
@@ -54504,14 +54674,14 @@ const HUD = (() => {
     drawSound(p, dt); updateFuse(p);
     // 조준점: 모양 · 색 · 크기 · 벌어짐은 10_hud_xhair.js (캔버스에 그림 · 산탄총 호 · 투척 점 포함)
     const chOn = ground && adsE < 0.3; setSt($('crosshair'), 'display', chOn ? '' : 'none'); Xhair.frame(p, dt, chOn);
-    // 배율 조준경: 렌즈 밖은 검게, 안쪽에 조준선 / 레드닷·홀로: 유리 위에 빛나는 조준점
+    // 배율 조준경: 렌즈 밖은 검게(접안부 판 · 흔들리면 어긋남), 그 아래 조준선 / 레드닷·홀로: 유리 위에 빛나는 조준점
     const scopeOn = ground && si && si.mag && adsE > 0.72;
-    const sc = $('scopeCv'); sc.hidden = !scopeOn;
-    if (scopeOn) { if (scopeKey !== si.key + innerWidth + 'x' + innerHeight) { drawScope(si.key); scopeKey = si.key + innerWidth + 'x' + innerHeight; } sc.style.opacity = clamp((adsE - 0.72) / 0.22, 0, 1); }
+    const sc = $('scopeCv'), sr = $('scopeRet'); sc.hidden = sr.hidden = !scopeOn;
+    if (scopeOn) { if (scopeKey !== si.key + innerWidth + 'x' + innerHeight) { drawScope(si.key); scopeKey = si.key + innerWidth + 'x' + innerHeight; } const sk = clamp((adsE - 0.72) / 0.22, 0, 1); sc.style.opacity = sr.style.opacity = sk; scopeDrift(sc, p, sk); }
     const rt = $('reticle'), dotOn = ground && si && (si.key === 'reddot' || si.key === 'holo') && adsE > 0.8 && !p.rl;
     rt.hidden = !dotOn;
-    if (dotOn) { if (reticleKey !== si.key) { drawDot(si.key); reticleKey = si.key; } rt.style.opacity = clamp((adsE - 0.8) / 0.15, 0, 1); }
-    const br = $('breath'); br.hidden = !(scopeOn && !IS_TOUCH && (si.key === 'x3' || si.key === 'x4' || si.key === 'x6' || si.key === 'w94'));
+    if (dotOn) { if (reticleKey !== si.key + innerHeight) { drawDot(si.key); reticleKey = si.key + innerHeight; } rt.style.opacity = clamp((adsE - 0.8) / 0.15, 0, 1); }
+    const br = $('breath'); br.hidden = !(scopeOn && !IS_TOUCH && SCOPE_SWAY[si.key]);
     if (!br.hidden) br.firstElementChild.style.width = Math.round(Cam.breath * 100) + '%';
     if (hmT > 0) { hmT -= dt; if (hmT <= 0) $('hitmark').style.opacity = 0; }
     // 진행 표시 (재장전/회복/장착)
@@ -54741,7 +54911,7 @@ const HUD = (() => {
     // 주변 아이템
     const gbox = $('invGround'); gbox.innerHTML = '';
     if (!loot.length) gbox.appendChild(h('div', 'micro', '주변에 아이템이 없습니다'));
-    loot.forEach(it => { const r = row(itemLabel(it), it.box ? Crates.label(it.box) : '', [btn('줍기', () => doPickup(p, it))], ico(it.id, it.inst && it.inst.att, wideItem(it.id) ? 'ico wide' : 'ico')); if (it._want) r.classList.add('want'); gbox.appendChild(r); });
+    loot.forEach(it => { const r = row(itemLabel(it), it.box ? Crates.label(it.box) : attOnlyText(it.id), [btn('줍기', () => doPickup(p, it))], ico(it.id, it.inst && it.inst.att, wideItem(it.id) ? 'ico wide' : 'ico')); if (it._want) r.classList.add('want'); gbox.appendChild(r); });
     // 가방
     const cap = inv.capacity(), wgt = inv.weight();
     $('invCap').textContent = `${Math.round(wgt)} / ${cap}`; $('capBar').style.width = clamp(wgt / cap * 100, 0, 100) + '%';
@@ -54751,11 +54921,11 @@ const HUD = (() => {
     for (const id of ids) {
       const d = ITEMS[id], acts = [];
       if (d.type === 'heal' || d.type === 'boost') acts.push(btn('사용', () => { useConsumable(p, id); closeInv(); }));
-      if (d.type === 'att') acts.push(btn('장착', () => { if (!attachFromBag(p, id)) toast('장착할 수 있는 무기가 없습니다', 'warn'); }));
+      if (d.type === 'att') acts.push(btn('장착', () => { if (!attachFromBag(p, id)) toast(d.only ? `장착할 수 있는 무기가 없습니다 · ${attOnlyText(id)}` : '장착할 수 있는 무기가 없습니다', 'warn'); }));
       if (d.type === 'throw') acts.push(btn(inv.throwSel === id ? '선택됨' : '선택', () => { inv.throwSel = id; }));
       acts.push(btn('1개 버리기', () => dropFromInventory(p, G.scene, { item: id, count: 1 })));
       if (inv.count(id) > 1) acts.push(btn('모두', () => dropFromInventory(p, G.scene, { item: id })));
-      ibox.appendChild(row(`${d.name} ×${inv.count(id)}`, `무게 ${(d.w * inv.count(id)).toFixed(1)}`, acts, ico(id)));
+      ibox.appendChild(row(`${d.name} ×${inv.count(id)}`, `무게 ${(d.w * inv.count(id)).toFixed(1)}` + (d.only ? ' · ' + attOnlyText(id) : ''), acts, ico(id)));   // v37.93 8배율: 장착 가능한 총
     }
     // 장비
     const gb = $('invGear'); gb.innerHTML = '';
@@ -54816,57 +54986,119 @@ const HUD = (() => {
   function renderSettings() { SetUI.render(); }
 
   // ---------- 조준경 화면 ----------
+  //  v37.93 배율 조준경 = 접안부 그림자 판(#scopeCv · 화면보다 사방 m 만큼 크게 그려서 어긋나도 빈틈 없음) + 그 아래 조준선(#scopeRet · 늘 화면 가운데)
+  //   판은 숨 흔들림 · 걸음 · 반동 · 조준 들어갈 때 살짝 어긋나 그림자 테가 한쪽으로 몰림 (눈이 조준경 바로 뒤에서 벗어날 때처럼) — 탄은 늘 조준선 가운데
+  //   조준선 크기·굵기는 렌즈 반지름 R 비례 → 폰 가로(높이 412)와 PC(720~1440)에서 같은 모양
+  const SCOPE_VIEW = { x2: { r: 0.47, tint: 'rgba(140,190,255,0.035)' }, x3: { r: 0.45, tint: 'rgba(255,196,120,0.04)' }, x4: { r: 0.43, tint: 'rgba(255,176,110,0.04)' }, x6: { r: 0.41, tint: 'rgba(120,230,170,0.035)' }, x8: { r: 0.4, tint: 'rgba(255,214,140,0.045)' }, w94: { r: 0.44, tint: 'rgba(255,220,170,0.05)' } };
   let scopeKey = '', reticleKey = '';
   function drawScope(key) {
-    const cv = $('scopeCv'), dpr = Math.min(2, window.devicePixelRatio || 1), W = window.innerWidth, H = window.innerHeight;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
-    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const R = Math.min(W, H) * ({ x2: 0.47, x3: 0.45, x4: 0.43, x6: 0.41, w94: 0.44 }[key] || 0.43), cx = W / 2, cy = H / 2;
-    c.fillStyle = '#000'; c.beginPath(); c.rect(0, 0, W, H); c.arc(cx, cy, R, 0, TAU, true); c.fill('evenodd');
-    const edge = c.createRadialGradient(cx, cy, R * 0.72, cx, cy, R); edge.addColorStop(0, 'rgba(0,0,0,0)'); edge.addColorStop(0.82, 'rgba(0,0,0,0.3)'); edge.addColorStop(1, 'rgba(0,0,0,0.95)');
-    c.fillStyle = edge; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill();
-    c.fillStyle = 'rgba(110,160,190,0.05)'; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill();
-    const hl = c.createLinearGradient(cx - R, cy - R, cx, cy); hl.addColorStop(0, 'rgba(255,255,255,0.09)'); hl.addColorStop(0.5, 'rgba(255,255,255,0)');
-    c.fillStyle = hl; c.beginPath(); c.arc(cx, cy, R * 0.97, 0, TAU); c.fill();
-    c.strokeStyle = 'rgba(40,40,40,0.9)'; c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, R - 1.5, 0, TAU); c.stroke();
-    const line = (x0, y0, x1, y1, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
-    const red = (fn) => { c.save(); c.shadowColor = 'rgba(255,50,30,0.85)'; c.shadowBlur = 6; c.strokeStyle = c.fillStyle = '#ff3b2f'; fn(); c.restore(); };
-    const ink = 'rgba(8,8,8,0.92)'; c.lineCap = 'round';
-    if (key === 'x2') {
-      line(cx - R, cy, cx - R * 0.06, cy, 1.6, ink); line(cx + R * 0.06, cy, cx + R, cy, 1.6, ink); line(cx, cy + R * 0.06, cx, cy + R, 2.2, ink);
-      red(() => { c.beginPath(); c.arc(cx, cy, 2.6, 0, TAU); c.fill(); });
-    } else if (key === 'x3') {
-      line(cx - R, cy, cx - R * 0.12, cy, 1.2, ink); line(cx + R * 0.12, cy, cx + R, cy, 1.2, ink);
-      red(() => { c.lineWidth = 2.6; c.beginPath(); c.moveTo(cx - 10, cy + 11); c.lineTo(cx, cy); c.lineTo(cx + 10, cy + 11); c.stroke(); });
-      line(cx, cy + 16, cx, cy + R * 0.62, 1.4, ink);
-      [0.16, 0.27, 0.38, 0.49].forEach((f, i) => line(cx - (16 - i * 3), cy + R * f, cx + (16 - i * 3), cy + R * f, 1.4, ink));
-    } else if (key === 'w94') {
-      // 고전 듀플렉스: 바깥쪽 굵은 기둥 + 가운데 가는 십자 (빛나는 점 없음)
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { line(cx + dx * R, cy + dy * R, cx + dx * R * 0.3, cy + dy * R * 0.3, 5, ink); line(cx + dx * R * 0.3, cy + dy * R * 0.3, cx, cy, 1.1, ink); }
-    } else if (key === 'x4') {
-      line(cx - R, cy, cx - R * 0.5, cy, 4, ink); line(cx + R * 0.5, cy, cx + R, cy, 4, ink);
-      line(cx - R * 0.5, cy, cx - R * 0.08, cy, 1.1, ink); line(cx + R * 0.08, cy, cx + R * 0.5, cy, 1.1, ink);
-      red(() => { c.lineWidth = 3; c.beginPath(); c.moveTo(cx - 13, cy + 15); c.lineTo(cx, cy); c.lineTo(cx + 13, cy + 15); c.stroke(); });
-      line(cx, cy + 20, cx, cy + R * 0.58, 1.3, ink);
-      c.fillStyle = ink; c.font = '600 11px "Saira Condensed", Arial, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle';
-      [[0.12, 26, '2'], [0.22, 21, '4'], [0.32, 16, '6'], [0.42, 11, '8']].forEach(([f, w, n]) => { line(cx - w, cy + R * f, cx + w, cy + R * f, 1.4, ink); c.fillText(n, cx - w - 5, cy + R * f); });
-    } else {
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { line(cx + dx * R, cy + dy * R, cx + dx * R * 0.42, cy + dy * R * 0.42, 4.5, ink); line(cx + dx * R * 0.42, cy + dy * R * 0.42, cx + dx * 3, cy + dy * 3, 1, ink); }
-      c.fillStyle = ink; for (let i = 1; i <= 5; i++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.beginPath(); c.arc(cx + dx * R * 0.075 * i, cy + dy * R * 0.075 * i, 1.8, 0, TAU); c.fill(); }
-      red(() => { c.beginPath(); c.arc(cx, cy, 2.2, 0, TAU); c.fill(); });
-    }
+    const cv = $('scopeCv'), dpr = Math.min(2, window.devicePixelRatio || 1), W = window.innerWidth, H = window.innerHeight, u = Math.min(W, H), m = Math.round(u * 0.14);
+    const CW = W + m * 2, CH = H + m * 2, V = SCOPE_VIEW[key] || SCOPE_VIEW.x4, R = u * V.r, cx = CW / 2, cy = CH / 2;
+    cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr); cv.style.width = CW + 'px'; cv.style.height = CH + 'px'; cv.style.left = cv.style.top = -m + 'px';
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, CW, CH);
+    // 접안부: 바깥은 검게 · 렌즈 둘레는 경통 안쪽 금속(짙은 회색 → 검정) · 왼쪽 위로 가는 빛 테 · 바깥 고무 테 자국
+    c.fillStyle = '#000'; c.fillRect(0, 0, CW, CH);
+    const rim = c.createRadialGradient(cx, cy, R * 0.98, cx, cy, R * 1.24); rim.addColorStop(0, '#2b2e33'); rim.addColorStop(0.16, '#15171a'); rim.addColorStop(0.6, '#07080a'); rim.addColorStop(1, '#000');
+    c.fillStyle = rim; c.beginPath(); c.arc(cx, cy, R * 1.24, 0, TAU); c.fill();
+    const hl = c.createLinearGradient(cx - R, cy - R, cx + R * 0.2, cy + R * 0.2); hl.addColorStop(0, 'rgba(200,208,222,0.34)'); hl.addColorStop(1, 'rgba(200,208,222,0)');
+    c.lineCap = 'round'; c.strokeStyle = hl; c.lineWidth = Math.max(1.5, R * 0.012); c.beginPath(); c.arc(cx, cy, R * 1.045, Math.PI * 0.92, Math.PI * 1.62); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,0.045)'; c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, R * 1.15, 0, TAU); c.stroke();
+    c.save(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill(); c.restore();
+    // 렌즈 안: 가장자리 어둡게(비네팅) · 조준경마다 코팅 색 · 가장자리 색 번짐(안 청 · 밖 주황) · 유리 반사 한 줄기
+    c.save(); c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.clip();
+    const vg = c.createRadialGradient(cx, cy, R * 0.6, cx, cy, R); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(0.68, 'rgba(0,0,0,0.2)'); vg.addColorStop(0.92, 'rgba(0,0,0,0.72)'); vg.addColorStop(1, 'rgba(0,0,0,0.97)');
+    c.fillStyle = vg; c.fillRect(cx - R, cy - R, R * 2, R * 2); c.fillStyle = V.tint; c.fillRect(cx - R, cy - R, R * 2, R * 2);
+    c.lineWidth = Math.max(1.5, R * 0.011); c.strokeStyle = 'rgba(70,130,255,0.17)'; c.beginPath(); c.arc(cx, cy, R * 0.952, 0, TAU); c.stroke();
+    c.strokeStyle = 'rgba(255,140,60,0.12)'; c.beginPath(); c.arc(cx, cy, R * 0.974, 0, TAU); c.stroke();
+    const gl = c.createLinearGradient(cx - R * 0.85, cy - R * 0.85, cx, cy - R * 0.1); gl.addColorStop(0, 'rgba(255,255,255,0.09)'); gl.addColorStop(0.55, 'rgba(255,255,255,0.02)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.beginPath(); c.ellipse(cx - R * 0.34, cy - R * 0.42, R * 0.56, R * 0.24, -0.62, 0, TAU); c.fill();
+    c.restore();
+    drawRet(key, R);
   }
-  function drawDot(key) {
-    const cv = $('reticle'), dpr = Math.min(2, window.devicePixelRatio || 1), S = 120;
-    cv.width = cv.height = S * dpr; cv.style.width = cv.style.height = S + 'px';
+  // 조준선 그림 — 검은 선(ink) + 빛나는 붉은 부분(lit) · E = 렌즈 밖까지(판이 어긋나도 끝이 보이지 않게)
+  const ARMS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const RETICLES = {
+    // 2배: 굵은 기둥 → 가는 십자(위는 비움) · 붉은 원 + 점 (가까운 거리 빠른 조준)
+    x2({ c, cx, cy, R, k, E, L, lit }) {
+      L(cx - E, cy, cx - R * 0.68, cy, 3.4 * k); L(cx + R * 0.68, cy, cx + E, cy, 3.4 * k); L(cx, cy + R * 0.68, cx, cy + E, 3.4 * k);
+      L(cx - R * 0.68, cy, cx - R * 0.2, cy, 1.2 * k); L(cx + R * 0.2, cy, cx + R * 0.68, cy, 1.2 * k); L(cx, cy + R * 0.2, cx, cy + R * 0.68, 1.6 * k);
+      lit(() => { c.lineWidth = 1.8 * k; c.beginPath(); c.arc(cx, cy, R * 0.15, 0, TAU); c.stroke(); c.beginPath(); c.arc(cx, cy, 2.3 * k, 0, TAU); c.fill(); });
+    },
+    // 3배: 붉은 말굽(아래가 트임) + 가운데 점 · 아래로 낙차 점·눈금(4·5·6·8 백 m)
+    x3({ c, cx, cy, R, k, E, L, D, T, lit }) {
+      L(cx - E, cy, cx - R * 0.62, cy, 3.6 * k); L(cx + R * 0.62, cy, cx + E, cy, 3.6 * k); L(cx, cy + R * 0.62, cx, cy + E, 3.6 * k);
+      L(cx - R * 0.62, cy, cx - R * 0.13, cy, 1.1 * k); L(cx + R * 0.13, cy, cx + R * 0.62, cy, 1.1 * k); L(cx, cy + R * 0.11, cx, cy + R * 0.62, 1 * k);
+      [[0.17, '4'], [0.26, '5'], [0.36, '6'], [0.48, '8']].forEach(([f, n], i) => { const w = R * (0.05 - i * 0.008); L(cx - w, cy + R * f, cx + w, cy + R * f, 1.2 * k); D(cx, cy + R * f, 1.8 * k); T(n, cx + w + 5 * k, cy + R * f, 'left'); });
+      lit(() => { c.lineWidth = 2.3 * k; c.beginPath(); c.arc(cx, cy, R * 0.075, Math.PI * 0.5 + 0.6, Math.PI * 2.5 - 0.6); c.stroke(); c.beginPath(); c.arc(cx, cy, 2 * k, 0, TAU); c.fill(); });
+    },
+    // 4배: 빛나는 쐐기(광섬유 주황) · 굵은 옆 기둥 · 아래 낙차 사다리(3·4·5·6·8 백 m, 멀수록 좁고 촘촘)
+    x4({ c, cx, cy, R, k, E, L, T, lit }) {
+      L(cx - E, cy, cx - R * 0.55, cy, 4 * k); L(cx + R * 0.55, cy, cx + E, cy, 4 * k); L(cx, cy + R * 0.66, cx, cy + E, 4 * k);
+      L(cx - R * 0.55, cy, cx - R * 0.09, cy, 1.1 * k); L(cx + R * 0.09, cy, cx + R * 0.55, cy, 1.1 * k); L(cx, cy + R * 0.075, cx, cy + R * 0.66, 1.2 * k);
+      [[0.12, 0.075, '3'], [0.19, 0.062, '4'], [0.27, 0.05, '5'], [0.36, 0.04, '6'], [0.5, 0.028, '8']].forEach(([f, w, n]) => { L(cx - R * w, cy + R * f, cx + R * w, cy + R * f, 1.3 * k); T(n, cx - R * w - 5 * k, cy + R * f, 'right'); });
+      lit(() => { c.lineWidth = 2.7 * k; c.lineJoin = 'miter'; c.beginPath(); c.moveTo(cx - R * 0.045, cy + R * 0.052); c.lineTo(cx, cy); c.lineTo(cx + R * 0.045, cy + R * 0.052); c.stroke(); c.lineWidth = 1.4 * k; c.beginPath(); c.moveTo(cx, cy + R * 0.012); c.lineTo(cx, cy + R * 0.05); c.stroke(); }, '#ff5a22');
+    },
+    // 6배: 밀 도트 듀플렉스 — 굵은 기둥 · 가는 십자 · 팔마다 점 5개(끝 점은 조금 크게) · 가운데 붉은 점
+    x6({ c, cx, cy, R, k, E, L, D, lit }) {
+      for (const [dx, dy] of ARMS) {
+        L(cx + dx * E, cy + dy * E, cx + dx * R * 0.46, cy + dy * R * 0.46, 4.4 * k); L(cx + dx * R * 0.46, cy + dy * R * 0.46, cx + dx * R * 0.012, cy + dy * R * 0.012, 1 * k);
+        for (let i = 1; i <= 5; i++) D(cx + dx * R * 0.077 * i, cy + dy * R * 0.077 * i, (i === 5 ? 2.2 : 1.6) * k);
+      }
+      lit(() => { c.beginPath(); c.arc(cx, cy, 2 * k, 0, TAU); c.fill(); });
+    },
+    // 8배 (새로): 정밀 트리 — 가는 십자에 0.04R 눈금(5칸마다 길게 + 숫자) · 아래로 줄마다 점이 늘어나는 바람·낙차 트리 · 떠 있는 붉은 점 + 가는 고리
+    x8({ c, cx, cy, R, k, E, L, D, T, lit }) {
+      for (const [dx, dy] of ARMS) {
+        L(cx + dx * E, cy + dy * E, cx + dx * R * 0.62, cy + dy * R * 0.62, 4 * k); L(cx + dx * R * 0.62, cy + dy * R * 0.62, cx + dx * R * 0.024, cy + dy * R * 0.024, 0.9 * k);
+        for (let i = 1; i <= 14; i++) {
+          if (dy < 0 && i > 6) break;
+          const h = R * (i % 5 ? 0.011 : 0.026), x = cx + dx * R * 0.04 * i, y = cy + dy * R * 0.04 * i; L(x - dy * h, y - dx * h, x + dy * h, y + dx * h, (i % 5 ? 0.8 : 1.1) * k);
+          if (!(i % 5) && dx > 0) T(String(i), x, y - R * 0.045, 'center'); else if (!(i % 5) && dy > 0) T(String(i), x + R * 0.04, y, 'left');
+        }
+      }
+      for (let j = 1; j <= 6; j++) for (let i = 1; i <= j; i++) for (const s of [-1, 1]) D(cx + s * R * 0.04 * i, cy + R * 0.08 * j, 1.15 * k);
+      lit(() => { c.beginPath(); c.arc(cx, cy, 1.8 * k, 0, TAU); c.fill(); c.globalAlpha = 0.8; c.lineWidth = 1.1 * k; c.beginPath(); c.arc(cx, cy, R * 0.022, 0, TAU); c.stroke(); }, '#ff3328');
+    },
+    // Win94 고전 듀플렉스: 바깥 굵은 기둥 + 가운데 가는 십자 (빛나는 점 없음)
+    w94({ cx, cy, R, k, E, L }) { for (const [dx, dy] of ARMS) { L(cx + dx * E, cy + dy * E, cx + dx * R * 0.3, cy + dy * R * 0.3, 5 * k); L(cx + dx * R * 0.3, cy + dy * R * 0.3, cx, cy, 1.1 * k); } },
+  };
+  function drawRet(key, R) {
+    const cv = $('scopeRet'), dpr = Math.min(2, window.devicePixelRatio || 1), S = Math.ceil(R * 2.5);
+    cv.width = cv.height = Math.round(S * dpr); cv.style.width = cv.style.height = S + 'px';
     const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, S, S);
-    c.shadowColor = 'rgba(255,50,30,0.9)'; c.shadowBlur = 5; c.fillStyle = c.strokeStyle = '#ff3d30';
-    if (key === 'reddot') { c.beginPath(); c.arc(S / 2, S / 2, 2.4, 0, TAU); c.fill(); }
-    else {
-      c.lineWidth = 1.8; c.beginPath(); c.arc(S / 2, S / 2, 26, 0, TAU); c.stroke();
-      c.beginPath(); c.arc(S / 2, S / 2, 1.8, 0, TAU); c.fill();
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.beginPath(); c.moveTo(S / 2 + dx * 26, S / 2 + dy * 26); c.lineTo(S / 2 + dx * 20, S / 2 + dy * 20); c.stroke(); }
+    const ink = 'rgba(5,5,6,0.94)', cx = S / 2, cy = S / 2, k = Math.max(0.75, R / 300), E = R * 1.2; c.lineCap = 'butt';
+    const L = (x0, y0, x1, y1, w) => { c.strokeStyle = ink; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
+    const D = (x, y, r) => { c.fillStyle = ink; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
+    const T = (s, x, y, al) => { c.fillStyle = ink; c.font = '600 ' + Math.round(11 * k) + 'px "Saira Condensed", Arial, sans-serif'; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(s, x, y); };
+    const lit = (fn, col) => { c.save(); c.shadowColor = 'rgba(255,46,26,0.9)'; c.shadowBlur = 6 * k; c.strokeStyle = c.fillStyle = col || '#ff3b2f'; fn(); c.restore(); };
+    (RETICLES[key] || RETICLES.x4)({ c, cx, cy, R, k, E, L, D, T, lit });
+  }
+  // 판 어긋남(매 프레임): 숨 흔들림 · 걸음 · 반동 · 조준 들어가는 중(아래에서 올라오며 테가 좁아짐) — 화면 짧은 변의 4.5% 까지
+  function scopeDrift(sc, p, k) {
+    const u = Math.min(innerWidth, innerHeight), sp = clamp((p.anim.speed || 0) / 5, 0, 1), t = Cam.swayT, lim = u * 0.045;
+    const ox = clamp((Cam.swayX * 6 + Math.sin(t * 6.6) * sp * 0.012) * u, -lim, lim);
+    const oy = clamp((-Cam.swayY * 6 + Math.abs(Math.cos(t * 6.6)) * sp * 0.016 + Cam.recoilP * 2.2 + (1 - k) * 0.06) * u, -lim, lim + u * 0.03);
+    setSt(sc, 'transform', 'translate(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px) scale(' + (1 + (1 - k) * 0.1 + Math.min(0.04, Cam.recoilP * 3)).toFixed(3) + ')');
+  }
+  // 레드닷 · 홀로 (#reticle · 화면 높이 비례): 레드닷 = 또렷한 점 하나(번짐 + 뜨거운 가운데) · 홀로 = 원 + 위·옆 안쪽 눈금 + 아래 낙차 점 + 가운데 점, 홀로그램 잔 알갱이
+  function drawDot(key) {
+    const cv = $('reticle'), dpr = Math.min(2, window.devicePixelRatio || 1), H = window.innerHeight, S = Math.round(Math.max(110, H * 0.2));
+    cv.width = cv.height = Math.round(S * dpr); cv.style.width = cv.style.height = S + 'px';
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, S, S);
+    const x = S / 2, y = S / 2, k = Math.max(0.8, H / 720);
+    if (key === 'reddot') {
+      const r = 2.5 * k, bl = c.createRadialGradient(x, y, 0, x, y, r * 4.5); bl.addColorStop(0, 'rgba(255,70,40,0.5)'); bl.addColorStop(0.35, 'rgba(255,40,25,0.16)'); bl.addColorStop(1, 'rgba(255,30,20,0)');
+      c.fillStyle = bl; c.beginPath(); c.arc(x, y, r * 4.5, 0, TAU); c.fill();
+      c.shadowColor = 'rgba(255,40,25,0.95)'; c.shadowBlur = 4 * k; c.fillStyle = '#ff2b1c'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+      c.shadowBlur = 0; c.fillStyle = 'rgba(255,214,190,0.95)'; c.beginPath(); c.arc(x, y, r * 0.42, 0, TAU); c.fill();
+      return;
     }
+    const R = Math.max(18, H * 0.036), rnd = mulberry32(4117);
+    c.fillStyle = 'rgba(255,70,50,0.18)'; for (let i = 0; i < 160; i++) { const a = rnd() * TAU, d = R * (0.82 + rnd() * 0.36); c.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 0.9 * k, 0.9 * k); }
+    c.shadowColor = 'rgba(255,50,30,0.9)'; c.shadowBlur = 5 * k; c.strokeStyle = c.fillStyle = '#ff3d2e'; c.lineWidth = 1.7 * k; c.lineCap = 'round';
+    c.beginPath(); c.arc(x, y, R, 0, TAU); c.stroke();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, -1]]) { c.beginPath(); c.moveTo(x + dx * R, y + dy * R); c.lineTo(x + dx * R * 0.76, y + dy * R * 0.76); c.stroke(); }
+    c.beginPath(); c.arc(x, y + R * 0.55, 1.5 * k, 0, TAU); c.fill(); c.beginPath(); c.arc(x, y, 1.9 * k, 0, TAU); c.fill();
   }
 
   // ---------- 로비 ----------
@@ -64724,7 +64956,7 @@ const SetUI = (() => {
       { k: 'healChain', n: '붕대 이어 쓰기', d: '붕대가 2개 이상이고 체력이 75% 이하면 다 쓴 뒤 바로 다음 붕대를 씁니다 (움직이거나 쏘면 멈춤)', t: 'tog' },
       { t: 'head', n: '조준경별 감도', d: '100% = 배율과 관계없이 화면에서 같은 속도로 움직입니다', act: ['모두 100%', () => { for (const k of SENS_KEYS) set(k, 1, true); saveSettings(); render(); }] },
       sensRow('sens_iron', '가늠자'), sensRow('sens_reddot', '레드닷'), sensRow('sens_holo', '홀로그램'),
-      sensRow('sens_x2', '2배율'), sensRow('sens_x3', '3배율'), sensRow('sens_x4', '4배율'), sensRow('sens_x6', '6배율'),
+      sensRow('sens_x2', '2배율'), sensRow('sens_x3', '3배율'), sensRow('sens_x4', '4배율'), sensRow('sens_x6', '6배율'), sensRow('sens_x8', '8배율'),
     ] },
     { id: 'snd', n: '소리', ico: svg('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'), items: [
       { k: 'vol', n: '전체 음량', d: '효과음과 배경음 모두에 곱합니다', t: 'range', r: [0, 1, 0.05], f: pct },
@@ -64772,7 +65004,7 @@ const SetUI = (() => {
       } },
     ] },
   ];
-  const SENS_KEYS = ['sens_iron', 'sens_reddot', 'sens_holo', 'sens_x2', 'sens_x3', 'sens_x4', 'sens_x6'];
+  const SENS_KEYS = ['sens_iron', 'sens_reddot', 'sens_holo', 'sens_x2', 'sens_x3', 'sens_x4', 'sens_x6', 'sens_x8'];
   const keysOf = (tab) => tab.items.filter((it) => it.k).map((it) => it.k);
   const ALL_KEYS = [].concat(...TABS.map(keysOf));
   let tabId = 'gfx';

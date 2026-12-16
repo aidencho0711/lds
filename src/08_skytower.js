@@ -212,7 +212,7 @@ const SkyTower = (() => {
     if (Math.random() < SKY.gear) put('helm3', 1, { id: 'helm3', dur: ITEMS.helm3.dur });
     if (Math.random() < SKY.gear) put('vest3', 1, { id: 'vest3', dur: ITEMS.vest3.dur });
     if (Math.random() < SKY.gear) put('bag3', 1);
-    put(Math.random() < 0.5 ? 'x4' : 'x6', 1); put('medkit', 1);
+    const sr = Math.random(); put(sr < 0.5 ? 'x4' : sr < 0.85 ? 'x6' : 'x8', 1); put('medkit', 1);   // v37.93 8배율 15%
   }
   // 모든 기기
   function go(e) {

@@ -16,7 +16,7 @@ const DM = (() => {
   let S = null;
   const ALL_GUNS = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'weapon' && !ITEMS[k].rocket && !ITEMS[k].lob);   // 판처파우스트(1회용 로켓)는 대결·데스매치 총에서 제외
   const TDM_GUNS = ALL_GUNS.filter((k) => ITEMS[k].cls !== 'PISTOL');          // 전원 권총만 드는 판은 제외
-  const SCOPES = ['reddot', 'holo', 'x2', 'x3', 'x4', 'x6'];
+  const SCOPES = ['reddot', 'holo', 'x2', 'x3', 'x4', 'x6', 'x8'];
   const TEAM_NAMES = ['블루', '레드'];
 
   // 무작위 장비: 총 + 그 총에 맞는 스코프(없으면 기본 가늠자). prev와 다른 조합

@@ -82,6 +82,8 @@ const ITEMS = {
   x3: { type: 'att', slot: 'scope', name: '3배율 스코프', zoom: 3, aimT: 0.23, w: 5, color: 0x305090 },
   x4: { type: 'att', slot: 'scope', name: '4배율 스코프', zoom: 4, aimT: 0.26, w: 5, color: 0x309050 },
   x6: { type: 'att', slot: 'scope', name: '6배율 스코프', zoom: 6, aimT: 0.3, w: 5, color: 0x309050 },
+  // v37.93 8배율: 바닥에서 드물게(일반 부착물 칸 ~1~2%) · AWM·AMR 보급상자 · 스카이타워 — only: 장착 가능한 총 종류(cls)·총 id (attFits)
+  x8: { type: 'att', slot: 'scope', name: '8배율 스코프', zoom: 8, aimT: 0.34, w: 6, only: ['DMR', 'SR', 'm16a4'], color: 0xa07a2a },
   comp: { type: 'att', slot: 'muzzle', name: '보정기', recoilMul: 0.72, w: 5, color: 0x707070 },
   extmag: { type: 'att', slot: 'mag', name: '대용량 탄창', magMul: 1.4, w: 5, color: 0x505030 },
   grip: { type: 'att', slot: 'grip', name: '수직 손잡이', spreadMul: 0.8, w: 5, color: 0x4a4a4a },
@@ -161,11 +163,16 @@ class Inventory {
 }
 function newWeapon(id, loaded = 0) { const d = ITEMS[id]; return { id, mag: loaded, fm: 0, att: { scope: d.defScope || null, muzzle: null, mag: null, grip: null } }; }
 function weaponScore(wi) { if (!wi) return 0; const d = ITEMS[wi.id]; return { AR: 60, LMG: 63, DMR: 55, SR: 50, SMG: 45, SG: 40, PISTOL: 15, RL: 30 }[d.cls] + (d.supply ? 12 : 0) + Object.values(wi.att).filter(Boolean).length * 4; }
+// v37.93 장착 제한 글자: '지정사수소총 · 저격소총 · M16A4 전용' (only 가 있는 부착물만 · 없으면 '')
+const ATT_CLS_KO = { AR: '돌격소총', SMG: '기관단총', DMR: '지정사수소총', SR: '저격소총', SG: '산탄총', LMG: '경기관총', PISTOL: '권총' };
+//  short: 줍기 목록용 짧은 글자 '지정사수·저격·M16A4'
+function attOnlyText(attId, short) { const a = ITEMS[attId]; if (!a || !a.only) return ''; const n = a.only.map((k) => ATT_CLS_KO[k] ? (short ? ATT_CLS_KO[k].replace(/소총|총$/, '') : ATT_CLS_KO[k]) : ITEMS[k] ? ITEMS[k].name.split(' ')[0] : k); return short ? n.join('·') : n.join(' · ') + ' 전용'; }
 function attFits(attId, wid) {
   const a = ITEMS[attId], d = ITEMS[wid];
   if (wid === 's686') return false; // 중절식 2연발: 부착 불가
   if (a.slot === 'scope') {
     if (d.noScope) return false;
+    if (a.only) return a.only.includes(d.cls) || a.only.includes(wid);   // v37.93 8배율: 지정사수·저격소총·M16A4 만
     if (d.cls === 'PISTOL') return attId === 'reddot' || attId === 'holo';
     if (d.cls === 'SG') return a.zoom <= 2;
     if (d.cls === 'SMG') return a.zoom <= 4;
@@ -310,7 +317,7 @@ function populateLoot(scene) {
     else if (kind === 'vest' || kind === 'helmet' || kind === 'bag') {
       const lv = weightedPick(LVL_TABLE[s.tier]); const id = (kind === 'helmet' ? 'helm' : kind) + lv;
       spawnItem(scene, id, 1, jx, sy, jz, kind === 'bag' ? { id } : { id, dur: ITEMS[id].dur });
-    } else if (kind === 'att') { const a = weightedPick([['reddot', 16], ['holo', 13], ['x2', 11], ['x3', 8], ['x4', 7], ['x6', s.tier === 'low' ? 2 : 5], ['comp', 16], ['extmag', 14], ['grip', 11]]); spawnItem(scene, a, 1, jx, sy, jz); }
+    } else if (kind === 'att') { const a = weightedPick([['reddot', 16], ['holo', 13], ['x2', 11], ['x3', 8], ['x4', 7], ['x6', s.tier === 'low' ? 2 : 5], ['x8', s.tier === 'low' ? 0.6 : s.tier === 'mid' ? 1.2 : 2], ['comp', 16], ['extmag', 14], ['grip', 11]]); spawnItem(scene, a, 1, jx, sy, jz); }
     else if (kind === 'throw') { const t = weightedPick(THROW_TABLE); spawnItem(scene, t, 1, jx, sy, jz); }
   }
   // 골드 탄피 주머니: 작은 맵 8개 · 대형 맵 48개 (훈련장·데스매치 맵에는 없음)
@@ -424,7 +431,8 @@ function pickupItemRaw(c, it, scene, opts = {}) {
   if (n <= 0) return { ok: false, msg: '가방 공간이 부족합니다' };
   it.count -= n;
   if (it.count <= 0) removeItem(it); else if (G.net) Net.itemCount(it);
-  return { ok: true, msg: `${d.name} ${n > 1 ? '×' + n : ''} 획득${it.count > 0 ? ' (일부)' : ''}` };
+  const only = d.type === 'att' && d.only && !inv.weapons.some((w) => w && attFits(it.id, w.id)) ? ' — ' + attOnlyText(it.id) : '';   // v37.93 8배율: 맞는 총이 없으면 알려 줌
+  return { ok: true, msg: `${d.name} ${n > 1 ? '×' + n : ''} 획득${it.count > 0 ? ' (일부)' : ''}${only}` };
 }
 function dropFromInventory(c, scene, what) {
   const inv = c.inv, x = c.pos.x + rnd(-0.5, 0.5), z = c.pos.z + rnd(-0.5, 0.5), y = c.pos.y;

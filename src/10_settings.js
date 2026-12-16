@@ -42,7 +42,7 @@ const SetUI = (() => {
       { k: 'healChain', n: '붕대 이어 쓰기', d: '붕대가 2개 이상이고 체력이 75% 이하면 다 쓴 뒤 바로 다음 붕대를 씁니다 (움직이거나 쏘면 멈춤)', t: 'tog' },
       { t: 'head', n: '조준경별 감도', d: '100% = 배율과 관계없이 화면에서 같은 속도로 움직입니다', act: ['모두 100%', () => { for (const k of SENS_KEYS) set(k, 1, true); saveSettings(); render(); }] },
       sensRow('sens_iron', '가늠자'), sensRow('sens_reddot', '레드닷'), sensRow('sens_holo', '홀로그램'),
-      sensRow('sens_x2', '2배율'), sensRow('sens_x3', '3배율'), sensRow('sens_x4', '4배율'), sensRow('sens_x6', '6배율'),
+      sensRow('sens_x2', '2배율'), sensRow('sens_x3', '3배율'), sensRow('sens_x4', '4배율'), sensRow('sens_x6', '6배율'), sensRow('sens_x8', '8배율'),
     ] },
     { id: 'snd', n: '소리', ico: svg('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'), items: [
       { k: 'vol', n: '전체 음량', d: '효과음과 배경음 모두에 곱합니다', t: 'range', r: [0, 1, 0.05], f: pct },
@@ -90,7 +90,7 @@ const SetUI = (() => {
       } },
     ] },
   ];
-  const SENS_KEYS = ['sens_iron', 'sens_reddot', 'sens_holo', 'sens_x2', 'sens_x3', 'sens_x4', 'sens_x6'];
+  const SENS_KEYS = ['sens_iron', 'sens_reddot', 'sens_holo', 'sens_x2', 'sens_x3', 'sens_x4', 'sens_x6', 'sens_x8'];
   const keysOf = (tab) => tab.items.filter((it) => it.k).map((it) => it.k);
   const ALL_KEYS = [].concat(...TABS.map(keysOf));
   let tabId = 'gfx';

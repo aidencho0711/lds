@@ -536,7 +536,9 @@ input[type=range] { width: 100%; accent-color: var(--amber); }
 #dmgRing { position: absolute; inset: 0; }
 .dmg { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px; border-radius: 50%; border-top: 5px solid rgba(229, 72, 77, 0.9); animation: dmgFade 1.4s forwards; filter: drop-shadow(0 0 4px rgba(229, 72, 77, 0.8)); }
 @keyframes dmgFade { to { opacity: 0; } }
-#scopeCv { position: absolute; left: 0; top: 0; }
+#scopeCv { position: absolute; left: 0; top: 0; will-change: transform; pointer-events: none; }   /* v37.93 화면보다 크게 그려 left/top 을 음수로 (10_hud.js drawScope) */
+#lootList .loot .lonly { font-size: 0.62rem; color: #e2c27a; opacity: 0.85; margin-left: 4px; white-space: nowrap; }   /* v37.93 8배율: 장착 가능한 총 */
+#scopeRet { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; }
 #reticle { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 #breath { position: absolute; left: 50%; top: calc(50% + min(30vh, 30vw)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; width: 140px; font-size: 0.7rem; color: var(--dim); }
 #breath i { display: block; height: 3px; width: 100%; background: var(--sand); align-self: flex-start; transition: width 0.1s; }

@@ -270,6 +270,10 @@ function updateMeleeVM(dt, p) {
   }
   if (G.sunDir) { _q.copy(G.camera.quaternion).invert(); VM.dir.position.copy(G.sunDir).applyQuaternion(_q).multiplyScalar(5); }
 }
+// v37.93 배율 → 시야각: 화면 가운데 크기가 기준 시야 b° 의 z 배가 되는 시야각 (z 배율 조준경)
+const magFov = (b, z) => Math.atan(Math.tan(b * Math.PI / 360) / z) * 360 / Math.PI;
+// 배율 조준경 숨 흔들림 세기 (10_hud.js 숨 막대도 이 목록에 있는 조준경만)
+const SCOPE_SWAY = { x3: 0.0011, x4: 0.0017, x6: 0.0027, x8: 0.0034, w94: 0.001 };
 function sightInfo(p) {
   const w = p.weapon; if (!w) return { key: 'iron', zoom: 1.05, mag: false, aimT: 0.18, reticle: null };
   const am = ITEMS[w.id].adsMul || 1;
@@ -313,9 +317,12 @@ function updateCamera(dt) {
   const fppBase = G.firstPerson && p.mode === 'ground' && p.alive && !p.mdep;   // v31.1 박격포를 설치한 동안은 3인칭 (땅에 놓인 박격포와 날아갈 길을 봄)
   const PK = pickTick(dt, p, fppBase && !p.veh && !p.knocked);   // v23 1인칭 줍기 진행
   // v29.2 시야각 설정: 3인칭 72° 기준의 차이를 더함 — 정조준할수록 줄여 조준경 배율은 그대로
-  cam.fov = ((fppBase ? 78 : lerp(72, 78, adsE)) + ((SETTINGS.fov || 72) - 72) * (1 - adsE)) / Cam.zoom; cam.updateProjectionMatrix();
+  //  v37.93 배율 조준경은 진짜 배율: 화면 가운데 물체가 맨눈(78°)보다 정확히 N배 크게 — tan(시야/2) 를 N 으로 나눔 (예전엔 각도를 나눠 6배가 7.1배·4배가 4.7배로 보였음)
+  //   레드닷·홀로·가늠자(1.05~1.3)는 예전처럼 각도를 나눠 그대로
+  const fb = (fppBase ? 78 : lerp(72, 78, adsE)) + ((SETTINGS.fov || 72) - 72) * (1 - adsE);
+  cam.fov = si.mag ? magFov(fb, Cam.zoom) : fb / Cam.zoom; cam.updateProjectionMatrix();
   // 배율 조준경 흔들림 (호흡). PC는 Shift로 잠시 숨참기
-  const swayBase = adsE > 0.5 ? ({ x3: 0.0011, x4: 0.0017, x6: 0.0027, w94: 0.001 }[si.key] || 0) : 0;
+  const swayBase = adsE > 0.5 ? (SCOPE_SWAY[si.key] || 0) : 0;
   const hold = (Input.keys.ShiftLeft || Input.keys.ShiftRight) && swayBase > 0 && Cam.breath > 0;
   Cam.breath = clamp(Cam.breath + (hold ? -dt / 4.5 : dt / 7), 0, 1);
   const amp = swayBase * (p.stance === 'prone' ? 0.35 : p.stance === 'crouch' ? 0.6 : 1) * (p.anim.speed > 0.8 ? 2 : 1) * (hold ? 0.15 : 1) * (IS_TOUCH ? 0.6 : 1);

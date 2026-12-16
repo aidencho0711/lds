@@ -73,7 +73,7 @@ const Dev = (() => {
   }
 
   // ---------- 경기 치트 ----------
-  const SCOPE_FOR = { SR: ['x6', 'x4', 'x3'], DMR: ['x4', 'x3', 'x2'] };
+  const SCOPE_FOR = { SR: ['x8', 'x6', 'x4', 'x3'], DMR: ['x4', 'x3', 'x2'] };
   // v36.41 캐릭터 c(나 · 팀원 · 봇)에게 총 하나 — 부착물·탄약 포함, 빈 칸 → 든 칸 순으로 넣고 바로 든다
   function gunFor(c, id) {
     const d = ITEMS[id], w = newWeapon(id, d.mag);
