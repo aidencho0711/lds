@@ -540,7 +540,7 @@ Object.assign(RL_TL, {
 RL_TL.beltEmpty = (() => {
   const B = RL_TL.belt, k = 0.13, sc = (f) => k + f * (1 - k);
   return { hand: [[0, 'fore'], [0.04, 'charge'], [0.07, 'chargeBack'], [0.095, 'charge']].concat(B.hand.slice(1).map(([f, n]) => [sc(f), n])),
-    ev: [[0.07, 'chargeBack'], [0.1, 'chargeFwd']].concat(B.ev.map(([f, n]) => [sc(f), n])),
+    ev: [[0.055, 'chargeBack'], [0.095, 'chargeFwd']].concat(B.ev.map(([f, n]) => [sc(f), n])),
     out: B.out.map(sc), hide: B.hide.map(sc), inn: B.inn.map(sc), tilt: [0.02, sc(0.92)], cover: B.cover.map(sc), charge: [0.04, 0.07, 0.095] };
 })();
 const CYCLE = {

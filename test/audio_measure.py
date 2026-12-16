@@ -1,8 +1,9 @@
 # 사운드 뱅크 측정: 피크, 구간 RMS(dBFS), 대역별 에너지 비율, -40dB 감쇠 시간
 import sys, json
 from playwright.sync_api import sync_playwright
-# 기본: 장전 기계음 10가지(README v14 수치). 총성은 예: g_m416,g_akm,g_awm  /  옛 빌드와 비교: HTML=/경로/옛빌드.html python3 test/audio_measure.py
-NAMES = sys.argv[1].split(',') if len(sys.argv) > 1 else 'magOut,magIn,magSeat,chargeBack,chargeFwd,boltBack,boltFwd,pumpBack,slideRelease,breakClose'.split(',')
+# 기본: 장전 기계음 10가지. v38.02 부터 장전 소리는 총마다 따로('rl:총:이벤트', 01_audio_rl.js — 시험에서는 RlSnd._render 로 그 자리에서 만듦)
+#  총성은 예: g_m416,g_akm,g_awm  /  옛 빌드(v38.01 이전, 이름이 magIn 처럼 총 없이)와 비교: HTML=/경로/옛빌드.html python3 test/audio_measure.py magOut,magIn,...
+NAMES = sys.argv[1].split(',') if len(sys.argv) > 1 else 'rl:m416:magOut,rl:m416:magIn,rl:m416:magSeat,rl:m416:chargeBack,rl:m416:chargeFwd,rl:kar98k:boltBack,rl:kar98k:boltFwd,rl:s1897:pumpBack,rl:p19:slideRelease,rl:s686:breakClose'.split(',')
 THREE = open('/home/claude/br/node_modules/three/build/three.min.js','rb').read()
 def route(r):
     u = r.request.url
@@ -20,7 +21,7 @@ JS = r"""async (names) => {
     const m = new Float64Array(n / 2); for (let i = 0; i < n / 2; i++) m[i] = re[i] * re[i] + im[i] * im[i]; return m;
   }
   for (const nm of names) {
-    const arr = A._bank[nm]; if (!arr) { out[nm] = null; continue; }
+    const rl = nm.split(':'), arr = rl[0] === 'rl' && A._rl ? [A._rl._render(rl[1], rl[2], 0)] : A._bank[nm]; if (!arr) { out[nm] = null; continue; }   // 장전 소리는 뱅크를 거치지 않고 그 총 소리를 바로 만듦
     const b = arr[0], sr = b.sampleRate, d0 = b.getChannelData(0), d1 = b.numberOfChannels > 1 ? b.getChannelData(1) : d0;
     const mono = new Float32Array(d0.length); for (let i = 0; i < d0.length; i++) mono[i] = (d0[i] + d1[i]) / 2;
     let pk = 0; for (const v of mono) pk = Math.max(pk, Math.abs(v));

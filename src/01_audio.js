@@ -4,7 +4,7 @@
 //    OfflineAudioContext에서 미리 렌더(무기당 2가지 변형) → 재생 시 비용이 낮다. v37.93 부터 총마다 공명대·길이·크랙·작동음이 달라 귀로 구별됨
 //  · 거리: 음속 지연(거리/343초), 거리 감쇠, 고역 감쇠, 좌우 패닝, 멀수록 잔향 비율 증가
 //  · 잔향: 야외(길고 성긴 반사) / 실내(짧고 밀도 높은 반사) 컨볼루션
-//  · 장전·볼트·펌프·탄피 등 기계음도 미리 렌더
+//  · 장전·볼트·펌프 소리는 01_audio_rl.js (v37.94 — 총마다 부품 재질로 따로 합성) · 탄피·줍기·회복 등은 여기서 미리 렌더
 //  · 마스터 리미터(컴프레서)로 연사 시 클리핑 방지, 동시 재생 수 제한
 // ============================================================
 const Audio = (() => {
@@ -34,7 +34,9 @@ const Audio = (() => {
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     applyVolumes();
-    renderBank().catch((e) => console.warn('사운드 뱅크 렌더 실패, 실시간 합성으로 대체', e));
+    if (api._rl) api._rl.init(ctx, bank);   // 장전 소리(01_audio_rl.js): 필요할 때 바로 만들 수 있게
+    renderBank().catch((e) => console.warn('사운드 뱅크 렌더 실패, 실시간 합성으로 대체', e))
+      .then(() => { if (api._rl) api._rl.pump(); });   // 총성 뱅크가 끝나면(실패해도) 장전 소리 차례 — 워커가 없으면 여기서부터 쉬는 틈에
   }
   // 잔향 임펄스: 야외는 띄엄띄엄한 초기 반사 + 긴 저역 꼬리, 실내는 촘촘하고 밝다
   function impulse(sec, kind) {
@@ -75,7 +77,7 @@ const Audio = (() => {
     if (!ctx) return false;
     const arr = bank[name]; if (!arr || !arr.length) return false;   // 만들어진 소리부터 바로 사용
     const buf = arr[Math.floor(Math.random() * arr.length)];
-    let g = gain, pan = 0, cutoff = 20000, delay = 0, d = 0;
+    let g = gain, pan = o.pan || 0, cutoff = 20000, delay = 0, d = 0;
     if (pos && !o.own) {
       const r = geom(pos); d = r.d; pan = r.pan;
       const range = o.range || 60; if (d > range) return false;
@@ -83,6 +85,7 @@ const Audio = (() => {
       cutoff = clamp(20000 / (1 + d / (o.lpRef || 40)), 450, 20000);
       if (o.sonic) delay = Math.min(d / 343, 1.8);
     }
+    if (o.mono && pan && ctx.createStereoPanner) g *= Math.SQRT2;   // 모노 버퍼는 패너(등전력)를 지나면 -3dB → 가운데 패너 없이 낼 때와 같은 크기로
     if (g < 0.002) return false;
     const rate = (o.rate || 1) * (1 + (Math.random() - 0.5) * (o.jitter !== undefined ? o.jitter : 0.06));
     if (!voice(Math.min(buf.duration, o.vdur || 9) / rate + delay)) return false;
@@ -290,15 +293,6 @@ const Audio = (() => {
     const n = Math.round(dur * 260 * grit);
     for (let i = 0; i < n; i++) { const t = Math.random(), f = lerp(f0, f1, t) * (0.8 + Math.random() * 0.5); nz(oc, d, t0 + t * dur, 0.0015 + Math.random() * 0.003, 'bandpass', f, f, 4, g0 * (0.3 + Math.random() * 0.9) * Math.sin(Math.PI * Math.min(1, t * 1.15)), 0.0002); }
   }
-  // 스프링: 금속 코일이 눌리거나 튕기며 내는 '징' — 짧은 처프 + 떨리는 공명
-  function spring(oc, out, t0, f0, f1, dur, g0, p = 0) {
-    const d = pan(oc, out, p), o = oc.createOscillator(), g = oc.createGain(), v = oc.createOscillator(), vg = oc.createGain();
-    o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + dur * 0.6);
-    v.frequency.value = 38 + Math.random() * 20; vg.gain.value = f1 * 0.012; v.connect(vg); vg.connect(o.frequency);
-    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(g0, t0 + 0.002); g.gain.setTargetAtTime(0, t0 + 0.002, dur * 0.35);
-    const bp = oc.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f1; bp.Q.value = 3;
-    o.connect(g); g.connect(bp); bp.connect(d); o.start(t0); v.start(t0); o.stop(t0 + dur * 2.5); v.stop(t0 + dur * 2.5);
-  }
   // 재질별 고유 진동표 (주파수 비는 실측 금속 부품처럼 비정수배)
   const M_SMALL = (f) => [[f, 0.022, 1], [f * 1.59, 0.016, 0.7], [f * 2.37, 0.012, 0.5], [f * 3.31, 0.008, 0.35], [f * 4.62, 0.006, 0.22]];   // 걸쇠·버튼·볼트 같은 작은 강철
   const M_RECV = (k = 1) => [[340 * k, 0.03, 0.55], [610 * k, 0.045, 0.8], [1040 * k, 0.04, 1], [1580 * k, 0.03, 0.75], [2260 * k, 0.022, 0.55], [3150 * k, 0.016, 0.4], [4400 * k, 0.01, 0.25]];   // 총몸
@@ -314,77 +308,7 @@ const Audio = (() => {
     mech_pistol: (o, b) => { modal(o, b, 0, M_PISTOL(1.05), 0.55); tick(o, b, 0, 3000, 0.35); modal(o, b, 0.024, M_SMALL(3300), 0.35); },
     mech_ak: (o, b) => { modal(o, b, 0, M_RECV(0.85), 0.55); body(o, b, 0, 160, 0.4, 0.05); tick(o, b, 0, 1800, 0.35); modal(o, b, 0.045, M_SMALL(2200), 0.45); body(o, b, 0.045, 180, 0.3, 0.05); },
     mech_lmg: (o, b) => { modal(o, b, 0, M_RECV(0.95), 0.5); tick(o, b, 0, 2200, 0.3); for (let i = 0; i < 3; i++) modal(o, b, 0.012 + i * 0.011, M_SMALL(3500 + i * 300), 0.15); body(o, b, 0.03, 170, 0.3, 0.04); },
-    // ----- 탄창식 -----
-    // 탄창 멈치 버튼: 작은 딸깍 + 탄창이 풀리며 살짝 떨어지는 소리
-    magRelease: (o, b) => { tick(o, b, 0, 2600, 0.45, 0.002, -0.2); modal(o, b, 0, M_SMALL(2350), 0.5, -0.2); modal(o, b, 0.012, M_POLY(1.1), 0.35, -0.2); slide(o, b, 0.012, 0.03, 1500, 1100, 0.25, 0.6, -0.2); },
-    // 탄창 빼기: 탄창이 탄창 우물을 긁으며 빠짐 → 빠지는 순간 '툭'
-    magOut: (o, b) => { slide(o, b, 0, 0.1, 1700, 900, 0.5, 1, -0.25); modal(o, b, 0.095, M_POLY(), 0.55, -0.3); tick(o, b, 0.095, 1500, 0.25, 0.002, -0.3); cloth(o, b, 0.06, 0.16, 0.18, -0.35); },
-    // 탄창 넣기: 긁으며 들어감 → 탄창이 우물에 닿음(둔탁) → 멈치가 걸림(밝은 '철컥')
-    magIn: (o, b) => { slide(o, b, 0, 0.075, 900, 1600, 0.45, 1, -0.2); modal(o, b, 0.072, M_POLY(), 0.6, -0.15); body(o, b, 0.072, 190, 0.6, 0.05, -0.1); tick(o, b, 0.086, 3200, 0.55); tick(o, b, 0.0865, 6000, 0.25, 0.0012); modal(o, b, 0.086, M_SMALL(2450), 0.8); modal(o, b, 0.086, M_RECV(), 0.5); },
-    // 탄창 바닥 치기: 손바닥 '퍽' + 총몸 전체 울림 + 멈치 떨림
-    magSeat: (o, b) => { body(o, b, 0, 105, 1.5, 0.09, -0.1); nz(o, b, 0, 0.05, 'lowpass', 800, 300, 0.7, 0.6, 0.001); modal(o, b, 0.002, M_RECV(0.95), 0.6); modal(o, b, 0.006, M_SMALL(2600), 0.3); },
-    // AK식: 강철 탄창 앞을 걸고 젖혀 넣기 → '철-컥' 두 단계
-    magInAk: (o, b) => { slide(o, b, 0, 0.06, 1000, 1500, 0.45, 1.2, -0.2); modal(o, b, 0.055, M_STEELMAG(), 0.7, -0.15); tick(o, b, 0.055, 2200, 0.4); body(o, b, 0.055, 170, 0.35, 0.05); },
-    magRock: (o, b) => { slide(o, b, 0, 0.04, 800, 1300, 0.3, 1, -0.1); tick(o, b, 0.04, 2400, 0.6); body(o, b, 0.04, 140, 1.3, 0.08); modal(o, b, 0.04, M_STEELMAG(0.95), 0.7); modal(o, b, 0.042, M_SMALL(2000), 0.8); modal(o, b, 0.042, M_RECV(0.85), 0.6); },
-    // 장전손잡이: 걸쇠 풀림 → 노리쇠 뭉치가 스프링을 누르며 미끄러짐 → 끝에 닿음
-    chargeBack: (o, b) => { tick(o, b, 0, 2200, 0.35, 0.002, 0.1); modal(o, b, 0, M_SMALL(2050), 0.35, 0.1); slide(o, b, 0.008, 0.1, 1200, 2300, 0.5, 1.2, 0.1); spring(o, b, 0.01, 1700, 3300, 0.1, 0.07, 0.1); modal(o, b, 0.105, M_RECV(1.05), 0.4, 0.1); tick(o, b, 0.105, 1800, 0.3, 0.002, 0.1); },
-    // 놓기: 노리쇠가 스프링 힘으로 앞으로 '쾅' — 큰 충격 + 총몸 울림 + 스프링 '징' + 부품이 자리 잡는 떨림
-    chargeFwd: (o, b) => { tick(o, b, 0, 1300, 0.9, 0.004); body(o, b, 0, 175, 1.3, 0.08); tick(o, b, 0.0005, 5200, 0.35, 0.0015); modal(o, b, 0, M_RECV(), 1.0); modal(o, b, 0.001, M_SMALL(3050), 0.6); spring(o, b, 0.002, 3200, 2800, 0.22, 0.1); for (const t of [0.018, 0.031, 0.047]) modal(o, b, t, M_SMALL(3400 + Math.random() * 900), 0.12); },
-    // 권총 슬라이드
-    slideBack: (o, b) => { slide(o, b, 0, 0.06, 1900, 2900, 0.45, 1.1, 0.05); spring(o, b, 0.005, 2100, 3600, 0.06, 0.06); modal(o, b, 0.058, M_PISTOL(), 0.35); },
-    slideRelease: (o, b) => { tick(o, b, 0, 1800, 0.85, 0.003); body(o, b, 0, 260, 0.95, 0.05); tick(o, b, 0.0005, 5500, 0.35, 0.0015); modal(o, b, 0, M_PISTOL(), 1.0); modal(o, b, 0.001, M_SMALL(3500), 0.5); spring(o, b, 0.002, 3600, 3100, 0.12, 0.07); },
-    // ----- 볼트 액션 -----
-    boltUp: (o, b) => { tick(o, b, 0, 2400, 0.4, 0.002, 0.25); modal(o, b, 0, M_SMALL(2200), 0.55, 0.25); slide(o, b, 0.004, 0.035, 1400, 1800, 0.2, 0.7, 0.25); },
-    boltBack: (o, b) => { slide(o, b, 0, 0.14, 1150, 700, 0.55, 0.7, 0.25); modal(o, b, 0.135, M_RECV(0.9), 0.45, 0.25); tick(o, b, 0.135, 1500, 0.3, 0.002, 0.25); },
-    boltFwd: (o, b) => { slide(o, b, 0, 0.12, 700, 1250, 0.5, 0.7, 0.25); body(o, b, 0.115, 200, 0.5, 0.05, 0.2); modal(o, b, 0.115, M_RECV(0.95), 0.6, 0.2); tick(o, b, 0.115, 2000, 0.4); },
-    boltDown: (o, b) => { tick(o, b, 0, 1800, 0.7, 0.003, 0.2); body(o, b, 0, 190, 1.0, 0.06, 0.2); tick(o, b, 0.0005, 5000, 0.3, 0.0015, 0.2); modal(o, b, 0, M_RECV(0.9), 0.75, 0.2); modal(o, b, 0, M_SMALL(2600), 0.6, 0.2); },
-    roundIn: (o, b) => { slide(o, b, 0, 0.04, 1700, 2600, 0.3, 1, 0.15); modal(o, b, 0.035, M_BRASS(), 0.45, 0.1); tick(o, b, 0.035, 3000, 0.4); spring(o, b, 0.036, 2500, 3200, 0.05, 0.05); modal(o, b, 0.036, M_SMALL(2700), 0.35); },
-    // ----- 펌프·관형 탄창 -----
-    pumpBack: (o, b) => { slide(o, b, 0, 0.12, 950, 620, 0.6, 0.8, -0.15); modal(o, b, 0.11, M_RECV(0.8), 0.55, -0.1); tick(o, b, 0.11, 1600, 0.35); },
-    pumpFwd: (o, b) => { slide(o, b, 0, 0.1, 620, 1050, 0.55, 0.8, -0.15); tick(o, b, 0.092, 1500, 0.7, 0.003); body(o, b, 0.092, 180, 1.0, 0.06); modal(o, b, 0.092, M_RECV(0.85), 0.85); modal(o, b, 0.094, M_SMALL(2400), 0.5); },
-    shellIn: (o, b) => { slide(o, b, 0, 0.05, 950, 1500, 0.35, 0.8, -0.15); modal(o, b, 0.045, [[650, 0.03, 1], [1480, 0.022, 0.6], [2650, 0.014, 0.4]], 0.6, -0.1); tick(o, b, 0.047, 2600, 0.45); spring(o, b, 0.048, 1800, 2400, 0.06, 0.06); modal(o, b, 0.05, M_BRASS(0.8), 0.25); },
-    // ----- 중절식(꺾는 총열) -----
-    breakOpen: (o, b) => { tick(o, b, 0, 2300, 0.5, 0.002, 0.15); modal(o, b, 0, M_SMALL(2100), 0.6, 0.15); slide(o, b, 0.035, 0.08, 650, 420, 0.35, 0.5); body(o, b, 0.11, 140, 0.55, 0.06); modal(o, b, 0.11, M_RECV(0.75), 0.6); },
-    breakClose: (o, b) => { tick(o, b, 0, 1200, 0.85, 0.004); body(o, b, 0, 120, 1.7, 0.09); tick(o, b, 0.0005, 4800, 0.3, 0.0015); modal(o, b, 0, M_RECV(0.72), 1.0); modal(o, b, 0.004, M_SMALL(1900), 0.7, 0.15); },
-    shellEject: (o, b) => { body(o, b, 0, 480, 0.35, 0.03); nz(o, b, 0, 0.03, 'bandpass', 900, 600, 2, 0.5); modal(o, b, 0.012, [[1150, 0.012, 1], [2300, 0.008, 0.5]], 0.4); modal(o, b, 0.06, [[980, 0.01, 1], [2100, 0.007, 0.5]], 0.25); },
-    // ----- 탄띠식(경기관총) -----
-    coverOpen: (o, b) => { tick(o, b, 0, 2400, 0.45, 0.002, -0.1); modal(o, b, 0, M_SMALL(2300), 0.5, -0.1); slide(o, b, 0.02, 0.09, 900, 1400, 0.3, 0.6, -0.1); modal(o, b, 0.11, [[780, 0.03, 1], [1550, 0.024, 0.7], [2700, 0.016, 0.45]], 0.6, -0.1); body(o, b, 0.11, 170, 0.35, 0.05); },
-    coverClose: (o, b) => { tick(o, b, 0, 1300, 0.85, 0.004); body(o, b, 0, 130, 1.6, 0.09); tick(o, b, 0.0005, 4800, 0.3, 0.0015); modal(o, b, 0, M_RECV(0.8), 1.0); modal(o, b, 0.006, M_SMALL(2100), 0.6); },
-    boxOut: (o, b) => { cloth(o, b, 0, 0.14, 0.35, -0.3); slide(o, b, 0.01, 0.11, 700, 500, 0.4, 0.6, -0.3); modal(o, b, 0.1, M_POLY(0.7), 0.45, -0.3); for (let i = 0; i < 6; i++) modal(o, b, 0.06 + i * 0.019 + Math.random() * 0.01, M_BRASS(0.9 + Math.random() * 0.2), 0.12, -0.2); },
-    boxIn: (o, b) => { slide(o, b, 0, 0.06, 600, 900, 0.35, 0.6, -0.25); body(o, b, 0.058, 150, 0.55, 0.06, -0.2); modal(o, b, 0.058, M_POLY(0.7), 0.6, -0.2); tick(o, b, 0.07, 2600, 0.4); modal(o, b, 0.07, M_SMALL(2500), 0.5); },
-    boxSeat: (o, b) => { body(o, b, 0, 140, 0.6, 0.06, -0.15); modal(o, b, 0, M_POLY(0.75), 0.5, -0.15); tick(o, b, 0.01, 2500, 0.4); modal(o, b, 0.01, M_SMALL(2350), 0.45); },
-    beltLay: (o, b) => { for (let i = 0; i < 8; i++) modal(o, b, i * 0.02 + Math.random() * 0.008, M_BRASS(0.85 + Math.random() * 0.25), 0.22 * (1 - i / 10)); slide(o, b, 0, 0.16, 2400, 3000, 0.15, 0.8); body(o, b, 0.15, 250, 0.25, 0.03); },
-    // ----- v16 -----
-    // Beryl: 새 강철 탄창이 헌 탄창·멈치를 '쾅' 치고 헌 탄창이 미끄러져 빠짐
-    magKnock: (o, b) => { tick(o, b, 0, 2000, 0.8, 0.003, -0.15); modal(o, b, 0, M_STEELMAG(1.05), 0.9, -0.15); modal(o, b, 0.002, M_POLY(0.95), 0.5); body(o, b, 0, 170, 0.6, 0.05); slide(o, b, 0.012, 0.05, 1500, 900, 0.3, 1, -0.2); },
-    // 떨어진 탄창이 바닥에: 둔탁한 '툭' + 안의 탄이 흔들리는 소리
-    magDrop: (o, b) => { body(o, b, 0, 95, 0.9, 0.08); nz(o, b, 0, 0.06, 'lowpass', 700, 260, 0.7, 0.6, 0.002); modal(o, b, 0.004, M_POLY(0.8), 0.5); for (let i = 0; i < 3; i++) modal(o, b, 0.03 + i * 0.025, M_BRASS(0.7 + Math.random() * 0.2), 0.08); },
-    // Tommy 드럼: 걸쇠 → 레일을 따라 무겁게 미끄러짐(속의 탄이 출렁) → 끝에 걸림
-    drumLatch: (o, b) => { tick(o, b, 0, 2400, 0.5, 0.002, -0.2); modal(o, b, 0, M_SMALL(2100), 0.6, -0.2); },
-    drumOut: (o, b) => { slide(o, b, 0, 0.16, 700, 500, 0.55, 0.9, -0.3); modal(o, b, 0.02, [[310, 0.05, 1], [690, 0.04, 0.7], [1240, 0.03, 0.5], [2100, 0.02, 0.3]], 0.5, -0.3); for (let i = 0; i < 4; i++) modal(o, b, 0.03 + i * 0.03, M_BRASS(0.8), 0.07, -0.25); },
-    drumIn: (o, b) => { slide(o, b, 0, 0.12, 500, 800, 0.5, 0.9, -0.25); modal(o, b, 0.11, [[300, 0.06, 1], [650, 0.045, 0.7], [1200, 0.03, 0.5]], 0.8, -0.2); body(o, b, 0.11, 150, 0.8, 0.07, -0.15); },
-    drumSeat: (o, b) => { tick(o, b, 0, 2200, 0.7, 0.003); modal(o, b, 0, M_SMALL(2300), 0.7); modal(o, b, 0.002, M_RECV(0.8), 0.6); body(o, b, 0, 130, 1.0, 0.07); },
-    // Tommy 위 손잡이: 스프링을 누르며 당김 → 노리쇠가 뒤에 '딸깍' 걸림(열린 노리쇠라 앞으로 가지 않음)
-    knobBack: (o, b) => { slide(o, b, 0, 0.09, 1000, 2000, 0.5, 1.1, 0.05); spring(o, b, 0.01, 1500, 2900, 0.09, 0.06); modal(o, b, 0.09, M_RECV(0.95), 0.55); tick(o, b, 0.09, 2600, 0.6); modal(o, b, 0.092, M_SMALL(2700), 0.6); },
-    // DP-28 원판: 걸쇠 → 넓은 강판이 울리며 들림 / 얹힘 → 눌러 걸림
-    panLatch: (o, b) => { tick(o, b, 0, 2600, 0.5, 0.002, -0.1); modal(o, b, 0, M_SMALL(2500), 0.55, -0.1); },
-    panOff: (o, b) => { slide(o, b, 0, 0.07, 900, 600, 0.35, 0.6, -0.2); modal(o, b, 0.03, [[180, 0.09, 0.8], [420, 0.07, 1], [930, 0.05, 0.7], [1650, 0.035, 0.45], [2600, 0.02, 0.3]], 0.7, -0.2); cloth(o, b, 0.08, 0.14, 0.2, -0.3); },
-    panOn: (o, b) => { modal(o, b, 0, [[180, 0.1, 0.8], [420, 0.08, 1], [930, 0.06, 0.7], [1650, 0.04, 0.45]], 0.75, -0.15); body(o, b, 0, 120, 0.7, 0.07); tick(o, b, 0.004, 1600, 0.4); },
-    panSeat: (o, b) => { tick(o, b, 0, 2200, 0.7, 0.003); modal(o, b, 0, M_SMALL(2300), 0.65); body(o, b, 0, 140, 0.9, 0.06); modal(o, b, 0.003, M_RECV(0.85), 0.5); },
-    // M16A4 노리쇠 멈치: 손바닥 '탁' → 노리쇠가 앞으로 '쾅'
-    boltCatch: (o, b) => { nz(o, b, 0, 0.02, 'bandpass', 900, 700, 1, 0.4, 0.001); body(o, b, 0, 200, 0.5, 0.03); tick(o, b, 0.006, 1300, 0.9, 0.004); body(o, b, 0.006, 175, 1.3, 0.08); modal(o, b, 0.006, M_RECV(), 1.0); modal(o, b, 0.007, M_SMALL(3050), 0.6); spring(o, b, 0.008, 3200, 2800, 0.2, 0.1); },
-    // Deagle 슬라이드 멈치: 작은 레버 딸깍 → 무거운 슬라이드가 닫힘
-    slideStop: (o, b) => { tick(o, b, 0, 3000, 0.4, 0.002); modal(o, b, 0, M_SMALL(3200), 0.4); tick(o, b, 0.012, 1800, 0.85, 0.003); body(o, b, 0.012, 230, 1.1, 0.06); modal(o, b, 0.012, M_PISTOL(0.85), 1.0); spring(o, b, 0.014, 3400, 2900, 0.12, 0.07); },
-    // Kar98k 클립: 홈에 꽂힘 → 엄지로 5발을 밀어 넣음(탄이 차례로 미끄러짐) → 빈 클립이 튕겨 나감
-    clipIn: (o, b) => { slide(o, b, 0, 0.05, 2000, 2800, 0.35, 1.2, 0.15); tick(o, b, 0.048, 2600, 0.55); modal(o, b, 0.048, M_SMALL(2800), 0.6); modal(o, b, 0.05, M_BRASS(0.9), 0.2); },
-    clipStrip: (o, b) => { for (let i = 0; i < 5; i++) { const t = i * 0.035; slide(o, b, t, 0.03, 1800, 1300, 0.18, 0.8, 0.1); modal(o, b, t + 0.025, M_BRASS(0.85 + i * 0.03), 0.22, 0.1); } spring(o, b, 0.02, 1400, 2200, 0.16, 0.07); tick(o, b, 0.17, 2200, 0.4); },
-    clipEject: (o, b) => { modal(o, b, 0, [[2400, 0.04, 1], [3900, 0.03, 0.6], [6100, 0.02, 0.35]], 0.45, 0.2); tick(o, b, 0, 3500, 0.3); },
-    // Win94 레버: 내림(노리쇠가 뒤로 미끄러짐) / 올림(앞으로 닫히며 '철컥') · 장전구로 한 발
-    leverDown: (o, b) => { tick(o, b, 0, 2000, 0.45, 0.002, 0.15); slide(o, b, 0.005, 0.09, 900, 1500, 0.45, 0.9, 0.15); modal(o, b, 0.09, M_RECV(0.9), 0.55, 0.1); tick(o, b, 0.09, 1700, 0.4); },
-    leverUp: (o, b) => { slide(o, b, 0, 0.08, 1500, 900, 0.4, 0.9, 0.15); tick(o, b, 0.075, 1400, 0.8, 0.003); body(o, b, 0.075, 190, 1.0, 0.06); modal(o, b, 0.075, M_RECV(0.95), 0.85); modal(o, b, 0.077, M_SMALL(2500), 0.6); },
-    gateIn: (o, b) => { slide(o, b, 0, 0.045, 1600, 2300, 0.3, 1, 0.2); spring(o, b, 0.01, 1800, 2600, 0.06, 0.06, 0.2); tick(o, b, 0.042, 2800, 0.45); modal(o, b, 0.042, M_BRASS(0.95), 0.4); modal(o, b, 0.044, M_SMALL(2600), 0.4); },
-    // ----- 그 밖 -----
-    selector: (o, b) => { tick(o, b, 0, 2800, 0.45, 0.002, 0.2); modal(o, b, 0, M_SMALL(2900), 0.5, 0.2); tick(o, b, 0.045, 3000, 0.3, 0.002, 0.2); modal(o, b, 0.045, M_SMALL(3100), 0.32, 0.2); },
+    // 장전 · 볼트 · 펌프 · 탄창 · 조정간 소리는 v37.94 부터 01_audio_rl.js (총마다 다른 부품 울림 — 예전엔 사인파 조리법을 모든 총이 같이 쓰고 재생 속도만 바꿨다)
     equip: (o, b) => { cloth(o, b, 0, 0.2, 0.45); for (let i = 0; i < 3; i++) modal(o, b, 0.05 + i * 0.03 + Math.random() * 0.02, M_SMALL(3300 + Math.random() * 1200), 0.12); body(o, b, 0.15, 200, 0.4, 0.05); modal(o, b, 0.15, M_RECV(1.1), 0.4); },
     aimIn: (o, b) => { cloth(o, b, 0, 0.13, 0.4); modal(o, b, 0.1, M_RECV(1.2), 0.08); },
     attach: (o, b) => { slide(o, b, 0, 0.04, 1800, 2400, 0.25); tick(o, b, 0.04, 2600, 0.5); modal(o, b, 0.04, M_SMALL(2700), 0.6); modal(o, b, 0.045, M_RECV(1.2), 0.25); modal(o, b, 0.09, M_SMALL(3200), 0.35); },
@@ -392,15 +316,8 @@ const Audio = (() => {
     brass: (o, b) => { [0, 0.06 + Math.random() * 0.03, 0.12 + Math.random() * 0.05].forEach((t, i) => { const k = 1 - i * 0.3, f = 4100 + Math.random() * 600; os(o, b, t, 0.06, 'sine', f, f * 0.99, 0.4 * k); os(o, b, t, 0.04, 'sine', f * 1.53, f * 1.52, 0.25 * k); os(o, b, t, 0.03, 'sine', f * 2.24, f * 2.23, 0.15 * k); }); },
     hull: (o, b) => { thunk(o, b, 0.0, 420, 0.04, 0.6); metal(o, b, 0.0, [1500, 2400], 0.03, 0.4); thunk(o, b, 0.08, 380, 0.03, 0.3); },
   };
-  // 소리별 상대 음량(최댓값) — 작은 딸깍과 노리쇠 '쾅'이 같은 크기로 들리지 않게
-  const MPEAK = { magRelease: 0.4, magOut: 0.5, magIn: 0.78, magSeat: 0.85, magInAk: 0.7, magRock: 0.9, chargeBack: 0.6, chargeFwd: 0.95, slideBack: 0.5, slideRelease: 0.88,
-    boltUp: 0.5, boltBack: 0.62, boltFwd: 0.72, boltDown: 0.85, roundIn: 0.55, pumpBack: 0.65, pumpFwd: 0.88, shellIn: 0.6, breakOpen: 0.7, breakClose: 0.95, shellEject: 0.5,
-    coverOpen: 0.65, coverClose: 0.95, boxOut: 0.6, boxIn: 0.75, boxSeat: 0.7, beltLay: 0.55, selector: 0.45, equip: 0.6, aimIn: 0.35, attach: 0.6, dry: 0.55,
-    mech_rifle: 0.8, mech_smg: 0.8, mech_pistol: 0.8, mech_ak: 0.8, mech_lmg: 0.8,
-    magKnock: 0.85, magDrop: 0.6, drumLatch: 0.45, drumOut: 0.65, drumIn: 0.8, drumSeat: 0.85, knobBack: 0.7, panLatch: 0.45, panOff: 0.6, panOn: 0.75, panSeat: 0.85,
-    boltCatch: 0.95, slideStop: 0.9, clipIn: 0.6, clipStrip: 0.65, clipEject: 0.45, leverDown: 0.65, leverUp: 0.9, gateIn: 0.55 };
-  // 장전 한 번에 한 번만 나는 v16 소리는 1가지로 (시작할 때 소리 만드는 시간 절약). 매 발 반복되는 레버·장전구는 2가지
-  const ONE_VAR = new Set(['magKnock', 'magDrop', 'drumLatch', 'drumOut', 'drumIn', 'drumSeat', 'knobBack', 'panLatch', 'panOff', 'panOn', 'panSeat', 'boltCatch', 'slideStop', 'clipIn', 'clipStrip', 'clipEject']);
+  // 소리별 상대 음량(최댓값) — 작은 딸깍과 노리쇠 '쾅'이 같은 크기로 들리지 않게 (장전 소리는 01_audio_rl.js PEAK)
+  const MPEAK = { equip: 0.6, aimIn: 0.35, attach: 0.6, dry: 0.55, mech_rifle: 0.8, mech_smg: 0.8, mech_pistol: 0.8, mech_ak: 0.8, mech_lmg: 0.8 };
   // ---------- 줍기·회복·넘기·투척 효과음 재료 ----------
   const swish = (o, b, t0, dur, f0, f1, g0) => nz(o, b, t0, dur, 'bandpass', f0, f1, 1.2, g0, dur * 0.45);           // 옷·팔 스치는 소리
   function zipper(o, b, t0, dur, f0, g0) { const n = Math.round(dur / 0.011); for (let i = 0; i < n; i++) nz(o, b, t0 + i * dur / n * (0.9 + Math.random() * 0.2), 0.006, 'bandpass', f0 * (1 + i / n * 0.35), f0, 2.5, g0 * (0.6 + Math.random() * 0.4), 0.0005); }
@@ -452,7 +369,7 @@ const Audio = (() => {
     // 소리마다 첫 번째 버전을 먼저 모두 만들고(그 소리는 바로 쓸 수 있음), 두 번째 이후 버전은 나중에 → 총이 많아져도 시작 직후 빈 소리 구간이 짧다
     const first = [], rest = [];
     for (const id in GUN) for (let v = 0; v < 2; v++) (v ? rest : first).push(['g_' + id, GUN[id].sec || 1.5, shotGraph(GUN[id]), 0.95, GUN[id].loud || 1.15]);
-    for (const k in MECH) { const n = k === 'brass' ? 3 : ONE_VAR.has(k) ? 1 : (k.startsWith('mech') || MPEAK[k] ? 2 : 1); for (let v = 0; v < n; v++) (v ? rest : first).push([k, MECH_SEC[k] || (k === 'equip' ? 0.35 : MPEAK[k] ? 0.45 : 0.25), MECH[k], MPEAK[k] || 0.8, 0]); }
+    for (const k in MECH) { const n = k === 'brass' ? 3 : (k.startsWith('mech') || MPEAK[k] ? 2 : 1); for (let v = 0; v < n; v++) (v ? rest : first).push([k, MECH_SEC[k] || (k === 'equip' ? 0.35 : MPEAK[k] ? 0.45 : 0.25), MECH[k], MPEAK[k] || 0.8, 0]); }
     for (const [name, sec, fn, peak, loud] of first.concat(rest)) { const b = await render(sec, fn, peak, loud); (bank[name] || (bank[name] = [])).push(b); }
     bankReady = true;
   }
@@ -758,16 +675,22 @@ const Audio = (() => {
       const t = ctx.currentTime;
       noise(out, t, P.bd + 0.05, 'bandpass', P.hp * 0.6, 0.7, 1.0); noise(out, t, P.bd * 0.5, 'lowpass', 600, 0.5, 0.8); tone(out, t, 0.12, 'sine', P.tf, 40, 0.9);
     },
-    // 장전·볼트·펌프 등 기계음. weapon id로 피치를 살짝 바꿔 무기마다 다른 질감
+    // 장전·볼트·펌프 등 기계음. v37.94: 장전 소리는 총마다 따로 만든 소리(01_audio_rl.js) — 재생 속도로 흉내 내지 않는다
     mech(name, pos, weapon, isOwn) {
-      if (!ctx || !bank[name]) return;
+      if (!ctx) return;
+      if (!isOwn && pos && geom(pos).d > 26) return;   // 들리지 않을 만큼 먼 소리는 고르지도 않음
+      const R = api._rl, k = R && R.key(name, weapon, isOwn);
+      if (name === 'equip' && R) R.want(weapon);   // 든 총의 장전 소리를 먼저 만들어 둠
+      if (k) { playBuf(k, isOwn ? null : pos, (isOwn ? 0.72 : 0.7) * R.vol(weapon), { own: isOwn, mono: true, pan: isOwn ? R.pan(name) : 0, range: 26, ref: 4, send: isOwn ? 0.1 : 0.2, room: listener.indoor > 0.5, jitter: 0.03 }); return; }
+      if (!bank[name]) return;
       const rate = { m416: 1, aug: 1.05, akm: 0.88, asm: 0.95, vk9: 1.1, mini14: 1.02, slr: 0.9, m24: 1, awm: 0.92, s686: 1, s12k: 0.9, m249: 0.95, mg3: 0.88, p19: 1.14,
         beryl: 0.9, m16a4: 1.0, vector: 1.12, bizon: 1.04, tommy: 0.86, kar98k: 0.97, win94: 1.0, s1897: 0.95, dp28: 0.84, deagle: 0.8, groza: 0.92, amr: 0.8, dbs: 0.9 }[weapon] || 1;
       playBuf(name, isOwn ? null : pos, isOwn ? 0.72 : 0.7, { own: isOwn, rate, range: 26, ref: 4, send: isOwn ? 0.1 : 0.2, room: listener.indoor > 0.5, jitter: 0.04 });
     },
     brass(pos, kind) {
       if (!ctx) return;
-      if (kind && kind.startsWith('mag:')) { playBuf('magDrop', pos, 0.5, { range: 26, ref: 3, jitter: 0.1, send: 0.1 }); return; }   // 떨어뜨린 탄창
+      if (kind && kind.startsWith('mag:')) { const k = pos && geom(pos).d <= 26 && api._rl && api._rl.key('magDrop', kind.split(':')[1]); if (k) playBuf(k, pos, 0.5, { mono: true, range: 26, ref: 3, jitter: 0.06, send: 0.1 }); return; }   // 떨어뜨린 탄창 (그 총의 탄창 소리)
+      if (kind === 'clip') { const k = pos && geom(pos).d <= 22 && api._rl && api._rl.key('clipLand', 'kar98k'); if (k) { playBuf(k, pos, 0.45, { mono: true, range: 22, ref: 3, jitter: 0.08, send: 0.08 }); return; } }   // Kar98k 빈 클립이 바닥에
       if (!throttle('brass', 0.05)) return; playBuf(kind === 'hull' ? 'hull' : 'brass', pos, 0.32, { range: 22, ref: 3, jitter: 0.15, send: 0.08 });
     },
     impact(pos, flesh) {
