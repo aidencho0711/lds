@@ -76,7 +76,8 @@ const CHAR_R = 0.34;         // 캐릭터 충돌 반경
 // ---------- 저장소 (실패해도 게임은 동작) ----------
 // 주소 끝에 ?slot=2 를 붙이면 같은 브라우저에서 저장소·로그인을 따로 쓴다 (한 컴퓨터에서 계정 두 개로 파티 시험용)
 const STORE_SLOT = (() => { try { return (new URLSearchParams(location.search).get('slot') || '').replace(/[^0-9]/g, '').slice(0, 2); } catch (e) { return ''; } })();
-const STORE_PREFIX = 'lastdrop' + STORE_SLOT + '.';
+// 데모 빌드(00_channel.js LD_DEMO)는 'lastdrop-demo.' — 같은 사이트(/demo/)의 운영 판 저장소 · 로그인과 섞이지 않게
+const STORE_PREFIX = 'lastdrop' + (LD_DEMO ? '-demo' : '') + STORE_SLOT + '.';
 const store = {
   get(k, d) { try { const v = localStorage.getItem(STORE_PREFIX + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(STORE_PREFIX + k, JSON.stringify(v)); return true; } catch (e) { return false; } },

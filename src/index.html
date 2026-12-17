@@ -1221,8 +1221,10 @@
       } catch (e) { fatal(true, '게임을 시작하지 못했습니다: ' + String((e && e.message) || e).slice(0, 200)); throw e; }   // 다시 던져 콘솔·오류 보고에도 그대로
     };
     // 게임을 시작하면 1~3초 메인 스레드가 막힌다 — 부팅 화면의 '게임 데이터 준비 중' 을 먼저 한 번 그려 두면 그동안은 합성 스레드에서 계속 움직임 (rAF 두 번 · 숨은 탭은 120ms)
-    if (boot()) { boot().step(0.6, '게임 데이터 준비 중'); boot().after(go); } else go();
-    if (parts) setTimeout(prune, 20000);
+    const begin = () => { if (boot()) { boot().step(0.6, '게임 데이터 준비 중'); boot().after(go); } else go(); if (parts) setTimeout(prune, 20000); };
+    // 데모 빌드: 데모 부팅 화면의 출입 확인(window.LDGate — src/demo/boot.html · 개발자 · 부개발자만)을 통과해야 게임 코드를 돌린다 · 운영 빌드에는 없어 바로 시작
+    const gate = window.LDGate;
+    if (gate && typeof gate.then === 'function') { if (boot()) boot().step(0.55, '출입 확인 기다리는 중'); gate.then(begin); } else begin();
   };
   // 묶음을 끝내 받지 못함: 새 배포로 옛 묶음이 사라졌을 수 있으니 새로고침 한 번 (네트워크 먼저라 새 HTML·새 묶음을 받음) · 1분 안에 또면 안내
   const partFail = () => {
@@ -1242,10 +1244,11 @@
     document.head.appendChild(s);
   };
   // 서비스 워커 캐시(sw.js 'ldr-v1')에서 지금 쓰지 않는 옛 묶음을 지운다 — 배포마다 쌓이지 않게 (시작하고 20초 뒤 · 실패는 무시)
+  //  이 페이지의 묶음 폴더(운영 /c/ · 데모 /demo/c/)만 — 같은 사이트의 다른 판 묶음은 그 판이 정리한다
   const prune = () => {
     try {
-      if (!window.caches) return; const keep = new Set(parts.src.concat(parts.css || []).map((u) => new URL(u, location.href).pathname));
-      caches.open('ldr-v1').then((c) => c.keys().then((ks) => ks.forEach((k) => { const p = new URL(k.url).pathname; if (/\/c\/[^/]+$/.test(p) && !keep.has(p)) c.delete(k); }))).catch(() => 0);
+      if (!window.caches) return; const keep = new Set(parts.src.concat(parts.css || []).map((u) => new URL(u, location.href).pathname)), dir = new URL('./', new URL(parts.src[0], location.href)).pathname;
+      caches.open('ldr-v1').then((c) => c.keys().then((ks) => ks.forEach((k) => { const p = new URL(k.url).pathname; if (p.indexOf(dir) === 0 && /\/c\/[^/]+$/.test(p) && !keep.has(p)) c.delete(k); }))).catch(() => 0);
     } catch (e) { /* 없음 */ }
   };
   if (parts) { parts.src.forEach(part); if (boot()) boot().step(0.05, '게임 파일 받는 중'); }

@@ -7,15 +7,42 @@
 //  · v30.3 게임 파일 나누기: dist/index.html(배포)은 CSS 와 게임 코드를 dist/c/ 의 묶음 파일로 따로 받는다 — 이름에 내용 해시(배포 때 바뀐 묶음만 새로 받음)
 //    묶음 = 파일별 코드를 글자열로 window.__LDC 에 넣는 스크립트 · 실행은 src/index.html 받기 코드가 모두 모인 뒤 원래 순서대로 이어 붙여 (예전 한 덩어리와 똑같은 코드)
 //    dist/last-drop.html 은 예전처럼 CSS·코드를 모두 품은 한 파일 (어디서든 혼자 열림) · dist/c/ 의 옛 묶음은 빌드 때 지운다
+//  · 데모 채널: node build.js --demo → dist-demo/ (index.html + c/ 묶음 — 주소는 /demo/ 기준) · 운영 dist/ 는 건드리지 않는다 (CLAUDE.md 「데모 채널」)
+//    00_channel.js 의 LD_DEMO 자리에 { sha, base, at, dirty } · 부팅 화면은 src/demo/boot.html(데모 부팅 화면 + 개발자 출입 확인) · <head> 는 검색 제외만 (앱 설치 manifest 없음 → 서비스 워커를 등록 · 해제하지 않음)
+//    운영에 올리기는 node demo.js publish (dist-demo → main 의 dist/demo — build.js 는 dist/demo 를 지우지 않는다)
 const fs = require('fs'), path = require('path'), vm = require('vm');
+const DEMO = process.argv.includes('--demo'), DEMO_BASE = '/demo/';
+const fail = (m) => { console.error('빌드 실패 — ' + m); process.exit(1); };
 const src = path.join(__dirname, 'src');
 const files = fs.readdirSync(src).filter(f => /^\d\d_.*\.js$/.test(f)).sort();
 // 줄 끝은 LF 로 (윈도 체크아웃의 CRLF 그대로면 묶음 해시가 Vercel 빌드와 달라짐 · JS 의미는 같음: 템플릿 글자열 속 CRLF 도 LF 로 읽힘)
 const lf = (t) => t.replace(/\r\n/g, '\n');
 const piece = {}; for (const f of files) piece[f] = `// ---------- ${f} ----------\n` + lf(fs.readFileSync(path.join(src, f), 'utf8'));
+// 데모: 빌드 정보를 LD_DEMO 자리에 (운영 빌드는 null 그대로)
+let demoInfo = null;
+if (DEMO) {
+  const git = (a) => { try { return require('child_process').execFileSync('git', a, { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch (e) { return ''; } };
+  const ver = (/<div class="bs-ver">([^<]+)<\/div>/.exec(fs.readFileSync(path.join(src, 'index.html'), 'utf8')) || [])[1] || '';
+  demoInfo = { sha: git(['rev-parse', '--short=7', 'HEAD']) || 'local', base: ver, at: new Date().toISOString(), dirty: !!git(['status', '--porcelain', '--', 'src', 'build.js']) };
+  const k = '00_channel.js', M = '/*LD_DEMO*/null';
+  if (!piece[k] || piece[k].split(M).length !== 2) fail('src/00_channel.js 에 /*LD_DEMO*/null 자리가 한 곳 있어야 함');
+  piece[k] = piece[k].replace(M, () => '/*LD_DEMO*/' + JSON.stringify(demoInfo));
+}
 const js = files.map(f => piece[f]).join('\n');
 const css = lf(fs.readFileSync(path.join(src, 'style.css'), 'utf8'));
-const tpl = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
+// 데모: 부팅 화면 블록(「낙하 고도계」 ~ 웹 글꼴 CSS 앞)을 src/demo/boot.html 로 · 제목 앞에 DEMO · 출입 확인에 쓸 서버 설정(00_config.js 의 CLOUD_CFG)과 빌드 정보를 넣음
+const demoTpl = (t) => {
+  const a = t.indexOf('<!-- v23 부팅 화면 「낙하 고도계」'), b = t.indexOf('<!-- 웹 글꼴 CSS 는 부팅 화면 뒤에');
+  if (a < 0 || b < a) fail('src/index.html 에서 부팅 화면 블록을 찾지 못함 (데모 부팅 화면으로 바꿀 자리)');
+  const cfg = vm.runInNewContext(piece['00_config.js'] + '\n;({ url: CLOUD_CFG.url, key: CLOUD_CFG.key, idDomain: CLOUD_CFG.idDomain, sdk: CLOUD_CFG.sdk })');
+  let boot = fs.readFileSync(path.join(src, 'demo', 'boot.html'), 'utf8');
+  if (boot.split('/*DEMO_INFO*/null').length !== 2 || boot.split('/*DEMO_CFG*/null').length !== 2) fail('src/demo/boot.html 에 /*DEMO_INFO*/null · /*DEMO_CFG*/null 자리가 한 곳씩 있어야 함');
+  boot = boot.replace('/*DEMO_INFO*/null', () => JSON.stringify(demoInfo)).replace('/*DEMO_CFG*/null', () => JSON.stringify(cfg));
+  const out = t.slice(0, a) + boot.trim() + '\n  ' + t.slice(b), ti = '<title>Last Drop Royale</title>';
+  if (out.split(ti).length !== 2) fail('src/index.html 에 ' + ti + ' 가 없음');
+  return out.replace(ti, '<title>DEMO · Last Drop Royale</title>');
+};
+const tpl0 = fs.readFileSync(path.join(src, 'index.html'), 'utf8'), tpl = DEMO ? demoTpl(tpl0) : tpl0;
 let html = tpl.replace('/*STYLE*/', () => css).replace('/*SCRIPT*/', () => `(() => {\n${js}\n})();`);
 // v30.3 묶음 나누기 — 파일 이름으로 (실행 순서는 묶음과 상관없이 늘 파일 이름 순서) · 자주 바뀌는 것(업데이트 로그 등)은 따로 두어 나머지가 캐시에 남게
 //  core 설정·그림·소리 · world 월드·길찾기 · body 몸·동작 · models 총·차량·장비 모델 · guns 총 스킨·강화 · play 전투·봇·차량·플레이어
@@ -37,8 +64,10 @@ const cssUrl = 'c/style.' + hash(css) + '.css'; out[cssUrl] = css;
 // 배포용 HTML: <style>/*STYLE*/</style> 는 빼고(<head> 의 link) · run 자리 = null · parts 자리 = 목록
 const RUN = /\(function \(THREE\) \{\r?\n\/\*SCRIPT\*\/\r?\n\}\)/;
 if (!RUN.test(tpl) || tpl.indexOf('/*PARTS*/null') < 0 || tpl.indexOf('<style>/*STYLE*/</style>') < 0) { console.error('빌드 실패 — src/index.html 에 /*SCRIPT*/ · /*PARTS*/null · <style>/*STYLE*/</style> 자리가 없음'); process.exit(1); }
-const splitHtml = tpl.replace('<style>/*STYLE*/</style>', '').replace(RUN, 'null').replace('/*PARTS*/null', () => '/*PARTS*/' + JSON.stringify({ files, src: partSrc, css: [cssUrl] }));
-const splitHead = '<link rel="stylesheet" href="' + cssUrl + '">' + partSrc.map((u) => '<link rel="preload" href="' + u + '" as="script">').join('');
+// 데모는 묶음 주소를 /demo/ 로 시작 (/demo 처럼 끝 / 없이 열어도 운영 묶음을 받지 않게)
+const at = (u) => (DEMO ? DEMO_BASE + u : u);
+const splitHtml = tpl.replace('<style>/*STYLE*/</style>', '').replace(RUN, 'null').replace('/*PARTS*/null', () => '/*PARTS*/' + JSON.stringify({ files, src: partSrc.map(at), css: [at(cssUrl)] }));
+const splitHead = '<link rel="stylesheet" href="' + at(cssUrl) + '">' + partSrc.map((u) => '<link rel="preload" href="' + at(u) + '" as="script">').join('');
 // 문법 검사: 페이지의 인라인 <script> 를 모두 파싱만 한다(실행 안 함). 오류 줄은 '// ---------- 파일 ----------' 머리로 원래 파일·줄로 되돌린다
 const syntaxErrors = (doc) => {
   const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi; const errs = []; let m;
@@ -56,6 +85,17 @@ const syntaxErrors = (doc) => {
 const errs = syntaxErrors(html).concat(syntaxErrors(splitHtml).map(e => '(배포용 index.html) ' + e));
 for (const u of partSrc) try { new vm.Script(out[u], { filename: u }); } catch (e) { errs.push(u + ' — ' + e.message); }
 if (errs.length) { console.error('빌드 실패 — 문법 오류 ' + errs.length + '곳 (dist 를 쓰지 않음):\n  ' + errs.join('\n  ')); process.exit(1); }
+// 데모: dist-demo/ 에 index.html + c/ 만 (운영 dist/ · last-drop.html · public 복사 · 앱 아이콘 확인은 하지 않음)
+if (DEMO) {
+  const dd = path.join(__dirname, 'dist-demo'), dc = path.join(dd, 'c');
+  const dhead = '<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#081420"><meta name="color-scheme" content="dark"><link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">';
+  fs.mkdirSync(dc, { recursive: true });
+  fs.writeFileSync(path.join(dd, 'index.html'), '<!doctype html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">' + dhead + splitHead + '</head><body>\n' + splitHtml + '\n</body></html>');
+  for (const [u, t] of Object.entries(out)) fs.writeFileSync(path.join(dd, u), t);
+  for (const n of fs.readdirSync(dc)) if (!out['c/' + n]) fs.unlinkSync(path.join(dc, n));
+  console.log('built DEMO ' + demoInfo.base + '+' + demoInfo.sha + (demoInfo.dirty ? '*' : '') + ' → dist-demo/ (주소 ' + DEMO_BASE + ') · index.html ' + (splitHtml.length / 1024).toFixed(1) + 'KB + 묶음 ' + partSrc.length + '개 · 문법 검사 통과');
+  process.exit(0);
+}
 const dist = path.join(__dirname, 'dist');
 fs.mkdirSync(dist, { recursive: true });
 fs.writeFileSync(path.join(dist, 'last-drop.html'), html);
