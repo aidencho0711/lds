@@ -49,7 +49,10 @@ const Cloud = (() => {
     loading = new Promise((res, rej) => {
       const done = () => {
         try {
-          sb = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: STORE_PREFIX + 'auth' } });
+          // 데모 빌드: 운영 기록을 바꾸지 않는 상자로 감싼 연결 (00_channel.js DemoBox) · 출입 확인(src/demo/boot.html)이 만들어 둔 연결이 있으면 그것을 (같은 로그인 저장 칸을 두 연결이 같이 갱신하지 않게)
+          if (LD_DEMO) DemoBox.wrapSdk();
+          const gate = LD_DEMO && window.LDGateClient; window.LDGateClient = undefined;
+          sb = DemoBox.client(gate || window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: STORE_PREFIX + 'auth' } }));
           // v23: 세션 갱신이 거부돼(밴 등) SDK 가 로그아웃시키면 밴인지 확인 (콜백 안에서 SDK 를 바로 부르면 멈출 수 있어 다음 차례에)
           if (sb.auth.onAuthStateChange) sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT' && user && !signingOut) setTimeout(lostSession, 0); });
           res(sb);
@@ -185,6 +188,7 @@ const Cloud = (() => {
     if (G.state === 'lobby') { try { HUD.renderLobby(); Shop.badge(); const sp = document.querySelector('[data-pane=shop]'), mp = document.querySelector('[data-pane=mission]'); if (sp && !sp.hidden) Shop.render(); if (mp && !mp.hidden) Shop.renderMissions(); const pp = document.querySelector('[data-pane=pass]'); if (pp && !pp.hidden) Pass.render(); } catch (e) { console.warn(e); } }
   }
   async function pushNow() {
+    if (LD_DEMO) { dirty = false; return false; }   // 데모: 서버에 올리지 않는다 (기록은 이 기기의 데모 저장소에만)
     if (!sb || !user) return false;
     if (busy || acctLoad) { dirty = true; return false; }
     busy = true; dirty = false; status = 'syncing'; render();
@@ -212,6 +216,7 @@ const Cloud = (() => {
   }
   // 다른 기기에서 바뀐 기록(전적·랭크·설정) 받아오기 (앱으로 돌아올 때·상점/미션을 열 때, 15초에 한 번까지)
   async function pull(force) {
+    if (LD_DEMO) return false;   // 데모: 로그인할 때 한 번 읽은 뒤로는 받아 합치지 않는다 (이 기기에서 데모로 바꾼 것이 서버 값으로 되돌아가지 않게)
     if (!sb || !user || busy || acctLoad) return false;
     flushHold();   // 경기·파티 중에 받아 둔 다른 기기 설정을 로비에서 적용
     if (!force && Date.now() - pullT < 15000) return false;
@@ -251,6 +256,8 @@ const Cloud = (() => {
       prev = store.get('account', null);
       prof = await profOf(u.id); live();   // 조회 실패해도 진행
       // v23 밴 중인 계정 (토큰이 아직 살아 있던 세션 복원 · 로그인 직후): 아무것도 불러오지 않고 바로 로그아웃 + 안내 창
+      // 데모: 개발자 · 부개발자 계정만 — 게임 안에서 다른 계정으로 로그인했으면 기록을 불러오기 전에 출입 확인으로 돌려보냄
+      if (LD_DEMO && !(await checkAdmin(''))) { live(); await demoOut('개발자 · 부개발자 계정만 데모에 들어올 수 있습니다'); }
       const ban = banOf(prof);
       if (ban) {
         signingOut = true;
@@ -341,7 +348,14 @@ const Cloud = (() => {
     const b = banOf(await profOf(user.id)); if (!b) return false;
     kickBanned(b); return true;
   }
-  async function lostSession() { if (!user) return; const b = await banInfoByName(name); if (b) kickBanned(b); }
+  // 데모에서 내보냄 (개발자가 아닌 계정 · 권한 회수): 이 기기만 로그아웃하고 출입 확인으로 — 진행 중이던 로그인은 멈춤(stale)
+  async function demoOut(msg) {
+    loginGen++; signingOut = true;
+    try { if (sb) await sb.auth.signOut({ scope: 'local' }); } catch (e) { /* 오프라인이어도 */ } finally { signingOut = false; }
+    store.set('account', null); DemoBox.back(msg);
+    throw staleErr();
+  }
+  async function lostSession() { if (!user) return; if (LD_DEMO) { DemoBox.back('로그인이 끊겼습니다 — 다시 출입 확인을 해 주세요'); return; } const b = await banInfoByName(name); if (b) kickBanned(b); }
   // 세션을 새로 받아 둔다 — 로그인 아이디(내부 이메일)가 바뀌었으므로 (비밀번호 변경이 옛 이메일로 다시 로그인해 확인하다 실패하지 않게)
   async function freshUser() { try { const r = await sb.auth.refreshSession(); if (r && r.data && r.data.user && user && r.data.user.id === user.id) user = r.data.user; } catch (e) { /* 다음 자동 갱신 때 */ } }
   let rnPend = null, rnT = null, rnAt = 0;
@@ -406,6 +420,7 @@ const Cloud = (() => {
     try { const r = await sb.rpc('is_admin'); if (r.error || typeof r.data !== 'boolean') return; ad = r.data; } catch (e) { return; }
     if (ad) { try { const r = await sb.rpc('admin_role'); if (r.error || !['dev', 'sub'].includes(r.data)) return; rl = r.data; } catch (e) { return; } }
     if (!user || user.id !== uid || (ad === admin && rl === role)) return;
+    if (LD_DEMO && !ad) { demoOut('개발자 · 부개발자 권한이 회수되어 데모에서 나왔습니다').catch(() => {}); return; }
     const was = admin ? role || 'dev' : '';
     admin = ad; role = rl; STAFF.delete(uid);
     if (ad) { Dev.onLogin(); HUD.lobbyNote(rl === 'sub' ? '부개발자로 지정되었습니다 — 로비 오른쪽 위 개발자 도구를 쓸 수 있습니다' : '관리자 역할이 바뀌었습니다'); }
@@ -455,6 +470,7 @@ const Cloud = (() => {
   // 비밀번호 변경: 지금 비밀번호로 다시 로그인해 확인 → 새 비밀번호로 바꿈 → 이 기기를 뺀 다른 모든 기기의 로그인을 끊음
   //  돌려주는 값: 다른 기기 로그아웃까지 됐으면 true
   async function changePassword(cur, pw, pw2) {
+    if (LD_DEMO) throw new Error('데모 버전에서는 비밀번호를 바꿀 수 없습니다 — 운영 게임에서 바꿔 주세요');
     if (!sb || !user) throw new Error('로그인이 필요합니다');
     if (!cur) throw new Error('지금 비밀번호를 입력하세요');
     if (!pw || pw.length < 6) throw new Error('새 비밀번호는 6자 이상으로 정해 주세요');
@@ -473,6 +489,7 @@ const Cloud = (() => {
   //  · 임시 연결은 저장하지 않고(persistSession 끔 · 메모리만) 끝나면 그 세션만 로그아웃(scope local) — 이 기기의 원래 로그인은 그대로
   //  · 비밀번호는 여기서 SDK 로 넘기기만 하고 어디에도 남기지 않는다. 틀리면 Error('비밀번호가 맞지 않습니다')
   async function reauth(pw, fn) {
+    if (LD_DEMO) throw new Error('데모 버전에서는 쓸 수 없습니다 (서버 기록을 바꾸지 않음)');
     if (!sb || !user) throw new Error('로그인이 필요합니다');
     if (!pw) throw new Error('비밀번호를 입력하세요');
     const t = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: STORE_PREFIX + 'reauth' } });
@@ -489,6 +506,8 @@ const Cloud = (() => {
   async function init() {
     render();
     // 이전에 로그인했던 기기만 시작할 때 SDK를 불러 세션 복원 (게스트는 로그인 창을 열 때 불러옴)
+    // 데모: 출입 확인(src/demo/boot.html)이 로그인 · 'account' 를 만들어 두고 게임을 연다 — 없으면 출입 확인으로
+    if (LD_DEMO && enabled && !store.get('account', null)) { DemoBox.back('데모는 로그인한 개발자 · 부개발자만 쓸 수 있습니다'); return; }
     if (!enabled || !store.get('account', null)) { try { Rank.settle(); } catch (e) { console.warn(e); } return; }   // 게스트 기록도 v23 개편 정리
     status = 'restoring'; render();
     const g0 = loginGen;
@@ -505,6 +524,7 @@ const Cloud = (() => {
     } catch (e) { if (e && e.stale) return; if (e && e.ban) { restoreGuest(); status = 'idle'; render(); return; } status = 'error'; lastErr = msgOf(e); render(); }   // e.stale: 복원 중에 로그아웃·다른 로그인 (그쪽이 화면을 정함) · e.ban: 밴 중인 계정 (afterLogin 이 로그아웃·창을 이미)
   }
   async function signUp(id, pw, pw2) {
+    if (LD_DEMO) throw new Error('데모 버전에서는 회원가입을 할 수 없습니다');
     const bad = checkId(id); if (bad) throw new Error(bad);
     if (!pw || pw.length < 6) throw new Error('비밀번호는 6자 이상으로 정해 주세요');
     if (pw !== pw2) throw new Error('비밀번호 확인이 일치하지 않습니다');
@@ -548,6 +568,7 @@ const Cloud = (() => {
     store.set('account', null);
     restoreGuest();
     refreshUi();
+    if (LD_DEMO) DemoBox.back('로그아웃했습니다');   // 데모는 게스트로 놀 수 없음 → 출입 확인으로
   }
 
   // ---------- 화면 ----------
@@ -565,7 +586,7 @@ const Cloud = (() => {
     $('acctForm').hidden = !!user; $('acctInfo').hidden = !user;
     if (user) {
       $('acctWho').textContent = name;
-      $('acctSync').textContent = status === 'syncing' ? '저장 중…' : status === 'error' ? `저장 실패 — ${lastErr}` : lastSync ? `마지막 저장 ${new Date(lastSync).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}` : '';
+      $('acctSync').textContent = LD_DEMO ? '데모 버전 — 기록은 이 기기에만 남고 서버에 저장하지 않습니다' : status === 'syncing' ? '저장 중…' : status === 'error' ? `저장 실패 — ${lastErr}` : lastSync ? `마지막 저장 ${new Date(lastSync).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}` : '';
     } else {
       document.querySelectorAll('#acctTabs button').forEach((b) => b.classList.toggle('on', b.dataset.m === mode));
       $('acctPw2Row').hidden = mode !== 'signup'; $('acctSubmit').textContent = mode === 'signup' ? '가입하고 시작' : '로그인';
@@ -574,6 +595,7 @@ const Cloud = (() => {
   }
   // 아이디 변경 (서버 함수 change_username: 3일에 한 번, 로그인 아이디(내부 이메일)도 같이 바뀜 — supabase/profile.sql)
   async function rename(nm) {
+    if (LD_DEMO) throw new Error('데모 버전에서는 아이디를 바꿀 수 없습니다 — 운영 게임에서 바꿔 주세요');
     if (!sb || !user) throw new Error('로그인이 필요합니다');
     const bad = checkId(nm); if (bad) throw new Error(bad);
     nm = nm.normalize('NFC').trim();

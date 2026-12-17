@@ -10,6 +10,7 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 ## 모듈 구조 (`src/`)
 | 파일 | 내용 |
 |---|---|
+| 00_channel.js | **데모 채널** 출시 채널 표시 `LD_DEMO`(운영 빌드 `null` · `node build.js --demo` 가 빌드 정보를 넣음) · `DemoBox`: 데모에서 Supabase 연결을 감싸 운영 기록을 읽기만 (표 쓰기 · 쓰는 서버 함수 막음 · 실시간 채널 `ld-demo-…` · 로그아웃 local) · 화면 아래 DEMO 표시 · `back()` 출입 확인으로. 데모 부팅 화면 + 출입 확인은 `src/demo/boot.html`, 올리기는 `demo.js` (CLAUDE.md 「데모 채널」) |
 | 00_core.js | 유틸, 시드 난수/노이즈, 맵·모드·복장 상수, 설정/통계 localStorage(실패 허용) · **v20**: 그래픽 품질 엑스트라(해상도 배율 최대 2·시야 640m·정밀 캐릭터 70m·캐릭터 그림자 90m), 그림자 최고 4096(범위 ±80m), FPS 설정 기본값 |
 | 01_audio.js | WebAudio 합성 효과음. 총성·기계음(장전 소리는 v38.02 부터 01_audio_rl.js)은 OfflineAudioContext로 무기별 사전 렌더(폭발음+기계 잔향+초기 반사), 컴프레서, 실외/실내 컨볼루션 잔향, 음속 지연, 거리별 저역통과·패닝 |
 | 01_audio_gskin.js | v30.6 고급 총기 스킨 전용 총성 `GunSnd` — 스킨 종류별 설계(그 총의 GUN 파라미터 조정 + 고유 겹)를 필요할 때 OfflineAudioContext 로 렌더해 Audio 뱅크(`sk_종류_총`)에 · 창고/상점 미리 듣기 단추 |
