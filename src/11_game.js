@@ -536,6 +536,7 @@ async function startMatch(cfg) {
   try { await startMatchIn(cfg); } catch (e) { startFail(e, '배틀로얄'); }
 }
 async function startMatchIn(cfg) {
+  fixSettings();   // v38.04 없는 맵·시간대 id 로 만들다 멈추지 않게 (이어하기 · 같이 하기로 받은 설정까지 — 저장은 로비에서)
   const net = !!(cfg && G.net), rs = !net && cfg && cfg.resume ? cfg.resume : null, rj = net && G.net.rj ? G.net.rj : null;   // rj: 나갔다가 같이 하기 경기로 돌아옴
   if (!rs) Resume.fresh();   // 새 경기 — 답하지 않은 이어하기 창이 남아 있으면 그 경기는 포기로 기록
   G.state = 'loading'; G.paused = false; G.over = false; G.training = false; G.matchT = 0; G.victory = null;

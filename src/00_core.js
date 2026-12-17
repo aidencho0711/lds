@@ -245,6 +245,24 @@ const BLEED_T = [40, 25, 15];        // 기절 후 출혈로 쓰러질 때까지
 const CRAWL_SPEED = 0.95;
 const LEAN_EYE = 0.42;   // 기울이기: 눈·머리가 옆으로 옮겨 가는 거리(m)
 const DIFFICULTY_NAMES ={ easy: '쉬움', normal: '보통', hard: '어려움', extreme: '익스트림', mixed: '혼합' };
+// v38.04 받은 설정 고치기: 지금 게임에 없는 맵·모드 id(없어진 맵 등)가 설정에 있으면 기본값으로 바꾼다
+//  예전엔 처음 켤 때 이 기기에 저장된 맵만 고쳤다 (위 mapIdOf). 로그인하며 받은 계정 설정(10_cloud.js useSettings) · 파티 · 이어하기로 온 값은 그대로라
+//  그런 계정은 출격하면 MAPS[map].name 에서 멈추고(로비로 돌아와 오류 안내 — v38.01), 로비 요약도 반쯤 그리다 멈췄다. 그 설정을 다시 올리므로 계정을 바꿔야만 나았다
+//  부르는 곳: 로비 그리기(10_hud.js — 고친 것이 있으면 저장 · 안내) · 계정 설정 받기(10_cloud.js) · 경기 만들기 시작(배틀로얄 · 데스매치 · 훈련장)
+//  돌려주는 값: 고친 칸 ['map="ironridge"', …] — SET_FIXED 에도 쌓아 로비가 한 번 알려 준다 · TIMES 는 11_game.js 에 있어 그 전에 부르면 시간대는 건너뜀
+const hasId = (T, v) => typeof v === 'string' && Object.prototype.hasOwnProperty.call(T, v);
+const SET_FIXED = [];
+function fixSettings(S = SETTINGS) {
+  const out = [], put = (k, v) => { out.push(k + '=' + String(JSON.stringify(S[k])).slice(0, 40)); S[k] = v; };
+  const chk = (k, ok) => { if (!ok(S[k])) put(k, DEFAULT_SETTINGS[k]); };
+  { const m = hasId(MAPS, S.map) ? S.map : hasId(MAP_ALIAS, S.map) ? MAP_ALIAS[S.map] : 'kalden', M = MAPS[m], v = M.training || M.arena ? 'kalden' : m; if (v !== S.map) put('map', v); }   // 배틀로얄 맵만 (훈련장 · 아레나는 따로 정함)
+  chk('mode', (v) => hasId(MODES, v)); chk('squad', (v) => hasId(TEAM_MODES, v)); chk('game', (v) => hasId(GAME_TYPES, v));
+  chk('queue', (v) => v === 'normal' || v === 'ranked' || v === 'hardcore'); chk('difficulty', (v) => hasId(DIFFICULTY_NAMES, v));
+  chk('view', (v) => v === 'tpp' || v === 'fpp'); chk('quality', (v) => hasId(QUALITY, v)); chk('shadows', (v) => hasId(SHADOW_SIZE, v));
+  try { chk('time', (v) => hasId(TIMES, v)); } catch (e) { /* 11_game.js 를 읽기 전 */ }
+  if (out.length) { console.warn('설정 고침', out.join(' · ')); SET_FIXED.push(...out); }
+  return out;
+}
 // 내 외형: 장착 스킨(SETTINGS.look) + 몸(SETTINGS.body) — 파티·같이 하기에서 이 묶음을 주고받는다
 // veh: 장착한 차량 스킨(차종별) — 경기에서 운전석에 탈 때 그 차량을 내 스킨으로 바꾼다
 // 파티원에게 보내는 외형 묶음: 옷·몸 · 차량 스킨(veh) · 총기 스킨(gun) · 로비에서 들고 있는 총(sg — 파티원 화면의 로비에도 그 총·스킨으로)

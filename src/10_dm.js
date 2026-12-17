@@ -37,7 +37,7 @@ const DM = (() => {
     try { await startIn(cfg); } catch (e) { startFail(e, '데스매치'); }
   }
   async function startIn(cfg) {
-    cfg = cfg || {};
+    cfg = cfg || {}; fixSettings();   // v38.04 없는 시간대 id 등으로 만들다 멈추지 않게 (00_core.js)
     if (!cfg.resume) Resume.fresh();   // v23 이어하기(cfg.resume): 혼자 하던 판을 같은 명단·총으로 다시 연다 (10_resume.js) · 아니면 새 판
     const type = cfg.type || (isDmGame(SETTINGS.game) ? SETTINGS.game : 'tdm');
     G.state = 'loading'; G.paused = false; G.over = false; G.training = false; G.dm = null;

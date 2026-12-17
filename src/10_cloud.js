@@ -89,7 +89,7 @@ const Cloud = (() => {
     return { stats: STATS, rank: Rank.state, settings: st };
   }
   // 서버 설정으로 바꿈 — 기기별 설정은 이 기기 것 그대로
-  function useSettings(st) { const keep = {}; for (const k of DEVICE_SETTINGS) keep[k] = SETTINGS[k]; SETTINGS = Object.assign({}, DEFAULT_SETTINGS, st, keep); store.set('settings', SETTINGS); }
+  function useSettings(st) { const keep = {}; for (const k of DEVICE_SETTINGS) keep[k] = SETTINGS[k]; SETTINGS = Object.assign({}, DEFAULT_SETTINGS, st, keep); fixSettings(); store.set('settings', SETTINGS); }   // v38.04 fixSettings: 계정에 남은 옛 맵 id 등 (00_core.js)
   function apply(d) {
     STATS = Object.assign({ matches: 0, wins: 0, kills: 0, xp: 0, best: 99, recent: [] }, d.stats || {});
     if (!STATS.dm) STATS.dm = Object.assign({}, DM_STATS0);

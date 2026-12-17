@@ -24,6 +24,7 @@ const Training = (() => {
     try { await startIn(); } catch (e) { startFail(e, '훈련장'); }
   }
   async function startIn() {
+    fixSettings();   // v38.04 (00_core.js)
     G.state = 'loading'; G.paused = false; G.over = false; G.training = true;
     Audio.music(false);
     $('lobby').hidden = true; $('resultPanel').hidden = true; $('hud').hidden = true; Shop.closeAll();

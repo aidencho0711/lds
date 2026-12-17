@@ -3198,3 +3198,21 @@ v30.9 을 본 사용자 의견: 총 돌리기가 어색하고, 같은 시간에 
 - 적대적 검토 2회(1회: 사격 소리 · 높이 · 전자음/구별 · 코드 · 문서 5관점 / 2회: 높이 · 울림/구별 · 코드+문서 3관점, 모두 반박 검증): 산탄 탄 넣기 낮고 작음 · grip 이 에너지를 빼지 않음 ·
   S686 '팅' · AKM 조정간 울림 · 쓰지 않는 변형 · 재생 안 되는 변형으로 잰 크기 · 문서 숫자 → 고침. 쏠 때/장전할 때 노리쇠 소리가 다른 것은 위의 의도대로 둠.
   남은 판단(귀로 들어 봐야 함): 권총 · 기관단총 · 지정사수 울림이 옛 소리보다 0.5~0.8옥타브 높음(울림 크기는 옛보다 4~6dB 작고 2배 빨리 멎음) — 가늘게 들리면 tune3 의 H 를 낮춰 다시 탐색
+
+## v38.04 — 어떤 계정에서만 출격하면 「경기를 시작하지 못했습니다 … reading 'name'」 (2026-12-17 · `00_core.js` · `10_cloud.js` · `10_hud.js` · `11_game.js` · `10_dm.js` · `10_training.js`)
+
+v38.01 에서 넣은 오류 안내로 친구 기기의 글이 나옴: `TypeError: Cannot read properties of undefined (reading 'name') [startMatchIn:66686]`.
+그 줄(v38.02 빌드의 이어 붙인 코드 — 받기 코드가 `new Function` 으로 감싸 앞에 3줄)은 `Loading.show({ title: MAPS[SETTINGS.map].name …` → **설정의 맵 id 가 지금 게임에 없음**.
+다른 계정으로 바꾸면 괜찮다 = 계정(서버 `player_data.settings`)에 저장된 값.
+
+- 원인: v32 에서 아이언리지 맵을 없애며 `00_core.js` 가 **처음 켤 때 이 기기에 저장된 설정의 맵만** `mapIdOf` 로 칼덴 섬으로 고쳤다.
+  로그인하며 계정 설정을 받는 `Cloud.useSettings` 는 `SETTINGS` 를 서버 값으로 통째로 바꾸므로(기록이 있는 계정 — `hasProgress`) 옛 맵 id 가 그대로 들어오고,
+  다음 저장에 그 값을 다시 올려 서버에서도 영원히 남았다 → 그 계정으로는 출격할 때마다 실패. 로비 그리기(`renderLobby`)도 `MP.big`·`M.zone` 에서 던져 경기 요약이 반쯤 그려진 채였다.
+- 재현(가짜 Supabase · 모바일 크롬): 기록이 있는 계정의 서버 설정 `map: 'ironridge'` → v38.03 에서 로그인 뒤 `SETTINGS.map === 'ironridge'`, 콘솔 `reading 'zone'`,
+  출격 → 친구와 같은 `reading 'name' [startMatchIn:66718]`(v38.03 줄 번호 · 같은 줄), 서버 값도 계속 ironridge.
+- 고침: `fixSettings()` (00_core.js) — 맵(배틀로얄 맵만 · 옛 id 는 MAP_ALIAS) · mode · squad · game · queue · difficulty · view · time · quality · shadows 가
+  표에 없는 값이면(`hasOwnProperty` 로 — 'constructor' 같은 글자도 거름) 기본값으로. 부르는 곳: `useSettings`(로그인 · 다른 기기 설정 합치기) · `renderLobby`(고친 게 있으면 저장 + 로비 안내 한 번) ·
+  `startMatchIn` · `DM.startIn` · `Training.startIn`(이어하기 · 같이 하기로 받은 값까지 — 저장은 로비에서만). TIMES 는 11_game.js 에 있어 그 전에 부르면 시간대만 건너뜀.
+- 확인(v38.04): 같은 계정 로그인 → `map=kalden`, 로비 안내 「저장된 설정에 지금은 없는 값이 있어 기본값으로 바꿨습니다 (map="ironridge" · time="midnight")」, 출격 → 경기 시작, 서버 값도 kalden 으로 고쳐 저장.
+  맞는 값 조합(크리스마스 섬 · 노르덴 · 키나루 · 랭크 · 하드코어 · 듀오~스쿼드 · 저녁 · 1인칭 · 데스매치 모드들 · 품질 전부)은 그대로, 이상한 값(constructor · __proto__ · 5 · null)은 기본값.
+  없는 시간대로 팀 데스매치 · 훈련장 · 배틀로얄 시작 → 모두 경기 시작.

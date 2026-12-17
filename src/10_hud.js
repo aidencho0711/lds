@@ -1211,6 +1211,8 @@ ${S.lore || ''}`;
   //  v37 차량 난투: 그 모드의 경기장 3곳 (+ 첫 그림 한 번 더 → 2×2)
   function arenaMosaic(el) { const L = modeArenas(SETTINGS.game), K = L.length < 4 ? L.concat(L).slice(0, 4) : L; el.style.backgroundImage = K.map((k) => `url(${LOBBY_ART[k] || LOBBY_ART.arena || LOBBY_ART.kalden})`).join(', '); el.style.backgroundSize = '50% 50%'; el.style.backgroundPosition = '0 0, 100% 0, 0 100%, 100% 100%'; el.style.backgroundRepeat = 'no-repeat'; }
   function renderLobby() {
+    fixSettings();   // v38.04 없는 맵·모드 id 면 기본값으로 (00_core.js) — 예전엔 로비 요약을 반쯤 그리다 멈추고 출격도 실패했다
+    if (SET_FIXED.length) { const fx = SET_FIXED.splice(0); saveSettings(); showLobbyNote(`저장된 설정에 지금은 없는 값이 있어 기본값으로 바꿨습니다 (${fx.join(' · ')})`, 12000); }
     const L = levelFromXp(STATS.xp);
     $('lvBadge').textContent = L.lv; $('lvNum').textContent = L.lv; $('xpBar').style.width = (L.cur / L.need * 100) + '%';
     $('opLv').textContent = L.lv; $('opXpBar').style.width = (L.cur / L.need * 100) + '%'; $('xpText').textContent = `${L.cur} / ${L.need} XP`;
