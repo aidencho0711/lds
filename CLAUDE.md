@@ -111,6 +111,39 @@ GitHub 에는 **브랜치를 `main` 하나만** 둡니다 (2026-12-14 사용자 
 Co-Authored-By: Claude <noreply@anthropic.com>
 ```
 
+## 데모 채널 (개발자 · 부개발자 전용 · 2026-12-18 사용자 지시)
+
+아주 큰 작업(초대규모 개편)은 **전부 끝날 때까지 데모에만** 올리고, 완성되면 한 번에 메인(운영)으로 옮긴다.
+그동안 운영 사이트(`/`)는 지금처럼 main 의 작은 수정(핫픽스)만 받는다.
+
+- **주소** https://lds-training.vercel.app/demo/ — 운영과 같은 사이트의 하위 경로. main 에 커밋된 `dist/demo/` 를 Vercel 이 그대로 내준다
+  (`build.js` 는 `dist/demo/` 를 지우지 않음). **`dist/demo/` 는 손으로 고치지 않는다** — `node demo.js publish` 만.
+- **소스** 로컬 브랜치 `demo` (워크트리 `.claude/worktrees/demo`). GitHub 에는 브랜치를 두지 않고(main 하나만 규칙), 올릴 때마다 태그 `demo-wip` 를 그 커밋으로 옮겨 백업.
+- **빌드** `node build.js --demo` → `dist-demo/` (묶음 주소 `/demo/c/…` · 운영 `dist/` 는 건드리지 않음 · gitignore).
+  `src/00_channel.js` 의 `LD_DEMO` 에 빌드 정보가 들어가고(운영 빌드는 `null` → 데모 코드는 모두 꺼짐), 부팅 화면이 `src/demo/boot.html`(데모 부팅 화면 「시험장 출입」 + 출입 확인)로,
+  `<head>` 는 검색 제외만(앱 설치 manifest 없음 → 서비스 워커를 등록 · 해제하지 않음).
+- **올리기** `node demo.js publish -m "무엇을" -m "Co-Authored-By: …"` — origin/main 위에 `dist/demo/` 만 바꾼 커밋을 임시 인덱스로 만들어 main 에 push
+  (작업 폴더 · 로컬 main 은 그대로 · dist/demo 밖이 바뀌면 멈춤 · 커밋 제목 `demo — …` · 버전 번호 · 버전 태그 없음). `--dry` 는 커밋만 만들어 보여 줌.
+  main push 라 Vercel 운영 배포가 한 번 돌지만 루트 운영 게임은 바이트까지 같아 운영 플레이어에게 새 버전 알림도 뜨지 않는다 (Vercel ETag = 내용 MD5).
+  올린 뒤 /demo/ 부팅 화면의 BUILD 커밋 · 화면 아래 DEMO 표시로 확인.
+- **출입** 데모 부팅 화면에서 로그인 → 서버 `is_admin`(supabase/admin.sql — 개발자 · 부개발자)이 참일 때만 게임 코드를 돌린다 (`window.LDGate`).
+  게임 안에서 다른 계정 로그인 · 로그아웃 · 권한 회수도 다시 출입 확인으로. **한계**: 클라이언트 검사라 주소를 아는 사람은 코드 파일을 받을 수 있다 (막는 것은 플레이 · 온라인).
+- **운영 데이터 보호** (`DemoBox` — 00_channel.js): 운영과 같은 Supabase 를 쓰되 계정 기록은 **읽기만** — 표 쓰기 막음 · 서버 함수는 `READ` 목록(읽기 · 매칭)만 ·
+  실시간 채널 `ld-demo-…` · 매칭 `NET_VER + 1000` · 저장소 `lastdrop-demo.` · 가입 · 비밀번호 · 아이디 변경 막음 · 로그아웃은 local · 서버 동기화(pushNow · pull) 끔.
+  데모에서 얻은 기록은 그 기기의 데모 저장소에만 남는다. 새 서버 함수를 데모에서 써야 하면 **읽기만 하는 것만** `READ` 에 넣는다 (쓰는 함수를 넣으면 운영 계정이 바뀜).
+  개편이 DB 구조(표 · 칸 · 함수)를 바꿔야 하면 운영 DB 를 건드리게 되므로 먼저 사용자와 상의 (별도 Supabase 프로젝트 등).
+- **표시** 화면 아래 가운데 `DEMO v38.04+abc1234` (바탕 버전 + 소스 커밋 · `*` = 커밋하지 않은 고침), 탭 제목 `DEMO ·`, 부팅 화면 BUILD 판.
+  업데이트 로그는 맨 위에 `v: '데모'` 항목으로 쌓는다 (`.bs-ver` 는 바탕 버전 그대로).
+- **main 의 수정 받기** 데모 작업 중 main 에 핫픽스가 올라가면 `demo` 브랜치에 `git fetch && git merge origin/main` 해 둔다 (승격 때 한꺼번에 하면 충돌이 커짐).
+- **시험** 로컬 서버에서 `/` = 운영 dist · `/demo/` = dist-demo 로 내주고, 가짜 Supabase(is_admin · admin_role 있는 것)를 페이지 맨 앞에 넣어 출입 확인을 시험한다 (진짜 비밀번호를 넣지 말 것).
+- **메인으로 옮기기 (승격)** — 개편이 전부 끝나고 사용자가 원할 때:
+  1. `demo` 에서 `git fetch && git merge origin/main` → 충돌 해결 → 운영 빌드(`node build.js`)로도 데모 빌드로도 시험 (운영 빌드: 출입 확인 · DEMO 표시가 없고 `NET_VER` 가 원래 값인지)
+  2. 대규모 업데이트라 버전 +1 (예: v38.xx → **v39**): `.bs-ver` · 업데이트 로그 — `v: '데모'` 항목들을 v39 한 항목으로 합쳐 플레이어용으로 다시 씀
+  3. `git rm -r dist/demo` (데모 내림) · `node build.js` · 커밋 `v39 — …` — 여러 커밋을 하나로 합칠 때는 merge-base 위에서 (갓 받은 main 으로 reset --soft 하지 말 것)
+  4. 평소 출시처럼: main push → 운영이 새 빌드를 내주는지 확인 → 태그 `v39` → `demo-wip` 태그는 `archive/demo-v39` 로 바꿔 두고 지움
+     (`git push origin demo-wip:refs/tags/archive/demo-v39 :refs/tags/demo-wip`)
+  5. 데모 장치(00_channel.js · demo.js · build.js --demo · src/demo/)는 그대로 둔다 — 운영 빌드에선 꺼져 있고 다음 큰 작업 때 다시 쓴다
+
 ## 지금 할 일
 
 `docs/v20-roadmap.md` 에 v20 에서 만들려던 기능 8 가지가 정리되어 있습니다. 거기서 이어가면 됩니다.
