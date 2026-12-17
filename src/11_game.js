@@ -192,7 +192,7 @@ const Lobby = {
       const gid = pl && pl.sg && ITEMS[pl.sg] && ITEMS[pl.sg].type === 'weapon' ? pl.sg : (['akm', 'aug', 'mini14'][i] || 'm416');
       const sk = pl && pl.gun && pl.gun[gid] && typeof GSKINS !== 'undefined' && GSKINS[pl.gun[gid]] && GSKINS[pl.gun[gid]].gun === gid ? pl.gun[gid] : null, att = {};
       if (pl && pl.sg) { for (const s of ['x2', 'reddot']) if (attFits(s, gid)) { att.scope = s; break; } } else att.scope = i === 2 ? 'x4' : 'reddot';
-      rig.gunObj = buildGunMesh(gid, att, sk); rig.gunMount.add(rig.gunObj); rig.matesSkin = sk;
+      rig.gunObj = buildGunMesh(gid, att, sk, 'hi'); rig.gunMount.add(rig.gunObj); rig.matesSkin = sk;
       if (sk) GunSkin.draw(rig.gunObj, 0.55, null, true);
       { const E = pl ? Body.normEquip(pl.eq) : {}; rig.setGear(E.helmet ? 3 : E.hat ? 0 : 2, i === 1 ? 0 : 2, E.pack || i === 2 ? 3 : 2); }   // v23 헬멧·가방 스킨이 있으면 3레벨로 보여 줌
       // 가운데 받침(반지름 2.2 · 높이 0.2) 위 자리는 받침 윗면에 세운다 (예전엔 발이 받침 속 20cm 에 묻혔음)
@@ -242,7 +242,7 @@ const Lobby = {
     const id = Eco.showGun(), sk = Eco.glook()[id] || null, att = {};
     for (const s of ['x2', 'reddot']) if (attFits(s, id)) { att.scope = s; break; }
     if (attFits('comp', id)) att.muzzle = 'comp';
-    r.gunObj = buildGunMesh(id, att, sk); r.gunMount.add(r.gunObj);
+    r.gunObj = buildGunMesh(id, att, sk, 'hi'); r.gunMount.add(r.gunObj);
     if (fx && sk) GunSkin.draw(r.gunObj, 0.55, null);
   },
   // 상점·창고 진열: 받침대 위에 상자나 차량을 올려 천천히 돌린다 (캐릭터는 숨김). spec: null | {kind:'crate', box} | {kind:'veh', type, skin} | {kind:'gun', gun, skin}
@@ -258,7 +258,7 @@ const Lobby = {
       //  캐릭터가 들던 총은 잠시 빼 두었다가 끝나면(rlEnd) 다시 · 끝나면 spec.back(누르기 전 진열)으로 돌아감
       const r = this.rig; if (!r || !ITEMS[spec.gun]) { this.scKey = ''; return; }
       const att = {}; for (const s of ['x2', 'reddot']) if (attFits(s, spec.gun)) { att.scope = s; break; }
-      const g = buildGunMesh(spec.gun, att, spec.skin || null);
+      const g = buildGunMesh(spec.gun, att, spec.skin || null, 'hi');
       this.rlKeep = r.gunObj || null; if (r.gunObj) r.gunMount.remove(r.gunObj); r.gunObj = g; r.gunMount.add(g);
       pv = RlFx.pvMake(spec, r, g); obj = new THREE.Group(); size = 1;
       this.scene.add(obj); this.sc = { obj, size, t0: this.t, kind: 'rl', pv, back: spec.back || null };
@@ -268,7 +268,7 @@ const Lobby = {
     else if (spec.kind === 'crate') { this.crates = this.crates || {}; obj = (this.crates[spec.box] = this.crates[spec.box] || Shop.crate(spec.box)).root; obj.scale.setScalar(1.1); size = 1.9; }
     else if (spec.kind === 'gun') {
       // 총: 가운데를 축으로 돌도록 감싸서 받침대 위에 띄움
-      gun = buildGunMesh(spec.gun, {}, spec.skin || null); const bb = new THREE.Box3().setFromObject(gun), c = bb.getCenter(new THREE.Vector3());
+      gun = buildGunMesh(spec.gun, {}, spec.skin || null, 'hi'); const bb = new THREE.Box3().setFromObject(gun), c = bb.getCenter(new THREE.Vector3());
       gun.position.sub(c); obj = new THREE.Group(); obj.add(gun); obj.scale.setScalar(2.4); size = Math.max(1.5, (bb.max.z - bb.min.z) * 2.6);
     }
     else if (spec.kind === 'melee') {

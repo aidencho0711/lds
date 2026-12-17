@@ -1392,8 +1392,9 @@ vec3 gsHue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) -
   }
   function makeMat(base, U, d) {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: base.roughness, metalness: base.metalness, envMap: base.envMap, envMapIntensity: d.env !== undefined ? Math.max(d.env, base.envMapIntensity) : base.envMapIntensity });
-    m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U); sh.vertexShader = patchV(sh.vertexShader); sh.fragmentShader = patchF(sh.fragmentShader); };
-    m.customProgramCacheKey = () => 'gskin-v7';
+    // 데모(총 사실화): 표면 질감 패치를 먼저(05_models.js gdPatch) — 스킨 색 위에 질감·닳은 모서리 (GD_SKIN: 스킨이 칠한 곳은 나뭇결 색을 약하게)
+    m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U); Models.gdPatch(sh); sh.fragmentShader = '#define GD_SKIN\n' + sh.fragmentShader; sh.vertexShader = patchV(sh.vertexShader); sh.fragmentShader = patchF(sh.fragmentShader); };
+    m.customProgramCacheKey = () => 'gskin-v8'; m.extensions = { derivatives: true };
     return m;
   }
   // 그리기 직전에 총 공간 행렬(빛 띠 위치 계산용) — 효과가 진행 중일 때만

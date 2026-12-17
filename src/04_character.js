@@ -79,7 +79,7 @@ function buildRig(look) {
       for (const grp of [helmet, vest, pack, vestL, vestR, hat, gunMount, backGuns, meleeHip]) grp.traverse((o) => { if (o.isMesh) o.castShadow = on; });
     },
     // 0 = 가까이(정밀), 1 = 멀리(간략)
-    setLod(l) { if (this.lod === l) return; this.lod = l; this.mesh.visible = l === 0; this.meshLo.visible = l !== 0; const g = this.gearLv; this.setGear(g[0], g[1], g[2]); },
+    setLod(l) { if (this.lod === l) return; this.lod = l; this.mesh.visible = l === 0; this.meshLo.visible = l !== 0; const g = this.gearLv; this.setGear(g[0], g[1], g[2]); if (this.gunObj && this.gunObj.userData.setLod) this.gunObj.userData.setLod(l); },
     // v23 아주 멀리(120m 밖이면서 화면에서 키 5화소 미만, 또는 캐릭터 안개 상한이 걸리기 시작하는 거리 밖 — 11_game.js charView loD): 손의 총은 상자 하나로,
     //  헬멧·조끼·가방·모자·허리의 근접 무기는 숨김 → 캐릭터 하나 그리기 10~16번이 2번으로 (몸 실루엣은 그대로)
     //  상한이 걸리는 자리에서 바꾸므로 장비만 더 옅게 안개에 묻히는 구간이 없고, 총과 상자의 안개도 같아 바뀌는 순간 튀지 않는다
@@ -159,8 +159,8 @@ class Character {
       r.backKey[i] = key;
       const old = r.backGuns.getObjectByName('back' + i); if (old) r.backGuns.remove(old);
       if (!key) continue;
-      // 등 뒤 거리: 가방(레벨·조끼에 따라 두께가 다름) 바깥 → 없으면 조끼 등판 바깥 → 맨몸
-      const g = buildGunMesh(bw.id, bw.att, bsk), s = i === 0 ? 1 : -1, zb = (inv.gear.bag ? Gear.packBack(lv(inv.gear.bag), lv(inv.gear.vest)) - 0.012 : inv.gear.vest ? Gear.vestBack(lv(inv.gear.vest)) - 0.03 : -0.16) - i * 0.045;
+      // 등 뒤 거리: 가방(레벨·조끼에 따라 두께가 다름) 바깥 → 없으면 조끼 등판 바깥 → 맨몸 · 데모: 등의 총은 간략 모델('lo')
+      const g = buildGunMesh(bw.id, bw.att, bsk, 'lo'), s = i === 0 ? 1 : -1, zb = (inv.gear.bag ? Gear.packBack(lv(inv.gear.bag), lv(inv.gear.vest)) - 0.012 : inv.gear.vest ? Gear.vestBack(lv(inv.gear.vest)) - 0.03 : -0.16) - i * 0.045;
       g.name = 'back' + i; g.traverse((o) => { if (o.isMesh) o.castShadow = r.shadow; });
       _bz.set(s * 0.42, 0.9, 0).normalize(); _bx.set(0, 0, -1); _by.crossVectors(_bz, _bx);
       g.quaternion.setFromRotationMatrix(_bm.makeBasis(_bx, _by, _bz));
@@ -175,7 +175,7 @@ class Character {
       const fx = swap && typeof GunSkin !== 'undefined' && this.root.visible && !!this.root.parent && (!G.camera || this.pos.distanceTo(G.camera.position) < 45);
       if (fx && r.gunObj) GunSkin.holster(r.gunObj, 0.3, this);
       while (r.gunMount.children.length) r.gunMount.remove(r.gunMount.children[0]);
-      r.gunObj = gid ? buildGunMesh(w.id, w.att, sk) : null; if (r.gunObj) r.gunObj.rotation.y = 0;
+      r.gunObj = gid ? buildGunMesh(w.id, w.att, sk) : null; if (r.gunObj) { r.gunObj.rotation.y = 0; if (r.gunObj.userData.setLod) r.gunObj.userData.setLod(r.lod); }   // 데모: 손의 총도 거리 단계 (rig.setLod)
       r.gunProxy = r.gunObj && !this.isPlayer ? gunProxy(r.gunObj) : null;   // 아주 멀리서 보일 상자 (손에 붙이기 전에 크기를 잰다 · 내 캐릭터는 늘 가까움)
       if (r.gunProxy) { r.gunObj.visible = !r.far; r.gunProxy.visible = r.far; r.gunMount.add(r.gunProxy); }
       if (r.gunObj) { r.gunMount.add(r.gunObj); if (fx) GunSkin.draw(r.gunObj, 0.3, this); }

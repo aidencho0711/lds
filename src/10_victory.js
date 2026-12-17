@@ -180,7 +180,7 @@ const Victory = (() => {
     // 든 것: 총은 손잡이를 손바닥에 두고 총구가 하늘로 (조금 앞으로) · 근접 무기는 날이 위로
     const palm = (r.armR.side > 0 ? PALM.L : PALM.R).clone().applyMatrix4(r.armR.hand.matrixWorld);
     if (info.gun) {
-      const g = buildGunMesh(info.gun.id, info.gun.att || {}, info.gun.skin || null), meta = g.userData.meta || {}, gp = meta.gripPos || [0, -0.06, -0.05];
+      const g = buildGunMesh(info.gun.id, info.gun.att || {}, info.gun.skin || null, 'hi'), meta = g.userData.meta || {}, gp = meta.gripPos || [0, -0.06, -0.05];
       const Z = new THREE.Vector3(0.06, 1, 0.14).normalize(), X = new THREE.Vector3(1, 0, 0).addScaledVector(Z, -Z.x).normalize(), Y = new THREE.Vector3().crossVectors(Z, X);
       g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
       g.position.copy(palm).sub(new THREE.Vector3(gp[0], gp[1], gp[2]).applyQuaternion(g.quaternion));

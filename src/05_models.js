@@ -13,7 +13,75 @@ const Models = (() => {
   const CLS = {}, TEXMAT = {}, TEX = {}, CL = {}, ICON = {};
   const WHITE = new THREE.Color(1, 1, 1);
   const KIND2CLS = { metal: 'metal', brass: 'metal', alu: 'metal', gunmetal: 'matte', anod: 'matte', foil: 'matte', shell: 'matte', polymer: 'diel', rubber: 'diel', wood: 'diel', cloth: 'diel', paper: 'diel' };
-  const M = (kind, color) => ({ desc: true, cls: KIND2CLS[kind] || 'diel', color: new THREE.Color(color), kind });
+  // gd(데모 · 총 사실화): [무늬, 닳음 0~1, 거칠기 가감 -0.5~0.5] — 정점마다 남겨 셰이더가 표면 질감을 그린다 (아래 GD_*)
+  const M = (kind, color, gd) => ({ desc: true, cls: KIND2CLS[kind] || 'diel', color: new THREE.Color(color), kind, gd });
+  // 총 거리 단계: buildGun 이 간략 모델을 만드는 동안 lo = true → 05_models_gun0.js 도구가 작은 부품을 빼고 곡선 마디를 줄인다
+  const Q = { lo: false };
+  // ---------- 표면 질감(데모 · 총 사실화): 정점 속성 gd(무늬·닳음·거칠기)로 법선을 흔들고 색·거칠기를 바꾼다 ----------
+  //  무늬 1 사출 플라스틱 결 · 2 오톨도톨한 손잡이 · 3 널링(마름모) · 4 나뭇결 · 5 고무 줄무늬 · 6 인산염 처리 · 7 선반 가공 결 · 8 세로 홈 · 9 체크무늬(나무)
+  //  · 총 공간(객체 좌표, m) 기준 절차 무늬 → 합친 지오메트리에 UV 가 없어도 됨 · 화면 미분(dFdx)으로 범프 → 높이 계산 한 번
+  //  · 무늬 한 칸이 화소보다 작아지면(멀리) 흐려 없앰(반짝임 방지) · gd 가 없는 메시(아이템·장비)는 (0,0,0) → 아무것도 안 함
+  //  · 총기 스킨 재질(05_models_gskin.js makeMat)도 같은 패치를 받아 스킨 위에도 질감이 보임 (GD_SKIN: 나뭇결 색은 약하게)
+  const GD_V = 'attribute vec3 gd;\nvarying vec3 vGd;\nvarying vec3 vGdP;\nvarying vec3 vGdN;\n';
+  const GD_VB = '\n\tvGd = gd; vGdP = position; vGdN = normal;\n';
+  const GD_F = `varying vec3 vGd; varying vec3 vGdP; varying vec3 vGdN;
+float gdH(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float gdN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(gdH(i), gdH(i + vec3(1.0, 0.0, 0.0)), f.x), mix(gdH(i + vec3(0.0, 1.0, 0.0)), gdH(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+             mix(mix(gdH(i + vec3(0.0, 0.0, 1.0)), gdH(i + vec3(1.0, 0.0, 1.0)), f.x), mix(gdH(i + vec3(0.0, 1.0, 1.0)), gdH(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }
+vec2 gdUV(vec3 p, vec3 n) { vec3 a = abs(n); return a.x > a.y && a.x > a.z ? p.zy : a.y > a.z ? p.zx : p.xy; }
+vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cross(gsy, gsn), gR2 = cross(gsn, gsx); float gDet = dot(gsx, gR1) * gfd;	// three 가 r1·r0 등을 #define 하므로 이름 주의
+  vec3 gGr = sign(gDet) * (gdh.x * gR1 + gdh.y * gR2); return normalize(abs(gDet) * gsn - gGr); }
+`;
+  const GD_COL = `
+	float gdT = floor(vGd.x * 255.0 + 0.5), gdFp = length(fwidth(vGdP)), gdWd = 0.0;
+	#ifdef GD_SKIN
+	float gdCK = gsMode > 0.5 ? 0.3 : 1.0;
+	#else
+	float gdCK = 1.0;
+	#endif
+	if (gdT > 3.5 && gdT < 4.5 || gdT > 8.5 && gdT < 9.5) {	// 나뭇결: 총 길이(z) 방향 결 + 나이테 줄 + 물관 점
+		vec3 gw = vGdP + vec3(0.0, gdN(vGdP * vec3(70.0, 70.0, 9.0)) * 0.006, gdN(vGdP * 31.0) * 0.02);
+		float gl = fract((gw.y * 1.0 + gw.x * 0.35) * 330.0), gp = gdN(vec3(vGdP.x * 900.0, vGdP.y * 900.0, vGdP.z * 60.0));
+		gdWd = smoothstep(0.55, 0.95, gl) * (0.55 + 0.45 * gdN(vGdP * vec3(160.0, 160.0, 24.0))) * (1.0 - smoothstep(0.0005, 0.002, gdFp));
+		diffuseColor.rgb *= mix(1.0, (1.0 - 0.38 * gdWd) * (0.93 + 0.14 * gp), gdCK);
+	}
+	float gdWear = 0.0;
+	if (vGd.y > 0.003) {	// 닳은 모서리: 축과 어긋난 법선(모따기·둥근 모서리)에 얼룩지게 → 밝은 바탕이 드러남
+		vec3 ga = abs(normalize(vGdN)); float gm = max(ga.x, max(ga.y, ga.z));
+		gdWear = smoothstep(0.985, 0.8, gm) * vGd.y * smoothstep(0.32, 0.72, gdN(vGdP * 210.0) * 0.7 + gdN(vGdP * 1100.0) * 0.3);
+		diffuseColor.rgb = mix(diffuseColor.rgb, max(diffuseColor.rgb * 2.1, vec3(0.3, 0.3, 0.31)), gdWear * 0.55);
+	}
+`;
+  const GD_NRM = `
+	float gdH0 = 0.0, gdDp = 0.0;
+	if (gdT > 0.5) {
+		float gdC = 0.001; vec3 gq = vGdP;
+		if (gdT < 1.5) { gdC = 0.0012; gdH0 = gdN(gq * 820.0); gdDp = 0.00006; }
+		else if (gdT < 2.5) { gdC = 0.0009; gdH0 = smoothstep(0.42, 0.78, gdN(gq * 1250.0)) * 0.8 + gdN(gq * 3100.0) * 0.2; gdDp = 0.00028; }
+		else if (gdT < 3.5) { gdC = 0.0016; vec2 u = gdUV(gq, vGdN) * 2780.0; gdH0 = abs(sin(u.x + u.y)) * abs(sin(u.x - u.y)); gdDp = 0.00032; }
+		else if (gdT < 4.5) { gdC = 0.0016; gdH0 = gdWd * 0.6 + gdN(vec3(gq.x * 700.0, gq.y * 700.0, gq.z * 50.0)) * 0.4; gdDp = 0.00008; }
+		else if (gdT < 5.5) { gdC = 0.004; gdH0 = smoothstep(0.15, 0.85, abs(sin(gq.y * 785.0))); gdDp = 0.0005; }
+		else if (gdT < 6.5) { gdC = 0.0005; gdH0 = gdN(gq * 2600.0); gdDp = 0.00003; }
+		else if (gdT < 7.5) { gdC = 0.0006; gdH0 = gdN(vec3(gq.x * 60.0, gq.y * 60.0, gq.z * 3800.0)); gdDp = 0.000025; }
+		else if (gdT < 8.5) { gdC = 0.002; gdH0 = smoothstep(0.25, 0.75, abs(sin(gq.z * 1700.0))); gdDp = 0.00035; }
+		else { gdC = 0.0022; vec2 u = gdUV(gq, vGdN) * 2000.0; gdH0 = abs(sin(u.x + u.y)) * abs(sin(u.x - u.y)) * 0.8 + gdWd * 0.2; gdDp = 0.0003; }
+		gdDp *= 1.0 - smoothstep(gdC * 0.18, gdC * 0.55, gdFp);
+		roughnessFactor = clamp(roughnessFactor + (gdT > 5.5 && gdT < 6.5 ? (gdH0 - 0.5) * 0.18 : gdT > 1.5 && gdT < 2.5 ? 0.08 : 0.0), 0.04, 1.0);
+	}
+	vec2 gdDH = vec2(dFdx(gdH0), dFdy(gdH0)) * gdDp; vec3 gdSx = dFdx(-vViewPosition), gdSy = dFdy(-vViewPosition);	// 미분은 분기 밖에서
+	if (gdDp > 0.0) normal = gdPert(gdSx, gdSy, normal, gdDH, faceDirection);
+	if (vGd.z > 0.002) roughnessFactor = clamp(roughnessFactor + vGd.z - 0.5, 0.04, 1.0);
+	roughnessFactor = clamp(roughnessFactor - gdWear * 0.25, 0.04, 1.0);
+`;
+  function gdPatch(sh) {
+    sh.vertexShader = sh.vertexShader.replace('void main() {', GD_V + 'void main() {').replace('#include <begin_vertex>', '#include <begin_vertex>' + GD_VB);
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', GD_F + 'void main() {')
+      .replace('#include <color_fragment>', '#include <color_fragment>' + GD_COL)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + GD_NRM);
+    return sh;
+  }
+  function gdMat(m) { m.onBeforeCompile = gdPatch; m.customProgramCacheKey = () => 'gd1'; m.extensions = { derivatives: true }; return m; }
   // 정점마다 남기는 재질 종류(총기 스킨이 부위별로 칠할 때 씀): 0 플라스틱 · 1 나무 · 2 무광 금속 · 3 광택 금속 · 4 황동 · 5 고무 · 6 천·종이
   //  8 탄두 껍데기(shell, v21 판처파우스트): 스킨이 탄두를 따로 칠할 수 있다(GSKINS 의 head). 정하지 않은 스킨은 몸체처럼 (7 = 부속품 발광, 05_models_gparts.js)
   const KD = { polymer: 0, wood: 1, gunmetal: 2, anod: 2, metal: 3, alu: 3, brass: 4, rubber: 5, cloth: 6, paper: 6, foil: 6, shell: 8 };
@@ -51,6 +119,7 @@ const Models = (() => {
     CLS.metal = S({ vertexColors: true, roughness: 0.32, metalness: 0.9, envMapIntensity: 0.85 });
     CLS.matte = S({ vertexColors: true, roughness: 0.52, metalness: 0.5, envMapIntensity: 0.6 });
     CLS.diel = S({ vertexColors: true, roughness: 0.8, metalness: 0.0, envMapIntensity: 0.22 });
+    for (const k of ['metal', 'matte', 'diel']) gdMat(CLS[k]);   // 데모: 총 표면 질감 (gd 가 없는 메시는 그대로)
     CLS.glass = S({ color: 0xb4dcf5, roughness: 0.04, metalness: 0.25, transparent: true, opacity: 0.18, depthWrite: false, envMapIntensity: 1.6 });
     CLS.lens = S({ color: 0x14233a, roughness: 0.02, metalness: 0.9, envMapIntensity: 1.9 });
     CLS.glow = new THREE.MeshBasicMaterial({ color: 0xff5a2e });
@@ -208,23 +277,50 @@ const Models = (() => {
   function concat(geos) {
     let n = 0; for (const g of geos) n += g.attributes.position.count;
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = new Float32Array(n * 3), kd = new Float32Array(n);
+    const gd = geos.some((g) => g.userData.gd) ? new Uint8Array(n * 3) : null;   // 표면 질감 [무늬, 닳음, 거칠기] (바이트 3개 · 정규화)
     let o = 0;
     for (const g of geos) {
       const c = g.attributes.position.count;
       pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3);
       uv.set(g.attributes.uv.array, o * 2); col.set(g.attributes.color.array, o * 3);
       if (g.attributes.kd) kd.set(g.attributes.kd.array, o);
+      const b = g.userData.gd; if (gd && b) for (let i = 0; i < c; i++) { gd[(o + i) * 3] = b[0]; gd[(o + i) * 3 + 1] = b[1]; gd[(o + i) * 3 + 2] = b[2]; }
       o += c; g.dispose();
     }
     const out = new THREE.BufferGeometry();
     out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     out.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); out.setAttribute('color', new THREE.BufferAttribute(col, 3));
     out.setAttribute('kd', new THREE.BufferAttribute(kd, 1));
+    if (gd) out.setAttribute('gd', new THREE.BufferAttribute(gd, 3, true));
     out.computeBoundingSphere(); out.computeBoundingBox();
     return out;
   }
   const _inv = new THREE.Matrix4(), _tm = new THREE.Matrix4();
-  function mergeGroup(root) {
+  // 데모(총 사실화): 총 묶음은 정점이 많아(정밀 몸체 수만 개) 메모리를 줄인다 — 같은 정점을 하나로(색인) · 색·kd 는 바이트 · 지도(map) 없는 재질은 UV 없음
+  //  위치·법선은 그대로(Float32: 광선 재기·부속품 자리가 읽음). 같은 정점 = 위치(0.01mm)·법선·색·kd·gd 가 모두 같음
+  function compact(out, needUv) {
+    const P = out.attributes.position.array, N = out.attributes.normal.array, C = out.attributes.color.array, K = out.attributes.kd.array, D = out.attributes.gd ? out.attributes.gd.array : null, U = out.attributes.uv.array, n = P.length / 3;
+    const map = new Map(), idx = new Uint32Array(n), first = []; let u = 0;
+    for (let i = 0; i < n; i++) {
+      const i3 = i * 3, key = Math.round(P[i3] * 1e5) + ',' + Math.round(P[i3 + 1] * 1e5) + ',' + Math.round(P[i3 + 2] * 1e5) + '|' + Math.round(N[i3] * 1e3) + ',' + Math.round(N[i3 + 1] * 1e3) + ',' + Math.round(N[i3 + 2] * 1e3)
+        + '|' + Math.round(C[i3] * 255) + ',' + Math.round(C[i3 + 1] * 255) + ',' + Math.round(C[i3 + 2] * 255) + '|' + K[i] + (D ? '|' + D[i3] + ',' + D[i3 + 1] + ',' + D[i3 + 2] : '') + (needUv ? '|' + U[i * 2] + ',' + U[i * 2 + 1] : '');
+      let j = map.get(key); if (j === undefined) { j = u++; map.set(key, j); first.push(i); }
+      idx[i] = j;
+    }
+    const pos = new Float32Array(u * 3), nor = new Float32Array(u * 3), col = new Uint8Array(u * 3), kd = new Uint8Array(u), gd = D ? new Uint8Array(u * 3) : null, uv = needUv ? new Float32Array(u * 2) : null;
+    for (let j = 0; j < u; j++) {
+      const i = first[j], i3 = i * 3, j3 = j * 3;
+      for (let k = 0; k < 3; k++) { pos[j3 + k] = P[i3 + k]; nor[j3 + k] = N[i3 + k]; col[j3 + k] = Math.round(clamp(C[i3 + k], 0, 1) * 255); if (gd) gd[j3 + k] = D[i3 + k]; }
+      kd[j] = K[i]; if (uv) { uv[j * 2] = U[i * 2]; uv[j * 2 + 1] = U[i * 2 + 1]; }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
+    g.setAttribute('kd', new THREE.BufferAttribute(kd, 1)); if (gd) g.setAttribute('gd', new THREE.BufferAttribute(gd, 3, true)); if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setIndex(new THREE.BufferAttribute(u < 65536 ? new Uint16Array(idx) : idx, 1));
+    g.computeBoundingSphere(); g.computeBoundingBox(); out.dispose();
+    return g;
+  }
+  function mergeGroup(root, opt) {
     root.updateMatrixWorld(true);
     _inv.copy(root.matrixWorld).invert();
     const buckets = new Map();
@@ -247,19 +343,20 @@ const Models = (() => {
         g.setAttribute('color', new THREE.BufferAttribute(c, 3));
       }
       if (kd) g.setAttribute('kd', new THREE.BufferAttribute(new Float32Array(n).fill(kd), 1));
+      g.userData = { gd: null }; g.userData.gd = m && m.desc && m.gd ? [m.gd[0] | 0, Math.round(clamp(m.gd[1] || 0, 0, 1) * 255), m.gd[2] ? Math.round(clamp(127.5 + m.gd[2] * 255, 1, 255)) : 0] : null;
       if (!buckets.has(key)) buckets.set(key, { mat: real, geos: [] });
       buckets.get(key).geos.push(g);
     });
     const out = [];
-    for (const b of buckets.values()) out.push({ mat: b.mat, geo: concat(b.geos) });
+    for (const b of buckets.values()) { const geo = concat(b.geos); out.push({ mat: b.mat, geo: opt && opt.gun ? compact(geo, !!b.mat.map) : geo }); }
     // 투명 재질은 마지막에
     out.sort((a, b) => (a.mat.transparent ? 1 : 0) - (b.mat.transparent ? 1 : 0));
     return out;
   }
   // 같은 키는 한 번만 생성 → 새 그룹은 지오메트리·재질을 공유하는 메시 몇 개
-  function cluster(key, build) {
+  function cluster(key, build, opt) {
     let parts = CL[key];
-    if (!parts) { const g = new THREE.Group(); build(g); parts = CL[key] = mergeGroup(g); }
+    if (!parts) { const g = new THREE.Group(); build(g); parts = CL[key] = mergeGroup(g, opt); }
     const out = new THREE.Group();
     for (const p of parts) { const m = new THREE.Mesh(p.geo, p.mat); m.castShadow = !p.mat.transparent && p.mat !== CLS.shadow; out.add(m); }
     return out;
@@ -523,12 +620,25 @@ const Models = (() => {
 
   // skin: 총기 스킨 id (05_models_gskin.js). 조준경·보정기·손잡이·조준경 받침은 스킨을 입히지 않는다(noSkin)
   //  · v28.8 UPGRADE 승천(LEVEL 3)부터는 입힘 — 부속품 묶음에 userData.att(scope/muzzle/grip/rail)를 달아 둠 (05_models_gskin.js apply · 05_models_gupgfx.js attAtt)
-  function buildGun(id, att, skin) {
+  // 데모(총 사실화) 거리 단계 lod: 생략 = 정밀 + 간략 둘 다(손에 든 총 — userData.setLod(0|1) 로 바꿈, 처음엔 정밀)
+  //  'hi' = 정밀만(1인칭·로비·아이콘·상점) · 'lo' = 간략만(바닥 아이템·등에 멘 총). 간략 모델은 같은 모델 함수를 Q.lo = true 로 한 번 더 불러 만든다
+  //  (작은 부품·레일 이빨·핀·나사를 빼고 곡선 마디를 줄임 — 05_models_gun0.js) · 아직 다시 만들지 않은 총(D.lod 없음)은 한 벌만
+  const loBuild = (fn) => (gg) => { const p = Q.lo; Q.lo = true; try { fn(gg); } finally { Q.lo = p; } };
+  function buildGun(id, att, skin, lod) {
     att = att || {};
     const D = GUNS[id], meta = Object.assign({}, D.meta), g = new THREE.Group(), parts = {};
-    g.add(cluster('gb:' + id, D.body));
+    const two = !!D.lod && !lod, useLo = !!D.lod && lod === 'lo', HI = [], LO = [];
+    // 같은 부품의 정밀/간략 묶음 (two 면 둘 다 — 간략은 숨김)
+    const GO = D.lod ? { gun: true } : null;   // 다시 만든 총: 묶음을 줄여 저장 (compact)
+    const cl = (key, fn, host) => {
+      const a = useLo ? cluster(key + '~lo', loBuild(fn), GO) : cluster(key, fn, GO); host.add(a);
+      if (two) { const b = cluster(key + '~lo', loBuild(fn), GO); b.visible = false; host.add(b); HI.push(a); LO.push(b); }
+      return a;
+    };
+    const body = useLo ? cluster('gb:' + id + '~lo', loBuild(D.body), GO) : cluster('gb:' + id, D.body, GO); g.add(body);
+    if (two) HI.push(body);
     const ext = att.mag ? 1 : 0;
-    const mk = (name, posKey, key, fn) => { const pv = new THREE.Group(); pv.position.fromArray(meta[posKey]); pv.add(cluster(key, fn)); pv.userData.home = pv.position.clone(); g.add(pv); parts[name] = pv; return pv; };
+    const mk = (name, posKey, key, fn) => { const pv = new THREE.Group(); pv.position.fromArray(meta[posKey]); cl(key, fn, pv); pv.userData.home = pv.position.clone(); g.add(pv); parts[name] = pv; return pv; };
     if (D.mag) mk('mag', 'magPos', 'gm:' + id + ext, (gg) => D.mag(gg, ext));
     // 예비 탄창(새 탄창을 든 채 헌 탄창을 쳐 내는 장전): 같은 모델을 하나 더, 평소엔 숨김
     if (D.mag && meta.spareMag) { mk('mag2', 'magPos', 'gm:' + id + ext, (gg) => D.mag(gg, ext)).visible = false; }
@@ -543,7 +653,7 @@ const Models = (() => {
     // 클립(삽탄자): 클립 띠 + 탄 5발(눌러 내리면 탄창으로 들어감). 장전할 때만 보임
     if (D.clip) { const c = mk('clip', 'clipPos', 'gcl:' + id, D.clip); const r = cluster('gclr:' + id, D.clipRounds); r.name = 'rounds'; c.add(r); c.userData.rounds = r; c.visible = false; }
     const host = meta.scopeOnCover && parts.cover ? parts.cover : (!meta.scopeFixed && parts.slide) || g, hp = host === g ? [0, 0, 0] : host.position.toArray();
-    if (D.rear) g.add(att.scope ? cluster('grf:' + id, D.rearFolded) : cluster('gr:' + id, D.rear));
+    if (D.rear) att.scope ? cl('grf:' + id, D.rearFolded, g) : cl('gr:' + id, D.rear, g);
     if (att.scope && SC[att.scope]) {
       if (meta.railOnScope) { const [z0, z1, y] = meta.railOnScope; const rm = cluster('rail:' + id, (gg) => (D.mount || ((g2) => rail(g2, z0, z1, y, 0.018, M('anod', 0x1e2022))))(gg)); rm.userData.noSkin = true; rm.userData.att = 'rail'; g.add(rm); }
       const S = SC[att.scope], s = cluster('sc:' + att.scope, S.build); s.userData.noSkin = true; s.userData.att = 'scope'; s.userData.sc = att.scope; s.name = 'scope';
@@ -554,10 +664,18 @@ const Models = (() => {
       s.position.set(0, meta.railY, meta.scopeZ); g.add(s);
       meta.sightY = meta.railY + S.eyeY; meta.sightRearZ = meta.scopeZ - S.len / 2; meta.relief = S.relief;
     } else { meta.sightY = meta.ironY; meta.sightRearZ = meta.ironRearZ; meta.relief = meta.ironRelief || (meta.pistol ? 0.4 : 0.3); }
-    if (D.front) g.add(att.scope && D.frontFolded ? cluster('gff:' + id, D.frontFolded) : cluster('gf:' + id, D.front));
+    if (D.front) att.scope && D.frontFolded ? cl('gff:' + id, D.frontFolded, g) : cl('gf:' + id, D.front, g);
     if (att.muzzle) { const m = cluster('at:comp', ATT.comp); m.userData.noSkin = true; m.userData.att = 'muzzle'; m.position.set(0, meta.boreY, meta.muzzleZ); g.add(m); meta.muzzleZ += 0.05; }
-    if (att.grip && meta.vgripPos) { const m = cluster('at:grip', ATT.grip); m.userData.noSkin = true; m.userData.att = 'grip'; m.position.fromArray(meta.vgripPos); g.add(m); meta.forePos = meta.vgripHand; meta.vfore = true; }
-    g.userData = { id, meta, parts, att };
+    if (att.grip && meta.vgripPos) {
+      const m = cluster('at:grip', ATT.grip); m.userData.noSkin = true; m.userData.att = 'grip'; m.position.fromArray(meta.vgripPos); g.add(m); meta.forePos = meta.vgripHand; meta.vfore = true;
+      // 손가락이 감쌀 모양(사람 사실화 세션과 맞춘 형식 — docs/realism-plan.md §4): 수직 손잡이 원기둥
+      const v = meta.vgripPos; meta.foreShape = { k: 'cyl', c: [v[0], v[1] - 0.046, v[2]], a: [0, -1, 0], h: 0.034, r: 0.0132 };
+    }
+    // 간략 몸체는 맨 끝에(몸체 = children[0] 은 그대로) · setLod(1) = 멀리: 정밀 묶음을 숨기고 간략을 보임
+    if (two) {
+      const lb = cluster('gb:' + id + '~lo', loBuild(D.body), GO); lb.visible = false; lb.userData.lodLo = true; g.add(lb); LO.push(lb);
+    }
+    g.userData = { id, meta, parts, att, lod: 0, setLod: two ? (l) => { if (g.userData.lod === l) return; g.userData.lod = l; for (const o of HI) o.visible = !l; for (const o of LO) o.visible = !!l; } : null };
     if (skin && typeof GunSkin !== 'undefined') GunSkin.apply(g, skin);
     return g;
   }
@@ -740,9 +858,9 @@ const Models = (() => {
       A(g, BX(0.008, 0.012, 0.03), M('gunmetal', 0x2a2c2e), 0, -0.09, 0.345);
     },
   };
-  function buildDisplay(id, att) {
+  function buildDisplay(id, att, lod) {
     const d = ITEMS[id];
-    if (d.type === 'weapon') return buildGun(id, att);
+    if (d.type === 'weapon') return buildGun(id, att, null, lod || 'hi');
     if (SC[id]) return cluster('sc:' + id, SC[id].build);
     if (id === 'comp') return cluster('at:comp', ATT.comp);
     if (id === 'grip') return cluster('at:grip', ATT.grip);
@@ -769,7 +887,7 @@ const Models = (() => {
   function ground(id, att) {
     const d = ITEMS[id], key = 'gr:' + id + ':' + (d.type === 'weapon' ? attKey(att) : '');
     const grp = cluster(key, (g) => {
-      const o = buildDisplay(id, att);
+      const o = buildDisplay(id, att, 'lo');   // 데모: 바닥의 총은 간략 모델 (수백 개)
       const pose = POSE[id] || POSE[d.type]; if (pose) pose(o);
       g.add(o); o.updateMatrixWorld(true);
       _box.setFromObject(o); _box.getCenter(_c); _box.getSize(_s);
@@ -978,7 +1096,7 @@ const Models = (() => {
     });
   }
   const scopeInfo = (id) => SC[id] || null;
-  const kit = { A, BX, CY, RB, PF, SPH, TOR, PL, rail, trigger, magPts, tube, flip, M, cart };
-  return { init, buildGun, ground, display: buildDisplay, icon, iconKey, prewarm, pump, idle, glLost, hand, sleeve, casing, scopeInfo, cluster, M, crate, deathCrate, canopy, kit, _render: renderIcon, get env() { return ENV; }, GUNS, CLS, ITEMB };
+  const kit = { A, BX, CY, RB, PF, SPH, TOR, PL, rail, trigger, magPts, tube, flip, M, cart, rrShape };
+  return { gq: Q, gdPatch, init, buildGun, ground, display: buildDisplay, icon, iconKey, prewarm, pump, idle, glLost, hand, sleeve, casing, scopeInfo, cluster, M, crate, deathCrate, canopy, kit, _render: renderIcon, get env() { return ENV; }, GUNS, CLS, ITEMB };
 })();
-function buildGunMesh(id, att, skin) { return Models.buildGun(id, att, skin); }
+function buildGunMesh(id, att, skin, lod) { return Models.buildGun(id, att, skin, lod); }
