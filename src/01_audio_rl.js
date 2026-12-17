@@ -9,9 +9,10 @@
 //   → 총몸(알루미늄 · 프레스 강판 · 깎은 강철 · 폴리머) · 탄창(폴리머 · 얇은 금속 · 강철 · 드럼 · 원판) · 노리쇠 · 나무 · 스프링 · 헐거움이
 //     총마다 달라 같은 동작(탄창 넣기 · 장전손잡이 놓기)도 그 총의 소리로 들린다. 손에서 떨어진 탄창 · 튕겨 나간 클립만 길게 운다
 //  · 버퍼는 모노(재생할 때 탄창 = 왼손 쪽, 손잡이 = 오른손 쪽으로 패닝) + 꼬리를 잘라 짧게 → 예전 장전 버퍼보다 메모리가 적다
-//  · 소리 220개를 웹 워커(다른 스레드)에서 미리 만든다(PC 약 2.5초, 흔한 총 · 든 총 먼저) — 워커를 못 쓰면 총성 뱅크를 다 만든 뒤 쉬는 틈에
+//  · 소리 197개를 웹 워커(다른 스레드)에서 미리 만든다(PC 약 2.5초, 흔한 총 · 든 총 먼저) — 워커를 못 쓰면 총성 뱅크를 다 만든 뒤 쉬는 틈에
 //    아직 없는 소리가 필요하면 그 자리에서 바로 만든다(PC 약 5~35ms)
 //  · 이벤트 이름(magIn · chargeFwd …)은 06_combat.js 가 탄 넣기 · 스킨 연출에 그대로 쓰므로 바꾸지 않는다 — 소리만 총 id 로 고름
+//  · v38.03: 남는 울림을 총 크기에 맞게 높임(sz · grip · thT · smD — VD 위 설명) · 사격 사이 노리쇠 · 펌프 · 레버는 01_audio.js 옛 소리(총소리의 일부)
 // ============================================================
 // ---------- 계산부: 바깥 이름을 하나도 쓰지 않는 순수 함수 — 메인 스레드와 웹 워커(RL_CORE.toString() 으로 만듦)가 같은 코드를 쓴다 ----------
 //  RL_CORE(샘플레이트).render(총, 조리법 이름, 변형 번호) → Float32Array (모노 · 크기 맞춤 · 꼬리 자름)
@@ -33,11 +34,12 @@ function RL_CORE(SR) {
     brass: { f: [3400, 12000], n: 7, cyc: 32, diff: 0.2, pk: 6000, wd: 0.8 },   // 탄(황동) — 탄창 속에선 서로 · 스프링에 눌려 짧게
   };
   // 재질 → 모드 목록 [주파수, 감쇠(s), 크기]. k = 높이 배수(작은 부품일수록 큼) · damp = 떨리는 횟수 배수. 총 id 로 씨앗을 정해 늘 같은 '몸'
-  function modes(mat, k, seed, damp = 1) {
+  //  grip(Hz): 손 · 어깨가 쥔 총은 이보다 낮은 모드가 금방 멎는다(울림 길이 × f/grip — 크기는 그대로라 짧아진 만큼 에너지가 빠짐) — 낮은 '웅' 꼬리가 남지 않게. 0 = 손을 떠난 물건
+  function modes(mat, k, seed, damp = 1, grip = 0) {
     const r = mkR(seed), M = MAT[mat], L = [];
     for (let i = 0; i < M.n; i++) {
-      const f = M.f[0] * Math.pow(M.f[1] / M.f[0], (i + r() * 0.95) / M.n) * k, tau = Math.min(0.07 * Math.max(1, damp / 2), M.cyc * damp / f * (0.6 + r() * 0.8)), lg = Math.log2(f / (k * M.pk)) / M.wd;
-      L.push([f, tau, (0.35 + r() * 0.65) * Math.exp(-0.5 * lg * lg) * Math.sqrt(0.01 / tau) * (r() < 0.5 ? -1 : 1)]);   // 오래 우는 모드라고 더 크지 않게(√τ 로 나눔)
+      const f = M.f[0] * Math.pow(M.f[1] / M.f[0], (i + r() * 0.95) / M.n) * k, t0 = Math.min(0.07 * Math.max(1, damp / 2), M.cyc * damp / f * (0.6 + r() * 0.8)), tau = t0 * (grip && f < grip ? f / grip : 1), lg = Math.log2(f / (k * M.pk)) / M.wd;
+      L.push([f, tau, (0.35 + r() * 0.65) * Math.exp(-0.5 * lg * lg) * Math.sqrt(0.01 / t0) * (r() < 0.5 ? -1 : 1)]);   // 오래 우는 모드라고 더 크지 않게(√τ 로 나눔 — 쥔 손이 줄인 τ 가 아니라 본래 τ)
     }
     return { L, mat: M, k };
   }
@@ -61,8 +63,8 @@ function RL_CORE(SR) {
   //  부품(part)마다 들뜸 줄(track)을 따로 쌓고, 끝에 그 부품의 공명 묶음으로 울린다. dry = 마른 접촉음 · 스프링 · 손 · lo = 무게 '쿵'
   //  잡음 층 크기: 공명 묶음은 펄스 하나에 봉우리 수십 배로 커진다 — 공명 없이 dry 로 가는 층은 그만큼 키워 설계한 크기(스프링 -20dB · 바탕 잡음 -15dB · 천 -20dB)에 맞춤
   const TWG = 25, HSG = 20, CLG = 6;
-  function Bench(sec, seed) {
-    const n = Math.ceil(sec * SR), rnd = mkR(seed), tr = {}, dry = new Float32Array(n), lo = new Float32Array(n);
+  function Bench(sec, seed, V = {}) {
+    const sz = V.sz || 1, thT = V.thT || 1, n = Math.ceil(sec * SR), rnd = mkR(seed), tr = {}, dry = new Float32Array(n), lo = new Float32Array(n);
     const hz = {}, T = (p) => tr[p] || (tr[p] = new Float32Array(n)), HZ = (p) => hz[p] || (hz[p] = new Float32Array(n)), idx = (t) => Math.max(0, Math.min(n - 1, Math.round(t * SR)));
     // 접촉 펄스: 폭 w(s) 반사인 × 거칠기. 같은 힘이면 오래 닿을수록 봉우리가 낮다(√ 로 덜 줄임)
     function pulse(arr, t, amp, w, rough = 0.4) { const i0 = idx(t), m = Math.max(2, Math.round(w * SR)), a = amp * Math.min(1.6, Math.sqrt(0.0001 / (m / SR))); for (let i = 0; i < m && i0 + i < n; i++) arr[i0 + i] += a * Math.sin(Math.PI * (i + 0.5) / m) * (1 - rough + rough * (rnd() * 2 - 1)); }
@@ -71,7 +73,7 @@ function RL_CORE(SR) {
       // 부딪힘: part 공명 (+ part2 에 조금) + 마른 접촉음 + 무게. 단단한 금속끼리는 0.4~3ms 뒤 한두 번 되튄다(한 번의 완벽한 펄스는 전자음처럼 들림)
       //  작은 강철 부품(걸쇠 · 멈치)은 스스로는 거의 안 울리고 붙어 있는 총몸을 울린다 → part2 를 안 주면 총몸에 조금
       hit(t, part, amp, o = {}) {
-        let w = (o.w || 0.0003) * (0.8 + rnd() * 0.45), a = amp; t += (rnd() - 0.5) * 0.002;   // 닿는 시간 · 때가 매번 조금씩 다름
+        let w = (o.w || 0.0003) * (0.8 + rnd() * 0.45) / sz, a = amp; t += (rnd() - 0.5) * 0.002;   // 닿는 시간 · 때가 매번 조금씩 다름
         const tc = t;
         const p2 = o.part2 || (part === 'small' ? 'recv' : null), k2 = o.k2 || (o.part2 ? 0.5 : 0.3);
         const nb = o.nb !== undefined ? o.nb : w <= 0.00016 ? 1 + (rnd() < 0.4 ? 1 : 0) : 0, rough = o.rough !== undefined ? o.rough : 0.35;
@@ -86,8 +88,8 @@ function RL_CORE(SR) {
       // 무게: 총과 손이 함께 밀리는 짧은 저역 잡음 덩어리(f 부근, 음정 없음) + 아주 짧은 몸통 '툭'
       //  (낮은 공명 하나로 만들면 '붕' 음이 남고, 폰 스피커가 못 내는 저역이 소리 크기를 다 잡아먹는다)
       thud(t, amp, f, w = 0.004) {
-        const i0 = idx(t), m = Math.max(2, Math.round(w * SR)), td = 0.006 + 1.2 / f, rr = Math.exp(-1 / (td * SR)), L = Math.round((w + td * 6) * SR);
-        const al = 1 - Math.exp(-2 * Math.PI * f * 1.8 / SR), ah = Math.exp(-2 * Math.PI * f * 0.45 / SR), wn = 2 * Math.PI * f / SR, r = Math.exp(-1 / (0.005 * SR)), c1 = 2 * r * Math.cos(wn), c2 = r * r, kk = Math.sin(wn) * 4 / m;
+        const i0 = idx(t), m = Math.max(2, Math.round(w * SR)), td = (0.006 + 1.2 / f) * thT, rr = Math.exp(-1 / (td * SR)), L = Math.round((w + td * 6) * SR);
+        const al = 1 - Math.exp(-2 * Math.PI * f * 1.8 / SR), ah = Math.exp(-2 * Math.PI * f * 0.45 / SR), wn = 2 * Math.PI * f / SR, r = Math.exp(-1 / (0.005 * thT * SR)), c1 = 2 * r * Math.cos(wn), c2 = r * r, kk = Math.sin(wn) * 4 / m;
         let e = 0, l1 = 0, l2 = 0, hx = 0, hy = 0, y1 = 0, y2 = 0;
         for (let i = 0; i < L && i0 + i < n; i++) {
           const p = i < m ? Math.sin(Math.PI * (i + 0.5) / m) : 0; e = i < m ? Math.max(e, p) : e * rr;
@@ -98,12 +100,12 @@ function RL_CORE(SR) {
       // 미끄러짐: 스틱-슬립 미세 충격열(rate 개/s, 세기는 지수 분포) + 접촉면 거칠기 바탕 잡음(대역은 고정 — 쓸리는 필터는 '휙' 효과음처럼 들림)
       //  ramp 1 = 갈수록 셈(스프링이 밀어 가속) · -1 = 갈수록 약함 · 없으면 손으로 미는 종 모양
       slide(t0, dur, part, amp, o = {}) {
-        const rate = (o.rate || 900) * (0.85 + rnd() * 0.3), w0 = o.w || 0.00012, cnt = Math.round(dur * rate);
+        const rate = (o.rate || 900) * (0.85 + rnd() * 0.3), w0 = (o.w || 0.00012) / sz, cnt = Math.round(dur * rate);
         for (let k = 0; k < cnt; k++) {
           const u = rnd(), env = Math.sin(Math.PI * Math.min(1, u * 1.08)) * (o.ramp ? (o.ramp < 0 ? 1 - u * 0.6 : 0.4 + u * 0.6) : 1), a = amp * env * -Math.log(1 - rnd() * 0.98) * 0.35;
           pulse(T(part), t0 + u * dur, a, w0 * (0.7 + rnd() * 0.8), 0.6); pulse(dry, t0 + u * dur, a * (o.dry !== undefined ? o.dry : 0.25), w0 * 0.5, 0.9);
         }
-        const i0 = idx(t0), m = Math.round(dur * SR), al = Math.min(1, 2 * Math.PI * (o.fc || 2500) / SR), hs = amp * 0.08 * HSG * (o.hiss || 1);
+        const i0 = idx(t0), m = Math.round(dur * SR), al = Math.min(1, 2 * Math.PI * (o.fc || 2500) * sz / SR), hs = amp * 0.08 * HSG * (o.hiss || 1);
         let l = 0, l2 = 0;
         const H = HZ(part);   // 바탕 잡음은 그 부품 재질의 대역으로 물들인다 (총마다 다른 '스르륵') — 30% 는 그대로
         for (let i = 0; i < m && i0 + i < n; i++) { l += al * ((rnd() * 2 - 1) - l); l2 += al * 0.25 * (l - l2); const v = (l - l2) * hs * Math.sin(Math.PI * Math.min(1, i / m * 1.08)); dry[i0 + i] += v * 0.3; H[i0 + i] += v; }
@@ -154,7 +156,8 @@ function RL_CORE(SR) {
   //  크기 순서(대략): 노리쇠 닫힘 · 멈치 '철컥' 0dB > 탄창 몸통 -6dB > 긁힘 -12~-18dB > 스프링 -15~-20dB > 천 -20~-25dB
   const R = {
     // ----- 탄창 -----
-    magRelease: (E, V) => { E.hit(0, 'small', 0.45, { w: 0.00006, dry: 0.5, part2: 'recv', k2: 0.25 }); E.hit(0.012, 'mag', 0.35 * V.magW, { w: V.magHard * 1.2, part2: 'recv', k2: 0.4 }); E.rattle(0.014, 0.025, Math.round(3 * V.rat), 0.12, V.ratP); },
+    // 멈치 버튼 '딸깍'이 주인공, 풀린 탄창은 작게 '톡' (v38.03 — 탄창 소리가 딸깍을 덮어 둔하게 들렸음)
+    magRelease: (E, V) => { E.hit(0, 'small', 0.65, { w: 0.00006, dry: 0.5, part2: 'recv', k2: 0.25 }); E.hit(0.012, 'mag', 0.22 * V.magW, { w: V.magHard, part2: 'recv', k2: 0.4 }); E.rattle(0.014, 0.025, Math.round(3 * V.rat), 0.12, V.ratP); },
     magOut: (E, V) => { const L = V.magL; E.cloth(0, 0.1, 0.04); E.slide(0, 0.09 * L, 'mag', 0.42, { rate: 650 * V.grit, ramp: -1, fc: 1800 }); E.slide(0.005, 0.07 * L, 'recv', 0.18, { rate: 500 * V.grit, dry: 0.1 }); E.hit(0.092 * L, 'mag', 0.3 * V.magW, { w: 0.0004, dry: 0.2 }); E.rattle(0.09 * L, 0.05, Math.round(5 * V.rat), 0.16, V.ratP); E.cloth(0.05, 0.16, 0.06); },
     // 멈치를 누르자 헌 탄창이 저절로 미끄러져 빠짐 (M16A4: 누른 뒤 약 20ms 에 탄창이 떨어지기 시작 — 게임의 magFree 는 다 떨어진 뒤라 소리 없음)
     magReleaseFree: (E, V) => { R.magRelease(E, V); E.slide(0.02, 0.05, 'mag', 0.32, { rate: 900 * V.grit, ramp: 1, fc: 2200 }); E.rattle(0.05, 0.04, Math.round(3 * V.rat), 0.1, V.ratP); },
@@ -215,7 +218,8 @@ function RL_CORE(SR) {
     boltFwd: (E, V) => { const d = 0.036 + 0.012 * (V.chL - 1); E.slide(0, d, 'bolt', 0.38, { rate: 1100 * V.grit, fc: 2400 }); E.slide(0.008, d - 0.01, 'brass', 0.14, { rate: 1100, dry: 0.05 }); E.hit(d + 0.002, 'bolt', 0.65, { w: 0.0001, part2: 'recv', k2: 0.6, thud: 0.35 * V.mass, tf: V.tf }); },
     // 내려 잠금 '착' (M24 는 밀어 넣는 방식이라 추출기가 탄 테두리를 넘는 '틱'이 하나 더)
     boltDown: (E, V) => { E.hit(0, 'bolt', 0.9, { w: 0.00008, part2: 'recv', k2: 0.7, thud: 0.6 * V.mass, tf: V.tf, dry: 0.45 }); E.hit(0.002, 'small', 0.45, { w: 0.00005, nb: 0 }); if (V.snap) E.hit(0.01 + E.rnd() * 0.004, 'small', 0.35, { w: 0.00005, nb: 0 }); if (V.wood) E.hit(0.001, 'wood', 0.4 * V.wood, { w: 0.0006, dry: 0, nb: 0 }); },
-    roundIn: (E, V) => { E.slide(0, 0.035, 'brass', 0.35, { rate: 1100, ramp: 1, fc: 3500 }); E.hit(0.036, 'brass', 0.5, { w: 0.00006, part2: 'recv', k2: 0.35 }); E.hit(0.037, 'small', 0.35, { w: 0.00005, nb: 0 }); E.grate(0.036, 0.02, 0.12, -1); },
+    // 한 발씩 넣기(roundIn · shellIn · gateIn): 엄지로 미는 탄은 총몸을 조금만 울림(v38.03 — 장전 한 번에 많게는 14번 되풀이돼 총몸의 낮은 울림이 쌓이면 무겁게 들림)
+    roundIn: (E, V) => { E.slide(0, 0.035, 'brass', 0.35, { rate: 1100, ramp: 1, fc: 3500 }); E.hit(0.036, 'brass', 0.5, { w: 0.00006, part2: 'recv', k2: 0.15 }); E.hit(0.037, 'small', 0.35, { w: 0.00005, nb: 0 }); E.grate(0.036, 0.02, 0.12, -1); },
     // Kar98k 클립: 홈에 '찰칵' → 엄지로 5발을 차례로 밀어 넣음(황동이 강철을 긁는 소리 묶음) → 빈 클립이 '팅' 튕겨 나가 길게 울며 튐
     clipIn: (E) => { E.slide(0, 0.045, 'clipx', 0.25, { rate: 1300, ramp: 1, fc: 3200 }); E.hit(0.047, 'clipx', 0.45, { w: 0.00006, part2: 'recv', k2: 0.4 }); E.rattle(0.048, 0.02, 3, 0.15); },
     clipStrip: (E) => { for (let i = 0; i < 5; i++) { const t = i * 0.034 + (E.rnd() - 0.5) * 0.006; E.slide(t, 0.028, 'brass', 0.26, { rate: 1100, fc: 3200 }); E.hit(t + 0.026, 'brass', 0.32 - i * 0.03, { w: 0.00006, part2: 'recv', k2: 0.25 }); } E.grate(0.02, 0.15, 0.2); E.hit(0.172, 'small', 0.4, { w: 0.00006 }); },
@@ -227,7 +231,7 @@ function RL_CORE(SR) {
     pumpBack: (E, V) => { E.slide(0, 0.1, V.fore, 0.4, { rate: 600 * V.grit, fc: 1400 }); E.slide(0.01, 0.09, 'bolt', 0.32, { rate: 900 * V.grit, fc: 2200 }); if (V.hammer) E.hit(0.07, 'small', 0.5, { w: 0.00005, part2: 'recv', k2: 0.3, nb: 0 }); E.hit(0.105, 'bolt', 0.65, { w: 0.00012, part2: 'recv', k2: 0.6, thud: 0.4 * V.mass, tf: V.tf }); E.hit(0.106, V.fore, 0.4, { w: 0.0005, dry: 0, nb: 0 }); if (V.loose) E.rattle(0.11, 0.05, Math.round(4 * V.loose), 0.2 * V.loose, 'small'); },
     pumpFwd: (E, V) => { E.slide(0, 0.085, V.fore, 0.38, { rate: 650 * V.grit, fc: 1500 }); E.slide(0.005, 0.08, 'bolt', 0.28, { rate: 900 * V.grit, fc: 2400 }); E.hit(0.09, 'bolt', 1.15 * V.slam, { w: 0.0001, part2: 'recv', k2: 0.85, thud: 0.8 * V.mass, tf: V.tf, dry: 0.45 }); E.hit(0.091, V.fore, 0.5, { w: 0.0005, dry: 0, nb: 0 }); E.hit(0.093, 'small', 0.4, { w: 0.00005, nb: 0 }); if (V.loose) E.rattle(0.095, 0.05, Math.round(5 * V.loose), 0.22 * V.loose, 'small'); },
     // 한 발: 플라스틱 탄피가 긁히며 들어가 탄 멈치를 넘어 '딸깍' + 관 스프링이 눌림
-    shellIn: (E, V) => { E.slide(0, 0.045, 'hull', 0.35, { rate: 700, ramp: 1, fc: 1400 }); E.hit(0.046, 'small', 0.55, { w: 0.00005, part2: 'recv', k2: 0.35 }); E.hit(0.047, 'hull', 0.45, { w: 0.0005, nb: 0 }); if (!V.noTube) E.grate(0.047, 0.03, 0.15, -1); },
+    shellIn: (E, V) => { E.slide(0, 0.045, 'hull', 0.35, { rate: 700, ramp: 1, fc: 1400 }); E.hit(0.046, 'small', 0.55, { w: 0.00005, part2: 'recv', k2: 0.15 }); E.hit(0.047, 'hull', 0.45, { w: 0.0005, nb: 0 }); if (!V.noTube) E.grate(0.047, 0.03, 0.15, -1); E.thud(0.046, 0.4, 600, 0.003); },   // 끝의 thud: 관 탄창에 밀려 드는 짧은 '톡' 몸통(음정 없음 — v38.03)
     // ----- 중절식 (S686): 미끄러짐 없이 경첩으로 돎. 닫으면 긴 총열이 잠깐 울고 위 레버가 '탁' 돌아옴 -----
     breakOpen: (E, V) => { E.hit(0, 'small', 0.5, { w: 0.00006, dry: 0.5 }); E.slide(0.03, 0.08, 'recv', 0.2, { rate: 400 * V.grit, fc: 1100 }); E.hit(0.11, 'recv', 0.6, { w: 0.0003, part2: 'barrel', k2: 0.5, thud: 0.5 * V.mass, tf: V.tf }); if (V.wood) E.hit(0.11, 'wood', 0.35 * V.wood, { w: 0.0008, dry: 0, nb: 0 }); },
     shellEject: (E) => { E.hit(0, 'small', 0.35, { w: 0.00005, nb: 0 }); E.slide(0.002, 0.02, 'hull', 0.3, { rate: 800, fc: 1500 }); E.hit(0.012, 'hull', 0.35, { w: 0.0005, dry: 0.4, nb: 0 }); E.hit(0.07, 'hull', 0.22, { w: 0.0006, dry: 0.4, nb: 0 }); E.hit(0.11, 'hull', 0.14, { w: 0.0006, dry: 0.4, nb: 0 }); },
@@ -236,7 +240,7 @@ function RL_CORE(SR) {
     leverDown: (E, V) => { E.hit(0, 'small', 0.35, { w: 0.00006 }); E.slide(0.005, 0.085, 'bolt', 0.4, { rate: 900 * V.grit, fc: 2200 }); E.hit(0.03, 'small', 0.28, { w: 0.00005, nb: 0 }); E.hit(0.045, 'small', 0.22, { w: 0.00005, nb: 0 }); E.hit(0.088, 'small', 0.4, { w: 0.00005, nb: 0 }); E.hit(0.09, 'bolt', 0.5, { w: 0.00012, part2: 'recv', k2: 0.5, thud: 0.3 * V.mass, tf: V.tf }); E.hit(0.1, 'brass', 0.25, { w: 0.00006, nb: 0 }); },
     leverUp: (E, V) => { E.slide(0, 0.098, 'bolt', 0.38, { rate: 950 * V.grit, fc: 2400 }); E.hit(0.045, 'brass', 0.2, { w: 0.00006, nb: 0 }); E.hit(0.1, 'bolt', 1.05 * V.slam, { w: 0.0001, part2: 'recv', k2: 0.8, thud: 0.7 * V.mass, tf: V.tf, dry: 0.45 }); E.hit(0.102, 'small', 0.45, { w: 0.00005, nb: 0 }); E.hit(0.113, 'small', 0.3, { w: 0.00005, nb: 0 }); if (V.wood) E.hit(0.101, 'wood', 0.45 * V.wood, { w: 0.0007, dry: 0, nb: 0 }); },
     // 옆 장전구: 탄이 스프링 문을 밀고 들어가 '찰' → 문이 닫히며 '깍' + 관 스프링이 눌림
-    gateIn: (E) => { E.hit(0, 'small', 0.3, { w: 0.00006 }); E.slide(0.002, 0.04, 'brass', 0.32, { rate: 1000, ramp: 1, fc: 3200 }); E.hit(0.043, 'small', 0.5, { w: 0.00005, part2: 'recv', k2: 0.4, nb: 0 }); E.hit(0.05, 'small', 0.3, { w: 0.00005, nb: 0 }); E.grate(0.043, 0.04, 0.18, -1); },
+    gateIn: (E) => { E.hit(0, 'small', 0.3, { w: 0.00006 }); E.slide(0.002, 0.04, 'brass', 0.32, { rate: 1000, ramp: 1, fc: 3200 }); E.hit(0.043, 'small', 0.5, { w: 0.00005, part2: 'recv', k2: 0.2, nb: 0 }); E.hit(0.05, 'small', 0.3, { w: 0.00005, nb: 0 }); E.grate(0.043, 0.04, 0.18, -1); },
     // ----- 탄띠 (M249 · MG3): 덮개 들기 → 탄통 바꾸기 → 탄띠 얹기(링크가 찰랑) → 덮개 '쾅' -----
     coverOpen: (E, V) => { E.hit(0, 'small', 0.45, { w: 0.00006, dry: 0.5 }); E.slide(0.02, 0.085, 'recv', 0.2, { rate: 400 * V.grit, fc: 1400 }); E.hit(0.11, 'cover', 0.65, { w: 0.00015, part2: 'recv', k2: 0.4, thud: 0.2 * V.mass, tf: V.tf }); },
     coverClose: (E, V) => { E.hit(0, 'cover', 1.3 * V.slam, { w: 0.0001, part2: 'recv', k2: 0.9, thud: 0.85 * V.mass, tf: V.tf, dry: 0.45 }); E.hit(0.006, 'small', 0.6, { w: 0.00005, nb: 0 }); if (V.bz) E.buzz(0.008, 0.3, V.bz[0], V.bz[1]); E.rattle(0.008, 0.05, 6, 0.2, 'links'); },
@@ -264,11 +268,12 @@ function RL_CORE(SR) {
   };
   // 소리별 최대 음량 (작은 딸깍과 노리쇠 '쾅'이 같은 크기로 들리지 않게)
   //  v38.02 검토: 옛 장전 소리와 같은 크기가 되게 맞춘 값 (이벤트마다 600~8000Hz 50ms 단기 크기를 옛 뱅크와 비교 — 촘촘한 새 소리가 최대 10dB 컸다)
+  //  v38.03: 울림이 짧아져 작아진 만큼 다시 맞춤(경기관총 · 박격포가 쓰는 조리법은 그대로) — 조리법별 경기관총 빼고 평균이 옛 크기 ±0.25dB — 게임에서 재생되는 변형 기준 (chargeBack 만 -0.85: 경기관총과 같이 씀)
   const PEAK = {
-    magRelease: 0.34, magReleaseFree: 0.38, magOut: 0.21, magIn: 0.67, magSeat: 0.8, magInAk: 0.44, magRock: 0.6, magKnock: 0.68, magDrop: 0.18, chargeBack: 0.6, chargeFwd: 0.95, chargeFwdOpen: 0.5, slideBack: 0.5,
-    slideRelease: 0.88, slideStop: 0.9, boltCatch: 1.2, boltUp: 0.42, boltBack: 0.62, boltFwd: 0.72, boltDown: 0.85, roundIn: 0.66, clipIn: 0.48, clipStrip: 0.36, clipEject: 0.45, clipLand: 0.4, pumpBack: 0.65, pumpFwd: 0.66,
-    shellIn: 0.48, breakOpen: 0.39, shellEject: 0.41, breakClose: 0.45, leverDown: 0.65, leverUp: 0.72, gateIn: 0.65, coverOpen: 0.36, coverClose: 0.57, boxOut: 0.33, boxIn: 0.44, boxSeat: 0.54, beltLay: 0.62, drumLatch: 0.29,
-    drumOut: 0.33, drumIn: 0.33, drumSeat: 0.46, knobBack: 0.7, panLatch: 0.54, panOff: 0.22, panOn: 0.29, panSeat: 0.42, selector: 0.45, bombIn: 0.68 };
+    magRelease: 0.47, magReleaseFree: 0.36, magOut: 0.21, magIn: 0.73, magSeat: 1.03, magInAk: 0.54, magRock: 0.62, magKnock: 0.81, magDrop: 0.18, chargeBack: 0.6, chargeFwd: 1.14, chargeFwdOpen: 0.5, slideBack: 0.61,
+    slideRelease: 1.34, slideStop: 1.01, boltCatch: 1.32, boltUp: 0.41, boltBack: 0.62, boltFwd: 0.74, boltDown: 1.03, roundIn: 0.62, clipIn: 0.53, clipStrip: 0.75, clipEject: 0.48, clipLand: 0.4, pumpBack: 0.68, pumpFwd: 0.68,
+    shellIn: 0.72, breakOpen: 0.58, shellEject: 0.57, breakClose: 0.86, leverDown: 0.75, leverUp: 0.83, gateIn: 0.67, coverOpen: 0.36, coverClose: 0.57, boxOut: 0.33, boxIn: 0.44, boxSeat: 0.54, beltLay: 0.62, drumLatch: 0.43,
+    drumOut: 0.38, drumIn: 0.45, drumSeat: 0.67, knobBack: 0.7, panLatch: 0.54, panOff: 0.22, panOn: 0.29, panSeat: 0.42, selector: 0.45, bombIn: 0.68 };
   // ---------- 총마다 목소리 ----------
   //  recv · mag · bolt · cover · barrel · foreM: [재질, 높이 배수(작을수록 크고 낮은 부품), 떨림 횟수 배수] · small: 걸쇠 · 멈치 같은 작은 강철의 높이 배수
   //  woodM: 나무 부품 높이(있으면 wood = 노크 세기) · tw: 스프링 울림 {D 지연(s), g 되먹임, M 전역통과 수} · twA: 스프링 세기 · bz: 덮개 떨림 [Hz, 감쇠 s]
@@ -276,63 +281,68 @@ function RL_CORE(SR) {
   //  rat · ratP: 탄창 속 탄 흔들림 세기 · 재료 · magW · magL · magHard: 탄창 무게 · 길이 · 닿는 시간(s, 짧을수록 '쨍') · latch: 멈치 딸깍 · chLatch: 손잡이 걸쇠
   //  chL: 손잡이 · 볼트 이동 길이 · rockL: 젖혀 넣는 시간 배수 · cam: 볼트를 들 때 캠 마찰 · dbl: 두 번 치는 닫힘 간격 · slap: MP5식 손바닥 · notch: 홈에 걸어 둠
   //  muffle · lp: 불펍 · 폴리머 몸통이 눌러 주는 정도 · 고역 차단(Hz) · hammer: 펌프할 때 공이치기 딸깍 · snap: 밀어 넣는 볼트의 추출기 '틱' · selW · selT: 조정간 무게 · 두 딸깍 사이(레버가 길수록 김) · vol: 재생 크기
-  const VDEF = { small: 2.4, mass: 1, tf: 150, grit: 1, rat: 1, magW: 1, magL: 1, magHard: 0.00025, latch: 1, latchD: 0, chLatch: 0, chL: 1, rockL: 1, slam: 1, loose: 0, cam: 1, wood: 0, fore: 'wood', twA: 1, vol: 1 };
+  //  v38.03 높이(총 크기에 맞게): sz 부품 전체 높이 배수 · grip 쥔 손이 낮은 모드를 멎게 하는 경계(Hz) · thT 무게 '쿵' 꼬리 길이 배수 · smD 걸쇠 · 멈치 '딸깍' 울림 길이 · hull 산탄 탄피 높이
+  //   v38.02 는 딸깍 뒤 남는 울림이 낮은 모드(300~900Hz) · '쿵' 꼬리로 끝나 모든 총이 경기관총처럼 묵직하게 들렸다(울림 속 500Hz 아래가 종류별 10~51% — 옛 소리 11~26%)
+  //   → 총 종류별 목표 높이(권총 · 기관단총 > 소총 > 저격 · 지정사수 · 산탄 > 경기관총)와 '동작 하나하나가 옛 소리보다 많이 낮지 않게'(한 발씩 넣기는 3배 무게)를
+  //     함께 본 격자 탐색으로 총마다 고른 값(음정성이 오르면 벌점). 경기관총 · 박격포는 v38.02 그대로(묵직함이 어울림)
+  const VDEF = { sz: 1, grip: 0, thT: 1, smD: 0.9, small: 2.4, mass: 1, tf: 150, grit: 1, rat: 1, magW: 1, magL: 1, magHard: 0.00025, latch: 1, latchD: 0, chLatch: 0, chL: 1, rockL: 1, slam: 1, loose: 0, cam: 1, wood: 0, fore: 'wood', twA: 1, vol: 1 };
   const AR_TW = { D: 0.011, g: 0.86, M: 22, a: 0.62 }, AR_TW2 = { D: 0.014, g: 0.88, M: 22, a: 0.6 }, PS_TW = { D: 0.005, g: 0.75, M: 14, a: 0.55, dur: 0.12 };
   const VD = {
     // 알루미늄 AR: 폴리머 탄창 '톡' · 곧게 넣어 멈치 한 번 '딸깍' · T손잡이 걸쇠 + 버퍼 스프링이 관을 긁고 '스프링' 울림. M16A4 = 얇은 알루미늄 탄창 '팅' + 더 긴 소총용 버퍼
-    m416: { recv: ['al', 1], mag: ['poly', 1.05], bolt: ['steel', 1.25], small: 2.6, tw: AR_TW, twA: 1, chLatch: 1, tf: 155, grit: 0.9, magHard: 0.0004, selT: 0.04 },
-    m16a4: { recv: ['al', 1.08], mag: ['thin', 1.1], bolt: ['steel', 1.3], small: 2.8, tw: AR_TW2, twA: 1.1, chLatch: 1, tf: 165, rat: 1.5, magHard: 0.00015, latch: 1.1, selT: 0.042 },
+    m416: { sz: 0.94, grip: 1900, thT: 0.35, recv: ['al', 1], mag: ['poly', 1.05], bolt: ['steel', 1.25], small: 2.6, tw: AR_TW, twA: 1, chLatch: 1, tf: 155, grit: 0.9, magHard: 0.0004, selT: 0.04 },
+    m16a4: { sz: 0.97, grip: 1000, thT: 0.5, recv: ['al', 1.08], mag: ['thin', 1.1], bolt: ['steel', 1.3], small: 2.8, tw: AR_TW2, twA: 1.1, chLatch: 1, tf: 165, rat: 1.5, magHard: 0.00015, latch: 1.1, selT: 0.042 },
     // AUG: 속 빈 폴리머 개머리(불펍, 뺨 옆) — 금속 울림이 적고 둔함 · 버퍼 '징' 없음 · 손잡이가 막대를 따라 매끄럽게
-    aug: { recv: ['poly', 1.0, 1.2], mag: ['poly', 1.25], bolt: ['steel', 1.2, 0.8], small: 2.4, chL: 0.8, tf: 175, mass: 0.85, grit: 0.7, magHard: 0.0007, latch: 0.8, lp: 4500, selT: 0.034 },
+    aug: { sz: 1.29, grip: 1500, thT: 0.35, recv: ['poly', 1.0, 1.2], mag: ['poly', 1.25], bolt: ['steel', 1.2, 0.8], small: 2.4, chL: 0.8, tf: 175, mass: 0.85, grit: 0.7, magHard: 0.0007, latch: 0.8, lp: 7000, selT: 0.034 },
     // AK 계열: 얇은 강판 총몸이 깡통처럼 '쨍' · 레일 마찰이 거칠고 부품이 헐거움 · 닫힌 뒤 먼지 덮개가 '드르르' 떨림 · 스프링 소리 없음
-    akm: { recv: ['stamp', 0.95], mag: ['steel', 0.95], bolt: ['steel', 1.05], small: 2.0, loose: 1, grit: 1.6, tf: 135, mass: 1.15, slam: 1.2, magHard: 0.00012, latch: 1.2, rat: 1.2, chL: 1.05, bz: [105, 0.045], selW: 1.4, selT: 0.066 },
-    asm: { recv: ['stamp', 1.1], mag: ['bake', 1.05], bolt: ['steel', 1.15], small: 2.3, loose: 0.6, grit: 1.3, tf: 145, mass: 1.1, slam: 1.1, magHard: 0.0005, dbl: 0.022, bz: [110, 0.04], selW: 1.2, selT: 0.056 },
-    beryl: { recv: ['stamp', 1.0], mag: ['bake', 0.95], bolt: ['steel', 1.05], small: 2.1, loose: 0.7, grit: 1.4, tf: 140, mass: 1.1, slam: 1.15, magHard: 0.0004, latch: 1.1, bz: [120, 0.035], selW: 1.3, selT: 0.061 },
-    groza: { recv: ['stamp', 1.05, 0.7], mag: ['steel', 0.95], bolt: ['steel', 1.1], small: 2.2, loose: 0.5, grit: 1.3, tf: 150, magHard: 0.00015, pg: { recv: 0.7 }, muffle: 0.5, lp: 4000, bz: [115, 0.03], selW: 1.2, selT: 0.05 },
+    akm: { sz: 0.91, grip: 1400, thT: 0.7, recv: ['stamp', 0.95], mag: ['steel', 0.95], bolt: ['steel', 1.05], small: 2.2, loose: 1, grit: 1.6, tf: 135, mass: 1.15, slam: 1.2, magHard: 0.00012, latch: 1.2, rat: 1.2, chL: 1.05, bz: [105, 0.045], selW: 1.25, selT: 0.064 },
+    asm: { sz: 1.09, grip: 1900, thT: 0.35, recv: ['stamp', 1.1], mag: ['bake', 1.05], bolt: ['steel', 1.15], small: 2.3, loose: 0.6, grit: 1.3, tf: 145, mass: 1.1, slam: 1.1, magHard: 0.0005, dbl: 0.022, bz: [110, 0.04], selW: 1.2, selT: 0.056 },
+    beryl: { sz: 1.33, grip: 750, thT: 0.35, recv: ['stamp', 1.0], mag: ['bake', 0.95], bolt: ['steel', 1.05], small: 2.1, loose: 0.7, grit: 1.4, tf: 140, mass: 1.1, slam: 1.15, magHard: 0.0004, latch: 1.1, bz: [120, 0.035], selW: 1.3, selT: 0.061 },
+    groza: { sz: 1.06, grip: 1200, thT: 0.5, recv: ['stamp', 1.05, 0.7], mag: ['steel', 0.95], bolt: ['steel', 1.1], small: 2.2, loose: 0.5, grit: 1.3, tf: 150, magHard: 0.00015, pg: { recv: 0.7 }, muffle: 0.5, lp: 5500, bz: [115, 0.03], selW: 1.2, selT: 0.05 },
     // Mini14: 주조 강철 + 나무 개머리, 작은 강철 탄창, 가볍고 맑게 · SLR: 통강철로 무겁고 낮게, 접이 손잡이 딸깍 + 개머리 관 스프링
-    mini14: { recv: ['steel', 1.1], mag: ['thin', 1.25, 1.2], bolt: ['steel', 1.3], woodM: 0.9, wood: 0.8, small: 2.6, mass: 0.95, magHard: 0.00012, latch: 1.1, chL: 1.15 },
-    slr: { recv: ['steel', 0.85], mag: ['steel', 1.0], bolt: ['steel', 0.9], small: 2.1, chLatch: 0.7, chL: 1.2, tf: 120, mass: 1.35, slam: 1.3, grit: 0.9, magHard: 0.00012, latch: 1.1, woodM: 0.9, wood: 0.35, tw: { D: 0.013, g: 0.84, M: 20, a: 0.6 }, twA: 0.7 },
+    mini14: { sz: 0.94, grip: 1200, thT: 0.5, recv: ['steel', 1.1], mag: ['thin', 1.25, 1.2], bolt: ['steel', 1.3], woodM: 0.9, wood: 0.8, small: 2.6, mass: 0.95, magHard: 0.00012, latch: 1.1, chL: 1.15 },
+    slr: { sz: 0.94, grip: 1200, thT: 0.5, recv: ['steel', 0.85], mag: ['steel', 1.0], bolt: ['steel', 0.9], small: 2.1, chLatch: 0.7, chL: 1.2, tf: 120, mass: 1.35, slam: 1.3, grit: 0.9, magHard: 0.00012, latch: 1.1, woodM: 0.9, wood: 0.35, tw: { D: 0.013, g: 0.84, M: 20, a: 0.6 }, twA: 0.7 },
     // S12K: 큰 폴리머 상자 탄창이 낮게 '통' · 뻣뻣해서 오래 젖혀 넣음 · 속에서 플라스틱 탄피가 흔들림
-    s12k: { recv: ['stamp', 0.85], mag: ['poly', 0.75], bolt: ['steel', 0.9], small: 2.0, loose: 0.8, grit: 1.5, tf: 115, mass: 1.3, slam: 1.3, magHard: 0.0008, ratP: 'hull', rat: 0.8, rockL: 1.6, bz: [95, 0.05], selW: 1.4 },
+    s12k: { sz: 1, grip: 2200, thT: 0.7, recv: ['stamp', 0.85], mag: ['poly', 0.9], bolt: ['steel', 0.9], small: 2.0, loose: 0.8, grit: 1.5, tf: 115, mass: 1.3, slam: 1.3, magHard: 0.0008, ratP: 'hull', rat: 0.8, rockL: 1.6, bz: [95, 0.05], selW: 1.4 },
     // 기관단총: VK9 = 폴리머 + 장전관 손잡이를 홈에 걸었다가 손바닥으로 '탁' · Vector = 가장 둔하고 플라스틱 · Bizon = 긴 원통 탄창이 속 빈 '통' + AK 덮개
-    vk9: { recv: ['poly', 1.05], mag: ['poly', 1.2], bolt: ['steel', 1.5], small: 2.8, tw: { D: 0.007, g: 0.8, M: 16, a: 0.58, dur: 0.18 }, twA: 0.6, chL: 0.8, tf: 190, mass: 0.7, slam: 0.85, grit: 0.9, magHard: 0.0007, latch: 0.9, slap: 1, notch: 1, selT: 0.046 },
-    vector: { recv: ['poly', 1.2], mag: ['poly', 1.45], bolt: ['steel', 1.6], small: 3.0, chL: 0.7, tf: 200, mass: 0.6, slam: 0.75, grit: 0.8, magHard: 0.0008, latch: 0.85, magL: 0.8, lp: 5000, vol: 0.9, selT: 0.038 },
-    bizon: { recv: ['stamp', 1.3, 0.85], mag: ['poly', 0.65, 1.3], bolt: ['steel', 1.35], small: 2.7, loose: 0.5, grit: 1.3, tf: 160, mass: 0.85, slam: 0.95, magHard: 0.0009, latch: 0.9, rat: 1.4, magL: 1.3, bz: [115, 0.035], selW: 1.2, selT: 0.05 },
-    tommy: { recv: ['steel', 0.85, 1.1], mag: ['thin', 0.55, 1.6], bolt: ['steel', 0.85], woodM: 0.8, wood: 0.9, small: 1.9, chL: 0.9, tf: 115, mass: 1.3, slam: 1.2, grit: 1.1, rat: 1.5, magHard: 0.0002, latch: 1.1, selW: 1.3, selT: 0.054 },
+    vk9: { sz: 1.06, grip: 1500, thT: 0.35, recv: ['poly', 1.05], mag: ['poly', 1.2], bolt: ['steel', 1.5], small: 2.8, tw: { D: 0.007, g: 0.8, M: 16, a: 0.58, dur: 0.18 }, twA: 0.6, chL: 0.8, tf: 190, mass: 0.7, slam: 0.85, grit: 0.9, magHard: 0.0007, latch: 0.9, slap: 1, notch: 1, selT: 0.046 },
+    vector: { sz: 1.12, grip: 1500, thT: 0.35, recv: ['poly', 1.2], mag: ['poly', 1.45], bolt: ['steel', 1.6], small: 3.0, chL: 0.7, tf: 200, mass: 0.6, slam: 0.75, grit: 0.8, magHard: 0.0008, latch: 0.85, magL: 0.8, lp: 7000, vol: 0.9, selT: 0.038 },
+    bizon: { sz: 1, grip: 2400, thT: 0.35, recv: ['stamp', 1.3, 0.85], mag: ['poly', 0.8, 1.3], bolt: ['steel', 1.35], small: 2.7, loose: 0.5, grit: 1.3, tf: 160, mass: 0.85, slam: 0.95, magHard: 0.0009, latch: 0.9, rat: 1.4, magL: 1.3, bz: [115, 0.035], selW: 1.2, selT: 0.05 },
+    tommy: { sz: 1.09, grip: 2050, thT: 0.35, recv: ['steel', 0.85, 1.1], mag: ['thin', 0.55, 1.6], bolt: ['steel', 0.85], woodM: 0.8, wood: 0.9, small: 1.9, chL: 0.9, tf: 115, mass: 1.3, slam: 1.2, grit: 1.1, rat: 1.5, magHard: 0.0002, latch: 1.1, selW: 1.3, selT: 0.054 },
     // 경기관총(열린 노리쇠): DP-28 = 넓은 강판 원판이 낮게 출렁 · M249 = 폴리머 탄통 + 가벼운 덮개 · MG3 = 강철 탄통 + 강철 링크 + 무거운 덮개, 더 낮고 금속성
-    dp28: { recv: ['steel', 0.8], mag: ['plate', 0.8], bolt: ['steel', 0.8], woodM: 0.75, wood: 0.7, small: 1.8, chL: 1.25, tf: 105, mass: 1.5, slam: 1.35, loose: 0.4, grit: 1.3, open: 1, bz: [60, 0.05] },
-    m249: { recv: ['stamp', 0.9], mag: ['poly', 0.8], cover: ['stamp', 1.0], bolt: ['steel', 0.85], small: 2.2, links: 1.1, chL: 1.2, tf: 120, mass: 1.4, slam: 1.3, grit: 1.1, chLatch: 0.5, open: 1, bz: [90, 0.04], magHard: 0.0008 },
-    mg3: { recv: ['stamp', 0.8, 1.2], mag: ['thin', 0.7, 1.4], cover: ['stamp', 0.85, 1.3], bolt: ['steel', 0.75], small: 1.9, links: 1.0, chL: 1.3, tf: 100, mass: 1.6, slam: 1.45, grit: 1.6, loose: 0.5, pg: { links: 0.9 }, open: 1, bz: [80, 0.06], magHard: 0.00015, selW: 1.3, selT: 0.07 },
+    dp28: { smD: 0.45, recv: ['steel', 0.8], mag: ['plate', 0.8], bolt: ['steel', 0.8], woodM: 0.75, wood: 0.7, small: 1.8, chL: 1.25, tf: 105, mass: 1.5, slam: 1.35, loose: 0.4, grit: 1.3, open: 1, bz: [60, 0.05] },
+    m249: { smD: 0.45, recv: ['stamp', 0.9], mag: ['poly', 0.8], cover: ['stamp', 1.0], bolt: ['steel', 0.85], small: 2.2, links: 1.1, chL: 1.2, tf: 120, mass: 1.4, slam: 1.3, grit: 1.1, chLatch: 0.5, open: 1, bz: [90, 0.04], magHard: 0.0008 },
+    mg3: { smD: 0.45, recv: ['stamp', 0.8, 1.2], mag: ['thin', 0.7, 1.4], cover: ['stamp', 0.85, 1.3], bolt: ['steel', 0.75], small: 1.9, links: 1.0, chL: 1.3, tf: 100, mass: 1.6, slam: 1.45, grit: 1.6, loose: 0.5, pg: { links: 0.9 }, open: 1, bz: [80, 0.06], magHard: 0.00015, selW: 1.3, selT: 0.07 },
     // 볼트 액션: M24 = 기름진 현대식(매끄럽고 조용, 닫을 때 추출기 '틱') · Kar98k = 옛 통강철(거칠고 나무) · AWM = 알루미늄 섀시, 60° 짧게 · AMR = 아주 크고 무겁고 느리게
-    m24: { recv: ['al', 0.95, 0.8], bolt: ['steel', 1.15, 0.9], mag: ['steel', 1.2], small: 2.6, grit: 0.7, cam: 1.1, tf: 140, slam: 0.9, snap: 1, woodM: 1.3, wood: 0.3 },
-    kar98k: { recv: ['steel', 0.95], bolt: ['steel', 1.0, 0.9], mag: ['steel', 1.1], woodM: 0.85, wood: 1.0, small: 2.2, grit: 1.5, cam: 1.4, chL: 1.1, tf: 125, mass: 1.1, slam: 1.1, clip: ['thin', 1.3, 2.5] },
-    awm: { recv: ['al', 0.85], bolt: ['steel', 1.0, 0.9], mag: ['steel', 1.0], small: 2.4, grit: 0.8, cam: 0.8, chL: 0.9, tf: 130, mass: 1.2, slam: 1.05, magHard: 0.00012, latch: 1.1, lugs: 1 },
-    amr: { recv: ['steel', 0.65, 1.2], bolt: ['steel', 0.7, 1.0], mag: ['steel', 0.75], small: 1.8, cam: 1.3, chL: 1.35, tf: 95, mass: 1.7, slam: 1.4, magHard: 0.0002, latch: 1.2, magW: 1.3, vol: 1.1 },
-    win94: { recv: ['steel', 1.05], bolt: ['steel', 1.1], mag: ['steel', 1.3], woodM: 0.9, wood: 0.9, small: 2.5, grit: 1.1, tf: 140, slam: 1.05 },
+    m24: { sz: 0.94, grip: 1200, thT: 0.5, recv: ['al', 0.95, 0.8], bolt: ['steel', 1.15, 0.9], mag: ['steel', 1.2], small: 2.6, grit: 0.7, cam: 1.1, tf: 140, slam: 0.9, snap: 1, woodM: 1.3, wood: 0.3 },
+    kar98k: { sz: 1.09, grip: 1600, thT: 0.7, recv: ['steel', 0.95], bolt: ['steel', 1.0, 0.9], mag: ['steel', 1.1], woodM: 0.85, wood: 1.0, small: 2.2, grit: 1.5, cam: 1.4, chL: 1.1, tf: 125, mass: 1.1, slam: 1.1, clip: ['thin', 1.3, 2.5] },
+    awm: { sz: 0.97, grip: 1500, thT: 0.35, recv: ['al', 0.85], bolt: ['steel', 1.0, 0.9], mag: ['steel', 1.0], small: 2.4, grit: 0.8, cam: 0.8, chL: 0.9, tf: 130, mass: 1.2, slam: 1.05, magHard: 0.00012, latch: 1.1, lugs: 1 },
+    amr: { sz: 1.06, grip: 1400, thT: 0.7, recv: ['steel', 0.65, 1.2], bolt: ['steel', 0.7, 1.0], mag: ['steel', 0.75], small: 1.8, cam: 1.3, chL: 1.35, tf: 95, mass: 1.7, slam: 1.4, magHard: 0.0002, latch: 1.2, magW: 1.3, vol: 1.1 },
+    win94: { sz: 0.91, grip: 1400, thT: 0.35, recv: ['steel', 1.05], bolt: ['steel', 1.1], mag: ['steel', 1.3], woodM: 0.9, wood: 0.9, small: 2.5, grit: 1.1, tf: 140, slam: 1.05 },
     // 산탄총
-    s1897: { recv: ['steel', 0.9, 1.1], bolt: ['steel', 0.95], foreM: ['wood', 0.85], fore: 'fore', woodM: 0.85, wood: 0.8, small: 2.0, loose: 1.1, grit: 1.4, tf: 115, mass: 1.25, slam: 1.2, hammer: 1 },
-    dbs: { recv: ['al', 0.95], bolt: ['steel', 1.1], foreM: ['poly', 1.0], fore: 'fore', small: 2.5, grit: 0.8, tf: 140, mass: 1.1, slam: 1.05, lp: 5000, muffle: 0.3 },
-    s686: { recv: ['steel', 0.9, 1.2], bolt: ['steel', 0.85], barrel: ['thin', 0.33, 3], woodM: 0.8, wood: 1.0, small: 2.2, tf: 110, mass: 1.3, slam: 1.2, grit: 0.8, noTube: 1 },
+    s1897: { sz: 1.03, grip: 1050, thT: 0.5, hull: 3, recv: ['steel', 0.9, 1.1], bolt: ['steel', 0.95], foreM: ['wood', 0.85], fore: 'fore', woodM: 0.85, wood: 0.8, small: 2.0, loose: 1.1, grit: 1.4, tf: 115, mass: 1.25, slam: 1.2, hammer: 1 },
+    dbs: { sz: 1.06, grip: 1200, thT: 0.5, hull: 3, recv: ['al', 0.95], bolt: ['steel', 1.1], foreM: ['poly', 1.0], fore: 'fore', small: 2.5, grit: 0.8, tf: 140, mass: 1.1, slam: 1.05, lp: 7000, muffle: 0.3 },
+    s686: { sz: 0.97, grip: 1500, thT: 0.5, hull: 3, recv: ['steel', 0.9, 1.2], bolt: ['steel', 0.85], barrel: ['thin', 0.5, 1], woodM: 0.8, wood: 1.0, small: 2.2, tf: 110, mass: 1.3, slam: 1.2, grit: 0.8, noTube: 1 },
     // 권총: Deagle = 무거운 강철 슬라이드, 더 낮고 길게 울림 · P-19 = 폴리머 몸통, 가볍고 높고 짧게
-    deagle: { recv: ['steel', 0.9, 1.3], bolt: ['steel', 0.85, 1.3], mag: ['steel', 1.3], small: 2.6, tw: PS_TW, twA: 0.5, tf: 170, slam: 1.25, grit: 0.9, magHard: 0.0001, magL: 0.7, vol: 1.05 },
-    p19: { recv: ['poly', 1.35], bolt: ['steel', 1.6], mag: ['poly', 1.6], small: 3.2, tf: 240, mass: 0.55, slam: 0.8, grit: 0.8, magHard: 0.0007, latch: 0.8, magL: 0.6, vol: 0.85 },
+    deagle: { sz: 0.94, grip: 1700, thT: 0.7, recv: ['steel', 0.9, 1.3], bolt: ['steel', 0.85, 1.3], mag: ['steel', 1.3], small: 2.6, tw: PS_TW, twA: 0.5, tf: 170, slam: 1.25, grit: 0.9, magHard: 0.0001, magL: 0.7, vol: 1.05 },
+    p19: { sz: 1.15, grip: 1900, thT: 0.35, recv: ['poly', 1.35], bolt: ['steel', 1.6], mag: ['poly', 1.6], small: 3.2, tf: 240, mass: 0.55, slam: 0.8, grit: 0.8, magHard: 0.0007, latch: 0.8, magL: 0.6, vol: 0.85 },
     // 박격포: 긴 강철 관
-    mortar: { recv: ['steel', 0.55, 1.8], mag: ['steel', 0.9], bolt: ['steel', 0.8], small: 1.8, tf: 90, mass: 1.4 },
+    mortar: { smD: 0.45, recv: ['steel', 0.55, 1.8], mag: ['steel', 0.9], bolt: ['steel', 0.8], small: 1.8, tf: 90, mass: 1.4 },
   };
   const V = {};
   function voice(id) {
     if (V[id]) return V[id];
-    const d = VD[id], s = hash(id), P = (a, k, dm = 1) => a && modes(a[0], a[1], s ^ k, (a[2] || 1) * dm);
+    //  sz: 총 부품 전체의 높이 배수(작은 총 = 작은 부품 = 높은 울림) · grip: 쥔 부품의 낮은 모드 감쇠(손을 떠난 탄창 · 클립 · 탄 · 링크엔 없음)
+    const d = VD[id], s = hash(id), sz = d.sz || VDEF.sz, gp = d.grip !== undefined ? d.grip : VDEF.grip, P = (a, k, dm = 1, g = gp) => a && modes(a[0], a[1] * sz, s ^ k, (a[2] || 1) * dm, g);
     const parts = {
       recv: P(d.recv, 0x11), mag: P(d.mag, 0x22), bolt: P(d.bolt, 0x33, 0.5),   // 통강철 노리쇠 · 슬라이드는 짧게 (울림은 총몸이)
       cover: P(d.cover || d.recv, 0x99, 1.2), barrel: P(d.barrel, 0xbb),
-      magx: P(d.mag, 0x22, 3), clipx: P(d.clip || ['thin', 1.4, 2.5], 0xcc),   // 손을 떠난 탄창 · 튕겨 나간 클립은 몇 배 길게 운다
-      small: modes('steel', d.small || VDEF.small, s ^ 0x44, 0.45), brass: modes('brass', 1, s ^ 0x55), brass2: modes('brass', 0.86, s ^ 0x56), brass3: modes('brass', 1.17, s ^ 0x57),
-      hull: modes('poly', d.hull || 1, s ^ 0x77), links: modes('thin', d.links || 1, s ^ 0x88, 0.7), grate: modes('thin', 1.4, s ^ 0xdd, 0.5),
+      magx: P(d.mag, 0x22, 3, 0), clipx: modes(...(d.clip || ['thin', 1.4, 2.5]).slice(0, 2), s ^ 0xcc, (d.clip || ['thin', 1.4, 2.5])[2]),   // 손을 떠난 탄창 · 튕겨 나간 클립은 몇 배 길게 운다
+      small: modes('steel', (d.small || VDEF.small) * sz, s ^ 0x44, d.smD || VDEF.smD, gp), brass: modes('brass', 1, s ^ 0x55), brass2: modes('brass', 0.86, s ^ 0x56), brass3: modes('brass', 1.17, s ^ 0x57),
+      hull: modes('poly', d.hull || 1.4, s ^ 0x77), links: modes('thin', d.links || 1, s ^ 0x88, 0.7), grate: modes('thin', 1.4 * sz, s ^ 0xdd, 0.5),
     };
-    if (d.woodM) parts.wood = modes('wood', d.woodM, s ^ 0x66);
+    if (d.woodM) parts.wood = modes('wood', d.woodM * sz, s ^ 0x66, 1, gp);
     if (d.foreM) parts.fore = P(d.foreM, 0xaa);
-    return (V[id] = Object.assign({}, VDEF, d, { parts, pg: Object.assign({ recv: 1, mag: 1, magx: 1, bolt: 1, small: 0.8, brass: 0.5, brass2: 0.5, brass3: 0.5, wood: 1, hull: 0.8, links: 0.6, cover: 1, fore: 1, barrel: 1, clipx: 0.8, grate: 0.35 }, d.pg) }));
+    return (V[id] = Object.assign({}, VDEF, d, { parts, tf: (d.tf || VDEF.tf) * sz, pg: Object.assign({ recv: 1, mag: 1, magx: 1, bolt: 1, small: 0.8, brass: 0.5, brass2: 0.5, brass3: 0.5, wood: 1, hull: 0.8, links: 0.6, cover: 1, fore: 1, barrel: 1, clipx: 0.8, grate: 0.35 }, d.pg) }));
   }
   // 들리는 대역(600~8000Hz) 크기(dB, 봉우리 1 기준 · 봉우리 -40dB 안쪽 구간)
   function bandLoud(x) {
@@ -354,7 +364,7 @@ function RL_CORE(SR) {
   }
   // 소리 하나: 총 id · 조리법 이름 r · 변형 번호 v (같은 값이면 늘 같은 소리)
   function render(id, r, v) {
-    const E = Bench(0.6, hash(id + r) ^ Math.imul(v + 1, 0x9e3779b1)), Vc = voice(id);
+    const Vc = voice(id), E = Bench(0.6, hash(id + r) ^ Math.imul(v + 1, 0x9e3779b1), Vc);
     R[r](E, Vc);
     return finish(E.mix(Vc), PEAK[r] || 0.7);
   }
@@ -368,8 +378,9 @@ const RlSnd = (() => {
   const PAN = { magRelease: -0.2, magOut: -0.28, magIn: -0.18, magSeat: -0.12, magInAk: -0.18, magRock: -0.1, magKnock: -0.15, chargeBack: 0.12, chargeFwd: 0.05, boltUp: 0.22, boltBack: 0.25, boltFwd: 0.22, boltDown: 0.2,
     roundIn: 0.12, clipIn: 0.15, clipStrip: 0.12, clipEject: 0.2, pumpBack: -0.12, pumpFwd: -0.1, shellIn: -0.12, breakOpen: 0.1, leverDown: 0.15, leverUp: 0.12, gateIn: 0.18, coverOpen: -0.08, boxOut: -0.28, boxIn: -0.22, boxSeat: -0.15,
     drumLatch: -0.2, drumOut: -0.3, drumIn: -0.22, drumSeat: -0.18, panLatch: -0.1, panOff: -0.15, panOn: -0.12, selector: 0.2 };
-  // 한 번 장전에 여러 번 나거나 사격 사이마다 나는 소리는 여러 가지 (같은 소리가 되풀이되지 않게) — 한 발씩 넣는 소리 3 · 볼트 · 펌프 · 레버 2
-  const NVAR = { roundIn: 3, shellIn: 3, gateIn: 3, boltUp: 2, boltBack: 2, boltFwd: 2, boltDown: 2, pumpBack: 2, pumpFwd: 2, leverDown: 2, leverUp: 2, selector: 2 };
+  // 한 번 장전에 여러 번 나는 소리는 여러 가지 (같은 소리가 되풀이되지 않게) — 한 발씩 넣는 소리 3 · 조정간 2
+  //  사격 사이 노리쇠 · 펌프 · 레버는 v38.03 부터 01_audio.js 옛 소리(총소리의 일부)라 여기 볼트 · 펌프 · 레버는 장전 때 한 번 — 변형 하나
+  const NVAR = { roundIn: 3, shellIn: 3, gateIn: 3, selector: 2 };
   // 총마다 미리 만들 소리 (06_combat.js RL_TL · reloadPlan · CYCLE 과 같은 줄거리 — 빠진 것이 있어도 필요할 때 바로 만든다)
   const MAG = ['magRelease', 'magOut', 'magIn', 'magSeat'], AK = ['magRelease', 'magOut', 'magInAk', 'magRock'], CH = ['chargeBack', 'chargeFwd'], BOLT = ['boltUp', 'boltBack', 'boltFwd', 'boltDown'], BELT = ['coverOpen', 'boxOut', 'boxIn', 'boxSeat', 'beltLay', 'coverClose', ...CH];
   const EV = {

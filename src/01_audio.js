@@ -4,7 +4,7 @@
 //    OfflineAudioContext에서 미리 렌더(무기당 2가지 변형) → 재생 시 비용이 낮다. v37.93 부터 총마다 공명대·길이·크랙·작동음이 달라 귀로 구별됨
 //  · 거리: 음속 지연(거리/343초), 거리 감쇠, 고역 감쇠, 좌우 패닝, 멀수록 잔향 비율 증가
 //  · 잔향: 야외(길고 성긴 반사) / 실내(짧고 밀도 높은 반사) 컨볼루션
-//  · 장전·볼트·펌프 소리는 01_audio_rl.js (v37.94 — 총마다 부품 재질로 따로 합성) · 탄피·줍기·회복 등은 여기서 미리 렌더
+//  · 장전 소리는 01_audio_rl.js (v38.02 — 총마다 부품 재질로 따로 합성) · 사격 사이 노리쇠 · 펌프 · 레버(Audio.mech shot — v38.03 되돌림) · 탄피·줍기·회복 등은 여기서 미리 렌더
 //  · 마스터 리미터(컴프레서)로 연사 시 클리핑 방지, 동시 재생 수 제한
 // ============================================================
 const Audio = (() => {
@@ -308,7 +308,17 @@ const Audio = (() => {
     mech_pistol: (o, b) => { modal(o, b, 0, M_PISTOL(1.05), 0.55); tick(o, b, 0, 3000, 0.35); modal(o, b, 0.024, M_SMALL(3300), 0.35); },
     mech_ak: (o, b) => { modal(o, b, 0, M_RECV(0.85), 0.55); body(o, b, 0, 160, 0.4, 0.05); tick(o, b, 0, 1800, 0.35); modal(o, b, 0.045, M_SMALL(2200), 0.45); body(o, b, 0.045, 180, 0.3, 0.05); },
     mech_lmg: (o, b) => { modal(o, b, 0, M_RECV(0.95), 0.5); tick(o, b, 0, 2200, 0.3); for (let i = 0; i < 3; i++) modal(o, b, 0.012 + i * 0.011, M_SMALL(3500 + i * 300), 0.15); body(o, b, 0.03, 170, 0.3, 0.04); },
-    // 장전 · 볼트 · 펌프 · 탄창 · 조정간 소리는 v37.94 부터 01_audio_rl.js (총마다 다른 부품 울림 — 예전엔 사인파 조리법을 모든 총이 같이 쓰고 재생 속도만 바꿨다)
+    // 장전 · 볼트 · 펌프 · 탄창 · 조정간 소리는 v38.02 부터 01_audio_rl.js (총마다 다른 부품 울림 — 예전엔 사인파 조리법을 모든 총이 같이 쓰고 재생 속도만 바꿨다)
+    // 사격 사이 노리쇠 · 펌프 · 레버(볼트액션 · 펌프 · 레버액션이 쏠 때마다 내는 소리)는 총소리의 일부라 v38.01 까지의 소리 그대로 (v38.03 — 장전 소리를 바꾸며 함께 바뀌었던 것을 되돌림)
+    //  Audio.mech(…, shot) 가 이 소리를 고름 — 장전 중의 같은 이름 소리는 01_audio_rl.js
+    boltUp: (o, b) => { tick(o, b, 0, 2400, 0.4, 0.002, 0.25); modal(o, b, 0, M_SMALL(2200), 0.55, 0.25); slide(o, b, 0.004, 0.035, 1400, 1800, 0.2, 0.7, 0.25); },
+    boltBack: (o, b) => { slide(o, b, 0, 0.14, 1150, 700, 0.55, 0.7, 0.25); modal(o, b, 0.135, M_RECV(0.9), 0.45, 0.25); tick(o, b, 0.135, 1500, 0.3, 0.002, 0.25); },
+    boltFwd: (o, b) => { slide(o, b, 0, 0.12, 700, 1250, 0.5, 0.7, 0.25); body(o, b, 0.115, 200, 0.5, 0.05, 0.2); modal(o, b, 0.115, M_RECV(0.95), 0.6, 0.2); tick(o, b, 0.115, 2000, 0.4); },
+    boltDown: (o, b) => { tick(o, b, 0, 1800, 0.7, 0.003, 0.2); body(o, b, 0, 190, 1.0, 0.06, 0.2); tick(o, b, 0.0005, 5000, 0.3, 0.0015, 0.2); modal(o, b, 0, M_RECV(0.9), 0.75, 0.2); modal(o, b, 0, M_SMALL(2600), 0.6, 0.2); },
+    pumpBack: (o, b) => { slide(o, b, 0, 0.12, 950, 620, 0.6, 0.8, -0.15); modal(o, b, 0.11, M_RECV(0.8), 0.55, -0.1); tick(o, b, 0.11, 1600, 0.35); },
+    pumpFwd: (o, b) => { slide(o, b, 0, 0.1, 620, 1050, 0.55, 0.8, -0.15); tick(o, b, 0.092, 1500, 0.7, 0.003); body(o, b, 0.092, 180, 1.0, 0.06); modal(o, b, 0.092, M_RECV(0.85), 0.85); modal(o, b, 0.094, M_SMALL(2400), 0.5); },
+    leverDown: (o, b) => { tick(o, b, 0, 2000, 0.45, 0.002, 0.15); slide(o, b, 0.005, 0.09, 900, 1500, 0.45, 0.9, 0.15); modal(o, b, 0.09, M_RECV(0.9), 0.55, 0.1); tick(o, b, 0.09, 1700, 0.4); },
+    leverUp: (o, b) => { slide(o, b, 0, 0.08, 1500, 900, 0.4, 0.9, 0.15); tick(o, b, 0.075, 1400, 0.8, 0.003); body(o, b, 0.075, 190, 1.0, 0.06); modal(o, b, 0.075, M_RECV(0.95), 0.85); modal(o, b, 0.077, M_SMALL(2500), 0.6); },
     equip: (o, b) => { cloth(o, b, 0, 0.2, 0.45); for (let i = 0; i < 3; i++) modal(o, b, 0.05 + i * 0.03 + Math.random() * 0.02, M_SMALL(3300 + Math.random() * 1200), 0.12); body(o, b, 0.15, 200, 0.4, 0.05); modal(o, b, 0.15, M_RECV(1.1), 0.4); },
     aimIn: (o, b) => { cloth(o, b, 0, 0.13, 0.4); modal(o, b, 0.1, M_RECV(1.2), 0.08); },
     attach: (o, b) => { slide(o, b, 0, 0.04, 1800, 2400, 0.25); tick(o, b, 0.04, 2600, 0.5); modal(o, b, 0.04, M_SMALL(2700), 0.6); modal(o, b, 0.045, M_RECV(1.2), 0.25); modal(o, b, 0.09, M_SMALL(3200), 0.35); },
@@ -317,7 +327,8 @@ const Audio = (() => {
     hull: (o, b) => { thunk(o, b, 0.0, 420, 0.04, 0.6); metal(o, b, 0.0, [1500, 2400], 0.03, 0.4); thunk(o, b, 0.08, 380, 0.03, 0.3); },
   };
   // 소리별 상대 음량(최댓값) — 작은 딸깍과 노리쇠 '쾅'이 같은 크기로 들리지 않게 (장전 소리는 01_audio_rl.js PEAK)
-  const MPEAK = { equip: 0.6, aimIn: 0.35, attach: 0.6, dry: 0.55, mech_rifle: 0.8, mech_smg: 0.8, mech_pistol: 0.8, mech_ak: 0.8, mech_lmg: 0.8 };
+  const MPEAK = { equip: 0.6, aimIn: 0.35, attach: 0.6, dry: 0.55, mech_rifle: 0.8, mech_smg: 0.8, mech_pistol: 0.8, mech_ak: 0.8, mech_lmg: 0.8,
+    boltUp: 0.5, boltBack: 0.62, boltFwd: 0.72, boltDown: 0.85, pumpBack: 0.65, pumpFwd: 0.88, leverDown: 0.65, leverUp: 0.9 };   // 사격 사이 노리쇠 · 펌프 · 레버 (v38.01 값)
   // ---------- 줍기·회복·넘기·투척 효과음 재료 ----------
   const swish = (o, b, t0, dur, f0, f1, g0) => nz(o, b, t0, dur, 'bandpass', f0, f1, 1.2, g0, dur * 0.45);           // 옷·팔 스치는 소리
   function zipper(o, b, t0, dur, f0, g0) { const n = Math.round(dur / 0.011); for (let i = 0; i < n; i++) nz(o, b, t0 + i * dur / n * (0.9 + Math.random() * 0.2), 0.006, 'bandpass', f0 * (1 + i / n * 0.35), f0, 2.5, g0 * (0.6 + Math.random() * 0.4), 0.0005); }
@@ -675,11 +686,12 @@ const Audio = (() => {
       const t = ctx.currentTime;
       noise(out, t, P.bd + 0.05, 'bandpass', P.hp * 0.6, 0.7, 1.0); noise(out, t, P.bd * 0.5, 'lowpass', 600, 0.5, 0.8); tone(out, t, 0.12, 'sine', P.tf, 40, 0.9);
     },
-    // 장전·볼트·펌프 등 기계음. v37.94: 장전 소리는 총마다 따로 만든 소리(01_audio_rl.js) — 재생 속도로 흉내 내지 않는다
-    mech(name, pos, weapon, isOwn) {
+    // 장전·볼트·펌프 등 기계음. v38.02: 장전 소리는 총마다 따로 만든 소리(01_audio_rl.js) — 재생 속도로 흉내 내지 않는다
+    //  shot: 사격 사이의 노리쇠 · 펌프 · 레버(06_combat.js updateCycle) — 총소리의 일부라 v38.01 까지의 소리(아래 재생 속도 방식) 그대로
+    mech(name, pos, weapon, isOwn, shot) {
       if (!ctx) return;
       if (!isOwn && pos && geom(pos).d > 26) return;   // 들리지 않을 만큼 먼 소리는 고르지도 않음
-      const R = api._rl, k = R && R.key(name, weapon, isOwn);
+      const R = api._rl, k = !shot && R && R.key(name, weapon, isOwn);
       if (name === 'equip' && R) R.want(weapon);   // 든 총의 장전 소리를 먼저 만들어 둠
       if (k) { playBuf(k, isOwn ? null : pos, (isOwn ? 0.72 : 0.7) * R.vol(weapon), { own: isOwn, mono: true, pan: isOwn ? R.pan(name) : 0, range: 26, ref: 4, send: isOwn ? 0.1 : 0.2, room: listener.indoor > 0.5, jitter: 0.03 }); return; }
       if (!bank[name]) return;

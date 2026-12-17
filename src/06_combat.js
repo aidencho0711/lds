@@ -186,7 +186,7 @@ function fireWeapon(c, origin, dir) {
   FX.flash(c, g, meta, tStart, dir, d);
   if (g && g.userData.skin && !swapped) GunSkin.shot(g, c);   // 울트라레어 총기 스킨: 색 화염·불씨/스파크·몸체 빛
   if (!swapped) {
-    if (d.cycle) { if (wi.mag > 0) c.cycle = { kind: d.cycle, t: 0, ev: 0, ejected: false, total: d.cycleT || CYCLE[d.cycle].total }; }
+    if (d.cycle) { if (wi.mag > 0) c.cycle = { kind: d.cycle, t: 0, ev: 0, ejected: false, total: d.cycleT || CYCLE[d.cycle].total, shot: true }; }   // shot: 쏜 뒤의 노리쇠·펌프·레버 — 총소리의 일부(옛 소리)
     else if (d.rKind !== 'break') ejectCase(c, d); // 중절식은 장전할 때 꺼낸다
     if (d.cls === 'PISTOL') c.slideKick = 0.09;
   }
@@ -461,10 +461,10 @@ function dropPartFx(c, part, kind, up) {
   else _ev.set(c.vel.x * 0.8, -1.4, c.vel.z * 0.8);
   FX.casing(_ep, _ev, kind, true);
 }
-function mechSound(c, name) {
+function mechSound(c, name, shot) {
   const id = c.weapon ? c.weapon.id : 'm416';
-  if (c.isPlayer) Audio.mech(name, null, id, true);
-  else if (G.player && Math.hypot(c.pos.x - G.player.pos.x, c.pos.z - G.player.pos.z) < 26) Audio.mech(name, c.pos, id, false);
+  if (c.isPlayer) Audio.mech(name, null, id, true, shot);
+  else if (G.player && Math.hypot(c.pos.x - G.player.pos.x, c.pos.z - G.player.pos.z) < 26) Audio.mech(name, c.pos, id, false, shot);
 }
 
 // ---------- 장전 상태 기계 ----------
@@ -630,7 +630,7 @@ function updateCycle(c, dt) {
   const cy = c.cycle; if (!cy) return;
   if (!c.weapon) { c.cycle = null; return; }
   const C = CYCLE[cy.kind]; cy.t += dt; const f = cy.t / (cy.total || C.total);
-  while (cy.ev < C.ev.length && f >= C.ev[cy.ev][0]) { mechSound(c, C.ev[cy.ev][1]); cy.ev++; }
+  while (cy.ev < C.ev.length && f >= C.ev[cy.ev][0]) { mechSound(c, C.ev[cy.ev][1], cy.shot); cy.ev++; }
   if (!cy.ejected && C.eject >= 0 && f >= C.eject) { cy.ejected = true; ejectCase(c, ITEMS[c.weapon.id]); }
   if (f >= 1) c.cycle = null;
 }
