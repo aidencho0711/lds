@@ -38,6 +38,8 @@ function gunProxy(gun) {
   return m;
 }
 
+// 여성 체형에 맞춘 장비 배율 [x, y, z] (가슴 뼈 · 위팔 뼈 로컬) — 몸통 폭 약 0.9배 · 위팔 굵기 약 0.88배 (04_body.js FEM)
+const FEM_GEAR = { vest: [0.92, 1, 0.98], arm: [0.9, 1, 0.9], hip: [1.06, 1, 1.08] };   // hip: 허리에 찬 근접 무기 — 여성 골반이 넓어(04_body.js FEM) 무기가 묻히지 않게 바깥으로
 // ---------- 캐릭터 모델 (04_body.js의 뼈대·스킨드 메시 + 05_models_gear.js의 장비) ----------
 // look: Body.makeLook(장착 스킨, 몸) 결과. 옛 형식(복장 색 표)이 오면 기본 외형
 function buildRig(look) {
@@ -56,6 +58,9 @@ function buildRig(look) {
   const meleeHip = new THREE.Group(); B.hips.add(meleeHip);     // v22 허리에 찬 근접 무기(손에 없을 때)
   const helmet = new THREE.Group(), vest = new THREE.Group(), pack = new THREE.Group(); B.head.add(helmet); B.chest.add(vest); B.chest.add(pack);
   const vestL = new THREE.Group(), vestR = new THREE.Group(); B.shL.add(vestL); B.shR.add(vestR);   // v23 위팔에 붙는 조끼 부품 (3레벨 어깨 보호대)
+  // 초대규모 1부 여성 체형(04_body.js FEM): 조끼·가방은 좁은 몸통에, 어깨 보호대는 가는 위팔에 맞춰 줄임 (뼈 기준이라 위치는 그대로)
+  if (L.sex === 'f') { const v = FEM_GEAR.vest, a = FEM_GEAR.arm; vest.scale.set(v[0], v[1], v[2]); pack.scale.set(v[0], v[1], v[2]); vestL.scale.set(a[0], a[1], a[2]); vestR.scale.set(a[0], a[1], a[2]); }
+  if (L.sex === 'f') { const h = FEM_GEAR.hip; meleeHip.scale.set(h[0], h[1], h[2]); }
   // 모자 스킨: 머리 뼈에 붙는 단단한 메시. 헬멧을 쓰면 숨긴다
   const hat = new THREE.Group(); B.head.add(hat);
   if (L.hat) { const hm = Body.hatMesh(L.hat); if (hm) hat.add(hm); }
@@ -72,35 +77,47 @@ function buildRig(look) {
         if (m) { m.traverse((o) => { if (o.isMesh) o.castShadow = this.shadow; }); grp.add(m); }
       }
       hat.visible = !h && !this.far;
+      if (this.face && this.face.capHair) this.face.capHair(!!(h || L.hat));
       if (typeof OutfitFx !== 'undefined') this.ofx = OutfitFx.kindsOf(L, this.gearLv);   // EXCLUSIVE 헬멧·가방 효과는 그 장비를 썼을 때만
     },
     setShadow(on) {
       if (this.shadow === on) return; this.shadow = on;
       this.mesh.castShadow = this.meshLo.castShadow = on;
       if (this.face) this.face.mesh.castShadow = on;
+      if (this.limb) this.limb.mesh.castShadow = on;
       for (const grp of [helmet, vest, pack, vestL, vestR, hat, gunMount, backGuns, meleeHip]) grp.traverse((o) => { if (o.isMesh) o.castShadow = on; });
     },
     // 0 = 가까이(정밀), 1 = 멀리(간략)
     setLod(l) { if (this.lod === l) return; this.lod = l; this.mesh.visible = l === 0; this.meshLo.visible = l !== 0; const g = this.gearLv; this.setGear(g[0], g[1], g[2]); this.applyFace(); },
-    // 초대규모 1부 사실 얼굴(04_body_head.js): 원할 때(로비·창고·가까운 캐릭터) + 정밀 메시일 때만. 데이터를 아직 못 받았으면 받는 대로 켬
-    face: null, faceWant: false, faceOn: false,
+    // 초대규모 1부 사실 얼굴(04_body_head.js) · 사실 팔·손(04_body_limb.js): 원할 때(로비·창고·가까운 캐릭터) + 정밀 메시일 때만. 데이터를 아직 못 받았으면 받는 대로 켬
+    face: null, faceWant: false, faceOn: false, limb: null, limbOn: false,
     setFace(want) {
       want = !!want; if (this.faceWant === want) return; this.faceWant = want;
       if (want && typeof Face !== 'undefined' && !Face.ready) { Face.load(); Face.onReady(() => this.applyFace()); }
+      if (want && typeof Limb !== 'undefined' && !Limb.ready) { Limb.load(); Limb.onReady(() => this.applyFace()); }
       this.applyFace();
     },
     // 외형 탭에서 이목구비만 바꿀 때: 몸은 그대로, 얼굴만 새로 (look 의 얼굴 값을 이 캐릭터 외형에 옮김)
     refreshFace(look) {
       for (const k of ['sex', 'reg', 'sk', 'eyeI', 'fx', 'hs']) { if (look[k] === undefined) delete L[k]; else L[k] = look[k]; }
       if (this.face) { const m = this.face.mesh; if (m.parent) m.parent.remove(m); m.traverse((o) => { if (o.material) [].concat(o.material).forEach((x) => x.dispose()); }); this.face = null; }   // 모양은 캐시가 가짐 — 재질만 버림
-      this.faceOn = false; this.mesh.geometry = hiGeo; this.applyFace();
+      if (this.limb) { this.limb.dispose(); this.limb = null; }   // 팔·손 모양도 지역·성별 비율을 따름
+      this.faceOn = false; this.limbOn = false; this.mesh.geometry = hiGeo; this.applyFace();
     },
     applyFace() {
-      const on = this.faceWant && this.lod === 0 && !this.far && typeof Face !== 'undefined' && Face.on && Face.ready;
-      if (on === this.faceOn) return;
-      if (on && !this.face) { if (Face.busy(L)) { Face.later(this); return; } try { this.face = Face.make(I, L); } catch (e) { console.error(e); } if (!this.face) return; this.face.mesh.castShadow = this.shadow; root.add(this.face.mesh); }
-      this.faceOn = on; if (this.face) this.face.mesh.visible = on;
-      this.mesh.geometry = on ? Face.headless(hiGeo) : hiGeo;
+      const near = this.faceWant && this.lod === 0 && !this.far;
+      let on = near && typeof Face !== 'undefined' && Face.on && Face.ready, lon = near && typeof Limb !== 'undefined' && Limb.on && Limb.ready;
+      if (on && !this.face) { if (Face.busy(L)) { Face.later(this); on = false; } else { try { this.face = Face.make(I, L); } catch (e) { console.error(e); } if (this.face) { this.face.mesh.castShadow = this.shadow; root.add(this.face.mesh); } else on = false; } }
+      if (lon && !this.limb) { try { this.limb = Limb.make(I, L, hiGeo.userData.armFrom || 0); } catch (e) { console.error(e); } if (this.limb) { this.limb.mesh.castShadow = this.shadow; root.add(this.limb.mesh); } else lon = false; }
+      if (on === this.faceOn && lon === this.limbOn) return;
+      this.faceOn = on; this.limbOn = lon;
+      // 모자·헬멧: 예전 머리에 맞춘 장비를 사실 머리(+머리카락)에 맞춤 (Face capFit) · 묶은 머리는 속으로
+      const cf = on && this.face && this.face.cap, cs = cf ? cf.s : [1, 1, 1];
+      for (const grp of [helmet, hat]) { grp.scale.set(cs[0], cs[1], cs[2]); grp.position.z = cf ? cf.z : 0; }
+      if (this.face && this.face.capHair) this.face.capHair(!!(this.gearLv[0] || L.hat));
+      if (this.face) this.face.mesh.visible = on;
+      if (this.limb) this.limb.mesh.visible = lon;
+      this.mesh.geometry = lon ? Limb.cutBody(hiGeo, on, true) : on ? Face.headless(hiGeo) : hiGeo;
     },
     // v23 아주 멀리(120m 밖이면서 화면에서 키 5화소 미만, 또는 캐릭터 안개 상한이 걸리기 시작하는 거리 밖 — 11_game.js charView loD): 손의 총은 상자 하나로,
     //  헬멧·조끼·가방·모자·허리의 근접 무기는 숨김 → 캐릭터 하나 그리기 10~16번이 2번으로 (몸 실루엣은 그대로)

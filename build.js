@@ -29,9 +29,9 @@ if (DEMO) {
   piece[k] = piece[k].replace(M, () => '/*LD_DEMO*/' + JSON.stringify(demoInfo));
 }
 // 초대규모 1부: 내려받은 에셋을 구운 데이터(assets/ — tools/human_bake.js 가 MakeHuman CC0 원본에서 만듦)는 c/이름.해시.bin 으로 내보내고
-//  주소를 04_body_head.js 의 /*LD_ASSET*/null 자리에 { 이름: 주소 } 로 (데모는 /demo/ 로 시작) — 게임은 로비가 뜬 뒤 늦게 받는다
+//  (head = 머리 · limb = 팔·손 — tools/human_bake_limb.js) 주소를 04_body_head.js 의 /*LD_ASSET*/null 자리에 { 이름: 주소 } 로 (데모는 /demo/ 로 시작) — 게임은 로비가 뜬 뒤 늦게 받는다
 const ASSET = {}, assetOut = {};
-for (const [k, f] of [['head', 'assets/human/head.bin']]) {
+for (const [k, f] of [['head', 'assets/human/head.bin'], ['limb', 'assets/human/limb.bin']]) {
   const p = path.join(__dirname, f); if (!fs.existsSync(p)) continue;
   const b = fs.readFileSync(p), u = 'c/' + k + '.' + require('crypto').createHash('sha256').update(b).digest('hex').slice(0, 10) + '.bin'; assetOut[u] = b; ASSET[k] = u;
 }

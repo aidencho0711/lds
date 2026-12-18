@@ -87,14 +87,15 @@ const Face = (() => {
     });
     return out;
   })();
-  // 봇 몸: 1부에서는 남성 얼굴만 (여성 체형·긴 머리는 2부와 함께)
-  const BOTS = PRESETS.filter((b) => b.sex === 'm');
+  // 봇 몸: 지역 8 × 성별 2 × 2 (여성 체형은 04_body.js SEXP — 뼈·키·맞는 판정은 같음)
+  const BOTS = PRESETS;
   const shapeKey = (f) => f.mix.join(',') + '|' + f.g + '|' + FEAT.map((x, i) => f.fx['f' + i] || 0).join(',');
 
   // ---------- 데이터 받기 ----------
   let D = null, loading = null, failed = false;
   const listeners = [];
   function load() {
+    if (typeof Limb !== 'undefined') Limb.load();   // 팔·손(04_body_limb.js)도 같이 받기 시작
     if (D || loading || failed || !ASSET || !ASSET.head || typeof fetch !== 'function') return loading;
     loading = fetch(ASSET.head).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then((buf) => {
       D = parse(buf); loading = null; for (const f of listeners.splice(0)) try { f(); } catch (e) { console.error(e); }
@@ -139,6 +140,7 @@ const Face = (() => {
   // 머리 크기·위치 맞춤: 원본(키 1.75m)보다 조금 작게 · 목 끝은 몸의 목 관(NECK)에 붙인다
   const FIT = { k: 0.955, dy: 0.040, dz: 0, span: 0.07, ringY: 1.53 - 1.603, lean: -0.008 };
   function shape(f) {
+    NSEX = f.g ? 'm' : 'f';
     const P = new Float32Array(D.pos), add = (name, w) => {
       const t = D.T[name]; if (!t || !w) return; const { idx, d, s } = t, k = w * s;
       for (let i = 0; i < idx.length; i++) { const o = idx[i] * 3, j = i * 3; P[o] += d[j] * k; P[o + 1] += d[j + 1] * k; P[o + 2] += d[j + 2] * k; }
@@ -159,10 +161,12 @@ const Face = (() => {
   }
   // 목 끝을 몸의 목 관 바깥(+1.5mm)에 맞춤 — 머리 쪽(ph 큼)은 그대로, 아래로 갈수록 관 모양으로
   //  관: 04_body.js NECK (몸 좌표) → 머리 뼈 로컬 (바인드 자세에서 머리 뼈는 회전 없이 평행 이동)
-  let NECKL = null;
+  //  성별마다 몸의 목 관이 다르다 (Body.neckOf) — shape(f) 가 지금 만드는 얼굴의 성별을 NSEX 에 둠
+  let NECKL = null, NSEX = 'm';
+  const NECKS = {};
   function neckAt(y) {
-    if (!NECKL) { const M = Body.bindPose().M.head, oy = M.elements[13], oz = M.elements[14]; NECKL = Body.NECK.map((r) => [r[0] - oy, r[1], r[2], r[3], r[4], r[5] - oz]); }
-    const N = NECKL; let i = 0; while (i < N.length - 2 && y > N[i + 1][0]) i++;
+    if (!NECKS[NSEX]) { const M = Body.bindPose().M.head, oy = M.elements[13], oz = M.elements[14]; NECKS[NSEX] = Body.neckOf(NSEX).map((r) => [r[0] - oy, r[1], r[2], r[3], r[4], r[5] - oz]); }
+    const N = NECKL = NECKS[NSEX]; let i = 0; while (i < N.length - 2 && y > N[i + 1][0]) i++;
     const a = N[i], b = N[i + 1], t = Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0])));
     return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t, a[5] + (b[5] - a[5]) * t];
   }
@@ -287,9 +291,41 @@ const Face = (() => {
   // ---------- 짧은 머리카락 껍질: 두피(머리선 위) 삼각형을 법선 방향으로 띄움 · 머리선 쪽으로 얇아져 피부에 붙음 ----------
   const HAIR = { buzz: null, short: { th: 0.0075, top: 0.3 }, crew: { th: 0.011, top: 0.6 }, bun: { th: 0.0055, top: 0.15, bun: 0.028 }, none: null };
   const HGEO = new Map();
-  function hairGeometry(f, style) {
-    const HS = HAIR[style]; if (!HS) return null;
-    const fg = geometry(f), key = shapeKey(f) + '#' + style; let g = HGEO.get(key);
+  // ---------- 모자·헬멧 맞춤: 장비는 예전 코드 머리(04_body.js headPoint · 머리 뼈 로컬)에 맞춰 만들어져 있음 ----------
+  //  두피(머리선 위) + 머리카락 껍질의 범위를 예전 머리 두피 + 예전 머리카락 두께와 견줘 축마다 배율 · 앞뒤는 옮김까지
+  //  → { s: [x, y, z] 배율, z: 앞뒤 옮김 } (머리 뼈 원점 기준 · 1~1.15) · 묶은 머리 뭉치는 모자·헬멧 속으로 넣으므로(capHair) 재지 않음
+  const OLD_TH = { buzz: 0.0035, short: 0.010, crew: 0.016, bun: 0.010, none: 0 }, OLD_TOP = { crew: 0.006 };
+  let OLDS = null;
+  function oldScalp() {
+    if (OLDS) return OLDS; const v = new THREE.Vector3(); let mx = 0, my = -1, mf = -1, mb = -1;
+    for (let i = 0; i < 64; i++) {
+      const a = -Math.PI + (i + 0.5) * Math.PI / 32, y0 = Body.HAIRLINE(a);
+      for (let j = 0; j <= 20; j++) { const uy = y0 + (1 - y0) * j / 20, r = Math.sqrt(Math.max(0, 1 - uy * uy)); Body.headPoint(Math.sin(a) * r, uy, Math.cos(a) * r, v); mx = Math.max(mx, Math.abs(v.x)); my = Math.max(my, v.y); mf = Math.max(mf, v.z); mb = Math.max(mb, -v.z); }
+    }
+    return (OLDS = [mx, my, mf, mb]);
+  }
+  const CAPS = new Map();
+  function capFit(look) {
+    const f = resolve(look), s = hairOf(look), key = shapeKey(f) + '#' + s; let c = CAPS.get(key); if (c) return c;
+    const g = geometry(f), P = g.userData.P, N = g.userData.N, HS = HAIR[s];
+    let mx = 0, my = -1, mf = -1, mb = -1;
+    for (let p = 0; p < D.nP; p++) {
+      const w = D.hw[p]; if (w < 0.01) continue;
+      const o = p * 3, th = HS ? HS.th * sstep(0, 0.5, w) * (1 + HS.top * sstep(0.07, 0.15, D.pos[o + 1])) : 0;
+      const x = Math.abs(P[o] + N[o] * th), y = P[o + 1] + N[o + 1] * th, z = P[o + 2] + N[o + 2] * th;
+      if (x > mx) mx = x; if (y > my) my = y; if (z > mf) mf = z; if (-z > mb) mb = -z;
+    }
+    // 늘리기만 (줄이면 턱끈·귀 덮개가 얼굴로 들어가고 모자는 디자인 여유보다 끼어 버림 — 재 보니 그대로 두는 편이 예전 머리 때와 같은 틈)
+    const O = oldScalp(), ot = OLD_TH[s] || 0, oy = ot + (OLD_TOP[s] || 0), cl = (v) => Math.max(1, Math.min(1.15, v));
+    const oF = O[2] + ot, oB = O[3] + ot, sz = cl((mf + mb) / (oF + oB)), lo = mf - sz * oF, hi = sz * oB - mb;
+    c = { s: [cl(mx / (O[0] + ot)), cl(my / (O[1] + oy)), sz], z: Math.max(-0.02, Math.min(0.02, lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, 0)))) };
+    CAPS.set(key, c); if (CAPS.size > 200) CAPS.delete(CAPS.keys().next().value);
+    return c;
+  }
+  function hairGeometry(f, style, capped) {
+    let HS = HAIR[style]; if (!HS) return null;
+    if (capped && HS.bun) HS = Object.assign({}, HS, { bun: 0 });   // 모자·헬멧 속: 뭉치 없이 껍질만
+    const fg = geometry(f), key = shapeKey(f) + '#' + style + (capped && HAIR[style].bun ? '#cap' : ''); let g = HGEO.get(key);
     if (g && g.userData.src === fg) return g;
     const P = fg.userData.P, N = fg.userData.N, M = Body.bindPose().M.head, BI = Body.BI, I = D.idx, vp = D.vpos, map = new Int32Array(D.nP).fill(-1), list = [], tri = [];
     for (let i = 0; i < D.nSkin; i += 3) {
@@ -397,6 +433,16 @@ vec3 ldPerturb(vec3 sp, vec3 sn, vec2 dH, float fd){ vec3 sx = dFdx(sp), sy = dF
   ldBump *= 0.00042;
   diffuseColor.rgb = col;
 `;
+  // 피부 빛: 감싸는 확산 (팔·손 04_body_limb.js 도 같이 씀 — 얼굴과 팔·손이 같은 빛을 받게)
+  let SKIN_LIGHTS = null;
+  const skinLights = () => SKIN_LIGHTS || (SKIN_LIGHTS = THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += ( 1.0 - clearcoatDHR ) * irradiance * BRDF_Diffuse_Lambert( material.diffuseColor );',
+    `{ float nl = dot( geometry.normal, directLight.direction ); vec3 w = vec3(0.42, 0.2, 0.14);
+       vec3 wrapNL = clamp( ( vec3( nl ) + w ) / ( 1.0 + w ), 0.0, 1.0 ); wrapNL *= wrapNL * (3.0 - 2.0 * wrapNL) * 0.35 + 0.65;
+       vec3 irr = wrapNL * directLight.color;
+       #ifndef PHYSICALLY_CORRECT_LIGHTS
+         irr *= PI;
+       #endif
+       reflectedLight.directDiffuse += irr * BRDF_Diffuse_Lambert( material.diffuseColor ); }`));
   function skinMaterial() {
     const env = typeof Models !== 'undefined' ? Models.env : null;
     const m = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0, envMap: env || null, envMapIntensity: 0.22 });
@@ -407,14 +453,7 @@ vec3 ldPerturb(vec3 sp, vec3 sn, vec2 dH, float fd){ vec3 sx = dFdx(sp), sy = dF
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U); sh.uniforms.uFogMax = Body.fogMax;
       sh.vertexShader = 'attribute vec3 bpos;\nattribute float aao;\nattribute float ahw;\nvarying vec3 vBP;\nvarying float vAO;\nvarying float vHW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBP = bpos; vAO = aao; vHW = ahw;');
-      const lights = THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += ( 1.0 - clearcoatDHR ) * irradiance * BRDF_Diffuse_Lambert( material.diffuseColor );',
-        `{ float nl = dot( geometry.normal, directLight.direction ); vec3 w = vec3(0.42, 0.2, 0.14);
-           vec3 wrapNL = clamp( ( vec3( nl ) + w ) / ( 1.0 + w ), 0.0, 1.0 ); wrapNL *= wrapNL * (3.0 - 2.0 * wrapNL) * 0.35 + 0.65;
-           vec3 irr = wrapNL * directLight.color;
-           #ifndef PHYSICALLY_CORRECT_LIGHTS
-             irr *= PI;
-           #endif
-           reflectedLight.directDiffuse += irr * BRDF_Diffuse_Lambert( material.diffuseColor ); }`);
+      const lights = skinLights();
       sh.fragmentShader = 'uniform vec3 uSkin, uHair, uBrowC, uBrow; uniform float uBeard, uHairOn, uBlush, uFreck, uLip, uFogMax;\nvarying vec3 vBP;\nvarying float vAO;\nvarying float vHW;\n' + GLSL_NOISE + sh.fragmentShader
         .replace('#include <lights_physical_pars_fragment>', lights)
         .replace('#include <color_fragment>', 'float ldRough = 0.55; float ldBump = 0.0;\n{' + SKIN_FRAG + '}')
@@ -511,25 +550,28 @@ vec3 ldPerturb(vec3 sp, vec3 sn, vec2 dH, float fd){ vec3 sx = dFdx(sp), sy = dF
   // 처음 보는 얼굴은 한 프레임에 하나만 만든다 (한 번에 약 20ms) — 처음 보는 얼굴 여럿이 한꺼번에 가까이 와도 끊기지 않게.
   //  기다리는 캐릭터는 예전 머리로 있다가 tick() 이 차례로 켬 · 로비에서 쉬는 동안 봇 출발 얼굴을 미리 만들어 둠
   let spent = 0, warm = 0; const WAIT = new Set();
-  const cached = (look) => { const f = resolve(look), k = shapeKey(f), s = hairOf(look); return GEO.has(k) && (!HAIR[s] || HGEO.has(k + '#' + s)); };
+  const cached = (look) => { const f = resolve(look), k = shapeKey(f), s = hairOf(look); return GEO.has(k) && (!HAIR[s] || HGEO.has(k + '#' + s)) && CAPS.has(k + '#' + s); };
   const busy = (look) => spent > 0 && !cached(look);
   function later(r) { WAIT.add(r); }
   function tick(lobby) {
     spent = 0; if (!D) return;
     for (const r of WAIT) { WAIT.delete(r); r.applyFace(); if (spent) return; }
-    if (lobby && warm < BOTS.length) { const L = Body.makeLook(null, BOTS[warm++]), f = resolve(L); geometry(f); hairGeometry(f, hairOf(L)); }
+    if (lobby && warm < BOTS.length) { const L = Body.makeLook(null, BOTS[warm++]), f = resolve(L); geometry(f); hairGeometry(f, hairOf(L)); capFit(L); }
   }
   function make(inst, look) {
     if (!D) return null;
     if (!cached(look)) spent++;
     const f = resolve(look), g = geometry(f), mats = materials(f, look);
     const m = new THREE.SkinnedMesh(g, mats); m.bind(inst.skel, new THREE.Matrix4()); m.castShadow = true; m.receiveShadow = false; m.name = 'face';
-    const hg = hairGeometry(f, hairOf(look));
+    const hs = hairOf(look), hg = hairGeometry(f, hs); let h = null;
     if (hg) {
       const hm = hairMaterial(); hm.userData.U.uHair.value.setHex(typeof look.hairColor === 'number' ? look.hairColor : 0x2a2019);
-      const h = new THREE.SkinnedMesh(hg, hm); h.bind(inst.skel, new THREE.Matrix4()); h.castShadow = true; h.receiveShadow = false; h.name = 'hair'; m.add(h);
+      h = new THREE.SkinnedMesh(hg, hm); h.bind(inst.skel, new THREE.Matrix4()); h.castShadow = true; h.receiveShadow = false; h.name = 'hair'; m.add(h);
     }
-    return { mesh: m, key: shapeKey(f) };
+    // 모자·헬멧을 쓰면 묶은 머리 뭉치를 넣음 (capHair) · 장비 맞춤은 capFit
+    let capped = false;
+    const capHair = (on) => { on = !!on; if (on === capped || !h || !HAIR[hs].bun) { capped = on; return; } capped = on; h.geometry = hairGeometry(f, hs, on); };
+    return { mesh: m, key: shapeKey(f), capHair, cap: capFit(look) };
   }
   // 몸 지오메트리에서 머리(+머리카락·수염)를 뺀 판 — 속성은 공유, 색인만 따로 (04_body.js geometry 가 headI 를 적어 둠)
   const HEADLESS = new WeakMap();
@@ -541,5 +583,5 @@ vec3 ldPerturb(vec3 sp, vec3 sn, vec2 dH, float fd){ vec3 sx = dFdx(sp), sy = dF
     HEADLESS.set(g, h); return h;
   }
   let on = true;   // 끄면 모든 캐릭터가 예전 머리 (성능 비교 · 문제가 생겼을 때)
-  return { get on() { return on; }, set on(v) { on = !!v; }, busy, later, tick, REGIONS, SKIN, EYE, FEAT, PAINT, GROUPS, FKEYS, PRESETS, HAIRC, HAIR_IDS, HAIR_NAMES, LEGACY_HAIR, hairOf, botBodies: () => BOTS, norm, resolve, load, onReady, get ready() { return !!D; }, get data() { return D; }, geometry, materials, set, make, headless, shapeKey, FIT };
+  return { get on() { return on; }, set on(v) { on = !!v; }, busy, later, tick, assets: ASSET, kit: { NOISE: GLSL_NOISE, lights: skinLights }, REGIONS, SKIN, EYE, FEAT, PAINT, GROUPS, FKEYS, PRESETS, HAIRC, HAIR_IDS, HAIR_NAMES, LEGACY_HAIR, hairOf, botBodies: () => BOTS, norm, resolve, load, onReady, get ready() { return !!D; }, get data() { return D; }, geometry, materials, set, make, headless, shapeKey, FIT };
 })();

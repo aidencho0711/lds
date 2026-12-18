@@ -1,7 +1,7 @@
 // ============================================================
 // 10_look.js — 창고 「외형」 (초대규모 1부): 성별 · 지역 · 출발 얼굴 · 피부색 · 눈 색 · 이목구비 · 머리 모양 · 수염
 //  값은 SETTINGS.body 에 — 새 값(sex · reg · sk · eyeI · fx · hs)과 함께 옛 빌드가 읽는 tone · hair · hairColor · beard · eye 도 맞춰 씀
-//  지역은 출발 얼굴일 뿐 — 모든 값은 따로 바꿀 수 있다. 성별은 얼굴·머리 모양만 (키·뼈 길이·맞는 판정은 모두 같음)
+//  지역은 출발 얼굴일 뿐 — 모든 값은 따로 바꿀 수 있다. 성별은 얼굴·체형·손 크기 (키·뼈 길이·맞는 판정은 모두 같음)
 //  로비 캐릭터: 피부색·머리 색처럼 몸까지 바뀌는 값은 Lobby.setLook, 이목구비는 얼굴만 다시 만듦 (rig.refreshFace)
 // ============================================================
 const LookUI = (() => {
@@ -41,7 +41,7 @@ const LookUI = (() => {
     ctx(`외형 · ${b.sex === 'f' ? '여성' : '남성'} · ${RN(b.reg)} · 피부 ${b.sk + 1}단계`);
     if (!Face.ready) { const w = h('div', 'lk-wait', '사실 얼굴 데이터를 받는 중… (받기 전에는 예전 얼굴로 보입니다)'); wrap.appendChild(w); Face.onReady(() => again()); }
     if (sub === 'base') {
-      const s = row(wrap, '성별', '얼굴·머리 모양만 달라집니다 — 키와 맞는 판정은 같음');
+      const s = row(wrap, '성별', '얼굴과 체형이 달라집니다 — 키와 맞는 판정은 같음');
       chip(s, '남성', b.sex === 'm', () => { if (b.sex !== 'm') { preset(b, b.reg || 'ea', 'm', 0); commit(b, true); again(); } });
       chip(s, '여성', b.sex === 'f', () => { if (b.sex !== 'f') { preset(b, b.reg || 'ea', 'f', 0); if (b.hs === 'buzz' || b.hs === 'crew') b.hs = 'bun'; commit(b, true); again(); } });
       const r = row(wrap, '지역', '고르면 그 지역의 출발 얼굴로 — 이목구비·피부색은 따로 바꿀 수 있습니다');

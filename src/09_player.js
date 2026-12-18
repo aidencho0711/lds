@@ -89,15 +89,19 @@ function buildViewModel() {
 //  어깨는 화면 밖 아래(카메라 공간 VM_SH). 총이 길어도 손이 닿도록 팔 크기 ×1.1
 const VM_SC = 1.15, VM_SH = new THREE.Vector3(0, -0.22, -0.19), _vq = new THREE.Quaternion(), _vs = new THREE.Vector3(), _vt = new THREE.Vector3(), _vp = new THREE.Vector3(), _vh = new THREE.Quaternion(), _vpole = new THREE.Vector3();
 function vmArms() {
-  const look = Body.makeLook(SETTINGS.look, SETTINGS.body), key = Body.lookKey(look);
+  // 초대규모 1부: 사실 팔·손(04_body_limb.js)을 받았으면 그것으로 — 소매·장갑 아래 예전 팔 피부·손은 뺌 (받는 순간 다음 호출에서 바뀜)
+  const lon = typeof Limb !== 'undefined' && Limb.on && Limb.ready, look = Body.makeLook(SETTINGS.look, SETTINGS.body), key = Body.lookKey(look) + (lon ? '|limb' : '');
   if (VM.armsKey === key && VM.arms) return VM.arms;
-  if (VM.arms) VM.root.remove(VM.arms.root);
+  if (VM.arms) { VM.root.remove(VM.arms.root); if (VM.arms.limb) VM.arms.limb.dispose(); }
   const I = Body.armsInstance(look), B = I.B, root = new THREE.Group();
-  root.add(B.hips); root.add(I.mesh); root.rotation.y = Math.PI; root.scale.setScalar(VM_SC);
+  root.add(B.hips); root.add(I.mesh);
+  let limb = null;
+  if (lon) { try { limb = Limb.make(I, look, I.mesh.geometry.userData.armFrom || 0); } catch (e) { console.error(e); } }
+  if (limb) { I.mesh.geometry = Limb.cutBody(I.mesh.geometry, false, true); limb.mesh.frustumCulled = false; limb.mesh.castShadow = false; root.add(limb.mesh); } root.rotation.y = Math.PI; root.scale.setScalar(VM_SC);
   root.position.set(0, VM_SH.y - 1.421 * VM_SC, VM_SH.z);
   const arm = (k) => { const s = k === 'L' ? 1 : -1, hold = new THREE.Group(); hold.position.set(-s * 0.022, -0.072, 0.004); B['hand' + k].add(hold);
     return { clav: B['clav' + k], sh: B['sh' + k], el: B['el' + k], hand: B['hand' + k], thumb1: B['thumb1' + k], thumb2: B['thumb2' + k], idx1: B['idx1' + k], idx2: B['idx2' + k], fin1: B['fin1' + k], fin2: B['fin2' + k], hold, side: s, item: null }; };
-  VM.arms = { root, B, list: I.list, mesh: I.mesh, L: arm('L'), R: arm('R') };
+  VM.arms = { root, B, list: I.list, mesh: I.mesh, limb, L: arm('L'), R: arm('R') };
   VM.root.add(root); VM.armsKey = key;
   return VM.arms;
 }
