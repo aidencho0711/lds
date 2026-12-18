@@ -1331,6 +1331,37 @@ body.dm #counters, body.dm #zoneInfo, body.dm #zoneVignette, body.dm #teamPanel 
 .dev-sel:disabled { opacity: 0.4; }
 .dev-msg { min-height: 1.2em; margin: 2px 0 0; font-size: 0.8rem; color: var(--dim); }
 .dev-msg.ok { color: #8fdcff; } .dev-msg.bad { color: var(--red); }
+/* v38.05 개발자 데모로 들어가는 창 (10_dev.js demoCard) — 데모 부팅 화면 「시험장 출입」과 같은 차림: 밤바다 남색 · 청사진 격자 · 경고 띠 · 레이더 · DEMO 도장 */
+.dev-demo { --dc: #46c8ff; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 8px; padding: 15px 12px 10px; border: 1px solid rgba(255, 196, 60, 0.42); border-radius: 6px;
+  background: radial-gradient(120% 150% at 0% 0%, rgba(70, 200, 255, 0.15), transparent 55%), linear-gradient(160deg, #0c1f2f, #081420 58%, #0a1119); box-shadow: inset 0 0 0 1px rgba(70, 200, 255, 0.07), 0 4px 18px rgba(0, 0, 0, 0.35); }
+.dev-demo::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: repeating-linear-gradient(-45deg, #ffc43c 0 8px, #15130c 8px 16px); }
+.dev-demo::after { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(70, 200, 255, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(70, 200, 255, 0.07) 1px, transparent 1px);
+  background-size: 18px 18px; -webkit-mask-image: linear-gradient(100deg, #000 10%, transparent 75%); mask-image: linear-gradient(100deg, #000 10%, transparent 75%); }
+.dev-demo > * { position: relative; z-index: 1; }
+.dev-demo.here { border-color: rgba(70, 200, 255, 0.5); }
+.dd-head { display: flex; align-items: center; gap: 11px; }
+.dd-radar { flex: none; position: relative; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; border: 1px solid rgba(70, 200, 255, 0.65); box-shadow: 0 0 10px rgba(70, 200, 255, 0.25);
+  background: radial-gradient(circle, rgba(70, 200, 255, 0.9) 0 2px, transparent 3px 30%, rgba(70, 200, 255, 0.3) 31% 33%, transparent 34% 63%, rgba(70, 200, 255, 0.3) 64% 66%, transparent 67%),
+    linear-gradient(rgba(70, 200, 255, 0.22), rgba(70, 200, 255, 0.22)) center / 1px 100% no-repeat, linear-gradient(rgba(70, 200, 255, 0.22), rgba(70, 200, 255, 0.22)) center / 100% 1px no-repeat, #06111a; }
+.dd-radar::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(transparent 0 70%, rgba(70, 200, 255, 0.08) 82%, rgba(70, 200, 255, 0.6)); animation: ddSweep 3.2s linear infinite; }
+.dd-radar::after { content: ''; position: absolute; width: 5px; height: 5px; left: 64%; top: 24%; border-radius: 50%; background: #ff5a4a; box-shadow: 0 0 6px #ff5a4a; animation: ddBlip 3.2s linear infinite; }
+@keyframes ddSweep { to { transform: rotate(360deg); } }
+@keyframes ddBlip { 0%, 8% { opacity: 0.2; } 11% { opacity: 1; } 55%, 100% { opacity: 0.2; } }
+.dd-tt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dd-tt b { font-family: var(--f-display); font-size: 1.05rem; letter-spacing: 0.08em; color: #eaf6ff; }
+.dd-tt span { font-size: 0.74rem; color: #8fb3c8; }
+.dd-chip { margin-left: auto; align-self: flex-start; flex: none; padding: 4px 6px 3px; border: 2px solid #ff5a4a; border-radius: 3px; font: 800 0.74rem/1 var(--f-display); letter-spacing: 0.2em; color: #ff5a4a;
+  transform: rotate(-7deg); text-shadow: 0 0 6px rgba(255, 90, 74, 0.35); opacity: 0.92; }
+.dd-st { display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 4px; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(70, 200, 255, 0.14);
+  font: 600 0.76rem/1.4 ui-monospace, 'Cascadia Mono', Consolas, 'D2Coding', monospace; color: #bfe6ff; }
+.dd-st > i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #5b6b75; }
+.dd-st.ok > i { background: #61e08a; box-shadow: 0 0 7px #61e08a; }
+.dd-st.bad > i { background: #ff6b5b; } .dd-st.bad { color: #ffb4a8; }
+.dd-st b { color: #ffd27a; letter-spacing: 0.04em; } .dd-st em { font-style: normal; color: #7f9db0; } .dd-seg { white-space: nowrap; }
+.dev-row.dd-go .btn.dd-in { font-weight: 700; box-shadow: 0 0 14px rgba(240, 164, 58, 0.25); }
+.dev-row.dd-go .btn.dd-tab { border-color: rgba(70, 200, 255, 0.5); color: #bfeeff; background: rgba(70, 200, 255, 0.07); }
+.dev-demo .dev-note { color: #8aa3b2; }
+@media (prefers-reduced-motion: reduce) { .dd-radar::before, .dd-radar::after { animation: none; } }
 /* v30.4 개발자 명령어 콘솔 (10_dev_con.js) */
 .dev-con-btn { margin-left: auto; margin-right: 10px; border-color: rgba(70, 200, 255, 0.55); color: #bfeeff; }
 .dev-con-btn span { color: #46c8ff; margin-right: 2px; }

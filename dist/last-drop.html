@@ -1336,6 +1336,37 @@ body.dm #counters, body.dm #zoneInfo, body.dm #zoneVignette, body.dm #teamPanel 
 .dev-sel:disabled { opacity: 0.4; }
 .dev-msg { min-height: 1.2em; margin: 2px 0 0; font-size: 0.8rem; color: var(--dim); }
 .dev-msg.ok { color: #8fdcff; } .dev-msg.bad { color: var(--red); }
+/* v38.05 개발자 데모로 들어가는 창 (10_dev.js demoCard) — 데모 부팅 화면 「시험장 출입」과 같은 차림: 밤바다 남색 · 청사진 격자 · 경고 띠 · 레이더 · DEMO 도장 */
+.dev-demo { --dc: #46c8ff; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 8px; padding: 15px 12px 10px; border: 1px solid rgba(255, 196, 60, 0.42); border-radius: 6px;
+  background: radial-gradient(120% 150% at 0% 0%, rgba(70, 200, 255, 0.15), transparent 55%), linear-gradient(160deg, #0c1f2f, #081420 58%, #0a1119); box-shadow: inset 0 0 0 1px rgba(70, 200, 255, 0.07), 0 4px 18px rgba(0, 0, 0, 0.35); }
+.dev-demo::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: repeating-linear-gradient(-45deg, #ffc43c 0 8px, #15130c 8px 16px); }
+.dev-demo::after { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(70, 200, 255, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(70, 200, 255, 0.07) 1px, transparent 1px);
+  background-size: 18px 18px; -webkit-mask-image: linear-gradient(100deg, #000 10%, transparent 75%); mask-image: linear-gradient(100deg, #000 10%, transparent 75%); }
+.dev-demo > * { position: relative; z-index: 1; }
+.dev-demo.here { border-color: rgba(70, 200, 255, 0.5); }
+.dd-head { display: flex; align-items: center; gap: 11px; }
+.dd-radar { flex: none; position: relative; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; border: 1px solid rgba(70, 200, 255, 0.65); box-shadow: 0 0 10px rgba(70, 200, 255, 0.25);
+  background: radial-gradient(circle, rgba(70, 200, 255, 0.9) 0 2px, transparent 3px 30%, rgba(70, 200, 255, 0.3) 31% 33%, transparent 34% 63%, rgba(70, 200, 255, 0.3) 64% 66%, transparent 67%),
+    linear-gradient(rgba(70, 200, 255, 0.22), rgba(70, 200, 255, 0.22)) center / 1px 100% no-repeat, linear-gradient(rgba(70, 200, 255, 0.22), rgba(70, 200, 255, 0.22)) center / 100% 1px no-repeat, #06111a; }
+.dd-radar::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(transparent 0 70%, rgba(70, 200, 255, 0.08) 82%, rgba(70, 200, 255, 0.6)); animation: ddSweep 3.2s linear infinite; }
+.dd-radar::after { content: ''; position: absolute; width: 5px; height: 5px; left: 64%; top: 24%; border-radius: 50%; background: #ff5a4a; box-shadow: 0 0 6px #ff5a4a; animation: ddBlip 3.2s linear infinite; }
+@keyframes ddSweep { to { transform: rotate(360deg); } }
+@keyframes ddBlip { 0%, 8% { opacity: 0.2; } 11% { opacity: 1; } 55%, 100% { opacity: 0.2; } }
+.dd-tt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dd-tt b { font-family: var(--f-display); font-size: 1.05rem; letter-spacing: 0.08em; color: #eaf6ff; }
+.dd-tt span { font-size: 0.74rem; color: #8fb3c8; }
+.dd-chip { margin-left: auto; align-self: flex-start; flex: none; padding: 4px 6px 3px; border: 2px solid #ff5a4a; border-radius: 3px; font: 800 0.74rem/1 var(--f-display); letter-spacing: 0.2em; color: #ff5a4a;
+  transform: rotate(-7deg); text-shadow: 0 0 6px rgba(255, 90, 74, 0.35); opacity: 0.92; }
+.dd-st { display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 4px; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(70, 200, 255, 0.14);
+  font: 600 0.76rem/1.4 ui-monospace, 'Cascadia Mono', Consolas, 'D2Coding', monospace; color: #bfe6ff; }
+.dd-st > i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #5b6b75; }
+.dd-st.ok > i { background: #61e08a; box-shadow: 0 0 7px #61e08a; }
+.dd-st.bad > i { background: #ff6b5b; } .dd-st.bad { color: #ffb4a8; }
+.dd-st b { color: #ffd27a; letter-spacing: 0.04em; } .dd-st em { font-style: normal; color: #7f9db0; } .dd-seg { white-space: nowrap; }
+.dev-row.dd-go .btn.dd-in { font-weight: 700; box-shadow: 0 0 14px rgba(240, 164, 58, 0.25); }
+.dev-row.dd-go .btn.dd-tab { border-color: rgba(70, 200, 255, 0.5); color: #bfeeff; background: rgba(70, 200, 255, 0.07); }
+.dev-demo .dev-note { color: #8aa3b2; }
+@media (prefers-reduced-motion: reduce) { .dd-radar::before, .dd-radar::after { animation: none; } }
 /* v30.4 개발자 명령어 콘솔 (10_dev_con.js) */
 .dev-con-btn { margin-left: auto; margin-right: 10px; border-color: rgba(70, 200, 255, 0.55); color: #bfeeff; }
 .dev-con-btn span { color: #46c8ff; margin-right: 2px; }
@@ -4237,7 +4268,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v38.04</div>
+    <div class="bs-ver">v38.05</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -46431,6 +46462,12 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v38.05', d: '2026-12-18', t: '개발자 도구 맨 위에 「개발자 데모」 창 — 데모 버전으로 바로 들어가기', items: [
+    '개발자 · 부개발자의 개발자 도구를 열면 맨 위에 개발자 데모 창이 있습니다 — 큰 개편을 운영 게임보다 먼저 시험하는 데모 버전(같은 사이트의 /demo/)으로 들어가는 문',
+    '지금 올라와 있는 데모 빌드(커밋 · 바탕 버전 · 올린 시각)를 보여 주고, 「데모로 들어가기」나 「새 탭으로 열기」로 갑니다 — 경기 중에는 경기를 떠나지 않게 새 탭으로만',
+    '데모는 들어갈 때 출입 확인에서 같은 계정으로 한 번 더 로그인합니다(로그인 · 저장이 운영과 따로) · 데모에서 얻은 재화 · 전적은 서버에 남지 않습니다',
+    '데모 안에서 개발자 도구를 열면 같은 자리에 「운영 게임으로」 창이 나옵니다',
+  ] },
   { v: 'v38.04', d: '2026-12-17', t: '어떤 계정에서만 출격하면 「경기를 시작하지 못했습니다 … reading "name"」이 나오던 문제 고침', items: [
     '계정에 저장된 설정에 지금 게임에 없는 맵(예전에 없어진 맵 등)이 남아 있으면, 그 계정으로 로그인했을 때 출격할 때마다 경기를 만들지 못했습니다 — 다른 계정으로 바꾸면 괜찮던 이유입니다',
     '이제 로그인하며 받은 설정 · 로비 · 출격 직전에 맵 · 모드 · 인원 · 시간대 · 대기열 · 난이도 · 시점 · 그래픽 값을 확인해, 없는 값이면 기본값(맵은 칼덴 섬)으로 바꾸고 계정에도 고친 설정을 저장합니다',
@@ -49218,6 +49255,57 @@ const Dev = (() => {
     for (const [p, t] of outer) p.scrollTop = t;
   }
 
+  // ---------- v38.05 개발자 데모로 들어가는 창 (CLAUDE.md 「데모 채널」 · 데모는 같은 사이트 /demo/ — 출입 확인에서 개발자 · 부개발자만) ----------
+  //  지금 올라와 있는 데모 빌드(커밋 · 바탕 버전 · 올린 때)를 /demo/ 페이지에서 읽어 보여 준다 (1분에 한 번까지) · 데모 안에서 열면 운영 게임으로 돌아가는 창
+  const DEMO_URL = '/demo/';
+  const inDemo = () => location.pathname.indexOf(DEMO_URL) === 0;
+  let demoQ = null, demoT = 0;
+  function demoPeek() {
+    if (demoQ && Date.now() - demoT < 60000) return demoQ;
+    demoT = Date.now();
+    demoQ = fetch(DEMO_URL, { cache: 'no-store', credentials: 'same-origin' }).then((r) => {
+      if (r.status === 404) return { none: true };
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text().then((t) => { const m = /\{"sha":"([\w-]{1,40})","base":"([^"<]{0,20})","at":"([^"<]{1,40})","dirty":(true|false)\}/.exec(t); return m ? { sha: m[1], base: m[2], at: m[3], dirty: m[4] === 'true' } : { unknown: true }; });
+    }).catch((e) => { demoT = 0; return { err: String((e && e.message) || e) }; });
+    return demoQ;
+  }
+  function demoCard(box) {
+    const here = inDemo(), c = h('div', 'dev-demo' + (here ? ' here' : ''));
+    const head = h('div', 'dd-head'), ico = h('i', 'dd-radar'), tt = h('div', 'dd-tt');
+    ico.setAttribute('aria-hidden', 'true');
+    tt.append(h('b', '', here ? '지금 데모 버전입니다' : '개발자 데모'), h('span', '', here ? '운영 게임과 로그인 · 기록이 따로입니다 — 여기서 얻은 것은 서버에 남지 않습니다' : '큰 개편을 운영보다 먼저 시험하는 판 · 개발자 · 부개발자만 들어갈 수 있습니다'));
+    head.append(ico, tt, h('span', 'dd-chip', 'DEMO')); c.appendChild(head);
+    const st = h('div', 'dd-st'); st.append(h('i', ''), h('span', '', '올라와 있는 데모 빌드 확인 중…')); c.appendChild(st);
+    const row = h('div', 'dev-row dd-go'); c.appendChild(row);
+    const go = (label, cls, fn) => { const b = h('button', 'btn ' + cls, label); b.type = 'button'; b.addEventListener('click', () => { Audio.ui(); fn(); }); row.appendChild(b); return b; };
+    const fight = inMatch() && !G.training;   // 경기 중 같은 창으로 가면 경기를 떠난다 → 새 탭만
+    let b1 = null, b2 = null;
+    if (here) go('운영 게임으로 →', 'amber dd-in', () => { location.href = '/'; });
+    else {
+      b1 = go(fight ? '경기 중에는 새 탭으로' : '데모로 들어가기 →', 'amber dd-in', () => { location.href = DEMO_URL; });
+      if (fight) b1.disabled = true;
+      //  'noopener' 를 주면 열려도 null 이 와서 막혔는지 알 수 없다 → 열고 나서 opener 를 끊음 · 팝업이 막히면 안내만 (이 창은 그대로)
+      b2 = go('새 탭으로 열기', 'dd-tab', () => { const w = window.open(DEMO_URL, '_blank'); if (w) { try { w.opener = null; } catch (e) { /* 그대로 */ } } else { st.className = 'dd-st bad'; st.lastChild.textContent = '새 탭을 열지 못했습니다 (팝업 막힘)' + (fight ? '' : ' — 「데모로 들어가기」를 눌러 주세요'); } });
+    }
+    c.appendChild(h('div', 'dev-note', here ? '운영 게임으로 가면 운영 계정 로그인 그대로 돌아갑니다 (데모 로그인은 이 기기에 남음)'
+      : '들어가면 데모 출입 확인에서 같은 계정으로 한 번 더 로그인합니다 (로그인 · 저장이 운영과 따로) · 데모에서 얻은 재화 · 전적은 서버에 저장되지 않습니다 · 버그가 있을 수 있습니다'));
+    box.appendChild(c);
+    demoPeek().then((d) => {
+      if (!st.isConnected) return;
+      const say = (cls, html) => { st.className = 'dd-st ' + cls; st.lastChild.innerHTML = html; };
+      const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+      if (d.none) { say('bad', '지금 올라와 있는 데모가 없습니다'); if (b1) b1.disabled = true; if (b2) b2.disabled = true; }
+      else if (d.sha) {   // 조각마다 줄바꿈 없이 (좁은 화면에서 날짜 가운데가 끊기지 않게) · 날짜는 데모 부팅 화면 BUILD 판처럼 짧게
+        const t = new Date(d.at), p2 = (n) => String(n).padStart(2, '0'), seg = (s) => `<span class="dd-seg">${s}</span>`;
+        const when = isNaN(t) ? esc(d.at) : `${t.getMonth() + 1}.${p2(t.getDate())} ${p2(t.getHours())}:${p2(t.getMinutes())}`;
+        say('ok', [seg(`BUILD <b>${esc(d.sha)}</b>${d.dirty ? '*' : ''}`), seg(`기반 ${esc(d.base || '?')}`), seg(`${when} 올림 <em>${esc(agoT(d.at))}</em>`)].concat(d.dirty ? [seg('커밋하지 않은 고침이 섞인 빌드')] : []).join(' · '));
+      }
+      else if (d.unknown) say('ok', '데모가 올라와 있습니다 (빌드 정보는 읽지 못함)');
+      else say('bad', `데모 빌드를 확인하지 못했습니다 — ${esc(d.err || '')} (들어가 볼 수는 있음)`);
+    });
+  }
+
   // ---------- 패널 ----------
   function close() { pwClose(); $('devPanel').hidden = true; }
   function open() { if (!is()) return; ACC.list = null; ACC.err = ''; ACC.msg = ''; ACC.sel = ''; ACC.det = {}; render(); $('devPanel').hidden = false; Audio.ui(); }   // 열 때마다 계정 목록을 새로
@@ -49236,6 +49324,7 @@ const Dev = (() => {
     let render2 = () => {};
     const L = levelFromXp(STATS.xp || 0), own = (o, all) => `${o}/${all}`;
     box.appendChild(h('div', 'dev-who', `${roleName()} 계정: ${Cloud.name} · 옷 ${own(Eco.ownedSkins().size, Object.keys(Body.SKINS).length)} · 차량 ${own((STATS.vskins || []).length, Object.keys(VSKINS).length)} · 총기 ${own(Eco.gskinsOwned().length, Object.keys(GSKINS).filter((id) => !(GSKINS[id].upg && GSKINS[id].upg.lv) && (!GSKINS[id].tester || Eco.isBeta())).length)}`));
+    demoCard(box);   // v38.05 개발자 데모 (맨 위)
     // 재화·레벨·미션 (로비·경기 어디서나)
     let r = sec('재화', `골드 탄피 ${Eco.gold.toLocaleString()} · 차량 코인 ${Eco.coin} · 총기 코인 ${Eco.gcoin}`);
     btn(r, `${GOLD_NAME} +10,000`, () => { Eco.devAdd('gold', 10000); return `${GOLD_NAME} +10,000`; });

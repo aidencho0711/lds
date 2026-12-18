@@ -567,6 +567,57 @@ const Dev = (() => {
     for (const [p, t] of outer) p.scrollTop = t;
   }
 
+  // ---------- v38.05 개발자 데모로 들어가는 창 (CLAUDE.md 「데모 채널」 · 데모는 같은 사이트 /demo/ — 출입 확인에서 개발자 · 부개발자만) ----------
+  //  지금 올라와 있는 데모 빌드(커밋 · 바탕 버전 · 올린 때)를 /demo/ 페이지에서 읽어 보여 준다 (1분에 한 번까지) · 데모 안에서 열면 운영 게임으로 돌아가는 창
+  const DEMO_URL = '/demo/';
+  const inDemo = () => location.pathname.indexOf(DEMO_URL) === 0;
+  let demoQ = null, demoT = 0;
+  function demoPeek() {
+    if (demoQ && Date.now() - demoT < 60000) return demoQ;
+    demoT = Date.now();
+    demoQ = fetch(DEMO_URL, { cache: 'no-store', credentials: 'same-origin' }).then((r) => {
+      if (r.status === 404) return { none: true };
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text().then((t) => { const m = /\{"sha":"([\w-]{1,40})","base":"([^"<]{0,20})","at":"([^"<]{1,40})","dirty":(true|false)\}/.exec(t); return m ? { sha: m[1], base: m[2], at: m[3], dirty: m[4] === 'true' } : { unknown: true }; });
+    }).catch((e) => { demoT = 0; return { err: String((e && e.message) || e) }; });
+    return demoQ;
+  }
+  function demoCard(box) {
+    const here = inDemo(), c = h('div', 'dev-demo' + (here ? ' here' : ''));
+    const head = h('div', 'dd-head'), ico = h('i', 'dd-radar'), tt = h('div', 'dd-tt');
+    ico.setAttribute('aria-hidden', 'true');
+    tt.append(h('b', '', here ? '지금 데모 버전입니다' : '개발자 데모'), h('span', '', here ? '운영 게임과 로그인 · 기록이 따로입니다 — 여기서 얻은 것은 서버에 남지 않습니다' : '큰 개편을 운영보다 먼저 시험하는 판 · 개발자 · 부개발자만 들어갈 수 있습니다'));
+    head.append(ico, tt, h('span', 'dd-chip', 'DEMO')); c.appendChild(head);
+    const st = h('div', 'dd-st'); st.append(h('i', ''), h('span', '', '올라와 있는 데모 빌드 확인 중…')); c.appendChild(st);
+    const row = h('div', 'dev-row dd-go'); c.appendChild(row);
+    const go = (label, cls, fn) => { const b = h('button', 'btn ' + cls, label); b.type = 'button'; b.addEventListener('click', () => { Audio.ui(); fn(); }); row.appendChild(b); return b; };
+    const fight = inMatch() && !G.training;   // 경기 중 같은 창으로 가면 경기를 떠난다 → 새 탭만
+    let b1 = null, b2 = null;
+    if (here) go('운영 게임으로 →', 'amber dd-in', () => { location.href = '/'; });
+    else {
+      b1 = go(fight ? '경기 중에는 새 탭으로' : '데모로 들어가기 →', 'amber dd-in', () => { location.href = DEMO_URL; });
+      if (fight) b1.disabled = true;
+      //  'noopener' 를 주면 열려도 null 이 와서 막혔는지 알 수 없다 → 열고 나서 opener 를 끊음 · 팝업이 막히면 안내만 (이 창은 그대로)
+      b2 = go('새 탭으로 열기', 'dd-tab', () => { const w = window.open(DEMO_URL, '_blank'); if (w) { try { w.opener = null; } catch (e) { /* 그대로 */ } } else { st.className = 'dd-st bad'; st.lastChild.textContent = '새 탭을 열지 못했습니다 (팝업 막힘)' + (fight ? '' : ' — 「데모로 들어가기」를 눌러 주세요'); } });
+    }
+    c.appendChild(h('div', 'dev-note', here ? '운영 게임으로 가면 운영 계정 로그인 그대로 돌아갑니다 (데모 로그인은 이 기기에 남음)'
+      : '들어가면 데모 출입 확인에서 같은 계정으로 한 번 더 로그인합니다 (로그인 · 저장이 운영과 따로) · 데모에서 얻은 재화 · 전적은 서버에 저장되지 않습니다 · 버그가 있을 수 있습니다'));
+    box.appendChild(c);
+    demoPeek().then((d) => {
+      if (!st.isConnected) return;
+      const say = (cls, html) => { st.className = 'dd-st ' + cls; st.lastChild.innerHTML = html; };
+      const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+      if (d.none) { say('bad', '지금 올라와 있는 데모가 없습니다'); if (b1) b1.disabled = true; if (b2) b2.disabled = true; }
+      else if (d.sha) {   // 조각마다 줄바꿈 없이 (좁은 화면에서 날짜 가운데가 끊기지 않게) · 날짜는 데모 부팅 화면 BUILD 판처럼 짧게
+        const t = new Date(d.at), p2 = (n) => String(n).padStart(2, '0'), seg = (s) => `<span class="dd-seg">${s}</span>`;
+        const when = isNaN(t) ? esc(d.at) : `${t.getMonth() + 1}.${p2(t.getDate())} ${p2(t.getHours())}:${p2(t.getMinutes())}`;
+        say('ok', [seg(`BUILD <b>${esc(d.sha)}</b>${d.dirty ? '*' : ''}`), seg(`기반 ${esc(d.base || '?')}`), seg(`${when} 올림 <em>${esc(agoT(d.at))}</em>`)].concat(d.dirty ? [seg('커밋하지 않은 고침이 섞인 빌드')] : []).join(' · '));
+      }
+      else if (d.unknown) say('ok', '데모가 올라와 있습니다 (빌드 정보는 읽지 못함)');
+      else say('bad', `데모 빌드를 확인하지 못했습니다 — ${esc(d.err || '')} (들어가 볼 수는 있음)`);
+    });
+  }
+
   // ---------- 패널 ----------
   function close() { pwClose(); $('devPanel').hidden = true; }
   function open() { if (!is()) return; ACC.list = null; ACC.err = ''; ACC.msg = ''; ACC.sel = ''; ACC.det = {}; render(); $('devPanel').hidden = false; Audio.ui(); }   // 열 때마다 계정 목록을 새로
@@ -585,6 +636,7 @@ const Dev = (() => {
     let render2 = () => {};
     const L = levelFromXp(STATS.xp || 0), own = (o, all) => `${o}/${all}`;
     box.appendChild(h('div', 'dev-who', `${roleName()} 계정: ${Cloud.name} · 옷 ${own(Eco.ownedSkins().size, Object.keys(Body.SKINS).length)} · 차량 ${own((STATS.vskins || []).length, Object.keys(VSKINS).length)} · 총기 ${own(Eco.gskinsOwned().length, Object.keys(GSKINS).filter((id) => !(GSKINS[id].upg && GSKINS[id].upg.lv) && (!GSKINS[id].tester || Eco.isBeta())).length)}`));
+    demoCard(box);   // v38.05 개발자 데모 (맨 위)
     // 재화·레벨·미션 (로비·경기 어디서나)
     let r = sec('재화', `골드 탄피 ${Eco.gold.toLocaleString()} · 차량 코인 ${Eco.coin} · 총기 코인 ${Eco.gcoin}`);
     btn(r, `${GOLD_NAME} +10,000`, () => { Eco.devAdd('gold', 10000); return `${GOLD_NAME} +10,000`; });
