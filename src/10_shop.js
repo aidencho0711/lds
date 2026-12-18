@@ -377,7 +377,7 @@ const Shop = (() => {
   //  아직 없는 그림은 빈 칸으로 두고 로비 프레임마다 하나씩 그려 넣는다(<img data-th>)
   const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', TQ = [];
   const gkey = (gun, id) => 'gs:' + gun + ':' + (id || '');
-  const gunThumb = (gun, id) => thumb(gkey(gun, id), () => buildGunMesh(gun, {}, id || null), 240, 104, [-1, 0.22, 0.12]);
+  const gunThumb = (gun, id) => thumb(gkey(gun, id), () => buildGunMesh(gun, {}, id || null, 'hi'), 240, 104, [-1, 0.22, 0.12]);
   // 대기열: [열쇠, 그리는 함수] — 총기 스킨·헬멧·가방 스킨 썸네일이 같이 쓴다
   function queued(k, make) { if (THUMB[k] !== undefined) return THUMB[k] || BLANK; if (!TQ.some((q) => q[0] === k)) TQ.push([k, make]); return BLANK; }
   const gunSrc = (gun, id) => queued(gkey(gun, id), () => gunThumb(gun, id));
@@ -1237,7 +1237,7 @@ const Cutscene = (() => {
     // 총기 스킨이 나오면 케이스에서 떠오를 총 (가운데를 축으로 돌게 감쌈)
     if (S.gun) { S.sc.remove(S.gun); if (S.gun.userData.card) S.gun.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); S.gun = null; }   // v30 로비 그림 액자는 그때그때 만든 것이라 치움
     if (top && top.k === 'gskin' && GSKINS[top.id]) {
-      const g = buildGunMesh(GSKINS[top.id].gun, {}, top.id), bb = new THREE.Box3().setFromObject(g), pv = new THREE.Group();
+      const g = buildGunMesh(GSKINS[top.id].gun, {}, top.id, 'hi'), bb = new THREE.Box3().setFromObject(g), pv = new THREE.Group();
       g.position.sub(bb.getCenter(new THREE.Vector3())); pv.add(g); pv.scale.setScalar(Math.min(2.6, 1.75 / Math.max(0.3, bb.max.z - bb.min.z)));
       pv.visible = false; pv.userData.gun = g; S.sc.add(pv); S.gun = pv;
     } else if (top && top.k === 'lobby' && LOBBIES[top.id]) {
