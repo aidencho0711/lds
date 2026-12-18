@@ -93,8 +93,9 @@ grep -rl "/home/claude/br" test/ | xargs sed -i "s#/home/claude/br/node_modules#
 **코드 스타일** — 주석과 UI 문자열은 한국어. 기존 파일의 들여쓰기(2칸)와 조밀한 한 줄 스타일을 따릅니다.
 새 기능은 가능한 한 기존 생성기·헬퍼를 재사용하고, 외부 에셋이나 라이브러리를 새로 끌어오지 않습니다.
 
-**Git** — 커밋·푸시는 요청받았을 때만 합니다. 작업은 로컬 작업 브랜치(worktree)에서 하고,
-main 병합은 사용자가 배포를 원할 때만 (main push = 프로덕션 배포).
+**Git** — 작업은 로컬 작업 브랜치(worktree)에서 합니다. **배포는 묻지 않고 바로** (2026-12-18 사용자 지시 「앞으로 모든 작업을 완료하면 바로 배포해줘 (데모는 데모에)」):
+작업을 끝내고 검증했으면 같은 차례에 — 운영 수정은 main push(= 프로덕션 배포) → 운영 확인 → 버전 태그,
+초대규모 개편 작업은 아래 「데모 채널」로 `node demo.js publish` (승격 전까지 운영 main 빌드에는 넣지 않음).
 GitHub 에는 **브랜치를 `main` 하나만** 둡니다 (2026-12-14 사용자 지시 — 그때까지의 버전 브랜치 103개를 같은 이름의 태그로 바꾸고 지움,
 버전이 아닌 옛 기능 브랜치는 `archive/<이름>` 태그). 출시 표시는 브랜치가 아니라 **태그**.
 
@@ -127,7 +128,7 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 - **빌드** `node build.js --demo` → `dist-demo/` (묶음 주소 `/demo/c/…` · 운영 `dist/` 는 건드리지 않음 · gitignore).
   `src/00_channel.js` 의 `LD_DEMO` 에 빌드 정보가 들어가고(운영 빌드는 `null` → 데모 코드는 모두 꺼짐), 부팅 화면이 `src/demo/boot.html`(데모 부팅 화면 「시험장 출입」 + 출입 확인)로,
   `<head>` 는 검색 제외만(앱 설치 manifest 없음 → 서비스 워커를 등록 · 해제하지 않음).
-- **올리기** `node demo.js publish -m "무엇을" -m "Co-Authored-By: …"` — origin/main 위에 `dist/demo/` 만 바꾼 커밋을 임시 인덱스로 만들어 main 에 push
+- **올리기** (묻지 않고 — 끝내고 검증한 조각마다 바로 · 2026-12-18 사용자 지시) `node demo.js publish -m "무엇을" -m "Co-Authored-By: …"` — origin/main 위에 `dist/demo/` 만 바꾼 커밋을 임시 인덱스로 만들어 main 에 push
   (작업 폴더 · 로컬 main 은 그대로 · dist/demo 밖이 바뀌면 멈춤 · 커밋 제목 `demo — …` · 버전 번호 · 버전 태그 없음). `--dry` 는 커밋만 만들어 보여 줌.
   main push 라 Vercel 운영 배포가 한 번 돌지만 루트 운영 게임은 바이트까지 같아 운영 플레이어에게 새 버전 알림도 뜨지 않는다 (Vercel ETag = 내용 MD5).
   올린 뒤 /demo/ 부팅 화면의 BUILD 커밋 · 화면 아래 DEMO 표시로 확인.
