@@ -69,7 +69,7 @@ const UpgLab = (() => {
     const pv = S.pivots[slot];
     if (S.guns[slot]) { const old = S.guns[slot]; GunSkin.inspectStop(old.userData.gun); if (fx) GunSkin.holster(old.userData.gun, 0.28); pv.remove(old); }   // 넣기: 장면에 남겨 빛 띠로 사라지게
     S.guns[slot] = null; S.ids[slot] = id; if (!id) return;
-    const gun = buildGunMesh(GSKINS[id].gun, st.att ? LAB_ATT : {}, id), bb = new THREE.Box3().setFromObject(gun), c = bb.getCenter(new THREE.Vector3());
+    const gun = buildGunMesh(GSKINS[id].gun, st.att ? LAB_ATT : {}, id, 'hi'), bb = new THREE.Box3().setFromObject(gun), c = bb.getCenter(new THREE.Vector3());
     // 총 길이를 1.35m 로 맞춤 (총마다 크기가 달라도 화면 가운데에 같은 크기로)
     gun.position.sub(c); const w = new THREE.Group(); w.add(gun); w.userData.gun = gun; w.userData.len = bb.max.z - bb.min.z; w.scale.setScalar(1.35 / Math.max(0.3, w.userData.len)); pv.add(w); S.guns[slot] = w;
     if (fx) GunSkin.draw(gun, 0.75, null, true);
