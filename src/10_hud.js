@@ -976,10 +976,11 @@ const HUD = (() => {
   const WH_WEAR = ['hat', 'top', 'bottom', 'shoes', 'gloves', 'chute'];
   const whGroup = (c) => (c === 'all' || WH_WEAR.includes(c) ? 'wear' : c === 'helmet' || c === 'pack' ? 'gear' : c);
   // 분류 레일: [묶음, 이름, 풍선 도움말] (공방소는 EvoLab 이 있을 때 맨 끝에)
-  const WH_RAIL = [['wear', '의상', '의상 — 모자 · 상의 · 하의 · 신발 · 장갑 · 낙하산'], ['gear', '장비', '장비 — 헬멧 · 가방 스킨 (경기에서 주운 모든 레벨에 적용)'], ['melee', '근접', '근접 무기 스킨 — 식칼 · 마체테 · 프라이팬 · 쇠지렛대'],
+  const WH_RAIL = [['look', '외형', '외형 — 성별 · 지역 · 피부색 · 이목구비 · 머리 모양 (초대규모 1부 · 사실 얼굴)'], ['wear', '의상', '의상 — 모자 · 상의 · 하의 · 신발 · 장갑 · 낙하산'], ['gear', '장비', '장비 — 헬멧 · 가방 스킨 (경기에서 주운 모든 레벨에 적용)'], ['melee', '근접', '근접 무기 스킨 — 식칼 · 마체테 · 프라이팬 · 쇠지렛대'],
     ['throw', '투척', '투척 무기 스킨 — 수류탄 · 연막탄 · 화염병 · 섬광탄 …'], ['heal', '회복', '회복 아이템 스킨 — 붕대 · 구급상자 · 의료 키트 · 에너지 드링크 · 진통제'], ['gun', '총기', '총기 스킨'], ['veh', '차량', '차량 스킨']];
   // 레일 아이콘 (선 그림 · currentColor) — 공방소는 에보 코어(Evo.ico)
   const WH_SVG = {
+    look: '<path d="M12 3.2c-3.7 0-6.2 2.9-6.2 6.9 0 4.6 2.7 8.7 6.2 8.7s6.2-4.1 6.2-8.7c0-4-2.5-6.9-6.2-6.9z"/><path d="M9.4 10.6h.01M14.6 10.6h.01M10.2 14.6c1.1.8 2.5.8 3.6 0M5.9 9c1.6-1.4 3.6-2.6 6.4-2.6 2.5 0 4.5 1 5.9 2.6"/>',
     wear: '<path d="M8 3 3 6l2 4 2-1v12h10V9l2 1 2-4-5-3c-.6 1.5-2.2 2.4-4 2.4S8.6 4.5 8 3z"/>',
     gear: '<path d="M4 15.5c0-6 3.6-10 8.4-10s8.2 4 8.2 10z"/><path d="M3.4 15.5h17.8v2H3.4zM8 18.8 6.5 22M16.6 18.8l1.5 3.2"/>',
     melee: '<path d="M4 20l3-3 2 2-3 3zM8.5 15.5 18 4.5c1-1 2.5-.5 2 1L10.5 17.5z"/>',
@@ -1032,7 +1033,7 @@ const HUD = (() => {
     // 빈 칸: 지금과 같은 안내 + 상점 열기
     const empty = (msg) => { const e = h('div', 'wh-empty'); e.appendChild(h('span', '', msg)); const s = h('button', 'btn sm', '상점 열기 ›'); s.type = 'button'; s.addEventListener('click', () => { Audio.init(); Audio.ui(); setTab('shop'); }); e.appendChild(s); return e; };
     // 목록 모양: row = 가로 카드(정사각 그림) · tile = 그림이 위인 타일(옆모습 그림) · evo = 공방소
-    grid.dataset.k = whCat === 'evo' ? 'evo' : whCat === 'gun' || whCat === 'veh' || whCat === 'melee' ? 'tile' : 'row';
+    grid.dataset.k = whCat === 'look' ? 'look' : whCat === 'evo' ? 'evo' : whCat === 'gun' || whCat === 'veh' || whCat === 'melee' ? 'tile' : 'row';
     { const P = grid.closest('.wh-pane'); if (P) P.classList.toggle('evo', whCat === 'evo'); } if (wal) wal.hidden = whCat !== 'evo';
     const list = (box = grid) => { const l = h('div', 'wh-list'); box.appendChild(l); return l; };
     const card = (slot, id) => {
@@ -1060,7 +1061,9 @@ const HUD = (() => {
       b.addEventListener('click', () => { if (!on) equipSkin(slot.id, id || null); });
       return b;
     };
-    if (whCat === 'evo') {
+    if (whCat === 'look') {
+      LookUI.render(grid, subBar, ctx, () => { renderWarehouse(); showcase(); });   // 초대규모 1부: 외형 (10_look.js)
+    } else if (whCat === 'evo') {
       // v27 EPSILON EVOLUTION 공방소 (10_evo_lab.js): 작은 탭 · 지갑(목록 위 고정) · 그 탭 화면
       subBar([['up', '업그레이드', 0, T.ready > 0], ['mat', '재료', 0, T.supply], ['how', '얻는 방법']], whEvo, (k) => { whEvo = k; whEvoPick = true; });
       if (wal) EvoLab.wallet(wal, same);
@@ -1181,7 +1184,7 @@ ${S.lore || ''}`;
   }
   // 창고 3D: 차량 분류면 장착한(없으면 기본) 차량을, 아니면 캐릭터
   function showcase() {
-    Lobby.gearView = (whCat === 'helmet' || whCat === 'pack') ? { k: whCat, lv: whLv } : null;   // v23 창고에서 헬멧·가방 보기
+    Lobby.gearView = (whCat === 'helmet' || whCat === 'pack') ? { k: whCat, lv: whLv } : whCat === 'look' ? { k: 'face' } : null;   // v23 창고에서 헬멧·가방 보기 · 외형은 얼굴 가까이
     if (lobbyTab !== 'custom') return;
     if (whCat === 'veh' && whVeh === 'plane') Lobby.show({ kind: 'plane', skin: Eco.plook() });
     else if (whCat === 'veh') { const vl = Eco.vlook(); Lobby.show({ kind: 'veh', type: whVeh, skin: vl[whVeh], lv: vl[whVeh] && typeof Evo !== 'undefined' ? Evo.lv(vl[whVeh]) : 0 }); }

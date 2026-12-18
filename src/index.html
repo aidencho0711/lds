@@ -1247,7 +1247,7 @@
   //  이 페이지의 묶음 폴더(운영 /c/ · 데모 /demo/c/)만 — 같은 사이트의 다른 판 묶음은 그 판이 정리한다
   const prune = () => {
     try {
-      if (!window.caches) return; const keep = new Set(parts.src.concat(parts.css || []).map((u) => new URL(u, location.href).pathname)), dir = new URL('./', new URL(parts.src[0], location.href)).pathname;
+      if (!window.caches) return; const keep = new Set(parts.src.concat(parts.css || [], parts.as || []).map((u) => new URL(u, location.href).pathname)), dir = new URL('./', new URL(parts.src[0], location.href)).pathname;
       caches.open('ldr-v1').then((c) => c.keys().then((ks) => ks.forEach((k) => { const p = new URL(k.url).pathname; if (p.indexOf(dir) === 0 && /\/c\/[^/]+$/.test(p) && !keep.has(p)) c.delete(k); }))).catch(() => 0);
     } catch (e) { /* 없음 */ }
   };

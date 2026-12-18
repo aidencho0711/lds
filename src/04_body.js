@@ -1071,14 +1071,22 @@ const Body = (() => {
       beard: ['none', 'stubble', 'none', 'beard', 'stubble', 'none', 'none'][(i * 3) % 7], eye: EYES[Math.floor(R() * EYES.length)] });
     return out;
   })();
-  function randomBody(r) { const R = r || Math.random; return BOT_BODIES[Math.floor(R() * BOT_BODIES.length) % BOT_BODIES.length]; }
+  // 초대규모 1부: 봇은 사실 얼굴의 출발 얼굴(04_body_head.js Face.botBodies)에서 — 난수는 예전처럼 한 번만 씀
+  function randomBody(r) { const R = r || Math.random, L = typeof Face !== 'undefined' ? Face.botBodies() : BOT_BODIES; return L[Math.floor(R() * L.length) % L.length]; }
   // 장착 정보 정리: 없는 스킨·잘못된 슬롯은 기본값으로
   function normEquip(eq) {
     const out = Object.assign({}, DEFAULT_LOOK);
     if (eq && typeof eq === 'object') for (const sl of SLOTS) { const v = eq[sl.id]; if (v === null && sl.optional) out[sl.id] = null; else if (v && SKINS[v] && SKINS[v].slot === sl.id) out[sl.id] = v; }
     return out;
   }
-  function makeLook(equip, body) { return Object.assign({}, PLAYER_BODY, body || {}, normEquip(equip)); }
+  // 몸 값 검사: 파티·서버에서 온 값도 거침 (모르는 머리 모양·숫자가 아닌 색은 기본값) — 얼굴 값(sex·reg·sk·fx …)은 Face.norm 이 따로 검사
+  const BODY_OK = { tone: (v) => typeof v === 'number' && v >= 0 && v <= 0xffffff, hairColor: (v) => typeof v === 'number' && v >= 0 && v <= 0xffffff, eye: (v) => typeof v === 'number' && v >= 0 && v <= 0xffffff,
+    hair: (v) => Object.prototype.hasOwnProperty.call(HAIR_STYLES, v), beard: (v) => v === 'none' || v === 'stubble' || v === 'beard' };
+  function makeLook(equip, body) {
+    const b = Object.assign({}, body && typeof body === 'object' ? body : {});
+    for (const k in BODY_OK) if (k in b && !BODY_OK[k](b[k])) delete b[k];
+    return Object.assign({}, PLAYER_BODY, b, normEquip(equip));
+  }
   // 모자는 따로 붙는 메시라 지오메트리 열쇠에 넣지 않는다 (모자만 바꿔도 몸 메시 공유)
   const lookKey = (L) => [L.top, L.bottom, L.shoes, L.gloves, L.tone, L.hair, L.hairColor, L.beard, L.eye, L.mannequin ? 'm' : ''].join('|');
   const GEO = new Map();
@@ -1091,14 +1099,14 @@ const Body = (() => {
     const B = new GB(lod);
     let top = SKINS[look.top] || SKINS.top_basic, bot = SKINS[look.bottom] || SKINS.bottom_basic, sh = SKINS[look.shoes] || SKINS.shoes_basic;
     if (look.mannequin) { top = Object.assign({}, SKINS.top_basic, { color: 0xbda27c }); bot = Object.assign({}, SKINS.bottom_basic, { color: 0xa88f6a, belt: 0x6e5c45 }); sh = Object.assign({}, SKINS.shoes_basic, { color: 0x6a5842, sole: 0x3a3128 }); }
-    buildHead(B, look, lod); buildNeck(B, look, lod);
+    buildHead(B, look, lod); buildNeck(B, look, lod); const headI = B.I.length;   // headI: 머리·머리카락·수염·목 색인 끝 (가까운 사실 얼굴이 이 앞을 숨기고 목까지 그림 — 04_body_head.js)
     if (!isLong(top)) buildArmsSkin(B, look, lod, armFrom(top));
     buildHands(B, look, lod);
     (TOPS[top.kind] || TOPS.tee)(B, look, top, lod);
     (BOTTOMS[bot.kind] || BOTTOMS.cargo)(B, look, bot, lod);
     if (bot.kind === 'shorts') buildLegsSkin(B, look, lod, 0.27);
     (SHOES[sh.kind] || SHOES.boots)(B, look, sh, lod);
-    g = B.geometry(); g.userData.verts = B.n; GEO.set(key, g);
+    g = B.geometry(); g.userData.verts = B.n; g.userData.headI = headI; GEO.set(key, g);
     return g;
   }
   // 1인칭 팔: 소매·팔 피부·손만 (같은 뼈대 번호)
@@ -1129,5 +1137,5 @@ const Body = (() => {
     return { B, list, skel, mesh: m };
   }
   return { DEF, BI, REST, LEN, SIDES, SLOTS, SKINS, DEFAULT_LOOK, PLAYER_BODY, TONES, makeLook, normEquip, randomBody, lookKey, geometry, armsGeometry, instance, armsInstance, material, rigidMaterial, hatMesh, bindPose, headPoint, HC, cellUV,
-    get atlas() { return ATLAS; }, get emissive() { return EMI; }, get cache() { return GEO; }, fogMax: FOGMAX, charFog, farColor };
+    get atlas() { return ATLAS; }, get emissive() { return EMI; }, get cache() { return GEO; }, fogMax: FOGMAX, charFog, farColor, NECK };
 })();

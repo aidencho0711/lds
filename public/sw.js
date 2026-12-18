@@ -19,7 +19,7 @@ const THREE = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js
 const LIB = [/^https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r\d+\//, /^https:\/\/(cdn\.jsdelivr\.net\/npm|unpkg\.com)\/(three|@supabase\/supabase-js)@\d+\.\d+\.\d+\//, /^https:\/\/fonts\.gstatic\.com\//];
 const FONT_CSS = /^https:\/\/fonts\.googleapis\.com\/css2?\?/;
 // v30.3 게임 코드 묶음 · CSS (dist/c/이름.해시.js|css): 이름에 내용 해시가 있어 같은 주소의 내용은 바뀌지 않는다 → 캐시 먼저 (옛 묶음은 페이지가 시작 20초 뒤 지움 · src/index.html prune)
-const PART = /\/c\/[\w-]+\.[0-9a-f]{10}\.(js|css)$/;
+const PART = /\/c\/[\w-]+\.[0-9a-f]{10}\.(js|css|bin)$/;   // .bin = 구운 에셋 (초대규모 1부 · 머리 데이터)
 const ok = (r) => !!r && r.status === 200 && !r.redirected && (r.type === 'basic' || r.type === 'cors');
 // 캐시 저장소를 쓰는 일: 바로 나는 오류(저장소를 아예 못 씀)도 거절로 바꿔 받는 쪽의 catch 가 함께 삼키게
 const cs = (f) => new Promise((res) => res(f()));

@@ -28,6 +28,21 @@ if (DEMO) {
   if (!piece[k] || piece[k].split(M).length !== 2) fail('src/00_channel.js 에 /*LD_DEMO*/null 자리가 한 곳 있어야 함');
   piece[k] = piece[k].replace(M, () => '/*LD_DEMO*/' + JSON.stringify(demoInfo));
 }
+// 초대규모 1부: 내려받은 에셋을 구운 데이터(assets/ — tools/human_bake.js 가 MakeHuman CC0 원본에서 만듦)는 c/이름.해시.bin 으로 내보내고
+//  주소를 04_body_head.js 의 /*LD_ASSET*/null 자리에 { 이름: 주소 } 로 (데모는 /demo/ 로 시작) — 게임은 로비가 뜬 뒤 늦게 받는다
+const ASSET = {}, assetOut = {};
+for (const [k, f] of [['head', 'assets/human/head.bin']]) {
+  const p = path.join(__dirname, f); if (!fs.existsSync(p)) continue;
+  const b = fs.readFileSync(p), u = 'c/' + k + '.' + require('crypto').createHash('sha256').update(b).digest('hex').slice(0, 10) + '.bin'; assetOut[u] = b; ASSET[k] = u;
+}
+{
+  const k = '04_body_head.js', M = '/*LD_ASSET*/null';
+  if (piece[k]) {
+    if (piece[k].split(M).length !== 2) fail('src/04_body_head.js 에 /*LD_ASSET*/null 자리가 한 곳 있어야 함');
+    const at0 = (u) => (DEMO ? DEMO_BASE + u : u);
+    piece[k] = piece[k].replace(M, () => '/*LD_ASSET*/' + JSON.stringify(Object.fromEntries(Object.entries(ASSET).map(([n, u]) => [n, at0(u)]))));
+  }
+}
 const js = files.map(f => piece[f]).join('\n');
 const css = lf(fs.readFileSync(path.join(src, 'style.css'), 'utf8'));
 // 데모: 부팅 화면 블록(「낙하 고도계」 ~ 웹 글꼴 CSS 앞)을 src/demo/boot.html 로 · 제목 앞에 DEMO · 출입 확인에 쓸 서버 설정(00_config.js 의 CLOUD_CFG)과 빌드 정보를 넣음
@@ -61,12 +76,13 @@ const out = {}; // 'c/이름.해시.js' → 글
 const partSrc = PARTS.map((n) => { const t = partText(n); if (t.indexOf('__LDC') < 0) return null; const u = 'c/' + n + '.' + hash(t) + '.js'; out[u] = t; return u; }).filter(Boolean);
 for (const f of files) if (!PARTS.includes(partOf(f))) { console.error('빌드 실패 — 묶음을 정하지 못한 파일: ' + f); process.exit(1); }
 const cssUrl = 'c/style.' + hash(css) + '.css'; out[cssUrl] = css;
+Object.assign(out, assetOut);   // 구운 에셋(c/*.bin)도 같은 c/ 폴더에 쓰고, 목록에 없는 옛 것은 지움 (문법 검사는 partSrc 만)
 // 배포용 HTML: <style>/*STYLE*/</style> 는 빼고(<head> 의 link) · run 자리 = null · parts 자리 = 목록
 const RUN = /\(function \(THREE\) \{\r?\n\/\*SCRIPT\*\/\r?\n\}\)/;
 if (!RUN.test(tpl) || tpl.indexOf('/*PARTS*/null') < 0 || tpl.indexOf('<style>/*STYLE*/</style>') < 0) { console.error('빌드 실패 — src/index.html 에 /*SCRIPT*/ · /*PARTS*/null · <style>/*STYLE*/</style> 자리가 없음'); process.exit(1); }
 // 데모는 묶음 주소를 /demo/ 로 시작 (/demo 처럼 끝 / 없이 열어도 운영 묶음을 받지 않게)
 const at = (u) => (DEMO ? DEMO_BASE + u : u);
-const splitHtml = tpl.replace('<style>/*STYLE*/</style>', '').replace(RUN, 'null').replace('/*PARTS*/null', () => '/*PARTS*/' + JSON.stringify({ files, src: partSrc.map(at), css: [at(cssUrl)] }));
+const splitHtml = tpl.replace('<style>/*STYLE*/</style>', '').replace(RUN, 'null').replace('/*PARTS*/null', () => '/*PARTS*/' + JSON.stringify({ files, src: partSrc.map(at), css: [at(cssUrl)], as: Object.values(ASSET).map(at) }));
 const splitHead = '<link rel="stylesheet" href="' + at(cssUrl) + '">' + partSrc.map((u) => '<link rel="preload" href="' + at(u) + '" as="script">').join('');
 // 문법 검사: 페이지의 인라인 <script> 를 모두 파싱만 한다(실행 안 함). 오류 줄은 '// ---------- 파일 ----------' 머리로 원래 파일·줄로 되돌린다
 const syntaxErrors = (doc) => {

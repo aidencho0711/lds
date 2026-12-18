@@ -43,6 +43,7 @@ function gunProxy(gun) {
 function buildRig(look) {
   const L = look && look.top ? look : Body.makeLook(null, null);
   const I = Body.instance(L), B = I.B;
+  const hiGeo = I.hi.geometry;   // 사실 얼굴을 켜면 머리를 뺀 판(Face.headless)으로 바꿔 끼움
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(B.hips);
   root.add(I.hi); root.add(I.lo);
   const arm = (k) => {
@@ -76,10 +77,31 @@ function buildRig(look) {
     setShadow(on) {
       if (this.shadow === on) return; this.shadow = on;
       this.mesh.castShadow = this.meshLo.castShadow = on;
+      if (this.face) this.face.mesh.castShadow = on;
       for (const grp of [helmet, vest, pack, vestL, vestR, hat, gunMount, backGuns, meleeHip]) grp.traverse((o) => { if (o.isMesh) o.castShadow = on; });
     },
     // 0 = 가까이(정밀), 1 = 멀리(간략)
-    setLod(l) { if (this.lod === l) return; this.lod = l; this.mesh.visible = l === 0; this.meshLo.visible = l !== 0; const g = this.gearLv; this.setGear(g[0], g[1], g[2]); },
+    setLod(l) { if (this.lod === l) return; this.lod = l; this.mesh.visible = l === 0; this.meshLo.visible = l !== 0; const g = this.gearLv; this.setGear(g[0], g[1], g[2]); this.applyFace(); },
+    // 초대규모 1부 사실 얼굴(04_body_head.js): 원할 때(로비·창고·가까운 캐릭터) + 정밀 메시일 때만. 데이터를 아직 못 받았으면 받는 대로 켬
+    face: null, faceWant: false, faceOn: false,
+    setFace(want) {
+      want = !!want; if (this.faceWant === want) return; this.faceWant = want;
+      if (want && typeof Face !== 'undefined' && !Face.ready) { Face.load(); Face.onReady(() => this.applyFace()); }
+      this.applyFace();
+    },
+    // 외형 탭에서 이목구비만 바꿀 때: 몸은 그대로, 얼굴만 새로 (look 의 얼굴 값을 이 캐릭터 외형에 옮김)
+    refreshFace(look) {
+      for (const k of ['sex', 'reg', 'sk', 'eyeI', 'fx', 'hs']) { if (look[k] === undefined) delete L[k]; else L[k] = look[k]; }
+      if (this.face) { const m = this.face.mesh; if (m.parent) m.parent.remove(m); m.traverse((o) => { if (o.material) [].concat(o.material).forEach((x) => x.dispose()); }); this.face = null; }   // 모양은 캐시가 가짐 — 재질만 버림
+      this.faceOn = false; this.mesh.geometry = hiGeo; this.applyFace();
+    },
+    applyFace() {
+      const on = this.faceWant && this.lod === 0 && !this.far && typeof Face !== 'undefined' && Face.on && Face.ready;
+      if (on === this.faceOn) return;
+      if (on && !this.face) { if (Face.busy(L)) { Face.later(this); return; } try { this.face = Face.make(I, L); } catch (e) { console.error(e); } if (!this.face) return; this.face.mesh.castShadow = this.shadow; root.add(this.face.mesh); }
+      this.faceOn = on; if (this.face) this.face.mesh.visible = on;
+      this.mesh.geometry = on ? Face.headless(hiGeo) : hiGeo;
+    },
     // v23 아주 멀리(120m 밖이면서 화면에서 키 5화소 미만, 또는 캐릭터 안개 상한이 걸리기 시작하는 거리 밖 — 11_game.js charView loD): 손의 총은 상자 하나로,
     //  헬멧·조끼·가방·모자·허리의 근접 무기는 숨김 → 캐릭터 하나 그리기 10~16번이 2번으로 (몸 실루엣은 그대로)
     //  상한이 걸리는 자리에서 바꾸므로 장비만 더 옅게 안개에 묻히는 구간이 없고, 총과 상자의 안개도 같아 바뀌는 순간 튀지 않는다
@@ -89,6 +111,7 @@ function buildRig(look) {
       if (this.gunObj && this.gunProxy) { this.gunObj.visible = !f; this.gunProxy.visible = f; }
       for (const grp of [helmet, vest, pack, vestL, vestR, meleeHip]) grp.visible = !f;
       hat.visible = !f && !this.gearLv[0];
+      this.applyFace();
     },
   };
   return rig;

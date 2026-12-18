@@ -158,7 +158,7 @@ const Victory = (() => {
     for (const [x, z, ry] of [[0.632, 0, Math.PI / 2], [-0.632, 0, -Math.PI / 2], [0, -0.632, Math.PI]]) { const o = add(new THREE.PlaneGeometry(0.5, 0.5), lm, x, 0.6, z); o.rotation.y = ry; o.castShadow = false; }
     // 인물: 내 모습 그대로 → 금
     const fig = buildRig(info.look), r = fig;
-    fig.setLod(0); fig.setGear(info.gear[0] || 0, info.gear[1] || 0, info.gear[2] || 0); fig.chute.visible = false;
+    fig.setLod(0); fig.setFace(true); fig.setGear(info.gear[0] || 0, info.gear[1] || 0, info.gear[2] || 0); fig.chute.visible = false;
     poseStatue(fig, info);
     fig.root.traverse((o) => { if (o.isMesh) { o.material = o.isSkinnedMesh ? GOLD_SK : GOLD; o.castShadow = true; o.receiveShadow = true; } if (o.isLineSegments) o.visible = false; });
     const fg = new THREE.Group(); fg.position.y = 1.02; fg.scale.setScalar(1.35); fg.add(r.root); root.add(fg);
