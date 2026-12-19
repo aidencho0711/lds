@@ -1894,6 +1894,10 @@ body.touch .pg span { font-size: 0.7rem; }
 .acc-role { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px; border: 1px dashed rgba(150, 190, 255, 0.4); border-radius: 5px; }
 .acc-role.on { border-style: solid; background: rgba(150, 190, 255, 0.06); }
 .acc-role .acc-meta { flex: 1 1 220px; }
+/* v38.1 부개발자 직함 (10_dev.js titleRow) */
+.acc-title { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px dashed rgba(150, 190, 255, 0.3); }
+.acc-title .acc-meta { flex: 1 1 100%; }
+.acc-title .dev-sel { flex: 1 1 160px; max-width: 220px; height: 32px; }
 .acc-ban { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px dashed rgba(214, 74, 58, 0.45); border-radius: 5px; }
 .acc-banned { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.82rem; color: #f2917f; }
 .acc-banrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

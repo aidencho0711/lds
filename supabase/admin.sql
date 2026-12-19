@@ -19,6 +19,8 @@ alter table public.admins enable row level security;   -- 정책 없음: API로�
 -- v23 역할: 원래 있던 관리자(개발자)는 'dev'
 alter table public.admins add column if not exists role text not null default 'dev';
 do $$ begin alter table public.admins add constraint admins_role_chk check (role in ('dev', 'sub')); exception when duplicate_object then null; end $$;
+-- v38.1 부개발자 직함: 이름 옆에 '부개발자' 대신 보일 이름 (개발자가 정함 · null = '부개발자') — admin_set_title · staff_titles
+alter table public.admins add column if not exists title text;
 -- 관리자가 아직 하나도 없을 때만 아이디 '개발자' 계정을 등록 (v21: 다시 실행해도 지금 '개발자' 아이디를 가진 다른 계정이 관리자가 되지 않게)
 insert into public.admins (id) select id from public.profiles where lower(username) = lower('개발자') and not exists (select 1 from public.admins) on conflict do nothing;
 -- v28.1 부개발자 지정·회수 기록 (admin_set_role): 누가 · 언제 · 누구를 · 지정(sub)/회수(null) — 정책 없음: API로는 아무도 못 읽음
@@ -102,6 +104,7 @@ begin
   select jsonb_build_object('id', p.id, 'username', p.username, 'created_at', p.created_at, 'name_changed_at', p.name_changed_at, 'name_forced_at', p.name_forced_at,
       'updated_at', d.updated_at, 'last_sign_in_at', u.last_sign_in_at, 'admin', exists (select 1 from public.admins a2 where a2.id = p.id),
       'role', (select a3.role from public.admins a3 where a3.id = p.id),   -- v23 역할 · 밴
+      'title', (select a4.title from public.admins a4 where a4.id = p.id and a4.role = 'sub'),   -- v38.1 부개발자 직함 (없으면 null)
       'banned_until', p.banned_until, 'ban_reason', p.ban_reason, 'banned_by', p.banned_by, 'banned_at', p.banned_at,
       'stats', coalesce(d.stats, '{}'::jsonb) - 'sync', 'rank', d.rank)
     into r
@@ -390,3 +393,43 @@ grant execute on function public.staff_roles(uuid[]) to authenticated;
 -- v28.1
 revoke execute on function public.admin_set_role(uuid, boolean) from public, anon;
 grant execute on function public.admin_set_role(uuid, boolean) to authenticated;
+
+-- v38.1 부개발자 직함 (계정 관리 → 부개발자 계정 상세 → 직함) — 개발자만
+--  · 이름 옆에 '부개발자' 대신 보일 이름 (예: 계정 관리 담당자) · 1~12자 · 빈 값이나 '부개발자'면 기본으로 (null)
+--  · 꺾쇠(<>)·따옴표·역슬래시·제어 문자는 안 됨 · '개발자'는 안 됨 (개발자로 보이지 않게) · 부개발자 계정에만
+--  · 회수하면(admin_set_role) admins 줄이 지워지므로 직함도 사라진다 · 바꿀 때마다 staff_log 에 남김 (note = 'title:<직함>')
+--  돌려주는 값: 'ok' · 'denied'(관리자 아님) · 'devonly'(부개발자가 부름) · 'notfound' · 'notsub'(부개발자가 아님) · 'invalid' · 'reserved' · 'same'
+alter table public.staff_log add column if not exists note text;
+create or replace function public.admin_set_title(p_id uuid, p_title text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); my text; tr text; old text; who text;
+  t text := nullif(btrim(regexp_replace(coalesce(p_title, ''), '\s+', ' ', 'g')), '');
+begin
+  select a.role into my from public.admins a where a.id = me;
+  if my is null then return 'denied'; end if;
+  if my <> 'dev' then return 'devonly'; end if;
+  if p_id is null or not exists (select 1 from public.profiles where id = p_id) then return 'notfound'; end if;
+  select a.role, a.title into tr, old from public.admins a where a.id = p_id for update;
+  if tr is distinct from 'sub' then return 'notsub'; end if;
+  if t is not null and (char_length(t) > 12 or t ~ '[[:cntrl:]<>"''`\\]') then return 'invalid'; end if;
+  if t = '개발자' then return 'reserved'; end if;
+  if t = '부개발자' then t := null; end if;
+  if old is not distinct from t then return 'same'; end if;
+  update public.admins set title = t where id = p_id;
+  select username into who from public.profiles where id = me;
+  insert into public.staff_log (target, role, by_id, by_name, note) values (p_id, 'sub', me, who, 'title:' || coalesce(t, ''));
+  return 'ok';
+end; $$;
+-- v38.1 직함 표시: 주어진 계정들 가운데 직함이 있는 부개발자의 직함 { "<계정 고유번호>": "직함" } (없으면 빠짐 → '부개발자')
+--  · staff_roles 와 같이 부른다 (파티 입장 연출 이름 띠 · 개발자 도구) — 로그인한 사람 누구나 · 한 번에 16명까지 · 읽기만 함
+create or replace function public.staff_titles(p_ids uuid[]) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_object_agg(a.id::text, a.title), '{}'::jsonb)
+    from public.admins a
+   where array_ndims(p_ids) = 1
+     and a.id = any (p_ids[1:16]) and a.role = 'sub' and a.title is not null;
+$$;
+revoke execute on function public.admin_set_title(uuid, text) from public, anon;
+grant execute on function public.admin_set_title(uuid, text) to authenticated;
+revoke execute on function public.staff_titles(uuid[]) from public, anon;
+grant execute on function public.staff_titles(uuid[]) to authenticated;

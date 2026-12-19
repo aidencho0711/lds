@@ -1899,6 +1899,10 @@ body.touch .pg span { font-size: 0.7rem; }
 .acc-role { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px; border: 1px dashed rgba(150, 190, 255, 0.4); border-radius: 5px; }
 .acc-role.on { border-style: solid; background: rgba(150, 190, 255, 0.06); }
 .acc-role .acc-meta { flex: 1 1 220px; }
+/* v38.1 부개발자 직함 (10_dev.js titleRow) */
+.acc-title { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px dashed rgba(150, 190, 255, 0.3); }
+.acc-title .acc-meta { flex: 1 1 100%; }
+.acc-title .dev-sel { flex: 1 1 160px; max-width: 220px; height: 32px; }
 .acc-ban { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px dashed rgba(214, 74, 58, 0.45); border-radius: 5px; }
 .acc-banned { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.82rem; color: #f2917f; }
 .acc-banrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -4268,7 +4272,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v38.05</div>
+    <div class="bs-ver">v38.1</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -46381,7 +46385,7 @@ const Board = (() => {
     const c = h('article', `bd-card st-${p.status}`);
     const top = h('div', 'bd-ch'); top.appendChild(h('span', 'bd-st', ST[p.status] || p.status)); top.appendChild(h('b', 'bd-title', p.title)); top.appendChild(likeBtn(p)); c.appendChild(top);
     const meta = h('div', 'bd-meta'); meta.appendChild(h('span', 'bd-au', p.author_name));
-    if (p.author_role) meta.appendChild(h('span', 'bd-role', ROLE[p.author_role] || '운영'));
+    if (p.author_role) meta.appendChild(h('span', 'bd-role', (p.author_role === 'sub' && p.author_title) || ROLE[p.author_role] || '운영'));   // v38.1 부개발자 직함 (board.sql author_title)
     if (p.mine) meta.appendChild(h('span', 'bd-role me', '내 글'));
     meta.appendChild(h('span', '', `· ${ago(p.created_at)} · #${p.id}`)); c.appendChild(meta);
     if (p.body) { const b = h('div', 'bd-body', p.body); b.addEventListener('click', () => c.classList.toggle('open')); c.appendChild(b); }
@@ -46462,6 +46466,13 @@ const Board = (() => {
 //  · 마지막으로 본 항목(store 'clSeen')보다 새 항목이 있으면 메뉴 버튼에 빨간 점
 // ============================================================
 const CHANGELOG = [
+  { v: 'v38.1', d: '2026-12-19', t: '부개발자 직함 — 개발자가 부개발자마다 이름 옆에 보일 직함을 정합니다 (예: 계정 관리 담당자)', items: [
+    '개발자 도구 → 계정 관리 → 부개발자 계정을 누르면 「직함」 칸이 있습니다 — 12자까지 적고 「직함 바꾸기」 (비우면 다시 「부개발자」)',
+    '직함은 이름 옆 「부개발자」 자리에 그대로 나옵니다: 건의 게시판 글쓴이 표시 · 파티 입장 연출의 이름 띠 · 계정 관리 목록 · 개발자 도구 · 콘솔',
+    '권한은 그대로 부개발자입니다 (직함만 바뀜) · 직함은 개발자만 바꿀 수 있고, 「개발자」는 직함으로 쓸 수 없습니다',
+    '바꾸면 그 부개발자가 접속 중일 때 바로 「직함이 … 바뀌었습니다」 알림 · 다른 사람 화면에는 10분 안에 바뀝니다 · 부개발자를 회수하면 직함도 사라집니다',
+    '콘솔: /acc title <아이디> <직함> (되돌리기는 /acc title <아이디> 기본)',
+  ] },
   { v: 'v38.05', d: '2026-12-18', t: '개발자 도구 맨 위에 「개발자 데모」 창 — 데모 버전으로 바로 들어가기', items: [
     '개발자 · 부개발자의 개발자 도구를 열면 맨 위에 개발자 데모 창이 있습니다 — 큰 개편을 운영 게임보다 먼저 시험하는 데모 버전(같은 사이트의 /demo/)으로 들어가는 문',
     '지금 올라와 있는 데모 빌드(커밋 · 바탕 버전 · 올린 시각)를 보여 주고, 「데모로 들어가기」나 「새 탭으로 열기」로 갑니다 — 경기 중에는 경기를 떠나지 않게 새 탭으로만',
@@ -48077,7 +48088,7 @@ const Chat = (() => {
 // ============================================================
 const Cloud = (() => {
   const cfg = CLOUD_CFG, enabled = !!(cfg.url && cfg.key);
-  let sb = null, loading = null, user = null, name = null, status = enabled ? 'idle' : 'off', lastSync = 0, dirty = false, syncT = null, busy = false, lastErr = '', admin = false, role = null;   // role: v23 'dev' 개발자 · 'sub' 부개발자
+  let sb = null, loading = null, user = null, name = null, status = enabled ? 'idle' : 'off', lastSync = 0, dirty = false, syncT = null, busy = false, lastErr = '', admin = false, role = null, title = null;   // role: v23 'dev' 개발자 · 'sub' 부개발자 · title: v38.1 부개발자 직함 (개발자가 정함 · null = '부개발자')
   const ID_RE = /^[가-힣A-Za-z0-9_]+$/;
 
   // ---------- 아이디 규칙 ----------
@@ -48309,7 +48320,7 @@ const Cloud = (() => {
   // 로그인 직후: 게스트 기록 보관 → 서버 기록 불러오기(없으면 이 기기 기록 올리기)
   async function afterLogin(u, fresh) {
     const my = ++loginGen, live = () => { if (my !== loginGen) throw staleErr(); };   // 기다린(await) 뒤마다 확인
-    if (admin) { admin = false; role = null; Dev.refresh(); }   // v23 로그아웃 없이 다른 계정으로: 앞 계정의 관리자 도구·콘솔 핸들(10_dev.js hooks)부터 뗀다
+    if (admin) { admin = false; role = null; title = null; Dev.refresh(); }   // v23 로그아웃 없이 다른 계정으로: 앞 계정의 관리자 도구·콘솔 핸들(10_dev.js hooks)부터 뗀다
     user = u; hold = null; pend = null;
     // 계정 기록을 다 불러올 때까지(acctLoad) 저장하지 않음 — base 가 없을 때 올리면 이 기기의 옛 기록이 합쳐지지 않고 서버를 덮는다
     acctLoad = true;
@@ -48347,7 +48358,8 @@ const Cloud = (() => {
     status = 'online'; lastSync = Date.now();
     const ad = await checkAdmin(name); live();
     const rl = ad ? await checkRole() : null; live();
-    admin = ad; role = rl;   // 답을 받은 로그인이 아직 지금 로그인일 때만 — 여기부터 끝까지는 기다림이 없다
+    const tl = rl === 'sub' ? await checkTitle(u.id, null) : null; live();   // v38.1 부개발자 직함
+    admin = ad; role = rl; title = tl;   // 답을 받은 로그인이 아직 지금 로그인일 때만 — 여기부터 끝까지는 기다림이 없다
     Eco.flushGrants('login');   // 계정을 불러오는 중에 받은 보상 · 서버에 아직 못 올린 보상을 이 계정 기록에 다시 넣음 (10_eco.js)
     EvBR.recover();             // 예전에 이 기기에서 받았는데 계정에 들어오지 않은 백룸 보상을 한 번 복구 (10_event.js)
     Dev.onLogin();   // 개발자 계정이면 모든 스킨 지급 (10_dev.js)
@@ -48459,6 +48471,14 @@ const Cloud = (() => {
     try { const { data, error } = await sb.rpc('admin_role'); if (!error) return data === 'sub' ? 'sub' : 'dev'; } catch (e) { /* */ }
     return 'dev';
   }
+  // v38.1 내 직함 (부개발자만 · 서버 staff_titles — 함수가 없는 옛 서버나 연결 실패면 keep 그대로)
+  async function checkTitle(uid, keep) {
+    try { const { data, error } = await sb.rpc('staff_titles', { p_ids: [uid] }); if (!error && data && typeof data === 'object') return typeof data[uid] === 'string' && data[uid] ? data[uid] : null; } catch (e) { /* */ }
+    return keep;
+  }
+  // 역할 이름: 개발자 · 부개발자(직함이 있으면 직함) · 받침에 맞는 '로/으로'
+  const roleLabel = (r, t) => (r === 'dev' ? '개발자' : r === 'sub' ? t || '부개발자' : '');
+  const ro = (s) => { const c = String(s || '').charCodeAt(String(s || '').length - 1) - 0xac00, j = c % 28; return c >= 0 && c < 11172 && j && j !== 8 ? '으로' : '로'; };
   // ---------- v28.1 내 역할이 바뀜 (개발자가 부개발자로 지정·회수 — admin.sql admin_set_role) ----------
   //  개발자가 바꾸면 로비 채널 알림(role) → 서버에 다시 물어 확인만 (누구나 보낼 수 있으므로 · 3초에 한 번) → 개발자 도구 버튼·창 · 안내
   //  알림을 못 받아도(접속 안 함) 다음 로그인 때 checkAdmin/checkRole 로 맞춰지고, 회수된 계정의 관리 함수는 서버가 바로 거부한다
@@ -48472,9 +48492,11 @@ const Cloud = (() => {
     const uid = user.id; let ad, rl = null;
     try { const r = await sb.rpc('is_admin'); if (r.error || typeof r.data !== 'boolean') return; ad = r.data; } catch (e) { return; }
     if (ad) { try { const r = await sb.rpc('admin_role'); if (r.error || !['dev', 'sub'].includes(r.data)) return; rl = r.data; } catch (e) { return; } }
-    if (!user || user.id !== uid || (ad === admin && rl === role)) return;
+    const tl = rl === 'sub' ? await checkTitle(uid, rl === role ? title : null) : null;   // v38.1 직함 (개발자가 바꾸면 같은 알림 role 이 온다)
+    if (!user || user.id !== uid || (ad === admin && rl === role && tl === title)) return;
+    if (ad === admin && rl === role) { title = tl; STAFF.delete(uid); Dev.refresh(); HUD.lobbyNote(`직함이 「${roleLabel('sub', tl)}」${ro(roleLabel('sub', tl))} 바뀌었습니다`); refreshUi(); return; }
     const was = admin ? role || 'dev' : '';
-    admin = ad; role = rl; STAFF.delete(uid);
+    admin = ad; role = rl; title = tl; STAFF.delete(uid);
     if (ad) { Dev.onLogin(); HUD.lobbyNote(rl === 'sub' ? '부개발자로 지정되었습니다 — 로비 오른쪽 위 개발자 도구를 쓸 수 있습니다' : '관리자 역할이 바뀌었습니다'); }
     else { Dev.refresh(); HUD.lobbyNote(was === 'sub' ? '부개발자 권한이 회수되었습니다' : '관리자 권한이 회수되었습니다'); }
     refreshUi();
@@ -48497,6 +48519,12 @@ const Cloud = (() => {
     if (staffSrv === false) return staffByName(nm);
     const c = STAFF.get(uid); return c ? c.r : '';
   }
+  // v38.1 그 계정의 직함: 개발자가 정한 부개발자 직함 · 없으면 '' (→ '부개발자') — 내 것은 로그인 때 받은 것, 다른 계정은 staffAsk 가 받아 둔 것
+  function staffTitle(uid) {
+    if (!uid || !user) return '';
+    if (uid === user.id) return admin && role === 'sub' ? title || '' : '';
+    const c = STAFF.get(uid); return c && c.r === 'sub' ? c.ti || '' : '';
+  }
   // 서버에 물어본 답이 있는가 (없으면 연출을 잠깐 미룬다)
   const staffKnown = (uid) => !uid || !user || uid === user.id || staffSrv === false || !!(STAFF.get(uid) && STAFF.get(uid).ok);
   // 모르는 계정을 모아 한 번에 묻는다 (16명씩)
@@ -48510,11 +48538,16 @@ const Cloud = (() => {
     if (!staffWant.size || staffT) return;
     staffT = setTimeout(async () => {
       const ids = [...staffWant].slice(0, 16); for (const u of ids) staffWant.delete(u);
-      const miss = () => { for (const u of ids) STAFF.set(u, { r: (STAFF.get(u) || {}).r || '', t: Date.now(), ok: false }); };   // 연결 실패: 20초 뒤 다시
+      const miss = () => { for (const u of ids) STAFF.set(u, { r: (STAFF.get(u) || {}).r || '', ti: (STAFF.get(u) || {}).ti || '', t: Date.now(), ok: false }); };   // 연결 실패: 20초 뒤 다시
       try {
         const { data, error } = await sb.rpc('staff_roles', { p_ids: ids });
         if (error) { const m = String(error.message || '').toLowerCase(); if (error.code === 'PGRST202' || m.includes('could not find') || m.includes('does not exist')) { staffSrv = false; staffOffT = Date.now(); } else miss(); }
-        else { staffSrv = true; for (const u of ids) STAFF.set(u, { r: data && (data[u] === 'dev' || data[u] === 'sub') ? data[u] : '', t: Date.now(), ok: true }); }
+        else {
+          staffSrv = true; const subs = ids.filter((u) => data && data[u] === 'sub'); let tis = {};
+          // v38.1 부개발자가 있으면 직함도 (staff_titles — 없는 옛 서버·실패면 '부개발자')
+          if (subs.length) { try { const t = await sb.rpc('staff_titles', { p_ids: subs }); if (!t.error && t.data && typeof t.data === 'object') tis = t.data; } catch (e) { /* */ } }
+          for (const u of ids) { const r = data && (data[u] === 'dev' || data[u] === 'sub') ? data[u] : ''; STAFF.set(u, { r, ti: r === 'sub' && typeof tis[u] === 'string' ? tis[u] : '', t: Date.now(), ok: true }); }
+        }
       } catch (e) { miss(); }
       staffT = null; if (staffWant.size) staffAsk([]);
     }, 0);
@@ -48610,7 +48643,7 @@ const Cloud = (() => {
     signingOut = true;
     try { if (sb) await sb.auth.signOut({ scope: 'local' }); } catch (e) { /* 오프라인이어도 로컬 로그아웃 */ } finally { signingOut = false; }
     if (G.onAuth) try { G.onAuth(false); } catch (e) { console.warn(e); }
-    user = null; name = null; admin = false; role = null; status = 'idle'; clearTimeout(syncT); dirty = false; base = null; hold = null; pend = null; acctLoad = false;
+    user = null; name = null; admin = false; role = null; title = null; status = 'idle'; clearTimeout(syncT); dirty = false; base = null; hold = null; pend = null; acctLoad = false;
     STAFF.clear(); staffWant.clear(); staffSrv = null; staffOffT = 0;
     store.set('account', null);
     restoreGuest();
@@ -48679,8 +48712,8 @@ const Cloud = (() => {
     $('banOk').addEventListener('click', () => { Audio.ui(); $('banPanel').hidden = true; });
     render();
   }
-  return { init, setup, signUp, signIn, signOut, pushNow, pull, open, close, rename, refreshName, checkBan, recheckRole, staffForget, changePassword, reauth, checkId, idEmail, client: () => sb, sdk: loadSdk, msgOf, staffRole, staffKnown, staffAsk, get uid() { return user && user.id; },
-    get enabled() { return enabled; }, get user() { return user; }, get name() { return name; }, get admin() { return admin; }, get role() { return role; }, get status() { return status; }, get lastError() { return lastErr; } };
+  return { init, setup, signUp, signIn, signOut, pushNow, pull, open, close, rename, refreshName, checkBan, recheckRole, staffForget, changePassword, reauth, checkId, idEmail, client: () => sb, sdk: loadSdk, msgOf, staffRole, staffTitle, roleLabel, ro, staffKnown, staffAsk, get uid() { return user && user.id; },
+    get enabled() { return enabled; }, get user() { return user; }, get name() { return name; }, get admin() { return admin; }, get role() { return role; }, get title() { return title; }, get status() { return status; }, get lastError() { return lastErr; } };
 })();
 // 게임 속 내 이름: 로그인했으면 아이디, 아니면 '나'
 const playerName = () => (Cloud.user && Cloud.name) || '나';
@@ -48712,7 +48745,7 @@ const Dev = (() => {
   const save = () => store.set('dev', F);
   const is = () => !!(Cloud.user && Cloud.admin);   // 로그인할 때 서버에 물어본 관리자 여부 (10_cloud.js checkAdmin) — 개발자·부개발자
   const sub = () => is() && Cloud.role === 'sub';   // v23 부개발자
-  const roleName = () => (sub() ? '부개발자' : '개발자');
+  const roleName = () => (sub() ? Cloud.title || '부개발자' : '개발자');   // v38.1 부개발자는 개발자가 정한 직함 (없으면 '부개발자')
   const inMatch = () => G.state === 'play' && !!G.player;
   // v37.5 같이 하기 경기에서 치트가 꺼지는 때: 온라인 매칭(모르는 사람) · 랭크·하드코어(다른 사람의 랭크 점수) — 친구 파티의 일반 경기는 켬
   const netOff = () => !!G.net && (!!G.ranked || !!G.hc || !!(G.net.cfg && G.net.cfg.mm));
@@ -48945,13 +48978,18 @@ const Dev = (() => {
   // ---------- 계정 관리 (서버 함수 — supabase/admin.sql) ----------
   //  목록(최근 저장 순·이름 검색) · 골드 탄피 지급·회수(개수 직접 입력) · 기록 초기화 · 계정 삭제. 초기화·삭제는 두 번 눌러야 실행
   const GOLD_MAX = 1e9;   // v24.51 한 번에 지급·회수할 수 있는 골드 탄피 (서버 admin_gold 와 같게)
-  const ACC = { q: '', list: null, err: '', busy: false, amt: 10000, sure: '', sureT: null, msg: '', sel: '', det: {}, rn: {}, ban: {} };
+  const ACC = { q: '', list: null, err: '', busy: false, amt: 10000, sure: '', sureT: null, msg: '', sel: '', det: {}, rn: {}, ban: {}, ti: {} };
   const rpcErr = (e) => { const m = String((e && e.message) || e || ''); return e && e.code === 'PGRST202' || /could not find|does not exist/i.test(m) ? '서버 설정 필요: Supabase SQL Editor에서 supabase/admin.sql 을 실행해 주세요' : /not admin/i.test(m) ? '관리자로 등록되지 않은 계정입니다 (이 계정이 있는 상태에서 admin.sql 을 실행해야 등록됨)' : Cloud.msgOf(e); };
   const RES = { denied: '관리자만 할 수 있습니다', self: '자기 계정은 지울 수 없습니다', admin: '다른 관리자 계정은 지울 수 없습니다', notfound: '없는 계정입니다', amount: '골드 탄피 개수가 올바르지 않습니다 (1 ~ 1,000,000,000 사이의 정수)',
     invalid: '아이디는 2~10자, 한글·영문·숫자·밑줄(_)만 쓸 수 있습니다', taken: '이미 사용 중인 아이디입니다', same: '지금 아이디와 같습니다', reserved: "'개발자'·'부개발자'는 그 관리자 계정만 쓸 수 있습니다",
     devonly: '골드 탄피 지급은 개발자만 할 수 있습니다', reauth: '서버가 비밀번호 확인을 인정하지 않았습니다 — 다시 눌러 비밀번호를 입력해 주세요 (골드 탄피는 그대로)' };
   const SUB_RES = { admin: '부개발자는 개발자·다른 부개발자 계정을 바꿀 수 없습니다' };   // v23 초기화·베타 테스터·아이디 변경
   const ROLE_RES = { devonly: '부개발자 지정·회수는 개발자만 할 수 있습니다', self: '자기 계정의 역할은 바꿀 수 없습니다', admin: '개발자 계정의 역할은 바꿀 수 없습니다', same: '이미 그 상태입니다 (목록을 새로 읽었습니다)', banned: '정지 중인 계정은 부개발자로 지정할 수 없습니다 (밴 해제 후)' };   // v28.1
+  // v38.1 부개발자 직함 (개발자만 · 서버 admin_set_title): 1~12자 · 꺾쇠·따옴표·역슬래시·제어 문자 안 됨 · '개발자' 안 됨 · 비우거나 '부개발자'면 기본으로
+  const TITLE_MAX = 12;
+  const TITLE_RES = { devonly: '직함은 개발자만 바꿀 수 있습니다', notsub: '부개발자 계정에만 직함을 붙일 수 있습니다 (목록을 새로 읽었습니다)', invalid: `직함은 ${TITLE_MAX}자까지 · 꺾쇠(<>)·따옴표·역슬래시는 쓸 수 없습니다`, reserved: "'개발자'는 직함으로 쓸 수 없습니다", same: '지금 직함과 같습니다' };
+  const titleNorm = (t) => String(t || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+  const titleBad = (t) => ([...t].length > TITLE_MAX || /[<>"'`\\]/.test(t) || [...t].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127) ? TITLE_RES.invalid : t === '개발자' ? TITLE_RES.reserved : '');
   const BAN_RES = { self: '자기 계정은 밴할 수 없습니다', admin: '개발자 계정은 밴할 수 없습니다 (부개발자는 다른 부개발자도 · 밴 해제도 개발자만)', amount: '밴 기간이 올바르지 않습니다 (1분 ~ 3650일)' };
   // 계정 목록: v23 admin_accounts(역할·밴 포함) → 없으면(옛 서버) admin_list
   async function accLoad() {
@@ -48961,6 +48999,9 @@ const Dev = (() => {
       let r = await sb.rpc('admin_accounts', { p_q: ACC.q });
       if (r.error && (r.error.code === 'PGRST202' || /could not find|does not exist/i.test(String(r.error.message || '')))) r = await sb.rpc('admin_list', { p_q: ACC.q });
       if (r.error) throw r.error; ACC.list = r.data || [];
+      // v38.1 부개발자 직함 (16명씩 · 서버에 staff_titles 가 없으면 '부개발자' 그대로)
+      const subs = ACC.list.filter((x) => x.role === 'sub').map((x) => x.id);
+      for (let i = 0; i < subs.length; i += 16) { const t = await sb.rpc('staff_titles', { p_ids: subs.slice(i, i + 16) }); if (t.error || !t.data || typeof t.data !== 'object') break; for (const x of ACC.list) if (typeof t.data[x.id] === 'string') x.title = t.data[x.id]; }
     }
     catch (e) { ACC.err = rpcErr(e); ACC.list = null; }
     ACC.busy = false; renderAcc();
@@ -49003,7 +49044,8 @@ const Dev = (() => {
   // ---------- v23 역할 · 계정 밴 ----------
   //  상대 역할: 'dev' · 'sub' · null (옛 서버 목록은 admin 만 → 개발자로)
   const roleOf = (u, x) => (x && x.role) || u.role || (u.admin ? 'dev' : null);
-  const roleTag = (u, x) => { const r = roleOf(u, x); return r === 'sub' ? ' ☆부개발자' : r === 'dev' ? ' ★개발자' : ''; };
+  const subName = (u, x) => (x && x.role ? x.title : u.title) || '부개발자';   // v38.1 부개발자 직함 (상세 admin_get → 목록 staff_titles 순)
+  const roleTag = (u, x) => { const r = roleOf(u, x); return r === 'sub' ? ' ☆' + subName(u, x) : r === 'dev' ? ' ★개발자' : ''; };
   const canEdit = (u, x) => !sub() || u.id === Cloud.uid || !roleOf(u, x);   // 부개발자는 다른 관리자 계정을 바꿀 수 없다 (서버도 거부)
   const canBan = (u, x) => u.id !== Cloud.uid && roleOf(u, x) !== 'dev' && (!sub() || !roleOf(u, x));
   const banUntil = (t) => (t && new Date(t).getTime() > Date.now() ? t : null);
@@ -49015,7 +49057,7 @@ const Dev = (() => {
   //  바꾸면 그 사람이 접속 중일 때 로비 채널로 알림(role) → 그 기기가 서버에 다시 물어 개발자 도구를 켜거나 끔 (10_cloud.js recheckRole)
   function roleRow(u, x) {
     const isS = roleOf(u, x) === 'sub', k = 'role' + u.id, box = h('div', 'acc-role' + (isS ? ' on' : ''));
-    box.appendChild(h('span', 'acc-meta', isS ? '☆ 부개발자 — 계정 관리·관전·밴을 쓸 수 있음 (골드 탄피 지급 · 다른 관리자 계정 변경은 안 됨)' : '일반 계정 — 부개발자로 지정하면 개발자 도구(계정 관리·관전·밴)를 쓸 수 있습니다'));
+    box.appendChild(h('span', 'acc-meta', isS ? '☆ 부개발자' + (subName(u, x) !== '부개발자' ? ` (직함 「${subName(u, x)}」)` : '') + ' — 계정 관리·관전·밴을 쓸 수 있음 (골드 탄피 지급 · 다른 관리자 계정 변경은 안 됨)' : '일반 계정 — 부개발자로 지정하면 개발자 도구(계정 관리·관전·밴)를 쓸 수 있습니다'));
     const go = h('button', 'btn sm ' + (isS ? 'danger' : 'amber'), ACC.sure === k ? (isS ? '정말 회수?' : '정말 지정?') : isS ? '부개발자 회수' : '부개발자로 지정'); go.type = 'button'; go.disabled = ACC.busy;
     go.onclick = () => {
       if (ACC.sure !== k) { ACC.sure = k; clearTimeout(ACC.sureT); ACC.sureT = setTimeout(() => { ACC.sure = ''; renderAcc(); }, 3000); renderAcc(); return; }
@@ -49024,7 +49066,27 @@ const Dev = (() => {
       accDo('admin_set_role', { p_id: id, p_sub: !isS }, isS ? `${nm}님의 부개발자 권한을 회수했습니다 — 관리 기능은 바로 막힙니다 (접속 중이면 바로 알림)` : `${nm}님을 부개발자로 지정했습니다 — 접속 중이면 바로, 아니면 다음 로그인부터 개발자 도구`, ROLE_RES)
         .then((r) => { if (r === 'ok' || r === 'same') { Cloud.staffForget(id); if (r === 'ok') Social.send(id, 'role', {}); } });
     };
-    box.appendChild(go); return box;
+    box.appendChild(go);
+    if (isS) box.appendChild(titleRow(u, x));   // v38.1 직함
+    return box;
+  }
+  // v38.1 부개발자 직함: 이름 옆에 '부개발자' 대신 보일 이름 (예: 계정 관리 담당자) — 비우면 기본 · 한 번 눌러 바꿈 (되돌리기 쉬움)
+  //  바꾸면 그 사람이 접속 중일 때 로비 채널로 알림(role) → 그 기기가 서버에 다시 물어 직함을 바꿈 (10_cloud.js recheckRole) · 다른 사람 화면은 10분 안에 (staff_titles)
+  function titleRow(u, x) {
+    const cur = subName(u, x) === '부개발자' ? '' : subName(u, x), row = h('div', 'acc-title');
+    row.appendChild(h('span', 'acc-meta', `직함 — 이름 옆에 「부개발자」 대신 보일 이름 (${TITLE_MAX}자까지 · 비우면 기본)`));
+    const inp = h('input', 'dev-sel'); inp.placeholder = '예: 계정 관리 담당자'; inp.maxLength = TITLE_MAX; inp.value = ACC.ti[u.id] != null ? ACC.ti[u.id] : cur; inp.spellcheck = false; inp.autocomplete = 'off';
+    inp.oninput = () => { ACC.ti[u.id] = inp.value; };
+    const go = h('button', 'btn sm amber', '직함 바꾸기'); go.type = 'button'; go.disabled = ACC.busy;
+    inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); go.click(); } });
+    go.onclick = () => {
+      const t = titleNorm(inp.value), bad = titleBad(t), nt = t === '부개발자' ? '' : t;
+      if (bad || nt === cur) { ACC.msg = bad || TITLE_RES.same; renderAcc(); return; }
+      const id = u.id, shown = nt || '부개발자';
+      accDo('admin_set_title', { p_id: id, p_title: nt }, `${u.username}님의 직함을 「${shown}」${Cloud.ro(shown)} 바꿨습니다 — 접속 중이면 바로 알림 · 다른 사람 화면에는 10분 안에`, TITLE_RES)
+        .then((r) => { if (r === 'ok' || r === 'same') { delete ACC.ti[id]; Cloud.staffForget(id); if (r === 'ok') Social.send(id, 'role', {}); } });
+    };
+    row.append(inp, go); return row;
   }
   function banRow(u, x) {
     const box = h('div', 'acc-ban'), k = 'ban' + u.id, B = ACC.ban[u.id] || (ACC.ban[u.id] = { n: 1, unit: 'd', why: '' });
@@ -49114,7 +49176,7 @@ const Dev = (() => {
         btn.onclick = () => accDo('admin_beta', { p_id: u.id, p_on: !isB }, isB ? `${u.username}님의 베타 테스터 칭호를 회수했습니다` : `${u.username}님에게 베타 테스터 칭호를 부여했습니다 — 사진·테두리·칭호·테스터 총 스킨(접속 중이면 다음 저장 때)`, SUB_RES).then(() => { if (u.id === Cloud.uid) Cloud.pushNow(); });   // 내 계정이면 바로 합쳐 받기
         bb.appendChild(btn); box.appendChild(bb);
         box.appendChild(renameRow(u));
-      } else box.appendChild(h('div', 'dev-note', `${roleOf(u, x) === 'dev' ? '개발자' : '부개발자'} 계정 — 부개발자는 바꿀 수 없습니다 (보기만)`));
+      } else box.appendChild(h('div', 'dev-note', `${roleOf(u, x) === 'dev' ? '개발자' : subName(u, x)} 계정 — 부개발자는 바꿀 수 없습니다 (보기만)`));
       if (canBan(u, x)) box.appendChild(banRow(u, x));
       if (!sub() && u.id !== Cloud.uid && roleOf(u, x) !== 'dev') box.appendChild(roleRow(u, x));   // v28.1 부개발자 지정·회수 (개발자만)
     }
@@ -49308,7 +49370,7 @@ const Dev = (() => {
 
   // ---------- 패널 ----------
   function close() { pwClose(); $('devPanel').hidden = true; }
-  function open() { if (!is()) return; ACC.list = null; ACC.err = ''; ACC.msg = ''; ACC.sel = ''; ACC.det = {}; render(); $('devPanel').hidden = false; Audio.ui(); }   // 열 때마다 계정 목록을 새로
+  function open() { if (!is()) return; ACC.list = null; ACC.err = ''; ACC.msg = ''; ACC.sel = ''; ACC.det = {}; ACC.ti = {}; render(); $('devPanel').hidden = false; Audio.ui(); }   // 열 때마다 계정 목록을 새로
   function render() {
     const box = $('devBody'); if (!box) return;
     box.innerHTML = '';
@@ -49398,7 +49460,7 @@ const Dev = (() => {
   const evoFree = () => !!F.evoFree && is();
   return { evoFree, is, sub, roleName, cheat, netOff, offWhy, coop, onNet, setFlag, onLogin, refresh, hooks, hookOk, open, close, setup, frame, mapTap, flags: F, _giveGun: giveGun, _giveTo: giveTo, _kit: kit, _spawnVeh: spawnVeh, _killAll: killAll,
     // v30.4 명령어 콘솔(10_dev_con.js)이 같은 동작·같은 안내 문구를 쓰도록
-    _zoneNext: zoneNext, _zoneStop: zoneStop, _charOp: charOp, _allOp: allOp, _say: say, _fx: fx, _mkVeh: mkVeh, _drop: drop, _isBot: isBot, _acc: { RES, SUB_RES, ROLE_RES, BAN_RES, rpcErr, GOLD_MAX } };
+    _zoneNext: zoneNext, _zoneStop: zoneStop, _charOp: charOp, _allOp: allOp, _say: say, _fx: fx, _mkVeh: mkVeh, _drop: drop, _isBot: isBot, _acc: { RES, SUB_RES, ROLE_RES, BAN_RES, TITLE_RES, TITLE_MAX, titleNorm, titleBad, rpcErr, GOLD_MAX } };
 })();
 
 // ---------- 10_dev_con.js ----------
@@ -49846,7 +49908,10 @@ const DevCon = (() => {
   async function accList(q) {
     const sb = sbx(); let r = await sb.rpc('admin_accounts', { p_q: q || '' });
     if (r.error && missing(r.error)) r = await sb.rpc('admin_list', { p_q: q || '' });
-    if (r.error) throw new Error(A().rpcErr(r.error)); return r.data || [];
+    if (r.error) throw new Error(A().rpcErr(r.error));
+    const L = r.data || [], subs = L.filter((x) => x.role === 'sub').map((x) => x.id);   // v38.1 부개발자 직함 (16명씩 · 없는 옛 서버면 '부개발자')
+    for (let i = 0; i < subs.length; i += 16) { const t = await sb.rpc('staff_titles', { p_ids: subs.slice(i, i + 16) }); if (t.error || !t.data || typeof t.data !== 'object') break; for (const x of L) if (typeof t.data[x.id] === 'string') x.title = t.data[x.id]; }
+    return L;
   }
   async function accFind(name) {
     const L = await accList(need(name, '아이디')), u = L.find((x) => x.username === name) || (L.length === 1 ? L[0] : null);
@@ -49861,12 +49926,12 @@ const DevCon = (() => {
   }
   const roleOf = (u) => u.role || (u.admin ? 'dev' : null);
   const banLeft = (t) => (t && new Date(t).getTime() > Date.now() ? Math.ceil((new Date(t).getTime() - Date.now()) / 60000) : 0);
-  const accLine = (u) => `${u.username}${roleOf(u) === 'dev' ? ' ★개발자' : roleOf(u) === 'sub' ? ' ☆부개발자' : ''}${u.id === Cloud.uid ? ' (나)' : ''} · Lv ${levelFromXp(u.xp || 0).lv} · ${u.matches || 0}판 ${u.wins || 0}승 ${u.kills || 0}킬 · 골드 ${(u.gold || 0).toLocaleString()} · RP ${u.rp || 0}${banLeft(u.banned_until) ? ` · ⛔ 정지 ${banLeft(u.banned_until)}분` : ''}${Social.online && Social.online.get(u.id) ? ' · ● 접속' : ''}`;
+  const accLine = (u) => `${u.username}${roleOf(u) === 'dev' ? ' ★개발자' : roleOf(u) === 'sub' ? ' ☆' + (u.title || '부개발자') : ''}${u.id === Cloud.uid ? ' (나)' : ''} · Lv ${levelFromXp(u.xp || 0).lv} · ${u.matches || 0}판 ${u.wins || 0}승 ${u.kills || 0}킬 · 골드 ${(u.gold || 0).toLocaleString()} · RP ${u.rp || 0}${banLeft(u.banned_until) ? ` · ⛔ 정지 ${banLeft(u.banned_until)}분` : ''}${Social.online && Social.online.get(u.id) ? ' · ● 접속' : ''}`;
   const subBlock = (u) => { if (Dev.sub() && u.id !== Cloud.uid && roleOf(u)) throw new Error(A().SUB_RES.admin); };
-  const ACC_SUB = ['list', 'info', 'gold', 'reset', 'delete', 'rename', 'ban', 'unban', 'beta', 'role'];
-  register('acc', { cat: '계정', alias: ['account'], desc: '계정 관리 — list · info · gold · reset · delete · rename · ban · unban · beta · role',
-    usage: '/acc list [검색] · /acc info <아이디> · /acc gold <아이디> <±개수> · /acc reset <아이디> · /acc delete <아이디> · /acc rename <아이디> <새 아이디> · /acc ban <아이디> <기간 3d|12h|30m> [사유] · /acc unban <아이디> · /acc beta <아이디> [on|off] · /acc role <아이디> <sub|none>',
-    ex: ['/acc list', '/acc info 홍길동', '/acc gold 홍길동 5000', '/acc ban 홍길동 3d 욕설'],
+  const ACC_SUB = ['list', 'info', 'gold', 'reset', 'delete', 'rename', 'ban', 'unban', 'beta', 'role', 'title'];
+  register('acc', { cat: '계정', alias: ['account'], desc: '계정 관리 — list · info · gold · reset · delete · rename · ban · unban · beta · role · title',
+    usage: '/acc list [검색] · /acc info <아이디> · /acc gold <아이디> <±개수> · /acc reset <아이디> · /acc delete <아이디> · /acc rename <아이디> <새 아이디> · /acc ban <아이디> <기간 3d|12h|30m> [사유] · /acc unban <아이디> · /acc beta <아이디> [on|off] · /acc role <아이디> <sub|none> · /acc title <아이디> <직함|기본>',
+    ex: ['/acc list', '/acc info 홍길동', '/acc gold 홍길동 5000', '/acc ban 홍길동 3d 욕설', '/acc title 홍길동 계정 관리 담당자'],
     more: '되돌리기 어려운 것(초기화·삭제·밴·아이디 변경·역할·골드 회수)은 y 로 한 번 더 확인 · 골드 탄피 지급·회수는 내 비밀번호를 한 번 더 (서버가 확인)',
     comp: (i, a) => (i === 0 ? ACC_SUB : i === 2 && a[0] === 'role' ? ['sub', 'none'] : i === 2 && a[0] === 'beta' ? OOC() : []),
     async run(a) {
@@ -49927,6 +49992,14 @@ const DevCon = (() => {
         if (!await yes(`${u.username}님을 ${toSub ? '부개발자로 지정' : '일반 계정으로 (부개발자 회수)'}할까요?`)) return '취소했습니다';
         await rpc('admin_set_role', { p_id: u.id, p_sub: toSub }, A().ROLE_RES); Cloud.staffForget(u.id); Social.send(u.id, 'role', {});
         return `${u.username}님 → ${toSub ? '부개발자' : '일반 계정'}`;
+      }
+      if (s === 'title') {   // v38.1 부개발자 직함 (개발자만) — '기본' 또는 '부개발자'면 기본으로
+        if (Dev.sub()) return { err: A().TITLE_RES.devonly };
+        if (roleOf(u) !== 'sub') return { err: A().TITLE_RES.notsub.replace(/ \(.*\)$/, '') };
+        const raw = A().titleNorm(need(a.slice(2).join(' ') || undefined, '직함 (기본으로 되돌리려면 기본)')), t = /^(기본|none|off|x)$/i.test(raw) || raw === '부개발자' ? '' : raw, bad = A().titleBad(t);
+        if (bad) return { err: bad };
+        await rpc('admin_set_title', { p_id: u.id, p_title: t }, A().TITLE_RES); Cloud.staffForget(u.id); Social.send(u.id, 'role', {});
+        return `${u.username}님 직함 → 「${t || '부개발자'}」`;
       }
     } });
 
@@ -61078,8 +61151,9 @@ const PartyFx = (() => {
   const avail = (E) => (E.staff ? true : E.t != null ? RANK_TIERS.length > E.t : !!tiOf(E.id));
   // 관리자 전용 대상은 역할을 붙여 쓴다 (이름 띠: 개발자 / 부개발자) — 원래 대상을 본뜬 것이라 id·동작·색은 그대로
   const myRole = () => (typeof Dev !== 'undefined' && Dev.is() ? (Dev.sub() ? 'sub' : 'dev') : '');
-  const withRole = (E, role) => (E && E.staff ? Object.assign(Object.create(E), { role: role || 'dev' }) : E);
-  const nameOf = (E) => (E.staff ? ((E.role || myRole()) === 'sub' ? '부개발자' : '개발자') : E.t != null && RANK_TIERS[E.t] ? RANK_TIERS[E.t].name : (tiOf(tiKey(E)) || {}).name || E.name);
+  //  v38.1 부개발자는 개발자가 정한 직함으로 (title · 없으면 '부개발자')
+  const withRole = (E, role, title) => (E && E.staff ? Object.assign(Object.create(E), { role: role || 'dev', title: title || '' }) : E);
+  const nameOf = (E) => (E.staff ? ((E.role || myRole()) === 'sub' ? E.title || (!E.role && Cloud.title) || '부개발자' : '개발자') : E.t != null && RANK_TIERS[E.t] ? RANK_TIERS[E.t].name : (tiOf(tiKey(E)) || {}).name || E.name);
   function ok(E) {
     if (!E || !avail(E)) return false;
     if (E.staff) return !!myRole();
@@ -61105,7 +61179,7 @@ const PartyFx = (() => {
   function valid(ids, name, uid) {
     for (const id of Array.isArray(ids) ? ids.slice(0, 4) : [ids]) {
       const E = byId(id); if (!E || !avail(E)) continue;
-      if (E.staff) { const r = staffOf(uid, name); if (!r) continue; return withRole(E, r); }
+      if (E.staff) { const r = staffOf(uid, name); if (!r) continue; return withRole(E, r, r === 'sub' && Cloud.staffTitle ? Cloud.staffTitle(uid) : ''); }
       if (/^champ_/.test(E.id) && typeof Ladder !== 'undefined' && Ladder.allowed && !Ladder.allowed(E.id, name, uid)) continue;
       return E;
     }
@@ -61113,7 +61187,7 @@ const PartyFx = (() => {
   }
   // 관리자 전용 연출을 보냈는데 그 계정이 관리자인지 아직 모름 → 답이 올 때까지 입장을 잠깐 미룬다
   const unsure = (f) => { if (!f || !f.uid || typeof Cloud === 'undefined' || !Cloud.staffKnown) return false; return (Array.isArray(f.ent) ? f.ent : [f.ent]).includes('dev') && !Cloud.staffKnown(f.uid); };
-  const mineE = () => withRole(byId(mine()), myRole());
+  const mineE = () => withRole(byId(mine()), myRole(), myRole() === 'sub' ? Cloud.title : '');
 
   // ---------- 효과 (로비 장면 전용 · 시간 진행) ----------
   let SC = null, CAM = null, LOB = null, SHK = 0, alive = 0, warmed = false;
@@ -62786,7 +62860,7 @@ const PartyFx = (() => {
   // 카메라 흔들림 (Lobby.update 끝에서)
   function cam(c, dt) { if (SHK < 0.002) { SHK = 0; return; } c.position.x += (Math.random() - 0.5) * SHK; c.position.y += (Math.random() - 0.5) * SHK; SHK *= Math.pow(0.015, dt); }
   // 미리 보기: 내 캐릭터로 입장(in)·퇴장(out) — 계정 창에서
-  function preview(id, dir = 'in') { const E = withRole(byId(id), myRole()), L = LOB || (typeof Lobby !== 'undefined' ? Lobby : null); if (!E || !L || !L.rig) return false; play(L, 'me', E, dir, L.rig); return true; }
+  function preview(id, dir = 'in') { const E = withRole(byId(id), myRole(), myRole() === 'sub' ? Cloud.title : ''), L = LOB || (typeof Lobby !== 'undefined' ? Lobby : null); if (!E || !L || !L.rig) return false; play(L, 'me', E, dir, L.rig); return true; }
 
   // ---------- 계정 창 탭: 입장 연출 고르기 ----------
   function profTab(B) {

@@ -442,7 +442,10 @@ const DevCon = (() => {
   async function accList(q) {
     const sb = sbx(); let r = await sb.rpc('admin_accounts', { p_q: q || '' });
     if (r.error && missing(r.error)) r = await sb.rpc('admin_list', { p_q: q || '' });
-    if (r.error) throw new Error(A().rpcErr(r.error)); return r.data || [];
+    if (r.error) throw new Error(A().rpcErr(r.error));
+    const L = r.data || [], subs = L.filter((x) => x.role === 'sub').map((x) => x.id);   // v38.1 부개발자 직함 (16명씩 · 없는 옛 서버면 '부개발자')
+    for (let i = 0; i < subs.length; i += 16) { const t = await sb.rpc('staff_titles', { p_ids: subs.slice(i, i + 16) }); if (t.error || !t.data || typeof t.data !== 'object') break; for (const x of L) if (typeof t.data[x.id] === 'string') x.title = t.data[x.id]; }
+    return L;
   }
   async function accFind(name) {
     const L = await accList(need(name, '아이디')), u = L.find((x) => x.username === name) || (L.length === 1 ? L[0] : null);
@@ -457,12 +460,12 @@ const DevCon = (() => {
   }
   const roleOf = (u) => u.role || (u.admin ? 'dev' : null);
   const banLeft = (t) => (t && new Date(t).getTime() > Date.now() ? Math.ceil((new Date(t).getTime() - Date.now()) / 60000) : 0);
-  const accLine = (u) => `${u.username}${roleOf(u) === 'dev' ? ' ★개발자' : roleOf(u) === 'sub' ? ' ☆부개발자' : ''}${u.id === Cloud.uid ? ' (나)' : ''} · Lv ${levelFromXp(u.xp || 0).lv} · ${u.matches || 0}판 ${u.wins || 0}승 ${u.kills || 0}킬 · 골드 ${(u.gold || 0).toLocaleString()} · RP ${u.rp || 0}${banLeft(u.banned_until) ? ` · ⛔ 정지 ${banLeft(u.banned_until)}분` : ''}${Social.online && Social.online.get(u.id) ? ' · ● 접속' : ''}`;
+  const accLine = (u) => `${u.username}${roleOf(u) === 'dev' ? ' ★개발자' : roleOf(u) === 'sub' ? ' ☆' + (u.title || '부개발자') : ''}${u.id === Cloud.uid ? ' (나)' : ''} · Lv ${levelFromXp(u.xp || 0).lv} · ${u.matches || 0}판 ${u.wins || 0}승 ${u.kills || 0}킬 · 골드 ${(u.gold || 0).toLocaleString()} · RP ${u.rp || 0}${banLeft(u.banned_until) ? ` · ⛔ 정지 ${banLeft(u.banned_until)}분` : ''}${Social.online && Social.online.get(u.id) ? ' · ● 접속' : ''}`;
   const subBlock = (u) => { if (Dev.sub() && u.id !== Cloud.uid && roleOf(u)) throw new Error(A().SUB_RES.admin); };
-  const ACC_SUB = ['list', 'info', 'gold', 'reset', 'delete', 'rename', 'ban', 'unban', 'beta', 'role'];
-  register('acc', { cat: '계정', alias: ['account'], desc: '계정 관리 — list · info · gold · reset · delete · rename · ban · unban · beta · role',
-    usage: '/acc list [검색] · /acc info <아이디> · /acc gold <아이디> <±개수> · /acc reset <아이디> · /acc delete <아이디> · /acc rename <아이디> <새 아이디> · /acc ban <아이디> <기간 3d|12h|30m> [사유] · /acc unban <아이디> · /acc beta <아이디> [on|off] · /acc role <아이디> <sub|none>',
-    ex: ['/acc list', '/acc info 홍길동', '/acc gold 홍길동 5000', '/acc ban 홍길동 3d 욕설'],
+  const ACC_SUB = ['list', 'info', 'gold', 'reset', 'delete', 'rename', 'ban', 'unban', 'beta', 'role', 'title'];
+  register('acc', { cat: '계정', alias: ['account'], desc: '계정 관리 — list · info · gold · reset · delete · rename · ban · unban · beta · role · title',
+    usage: '/acc list [검색] · /acc info <아이디> · /acc gold <아이디> <±개수> · /acc reset <아이디> · /acc delete <아이디> · /acc rename <아이디> <새 아이디> · /acc ban <아이디> <기간 3d|12h|30m> [사유] · /acc unban <아이디> · /acc beta <아이디> [on|off] · /acc role <아이디> <sub|none> · /acc title <아이디> <직함|기본>',
+    ex: ['/acc list', '/acc info 홍길동', '/acc gold 홍길동 5000', '/acc ban 홍길동 3d 욕설', '/acc title 홍길동 계정 관리 담당자'],
     more: '되돌리기 어려운 것(초기화·삭제·밴·아이디 변경·역할·골드 회수)은 y 로 한 번 더 확인 · 골드 탄피 지급·회수는 내 비밀번호를 한 번 더 (서버가 확인)',
     comp: (i, a) => (i === 0 ? ACC_SUB : i === 2 && a[0] === 'role' ? ['sub', 'none'] : i === 2 && a[0] === 'beta' ? OOC() : []),
     async run(a) {
@@ -523,6 +526,14 @@ const DevCon = (() => {
         if (!await yes(`${u.username}님을 ${toSub ? '부개발자로 지정' : '일반 계정으로 (부개발자 회수)'}할까요?`)) return '취소했습니다';
         await rpc('admin_set_role', { p_id: u.id, p_sub: toSub }, A().ROLE_RES); Cloud.staffForget(u.id); Social.send(u.id, 'role', {});
         return `${u.username}님 → ${toSub ? '부개발자' : '일반 계정'}`;
+      }
+      if (s === 'title') {   // v38.1 부개발자 직함 (개발자만) — '기본' 또는 '부개발자'면 기본으로
+        if (Dev.sub()) return { err: A().TITLE_RES.devonly };
+        if (roleOf(u) !== 'sub') return { err: A().TITLE_RES.notsub.replace(/ \(.*\)$/, '') };
+        const raw = A().titleNorm(need(a.slice(2).join(' ') || undefined, '직함 (기본으로 되돌리려면 기본)')), t = /^(기본|none|off|x)$/i.test(raw) || raw === '부개발자' ? '' : raw, bad = A().titleBad(t);
+        if (bad) return { err: bad };
+        await rpc('admin_set_title', { p_id: u.id, p_title: t }, A().TITLE_RES); Cloud.staffForget(u.id); Social.send(u.id, 'role', {});
+        return `${u.username}님 직함 → 「${t || '부개발자'}」`;
       }
     } });
 
