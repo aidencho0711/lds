@@ -20,7 +20,7 @@ Object.assign(VSKINS, {
   bike_rd_carbon: { veh: 'bike', cls: 'road', name: '에어로 로드 · 카본 블랙', rar: 4, price: 30, desc: '무광 카본 블랙에 흰 글자 — 흰 바 테이프와 흰 안장, 림 브레이크' },
   bike_mtb_xc: { veh: 'bike', cls: 'mtb', name: 'XC 풀서스 · 매트 블랙', rar: 4, price: 30, desc: '무광 검정 크로스컨트리 풀 서스펜션 — 갈색 옆벽 블록 타이어 · 붉은 포인트' },
   bike_fx_red: { veh: 'bike', cls: 'fixie', name: '에어로 픽시 · 레이싱 레드', rar: 5, price: 50, perk: '뒤 디스크 휠 · 앞 3스포크 · 스키딩 제동',
-    desc: '경기장용 레드 에어로 트랙 바이크 — 뒤는 막힌 디스크 휠, 앞은 3스포크 휠, 불혼 바. 브레이크 없이 스키딩으로 멈춘다' },
+    desc: '경기장용 레드 에어로 트랙 바이크 — 뒤는 막힌 디스크 휠, 앞은 3스포크 휠, 깊은 드롭 바. 브레이크 없이 스키딩으로 멈춘다' },
   bike_mtb_enduro: { veh: 'bike', cls: 'mtb', name: '엔듀로 · 실버 블루', rar: 5, price: 50, perk: '롱트래블 서스펜션 · 금빛 포크',
     desc: '은색 합금 프레임에 코발트 링크 — 금빛 스탠션의 긴 포크와 코일 쇼크, 넓은 블록 타이어의 엔듀로 산악자전거' },
 });
@@ -419,9 +419,9 @@ VehModels.addType('bike', () => BikeKit.build({ rimMat: 'chrome' }));
 // 스킨 모양 (색 · 부품 · 바퀴 · 글자) — 실제 회사 이름 대신 지어낸 글자만
 (() => {
   const S = {
-    // 픽시 · 민트 크롬: 클래식 러그 강철 · 크롬 포크 크라운 · 낮은 은색 림 · 크림 옆벽 · 갈색 가죽 안장 · 짧은 플랫 바
+    // 픽시 · 민트 크롬: 클래식 러그 강철 · 크롬 포크 크라운 · 낮은 은색 림 · 크림 옆벽 · 갈색 가죽 안장 · 갈색 가죽 바 테이프 드롭 바 (픽시는 모두 슈퍼레어와 같은 깊은 드롭 바)
     bike_fx_mint: { cls: 'fixie', col: 0x8fd3c0, fin: 'paint', lugs: 0xd7dbde, fork: 0xd7dbde, text: 'LDR', textC: 0xffffff, band: 0xd7dbde, wheel: 'box', rimD: 0.02, rimC: 0xc9cdd1, rimMat: 'chrome', spokeC: 0xb9bec3, spokes: 32,
-      wall: 0xd8c69c, bar: 'flat', geo: { bar: 'flat', barW: 0.25, stemL: 0.09, stemA: 5, spacer: 0.03 }, saddleC: 0x8a5a30, gripC: 0x8a5a30, barC: 0xc9cdd1, stemC: 0xc9cdd1, crankC: 0xc9cdd1, chainC: 0x9aa0a6, pedalC: 0x2a2b2d, kickC: 0x9aa0a6 },
+      wall: 0xd8c69c, saddleC: 0x8a5a30, tapeC: 0x8a5a30, barC: 0xc9cdd1, stemC: 0xc9cdd1, crankC: 0xc9cdd1, chainC: 0x9aa0a6, pedalC: 0x2a2b2d, kickC: 0x9aa0a6 },
     // 로드 · 선셋 오렌지: 둥근 카본 관 · 남색 띠 · 은색 림 브레이크 · 갈색 옆벽 · 남색 바 테이프
     bike_rd_sunset: { cls: 'road', tube: 'round', col: 0xe5672a, fin: 'gloss', fork: 0xe5672a, brake: 'rim', text: 'LDR', textC: 0x1c2a4a, text2: 'ROAD', text2C: 0xffffff, band: 0x1c2a4a, wheel: 'box', rimD: 0.03, rimC: 0x2a2c30, rimText: 'LDR', rimTextC: 0xe5672a,
       spokeC: 0x2a2c30, spokes: 28, wall: 0xb98a55, tapeC: 0x1c2a4a, barC: 0x2a2b2e, stemC: 0x2a2b2e, saddleC: 0x1c2a4a, crankC: 0xb3b8bd, ringC: 0xb3b8bd, chainC: 0x8a8f94, pedalC: 0x1a1a1c, calC: 0xb3b8bd, leverC: 0xb3b8bd, bottle: 0x1c2a4a, kickC: 0x2a2b2e },
@@ -443,9 +443,9 @@ VehModels.addType('bike', () => BikeKit.build({ rimMat: 'chrome' }));
     // XC 풀서스 · 매트 블랙 (사진 5): 무광 검정 풀 서스펜션 · 갈색 옆벽 블록 타이어 · 붉은 포인트
     bike_mtb_xc: { cls: 'mtb', fs: 1, fin: 'matte', col: 0x1b1c1e, text: 'LDR', textC: 0x8a8f94, text2: 'XC', text2C: 0xd2232a, rimC: 0x141416, rimText: 'LDR', rimTextC: 0x8a8f94, wall: 0xb08a5a, spokeC: 0x1d1e20,
       stanchC: 0x2b2c2f, lowerC: 0x1b1c1e, shockC: 0x2a2b2e, linkC: 0x1b1c1e, barC: 0x1d1e20, stemC: 0x1d1e20, gripC: 0x161718, clampC: 0xd2232a, saddleC: 0x161718, crankC: 0x2a2b2e, ringC: 0xd2232a, chainC: 0x6a6d70, pedalC: 0x1a1a1c, hubC: 0xd2232a, kickC: 0x161718 },
-    // 에어로 픽시 · 레이싱 레드 (사진 2): 레드 에어로 트랙 · 뒤 디스크 휠 · 앞 3스포크 · 불혼 바
+    // 에어로 픽시 · 레이싱 레드 (사진 2): 레드 에어로 트랙 · 뒤 디스크 휠 · 앞 3스포크 · 드롭 바
     bike_fx_red: { cls: 'fixie', tube: 'aero2', col: 0xc8141c, fin: 'gloss', fork: 0xc8141c, forkAero: 1, postAero: 1, text: 'LDR', textC: 0xf4f4f4, text2: 'SPRINT', text2C: 0xf4f4f4, band: 0x161718,
-      wheelR: 'disc', wheelF: 'tri', rimC: 0x141416, discText: 'LDR', discTextC: 0xc8141c, discBand: 0xf4f4f4, rimText: 'LDR', rimTextC: 0xf4f4f4, bar: 'bull', tapeC: 0x161718, barC: 0x161718, stemC: 0x161718,
+      wheelR: 'disc', wheelF: 'tri', rimC: 0x141416, discText: 'LDR', discTextC: 0xc8141c, discBand: 0xf4f4f4, rimText: 'LDR', rimTextC: 0xf4f4f4, tapeC: 0x161718, barC: 0x161718, stemC: 0x161718,
       saddleC: 0x161718, saddle2: 0xc8141c, crankC: 0x1d1e20, ringC: 0x2a2b2e, chainC: 0x9aa0a6, pedalC: 0x161718, kickC: 0x161718 },
     // 엔듀로 · 실버 블루 (사진 6): 은색 합금 · 코발트 링크와 뒤 삼각형 · 금빛 스탠션 · 코일 쇼크(주황 스프링) · 넓은 블록 타이어
     bike_mtb_enduro: { cls: 'mtb', fs: 1, coil: 0xe0661c, fin: 'metal', col: 0xb7bcc2, rearC: 0x1f4fb8, linkC: 0x1f4fb8, text: 'ENDURO', textC: 0x1f4fb8, text2: 'LDR', text2C: 0x1d1e20, rimC: 0x141416, rimText: 'LDR', rimTextC: 0x1f4fb8,
