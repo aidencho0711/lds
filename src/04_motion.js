@@ -57,6 +57,7 @@ function armIK(A, T, P, Qh, w, out, sc) {
   return W;
 }
 // 다리: T = 발목 목표(월드), fwd = 무릎이 향할 방향(월드), Qf = 발 방향(월드)
+const _lgT = [0, 1].map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), f: new THREE.Vector3(), tb: 0 }));   // 두 발 목표 (닿기 맞춤 뒤 IK)
 function legIK(L, T, fwd, Qf, w) {
   if (w <= 0.001) return;
   _S.setFromMatrixPosition(L.hip.matrixWorld);
@@ -529,20 +530,25 @@ function animateChar(c, dt) {
   let lvx = c.vel.x * cy - c.vel.z * sy, lvz = c.vel.x * sy + c.vel.z * cy;
   const lsp = Math.hypot(lvx, lvz); if (lsp > 0.05) { lvx /= lsp; lvz /= lsp; } else { lvx = 0; lvz = 1; }
   const gait = clamp(a.speed / 1.1, 0, 1) * (1 - a.prone) * (1 - a.air) * (1 - rk) * (V ? 1 - vk : 1) * (1 - a.swim);
-  const run = sstep(2.6, 4.6, a.speed) * (1 - crouchW);
+  const run = sstep(2.4, 4.2, a.speed) * (1 - crouchW);
   const ph = a.phase, sph = Math.sin(ph), cph = Math.cos(ph);
   // ----- 골반·허리·목 -----
   const stoop = pk * (1 - a.prone);
   const kneel = Math.max(a.rev, a.dep) * (1 - a.prone);
-  let hipsY = 0.962 - crouchW * 0.36 - a.land * 0.22 - stoop * 0.3 - kneel * 0.42 - run * 0.04 * gait;
-  hipsY += gait * ((run > 0.5 ? -0.03 * Math.abs(cph) : 0.014 * Math.cos(2 * ph)) - lerp(0.045, 0.07, run));
+  let hipsY = 0.962 - crouchW * 0.36 - a.land * 0.22 - stoop * 0.3 - kneel * 0.42;
+  // 걸음 위아래 (데모 · 뒤뚱거림 고침): mid = 1 은 어느 한 발 디딤 가운데 — 걷기는 디딘 다리 위로 넘어갈 때 가장 높고(두 발이 닿을 때 낮아지는 몫은 아래 다리 닿기 맞춤이 골반을 내려 만듦),
+  //  뛰기는 디딤 가운데 무릎이 받아 가장 낮고 떠 있을 때 높음 (예전: 걷기는 발이 닿을 때 솟고 뛰기는 늘 무릎을 깊이 굽힌 채 엇박자로 출렁임)
+  const dfG = lerp(0.6, 0.38, run), mid = Math.cos(2 * (ph - Math.PI * dfG)), side = -Math.cos(ph - Math.PI * dfG);   // side: +1 = 왼발 디딤 가운데 · -1 = 오른발
+  hipsY += gait * lerp(-0.012 + 0.008 * mid, -0.05 - 0.026 * mid, run);
   r.hips.position.y = hipsY;
   r.hips.position.z = -crouchW * 0.05 - stoop * 0.08;
-  r.hips.rotation.set(crouchW * 0.25 + run * 0.08 * gait, 0.14 * gait * sph * (1 - run * 0.4), 0.05 * gait * cph * (1 - run));
+  r.hips.position.x = gait * lerp(0.022, 0.008, run) * side * (1 - crouchW * 0.5);   // 디딘 발 쪽으로 무게를 옮김
+  const hRoll = gait * lerp(0.05, 0.02, run) * side;   // 디디지 않은 쪽 골반이 조금 처짐 — 허리·가슴이 되받아 어깨는 수평 (예전: 상체째 좌우로 흔들림)
+  r.hips.rotation.set(crouchW * 0.25 + run * 0.08 * gait, gait * lerp(0.085, 0.06, run) * cph, hRoll);   // 골반 돌림: 앞으로 내딛는 다리 쪽이 발 닿을 때 가장 앞 (예전: 4분의 1 주기 늦음)
   const blade = -(0.12 * (1 - a.ready) + 0.38 * a.ready) * armed * (1 - a.prone) * (1 - a.dead) * (1 - a.sprint);
   const lean = crouchW * 0.18 + run * 0.18 * gait + stoop * 0.75 + kneel * 0.3 + a.dep * 0.22 + a.heal * 0.1 + (V ? vk * (climb ? 0.2 : 0.35) : 0) + rk * 0.5 - a.air * 0.08;
-  r.spine.rotation.set(lean - pitch * 0.25 * (1 - a.prone) * (armed > 0.5 ? 1 : 0.5), blade * 0.5 - r.hips.rotation.y * 0.7, a.flinch * 0.3 * a.flinchDir);
-  r.chest.rotation.set(-pitch * 0.2 * (1 - a.prone) * (armed > 0.5 ? 1 : 0.4) + 0.012 * Math.sin(T * 1.7), blade * 0.5 - r.hips.rotation.y * 0.3, 0);
+  r.spine.rotation.set(lean - pitch * 0.25 * (1 - a.prone) * (armed > 0.5 ? 1 : 0.5), blade * 0.5 - r.hips.rotation.y * 0.7, a.flinch * 0.3 * a.flinchDir - hRoll * 0.75);
+  r.chest.rotation.set(-pitch * 0.2 * (1 - a.prone) * (armed > 0.5 ? 1 : 0.4) + 0.012 * Math.sin(T * 1.7), blade * 0.5 - r.hips.rotation.y * 0.3, -hRoll * 0.25);
   // 머리: 바라보는 방향 (몸 회전과 차이만큼 목을 돌림)
   const look = clamp(angleDiff(c.bodyYaw + blade, c.yaw), -1.1, 1.1) * (1 - a.prone * 0.6) * (c.alive ? 1 : 0);
   r.neck.rotation.set(-pitch * 0.3 * (1 - a.prone) - a.prone * 0.55, look * 0.45, 0);
@@ -605,35 +611,43 @@ function animateChar(c, dt) {
     const gy = c.pos.y, lift = lerp(0.09, 0.26, run) * (1 - crouchW * 0.4);
     const df = lerp(0.6, 0.38, run);
     _fw.set(sy, 0, cy);                                       // 몸 앞쪽(월드)
+    let drop = 0;
     for (const L of [r.legL, r.legR]) {
       const s = L.side, u = ((ph / TAU + (s > 0 ? 0.5 : 0)) % 1 + 1) % 1;
-      let ox = s * (0.1 + crouchW * 0.04 + kneel * 0.03), oz = 0.0, oy = 0, fp = 0, tb = 0, toeOut = s * 0.1;
+      const nG = gait * (1 - crouchW * 0.6);   // 걸을수록 발을 몸 가운데 쪽으로 (예전: 서 있을 때처럼 20cm 벌린 채 걸어 뒤뚱거림) — 걷기 12cm · 뛰기 8cm 너비
+      let ox = s * (lerp(0.1, lerp(0.062, 0.04, run), nG) + crouchW * 0.04 + kneel * 0.03), oz = 0.0, oy = 0, fp = 0, tb = 0, toeOut = s * 0.1;
       // 앉기: 왼발 앞, 오른발 뒤(뒤꿈치 듦) / 무릎 꿇기(부활): 오른 무릎을 땅에
       if (crouchW > 0.01) { oz += crouchW * (s > 0 ? 0.12 : -0.17); fp += crouchW * (s > 0 ? 0 : 0.75); tb -= crouchW * (s > 0 ? 0 : 0.8); }
       if (kneel > 0.01) { oz += kneel * (s > 0 ? 0.22 : -0.28); fp += kneel * (s > 0 ? 0 : 1.1); tb -= kneel * (s > 0 ? 0 : 0.9); oy += kneel * (s > 0 ? 0 : 0.0); }
       if (stoop > 0.01) { oz += stoop * (s > 0 ? 0.1 : -0.12); }
       if (gait > 0.01) {
         const P = footPath(u, S, df, lift, run > 0.5);
-        ox += lvx * P[0] * gait; oz += lvz * P[0] * gait; oy += P[1] * gait; fp += P[2] * gait * (lvz >= -0.2 ? 1 : -0.4); tb += P[3] * gait;
+        const pz = P[0] - 0.07 * run * Math.min(S * df, 0.85);   // 뛰기: 발을 몸 바로 앞에 딛고 뒤로 길게 밀어 냄 (예전: 너무 앞에 디뎌 제동을 거는 듯)
+        ox += lvx * pz * gait; oz += lvz * pz * gait; oy += P[1] * gait; fp += P[2] * gait * (lvz >= -0.2 ? 1 : -0.4); tb += P[3] * gait;
         toeOut *= 1 - gait * 0.6;
       } else {
         // 서 있을 때: 무게 이동
         ox += Math.sin(T * 0.7) * 0.012;
       }
       // 발목 목표: 발바닥이 땅(gy) — 발목 높이 0.085
-      bodyPt(r, ox, 0, oz, _t1); _t1.y = gy + 0.085 + oy + (fp > 0 ? fp * 0.07 : 0);
-      _eu2.set(fp, c.bodyYaw + toeOut, 0); _hq.setFromEuler(_eu2);
-      _t2.copy(_fw).applyAxisAngle(AX_Y, toeOut * 0.6);
-      legIK(L, _t1, _t2, _hq, legW);
-      if (fine) L.toe.rotation.x = tb * legW;
+      const T1 = L === r.legL ? _lgT[0] : _lgT[1];
+      bodyPt(r, ox, 0, oz, T1.p); T1.p.y = gy + 0.085 + oy + (fp > 0 ? fp * 0.07 : 0);
+      _eu2.set(fp, c.bodyYaw + toeOut, 0); T1.q.setFromEuler(_eu2);
+      T1.f.copy(_fw).applyAxisAngle(AX_Y, toeOut * 0.6); T1.tb = tb;
+      // 닿기 맞춤: 땅에 닿은(닿는 중인) 발이 다리 길이(조금 굽힌 무릎) 안에 들도록 골반을 내릴 몫 — 걷기의 두 발 디딤에서 골반이 자연스럽게 낮아짐
+      const wg = gait * (1 - sstep(0, 0.05, oy));
+      if (wg > 0.01) { _S.setFromMatrixPosition(L.hip.matrixWorld); const dx = T1.p.x - _S.x, dz = T1.p.z - _S.z, h2 = dx * dx + dz * dz, Lm = (TH + SH) * 0.985;
+        if (h2 < Lm * Lm) { const need = (_S.y - T1.p.y - Math.sqrt(Lm * Lm - h2)) * wg; if (need > drop) drop = need; } }
     }
+    if (drop > 0.0005) { r.hips.position.y -= Math.min(drop, 0.1); r.root.updateMatrixWorld(true); }
+    for (const L of [r.legL, r.legR]) { const T1 = L === r.legL ? _lgT[0] : _lgT[1]; legIK(L, T1.p, T1.f, T1.q, legW); if (fine) L.toe.rotation.x = T1.tb * legW; }
     r.root.updateMatrixWorld(true);
   }
   // ----- 팔: FK 기본(흔들기·엎드림 기기·공중 균형) -----
   const swingK = gait * (1 - armed);
   for (const A of [r.armL, r.armR]) {
     const s = A.side, lp = s > 0 ? ph : ph + Math.PI;
-    let x = -Math.sin(lp) * lerp(0.42, 0.75, run) * swingK + 0.04, e = -0.18 - run * 0.95 * swingK - 0.2 * swingK, z = s * (0.07 + run * 0.08 * swingK);
+    let x = -Math.cos(lp - 0.2 * run) * lerp(0.4, 0.72, run) * swingK + 0.04, e = -0.18 - run * 0.95 * swingK - 0.2 * swingK, z = s * (0.07 + run * 0.08 * swingK);
     if (a.prone > 0.01) { const cr = a.prone * clamp(a.speed / 1.0, 0, 1) * Math.sin(lp); x = lerp(x, -Math.PI + 0.35 + cr * 0.5 + a.knock * 0.3, a.prone); e = lerp(e, -0.5 - Math.max(0, cr) * 0.6, a.prone); z = lerp(z, s * (0.35 + a.knock * 0.2), a.prone); }
     const ak = a.air * (1 - armed * 0.7); x = lerp(x, -1.0, ak); e = lerp(e, -0.6, ak); z = lerp(z, s * 1.05, ak);
     // v36.4 헤엄 팔: 선헤엄 = 팔을 앞 물속에 두고 손을 안팎으로 저음 · 자유형 = 두 팔을 번갈아 크게 돌림
