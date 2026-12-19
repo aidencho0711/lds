@@ -3,7 +3,7 @@
 //  · 말(마갑): 머리 덮개(챈프론 — 눈 가리개 · 귀 덮개 · 이마 장식과 뿔) · 목 비늘판(크리넷 7장 + 목 아래 팀 색 천)
 //        · 가슴판(페이트럴 — 가운데 능선 · 볼록 장식 둘) · 엉덩이판(크루퍼 — 등줄 · 꼬리 구멍 · 장식) · 꼬리 덮개
 //        · 엉덩이 양옆 팀 색 마의(톱니 끝 · 금 십자) · 높은 전투 안장 · 기사창(팀 색 줄 · 손 가리개 · 삼각 깃발)
-//    말 몸의 타원체들(05_models_veh.js buildHorse 와 같은 치수)에 안에서 밖으로 광선을 쏘아 겉면을 찾고, 그 위에 판을 펴므로 몸에 딱 붙는다
+//    말 몸(05_models_veh_horse.js HorseKit.SHAPE — 몸 단면 · 목 · 머리 겉면)에 안에서 밖으로 광선을 쏘아 겉면을 찾고, 그 위에 판을 펴므로 몸에 딱 붙는다
 //  · 사람(판금 갑옷): 몸 뼈대(04_body.js)에 묶인 스킨드 메시 하나 — 말 타는 자세 그대로 팔다리를 따라 움직이고 그리기는 2번
 //        투구(사냥개 얼굴 면갑 · 눈 틈 · 숨구멍 · 볏 · 팀 색 깃털) · 목가리개 · 흉갑(가운데 능선 · 겨드랑이 파임) · 허리 비늘판
 //        · 넓적다리 앞판 · 어깨판(덮개 + 3장) · 위팔 · 팔꿈치(날개) · 아래팔 · 장갑 · 넓적다리 · 무릎(날개) · 정강이 · 발등 비늘판 · 왼팔 방패
@@ -70,18 +70,9 @@ const Knight = (() => {
   const lerp1 = (a, b, t) => a + (b - a) * t, sst = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 
   // ================= 말 =================
-  // 말 몸 타원체 (05_models_veh.js buildHorse: 몸통 · 가슴 · 엉덩이 · 배) — [중심 x, y, z, 반지름 x, y, z]
-  const HE = [[0, 1.28, -0.05, 0.36, 0.38, 0.78], [0, 1.31, 0.55, 0.34, 0.37, 0.4], [0, 1.34, -0.68, 0.36, 0.37, 0.44], [0, 1.12, -0.05, 0.3, 0.2, 0.6]];
-  // o 에서 d(단위) 방향으로 몸 겉면까지 거리 (몸 안에서 쏨 — 타원체들 중 가장 먼 출구)
-  function hit(o, d) {
-    let best = 0;
-    for (const [cx, cy, cz, rx, ry, rz] of HE) {
-      const ox = (o.x - cx) / rx, oy = (o.y - cy) / ry, oz = (o.z - cz) / rz, dx = d.x / rx, dy = d.y / ry, dz = d.z / rz;
-      const a = dx * dx + dy * dy + dz * dz, b = 2 * (ox * dx + oy * dy + oz * dz), c = ox * ox + oy * oy + oz * oz - 1, D = b * b - 4 * a * c;
-      if (D < 0) continue; const t = (-b + Math.sqrt(D)) / (2 * a); if (t > best) best = t;
-    }
-    return best;
-  }
+  // 말 몸 겉면 (초대규모 2부: 05_models_veh_horse.js 새 말 몸 단면 — HorseKit.SHAPE) — o 에서 d(단위) 방향으로 몸 겉면까지 거리 (몸 안에서 쏨)
+  const HS = HorseKit.SHAPE, NK0 = new V3().fromArray(HS.NK0);
+  const hit = (o, d) => HS.bodyHit(o, d);
   const _d = new V3();
   // 엉덩이판(크루퍼): 엉덩이 중심에서 뒤(-z)를 축으로 γ(축에서 벌어진 각) · β(축을 도는 각, 0 = 위) — 아래(뒷다리 사이)는 비움, 꼬리 자리는 구멍
   const C3 = new V3(0, 1.34, -0.68), CR = { g0: 0.16, g1: 2.12, b: 1.92, cl: 0.032 };
@@ -99,12 +90,14 @@ const Knight = (() => {
   // 목 (목 그룹 좌표 — 기준점 (0, 1.5, 0.72)): 축 A→B, 반지름 0.23 → 0.15 · n: 갈기 쪽(위 뒤) · x: 옆
   const NA = new V3(0, -0.05, -0.04), NB = new V3(0, 0.6, 0.42), ND = NB.clone().sub(NA), NL = ND.length(); ND.normalize();
   const NN = new V3(0, ND.z, -ND.y), NX = new V3(1, 0, 0);
-  const neckPt = (t, f, r, out) => out.copy(NA).addScaledVector(ND, NL * t).addScaledVector(NN, r * Math.cos(f)).addScaledVector(NX, r * Math.sin(f));
+  // 새 말 목 겉면에서 (r − 옛 반지름) 만큼 띄움 · 옛 축 t(−0.15 ~ 1) → 새 목 t (밑동 0.2 ~ 머리 1) — 목 그룹(P.neck = 뼈 nk) 좌표
+  const neckPt = (t, f, r, out) => { const p = HS.neckPt(Math.max(0, Math.min(1, 0.2 + 0.8 * t)), f, r - neckR(t)); return out.set(p[0], p[1], p[2]).sub(NK0); };
   const neckR = (t) => lerp1(0.23, 0.15, t);
   // 머리 (목 그룹 좌표): 정수리 P0 → 코끝 P1, 반지름 0.15 → 0.095 · hn: 이마 쪽
-  const H0 = new V3(0, 0.66, 0.4), H1 = new V3(0, 0.4, 0.86), HD = H1.clone().sub(H0), HL = HD.length(); HD.normalize();
+  const H0 = new V3(0, 0.58, 0.33), H1 = new V3(0, 0.23, 0.79), HD = H1.clone().sub(H0), HL = HD.length(); HD.normalize();
   const HN = new V3(0, HD.z, -HD.y);   // 이마 쪽 (위 · 앞)
-  const headPt = (t, f, r, out) => out.copy(H0).addScaledVector(HD, HL * t).addScaledVector(HN, r * Math.cos(f)).addScaledVector(NX, r * Math.sin(f));
+  // 새 말 머리 겉면 (기사 갑옷 중에는 목 윗마디 · 머리 뼈를 쉼 자세로 묶어 둠 — 08_vehicle_horse.js) — 목 그룹 좌표
+  const headPt = (t, f, r, out) => { const p = HS.headPt(t, f, r - headR(t)); return out.set(p[0], p[1], p[2]).sub(NK0); };
   const headR = (t) => lerp1(0.15, 0.095, t) + 0.018 * sst((t - 0.8) / 0.2);   // 코 끝은 주둥이가 불룩
 
   const HORSE = {};
@@ -156,8 +149,7 @@ const Knight = (() => {
     const BZ1 = 0.6;   // 앞쪽은 목 밑동 속으로 들어가 가려짐
     bc.add(grid(20, 12, (i, j, o) => blPt(lerp1(-0.5, BZ1, j / 12), lerp1(-BLB, BLB, i / 20), o)), null, TC);
     for (const s of [-1, 1]) roll(bc, edge((t, o) => blPt(lerp1(-0.5, BZ1, t), s * BLB, o).add(new V3(s * 0.004, 0, 0)), 12), 0.01, GOLD);
-    bc.add(new THREE.BoxGeometry(0.72, 0.06, 0.79), mtx(0, 1.645, -0.055), new THREE.Color(TC).multiplyScalar(0.55).getHex());   // 안장 깔개 판 (말 스킨의 깔개를 덮음)
-    for (const s of [-1, 1]) roll(bc, [new V3(s * 0.362, 1.676, -0.45), new V3(s * 0.362, 1.676, 0.34)], 0.008, GOLD);
+    // (초대규모 2부: 옛 납작한 안장 깔개 판은 뺌 — 새 말은 위 팀 색 마의가 깔개를 덮고 안장은 그 위)
     // 높은 전투 안장: 뒤 받침(칸틀)은 허리를 감싸고, 앞(포멀)은 좁고 낮게 · 가죽 + 금 테 + 팀 색 앞판
     const SC = new V3(0, 0, -0.06), sad = (r0, a0, a1, y0, y1, flare) => grid(14, 4, (i, j, o) => { const a = lerp1(a0, a1, i / 14), t = j / 4, r = r0 + flare * t * t; return o.set(Math.sin(a) * r, lerp1(y0, y1, t), SC.z + Math.cos(a) * r); });
     bc.add(sad(0.3, Math.PI - 1.05, Math.PI + 1.05, 1.68, 1.98, 0.06), null, LEATH);
@@ -187,11 +179,11 @@ const Knight = (() => {
     roll(nm, edge((u, o) => headPt(lerp1(0.05, 0.86, u), 0, headR(lerp1(0.05, 0.86, u)) + HC + 0.008, o), 10), 0.008, STEEL2);   // 콧등 능선
     for (const s of [-1, 1]) {
       // 눈 가리개: 눈 둘레를 바깥으로 벌어진 깔때기 + 금 테
-      const eye = new V3(s * 0.115, 0.63, 0.55), ax = H0.clone().addScaledVector(HD, eye.clone().sub(H0).dot(HD)), e = eye.clone().sub(ax).normalize();
+      const ep = HS.eyePt(s), eye = new V3(ep[0], ep[1], ep[2]).sub(NK0), e = new V3(ep[3], ep[4], ep[5]).normalize();
       nm.add(new THREE.CylinderGeometry(0.056, 0.04, 0.05, 14, 1, true), along(eye.clone().addScaledVector(e, 0.012), e), STEEL);
       nm.add(new THREE.TorusGeometry(0.056, 0.007, 6, 20), along(eye.clone().addScaledVector(e, 0.037), e).multiply(mtx(0, 0, 0, Math.PI / 2)), GOLD);
       // 귀 덮개: 귀를 감싼 원뿔 통
-      const eb = new V3(s * 0.06, 0.74, 0.38), ed = new V3(s * 0.02, 0.14, -0.02).normalize();
+      const ea = HS.earAt(s), eb = ea.p.clone().sub(NK0), ed = ea.dir;
       nm.add(new THREE.CylinderGeometry(0.03, 0.05, 0.1, 10, 1, true), along(eb.clone().addScaledVector(ed, 0.04), ed), STEEL);
       nm.add(new THREE.TorusGeometry(0.05, 0.006, 5, 14), along(eb.clone().addScaledVector(ed, -0.01), ed).multiply(mtx(0, 0, 0, Math.PI / 2)), GOLD);
     }

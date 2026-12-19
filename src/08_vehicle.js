@@ -714,6 +714,7 @@ const Veh = (() => {
   }
   function animateHorse(v, dt) {
     const P = v.P, sp = Math.abs(v.f);
+    if (P.skel) { HorseAnim.animate(v, dt); return; }   // 초대규모 2부: 뼈대 말 — 평보 · 속보 · 구보 · 습보 · 점프 · 쓰러짐 (08_vehicle_horse.js)
     if (v.dead) { // 쓰러짐
       v.deadT += dt; const k = clamp(v.deadT / 0.7, 0, 1);
       P.body.rotation.z = smoothstep01(k) * 1.45; P.body.position.y = -smoothstep01(k) * 0.55;

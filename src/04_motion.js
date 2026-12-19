@@ -856,7 +856,8 @@ function poseRider(c, v, dt) {
   r.root.rotation.order = 'YXZ'; r.root.position.copy(c.pos); r.root.rotation.set(-v.pitch, v.yaw, v.roll + v.lean);
   r.chute.visible = false;
   a.speed = 0; a.crouch = 0; a.prone = 0; a.fall = 0; a.chute = 0; a.land = 0; a.air = 0;
-  const bob = pose === 'horse' ? Math.sin(v.phase * 2) * 0.03 * clamp(Math.abs(v.f) / 6, 0, 1) : 0;
+  // 말: 걸음걸이가 정한 탄 사람 오르내림(v.rBob — 경속보 · 습보에서 엉덩이 띄움) · 숙임(v.rLean) — 08_vehicle_horse.js
+  const bob = pose === 'horse' ? (v.rBob !== undefined ? v.rBob : Math.sin(v.phase * 2) * 0.03 * clamp(Math.abs(v.f) / 6, 0, 1)) : 0;
   const st = v.steer, seat = T.seats[c.seat || 0] || T.seat, sx = seat[0], sy0 = seat[1] - 0.9, sz = seat[2];
   // 초대규모 2부 오토바이: 모델이 준 자세 점(rig — 손잡이·발판·상체 숙임 · hip 엉덩이 높이 보정(낮은 크루저 시트), 05_models_veh_moto.js)
   const rig = pose === 'moto' && v.P && v.P.rig;
@@ -871,10 +872,11 @@ function poseRider(c, v, dt) {
     const s = L.side;
     if (pose === 'car') { L.hip.rotation.set(-1.42, 0, s * 0.08); L.knee.rotation.x = 1.25; L.foot.rotation.x = -0.25; }
     else if (pose === 'moto') { L.hip.rotation.set(-1.0, 0, s * 0.3); L.knee.rotation.x = 1.55; L.foot.rotation.x = 0.1; }
+    else if (v.P.skel) { L.hip.rotation.set(-0.871, s * 0.359, s * 0.727); L.knee.rotation.x = 0.967; L.foot.rotation.set(-0.18, -s * 0.583, 0); }   // 뼈대 말: 무릎은 안장날개 뒤 · 발 앞꿈치는 등자 (발끝 조금 바깥 · 뒤꿈치 내림)
     else { L.hip.rotation.set(-0.45, 0, s * 0.5); L.knee.rotation.x = 0.95; L.foot.rotation.x = 0.35; }
   }
   const mLean = rig ? (c.seat > 0 ? (rig.plean !== undefined ? rig.plean : 0.12) : rig.lean) : 0.4;   // 오토바이 상체 숙임 (동승자는 조금만)
-  r.spine.rotation.set(pose === 'moto' ? mLean : pose === 'horse' ? 0.12 + bob * 2 : -0.08, 0, 0);
+  r.spine.rotation.set(pose === 'moto' ? mLean : pose === 'horse' ? 0.12 + bob * 2 + (v.rLean || 0) : -0.08, 0, 0);
   const look = c.isPlayer ? clamp(angleDiff(v.yaw, c.yaw), -1.1, 1.1) : 0;
   r.neck.rotation.set(pose === 'moto' ? -mLean * 0.85 : -0.05, look * 0.5, 0); r.head.rotation.set(0, look * 0.5, 0);
   a.flinch = Math.max(0, a.flinch - dt * 5); r.spine.rotation.z = a.flinch * 0.25 * a.flinchDir;
@@ -919,8 +921,11 @@ function poseRider(c, v, dt) {
       handQuat(_hq, _t4.set(-s * 1, -0.2, 0.3).applyQuaternion(_qg), _t5.set(0, -1, 0.2).applyQuaternion(_qg), s);
       A.clav.updateMatrixWorld(true); armIK(A, _t1, _t3, _hq, 1); setFingers(A, FING.wheel);
     } else {
-      // 말: 안장 앞 고삐
-      _t1.set(s * 0.1, 1.28 + bob, 0.38).applyMatrix4(r.root.matrixWorld); bodyPt(r, s * 0.45, 1.0, 0, _t3);
+      // 말: 안장 앞 고삐 — 뼈대 말은 고삐 끝 뼈 자리(v.hRein · 말 몸 좌표)를 몸 앞뒤 흔들림까지 따라 탄 사람 기준으로
+      const H = v.hRein;
+      if (H) _t1.set(s * H[0], H[1] - seat[1] + 0.9, H[2] - seat[2]).applyAxisAngle(AX_X, v.P.body.rotation.x).applyMatrix4(r.root.matrixWorld);
+      else _t1.set(s * 0.1, 1.28 + bob, 0.38).applyMatrix4(r.root.matrixWorld);
+      bodyPt(r, s * 0.45, 1.0, 0, _t3);
       r.root.matrixWorld.decompose(_t4, _qg, _t5); handQuat(_hq, _t4.set(-s * 0.6, 0.2, 0.75).applyQuaternion(_qg), _t5.set(0, -0.6, -0.8).applyQuaternion(_qg), s);
       A.clav.updateMatrixWorld(true); armIK(A, _t1, _t3, _hq, 1); setFingers(A, FING.fist);
     }
