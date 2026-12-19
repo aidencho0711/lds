@@ -282,7 +282,10 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
     for (const g of geos) {
       const c = g.attributes.position.count;
       pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3);
-      uv.set(g.attributes.uv.array, o * 2); col.set(g.attributes.color.array, o * 3);
+      uv.set(g.attributes.uv.array, o * 2);
+      // 이미 줄인(compact) 총을 다시 합칠 때(바닥 아이템 ground) 색이 바이트(0~255 · 정규화)로 온다 → 0~1 로 되돌림 (그대로 넣으면 하얗게 보임)
+      const ca = g.attributes.color, cs = ca.normalized ? (ca.array instanceof Uint8Array ? 1 / 255 : ca.array instanceof Uint16Array ? 1 / 65535 : 1) : 1;
+      if (cs === 1) col.set(ca.array, o * 3); else { const a = ca.array; for (let i = 0; i < a.length; i++) col[o * 3 + i] = a[i] * cs; }
       if (g.attributes.kd) kd.set(g.attributes.kd.array, o);
       const b = g.userData.gd; if (gd && b) for (let i = 0; i < c; i++) { gd[(o + i) * 3] = b[0]; gd[(o + i) * 3 + 1] = b[1]; gd[(o + i) * 3 + 2] = b[2]; }
       o += c; g.dispose();
