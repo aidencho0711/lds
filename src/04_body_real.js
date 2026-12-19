@@ -218,6 +218,61 @@ const RealBody = (() => {
   // 목선 높이: 앞이 낮고 뒤가 높은 둥근 목 (z 는 몸 앞뒤) · 민소매는 더 깊게
   const neckY = (z, tank) => { const t = clamp((z + 0.012) / 0.06, -1, 1); return tank ? 1.468 - 0.03 * t : 1.503 - 0.016 * t; };
   const rowAt = (T, y) => { let i = 0; while (i < T.length - 2 && y > T[i + 1][0]) i++; const a = T[i], b = T[i + 1], t = clamp((y - a[0]) / (b[0] - a[0]), 0, 1); return a.map((x, k) => x + (b[k] - x) * t); };
+  // ---------- 옷 껍질 위 자리 (고급 상의 장식 · 04_body.js decoGeo) ----------
+  //  So: 예전 단면 겉면 (못 맞히면 그 값) · 수평 광선은 높이 1cm 칸 · 위에서 내리는 광선은 가로 1cm 칸으로 미리 나눈 삼각형만 봄
+  //  광선은 몸통 · 팔 속(단면 가운데)에서 밖으로 쏴 처음 맞은 곳 — 법선 · 뼈 무게는 세 꼭짓점 값을 섞음 (옷과 똑같이 움직임)
+  //  소매 광선은 어깨 뼈 로컬(그 쪽 삼각형을 바인드 자세 어깨 뼈 기준으로 옮겨 둠)
+  function shellSurf(OP, ON, OI, OW, IDX, partOf, So) {
+    const M = Body.bindPose().M, nt = IDX.length / 3, v = new THREE.Vector3();
+    function group(sel, m) {
+      const P9 = [], ID = [], by = new Map(), bx = new Map();
+      for (let t = 0; t < nt; t++) {
+        if (!sel(t)) continue;
+        for (let k = 0; k < 3; k++) { const i = IDX[t * 3 + k]; v.set(OP[i * 3], OP[i * 3 + 1], OP[i * 3 + 2]); if (m) v.applyMatrix4(m); P9.push(v.x, v.y, v.z); }
+        ID.push(t);
+      }
+      const add = (map, a, b, j) => { for (let q = Math.floor(a * 100); q <= Math.floor(b * 100); q++) { let L = map.get(q); if (!L) map.set(q, L = []); L.push(j); } };
+      for (let j = 0; j < ID.length; j++) { const a = j * 9; add(by, Math.min(P9[a + 1], P9[a + 4], P9[a + 7]), Math.max(P9[a + 1], P9[a + 4], P9[a + 7]), j); add(bx, Math.min(P9[a], P9[a + 3], P9[a + 6]), Math.max(P9[a], P9[a + 3], P9[a + 6]), j); }
+      return { P9, ID, by, bx, nm: m ? new THREE.Matrix3().setFromMatrix4(m) : null };
+    }
+    //  inw: 밖에서 안으로 쏜 광선(어깨 위에서 아래로) — 바깥 법선은 광선과 반대쪽
+    function cast(G, ox, oy, oz, dx, dy, dz, list, inw) {
+      if (!list) return null;
+      const P = G.P9; let bt = Infinity, bj = -1, bu = 0, bw = 0;
+      for (const j of list) {
+        const a = j * 9, e1x = P[a + 3] - P[a], e1y = P[a + 4] - P[a + 1], e1z = P[a + 5] - P[a + 2], e2x = P[a + 6] - P[a], e2y = P[a + 7] - P[a + 1], e2z = P[a + 8] - P[a + 2];
+        const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz;
+        if (Math.abs(det) < 1e-12) continue;
+        const iv = 1 / det, tx = ox - P[a], ty = oy - P[a + 1], tz = oz - P[a + 2], u = (tx * px + ty * py + tz * pz) * iv; if (u < -1e-5 || u > 1 + 1e-5) continue;
+        const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, w = (dx * qx + dy * qy + dz * qz) * iv; if (w < -1e-5 || u + w > 1 + 1e-5) continue;
+        const t = (e2x * qx + e2y * qy + e2z * qz) * iv; if (t <= 1e-5 || t >= bt) continue;
+        bt = t; bj = j; bu = u; bw = w;
+      }
+      if (bj < 0) return null;
+      const tr = G.ID[bj], b = [1 - bu - bw, bu, bw], n = new THREE.Vector3(), W = {};
+      for (let k = 0; k < 3; k++) {
+        const i = IDX[tr * 3 + k]; n.x += ON[i * 3] * b[k]; n.y += ON[i * 3 + 1] * b[k]; n.z += ON[i * 3 + 2] * b[k];
+        for (let c = 0; c < 4; c++) { const wv = OW[i * 4 + c] * b[k]; if (wv > 1e-6) W[OI[i * 4 + c]] = (W[OI[i * 4 + c]] || 0) + wv; }
+      }
+      if (G.nm) n.applyMatrix3(G.nm); n.normalize();
+      if ((n.x * dx + n.y * dy + n.z * dz < 0) !== !!inw) n.negate();
+      return [ox + dx * bt, oy + dy * bt, oz + dz * bt, n.x, n.y, n.z, Object.entries(W).sort((p, q) => q[1] - p[1]).slice(0, 4).map((e) => [+e[0], e[1]])];
+    }
+    const out = (h, d) => h && (d ? [h[0] + h[3] * d, h[1] + h[4] * d, h[2] + h[5] * d, h[3], h[4], h[5], h[6]] : h);
+    const isT = (t) => { const p = partOf(IDX[t * 3]); return p === 0 || p === 2 || p === 4; };
+    const cx = (t) => (OP[IDX[t * 3] * 3] + OP[IDX[t * 3 + 1] * 3] + OP[IDX[t * 3 + 2] * 3]) / 3;
+    let GT = null, GA = null; const GS = {};
+    const gT = () => GT || (GT = group(isT, null)), gA = () => GA || (GA = group((t) => partOf(IDX[t * 3]) !== 2, null));
+    const gS = (s) => GS[s] || (GS[s] = group((t) => cx(t) * s > 0.04, M['sh' + (s > 0 ? 'L' : 'R')].clone().invert()));
+    const hy = (G, y) => G.by.get(Math.floor(y * 100));
+    return {
+      real: true, prof: So.prof, L: So.L, c: So.c, ac: So.ac,
+      t(th, y, d = 0) { const c = So.c(y); return out(cast(gT(), c[0], y, c[1], Math.cos(th), 0, Math.sin(th), hy(gT(), y)), d) || So.t(th, y, d); },
+      x(x, y, d = 0, sd = 1) { const c = So.c(y); return out(cast(gT(), x, y, c[1], 0, 0, sd, hy(gT(), y)), d) || So.x(x, y, d, sd); },
+      top(x, z, d = 0) { const h = out(cast(gA(), x, 2.0, z, 0, -1, 0, gA().bx.get(Math.floor(x * 100)), true), d); if (h) return h; const o = So.top(x, z, d); o[1] = Math.min(o[1], 1.5 + d); return o; },
+      arm(s, q, a, d = 0) { const c = So.ac(q), G = gS(s); return out(cast(G, s * c[0], -q, c[1], s * Math.cos(a), 0, Math.sin(a), hy(G, -q)), d) || So.arm(s, q, a, d); },
+    };
+  }
   function garment(sg, spec, armsOnly) {
     const tor = spec.torso, slv = spec.sleeve, tank = !slv, loose = tor.kind === 'loose';
     const Q = sg.userData.Q, NR = sg.userData.N, SI0 = sg.userData.SI, SW0 = sg.userData.SW, N0 = D.N;
@@ -398,6 +453,8 @@ const RealBody = (() => {
       }
       for (let o = 0; o < OSRC.length; o++) { const A = acc.get(OSRC[o]); if (!A) continue; const l = Math.hypot(A[0], A[1], A[2]) || 1; ON[o * 3] = A[0] / l; ON[o * 3 + 1] = A[1] / l; ON[o * 3 + 2] = A[2] / l; }
     }
+    // 고급 상의 장식 (스킨 deco): 이 껍질 위에 — 단(접힌 두께)을 붙이기 전 삼각형으로 자리를 찾음
+    const DG = spec.deco ? Body.decoGeo(spec.deco, shellSurf(OP, ON, OI, OW, OIDX.slice(), (i) => RAWU[i * 3 + 2], Body.decoSurf(spec)), armsOnly) : null;
     // 단(접힌 두께): 바깥 가장자리 모서리마다 피부 쪽으로 내려가는 띠 — 안쪽 천 색(어둡게)
     {
       const cnt = new Map(), ek = (a, b) => (a < b ? a + ',' + b : b + ',' + a);
@@ -419,11 +476,18 @@ const RealBody = (() => {
     // 셀 좌표
     const UV = new Float32Array(OSRC.length * 2);
     for (let o = 0; o < OSRC.length; o++) { const uv = Body.cellUV(cellOf(RAWU[o * 3 + 2]), RAWU[o * 3], RAWU[o * 3 + 1]); UV[o * 2] = uv[0]; UV[o * 2 + 1] = uv[1]; }
+    let UVa = UV;
+    if (DG) {   // 장식 붙이기 (같은 옷 재질 · 같은 뼈)
+      const a = DG.attributes, b0 = OP.length / 3;
+      for (const x of a.position.array) OP.push(x); for (const x of a.normal.array) ON.push(x); for (const x of a.color.array) OC2.push(x);
+      for (const x of a.skinIndex.array) OI.push(x); for (const x of a.skinWeight.array) OW.push(x); for (const x of DG.index.array) OIDX.push(x + b0);
+      UVa = new Float32Array(UV.length + a.uv.array.length); UVa.set(UV); UVa.set(a.uv.array, UV.length); DG.dispose();
+    }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(OP, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(ON, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(OC2, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UV, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(OC2, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UVa, 2));
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(OI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(OW, 4));
-    g.setIndex(OIDX.length > 65535 * 3 || OSRC.length > 65535 ? new THREE.Uint32BufferAttribute(OIDX, 1) : new THREE.Uint16BufferAttribute(OIDX, 1));
+    g.setIndex(OP.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(OIDX, 1) : new THREE.Uint16BufferAttribute(OIDX, 1));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
     // 피부: 옷이 깊이 덮는 삼각형 · 바지 속 · (1인칭) 팔이 아닌 곳은 뺌
     return { geo: g, skinIdx: skinIdx((a) => deep[a], armsOnly, 1.06), skin: new Map() };
@@ -488,15 +552,58 @@ const RealBody = (() => {
   }
   diffuseColor.rgb = col;
 `;
+  // 손가락 피부: 이중 쿼터니언 스키닝 (손 뼈 2 + 손가락 마디 30 · 나머지 몸은 그대로 선형)
+  //  선형 스키닝은 크게 굽은 마디의 안쪽 살이 관절 속으로 무너져 굽힌 손가락이 구겨지고(주먹 · 총 쥐기에서 중지가 찢어진 조각처럼 보임)
+  //  끝 마디 뒤가 가늘게 패어 손끝이 물방울처럼 매달려 보였음 → 손 · 손가락 뼈에만 무게가 있는 정점은 회전을 섞어(굵기 유지) 옮긴다
+  //  손목(아래팔과 섞인 곳)은 무게 합 0.95 → 1 사이에서 선형과 이어 붙임 — 소매 · 장갑 끝동은 선형 그대로라 옷과 어긋나지 않음
+  const DQB = new Array(32).fill(0);   // 칸 → 뼈 번호: 0 왼손 · 1 오른손 · 2~16 왼손가락 · 17~31 오른손가락 (뼈 33 부터 → 칸 = 뼈 − 31)
+  const DQON = { value: 1 };   // 시험용 끄기 (RealBody.dq(0))
+  const DQ_VERT = `uniform vec4 uDQ[64];
+uniform vec2 uHB;
+uniform float uDQon;
+void ldDQ( float b, float w, inout vec4 r, inout vec4 d, inout float fw ) {
+  int s = b > 32.5 ? int( b + 0.5 ) - 31 : ( abs( b - uHB.x ) < 0.5 ? 0 : ( abs( b - uHB.y ) < 0.5 ? 1 : -1 ) );
+  if ( s < 0 || w <= 0.0 ) return;
+  vec4 qr = uDQ[ s * 2 ], qd = uDQ[ s * 2 + 1 ];
+  float sg = ( fw > 0.0 && dot( r, qr ) < 0.0 ) ? -1.0 : 1.0;
+  r += qr * ( w * sg ); d += qd * ( w * sg ); fw += w;
+}
+vec3 ldRot( vec4 q, vec3 v ) { return v + 2.0 * cross( q.xyz, cross( q.xyz, v ) + q.w * v ); }
+`;
+  const DQ_NORMAL = `vec3 ldN0 = objectNormal;
+#include <skinnormal_vertex>
+vec4 ldR = vec4( 0.0 ), ldD = vec4( 0.0 ); float ldW = 0.0;
+ldDQ( skinIndex.x, skinWeight.x, ldR, ldD, ldW ); ldDQ( skinIndex.y, skinWeight.y, ldR, ldD, ldW ); ldDQ( skinIndex.z, skinWeight.z, ldR, ldD, ldW ); ldDQ( skinIndex.w, skinWeight.w, ldR, ldD, ldW );
+float ldF = smoothstep( 0.95, 1.0, ldW ) * uDQon;
+if ( ldF > 0.0 ) { float ldL = length( ldR ); ldR /= ldL; ldD /= ldL; objectNormal = normalize( mix( objectNormal, ldRot( ldR, ldN0 ), ldF ) ); }
+`;
+  const DQ_POS = `vec3 ldP0 = transformed;
+#include <skinning_vertex>
+if ( ldF > 0.0 ) transformed = mix( transformed, ldRot( ldR, ldP0 ) + 2.0 * ( ldR.w * ldD.xyz - ldD.w * ldR.xyz + cross( ldR.xyz, ldD.xyz ) ), ldF );
+`;
+  const _mi = new THREE.Matrix4(), _mm = new THREE.Matrix4(), _tp = new THREE.Vector3(), _tq = new THREE.Quaternion(), _ts = new THREE.Vector3();
+  // 그릴 때마다: 칸별 뼈 변환(메시 로컬 · 셰이더의 선형 스키닝과 같은 공간)을 회전 + 이동 이중 쿼터니언으로
+  function dqUpdate(m, skel, a) {
+    if (DQB[1] === 0) { DQB[0] = Body.BI.handL; DQB[1] = Body.BI.handR; for (let j = 0; j < 30; j++) DQB[2 + j] = NB + j; }
+    _mi.copy(m.matrixWorld).invert();
+    for (let i = 0; i < DQB.length; i++) {
+      const b = DQB[i]; _mm.multiplyMatrices(_mi, skel.bones[b].matrixWorld).multiply(skel.boneInverses[b]).decompose(_tp, _tq, _ts);
+      const o = i * 8, x = _tq.x, y = _tq.y, z = _tq.z, w = _tq.w, tx = _tp.x, ty = _tp.y, tz = _tp.z;
+      a[o] = x; a[o + 1] = y; a[o + 2] = z; a[o + 3] = w;
+      a[o + 4] = 0.5 * (w * tx + ty * z - tz * y); a[o + 5] = 0.5 * (w * ty + tz * x - tx * z); a[o + 6] = 0.5 * (w * tz + tx * y - ty * x); a[o + 7] = -0.5 * (tx * x + ty * y + tz * z);
+    }
+  }
   function material() {
     const env = typeof Models !== 'undefined' ? Models.env : null;
     const m = new THREE.MeshStandardMaterial({ roughness: 0.56, metalness: 0, envMap: env || null, envMapIntensity: 0.22 });
     m.skinning = true;
-    const U = { uSkin: { value: new THREE.Color() }, uGlove: { value: new THREE.Vector3() }, uGloveC: { value: new THREE.Color() }, uCuffC: { value: new THREE.Color() }, uPadC: { value: new THREE.Color() } };
+    const U = { uSkin: { value: new THREE.Color() }, uGlove: { value: new THREE.Vector3() }, uGloveC: { value: new THREE.Color() }, uCuffC: { value: new THREE.Color() }, uPadC: { value: new THREE.Color() },
+      uDQ: { value: new Float32Array(DQB.length * 8) }, uHB: { value: new THREE.Vector2(Body.BI.handL, Body.BI.handR) }, uDQon: DQON };
     m.userData.U = U;
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U); sh.uniforms.uFogMax = Body.fogMax;
-      sh.vertexShader = 'attribute vec4 aat;\nattribute vec2 als;\nuniform vec3 uGlove;\nvarying vec3 vBP;\nvarying vec4 vAT;\nvarying vec2 vLS;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+      sh.vertexShader = 'attribute vec4 aat;\nattribute vec2 als;\nuniform vec3 uGlove;\nvarying vec3 vBP;\nvarying vec4 vAT;\nvarying vec2 vLS;\n' + DQ_VERT + sh.vertexShader
+        .replace('#include <skinnormal_vertex>', DQ_NORMAL).replace('#include <skinning_vertex>', DQ_POS).replace('#include <begin_vertex>',
         '#include <begin_vertex>\n vBP = position; vAT = aat; vLS = als;\n float gw = uGlove.x * smoothstep(0.49, 0.5, als.x) * (uGlove.y > 0.5 ? step(als.y, 1.2) : 1.0);\n float gpad = uGlove.z * smoothstep(0.6, 0.61, als.x) * smoothstep(0.665, 0.655, als.x) * step(als.y, 0.6) * smoothstep(0.35, 0.15, aat.y);\n transformed += normal * gw * (0.0014 + 0.0016 * smoothstep(0.55, 0.54, als.x) + 0.0022 * gpad);');
       sh.fragmentShader = 'uniform vec3 uSkin, uGlove, uGloveC, uCuffC, uPadC; uniform float uFogMax;\nvarying vec3 vBP;\nvarying vec4 vAT;\nvarying vec2 vLS;\n' + Face.kit.NOISE + sh.fragmentShader
         .replace('#include <lights_physical_pars_fragment>', Face.kit.lights())
@@ -505,7 +612,7 @@ const RealBody = (() => {
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = ldPerturb( -vViewPosition, normal, vec2( dFdx( ldBump ), dFdy( ldBump ) ), faceDirection );')
         .replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment.replace('fogColor, fogFactor', 'fogColor, min( fogFactor, uFogMax )'));
     };
-    m.customProgramCacheKey = () => 'ldreal1';
+    m.customProgramCacheKey = () => 'ldreal2';
     return m;
   }
   function setMat(m, f, look) {
@@ -535,26 +642,54 @@ const RealBody = (() => {
   // 엄지 접기(주먹 · setFist · 카람빗 setK): 예전 엄지 첫 뼈를 손 x 축으로 0.8 돌리던 것을 새 엄지에 맞춘 회전으로 바꿈
   //  예전 회전 그대로면 새 엄지가 검지·중지 속을 지나 약지까지 감 (손가락과 1cm 겹침) → 엄지 끝은 중지 가운데 마디 앞 · 엄지 IP 관절은 검지 가운데 마디 앞에 얹히게
   //  첫 뼈 회전(오른손 · 손 로컬 축-각 · 왼손은 x 거울)과 엄지 MCP · IP 더 굽힘(TF2 · TF3 — 진짜 주먹처럼 끝마디가 많이 굽음)을 함께 찾음 (겹침 11.7 → 0.01)
-  const TF2 = 0.082, TF3 = 0.662, TFV = [0.266, 0.012, 0.37], TFA = Math.hypot(...TFV), _x = new THREE.Vector3(1, 0, 0), _qf = new THREE.Quaternion();
+  const TF2 = 0.082, TF3 = 0.662, TFV = [0.178, 0.149, 0.148], TFA = Math.hypot(...TFV), _x = new THREE.Vector3(1, 0, 0), _qf = new THREE.Quaternion();
+  const WRAP = 0.75;
   const TFX = { R: new THREE.Vector3(TFV[0], TFV[1], TFV[2]).normalize(), L: new THREE.Vector3(TFV[0], -TFV[1], -TFV[2]).normalize() };
+  // 손가락(검지~새끼) 굽힘 축: 손바닥 면에 수직인 그 손가락의 면 — 예전 손 z 축 하나로 굽히면 벌어진 손가락(새끼 20° · 약지 16°)이
+  //  벌어진 채로 말려 주먹 끝이 손 밖으로 비어져 나왔음. 손바닥 법선(손마디 줄 × 손가락 평균 방향)과 첫 마디 방향으로 축을 정함 (왼손 로컬 → 오른손은 거울)
+  //  → 진짜 손처럼 굽힐수록 손끝이 엄지 뿌리 쪽으로 모인다
+  let FAX = null;
+  function faxes() {
+    if (FAX) return FAX;
+    const F = {}; for (const b of D.fb) F[b.n] = new THREE.Vector3(b.v[0], b.v[1], b.v[2]);
+    const kn = F.p1.clone().sub(F.i1).normalize(), da = new THREE.Vector3(); for (const c of 'imrp') da.add(F[c + '2'].clone().normalize()); da.normalize();
+    const pn = new THREE.Vector3().crossVectors(kn, da).normalize(); if (pn.x > 0) pn.negate();   // 손바닥 쪽 (왼손 로컬 -x)
+    FAX = { L: [], R: [] };
+    for (const c of 'imrp') { const a = new THREE.Vector3().crossVectors(F[c + '2'].clone().normalize(), pn).normalize(); FAX.L.push(a); FAX.R.push(new THREE.Vector3(a.x, -a.y, -a.z)); }
+    return FAX;
+  }
+  // 엄지 둘째 · 끝 마디 굽힘 축: 엄지 뼈 로컬 z 로 굽히면 손끝이 손등 쪽으로 돌아가 주먹에서 엄지가 손 앞으로 갈고리처럼 튀어나왔음
+  //  → 손 기준 굽힐 쪽(새끼 쪽 + 손끝 쪽 — 엄지 바닥이 검지를 향함 · 오른손은 x 만 거울)으로 손끝이 가도록 그 마디 로컬에서 축을 정함 (엄지는 마디 로컬 -y 로 뻗음)
+  //  주먹에서 엄지 끝 마디가 검지 · 중지 가운데 마디 위에 눕도록 (첫 마디 접기 TFV 와 함께 풀어 냄 — 손끝 오차 0.4cm)
+  const TFL = [-0.06, -0.431, -0.9];
+  function taxes(bind, s) {
+    if (bind.tax) return bind.tax;
+    const f = new THREE.Vector3(TFL[0] * s, TFL[1], TFL[2]).normalize(), Q = bind[0].q.clone(), out = [null];
+    for (let j = 1; j < 3; j++) { Q.multiply(bind[j].q); const fl = f.clone().applyQuaternion(Q.clone().invert()); out.push(new THREE.Vector3(0, -1, 0).cross(fl).normalize()); }
+    return (bind.tax = out);
+  }
   function drive(B, FBn, bind, k, s) {
-    const R = Body.REST['thumb1' + k], fb = D.fb;
+    const R = Body.REST['thumb1' + k], fb = D.fb, FX = faxes()[k], TX = taxes(bind, s);
     const i1 = ang(B['idx1' + k], s), i2 = ang(B['idx2' + k], s), m1 = ang(B['fin1' + k], s), m2 = ang(B['fin2' + k], s), t2 = ang(B['thumb2' + k], s);
     const A = _A;
-    const th = B['thumb1' + k], dx = th.rotation.x - R[0], ff = dx > 1e-4 ? Math.min(dx / 0.8, 1.5) : 0;   // ff: 엄지 접기 정도 (주먹 1)
+    // 엄지 자세는 예전 첫 뼈의 x 회전으로 읽는다: 주먹 접기(setFist · setK — +0.8 × 정도) / 쥐기(setFingers — −0.25 × P4 와 y · z 회전)
+    //  예전 쥐기 회전을 새 엄지에 그대로 주면 총 손잡이 · 운전대 · 탄창을 쥘 때 엄지가 손 위로 곧게 들려 보였음 → 주먹 접기를 WRAP 배만 써서 쥔 것을 감쌈
+    const th = B['thumb1' + k], dx = th.rotation.x - R[0], wrap = dx < -1e-4 ? Math.min(-dx / 0.25, 1.2) : 0;
+    const ff = dx > 1e-4 ? Math.min(dx / 0.8, 1.5) : WRAP * wrap;   // ff: 엄지 접기 정도 (주먹 1)
     A[1] = jl(t2 + TF2 * ff, 0.95, 0.3); A[2] = jl(0.8 * t2 + TF3 * ff, 1.3, 0.25);
     A[3] = jl(i1, 1.45, 0.45); A[4] = jl(i2, 1.75, 0.1); A[5] = jl(0.7 * i2, 1.15, 0.2);
     A[6] = jl(m1, 1.5, 0.4); A[7] = jl(m2, 1.8, 0.1); A[8] = jl(0.7 * m2, 1.15, 0.2);
     A[9] = jl(m1 * 1.04, 1.55, 0.4); A[10] = jl(m2 * 1.03, 1.8, 0.1); A[11] = jl(0.72 * m2 * 1.03, 1.2, 0.2);
     A[12] = jl(m1 * 1.08, 1.6, 0.45); A[13] = jl(m2 * 1.05, 1.75, 0.1); A[14] = jl(0.74 * m2 * 1.05, 1.2, 0.2);
     // 엄지 첫 마디: 예전 thumb1 이 쉬는 자세에서 돈 만큼(손 기준) 그대로
-    _qr.setFromEuler(_e.set(R[0], R[1], R[2])).invert(); _q.copy(th.quaternion).multiply(_qr);
+    _qr.setFromEuler(_e.set(R[0], R[1], R[2])).invert(); if (wrap > 0) _q.identity(); else _q.copy(th.quaternion).multiply(_qr);
     //  XYZ 오일러라 x 에 더한 몫은 맨 앞 qx(dx) 로 떨어짐 → 빼고 새 접기를 앞에 (감싸기 · 쉬는 자세 몫은 그대로)
-    if (ff > 0) _q.premultiply(_qf.setFromAxisAngle(_x, -dx)).premultiply(_qf.setFromAxisAngle(TFX[k], TFA * ff));
+    if (ff > 0) { if (!wrap) _q.premultiply(_qf.setFromAxisAngle(_x, -dx)); _q.premultiply(_qf.setFromAxisAngle(TFX[k], TFA * ff)); }
     for (let j = 0; j < 15; j++) {
       const o = FBn[j], bd = bind[j];
       if (j === 0) o.quaternion.copy(_q).multiply(bd.q);
-      else o.quaternion.copy(bd.q).multiply(_qr.setFromAxisAngle(_z, -s * (A[j] - fb[j].rc)));
+      else if (j < 3) o.quaternion.copy(bd.q).multiply(_qr.setFromAxisAngle(TX[j], A[j] - fb[j].rc));
+      else o.quaternion.copy(bd.q).multiply(_qr.setFromAxisAngle(FX[(j - 3) / 3 | 0], A[j] - fb[j].rc));
       o.updateMatrix(); o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
     }
   }
@@ -579,7 +714,7 @@ const RealBody = (() => {
     let fr = -1;
     m.onBeforeRender = (r) => {
       const n = r.info.render.frame; if (n === fr) return; fr = n;
-      drive(B, FBn.L, bind.L, 'L', 1); drive(B, FBn.R, bind.R, 'R', -1); skel.update();
+      drive(B, FBn.L, bind.L, 'L', 1); drive(B, FBn.R, bind.R, 'R', -1); skel.update(); dqUpdate(m, skel, mat.userData.U.uDQ.value);
     };
     // 다른 모듈(카람빗 고리 등)이 새 손가락 뼈 자리를 쓸 때 — fingers(손 뼈)
     for (const [k, s] of [['L', 1], ['R', -1]]) B['hand' + k].userData.real = { f: FBn[k], m, run: () => drive(B, FBn[k], bind[k], k, s) };
@@ -610,5 +745,5 @@ const RealBody = (() => {
     return (c[key] = h);
   }
   let on = true;   // 끄면 예전 팔·손·옷 (성능 비교 · 문제가 생겼을 때)
-  return { get on() { return on; }, set on(v) { on = !!v; }, load, onReady, get ready() { return !!D; }, get data() { return D; }, skinGeo, garmentOf, make, cutBody, fingers, HAND_F };
+  return { get on() { return on; }, set on(v) { on = !!v; }, load, onReady, get ready() { return !!D; }, get data() { return D; }, skinGeo, garmentOf, make, cutBody, fingers, dq: (v) => { DQON.value = v; }, HAND_F };
 })();
