@@ -69,18 +69,21 @@ const Face = (() => {
   }
   // 출발 얼굴(봇 · 외형 탭의 「지역」 첫 얼굴): 지역 8 × 성별 2 × 2가지 — 이목구비는 조금씩만 흔듦 (고정 씨앗이라 늘 같음)
   // 머리 모양: 옛 빌드가 아는 것(hair: buzz · short · crew · none)은 hair 에, 새 모양은 hs 에 (옛 빌드는 hs 를 모르고 hair 로 그림)
-  const HAIR_IDS = ['buzz', 'short', 'crew', 'bun', 'none'], HAIR_NAMES = { buzz: '아주 짧게', short: '짧게', crew: '스포츠', bun: '뒤로 묶음', none: '민머리' };
-  const LEGACY_HAIR = { buzz: 'buzz', short: 'short', crew: 'crew', bun: 'short', none: 'none' };
+  const HAIR_IDS = ['buzz', 'short', 'crew', 'side', 'quiff', 'undercut', 'curly', 'mohawk', 'bun', 'pony', 'bob', 'none'];
+  const HAIR_NAMES = { buzz: '아주 짧게', short: '짧게', crew: '스포츠', side: '옆가르마', quiff: '앞머리 올림', undercut: '투블럭', curly: '곱슬', mohawk: '모히칸', bun: '뒤로 묶음', pony: '포니테일', bob: '단발', none: '민머리' };
+  const LEGACY_HAIR = { buzz: 'buzz', short: 'short', crew: 'crew', side: 'short', quiff: 'crew', undercut: 'crew', curly: 'crew', mohawk: 'buzz', bun: 'short', pony: 'short', bob: 'short', none: 'none' };
   const hairOf = (look) => (HAIR_IDS.includes(look.hs) ? look.hs : HAIR_IDS.includes(look.hair) ? look.hair : 'short');
   const HAIRC = [0x15110e, 0x2a2019, 0x3d2b1d, 0x5a3e26, 0x8a6a45, 0x6a3a20, 0x6d6862];
   const PRESETS = (() => {
-    const R = mulberry32(31337), out = [];
+    const R = mulberry32(31337), R2 = mulberry32(5150), out = [];
+    const pick = (W) => { let t = R2() * W.reduce((a, w) => a + w[1], 0); for (const w of W) { if ((t -= w[1]) <= 0) return w[0]; } return W[0][0]; };
     const jitter = () => { const fx = {}; for (let i = 0; i < FEAT.length; i++) if (R() < 0.35) fx['f' + i] = Math.round((R() * 2 - 1) * 28); return fx; };
     REGIONS.forEach((r) => {
       for (const sex of ['m', 'f']) for (let v = 0; v < 2; v++) {
         const sk = r.sk[0] + Math.round((r.sk[1] - r.sk[0]) * (v ? 0.7 : 0.3)), eyeI = r.eye[Math.floor(R() * r.eye.length)];
         const light = sk <= 4, hc = light ? HAIRC[1 + Math.floor(R() * 5)] : HAIRC[Math.floor(R() * 2)];
-        const hs = sex === 'f' ? 'bun' : ['short', 'crew', 'buzz'][Math.floor(R() * 3)];
+        if (sex !== 'f') R();   // (예전 남성 머리 고르기 몫 — 뒤 얼굴 값이 그대로 나오게)
+        const cu = 0.3 + 3 * r.mix[0], hs = sex === 'f' ? pick([['bun', 2], ['pony', 2.5], ['bob', 2.5], ['short', 0.8], ['curly', cu]]) : pick([['short', 2], ['crew', 2], ['buzz', 1.5], ['side', 2], ['quiff', 1.4], ['undercut', 1.5], ['curly', cu], ['mohawk', 0.25]]);
         out.push({ sex, reg: r.id, sk, eyeI, fx: jitter(), tone: SKIN[sk], eye: EYE[eyeI], hairColor: hc, hs, hair: LEGACY_HAIR[hs],
           beard: sex === 'f' ? 'none' : ['none', 'stubble', 'none', 'beard'][Math.floor(R() * 4)] });
       }
@@ -288,12 +291,39 @@ const Face = (() => {
     return g;
   }
 
-  // ---------- 짧은 머리카락 껍질: 두피(머리선 위) 삼각형을 법선 방향으로 띄움 · 머리선 쪽으로 얇아져 피부에 붙음 ----------
-  const HAIR = { buzz: null, short: { th: 0.0075, top: 0.3 }, crew: { th: 0.011, top: 0.6 }, bun: { th: 0.0055, top: 0.15, bun: 0.028 }, none: null };
+  // ---------- 머리카락: 두피(머리선 위) 삼각형을 법선 방향으로 띄운 껍질 + 모양마다 덧붙이는 조각(묶은 뭉치 · 꽁지 · 단발 커튼) ----------
+  //  th(x, y, z, w): 껍질 두께(m · 기본 머리 좌표 +x 왼쪽 · +y 위 · +z 앞 · w = 머리선 가중치) · mask: 보이는 정도(작으면 가닥 사이로 깎임 — 옆을 민 모양)
+  //  dz: 앞으로 밀기(앞머리 올림) · on: 두피 그림(1 = 짧게 민 자리) · curl: 곱슬 무늬 · flat: 모자·헬멧 속에서 눌린 두께
+  const gs = (x, s) => Math.exp(-x * x / (s * s));
+  const base = (th, top) => (x, y, z, w) => th * sstep(0, 0.5, w) * (1 + top * sstep(0.07, 0.15, y));
+  const HAIR = {
+    buzz: null, none: null,
+    short: { th: base(0.0075, 0.3) }, crew: { th: base(0.011, 0.6) }, bun: { th: base(0.0055, 0.15), bun: 0.028 },
+    // 옆가르마: 왼쪽에 가르마 골 · 오른쪽으로 넘겨 볼륨 · 앞이 조금 높음
+    side: { th: (x, y, z, w) => { const t = sstep(0.06, 0.11, y), part = gs(x - 0.027, 0.0045) * sstep(0.07, 0.095, y) * sstep(-0.045, -0.005, z);
+      return sstep(0, 0.5, w) * (0.007 + t * (0.006 + 0.005 * sstep(0.035, -0.03, x) + 0.004 * sstep(0.02, 0.075, z))) * (1 - 0.65 * part); }, flat: 0.009 },
+    // 앞머리 올림: 옆은 짧게 · 정수리에서 앞으로 갈수록 높이 세워 앞으로 넘김
+    quiff: { th: (x, y, z, w) => { const t = sstep(0.06, 0.1, y) * sstep(0.062, 0.04, Math.abs(x)); return sstep(0, 0.5, w) * (0.0045 + t * (0.009 + 0.019 * sstep(-0.03, 0.07, z))); },
+      dz: (x, y, z) => 0.011 * sstep(0.06, 0.1, y) * sstep(0.062, 0.04, Math.abs(x)) * sstep(0.0, 0.07, z), flat: 0.008 },
+    // 투블럭: 옆·뒤는 짧게 밀고(두피 그림) 윗머리만 길게
+    undercut: { th: (x, y, z, w) => { const t = sstep(0.066, 0.086, y) * sstep(0.064, 0.05, Math.abs(x)); return sstep(0, 0.5, w) * (0.0015 + t * (0.012 + 0.005 * sstep(0.02, 0.07, z))); },
+      mask: (x, y, z, w) => w * sstep(0.15, 0.55, sstep(0.066, 0.086, y) * sstep(0.064, 0.05, Math.abs(x))), on: 1, flat: 0.008 },
+    // 곱슬: 두껍고 둥글게 · 울퉁불퉁 · 가닥 대신 말린 무늬
+    curly: { th: (x, y, z, w) => sstep(0, 0.6, w) * (0.015 + 0.009 * sstep(0.04, 0.12, y) + 0.004 * Math.sin(x * 210 + 1.3) * Math.sin(y * 190 + 0.4) * Math.sin(z * 230 + 2.1)), curl: 1, flat: 0.009 },
+    // 모히칸: 가운데 한 줄만 높이 세움 · 나머지는 밀어 두피 그림
+    mohawk: { th: (x, y, z, w) => sstep(0, 0.5, w) * (0.0015 + 0.0035 * gs(x, 0.02)), mask: (x, y, z, w) => w * sstep(0.05, 0.35, gs(x, 0.024)), fin: 1, on: 1, flat: 0.007 },
+    // 포니테일: 뒤로 바짝 넘겨 묶고 꽁지를 늘어뜨림
+    pony: { th: base(0.0055, 0.1), pony: 1 },
+    // 단발: 턱선까지 내려오는 커튼이 귀를 덮음
+    bob: { th: base(0.0075, 0.5), bob: 1 },
+  };
   const HGEO = new Map();
+  // 모자·헬멧 속에서 눌린 두께 (flat 이 있는 모양만 · 묶은 뭉치는 뺌)
+  const capDiff = (HS) => !!HS && (!!HS.bun || !!HS.flat);
+  const thOf = (HS, capped, x, y, z, w) => { const t = HS.th(x, y, z, w); return capped && HS.flat ? Math.min(t, HS.flat * sstep(0, 0.5, w)) : t; };
   // ---------- 모자·헬멧 맞춤: 장비는 예전 코드 머리(04_body.js headPoint · 머리 뼈 로컬)에 맞춰 만들어져 있음 ----------
   //  두피(머리선 위) + 머리카락 껍질의 범위를 예전 머리 두피 + 예전 머리카락 두께와 견줘 축마다 배율 · 앞뒤는 옮김까지
-  //  → { s: [x, y, z] 배율, z: 앞뒤 옮김 } (머리 뼈 원점 기준 · 1~1.15) · 묶은 머리 뭉치는 모자·헬멧 속으로 넣으므로(capHair) 재지 않음
+  //  → { s: [x, y, z] 배율, z: 앞뒤 옮김 } (머리 뼈 원점 기준 · 1~1.15) · 묶은 뭉치·꽁지·커튼은 재지 않음 (모자 속 눌린 두께로 잼)
   const OLD_TH = { buzz: 0.0035, short: 0.010, crew: 0.016, bun: 0.010, none: 0 }, OLD_TOP = { crew: 0.006 };
   let OLDS = null;
   function oldScalp() {
@@ -311,57 +341,191 @@ const Face = (() => {
     let mx = 0, my = -1, mf = -1, mb = -1;
     for (let p = 0; p < D.nP; p++) {
       const w = D.hw[p]; if (w < 0.01) continue;
-      const o = p * 3, th = HS ? HS.th * sstep(0, 0.5, w) * (1 + HS.top * sstep(0.07, 0.15, D.pos[o + 1])) : 0;
+      const o = p * 3, th = HS ? thOf(HS, true, D.pos[o], D.pos[o + 1], D.pos[o + 2], w) : 0;
       const x = Math.abs(P[o] + N[o] * th), y = P[o + 1] + N[o + 1] * th, z = P[o + 2] + N[o + 2] * th;
       if (x > mx) mx = x; if (y > my) my = y; if (z > mf) mf = z; if (-z > mb) mb = -z;
     }
     // 늘리기만 (줄이면 턱끈·귀 덮개가 얼굴로 들어가고 모자는 디자인 여유보다 끼어 버림 — 재 보니 그대로 두는 편이 예전 머리 때와 같은 틈)
-    const O = oldScalp(), ot = OLD_TH[s] || 0, oy = ot + (OLD_TOP[s] || 0), cl = (v) => Math.max(1, Math.min(1.15, v));
+    const O = oldScalp(), ot = OLD_TH[LEGACY_HAIR[s] || s] || 0, oy = ot + (OLD_TOP[LEGACY_HAIR[s] || s] || 0), cl = (v) => Math.max(1, Math.min(1.15, v));
     const oF = O[2] + ot, oB = O[3] + ot, sz = cl((mf + mb) / (oF + oB)), lo = mf - sz * oF, hi = sz * oB - mb;
     c = { s: [cl(mx / (O[0] + ot)), cl(my / (O[1] + oy)), sz], z: Math.max(-0.02, Math.min(0.02, lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, 0)))) };
     CAPS.set(key, c); if (CAPS.size > 200) CAPS.delete(CAPS.keys().next().value);
     return c;
   }
+  // 뒤통수 가운데(기본 좌표 y 근처에서 가장 뒤) 점
+  function backPoint(y0) { let bp = 0, bd = 1e9; for (let p = 0; p < D.nP; p++) { const o = p * 3, x = D.pos[o], y = D.pos[o + 1], z = D.pos[o + 2]; if (z > -0.04 || Math.abs(x) > 0.015 || D.hw[p] < 0.5) continue; const d = Math.abs(y - y0) + 0.5 * Math.abs(x) - 0.2 * Math.min(0, z + 0.08); if (d < bd) { bd = d; bp = p; } } return bp; }   // (데모 고침: 그 높이의 가운데 점이 뒤에는 없어 이마 점을 집던 문제 — 뒤쪽 두피 가운데에서 가장 가까운 높이)
+  // 조각 쌓기: 기본 머리 좌표의 점 · 법선 · 무늬 좌표 · 보이는 정도 · 머리/목 가중치(머리 몫)
+  function Piece() { return { p: [], n: [], b: [], h: [], wh: [], t: [] }; }
+  const pushV = (A, p, n, b, h, wh) => { A.p.push(p[0], p[1], p[2]); A.n.push(n[0], n[1], n[2]); A.b.push(b[0], b[1], b[2]); A.h.push(h); A.wh.push(wh); return A.h.length - 1; };
+  // 겉면이 바깥(out 쪽)을 보게 감기 순서를 고름
+  function quadOut(A, a, b, c, d, out) {
+    const P = A.p, ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2], vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, ok = nx * out[0] + ny * out[1] + nz * out[2] >= 0;
+    if (ok) A.t.push(a, b, c, b, d, c); else A.t.push(a, c, b, b, c, d);
+  }
+  // 꽁지(포니테일): 뒤통수 묶은 자리에서 뒤로 나왔다가 아래로 늘어짐 · 끝은 가늘고 성기게(가닥 사이로 깎임)
+  function ponyPiece(A, P, HS) {
+    const p0 = backPoint(0.045), o = p0 * 3, c = [P[o], P[o + 1], P[o + 2] - HS.th(0, 0.045, -0.1, 1) * 0.6];
+    const NS = 16, NR = 10, crown = [0, 0.118, -0.035];
+    const at = (t) => [c[0], c[1] + 0.004 - 0.185 * Math.pow(t, 1.1), c[2] + 0.004 - 0.055 * Math.sin(Math.min(1, t * 1.7) * Math.PI / 2) + 0.024 * sstep(0.45, 1, t)];
+    const rad = (t) => (0.011 + 0.0125 * sstep(0, 0.14, t)) * (1 - 0.7 * sstep(0.4, 1, t));
+    const rows = [];
+    for (let i = 0; i <= NS; i++) {
+      const t = i / NS, q = at(t), q1 = at(Math.min(1, t + 0.02)), q0 = at(Math.max(0, t - 0.02));
+      let tx = q1[0] - q0[0], ty = q1[1] - q0[1], tz = q1[2] - q0[2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+      // 단면 축: 옆(x) · 그것과 진행 방향에 수직
+      const ax = [1, 0, 0], bx = [ty * ax[2] - tz * ax[1], tz * ax[0] - tx * ax[2], tx * ax[1] - ty * ax[0]], bl = Math.hypot(bx[0], bx[1], bx[2]) || 1; bx[0] /= bl; bx[1] /= bl; bx[2] /= bl;
+      const r = rad(t), row = [], whd = 1 - 0.45 * sstep(0.25, 1, t), hw = 1 - 0.78 * sstep(0.78, 1, t);
+      for (let j = 0; j <= NR; j++) {
+        const a = (j / NR) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), rx = r * 1.05, rz = r * 0.82;
+        const nx = ax[0] * sa + bx[0] * ca, ny = ax[1] * sa + bx[1] * ca, nz = ax[2] * sa + bx[2] * ca;
+        const p = [q[0] + ax[0] * sa * rx + bx[0] * ca * rz, q[1] + ax[1] * sa * rx + bx[1] * ca * rz, q[2] + ax[2] * sa * rx + bx[2] * ca * rz];
+        // 무늬 좌표: 정수리에서 퍼지는 가닥이 꽁지를 따라 길게 (둘레 = 방위각 1.1 rad · 길이 = 거리)
+        const lon = Math.PI + (j / NR - 0.5) * 1.1, rr = 0.1 + 0.2 * t;
+        row.push(pushV(A, p, [nx, ny, nz], [crown[0] + Math.sin(lon) * rr, crown[1], crown[2] + Math.cos(lon) * rr], hw, whd));
+      }
+      rows.push(row);
+    }
+    for (let i = 0; i < NS; i++) for (let j = 0; j < NR; j++) {
+      const a = rows[i][j], b = rows[i][j + 1], cc = rows[i + 1][j], d = rows[i + 1][j + 1];
+      const m = (k) => [A.n[k * 3], A.n[k * 3 + 1], A.n[k * 3 + 2]], na = m(a);
+      quadOut(A, a, b, cc, d, na);
+    }
+  }
+  // 단발 커튼: 옆·뒤를 둘러 귀를 덮고 턱선까지 · 머리 표면 바깥(위쪽의 가장 넓은 곳에서 곧게 떨어짐) · 겉 · 속 두 겹 + 끝 띠
+  function bobPiece(A, P, HS) {
+    const I = D.idx, vp = D.vpos, Y0 = -0.12, BIN = 0.004, NB = 72, bins = Array.from({ length: NB }, () => []);
+    for (let i = 0; i < D.nSkin; i += 3) {
+      const a = vp[I[i]] * 3, b = vp[I[i + 1]] * 3, c = vp[I[i + 2]] * 3, y0 = Math.min(P[a + 1], P[b + 1], P[c + 1]), y1 = Math.max(P[a + 1], P[b + 1], P[c + 1]);
+      for (let k = Math.max(0, Math.floor((y0 - Y0) / BIN)); k <= Math.min(NB - 1, Math.floor((y1 - Y0) / BIN)); k++) bins[k].push(a, b, c);
+    }
+    const zc = D.headC ? D.headC[2] : -0.012;
+    // 가로 반직선(0, y, zc) → (sin az, 0, cos az) 가 머리 겉면(귀 포함)에서 가장 멀리 닿는 거리
+    const surf = (az, y) => {
+      const k = Math.floor((y - Y0) / BIN); if (k < 0 || k >= NB) return 0.06;
+      const L = bins[k], dx = Math.sin(az), dz = Math.cos(az); let best = 0;
+      for (let i = 0; i < L.length; i += 3) {
+        const a = L[i], b = L[i + 1], c = L[i + 2];
+        const e1x = P[b] - P[a], e1y = P[b + 1] - P[a + 1], e1z = P[b + 2] - P[a + 2], e2x = P[c] - P[a], e2y = P[c + 1] - P[a + 1], e2z = P[c + 2] - P[a + 2];
+        const px = -e2y * dz, py = dz * e2x - dx * e2z, pz = dx * e2y, det = e1x * px + e1y * py + e1z * pz; if (Math.abs(det) < 1e-12) continue;
+        const inv = 1 / det, sx = -P[a], sy = y - P[a + 1], sz = zc - P[a + 2], u = (sx * px + sy * py + sz * pz) * inv; if (u < 0 || u > 1) continue;
+        const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = (dx * qx + dz * qz) * inv; if (v < 0 || u + v > 1) continue;
+        const t = (e2x * qx + e2y * qy + e2z * qz) * inv; if (t > best) best = t;
+      }
+      return best || 0.06;
+    };
+    // 귀 뒤로 넘긴 단발: 위는 관자놀이까지 덮고, 귀 윗부분을 감아 넘겨 귀 뒤로 턱선까지 떨어짐 (얼굴 옆을 판처럼 가리지 않고 귀가 머리카락을 뚫지 않음)
+    const NC = 31, NRw = 14, YT = 0.09, R = [], th0 = HS.th(0, 0.08, -0.05, 1) + 0.002;
+    const azF = (y, v) => lerp(1.86, 2.05, sstep(0.07, 0.04, y)) - 0.14 * sstep(0.74, 1, v);   // 앞 가장자리 방위각: 관자놀이 · 귀 앞은 두피 머리가 덮으니 귀 바로 위에서 시작해 귀 뒤로 (끝은 턱 쪽으로 살짝 감김)
+    for (let j = 0; j < NC; j++) {
+      const u = j / (NC - 1), back = 1 - Math.abs(u - 0.5) * 2, fe = 1 - sstep(0, 3.5, Math.min(j, NC - 1 - j)), yB = lerp(-0.062, -0.05, back) + 0.008 * fe * fe;
+      const dy = (YT - yB) / (NRw - 1), sv = [], col = [];
+      for (let i = 0; i < NRw; i++) { const y = YT - i * dy, v = i / (NRw - 1), a0 = azF(y, v), az = a0 + u * (Math.PI * 2 - 2 * a0); col.push([az, y, 0, v]); sv.push(surf(az, y)); }
+      // 머리 겉면을 감싸는 껍데기: 귀(뒷면)는 위 머리 너비 + 0.8cm 까지만 · 아래로는 넓은 곳에서 천천히 안으로(턱 · 목 쪽으로 모임) · 위로는 미리 부풂
+      const top = sv[0]; for (let i = 0; i < NRw; i++) sv[i] = Math.min(sv[i], top + 0.008);
+      for (let i = 1; i < NRw; i++) sv[i] = Math.max(sv[i], sv[i - 1] - 0.35 * dy);
+      for (let i = NRw - 2; i >= 0; i--) sv[i] = Math.max(sv[i], sv[i + 1] - 0.9 * dy);
+      for (let i = 0; i < NRw; i++) col[i][2] = sv[i];
+      R.push(col);
+    }
+    // 둘레로 매끈하게 (귀 굴곡이 커튼에 찍히지 않게)
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < NRw; i++) { const r0 = R.map((c) => c[i][2]); for (let j = 1; j < NC - 1; j++) R[j][i][2] = Math.max(r0[j], (r0[j - 1] + 2 * r0[j] + r0[j + 1]) / 4); }
+    const outer = [], inner = [];
+    for (let j = 0; j < NC; j++) {
+      const oc = [], ic = [], edge = Math.min(j, NC - 1 - j) / 3;
+      for (let i = 0; i < NRw; i++) {
+        const [az, y, m, v] = R[j][i], dx = Math.sin(az), dz = Math.cos(az), ro = m + th0 + 0.002 * sstep(0.3, 0.8, v) - 0.005 * sstep(0.8, 1, v), ri = Math.max(m + 0.0012, ro - 0.006);   // 끝은 안으로 살짝 말림
+        const hw = (1 - 0.8 * sstep(0.8, 1, v)) * (1 - 0.55 * (1 - sstep(0, 1, edge))), wh = 1 - 0.35 * sstep(0.4, 1, v), up = 0.35 * (1 - sstep(0, 0.25, v));   // 아래쪽은 목 뼈를 더 따라 고개를 숙여도 덜 들림
+        const po = [dx * ro, y, zc + dz * ro], pi = [dx * ri, y, zc + dz * ri], nl = Math.hypot(dx, up, dz);
+        oc.push(pushV(A, po, [dx / nl, up / nl, dz / nl], po, hw, wh)); ic.push(pushV(A, pi, [-dx, 0, -dz], po, hw, wh));
+      }
+      outer.push(oc); inner.push(ic);
+    }
+    for (let j = 0; j < NC - 1; j++) for (let i = 0; i < NRw - 1; i++) {
+      const az = R[j][i][0], o = [Math.sin(az), 0, Math.cos(az)];
+      quadOut(A, outer[j][i], outer[j + 1][i], outer[j][i + 1], outer[j + 1][i + 1], o);
+      quadOut(A, inner[j][i], inner[j + 1][i], inner[j][i + 1], inner[j + 1][i + 1], [-o[0], 0, -o[2]]);
+    }
+    // 끝 띠(아래) · 앞 가장자리 두 줄
+    for (let j = 0; j < NC - 1; j++) { const i = NRw - 1; quadOut(A, outer[j][i], outer[j + 1][i], inner[j][i], inner[j + 1][i], [0, -1, 0]); }
+    for (const j of [0, NC - 1]) for (let i = 0; i < NRw - 1; i++) { const az = R[j][i][0], s = j ? 1 : -1, o = [Math.cos(az) * s, 0, -Math.sin(az) * s]; quadOut(A, outer[j][i], outer[j][i + 1], inner[j][i], inner[j][i + 1], o); }
+  }
+  // 모히칸 볏: 이마 머리선에서 정수리를 지나 뒤통수까지 가운데 두피 선을 따라 세운 납작한 볏 (단면은 끝이 뾰족한 아치 · 위 끝은 성기게)
+  function finPiece(A, P) {
+    const zc = D.headC ? D.headC[2] : -0.012, cy = 0.03, pts = [];
+    for (let p = 0; p < D.nP; p++) { const o = p * 3, x = D.pos[o], y = D.pos[o + 1], z = D.pos[o + 2]; if (Math.abs(x) > 0.009 || D.hw[p] < 0.6 || y < -0.02) continue; pts.push([Math.atan2(z - zc, y - cy), p]); }
+    if (pts.length < 6) return;
+    pts.sort((a, b) => b[0] - a[0]);
+    const aF = pts[0][0], aB = pts[pts.length - 1][0], NS = 22, NR = 8, line = [];
+    for (let i = 0; i <= NS; i++) {
+      const a = aF + (aB - aF) * (i / NS), win = Math.abs(aB - aF) / NS; let sp = [0, 0, 0], sb = [0, 0, 0], k = 0;
+      for (const [b, p] of pts) if (Math.abs(b - a) < win) { const o = p * 3; sp[0] += P[o]; sp[1] += P[o + 1]; sp[2] += P[o + 2]; sb[0] += D.pos[o]; sb[1] += D.pos[o + 1]; sb[2] += D.pos[o + 2]; k++; }
+      if (!k) { if (line.length) line.push(line[line.length - 1]); continue; }
+      line.push([[0, sp[1] / k, sp[2] / k], [0, sb[1] / k, sb[2] / k]]);
+    }
+    if (line.length < 4) return;
+    const k0 = A.h.length, M = line.length - 1;
+    for (let i = 0; i <= M; i++) {
+      const t = i / M, [q, qb] = line[i], ny = q[1] - cy, nz = q[2] - zc, nl = Math.hypot(ny, nz) || 1, up = [0, ny / nl, nz / nl];
+      const h = 0.026 * sstep(0, 0.12, t) * (1 - 0.8 * sstep(0.5, 1, t)) + 0.002, b = 0.012 * (1 - 0.35 * sstep(0.55, 1, t)) * (0.6 + 0.4 * sstep(0, 0.1, t));
+      for (let j = 0; j <= NR; j++) {
+        const sx = -1 + 2 * j / NR, ar = Math.pow(1 - sx * sx, 0.7), hh = h * ar + 0.0015, lat = b * sx;
+        const g = -h * 0.7 * Math.pow(Math.max(1 - sx * sx, 0.02), -0.3) * (-2 * sx) / b, gl = Math.hypot(g, 1), nn = [g / gl, up[1] / gl, up[2] / gl];
+        const hw = (1 - 0.45 * Math.pow(ar, 3) * sstep(0.004, 0.02, h)) * (0.55 + 0.45 * sstep(0, 0.08, t) * (1 - sstep(0.85, 1, t)));
+        pushV(A, [lat, q[1] + up[1] * hh, q[2] + up[2] * hh], nn, [qb[0] + sx * 0.012, qb[1], qb[2]], hw, 1);
+      }
+    }
+    for (let i = 0; i < M; i++) for (let j = 0; j < NR; j++) { const a = k0 + i * (NR + 1) + j, c = a + NR + 1, mid = line[i][0]; quadOut(A, a, a + 1, c, c + 1, [(j + 0.5 - NR / 2) * 0.03, mid[1] - cy, mid[2] - zc]); }   // 바깥 = 옆 + 위
+  }
   function hairGeometry(f, style, capped) {
     let HS = HAIR[style]; if (!HS) return null;
-    if (capped && HS.bun) HS = Object.assign({}, HS, { bun: 0 });   // 모자·헬멧 속: 뭉치 없이 껍질만
-    const fg = geometry(f), key = shapeKey(f) + '#' + style + (capped && HAIR[style].bun ? '#cap' : ''); let g = HGEO.get(key);
+    const cp = !!capped && capDiff(HS);
+    const fg = geometry(f), key = shapeKey(f) + '#' + style + (cp ? '#cap' : ''); let g = HGEO.get(key);
     if (g && g.userData.src === fg) return g;
     const P = fg.userData.P, N = fg.userData.N, M = Body.bindPose().M.head, BI = Body.BI, I = D.idx, vp = D.vpos, map = new Int32Array(D.nP).fill(-1), list = [], tri = [];
     for (let i = 0; i < D.nSkin; i += 3) {
       const a = vp[I[i]], b = vp[I[i + 1]], c = vp[I[i + 2]]; if (Math.max(D.hw[a], D.hw[b], D.hw[c]) < 0.01) continue;
+      if (HS.mask && Math.max(HS.mask(D.pos[a * 3], D.pos[a * 3 + 1], D.pos[a * 3 + 2], D.hw[a]), HS.mask(D.pos[b * 3], D.pos[b * 3 + 1], D.pos[b * 3 + 2], D.hw[b]), HS.mask(D.pos[c * 3], D.pos[c * 3 + 1], D.pos[c * 3 + 2], D.hw[c])) < 0.05) continue;   // 민 자리는 껍질 없음
       for (const p of [a, b, c]) if (map[p] < 0) { map[p] = list.length; list.push(p); }
       tri.push(map[a], map[b], map[c]);
     }
-    const n = list.length, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), bp = new Float32Array(n * 3), hw = new Float32Array(n), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
-    const v = new THREE.Vector3(), n3 = new THREE.Matrix3().setFromMatrix4(M);
-    list.forEach((p, i) => {
-      const o = p * 3, w = D.hw[p], th = HS.th * sstep(0, 0.5, w) * (1 + HS.top * sstep(0.07, 0.15, D.pos[o + 1]));
-      v.set(P[o] + N[o] * th, P[o + 1] + N[o + 1] * th, P[o + 2] + N[o + 2] * th).applyMatrix4(M); pos.set([v.x, v.y, v.z], i * 3);
-      v.set(N[o], N[o + 1], N[o + 2]).applyMatrix3(n3).normalize(); nor.set([v.x, v.y, v.z], i * 3);
-      bp.set([D.pos[o], D.pos[o + 1], D.pos[o + 2]], i * 3); hw[i] = w;
-      const h = D.ph[p] / 255; si[i * 4] = BI.head; si[i * 4 + 1] = BI.neck; sw[i * 4] = h; sw[i * 4 + 1] = 1 - h;
-    });
-    let P2 = pos, N2 = nor, B2 = bp, H2 = hw, S2 = si, W2 = sw;
-    if (HS.bun) {
+    // 덧붙일 조각 (기본 머리 좌표 → 아래에서 머리 뼈 바인드로 옮김)
+    const X = Piece();
+    if (HS.bun && !cp) {
       // 뒤로 묶은 머리 뭉치: 뒤통수(기본 좌표 y 0.06 근처에서 가장 뒤) 바깥에 납작한 공
-      let bp0 = 0, bz = 1; for (let p = 0; p < D.nP; p++) { const y = D.pos[p * 3 + 1]; if (Math.abs(y - 0.06) < 0.006 && Math.abs(D.pos[p * 3]) < 0.006 && D.pos[p * 3 + 2] < bz) { bz = D.pos[p * 3 + 2]; bp0 = p; } }
-      const c = [P[bp0 * 3], P[bp0 * 3 + 1] + 0.004, P[bp0 * 3 + 2] - HS.bun * 0.62], SX = 14, SY = 10, nb = (SX + 1) * (SY + 1), base = n;
-      P2 = new Float32Array((n + nb) * 3); P2.set(pos); N2 = new Float32Array((n + nb) * 3); N2.set(nor); B2 = new Float32Array((n + nb) * 3); B2.set(bp); H2 = new Float32Array(n + nb); H2.set(hw);
-      S2 = new Uint16Array((n + nb) * 4); S2.set(si); W2 = new Float32Array((n + nb) * 4); W2.set(sw);
-      let k = n;
+      const bp0 = backPoint(0.06), c = [P[bp0 * 3], P[bp0 * 3 + 1] + 0.004, P[bp0 * 3 + 2] - HS.bun * 0.62], SX = 14, SY = 10, k0 = X.h.length;
       for (let iy = 0; iy <= SY; iy++) for (let ix = 0; ix <= SX; ix++) {
         const th = iy / SY * Math.PI, ph = ix / SX * Math.PI * 2, dx = Math.sin(th) * Math.cos(ph), dy = Math.cos(th), dz = Math.sin(th) * Math.sin(ph);
         const r = HS.bun * (1 + 0.06 * Math.sin(ph * 5 + th * 3));
-        v.set(c[0] + dx * r, c[1] + dy * r * 0.8, c[2] + dz * r * 0.75).applyMatrix4(M); P2.set([v.x, v.y, v.z], k * 3);
-        v.set(dx, dy, dz).applyMatrix3(n3).normalize(); N2.set([v.x, v.y, v.z], k * 3);
-        B2.set([dx * 0.05, 0.118 + dy * 0.05, -0.035 + dz * 0.05 - 0.1], k * 3); H2[k] = 1; S2[k * 4] = BI.head; W2[k * 4] = 1; k++;
+        pushV(X, [c[0] + dx * r, c[1] + dy * r * 0.8, c[2] + dz * r * 0.75], [dx, dy, dz], [dx * 0.05, 0.118 + dy * 0.05, -0.035 + dz * 0.05 - 0.1], 1, 1);
       }
-      for (let iy = 0; iy < SY; iy++) for (let ix = 0; ix < SX; ix++) { const a = base + iy * (SX + 1) + ix, b = a + SX + 1; tri.push(a, a + 1, b, a + 1, b + 1, b); }
+      for (let iy = 0; iy < SY; iy++) for (let ix = 0; ix < SX; ix++) { const a = k0 + iy * (SX + 1) + ix, b = a + SX + 1; X.t.push(a, a + 1, b, a + 1, b + 1, b); }
     }
+    if (HS.pony) ponyPiece(X, P, HS);
+    if (HS.fin && !cp) finPiece(X, P);
+    if (HS.bob) bobPiece(X, P, HS);
+    const n = list.length, nx = X.h.length, nt = n + nx;
+    const pos = new Float32Array(nt * 3), nor = new Float32Array(nt * 3), bp = new Float32Array(nt * 3), hw = new Float32Array(nt), si = new Uint16Array(nt * 4), sw = new Float32Array(nt * 4);
+    const v = new THREE.Vector3(), n3 = new THREE.Matrix3().setFromMatrix4(M);
+    list.forEach((p, i) => {
+      const o = p * 3, w = D.hw[p], x0 = D.pos[o], y0 = D.pos[o + 1], z0 = D.pos[o + 2], th = thOf(HS, cp, x0, y0, z0, w), dz = HS.dz && !cp ? HS.dz(x0, y0, z0) : 0;
+      v.set(P[o] + N[o] * th, P[o + 1] + N[o + 1] * th, P[o + 2] + N[o + 2] * th + dz).applyMatrix4(M); pos.set([v.x, v.y, v.z], i * 3);
+      v.set(N[o], N[o + 1], N[o + 2]).applyMatrix3(n3).normalize(); nor.set([v.x, v.y, v.z], i * 3);
+      bp.set([x0, y0, z0], i * 3); hw[i] = HS.mask ? HS.mask(x0, y0, z0, w) : w;
+      const h = D.ph[p] / 255; si[i * 4] = BI.head; si[i * 4 + 1] = BI.neck; sw[i * 4] = h; sw[i * 4 + 1] = 1 - h;
+    });
+    for (let k = 0; k < nx; k++) {
+      const i = n + k, o = k * 3;
+      v.set(X.p[o], X.p[o + 1], X.p[o + 2]).applyMatrix4(M); pos.set([v.x, v.y, v.z], i * 3);
+      v.set(X.n[o], X.n[o + 1], X.n[o + 2]).applyMatrix3(n3).normalize(); nor.set([v.x, v.y, v.z], i * 3);
+      bp.set([X.b[o], X.b[o + 1], X.b[o + 2]], i * 3); hw[i] = X.h[k];
+      si[i * 4] = BI.head; si[i * 4 + 1] = BI.neck; sw[i * 4] = X.wh[k]; sw[i * 4 + 1] = 1 - X.wh[k];
+    }
+    for (const t of X.t) tri.push(t + n);
     g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(P2, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N2, 3)); g.setAttribute('bpos', new THREE.BufferAttribute(B2, 3));
-    g.setAttribute('skinIndex', new THREE.BufferAttribute(S2, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W2, 4));
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('bpos', new THREE.BufferAttribute(bp, 3));
+    g.setAttribute('ahw', new THREE.BufferAttribute(hw, 1));   // (데모 고침: 예전엔 빠져 있어 셰이더가 0 으로 읽고 껍질 대부분을 깎아 버렸음)
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
     g.setIndex(tri); g.computeBoundingSphere(); g.boundingSphere.radius += 0.05; g.userData.src = fg;
     if (HGEO.has(key)) HGEO.get(key).dispose(); HGEO.set(key, g);
     while (HGEO.size > GEO_MAX) { const k = HGEO.keys().next().value, o = HGEO.get(k); HGEO.delete(k); o.dispose(); }
@@ -468,15 +632,16 @@ vec3 ldPerturb(vec3 sp, vec3 sn, vec2 dH, float fd){ vec3 sx = dFdx(sp), sy = dF
   function hairMaterial() {
     const m = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0, alphaTest: 0.5 });
     m.skinning = true;
-    const U = { uHair: { value: new THREE.Color() } }; m.userData.U = U;
+    const U = { uHair: { value: new THREE.Color() }, uCurl: { value: 0 } }; m.userData.U = U;
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U); sh.uniforms.uFogMax = Body.fogMax;
       sh.vertexShader = 'attribute vec3 bpos;\nattribute float ahw;\nvarying vec3 vBP;\nvarying float vHW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBP = bpos; vHW = ahw;');
-      sh.fragmentShader = 'uniform vec3 uHair; uniform float uFogMax;\nvarying vec3 vBP;\nvarying float vHW;\n' + GLSL_NOISE + sh.fragmentShader
+      sh.fragmentShader = 'uniform vec3 uHair; uniform float uFogMax, uCurl;\nvarying vec3 vBP;\nvarying float vHW;\n' + GLSL_NOISE + sh.fragmentShader
         .replace('#include <color_fragment>', `float hB = 0.0; {
           vec3 d = vBP - vec3(0.0, 0.118, -0.035); float lon = atan(d.x, d.z), r = length(d);
           float s1 = ldN3(vec3(lon * 26.0, r * 90.0, 0.5)), s2 = ldN3(vec3(lon * 95.0, r * 260.0, 3.0)), s3 = ldN3(vec3(lon * 260.0, r * 520.0, 7.0));
           float st = s1 * 0.35 + s2 * 0.4 + s3 * 0.25;
+          if (uCurl > 0.5) { float c1 = ldN3(vBP * 420.0), c2 = ldN3(vBP * 1100.0 + 3.1); s2 = c1; s3 = c2; st = smoothstep(0.25, 0.75, c1) * 0.6 + c2 * 0.4; }   // 곱슬: 가닥 대신 작게 말린 덩이
           diffuseColor.rgb = uHair * (0.55 + 0.8 * st) * mix(0.7, 1.0, smoothstep(0.2, 0.8, vHW));
           float a = smoothstep(0.12, 0.42, vHW + (s2 - 0.5) * 0.35 + (s3 - 0.5) * 0.2);
           if (a < 0.5) discard;
@@ -531,7 +696,7 @@ vec3 ldPerturb(vec3 sp, vec3 sn, vec2 dH, float fd){ vec3 sx = dFdx(sp), sy = dF
   }
   // 얼굴 하나의 재질 3개 (피부 · 속눈썹 · 눈) — 값만 다르고 셰이더는 같다
   const BEARD = { none: 0, stubble: 0.35, beard: 1 };
-  const HAIRON = { none: 0, buzz: 1, short: 2, crew: 2, bun: 2 };   // 두피 그림: 1 = 짧게 깎은 머리(살짝 비침) · 2 = 껍질 밑(진하게)
+  const hairOn = (s) => (s === 'none' ? 0 : s === 'buzz' ? 1 : (HAIR[s] && HAIR[s].on) || 2);   // 두피 그림: 1 = 짧게 깎은 머리(살짝 비침) · 2 = 껍질 밑(진하게)
   // 재질은 얼굴마다 새로 (셰이더 프로그램은 customProgramCacheKey 로 함께 씀 · 값(uniform)만 다름)
   function materials(f, look) { const m = [skinMaterial(), lashMaterial(), eyeMaterial()]; set(m, f, look); return m; }
   function set(mats, f, look) {
@@ -539,7 +704,7 @@ vec3 ldPerturb(vec3 sp, vec3 sn, vec2 dH, float fd){ vec3 sx = dFdx(sp), sy = dF
     U.uSkin.value.setHex(f.skin); U.uHair.value.setHex(hc);
     U.uBrowC.value.setHex(hc).multiplyScalar(0.85);
     U.uBrow.value.set(0.55 + (fx.browD || 0) / 220, (f.g ? 1.08 : 0.82) * (1 + (fx.browT || 0) / 250), 0);
-    U.uBeard.value = f.g ? (BEARD[look.beard] || 0) : 0; U.uHairOn.value = HAIRON[hairOf(look)] || 0;
+    U.uBeard.value = f.g ? (BEARD[look.beard] || 0) : 0; U.uHairOn.value = hairOn(hairOf(look));
     U.uBlush.value = (fx.blush || 0) / 100 + (f.g ? 0 : 0.15); U.uFreck.value = Math.max(0, (fx.freck || 0) / 100); U.uLip.value = (fx.lipC || 0) / 100;
     mats[1].color.setHex(hc).multiplyScalar(0.55);
     mats[2].userData.U.uIris.value.setHex(f.eye);
@@ -565,12 +730,12 @@ vec3 ldPerturb(vec3 sp, vec3 sn, vec2 dH, float fd){ vec3 sx = dFdx(sp), sy = dF
     const m = new THREE.SkinnedMesh(g, mats); m.bind(inst.skel, new THREE.Matrix4()); m.castShadow = true; m.receiveShadow = false; m.name = 'face';
     const hs = hairOf(look), hg = hairGeometry(f, hs); let h = null;
     if (hg) {
-      const hm = hairMaterial(); hm.userData.U.uHair.value.setHex(typeof look.hairColor === 'number' ? look.hairColor : 0x2a2019);
+      const hm = hairMaterial(); hm.userData.U.uHair.value.setHex(typeof look.hairColor === 'number' ? look.hairColor : 0x2a2019); hm.userData.U.uCurl.value = HAIR[hs].curl ? 1 : 0;
       h = new THREE.SkinnedMesh(hg, hm); h.bind(inst.skel, new THREE.Matrix4()); h.castShadow = true; h.receiveShadow = false; h.name = 'hair'; m.add(h);
     }
     // 모자·헬멧을 쓰면 묶은 머리 뭉치를 넣음 (capHair) · 장비 맞춤은 capFit
     let capped = false;
-    const capHair = (on) => { on = !!on; if (on === capped || !h || !HAIR[hs].bun) { capped = on; return; } capped = on; h.geometry = hairGeometry(f, hs, on); };
+    const capHair = (on) => { on = !!on; if (on === capped || !h || !capDiff(HAIR[hs])) { capped = on; return; } capped = on; h.geometry = hairGeometry(f, hs, on); };   // 묶은 뭉치는 빼고 높은 머리는 눌림
     return { mesh: m, key: shapeKey(f), capHair, cap: capFit(look) };
   }
   // 몸 지오메트리에서 머리(+머리카락·수염)를 뺀 판 — 속성은 공유, 색인만 따로 (04_body.js geometry 가 headI 를 적어 둠)

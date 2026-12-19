@@ -1006,7 +1006,7 @@ const Body = (() => {
     sleeveGlow(B, it, o) { const M = bindPose().M; for (const [s, k] of SIDES) { const ps = []; for (let q = 0.03; q <= 0.5; q += 0.025) ps.push(o.S.arm(s, q, 0.15)); rod(B, onLine(ps, 0.0025), 0.0026, Object.assign({ mat: M['sh' + k], seg: 5 }, lampC(it.glow || 'cyan'))); } },
     // 빛나는 고리: 세운 깃 위 테두리 (깃은 예전 부품 그대로)
     collarGlow(B, it, o) {
-      if (o.arms) return;
+      if (o.arms || o.S.real) return;   // 사실 몸: 새 깃(collarGeo)의 위 테두리가 빛남
       const R = FR([[1.583, 0.078, 0.068, 0.074, 0, -0.016]])[0], pts = [];
       for (let i = 0; i <= 24; i++) { const th = i / 24 * TAU, c = Math.cos(th), sn = Math.sin(th); pts.push([R[4] + (R[1] + 0.002) * c, R[0] + 0.002, R[5] + ((sn >= 0 ? R[2] : R[3]) + 0.002) * sn, torsoW(1.58, R[1] * c)]); }
       rod(B, pts, 0.0028, Object.assign({ seg: 5 }, lampC(it.glow || 'cyan')));
@@ -1109,6 +1109,117 @@ const Body = (() => {
     for (const k of it.deco) if (DECO[k]) DECO[k](B, it, o);
     return B.n ? B.geometry() : null;
   }
+  // ---------- 깃 (사실 몸) ----------
+  //  예전 깃(목 둘레 관)은 앞 · 뒤 모두 1.585 까지 서서 사실 얼굴의 턱 밑(가운데 1.563 · 목과 턱이 만나는 곳 1.553)을 뚫고, 고개를 숙이거나 돌리면 턱이 깃 속으로 들어갔음
+  //  → 사실 몸에서는 진짜 목 겉면을 따라 새로 만든다: 앞이 낮고(목선 + 3.3cm) 뒤가 높은(+4.6cm) 세운 깃 · 위로 갈수록 목에서 벌어짐 · 앞 지퍼 자리 트임과 둥근 모서리
+  //  털 깃은 낮고 두툼하게 말림 · 셔츠 깃은 낮은 깃 띠 + 밖으로 접혀 내려온 깃(앞은 뾰족한 깃 끝이 가슴에 놓임)
+  //  N: 목 겉면 — N.at(φ, y) [x, y, z, nx, ny, nz, W] 피부 점 (φ: 앞 0 · +x 쪽 +π/2 · 뒤 π) · N.base(φ) 옷 목선 높이 · N.te 옷 목선 두께 · N.tT 옷 두께 · N.zc 목 축 z
+  //  S: 옷 겉면(04_body_real.js shellSurf) · 돌려줌: 지오메트리 (+ apush: 턱 · 뒤통수에 밀리는 정도 0 바닥 ~ 1 위 테두리, 밀 때 안쪽 기준까지 거리)
+  const COLLAR = {
+    stand: { hF: 0.033, hB: 0.046, g0: 0.002, gF: 0.013, gB: 0.005, t: 0.0042, open: 0.14, rc: 0.012, rim: 1 },
+    fur: { hF: 0.025, hB: 0.037, g0: 0.003, gF: 0.017, gB: 0.011, t: 0.012, open: 0.17, rc: 0.018, rim: 1.35 },
+    shirt: { hF: 0.019, hB: 0.027, g0: 0.001, gF: 0.0035, gB: 0.002, t: 0.0026, open: 0.05, rc: 0.005, rim: 1 },
+  };
+  function collarGeo(cs, N, S) {
+    const K = COLLAR[cs.kind] || COLLAR.stand, B = new GB(0), PU = [], PD = [], zc = N.zc;
+    const dark = cs.c.map((c) => c * 0.68), glowUV = cs.glow ? lampUV(cs.glow) : null;
+    const put = (p, c, u, v, W, pw, pt, glow) => { const uv = glow ? cellUV('lamp', glowUV[0], glowUV[1]) : cellUV(cs.cell, u, v); const i = B.vert(p[0], p[1], p[2], glow ? WHITE : c, uv[0], uv[1], W.map((w) => w.slice())); PU[i * 2] = pw; PU[i * 2 + 1] = pt;
+      const rx = p[0], rz = p[2] - zc, rl = Math.hypot(rx, rz) || 1, dl = Math.hypot(1, 0.4); PD[i * 3] = rx / rl / dl; PD[i * 3 + 1] = -0.4 / dl; PD[i * 3 + 2] = rz / rl / dl; return i; };
+    const tri = (a, b, c, flip) => { if (flip) B.I.push(a, c, b); else B.I.push(a, b, c); };
+    const nrm = (a, b, c) => { const P = B.P, ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2], vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2]; return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; };
+    const dotv = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    // ── 깃 띠: 열 j (φ) × 단면 (바깥 발 · 바깥 줄 · 둥근 위 · 안 줄 · 안 발)
+    const NU = 49, NV = 5, NR = 4, fo = K.open, span = TAU - 2 * fo;
+    const phiOf = (u) => fo + span * (u - 0.6 * Math.sin(TAU * u) / TAU);   // 트임 끝 쪽 열을 촘촘히 (둥근 모서리)
+    const cols = [];
+    for (let j = 0; j < NU; j++) {
+      const u = j / (NU - 1), ph = phiOf(u), cb = (1 - Math.cos(ph)) / 2, dx = Math.sin(ph), dz = Math.cos(ph);
+      const yb = N.base(ph), e = Math.min(ph - fo, TAU - fo - ph) * 0.055, drop = e < K.rc ? K.rc - Math.sqrt(Math.max(0, K.rc * K.rc - (K.rc - e) ** 2)) : 0;
+      const y1 = yb + K.hF + (K.hB - K.hF) * cb - drop, gT = K.gF + (K.gB - K.gF) * cb;
+      const rows = [];
+      for (let i = 0; i <= NV; i++) { const v = i / NV, y = lerp(yb, y1, v), h = N.at(ph, y); rows.push({ v, y, r: Math.hypot(h[0], h[2] - zc), W: h[6], g: N.te + K.g0 + (gT - K.g0) * Math.pow(v, 1.6) }); }
+      const hf = N.at(ph, yb - 0.009); rows.foot = { y: yb - 0.009, r: Math.hypot(hf[0], hf[2] - zc), W: hf[6] };
+      cols.push({ u, ph, dx, dz, rows });
+    }
+    // 목 반지름을 φ 방향으로 다듬음 (목 근육 · 울대 굴곡이 깃에 비치지 않게)
+    for (let pass = 0; pass < 3; pass++) for (let i = 0; i <= NV; i++) { const r = cols.map((c) => c.rows[i].r); for (let j = 1; j < NU - 1; j++) cols[j].rows[i].r = (r[j - 1] + 2 * r[j] + r[j + 1]) / 4; }
+    for (let i = 1; i <= NV; i++) for (const c of cols) c.rows[i].r = Math.max(c.rows[i].r, c.rows[i - 1].r - 0.004);   // 위로 갈수록 급히 좁아지지 않게
+    const P = (c, r, d) => [c.dx * (r + d), 0, zc + c.dz * (r + d)];
+    const prof = [];   // 열마다 단면 정점 번호
+    for (const c of cols) {
+      const L = [], ft = c.rows.foot, top = c.rows[NV], gl = (k) => !!glowUV && k;
+      const at = (row, d, y) => { const p = P(c, row.r, d); p[1] = y; return p; };
+      L.push(put(at(ft, c.rows[0].g + K.t, ft.y), cs.c, c.u, 0, ft.W, 0, K.t));
+      for (let i = 0; i <= NV; i++) { const R = c.rows[i]; L.push(put(at(R, R.g + K.t, R.y), cs.c, c.u, R.v * 0.45, R.W, Math.pow(R.v, 1.3), K.t, gl(i === NV))); }
+      for (let k = 1; k < NR; k++) { const a = k / NR * Math.PI, d = top.g + K.t / 2 + Math.cos(a) * K.t / 2, y = top.y + Math.sin(a) * K.t / 2 * K.rim; L.push(put(at(top, d, y), cs.c, c.u, 0.5, top.W, 1, K.t / 2, gl(1))); }
+      for (let i = NV; i >= 0; i--) { const R = c.rows[i]; L.push(put(at(R, R.g, R.y), dark, c.u, 1 - R.v * 0.45, R.W, Math.pow(R.v, 1.3), 0, gl(i === NV))); }
+      L.push(put(at(ft, c.rows[0].g, ft.y), dark, c.u, 1, ft.W, 0, 0));
+      prof.push(L);
+    }
+    const LN = prof[0].length;
+    // 감김: 바깥 가운데 줄의 면 법선이 밖(반지름 방향)을 보게
+    const mj = NU >> 1, flip = dotv(nrm(prof[mj][3], prof[mj + 1][3], prof[mj][4]), [cols[mj].dx, 0, cols[mj].dz]) < 0;
+    for (let j = 0; j < NU - 1; j++) for (let k = 0; k < LN - 1; k++) { const a = prof[j][k], b = prof[j + 1][k], c = prof[j][k + 1], d = prof[j + 1][k + 1]; tri(a, b, c, flip); tri(b, d, c, flip); }
+    // 트임 끝 마구리 (따로 정점 · 각진 법선)
+    for (const [j, jn] of [[0, 1], [NU - 1, NU - 2]]) {
+      const L = prof[j].map((i) => put([B.P[i * 3], B.P[i * 3 + 1], B.P[i * 3 + 2]], cs.c.map((x) => x * 0.85), cols[j].u, 0.5, [[B.SI[i * 4], B.SW[i * 4]], [B.SI[i * 4 + 1], B.SW[i * 4 + 1]], [B.SI[i * 4 + 2], B.SW[i * 4 + 2]], [B.SI[i * 4 + 3], B.SW[i * 4 + 3]]].filter((w) => w[1] > 0), PU[i * 2], PU[i * 2 + 1], false));
+      const out = [B.P[prof[j][3] * 3] - B.P[prof[jn][3] * 3], 0, B.P[prof[j][3] * 3 + 2] - B.P[prof[jn][3] * 3 + 2]];
+      const fl = dotv(nrm(L[0], L[1], L[LN - 2]), out) < 0;
+      for (let k = 0; k < (LN >> 1); k++) { const a = L[k], b = L[k + 1], c = L[LN - 2 - k], d = L[LN - 1 - k]; if (b !== c) tri(a, b, c, fl); tri(a, c, d, fl); }
+    }
+    // ── 셔츠: 깃 띠 위에서 밖으로 접혀 내려온 깃 (뒤는 깃 띠를 덮고 목선 아래 6mm · 앞은 뾰족한 깃 끝이 가슴에)
+    if (cs.kind === 'shirt') {
+      const NL = 41, NW = 6, fl0 = fo + 0.02, tip = 0.5, tl = 0.0022, dB = 0.005, dT = 0.038;
+      const G = [];
+      for (let j = 0; j < NL; j++) {
+        const u = j / (NL - 1), ph = fl0 + u * (TAU - 2 * fl0), e = Math.min(u, 1 - u);
+        const phE = ph + (tip - fl0) * (1 - sstep(0, 0.32, u)) - (tip - fl0) * sstep(0.68, 1, u);
+        const cb = (1 - Math.cos(ph)) / 2, yb = N.base(ph), yF = yb + K.hF + (K.hB - K.hF) * cb + 0.0015;
+        const hF = N.at(ph, yF), rF = Math.hypot(hF[0], hF[2] - zc) + N.te + K.g0 + (K.gF + (K.gB - K.gF) * cb) + K.t + 0.001, dx = Math.sin(ph), dz = Math.cos(ph);
+        const F = [dx * rF, yF, zc + dz * rF];
+        const yE = N.base(phE) - (dB + (dT - dB) * Math.pow(1 - sstep(0, 0.3, e), 1.5));
+        let E = S ? S.t(Math.PI / 2 - phE, yE, 0.0025) : null;
+        if (!E || Math.abs(E[1] - yE) > 0.01 || E[0] * Math.sin(phE) + (E[2] - zc) * Math.cos(phE) < 0) { const h = N.at(phE, yE); E = [h[0] + h[3] * (N.tT + 0.0025), yE, h[2] + h[5] * (N.tT + 0.0025), h[3], h[4], h[5], h[6]]; }
+        const C = [(F[0] + E[0]) / 2 + dx * 0.007, (F[1] + E[1]) / 2 + 0.002, (F[2] + E[2]) / 2 + dz * 0.007];
+        const row = [];
+        for (let i = 0; i < NW; i++) {
+          const w = i / (NW - 1), a = (1 - w) * (1 - w), b = 2 * w * (1 - w), c = w * w;
+          const p = [a * F[0] + b * C[0] + c * E[0], a * F[1] + b * C[1] + c * E[1], a * F[2] + b * C[2] + c * E[2]];
+          // 깃 띠보다 안으로 들어가지 않게
+          if (p[1] > yb - 0.004 && p[1] < yF) { const r = p[0] * dx + (p[2] - zc) * dz, rm = rF - 0.0005; if (r < rm) { p[0] += dx * (rm - r); p[2] += dz * (rm - r); } }
+          const Wm = {}; for (const [bn, wv] of hF[6]) Wm[bn] = (Wm[bn] || 0) + wv * (1 - w); for (const [bn, wv] of E[6]) Wm[bn] = (Wm[bn] || 0) + wv * w;
+          row.push({ p, W: Object.entries(Wm).map((q) => [+q[0], q[1]]), w, u });
+        }
+        G.push(row);
+      }
+      // 판 법선 (격자 차분 · 바깥쪽)
+      for (let j = 0; j < NL; j++) for (let i = 0; i < NW; i++) {
+        const q = G[j][i], A = G[Math.min(NL - 1, j + 1)][i].p, Bq = G[Math.max(0, j - 1)][i].p, C = G[j][Math.min(NW - 1, i + 1)].p, D = G[j][Math.max(0, i - 1)].p;
+        const du = [A[0] - Bq[0], A[1] - Bq[1], A[2] - Bq[2]], dw = [C[0] - D[0], C[1] - D[1], C[2] - D[2]];
+        let n2 = [du[1] * dw[2] - du[2] * dw[1], du[2] * dw[0] - du[0] * dw[2], du[0] * dw[1] - du[1] * dw[0]]; const l = Math.hypot(...n2) || 1; n2 = n2.map((x) => x / l);
+        if (n2[0] * q.p[0] + n2[2] * (q.p[2] - zc) + n2[1] * 0.3 < 0) n2 = n2.map((x) => -x);
+        q.n = n2;
+      }
+      const top = G.map((r) => r.map((q) => put(q.p, cs.c, q.u, q.w, q.W, Math.pow(1 - q.w, 1.5), tl, false)));
+      const bot = G.map((r) => r.map((q) => put([q.p[0] - q.n[0] * tl, q.p[1] - q.n[1] * tl, q.p[2] - q.n[2] * tl], dark, q.u, q.w, q.W, Math.pow(1 - q.w, 1.5), 0, false)));
+      const tf = dotv(nrm(top[NL >> 1][2], top[(NL >> 1) + 1][2], top[NL >> 1][3]), G[NL >> 1][2].n) < 0;
+      for (let j = 0; j < NL - 1; j++) for (let i = 0; i < NW - 1; i++) {
+        let a = top[j][i], b = top[j + 1][i], c = top[j][i + 1], d = top[j + 1][i + 1]; tri(a, b, c, tf); tri(b, d, c, tf);
+        a = bot[j][i]; b = bot[j + 1][i]; c = bot[j][i + 1]; d = bot[j + 1][i + 1]; tri(a, b, c, !tf); tri(b, d, c, !tf);
+      }
+      // 가장자리 (아래 끝 · 앞 두 끝 — 위 접힌 곳은 깃 띠에 붙음): 양면 띠
+      const edge = []; for (let i = 0; i < NW; i++) edge.push([0, i]); for (let j = 1; j < NL; j++) edge.push([j, NW - 1]); for (let i = NW - 2; i >= 0; i--) edge.push([NL - 1, i]);
+      const ec = cs.c.map((x) => x * 0.86);
+      for (let k = 0; k < edge.length - 1; k++) {
+        const [j0, i0] = edge[k], [j1, i1] = edge[k + 1], q0 = G[j0][i0], q1 = G[j1][i1];
+        const a = put(q0.p, ec, q0.u, q0.w, q0.W, Math.pow(1 - q0.w, 1.5), tl, false), b = put([q0.p[0] - q0.n[0] * tl, q0.p[1] - q0.n[1] * tl, q0.p[2] - q0.n[2] * tl], ec, q0.u, q0.w, q0.W, Math.pow(1 - q0.w, 1.5), 0, false);
+        const c = put(q1.p, ec, q1.u, q1.w, q1.W, Math.pow(1 - q1.w, 1.5), tl, false), d = put([q1.p[0] - q1.n[0] * tl, q1.p[1] - q1.n[1] * tl, q1.p[2] - q1.n[2] * tl], ec, q1.u, q1.w, q1.W, Math.pow(1 - q1.w, 1.5), 0, false);
+        B.I.push(a, b, c, c, b, d, a, c, b, c, d, b);
+      }
+    }
+    if (!B.n) return null;
+    const g = B.geometry(); g.setAttribute('apush', new THREE.Float32BufferAttribute(PU, 2)); g.setAttribute('apdir', new THREE.Float32BufferAttribute(PD, 3)); return g;
+  }
   const TOPS = {
     // 반팔 티셔츠: 몸통 + 반팔 소매(단 접힘) + 둥근 목 립 + 아래단. cell: 무늬, rib: 목 립 색
     tee(B, look, it, lod, armsOnly) {
@@ -1133,7 +1244,8 @@ const Body = (() => {
         tuckedTorso(B, it, lod, c, cell, lo ? null : frontLine(c, dk, 0.005));
         if (!lo) {
           // 셔츠 깃: 목 둘레에서 바깥으로 접힌 고리
-          tube(B, FR([[1.488, 0.093, 0.083, 0.09, 0, -0.016], [1.515, 0.086, 0.074, 0.083, 0, -0.016], [1.55, 0.072, 0.064, 0.07, 0, -0.014]]), { dir: 1, seg: 20, step: 0.02, col: it.collar !== undefined ? col(it.collar) : c, cell, hem1: 0.006, W: (y, x) => torsoW(y, x) });
+          B.spec.collar = { kind: 'shirt', c: it.collar !== undefined ? col(it.collar) : c, cell };
+          cover(B, () => tube(B, FR([[1.488, 0.093, 0.083, 0.09, 0, -0.016], [1.515, 0.086, 0.074, 0.083, 0, -0.016], [1.55, 0.072, 0.064, 0.07, 0, -0.014]]), { dir: 1, seg: 20, step: 0.02, col: it.collar !== undefined ? col(it.collar) : c, cell, hem1: 0.006, W: (y, x) => torsoW(y, x) }));
           if (it.pockets) for (const s of [1, -1]) {
             rbox(B, { c: TP(s * 0.082, 1.31, 0.126), w: 0.085, h: 0.095, d: 0.016, ex: 3, col: col(it.color, 0.93), cell, W: (y, x) => torsoW(1.31, s * 0.08), seg: 8 });
             rbox(B, { c: TP(s * 0.082, 1.355, 0.13), w: 0.09, h: 0.024, d: 0.016, ex: 3, col: dk, cell, W: (y, x) => torsoW(1.355, s * 0.08), seg: 8 });
@@ -1177,8 +1289,9 @@ const Body = (() => {
         };
         looseTorso(B, it, lod, c, cell, lo ? null : body, 0.008);
         if (!lo) {
-          tube(B, FR([[1.488, 0.095, 0.084, 0.09, 0, -0.016], [1.53, 0.083, 0.072, 0.08, 0, -0.016], [1.585, 0.078, 0.068, 0.074, 0, -0.016]]),
-            { dir: 1, seg: 20, step: 0.025, col: it.collar !== undefined ? col(it.collar) : c2, cell: it.collarCell || cell, hem1: 0.008, W: (y, x) => torsoW(y, x) });
+          B.spec.collar = { kind: it.collarCell === 'fleece' ? 'fur' : 'stand', c: it.collar !== undefined ? col(it.collar) : c2, cell: it.collarCell || cell, glow: it.deco && it.deco.includes('collarGlow') ? (it.glow || 'cyan') : null };
+          cover(B, () => tube(B, FR([[1.488, 0.095, 0.084, 0.09, 0, -0.016], [1.53, 0.083, 0.072, 0.08, 0, -0.016], [1.585, 0.078, 0.068, 0.074, 0, -0.016]]),
+            { dir: 1, seg: 20, step: 0.025, col: it.collar !== undefined ? col(it.collar) : c2, cell: it.collarCell || cell, hem1: 0.008, W: (y, x) => torsoW(y, x) }));
           for (const s of [1, -1]) rbox(B, { c: TP(s * 0.125, 1.055, 0.122), w: 0.085, h: 0.022, d: 0.03, ex: 3, col: col(it.color, 0.78), cell, W: (y, x) => torsoW(1.055, s * 0.12), seg: 8 });
         }
       }
@@ -1511,6 +1624,6 @@ const Body = (() => {
     m.bind(skel, IDENT); m.castShadow = false; m.frustumCulled = false;
     return { B, list, skel, mesh: m };
   }
-  return { DEF, BI, REST, LEN, SIDES, SLOTS, SKINS, DEFAULT_LOOK, PLAYER_BODY, TONES, makeLook, normEquip, randomBody, lookKey, geometry, armsGeometry, instance, armsInstance, material, rigidMaterial, hatMesh, bindPose, headPoint, decoGeo, decoSurf, HC, HAIRLINE, cellUV,
+  return { DEF, BI, REST, LEN, SIDES, SLOTS, SKINS, DEFAULT_LOOK, PLAYER_BODY, TONES, makeLook, normEquip, randomBody, lookKey, geometry, armsGeometry, instance, armsInstance, material, rigidMaterial, hatMesh, bindPose, headPoint, decoGeo, decoSurf, collarGeo, HC, HAIRLINE, cellUV,
     get atlas() { return ATLAS; }, get emissive() { return EMI; }, get cache() { return GEO; }, fogMax: FOGMAX, charFog, farColor, NECK: NECK_M, neckOf: (sex) => SEXP[sex === 'f' ? 'f' : 'm'].NECK };
 })();
