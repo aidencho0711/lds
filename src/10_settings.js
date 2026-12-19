@@ -89,12 +89,20 @@ const SetUI = (() => {
         resetKeys(ALL_KEYS.concat(['touchLayout'])); HUD.toast('모든 설정을 처음 값으로 되돌렸습니다', 'ok');
       } },
     ] },
+    // v39.12 정보: 이 게임이 어떤 게임인지 — 배틀그라운드를 모방한 비공식 팬 게임 · 수익 없음 (공식 SNS 소개글과 같은 내용 · 설정 키 없음)
+    { id: 'info', n: '정보', ico: svg('<circle cx="12" cy="12" r="9"/><path d="M12 10.5v6.5M12 7v.6"/>'), items: [
+      { t: 'head', n: '이 게임은', d: 'Last Drop Royale 은 배틀그라운드(PUBG: BATTLEGROUNDS)를 모방해 만든 비공식 팬 게임입니다. 하늘에서 뛰어내려 무기와 장비를 줍고, 좁아지는 자기장 안에서 마지막 한 명(한 팀)이 남을 때까지 싸우는 배틀로얄 방식을 그대로 따릅니다.' },
+      { t: 'head', n: '공식 게임과의 관계', d: 'KRAFTON · PUBG STUDIOS 와 아무 관계가 없고, 그 회사들의 허락이나 후원을 받지 않았습니다. 「배틀그라운드」 · 「PUBG」 이름과 상표는 각 권리자의 것입니다.' },
+      { t: 'head', n: '직접 만든 것', d: '원작의 로고 · 그림 · 3D 모델 · 소리 · 지도는 하나도 가져오지 않았습니다. 섬과 지명 · 건물 · 총 · 차량 · 캐릭터 · 효과음은 이 게임에서 직접 만들었고(대부분 코드로 생성), 사람 얼굴 · 몸의 바탕에만 누구나 자유롭게 쓸 수 있는 공개 자료(CC0)를 썼습니다.' },
+      { t: 'head', n: '수익 없음', d: '이 게임으로는 돈을 일절 벌지 않습니다. 누구나 무료로 하고, 광고 · 유료 아이템 · 결제 · 후원이 없습니다. 골드 탄피 같은 게임 안 재화는 경기 · 미션으로만 얻으며 현금으로 사거나 바꿀 수 없습니다.' },
+      { t: 'head', n: '정리하면', d: '게임 방식은 원작을 본떴지만, 원작의 자산을 쓰지 않고, 공식과 무관하며, 어떤 수익도 내지 않는 비영리 팬 프로젝트입니다. 원작 권리자가 문제를 알려 오면 바로 고치거나 내리겠습니다.' },
+    ] },
   ];
   const SENS_KEYS = ['sens_iron', 'sens_reddot', 'sens_holo', 'sens_x2', 'sens_x3', 'sens_x4', 'sens_x6', 'sens_x8'];
   const keysOf = (tab) => tab.items.filter((it) => it.k).map((it) => it.k);
   const ALL_KEYS = [].concat(...TABS.map(keysOf));
   let tabId = 'gfx';
-  const order = () => IS_TOUCH ? ['gfx', 'ctl', 'tch', 'hud', 'snd', 'lby', 'etc'] : ['gfx', 'ctl', 'hud', 'snd', 'lby', 'etc', 'tch'];
+  const order = () => IS_TOUCH ? ['gfx', 'ctl', 'tch', 'hud', 'snd', 'lby', 'etc', 'info'] : ['gfx', 'ctl', 'hud', 'snd', 'lby', 'etc', 'tch', 'info'];
   const same = (a, b) => typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 1e-6 : JSON.stringify(a) === JSON.stringify(b);
   const isDef = (k) => same(SETTINGS[k], DEFAULT_SETTINGS[k]);
 
