@@ -4292,7 +4292,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v40</div>
+    <div class="bs-ver">v40.1</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -17693,7 +17693,7 @@ function smoothstep01(t) { return t * t * (3 - 2 * t); }
 
 // ---------- 탑승 자세 (08_vehicle.js의 Veh.animateRider가 부름) ----------
 //  운전: 두 손을 핸들(차) / 손잡이(오토바이) / 고삐(말)에. 동승자: 총을 들고 조준 방향으로 상체를 돌림
-const WHEEL = { sedan: [0.4, 0.98, 0.42, -0.45, 0.17], pickup: [0.42, 1.24, 0.72, -0.5, 0.18], uaz: [0.42, 1.28, 0.5, -0.65, 0.19], brdm: [0.45, 1.3, 1.02, -0.7, 0.2] };
+const WHEEL = { sedan: [0.4, 0.98, 0.42, -0.45, 0.17], pickup: [0.42, 1.24, 0.72, -0.5, 0.18], uaz: [0.42, 1.27, 0.4, 0.4, 0.19], brdm: [0.45, 1.3, 1.02, -0.7, 0.2] };
 const _lw = new THREE.Vector3(), _lq = new THREE.Quaternion();
 function poseRider(c, v, dt) {
   if (v.T.pose === 'bike') return poseBike(c, v, dt);   // 초대규모 2부 자전거 (04_motion_bike.js)
@@ -17716,7 +17716,7 @@ function poseRider(c, v, dt) {
   if (lk) r.hips.rotation.y = -lside * 0.9 * lk;   // 창틀에 걸터앉듯 엉덩이를 돌려 다리는 차 안쪽으로
   for (const L of [r.legL, r.legR]) {
     const s = L.side;
-    if (pose === 'car') { L.hip.rotation.set(-1.42, 0, s * 0.08); L.knee.rotation.x = 1.25; L.foot.rotation.x = -0.25; }
+    if (pose === 'car') { const bed = v.type === 'pickup' && (c.seat || 0) >= 2, lw = !bed && seat[1] < 0.6; L.hip.rotation.set(bed ? -1.86 : lw ? -1.88 : -1.42, 0, s * (bed || lw ? 0.12 : 0.08)); L.knee.rotation.x = bed ? 0.7 : lw ? 0.9 : 1.25; L.foot.rotation.x = bed ? 0.1 : lw ? 0.75 : -0.25; }   // 새 픽업 적재함(낮은 벤치): 다리를 앞으로 뻗음 · 낮은 좌석(세단): 무릎을 세워 발을 차 바닥에 (정강이·발이 바닥/차 밑으로 나오지 않게)
     else if (pose === 'moto') { L.hip.rotation.set(-1.0, 0, s * 0.3); L.knee.rotation.x = 1.55; L.foot.rotation.x = 0.1; }
     else if (v.P.skel) { L.hip.rotation.set(-0.871, s * 0.359, s * 0.727); L.knee.rotation.x = 0.967; L.foot.rotation.set(-0.18, -s * 0.583, 0); }   // 뼈대 말: 무릎은 안장날개 뒤 · 발 앞꿈치는 등자 (발끝 조금 바깥 · 뒤꿈치 내림)
     else { L.hip.rotation.set(-0.45, 0, s * 0.5); L.knee.rotation.x = 0.95; L.foot.rotation.x = 0.35; }
@@ -33812,98 +33812,8 @@ const VehModels = (() => {
   }
   const SEAT_C = 0x2b2d30, TRIM = 0x161718, CHROME = 0xb9bec2;
 
-  // ---------- 세단 (기본 차량 1) ----------
-  function buildSedan() {
-    const P = 0x8e2328, paint = new VB(), matte = new VB(), glass = new VB(), lamp = new VB(), tail = new VB();
-    const low = [[-2.25, 0.5], [-2.2, 0.36], ...arch(-1.33, 0.34, 0.43), ...arch(1.33, 0.34, 0.43), [2.2, 0.36], [2.28, 0.5], [2.27, 0.7], [2.12, 0.84], [1.6, 0.9], [0.95, 0.96], [-1.2, 0.99], [-1.6, 1.01], [-2.15, 0.98], [-2.27, 0.86]];
-    paint.add(side(low, 1.8), null, P);
-    glass.add(side([[0.97, 0.95], [0.27, 1.4], [-0.8, 1.42], [-1.24, 0.98]], 1.66), null, 0xffffff);
-    paint.box(-0.84, 1.39, -0.82, 0.84, 1.45, 0.29, P);                                 // 지붕
-    for (const s of [1, -1]) {
-      tube(paint, [s * 0.84, 0.96, 0.95], [s * 0.84, 1.42, 0.26], 0.035, P, 6);          // A 필러
-      tube(paint, [s * 0.84, 1.43, -0.8], [s * 0.84, 0.99, -1.24], 0.045, P, 6);         // C 필러
-      paint.box(s * 0.8, 0.96, -0.3, s * 0.86, 1.42, -0.2, P);                          // B 필러
-      paint.box(s * 0.9, 0.95, 0.78, s * 1.0, 1.04, 0.92, P);                            // 사이드미러
-      matte.box(s * 0.9, 0.4, -0.01, s * 0.905, 0.95, 0.01, TRIM); matte.box(s * 0.9, 0.4, -1.06, s * 0.905, 0.97, -1.04, TRIM); // 문틈
-      matte.box(s * 0.903, 0.78, 0.25, s * 0.91, 0.8, 0.42, 0x555a5e); matte.box(s * 0.903, 0.8, -0.82, s * 0.91, 0.82, -0.65, 0x555a5e); // 손잡이
-      lamp.box(s * 0.55, 0.66, 2.24, s * 0.83, 0.77, 2.285, 0);
-      tail.box(s * 0.55, 0.78, -2.285, s * 0.86, 0.9, -2.24, 0);
-    }
-    matte.box(-0.87, 0.38, 2.18, 0.87, 0.6, 2.33, TRIM); matte.box(-0.87, 0.38, -2.33, 0.87, 0.58, -2.18, TRIM);   // 범퍼
-    matte.box(-0.45, 0.6, 2.255, 0.45, 0.73, 2.285, 0x2a2c2f);                                                      // 그릴
-    matte.box(-0.3, 0.6, -2.29, 0.3, 0.75, -2.27, 0xd8d4c4);                                                         // 번호판
-    // 실내: 앞좌석 2, 뒷좌석, 대시보드, 핸들
-    for (const s of [1, -1]) { matte.box(s * 0.18, 0.4, -0.48, s * 0.62, 0.62, -0.05, SEAT_C); matte.box(s * 0.18, 0.6, -0.56, s * 0.62, 1.22, -0.44, SEAT_C, -0.18); }
-    matte.box(-0.72, 0.4, -1.15, 0.72, 0.62, -0.7, SEAT_C); matte.box(-0.72, 0.6, -1.25, 0.72, 1.12, -1.13, SEAT_C, -0.2);
-    matte.box(-0.82, 0.72, 0.55, 0.82, 0.92, 0.98, 0x26282b);
-    const wh = new THREE.TorusGeometry(0.17, 0.025, 6, 16); matte.add(wh, mtx(0.4, 0.98, 0.42, -0.45, 0, 0), 0x111213);
-    return { paint, matte, glass, lamp, tail, wheel: wheelGeo(0.33, 0.22), wheels: [[0.79, 0.33, 1.33, 1], [-0.79, 0.33, 1.33, 1], [0.79, 0.33, -1.33, 0], [-0.79, 0.33, -1.33, 0]], wr: 0.33 };
-  }
-  // ---------- 픽업트럭 (기본 차량 2) ----------
-  function buildPickup() {
-    const P = 0x2f5874, paint = new VB(), matte = new VB(), glass = new VB(), lamp = new VB(), tail = new VB();
-    const low = [[-2.6, 0.55], [-2.55, 0.46], ...arch(-1.6, 0.46, 0.53), ...arch(1.62, 0.46, 0.53), [2.55, 0.46], [2.62, 0.58], [2.62, 1.0], [2.5, 1.12], [1.25, 1.2], [-0.45, 1.23], [-0.45, 0.86], [-2.6, 0.86]];
-    paint.add(side(low, 1.95), null, P);
-    glass.add(side([[1.23, 1.2], [0.56, 1.7], [-0.36, 1.72], [-0.41, 1.22]], 1.82), null, 0xffffff);
-    paint.box(-0.93, 1.69, -0.43, 0.93, 1.78, 0.6, P);
-    for (const s of [1, -1]) {
-      tube(paint, [s * 0.92, 1.21, 1.22], [s * 0.92, 1.72, 0.55], 0.04, P, 6);
-      paint.box(s * 0.88, 1.22, -0.1, s * 0.94, 1.72, 0.0, P);
-      paint.box(s * 0.89, 0.86, -2.6, s * 0.975, 1.25, -0.45, P);                        // 적재함 옆벽
-      paint.box(s * 0.97, 1.12, 0.92, s * 1.08, 1.24, 1.06, P);                          // 미러
-      matte.box(s * 0.975, 0.5, 0.0, s * 0.98, 1.2, 0.02, TRIM);
-      matte.box(s * 0.976, 0.95, -0.35, s * 0.985, 0.98, -0.18, 0x555a5e);
-      // 바퀴 펜더 몰딩
-      tube(matte, [s * 0.985, 0.98, -2.05], [s * 0.985, 0.98, -1.15], 0.03, TRIM, 6); tube(matte, [s * 0.985, 0.98, 1.17], [s * 0.985, 0.98, 2.07], 0.03, TRIM, 6);
-      lamp.box(s * 0.6, 0.82, 2.6, s * 0.9, 0.96, 2.635, 0);
-      tail.box(s * 0.87, 0.92, -2.635, s * 0.975, 1.2, -2.6, 0);
-      // 롤바
-      tube(matte, [s * 0.86, 1.23, -0.72], [s * 0.86, 1.78, -0.72], 0.04, TRIM, 8);
-    }
-    tube(matte, [-0.86, 1.78, -0.72], [0.86, 1.78, -0.72], 0.04, TRIM, 8);
-    paint.box(-0.975, 0.86, -2.62, 0.975, 1.23, -2.55, P);                                   // 뒷문(테일게이트)
-    matte.box(-0.89, 0.86, -2.55, 0.89, 0.885, -0.47, 0x222326);                             // 적재함 바닥
-    matte.box(-0.97, 0.45, 2.58, 0.97, 0.66, 2.74, 0x9ea3a7);                                // 앞 범퍼(크롬 느낌)
-    matte.box(-0.97, 0.48, -2.72, 0.97, 0.64, -2.6, 0x3a3c40);
-    matte.box(-0.58, 0.66, 2.62, 0.58, 0.98, 2.645, 0x1c1d20);                               // 큰 그릴
-    for (let i = -2; i <= 2; i++) matte.box(i * 0.2 - 0.07, 0.68, 2.64, i * 0.2 + 0.07, 0.96, 2.66, 0x8b9094);
-    for (const s of [1, -1]) matte.box(s * 0.12, 0.75, -0.05, s * 0.75, 1.0, 0.45, SEAT_C), matte.box(s * 0.12, 0.98, -0.2, s * 0.75, 1.6, -0.08, SEAT_C, -0.12);
-    matte.box(-0.9, 1.0, 0.8, 0.9, 1.18, 1.2, 0x26282b);
-    matte.add(new THREE.TorusGeometry(0.18, 0.026, 6, 16), mtx(0.42, 1.24, 0.72, -0.5, 0, 0), 0x111213);
-    return { paint, matte, glass, lamp, tail, wheel: wheelGeo(0.42, 0.28, 0x8d9296, 6), wheels: [[0.86, 0.42, 1.62, 1], [-0.86, 0.42, 1.62, 1], [0.86, 0.42, -1.6, 0], [-0.86, 0.42, -1.6, 0]], wr: 0.42 };
-  }
-  // ---------- UAZ (군용 지프) ----------
-  function buildUaz() {
-    const P = 0x4f5a37, CANVAS = 0x7b7457, paint = new VB(), matte = new VB(), glass = new VB(), lamp = new VB(), tail = new VB();
-    const low = [[-2.05, 0.62], [-2.0, 0.5], ...arch(-1.18, 0.48, 0.56), ...arch(1.22, 0.48, 0.56), [1.98, 0.5], [2.06, 0.62], [2.06, 1.12], [1.98, 1.2], [1.0, 1.24], [-2.05, 1.27]];
-    paint.add(side(low, 1.85), null, P);
-    // 캔버스 지붕
-    matte.add(side([[0.98, 1.27], [0.84, 1.88], [0.7, 1.95], [-1.95, 1.97], [-2.03, 1.9], [-2.04, 1.27]], 1.8), null, CANVAS);
-    // 앞유리 (거의 수직) + 틀
-    glass.add(side([[1.0, 1.27], [0.88, 1.84], [0.85, 1.84], [0.97, 1.27]], 1.62), null, 0xffffff);
-    for (const s of [1, -1]) {
-      tube(paint, [s * 0.86, 1.25, 1.0], [s * 0.86, 1.88, 0.86], 0.04, P, 6);
-      glass.box(s * 0.9, 1.42, 0.06, s * 0.912, 1.8, 0.78, 0); glass.box(s * 0.9, 1.42, -0.85, s * 0.912, 1.8, -0.06, 0); glass.box(s * 0.9, 1.45, -1.85, s * 0.912, 1.78, -1.05, 0);
-      paint.box(s * 0.86, 0.98, 0.6, s * 0.99, 1.08, 1.86, P);                               // 앞 펜더
-      paint.box(s * 0.86, 0.98, -1.78, s * 0.99, 1.08, -0.58, P);                             // 뒤 펜더
-      matte.box(s * 0.925, 0.55, 0.0, s * 0.93, 1.24, 0.02, TRIM); matte.box(s * 0.925, 0.55, -0.9, s * 0.93, 1.24, -0.88, TRIM);
-      matte.box(s * 0.928, 1.1, 0.5, s * 0.94, 1.13, 0.68, 0x3a3c35);
-      const hl = new THREE.CylinderGeometry(0.11, 0.11, 0.06, 14); hl.rotateX(Math.PI / 2);
-      lamp.add(hl, mtx(s * 0.62, 0.96, 2.08), 0); matte.add(new THREE.CylinderGeometry(0.135, 0.135, 0.05, 14).rotateX(Math.PI / 2), mtx(s * 0.62, 0.96, 2.06), 0x2a2d25);
-      tail.box(s * 0.7, 0.9, -2.07, s * 0.86, 1.02, -2.04, 0);
-      paint.box(s * 0.95, 1.12, 1.05, s * 1.06, 1.26, 1.15, P);                              // 미러
-    }
-    for (let i = -3; i <= 3; i++) matte.box(i * 0.12 - 0.035, 0.72, 2.06, i * 0.12 + 0.035, 1.06, 2.085, 0x1a1c17);   // 세로 그릴
-    matte.box(-0.98, 0.5, 2.04, 0.98, 0.68, 2.2, 0x23251f); matte.box(-0.95, 0.52, -2.18, 0.95, 0.66, -2.04, 0x23251f);
-    // 뒤 스페어타이어 (+ 안테나)
-    const sp = new THREE.CylinderGeometry(0.4, 0.4, 0.24, 18); sp.rotateX(Math.PI / 2); matte.add(sp, mtx(0.32, 1.02, -2.2), 0x1b1b1c);
-    const spr = new THREE.CylinderGeometry(0.24, 0.24, 0.26, 12); spr.rotateX(Math.PI / 2); matte.add(spr, mtx(0.32, 1.02, -2.2), 0x4a4f3a);
-    tube(matte, [-0.85, 1.25, -1.95], [-0.85, 2.85, -1.98], 0.012, 0x1a1a1a, 4);
-    for (const s of [1, -1]) matte.box(s * 0.12, 0.8, -0.3, s * 0.75, 1.05, 0.25, 0x3e3a2c), matte.box(s * 0.12, 1.03, -0.42, s * 0.75, 1.62, -0.3, 0x3e3a2c, -0.1);
-    matte.box(-0.86, 1.0, 0.62, 0.86, 1.2, 0.98, 0x2c2f27);
-    matte.add(new THREE.TorusGeometry(0.19, 0.028, 6, 16), mtx(0.42, 1.28, 0.5, -0.65, 0, 0), 0x111213);
-    return { paint, matte, glass, lamp, tail, wheel: wheelGeo(0.44, 0.3, 0x4c5238, 6), wheels: [[0.8, 0.44, 1.22, 1], [-0.8, 0.44, 1.22, 1], [0.8, 0.44, -1.18, 0], [-0.8, 0.44, -1.18, 0]], wr: 0.44 };
-  }
+  // ---------- 세단 · 픽업트럭: v40.1 새 모델로 옮김 (05_models_veh_sedan.js SedanKit · 05_models_veh_pickup.js PickupKit — addType) ----------
+  // ---------- UAZ: v40.1 새 모델로 옮김 (05_models_veh_uaz.js UazKit — addType) ----------
   // ---------- 오토바이: 초대규모 2부에 05_models_veh_moto.js 로 옮김 (MotoKit.dual · addType('moto')) ----------
   // ---------- 말 ----------
   // 초대규모 2부: 실제 말 해부 · 뼈대 하나에 묶인 스킨드 메시 (05_models_veh_horse.js HorseKit — 뒤 파일이라 부를 때 찾음)
@@ -33911,7 +33821,7 @@ const VehModels = (() => {
   function buildHorse(o = {}) { return HorseKit.build(o); }
 
   // 스킨: 05_models_vskin.js가 register(스킨 id, 만드는 함수)로 더한다. 차종(type)의 물리·좌석은 그대로
-  const BUILD = { sedan: buildSedan, pickup: buildPickup, uaz: buildUaz, horse: buildHorse };   // moto: 05_models_veh_moto.js 가 addType 으로
+  const BUILD = { horse: buildHorse };   // moto · sedan · pickup · uaz: 각 05_models_veh_*.js 가 addType 으로
   const SKIN_BUILD = {};
   function register(id, fn) { SKIN_BUILD[id] = fn; }
   function addType(type, fn) { BUILD[type] = fn; }   // v31: 새 차종 (BRDM — 05_models_veh_brdm.js)
@@ -34048,6 +33958,20 @@ const BrdmKit = (() => {
   const archY = (z) => { let h = 0; for (const a of AX) { const d = Math.abs(z - a); if (d < AR) h = Math.max(h, WR + Math.sqrt(AR * AR - d * d)); } return h; };
   //  앞바퀴 우물만 안쪽으로 좁힘 (꺾인 타이어 안쪽 모서리가 닿는 z 1.15~1.95) — 운전석 발(z ~1.19)·뒷좌석 엉덩이는 넓은 곳에
   const inArch = (z) => Math.min(1, Math.max(0, (0.4 - Math.abs(z - 1.55)) / 0.12));
+  // 초대규모 2부: 새 차들 사이에서 장난감처럼 보이지 않게 — 실제 차량처럼 낡은 도장 (o.dirt 0~1 · 기본 모양 1 · 위장 스킨 일부)
+  //  판마다 살짝 다른 색 얼룩 · 아래 차체로 갈수록 흙때 · 바퀴 아치 둘레 진흙 튐 · 지붕 쪽 먼지. 난수 없이 위치로만 (같은 모양이 늘 같은 색)
+  const MUD = new THREE.Color(0x463d2c), MUD2 = new THREE.Color(0x342c20), DUST = new THREE.Color(0x9b927a), _g = new THREE.Color();
+  const sm = (a, b, t) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+  function grime(hex, x, y, z, d) {
+    _g.setHex(hex);
+    const n = Math.sin(x * 2.3 + z * 1.1) * Math.sin(z * 1.7 - y * 2.9) * 0.6 + Math.sin(z * 5.1 + x * 3.7 + y * 2.2) * 0.4;
+    _g.multiplyScalar(1 + n * 0.06 * d);
+    _g.lerp(MUD, 0.45 * sm(1.3, 0.45, y) * d);
+    let a = 0; for (const az of AX) a = Math.max(a, sm(AR + 0.34, AR - 0.02, Math.hypot(z - az, y - WR)));
+    if (Math.abs(x) > 0.55) _g.lerp(MUD2, 0.4 * a * d);
+    _g.lerp(DUST, 0.16 * sm(1.55, 1.95, y) * d);
+    return _g.getHex();
+  }
   function S(z) {
     const yt = YT(z), xt = XT(z), xw = XW(z), yw = Math.min(1.34, yt - 0.03), ah = archY(z);
     const ys = Math.min(Math.max(1.12, ah), yw - 0.04), xs = xw - 0.02;
@@ -34108,12 +34032,13 @@ const BrdmKit = (() => {
 
   // ---------- 바퀴: 큰 험지 타이어(갈매기 무늬 돌기) + 군용 강철 휠 + 허브 · 왼쪽·오른쪽 같은 메시라 양쪽 면을 같게 ----------
   function wheel(o = {}) {
-    const r = WR, w = 0.36, vb = new VB(), tireC = o.tireC || 0x18191a, rimC = o.rimC || 0x3c4330, hubC = o.hubC || 0x22241f, rim = o.rimVB || vb;
-    const tire = new THREE.CylinderGeometry(r * 0.955, r * 0.955, w, 24); tire.rotateZ(Math.PI / 2); vb.add(tire, null, tireC);
-    for (const s of [1, -1]) { const sw = new THREE.TorusGeometry(r * 0.8, w * 0.17, 4, 20); sw.rotateY(Math.PI / 2); vb.add(sw, mtx(s * w * 0.36, 0, 0), shade(tireC, 1.25)); }   // 옆면 불룩
+    const r = WR, w = 0.36, vb = new VB(), tireC = o.tireC || 0x18191a, rimC = o.rimC || 0x3c4330, hubC = o.hubC || 0x22241f, rim = o.rimVB || vb, d = o.dirt || 0;
+    // 초대규모 2부: 타이어 단면을 실제처럼 — 림에서 불룩하게 나와 어깨가 둥글고 접지면은 평평 (예전: 원기둥 + 고리)
+    const prof = [[r * 0.54, -w * 0.47], [r * 0.7, -w * 0.5], [r * 0.84, -w * 0.52], [r * 0.92, -w * 0.48], [r * 0.955, -w * 0.38], [r * 0.955, w * 0.38], [r * 0.92, w * 0.48], [r * 0.84, w * 0.52], [r * 0.7, w * 0.5], [r * 0.54, w * 0.47]];
+    const tire = new THREE.LatheGeometry(prof.map(([a, b]) => new THREE.Vector2(a, b)), 28); tire.rotateZ(Math.PI / 2); vb.add(tire, null, d ? mix(tireC, 0x3a3328, 0.18 * d) : tireC);
     for (let i = 0; i < 18; i++) for (const s of [1, -1]) {   // 갈매기 돌기: 양쪽 반을 반 칸 엇갈리고 반대로 비스듬히
       const a = (i + (s > 0 ? 0 : 0.5)) / 18 * Math.PI * 2, rr = r * 0.955 + 0.016, g = new THREE.BoxGeometry(w * 0.47, 0.034, 0.1);
-      g.translate(s * w * 0.25, 0, 0); g.rotateY(s * 0.32); g.translate(0, rr, 0); g.rotateX(a); vb.add(g, null, shade(tireC, 0.85));
+      g.translate(s * w * 0.25, 0, 0); g.rotateY(s * 0.32); g.translate(0, rr, 0); g.rotateX(a); vb.add(g, null, d ? mix(shade(tireC, 0.85), 0x5a4e3a, 0.3 * d) : shade(tireC, 0.85));
     }
     const disc = new THREE.CylinderGeometry(r * 0.56, r * 0.56, w + 0.012, 16); disc.rotateZ(Math.PI / 2); rim.add(disc, null, rimC);
     for (const s of [1, -1]) {
@@ -34130,8 +34055,8 @@ const BrdmKit = (() => {
   //  o: { p 주 도장 · p2 아래 차체 · pat(x,y,z) 무늬(→색) · cell 무늬 칸 크기 · mat 차체 재질 키('coat'|'metal'|'gloss'|'chrome') · mark 흰 표 색(null 이면 없음)
   //       metal 총·쇠붙이 색 · dark 그릴·고무 · tools false 면 공구·연료통 없음 · rimC·tireC 바퀴 · rimMat 휠 재질('chrome' 이면 따로) · seam 용접선 밝기 배율 · lampC 전조등 색 }
   function build(o = {}) {
-    const P = o.p || 0x4d5636, P2 = o.p2 || shade(P, 0.86), DK = o.dark || 0x1c1e19, MT = o.metal || 0x2c2e2a, cell = o.cell || 0;
-    const pc = o.pat || ((x, y) => (y < 1.08 ? P2 : P));
+    const P = o.p || 0x4d5636, P2 = o.p2 || shade(P, 0.86), DK = o.dark || 0x1c1e19, MT = o.metal || 0x2c2e2a, dirt = o.dirt != null ? o.dirt : (o.pat ? 0 : 1), cell = o.cell || (dirt ? 0.34 : 0);
+    const pc0 = o.pat || ((x, y) => (y < 1.08 ? P2 : P)), pc = dirt ? (x, y, z) => grime(pc0(x, y, z), x, y, z, dirt) : pc0;
     const hv = new VB(), matte = new VB(), glass = new VB(), lamp = new VB(), tail = new VB(), glow = new VB(), metal = new VB();
     const out = { matte, glass, lamp, tail, glow, metal }; out[o.mat || 'coat'] = hv; if (o.mat === 'metal') out.metal = hv;
     const gm = o.mat === 'metal' ? hv : metal;
@@ -34304,7 +34229,7 @@ const BrdmKit = (() => {
     { const r = new THREE.TorusGeometry(0.13, 0.02, 5, 16); matte.add(r, mtx(0, 1.12, -2.915), MT); const d = new THREE.CircleGeometry(0.12, 16); d.rotateY(Math.PI); matte.add(d, mtx(0, 1.12, -2.912), 0x0b0b0a); pb(0, 1.12 + 0.06, -2.95, 0.26, 0.2, 0.02, -0.35, 0, 0, 1.05); }
     // ----- 장식 끼우기 (스킨) -----
     const B = Object.assign(out, { wheels: [[WX, WR, AX[0], 1], [-WX, WR, AX[0], 1], [WX, WR, AX[1], 0], [-WX, WR, AX[1], 0]], wr: WR });
-    const W = wheel({ tireC: o.tireC, rimC: o.rimC, hubC: o.hubC, rimVB: o.rimMat ? new VB() : null }); B.wheel = W.wheel; if (W.rim) B.rim = W.rim;
+    const W = wheel({ tireC: o.tireC, rimC: o.rimC, hubC: o.hubC, rimVB: o.rimMat ? new VB() : null, dirt }); B.wheel = W.wheel; if (W.rim) B.rim = W.rim;
     if (o.extra) o.extra(B, { hv, pc, pb, bx, cyl, seam, onSide, S, cab, cabRx, gY, gRx, gN, TZ, TY, GY, GZ, along, secs, ZS });
     return B;
   }
@@ -35418,6 +35343,1432 @@ const MotoKit = (() => {
   return { V: { sub, add, mul, dot, cross, nrm }, mixC, mk, put, tri, fan, surf, smooth, sweep, rod, sring, loftZ, loftX, shell, slab, decal, latheX, annX, drop, wheel, steerSetup, chain, coil, shock, peg, lamp, bars, fork, caliperF, lowBike, single, dual };
 })();
 VehModels.addType('moto', () => MotoKit.dual());
+
+// ---------- 05_models_veh_pickup.js ----------
+// ============================================================
+// 05_models_veh_pickup.js — 픽업트럭 새 모델 (초대규모 2부) — 겉모습만 바꿈 (좌석 · 바퀴 자리 · 충돌 상자 · 물리 그대로)
+//  · 요즘 중형 픽업(가상의 'DROPWORKS'): 2인승 싱글 캡 + 긴 적재함 · 높고 각진 보닛과 큰 그릴(물방울 배지) · 각진 펜더 플레어(검은 클래딩)
+//    높은 벨트라인 · 선 앞유리 · 스포츠 롤바 · 바닥 라이너(골) · 고리 · 테일게이트(손잡이 · 가상 글자) · 세로 테일램프 · 스텝 범퍼 · 번호판(가상 글자)
+//  · 차체: 옆판은 바퀴 아치를 정확히 판 옆모습 판(아래판은 5mm 들어가 허리선 그림자) + 어깨 · 보닛은 단면 로프트(어깨 둥글림 · 보닛 가운데 돔 · 앞 모서리 둥글림)
+//    캐빈은 높이마다 둥근 사각 단면을 쌓은 로프트 — 면마다 유리(옅은 sglass) · 필러(도장) · 검은 테를 나누고, 안쪽에서도 보이게 안쪽 면(내장 색)을 한 겹 더
+//  · 아래: 사다리 프레임 · 앞 컨트롤 암 · 뒤 판 스프링 + 차축 + 디퍼렌셜 · 쇼크 · 추진축 · 배기 · 연료 탱크 · 적재함 밑 스페어 타이어 · 스키드 플레이트 · 견인 고리
+//  · 실내: 대시보드 · 계기판 후드와 게이지 · 가운데 화면 · 송풍구 · 콘솔과 기어 레버 · 버킷 시트 둘(머리 받침) · 도어 트림 · 천장 · 핸들(04_motion.js WHEEL.pickup 고리 그대로)
+//  · 적재함 두 자리 [±0.48, 1.0, −1.45]: 바퀴 우물 위에 놓은 쿠션 벤치 + 등받이 (엉덩이 높이 ≈ 0.96)
+//  · 바퀴: 올터레인 타이어(엇갈린 블록 · 어깨 블록) + 6 트윈 스포크 알로이 휠(rim · metal) + 가운데 브레이크 디스크(바퀴와 함께 돎) · 캘리퍼는 차체에
+//  · 재질 5개(paint · matte · sglass · lamp · tail) + 바퀴 8 = 드로우콜 13 · 빛나는 것(lamp · tail)은 등 발광부만
+//  · 멀리서(거리 단계): 같은 윤곽 · 같은 색의 간략 모양(vb.lo) — 실내 작은 것 · 아래 부품은 숨김
+//  · 실제 회사 이름 · 로고 · 그릴 모양은 쓰지 않는다 (글자는 지어낸 'DROPWORKS' · 'LDR' 만)
+//  · 로컬 좌표: +z 앞, +x 왼쪽(운전석), y 위, 원점은 차량 가운데 아래 땅
+// ============================================================
+const PickupKit = (() => {
+  const { VB, mtx, tube, ball, side } = VehModels.kit;
+  const { V, put, tri, fan, surf, sweep, latheX, annX, smooth } = MotoKit;
+  const { sub, add, mul, nrm, cross, dot } = V;
+  const P = 0x23486b, BK = 0x18191c, CL = 0x1d1e21, DK = 0x0b0c0d, LIN = 0x242528, SV = 0xa9aeb4, CHR = 0xcfd4d9, GL = 0x7a8d9c;
+  const HW = 0.955, ZF = 1.62, ZR = -1.6, YB = 0.48;                       // 옆면 반폭 · 앞뒤 바퀴 축 z · 차체 아래 끝
+  // ---------- 작은 도구 ----------
+  const quad = (vb, a, b, c, d, col, want) => { tri(vb, a, b, c, col, want); tri(vb, a, c, d, col, want); };
+  // 바퀴 아치(각진 초타원 위 반쪽): 뒤 (zc − a, yb) → 위 → 앞 (zc + a, yb)
+  const archPts = (zc, N = 12, a = 0.535, b = 0.49, n = 3.4, yb = YB) => { const o = []; for (let i = 0; i <= N; i++) { const t = Math.PI - i / N * Math.PI, c = Math.cos(t), s = Math.sin(t); o.push([zc + a * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), yb + b * Math.pow(Math.abs(s), 2 / n)]); } return o; };
+  // 평면(x, z) 윤곽을 y 로 세운 판 (bev: 모서리 둥글림 — 윤곽이 bev 만큼 부풂)
+  function pext(vb, pts, y0, y1, col, bev = 0) {
+    const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.002, y1 - y0 - 2 * bev), bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 4 });
+    g.rotateX(-Math.PI / 2); g.translate(0, y0 + bev, 0); vb.add(g, null, col);
+  }
+  // 옆모습(z, y) 윤곽을 x 로 민 판 + 모서리 둥글림 (bev)
+  function sideB(vb, pts, w, cx, col, bev, bs = 2) {
+    const sh = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y)));
+    const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.002, w - 2 * bev), bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: bs, curveSegments: 4 });
+    g.rotateY(-Math.PI / 2); g.translate(cx + w / 2 - bev, 0, 0); vb.add(g, null, col);
+  }
+  // 판 위 글자 (블록 글꼴 · 지어낸 글자만): 가운데 (cx, cy) · 판 z · 높이 h · ux +1 = 앞을 보는 판(+x 로 읽음) / −1 = 뒤를 보는 판
+  const FONT = {
+    D: [[0, 0, 0, 4], [0, 4, 1.4, 4], [0, 0, 1.4, 0], [2, 0.6, 2, 3.4], [1.4, 4, 2, 3.4], [1.4, 0, 2, 0.6]], R: [[0, 0, 0, 4], [0, 4, 2, 4], [2, 2, 2, 4], [0, 2, 2, 2], [0.8, 2, 2, 0]],
+    O: [[0, 0, 0, 4], [2, 0, 2, 4], [0, 4, 2, 4], [0, 0, 2, 0]], P: [[0, 0, 0, 4], [0, 4, 2, 4], [2, 2, 2, 4], [0, 2, 2, 2]], W: [[0, 4, 0.4, 0], [0.4, 0, 1, 2.2], [1, 2.2, 1.6, 0], [1.6, 0, 2, 4]],
+    K: [[0, 0, 0, 4], [0, 1.8, 2, 4], [0.7, 2.4, 2, 0]], S: [[0, 4, 2, 4], [0, 2, 0, 4], [0, 2, 2, 2], [2, 0, 2, 2], [0, 0, 2, 0]], L: [[0, 0, 0, 4], [0, 0, 2, 0]],
+    0: [[0, 0, 0, 4], [2, 0, 2, 4], [0, 4, 2, 4], [0, 0, 2, 0]], 2: [[0, 4, 2, 4], [2, 2, 2, 4], [0, 2, 2, 2], [0, 0, 0, 2], [0, 0, 2, 0]],
+    4: [[0, 2, 0, 4], [0, 2, 2, 2], [2, 0, 2, 4]], 7: [[0, 4, 2, 4], [2, 4, 0.8, 0]],
+  };
+  function text(vb, str, cx, cy, zp, h, ux, col) {
+    const g = h / 4, adv = 3.4 * g, th = 0.8 * g, n = str.length, u0 = -(n * adv - 1.4 * g) / 2, Pt = (u, v) => [cx + ux * u, cy + v, zp];
+    for (let i = 0; i < n; i++) {
+      const S = FONT[str[i]]; if (!S) continue;
+      for (const [x0, y0, x1, y1] of S) {
+        const ax = u0 + i * adv + x0 * g, ay = (y0 - 2) * g, bx = u0 + i * adv + x1 * g, by = (y1 - 2) * g, L = Math.hypot(bx - ax, by - ay) || 1, dx = (bx - ax) / L * th / 2, dy = (by - ay) / L * th / 2;
+        quad(vb, Pt(ax - dx - dy, ay - dy + dx), Pt(bx + dx - dy, by + dy + dx), Pt(bx + dx + dy, by + dy - dx), Pt(ax - dx + dy, ay - dy - dx), col, [0, 0, ux]);
+      }
+    }
+  }
+  // 물방울 배지 (게임 표) — 앞/뒤를 보는 판: 가운데 (x, y, z) · 크기 h
+  function drop(vb, x, y, z, h, nz, col) {
+    const sh = new THREE.Shape(); sh.moveTo(0, 1); sh.bezierCurveTo(0.15, 0.62, 0.62, 0.3, 0.62, -0.18); sh.bezierCurveTo(0.62, -0.62, 0.3, -0.85, 0, -0.85); sh.bezierCurveTo(-0.3, -0.85, -0.62, -0.62, -0.62, -0.18); sh.bezierCurveTo(-0.62, 0.3, -0.15, 0.62, 0, 1);
+    const g = new THREE.ShapeGeometry(sh, 3); if (nz < 0) g.rotateY(Math.PI); vb.add(g, mtx(x, y, z, 0, 0, 0, h, h, h), col);
+  }
+  // 격자 면 + 면마다 재질: pick(i, j) → [VB, 색, 안쪽 VB, 안쪽 색] (없으면 건너뜀) — 안쪽 VB 를 주면 뒤집어 조금 안으로 한 겹 더 (실내에서 보이는 면)
+  function gridPick(Pg, closed, pick, out) {
+    const nu = Pg.length, nv = Pg[0].length;
+    const N = Pg.map((row, i) => row.map((p, j) => nrm(cross(sub(Pg[Math.min(nu - 1, i + 1)][j], Pg[Math.max(0, i - 1)][j]), sub(row[closed ? (j + 1) % nv : Math.min(nv - 1, j + 1)], row[closed ? (j - 1 + nv) % nv : Math.max(0, j - 1)])))));
+    const im = nu >> 1, jm = closed ? nv >> 2 : nv >> 1, fl = dot(N[im][jm], out(Pg[im][jm])) < 0;
+    if (fl) for (const row of N) for (let j = 0; j < nv; j++) row[j] = mul(row[j], -1);
+    const q = fl ? [[0, 0], [1, 1], [1, 0], [0, 0], [0, 1], [1, 1]] : [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]];
+    for (let i = 0; i < nu - 1; i++) for (let j = 0; j < (closed ? nv : nv - 1); j++) {
+      const k = pick(i, j); if (!k) continue;
+      for (const [a, b] of q) { const ii = i + a, jj = (j + b) % nv; put(k[0], Pg[ii][jj], N[ii][jj], k[1]); }
+      if (k[2]) for (let t = 5; t >= 0; t--) { const [a, b] = q[t], ii = i + a, jj = (j + b) % nv, n = N[ii][jj]; put(k[2], sub(Pg[ii][jj], mul(n, k[4] !== undefined ? k[4] : 0.012)), mul(n, -1), k[3]); }
+    }
+  }
+  // 골 (보이는 세 면만): 바닥 골은 z 로 긴 것 · 벽 골은 y 로 긴 것 (s: 안쪽을 보는 방향)
+  const ribF = (vb, x0, x1, y0, y1, z0, z1, col) => { quad(vb, [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], col, [0, 1, 0]); quad(vb, [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1], col, [-1, 0, 0]); quad(vb, [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], col, [1, 0, 0]); };
+  const ribW = (vb, s, x, d, y0, y1, z0, z1, col) => { const xi = x - s * d; quad(vb, [xi, y0, z0], [xi, y1, z0], [xi, y1, z1], [xi, y0, z1], col, [-s, 0, 0]); quad(vb, [x, y0, z0], [xi, y0, z0], [xi, y1, z0], [x, y1, z0], col, [0, 0, -1]); quad(vb, [x, y0, z1], [xi, y0, z1], [xi, y1, z1], [x, y1, z1], col, [0, 0, 1]); };
+  const gap = (vb, pts) => { for (let i = 0; i < pts.length - 1; i++) rodO(vb, pts[i], pts[i + 1], 0.0032, DK, 3); };
+  // 뚜껑 없는 가는 막대 (보이지 않는 끝면 삼각형을 아낌)
+  function rodO(vb, a, b, r, col, seg) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(r, r, d.length(), seg, 1, true); vb.add(g, new THREE.Matrix4().compose(A.add(B).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)), col); }   // 패널 틈 (가는 검은 선)
+
+  // ============================================================
+  // 바퀴: 올터레인 타이어 (wheel · 무광) + 트윈 스포크 알로이 휠 · 브레이크 디스크 (rim · metal) — 같은 메시를 좌우에 쓰므로 휠 면은 양쪽에
+  // ============================================================
+  function wheels() {
+    const R = 0.42, rr = 0.235, rc = 0.4, mid = (rr + rc) / 2, t = new VB(), m = new VB(), TC = 0x19191b;
+    const prof = [[-0.116, rr - 0.004], [-0.133, 0.282], [-0.14, 0.33], [-0.134, 0.372], [-0.112, 0.396], [0, rc], [0.112, 0.396], [0.134, 0.372], [0.14, 0.33], [0.133, 0.282], [0.116, rr - 0.004]];
+    latheX(t, prof, 18, (p, i) => (i === 2 || i === 8 ? 0x232326 : TC), (p) => { const rad = Math.hypot(p[1], p[2]) || 1; return [p[0], p[1] / rad * (rad - mid), p[2] / rad * (rad - mid)]; });
+    // 블록: 어깨까지 덮는 큰 블록을 좌우 엇갈리게 (가운데 지그재그 홈) — 블록 하나 = 윗면 · 앞뒤 · 양옆 (10 삼각형)
+    const NB = 18, pitch = TAU / NB;
+    const lug = (x0, x1, a, da, r0, r1a, r1b) => {
+      const Pp = (x, r, q) => [x, Math.cos(q) * r, Math.sin(q) * r], q0 = a - da / 2, q1 = a + da / 2, ra = [0, Math.cos(a), Math.sin(a)], C = 0x151517;
+      const t00 = Pp(x0, r1a, q0), t10 = Pp(x1, r1b, q0), t11 = Pp(x1, r1b, q1), t01 = Pp(x0, r1a, q1), b00 = Pp(x0, r0, q0), b10 = Pp(x1, r0, q0), b11 = Pp(x1, r0, q1), b01 = Pp(x0, r0, q1);
+      quad(t, t00, t10, t11, t01, C, ra); quad(t, b00, b10, t10, t00, C, [0, Math.sin(q0), -Math.cos(q0)]); quad(t, b01, b11, t11, t01, C, [0, -Math.sin(q1), Math.cos(q1)]);
+      quad(t, b00, t00, t01, b01, C, [Math.sign(x0 - x1), 0, 0]); quad(t, b10, t10, t11, b11, C, [Math.sign(x1 - x0), 0, 0]);
+    };
+    for (let k = 0; k < NB; k++) { const a = k * pitch; lug(0.01, 0.142, a, pitch * 0.6, 0.35, R, R - 0.006); lug(-0.01, -0.142, a + pitch / 2, pitch * 0.6, 0.35, R, R - 0.006); }
+    // 휠: 테(립 · 안쪽 통) · 안쪽 어두운 막 · 디스크 · 허브
+    const AL = 0xbfc4ca, AD = 0x4d5258;
+    latheX(m, [[-0.118, 0.238], [-0.123, 0.228], [-0.114, 0.216], [-0.094, 0.207], [0.094, 0.207], [0.114, 0.216], [0.123, 0.228], [0.118, 0.238]], 16, (p, i) => (i >= 3 && i <= 4 ? 0x2c2f33 : AL), (p) => [0, -p[1], -p[2]]);
+    annX(m, 0, 0, 0, 0.163, 0.209, 16, DK, 0.004, false);
+    annX(m, 0, 0, 0, 0.088, 0.163, 16, 0x8e9297, 0.026);                 // 브레이크 디스크
+    annX(m, 0, 0, 0, 0.02, 0.088, 8, 0x35383c, 0.07, false);              // 디스크 모자 · 허브
+    // 6 트윈 스포크 (가운데가 들어간 오목 휠): 허브 → 테로 갈라지는 두 날
+    const U = (a, r) => [0, Math.cos(a) * r, Math.sin(a) * r], T = (a) => [0, -Math.sin(a), Math.cos(a)];
+    for (const sd of [1, -1]) {
+      for (let i = 0; i < 6; i++) for (const d of [-0.12, 0.12]) {
+        const a0 = i / 6 * TAU + d * 0.25, a1 = i / 6 * TAU + d, c0 = add([sd * 0.074, 0, 0], U(a0, 0.07)), c1 = add([sd * 0.106, 0, 0], U(a1, 0.209)), t0 = mul(T(a0), 0.013), t1 = mul(T(a1), 0.0145), bk = [-sd * 0.024, 0, 0], ta = T((a0 + a1) / 2);
+        const A = sub(c0, t0), B = add(c0, t0), C = add(c1, t1), D = sub(c1, t1);
+        quad(m, A, B, C, D, AL, [sd, 0, 0]); quad(m, A, D, add(D, bk), add(A, bk), AD, mul(ta, -1)); quad(m, B, C, add(C, bk), add(B, bk), AD, ta);
+      }
+      annX(m, sd * 0.078, 0, 0, 0.034, 0.078, 12, AL, 0.01, false);                                    // 허브 면
+      const cp = new THREE.CircleGeometry(0.034, 10); cp.rotateY(sd * Math.PI / 2); m.add(cp, mtx(sd * 0.081, 0, 0), 0x1b1c1f);
+      for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * TAU, g = new THREE.CircleGeometry(0.0095, 5); g.rotateY(sd * Math.PI / 2); m.add(g, mtx(sd * 0.0845, Math.cos(a) * 0.055, Math.sin(a) * 0.055), 0x8d9298); }   // 휠 너트
+      const dg = new THREE.ShapeGeometry((() => { const sh = new THREE.Shape(); sh.moveTo(0, 1); sh.bezierCurveTo(0.15, 0.62, 0.62, 0.3, 0.62, -0.18); sh.bezierCurveTo(0.62, -0.62, 0.3, -0.85, 0, -0.85); sh.bezierCurveTo(-0.3, -0.85, -0.62, -0.62, -0.62, -0.18); sh.bezierCurveTo(-0.62, 0.3, -0.15, 0.62, 0, 1); return sh; })(), 2);
+      dg.rotateY(sd * Math.PI / 2); m.add(dg, mtx(sd * 0.0845, 0.002, 0, 0, 0, 0, 0.022, 0.022, 0.022), AL);   // 가운데 캡 물방울
+    }
+    const tire = t.build(), rim = m.build();
+    const lt = new VB(), ct = new THREE.CylinderGeometry(R, R, 0.28, 12); ct.rotateZ(Math.PI / 2); lt.add(ct, null, TC);
+    for (const s of [1, -1]) { const g = new THREE.CircleGeometry(0.225, 8); g.rotateY(s * Math.PI / 2); lt.add(g, mtx(s * 0.1405, 0, 0), 0x6a6f75); }
+    tire.userData.lo = lt.build(); rim.userData.lo = 0;
+    return { tire, rim };
+  }
+
+  // ============================================================
+  // 차체
+  // ============================================================
+  const ys = (z) => 1.2 - Math.max(0, z - 1.14) * 0.019;                                   // 옆판 위 끝 (어깨 시작)
+  const yT = (z) => 1.28 - Math.max(0, z - 1.14) * 0.019 - (z > 2.5 ? 0.06 * Math.pow((z - 2.5) / 0.12, 2) : 0);   // 펜더 · 보닛 윗면 (앞 끝은 둥글게 내려감)
+  const hwz = (z) => (z <= 2.46 ? HW : HW - (0.16 - Math.sqrt(Math.max(0, 0.0256 - (z - 2.46) * (z - 2.46)))));       // 앞 모서리 평면 둥글림 (반지름 0.16)
+  const shoulder = (h, s0, t0) => [0, 0.3, 0.58, 0.82, 1].map((u) => { const a = u * Math.PI / 2; return [h - 0.06 * (1 - Math.cos(a)), s0 + (t0 - s0) * Math.sin(a)]; });
+  const dome = (xn, z) => 0.028 * sstep(0.44, 0.3, xn) * sstep(1.14, 1.5, z) * (1 - sstep(2.5, 2.62, z) * 0.6);
+  // 보닛 단면 (왼쪽 반: 바깥 → 가운데)
+  const hoodSec = (z) => { const h = hwz(z), xs = h / HW, t = yT(z); return [...shoulder(h, ys(z), t), [h - 0.19, t], [0.6 * xs, t + 0.003 + dome(0.6, z)], [0.43 * xs, t + 0.005 + dome(0.43, z)], [0.36 * xs, t + 0.006 + dome(0.36, z)], [0.24 * xs, t + 0.006 + dome(0.24, z)], [0, t + 0.006 + dome(0, z)]]; };
+  const fullRow = (half, z) => [...half.slice().reverse().map(([x, y]) => [-x, y, z]), ...half.slice(1).map(([x, y]) => [x, y, z])].filter((p, i, a) => i === 0 || Math.abs(p[0] - a[i - 1][0]) > 1e-5 || Math.abs(p[1] - a[i - 1][1]) > 1e-5);
+  // 캐빈 (그린하우스): 높이 y 의 둥근 사각 단면 — 반폭 w · 앞 z(앞유리 경사) · 뒤 z · 앞/뒤 모서리 반지름
+  const GH = { y0: 1.278, yR: 1.745 };
+  const ghW = (y) => 0.895 - (y - 1.28) * 0.135, ghF = (y) => 1.15 - (y - 1.28) / 0.465 * 0.47, ghR = (y) => -0.335 + (y - 1.28) * 0.04;
+  const ghRF = (y) => 0.055 + (y - 1.28) * 0.1, RR = 0.06, BOW = 0.035;
+
+  function build() {
+    const paint = new VB(), matte = new VB(), sglass = new VB(), lamp = new VB(), tail = new VB();
+    const W = wheels(), wheelsPos = [[0.86, 0.42, ZF, 1], [-0.86, 0.42, ZF, 1], [0.86, 0.42, ZR, 0], [-0.86, 0.42, ZR, 0]];
+    // ---------- 보닛 · 앞 펜더 윗면 (로프트) ----------
+    { const Z = [1.14, 1.5, 1.9, 2.25, 2.46, 2.52, 2.565, 2.6, 2.62], Pg = Z.map((z) => fullRow(hoodSec(z), z));
+      surf(paint, Pg, P, false, (p) => [p[0], 1, p[2] > 2.5 ? 1 : 0]); }
+    // ---------- 캐빈 어깨 · 적재함 어깨 (옆판 위 → 창턱/레일) ----------
+    for (const s of [1, -1]) {
+      const cab = [...shoulder(HW, 1.2, 1.28), [0.87, 1.28], [0.862, 1.262]], bed = [...shoulder(HW, 1.2, 1.28), [0.872, 1.28], [0.866, 1.262]];
+      surf(paint, [-0.36, 1.14].map((z) => cab.map(([x, y]) => [s * x, y, z])), P, false, () => [s, 1, 0]);
+      surf(paint, [-2.6, -0.42].map((z) => bed.map(([x, y]) => [s * x, y, z])), P, false, () => [s, 1, 0]);
+      // 앞 모서리 (보닛 아래 세로 면): 평면 둥글림을 따라
+      const Zc = [2.46, 2.52, 2.565, 2.6, 2.62]; surf(paint, Zc.map((z) => [[s * hwz(z), 0.78, z], [s * hwz(z), ys(z), z]]), P, false, (p) => [p[0] - s * 0.795, 0, p[2] - 2.46]);
+    }
+    // ---------- 옆판 (바퀴 아치를 판 옆모습 판 · 아래판은 5mm 들어감 = 허리선) ----------
+    const aF = archPts(ZF), aR = archPts(ZR);
+    for (const s of [1, -1]) {
+      paint.add(side([[1.0, YB], ...aF, [2.46, YB], [2.46, 1.0], [1.0, 1.0]], 0.03, s * (HW - 0.02)), null, P);
+      paint.add(side([[1.0, 1.0], [2.46, 1.0], [2.46, ys(2.46)], [1.0, ys(1.0)]], 0.03, s * (HW - 0.015)), null, P);
+      paint.add(side([[-0.36, 0.47], [1.0, 0.47], [1.0, 1.0], [-0.36, 1.0]], 0.03, s * (HW - 0.02)), null, P);
+      paint.add(side([[-0.36, 1.0], [1.0, 1.0], [1.0, 1.2], [-0.36, 1.2]], 0.03, s * (HW - 0.015)), null, P);
+      paint.add(side([[-2.6, YB], ...aR, [-0.42, YB], [-0.42, 1.0], [-2.6, 1.0]], 0.03, s * (HW - 0.02)), null, P);
+      paint.add(side([[-2.6, 1.0], [-0.42, 1.0], [-0.42, 1.2], [-2.6, 1.2]], 0.03, s * (HW - 0.015)), null, P);
+      // 바퀴 우물: 아치를 따라 안쪽 천장(검정) + 안쪽 벽
+      for (const [zc, A] of [[ZF, aF], [ZR, aR]]) {
+        surf(matte, A.map(([z, y]) => [[s * 0.958, y, z], [s * 0.6, y, z]]), 0x111214, false, (p) => [0, 0.45 - p[1], zc - p[2]]);
+        { const g = new THREE.ShapeGeometry(new THREE.Shape(A.map(([z, y]) => new THREE.Vector2(z, y)))); g.rotateY(-s * Math.PI / 2); matte.add(g, mtx(s * 0.6, 0, 0), 0x111214); }
+        // 각진 펜더 플레어 (검은 클래딩): 아치 둘레 띠 — 바깥으로 0.085 · 가장 튀어나온 곳 x 1.004
+        const sec = [[0.085, 0.951], [0.068, 0.986], [0.022, 1.004], [0.0, 0.996], [-0.005, 0.958]], rows = [];
+        for (let i = 0; i < A.length; i++) {
+          const pa = A[Math.max(0, i - 1)], pb = A[Math.min(A.length - 1, i + 1)], tz = pb[0] - pa[0], ty = pb[1] - pa[1], L = Math.hypot(tz, ty) || 1; let nz = ty / L, ny = -tz / L;
+          if ((A[i][0] - zc) * nz + (A[i][1] - 0.45) * ny < 0) { nz = -nz; ny = -ny; }
+          rows.push(sec.map(([o, x]) => [s * x, A[i][1] + ny * o, A[i][0] + nz * o]));
+        }
+        surf(matte, rows, (p, i, j) => (j === 2 ? 0x232427 : 0x1b1c1f), false, () => [s, 0, 0]);
+        for (const r of [rows[0], rows[rows.length - 1]]) fan(matte, r, 0x1b1c1f, [0, -1, 0]);
+      }
+    }
+    // ---------- 앞모습: 페시아 · 그릴 · 전조등 · 범퍼 · 스키드 플레이트 · 견인 고리 ----------
+    const ZN = 2.62, yN = yT(ZN);
+    paint.box(-0.795, 0.78, 2.598, 0.795, yN, ZN, P);
+    { // 그릴 테 (둥근 사각 틀 · 은색) + 어두운 망 + 굵은 가로살 셋 + 가는 살 + 물방울 배지
+      const fr = (x0, y0, x1, y1, r) => { const sh = new THREE.Shape(); sh.moveTo(x0 + r, y0); sh.lineTo(x1 - r, y0); sh.quadraticCurveTo(x1, y0, x1, y0 + r); sh.lineTo(x1, y1 - r); sh.quadraticCurveTo(x1, y1, x1 - r, y1); sh.lineTo(x0 + r, y1); sh.quadraticCurveTo(x0, y1, x0, y1 - r); sh.lineTo(x0, y0 + r); sh.quadraticCurveTo(x0, y0, x0 + r, y0); return sh; };
+      const sh = fr(-0.5, 0.8, 0.5, 1.19, 0.06), hole = fr(-0.455, 0.835, 0.455, 1.158, 0.035); sh.holes.push(hole);
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.026, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 1, curveSegments: 3 }); g.translate(0, 0, ZN + 0.004); paint.add(g, null, 0x8c9298);
+      matte.box(-0.46, 0.83, ZN - 0.004, 0.46, 1.165, ZN + 0.008, DK);
+      for (const y of [0.875, 0.94, 1.065, 1.12]) matte.box(-0.455, y - 0.008, ZN + 0.008, 0.455, y + 0.008, ZN + 0.022, 0x26282c);
+      for (const y of [0.905, 1.0, 1.095]) paint.box(-0.458, y - 0.019, ZN + 0.012, 0.458, y + 0.019, ZN + 0.036, y === 1.0 ? 0x2c3036 : 0x9aa0a6);
+      const ov = new THREE.CircleGeometry(1, 18); paint.add(ov, mtx(0, 1.0, ZN + 0.037, 0, 0, 0, 0.085, 0.046, 1), CHR);
+      drop(paint, 0, 1.0, ZN + 0.039, 0.034, 1, 0x2f6fc4);
+    }
+    // 전조등 (양쪽): 검은 하우징 · 은색 프로젝터 컵 둘 + 빛나는 렌즈 · ㄱ자 LED 주간등 · 호박색 방향지시등 · 투명 덮개
+    for (const s of [1, -1]) {
+      const x0 = 0.515, x1 = 0.79, y0 = 0.985, y1 = 1.17;
+      matte.box(s * x0, y0, ZN, s * x1, y1, ZN + 0.004, 0x111214);
+      for (const cx of [0.585, 0.695]) {
+        const cup = new THREE.CylinderGeometry(0.044, 0.036, 0.02, 10, 1, true); cup.rotateX(Math.PI / 2); paint.add(cup, mtx(s * cx, 1.07, ZN + 0.012), 0xc6cbd0);
+        const bk = new THREE.CircleGeometry(0.037, 10); paint.add(bk, mtx(s * cx, 1.07, ZN + 0.005), 0x9da3a9);
+        const ln = new THREE.CircleGeometry(0.026, 10); lamp.add(ln, mtx(s * cx, 1.07, ZN + 0.016), 0);
+      }
+      lamp.box(s * 0.53, 1.138, ZN + 0.006, s * 0.775, 1.152, ZN + 0.016, 0); lamp.box(s * 0.762, 1.0, ZN + 0.006, s * 0.776, 1.152, ZN + 0.016, 0);
+      paint.box(s * 0.53, 1.004, ZN + 0.005, s * 0.74, 1.02, ZN + 0.013, 0xd9861b);
+      sglass.box(s * (x0 - 0.004), y0 - 0.004, ZN + 0.024, s * (x1 + 0.002), y1 + 0.004, ZN + 0.028, 0xe8eef3);
+      paint.box(s * 0.78, 0.86, ZN - 0.03, s * 0.8, 0.9, ZN - 0.005, 0xd9861b);   // 옆 표시등 (앞 모서리)
+    }
+    // 앞 범퍼 (차체색 위 · 검은 아래 · 안개등 · 가운데 흡입구 · 번호판) + 스키드 플레이트 + 견인 고리
+    const bumpF = [[-0.943, 2.44], [-0.935, 2.585], [-0.89, 2.66], [-0.77, 2.712], [-0.6, 2.722], [0.6, 2.722], [0.77, 2.712], [0.89, 2.66], [0.935, 2.585], [0.943, 2.44], [0.85, 2.44], [0.83, 2.6], [-0.83, 2.6], [-0.85, 2.44]];
+    pext(paint, bumpF, 0.6, 0.79, P, 0.013);
+    pext(matte, [[-0.92, 2.45], [-0.91, 2.58], [-0.86, 2.645], [-0.74, 2.69], [-0.58, 2.7], [0.58, 2.7], [0.74, 2.69], [0.86, 2.645], [0.91, 2.58], [0.92, 2.45], [0.82, 2.45], [0.8, 2.58], [-0.8, 2.58], [-0.82, 2.45]], 0.44, 0.605, CL, 0.01);
+    matte.box(-0.42, 0.47, 2.69, 0.42, 0.575, 2.712, DK); for (const y of [0.5, 0.545]) matte.box(-0.41, y - 0.006, 2.705, 0.41, y + 0.006, 2.716, 0x2a2c30);
+    for (const s of [1, -1]) {
+      const fg = new THREE.CylinderGeometry(0.042, 0.042, 0.016, 10, 1, true); fg.rotateX(Math.PI / 2); paint.add(fg, mtx(s * 0.7, 0.52, 2.69), 0x9aa0a6);
+      paint.add(new THREE.CircleGeometry(0.042, 10), mtx(s * 0.7, 0.52, 2.682), 0x34373b); paint.add(new THREE.CircleGeometry(0.033, 10), mtx(s * 0.7, 0.52, 2.699), 0xdfe4e8);
+      sweep(paint, [[s * 0.33, 0.46, 2.66], [s * 0.33, 0.46, 2.75], [s * 0.33, 0.5, 2.775], [s * 0.33, 0.545, 2.755], [s * 0.33, 0.55, 2.7]], 0.014, 0xb3261f, 6);   // 견인 고리 (빨강)
+    }
+    paint.box(-0.52, 0.425, 2.42, 0.52, 0.437, 2.7, SV, -0.2, 0, 0);   // 스키드 플레이트 (앞으로 들림)
+    paint.box(-0.26, 0.648, 2.735, 0.26, 0.758, 2.742, 0xe8e8e2); matte.box(-0.268, 0.641, 2.732, 0.268, 0.765, 2.736, BK);
+    text(paint, 'LDR 2740', 0, 0.703, 2.744, 0.052, 1, 0x1d2a48);
+    // 보닛 틈 · 앞 끝 틈 · 와이퍼 · 카울
+    for (const s of [1, -1]) { gap(matte, [1.18, 1.6, 2.0, 2.4, 2.55, 2.6].map((z) => [s * (hwz(z) - 0.19), yT(z) + 0.0015, z])); }
+    gap(matte, [[-0.6, yN - 0.004, ZN + 0.001], [0.6, yN - 0.004, ZN + 0.001]]);
+    for (const x of [-0.6, 0.06]) tube(matte, [x, 1.302, 1.155], [x + 0.5, 1.305, 1.135], 0.008, BK, 4);
+    matte.box(-0.86, 1.272, 1.12, 0.86, 1.293, 1.2, BK);
+
+    // ---------- 캐빈: 둥근 사각 단면을 쌓은 그린하우스 ----------
+    const ROWS = [1.278, 1.302, 1.42, 1.54, 1.64, 1.712, 1.734, GH.yR], ROOF = [[1.763, 0.02], [1.776, 0.055], [1.785, 0.11]];
+    const ring = (y, d = 0) => {
+      const yy = Math.min(y, GH.yR), w = ghW(yy) - d, zf = ghF(yy) - d, zr = ghR(yy) + d, rf = ghRF(yy) + d * 0.3, rr = RR + d * 0.3, ex = w - rf, bw = (x) => BOW * (x / w) * (x / w);
+      const L = []; const T = []; // 점 [x, z] · 다음 점까지 마디의 종류
+      for (const f of [0, 0.35, 0.7]) { L.push([f * ex, zf - bw(f * ex)]); T.push('F'); }
+      L.push([ex - 0.035, zf - bw(ex - 0.035)]); T.push('Ff');
+      const czF = zf - bw(ex) - rf; L.push([ex, zf - bw(ex)]); T.push('A');
+      for (const a of [60, 30]) { const r = a * Math.PI / 180; L.push([ex + rf * Math.cos(r), czF + rf * Math.sin(r)]); T.push('A'); }
+      L.push([w, czF]); T.push('Sf'); L.push([w, czF - 0.045]); T.push('SG');
+      const zg = [czF - 0.045, -0.2]; L.push([w, lerp(zg[0], zg[1], 0.5)]); T.push('SG'); L.push([w, -0.2]); T.push('SB'); L.push([w, -0.245]); T.push('SC');
+      const czR = zr + rr; L.push([w, czR]); T.push('C');
+      for (const a of [-30, -60]) { const r = a * Math.PI / 180; L.push([w - rr + rr * Math.cos(r), czR + rr * Math.sin(r)]); T.push('C'); }
+      L.push([w - rr, zr]); T.push('R'); L.push([0.7 * (w - rr), zr]); T.push('RG'); L.push([0.35 * (w - rr), zr]); T.push('RG'); L.push([0, zr]);
+      return { L, T };
+    };
+    { const rows = [...ROWS.map((y) => [y, 0]), ...ROOF], R0 = ring(1.5), nL = R0.L.length;
+      const types = [...R0.T, ...R0.T.slice(0, nL - 1).reverse()];   // 닫힌 고리: 왼쪽 반(앞 가운데 → 뒤 가운데) + 오른쪽 반(뒤 → 앞)
+      const Pg = rows.map(([y, d]) => { const { L } = ring(y, d), yy = d ? y : y; const left = L.map(([x, z]) => [x, yy, z]), right = L.slice(1, -1).reverse().map(([x, z]) => [-x, yy, z]); return [...left, ...right]; });
+      const nR = ROWS.length - 1;   // 지붕 줄 시작
+      gridPick(Pg, true, (i, j) => {
+        const t = types[j] || 'F', glassRow = i >= 1 && i <= 4, top = i === 5, roof = i >= 6, inP = [matte, 0x5d6065];
+        if (i === 0) return t === 'F' || t === 'Ff' ? [matte, BK] : [matte, BK, matte, 0x4a4d52];
+        if (roof) return [paint, P];
+        if (t === 'F') return glassRow ? [sglass, GL, sglass, GL, 0] : [matte, BK, ...inP];
+        if (t === 'Ff') return [matte, BK, ...inP];
+        if (t === 'SG') return glassRow ? [sglass, GL, sglass, GL, 0] : [matte, BK, ...inP];
+        if (t === 'Sf' || t === 'SB') return [matte, BK, ...inP];
+        if (t === 'RG') return glassRow && i >= 2 ? [sglass, GL, sglass, GL, 0] : top || i === 1 ? [matte, BK, ...inP] : [paint, P, ...inP];
+        return [paint, P, ...inP];   // A · C 필러 · 뒤 모서리 · 뒤 창 바깥
+      }, (p) => [p[0], 0.2, p[2] - 0.4]);
+      // 지붕 가운데 마개 (위 · 안쪽 천장)
+      const last = Pg[Pg.length - 1], c = [0, 1.789, (ghF(GH.yR) + ghR(GH.yR)) / 2];
+      for (let j = 0; j < last.length; j++) { const a = last[j], b = last[(j + 1) % last.length]; tri(paint, c, a, b, P, [0, 1, 0]); }
+      { const { L } = ring(1.712, 0.012), pl = [...L, ...L.slice(1, -1).reverse().map(([x, z]) => [-x, z])], g = new THREE.ShapeGeometry(new THREE.Shape(pl.map(([x, z]) => new THREE.Vector2(x, z)))); g.rotateX(Math.PI / 2); matte.add(g, mtx(0, 1.726, 0), 0x8a8d91); }   // 천장 (안에서 보이는 한 장)
+    }
+    // 캐빈 뒷벽 · 지붕 위 (세 번째 브레이크등 · 상어 지느러미 안테나 · 호박색 마커등 셋)
+    paint.box(-HW + 0.03, 0.47, -0.36, HW - 0.03, 1.282, -0.33, P);
+    paint.box(-0.12, 1.778, ghR(1.78) - 0.004, 0.12, 1.796, ghR(1.78) + 0.03, 0x6b1218);
+    sideB(paint, [[-0.04, 1.784], [-0.13, 1.826], [-0.19, 1.836], [-0.22, 1.784]], 0.036, 0, P, 0.01);
+    for (const x of [-0.16, 0, 0.16]) paint.box(x - 0.03, 1.782, ghF(1.745) - 0.15, x + 0.03, 1.796, ghF(1.745) - 0.12, 0xe0921e);
+    // 캐빈과 적재함 사이 (어두운 틈)
+    matte.box(-0.93, 0.5, -0.415, 0.93, 1.27, -0.362, DK);
+    // 패널 틈 (문 앞 · 문 뒤 · 주유구) · 손잡이 · 미러 · 사이드 스텝
+    for (const s of [1, -1]) {
+      const xo = s * (HW + 0.0012), xl = s * (HW - 0.0038);
+      gap(matte, [[xl, 0.48, 1.0], [xl, 1.0, 1.0]]); gap(matte, [[xo, 1.0, 1.0], [xo, 1.12, 1.0], [xo, 1.2, 1.07], [s * 0.94, 1.255, 1.1], [s * 0.9, 1.281, 1.12]]);
+      gap(matte, [[xl, 0.48, -0.28], [xl, 1.0, -0.28]]); gap(matte, [[xo, 1.0, -0.28], [xo, 1.2, -0.28], [s * 0.94, 1.258, -0.28], [s * 0.9, 1.281, -0.28]]);
+      // 손잡이 (문 뒤쪽) + 열쇠 구멍
+      matte.box(s * (HW - 0.001), 1.098, -0.215, s * (HW + 0.003), 1.162, -0.045, DK); matte.box(s * HW, 1.113, -0.205, s * (HW + 0.017), 1.145, -0.06, BK);
+      matte.box(s * HW, 1.12, -0.04, s * (HW + 0.006), 1.138, -0.026, 0x3a3d41);
+      // 미러: 받침(삼각) · 팔 · 몸통(위 차체색 · 아래 검정) · 거울 · 방향지시등
+      matte.box(s * 0.925, 1.282, 0.98, s * 0.975, 1.36, 1.1, BK); matte.box(s * 0.96, 1.34, 0.99, s * 1.0, 1.4, 1.035, BK);
+      const mp = [[0.99, 0.95], [1.155, 0.955], [1.17, 0.975], [1.16, 1.02], [1.125, 1.045], [1.03, 1.05], [0.995, 1.03]].map(([x, z]) => [s * x, z]);
+      pext(matte, s > 0 ? mp : mp.slice().reverse(), 1.33, 1.44, BK, 0.008); pext(paint, s > 0 ? mp : mp.slice().reverse(), 1.44, 1.53, P, 0.012);
+      matte.box(s * 1.0, 1.345, 0.944, s * 1.15, 1.515, 0.95, 0x2a2c30); paint.box(s * 1.01, 1.355, 0.941, s * 1.14, 1.505, 0.944, 0xb4c3d0);   // 거울
+      paint.box(s * 1.07, 1.333, 0.985, s * 1.145, 1.341, 1.035, 0xd9861b);
+      // 사이드 스텝 (검은 발판 · 은색 끝 · 받침 셋)
+      matte.box(s * 0.87, 0.37, -0.3, s * 1.015, 0.405, 0.98, BK); paint.box(s * 1.012, 0.368, -0.3, s * 1.024, 0.407, 0.98, SV);
+      for (let k = 0; k < 4; k++) matte.box(s * 0.9, 0.405, -0.22 + k * 0.33, s * 1.0, 0.411, -0.08 + k * 0.33, 0x2e3034);
+      for (const z of [-0.15, 0.35, 0.85]) matte.box(s * 0.82, 0.38, z - 0.03, s * 0.9, 0.47, z + 0.03, DK);
+    }
+    { const s = 1; gap(matte, [[s * (HW + 0.0012), 1.05, -0.62], [s * (HW + 0.0012), 1.17, -0.62], [s * (HW + 0.0012), 1.17, -0.8], [s * (HW + 0.0012), 1.05, -0.8], [s * (HW + 0.0012), 1.05, -0.62]]); }   // 주유구 (왼쪽)
+
+    // ---------- 적재함: 앞벽 · 바닥(골 라이너) · 안벽 · 레일 덮개 · 바퀴 우물 위 벤치 · 고리 · 테일게이트 ----------
+    paint.box(-0.92, YB, -0.46, 0.92, 1.28, -0.42, P);
+    matte.box(-0.87, 0.8, -2.545, 0.87, 0.86, -0.46, LIN);
+    for (const x of [-0.7, -0.5, -0.3, -0.1, 0.1, 0.3, 0.5, 0.7]) for (const [z0, z1] of Math.abs(x) > 0.25 ? [[-2.52, -2.04], [-1.27, -0.49]] : [[-2.52, -0.49]]) ribF(matte, x - 0.022, x + 0.022, 0.86, 0.872, z0, z1, 0x2d2e31);
+    for (const s of [1, -1]) {
+      matte.box(s * 0.858, 0.86, -2.545, s * 0.87, 1.266, -0.46, LIN);
+      for (const z of [-0.62, -0.84, -1.06, -2.2, -2.4]) ribW(matte, s, s * 0.858, 0.008, 0.88, 1.22, z - 0.025, z + 0.025, 0x2b2c2f);
+      matte.box(s * 0.862, 1.28, -2.6, s * 0.932, 1.294, -0.425, BK);                       // 레일 덮개
+      // 바퀴 우물(안) + 쿠션 벤치 (적재함 탑승자 자리) + 등받이
+      sideB(matte, [[-2.08, 0.86], [-1.12, 0.86], [-1.12, 0.905], [-1.18, 0.93], [-2.02, 0.93], [-2.08, 0.905]], 0.27, s * 0.725, LIN, 0.008, 1);
+      matte.box(s * 0.3, 0.86, -1.98, s * 0.85, 0.905, -1.33, 0x1f2023);
+      sideB(matte, [[-2.0, 0.905], [-1.32, 0.905], [-1.3, 0.93], [-1.34, 0.948], [-1.96, 0.948], [-2.0, 0.93]], 0.56, s * 0.575, 0x3b3530, 0.012, 1);
+      for (const x of [0.36, 0.66]) tube(paint, [s * x, 0.95, -1.95], [s * x, 1.4, -1.74], 0.014, 0x2b2e33, 6);
+      sideB(matte, [[-1.575, 1.08], [-1.615, 1.08], [-1.69, 1.42], [-1.65, 1.43]], 0.42, s * 0.51, 0x3b3530, 0.012, 1);
+      // 고리 (바닥 모서리 · 레일 아래)
+      for (const z of [-2.47, -0.54]) { matte.box(s * 0.845, 0.9, z - 0.03, s * 0.858, 0.95, z + 0.03, 0x3c3f44); tube(matte, [s * 0.84, 0.905, z - 0.02], [s * 0.84, 0.905, z + 0.02], 0.007, 0x6c7176, 4); }
+    }
+    matte.box(-0.93, 1.28, -0.468, 0.93, 1.294, -0.42, BK); matte.box(-0.858, 0.86, -0.472, 0.858, 1.266, -0.46, LIN);
+    // 테일게이트 (바깥 도장 · 위 턱 · 손잡이 · 카메라 · 가상 글자 · 경첩 · 안쪽 라이너)
+    paint.box(-0.862, 0.74, -2.6, 0.862, 1.265, -2.545, P); paint.box(-0.86, 1.2, -2.606, 0.86, 1.262, -2.6, P);
+    matte.box(-0.862, 1.265, -2.605, 0.862, 1.282, -2.54, BK); matte.box(-0.858, 0.86, -2.545, 0.858, 1.262, -2.54, LIN);
+    matte.box(-0.13, 1.13, -2.61, 0.13, 1.192, -2.6, BK); matte.box(-0.1, 1.142, -2.613, 0.1, 1.168, -2.608, DK);
+    matte.box(-0.015, 1.114, -2.606, 0.015, 1.128, -2.6, 0x0f1012);
+    text(paint, 'DROPWORKS', 0, 0.96, -2.6015, 0.072, -1, 0xc2c7cc);
+    for (const s of [1, -1]) matte.box(s * 0.78, 0.74, -2.61, s * 0.84, 0.77, -2.56, DK);
+    // 테일램프 (세로 · 적재함 옆 끝): 하우징 · 빨간 발광 띠 · 후진등 · 투명 덮개 · 옆 반사판
+    for (const s of [1, -1]) {
+      matte.box(s * 0.866, 0.78, -2.618, s * 0.962, 1.282, -2.598, DK);
+      paint.box(s * 0.876, 0.8, -2.621, s * 0.954, 1.265, -2.617, 0x4a0a0d);
+      tail.box(s * 0.926, 0.83, -2.626, s * 0.946, 1.25, -2.62, 0); for (const y of [0.83, 1.05, 1.235]) tail.box(s * 0.884, y, -2.626, s * 0.946, y + 0.015, -2.62, 0);
+      paint.box(s * 0.886, 0.885, -2.624, s * 0.92, 0.99, -2.62, 0xd7dce0);
+      sglass.box(s * 0.868, 0.79, -2.632, s * 0.96, 1.275, -2.628, 0xf0d0d0);
+      tail.box(s * (HW + 0.001), 1.1, -2.55, s * (HW + 0.005), 1.14, -2.5, 0);
+    }
+    // 뒤 범퍼 (스텝 범퍼 · 위 발판 · 아래 검정 · 견인 리시버 · 번호판)
+    pext(paint, [[-0.943, -2.48], [-0.94, -2.63], [-0.9, -2.72], [-0.78, -2.765], [-0.6, -2.775], [0.6, -2.775], [0.78, -2.765], [0.9, -2.72], [0.94, -2.63], [0.943, -2.48], [0.85, -2.48], [0.85, -2.6], [-0.85, -2.6], [-0.85, -2.48]], 0.5, 0.71, P, 0.013);
+    matte.box(-0.34, 0.71, -2.775, 0.34, 0.717, -2.63, BK); for (const s of [1, -1]) matte.box(s * 0.62, 0.71, -2.76, s * 0.88, 0.717, -2.64, BK);
+    for (let k = 0; k < 7; k++) matte.box(-0.32, 0.717, -2.765 + k * 0.02, 0.32, 0.721, -2.757 + k * 0.02, 0x2c2e31);
+    matte.box(-0.8, 0.44, -2.72, 0.8, 0.505, -2.6, CL);
+    matte.box(-0.04, 0.43, -2.77, 0.04, 0.5, -2.5, 0x202225); tube(paint, [-0.06, 0.465, -2.73], [0.06, 0.465, -2.73], 0.008, SV, 6);
+    paint.box(-0.26, 0.565, -2.796, 0.26, 0.675, -2.789, 0xe8e8e2); matte.box(-0.268, 0.558, -2.792, 0.268, 0.682, -2.786, BK);
+    text(paint, 'LDR 2740', 0, 0.62, -2.7975, 0.052, -1, 0x1d2a48);
+    // ---------- 스포츠 롤바 (캐빈 뒤) + 위 LED 바(꺼짐) ----------
+    { const hoop = smooth([[0.845, 1.29, -0.62], [0.82, 1.62, -0.62], [0.78, 1.82, -0.62], [0.62, 1.875, -0.62], [-0.62, 1.875, -0.62], [-0.78, 1.82, -0.62], [-0.82, 1.62, -0.62], [-0.845, 1.29, -0.62]], 2);
+      sweep(paint, hoop, 0.033, 0x2b2e33, 6);
+      for (const s of [1, -1]) { sweep(paint, [[s * 0.815, 1.68, -0.63], [s * 0.83, 1.5, -0.86], [s * 0.845, 1.3, -1.08]], 0.026, 0x2b2e33, 6); paint.box(s * 0.81, 1.294, -0.7, s * 0.89, 1.304, -0.54, 0x2b2e33); paint.box(s * 0.81, 1.294, -1.13, s * 0.89, 1.304, -1.03, 0x2b2e33); }
+      matte.box(-0.5, 1.89, -0.66, 0.5, 1.945, -0.585, BK); for (let k = 0; k < 8; k++) paint.add(new THREE.PlaneGeometry(0.1, 0.043), mtx(-0.43 + k * 0.12, 1.9175, -0.583), 0xd5dade);
+      for (const s of [1, -1]) matte.box(s * 0.44, 1.87, -0.64, s * 0.48, 1.89, -0.6, BK); }
+
+    // ---------- 아래: 프레임 · 바닥 · 엔진룸 바닥 · 앞 서스펜션 · 뒤 차축과 판 스프링 · 추진축 · 배기 · 연료 탱크 · 스페어 · 캘리퍼 ----------
+    const UC = 0x16171a, UC2 = 0x2a2c30;
+    for (const s of [1, -1]) matte.box(s * 0.46, 0.36, -2.55, s * 0.53, 0.54, 2.45, UC);
+    for (const z of [-2.45, -0.8, 0.9, 2.3]) matte.box(-0.46, 0.4, z - 0.04, 0.46, 0.5, z + 0.04, UC);
+    matte.box(-0.86, 0.22, -0.33, 0.86, 0.47, 1.0, 0x131416);                        // 캐빈 바닥 판 (발 공간)
+    matte.box(-0.6, 0.43, 1.0, 0.6, 0.5, 2.58, UC); matte.box(-0.3, 0.3, 1.4, 0.3, 0.43, 2.2, 0x222428);   // 엔진룸 바닥 · 엔진 아래 · 오일 팬
+    ball(matte, 0.0, 0.33, ZF, 0.13, 0.1, 0.12, UC2, 7);                                 // 앞 디퍼렌셜 (4륜)
+    for (const s of [1, -1]) {
+      for (const [y0, y1] of [[0.34, 0.37], [0.5, 0.52]]) { rodO(matte, [s * 0.4, y0, ZF + 0.18], [s * 0.74, y1, ZF], 0.022, UC2, 4); rodO(matte, [s * 0.4, y0, ZF - 0.18], [s * 0.74, y1, ZF], 0.022, UC2, 4); }
+      tube(matte, [s * 0.12, 0.35, ZF], [s * 0.74, 0.42, ZF], 0.03, UC, 6);              // 앞 구동축
+      tube(matte, [s * 0.54, 0.45, ZF - 0.05], [s * 0.49, 0.78, ZF - 0.12], 0.035, 0x3a3d42, 6);   // 앞 쇼크 (코일오버)
+    }
+    tube(matte, [-0.8, 0.42, ZR], [0.8, 0.42, ZR], 0.045, UC2, 6);                        // 뒤 차축
+    ball(matte, 0.06, 0.42, ZR, 0.14, 0.13, 0.12, UC2, 8); { const c = new THREE.CircleGeometry(0.1, 8); c.rotateY(Math.PI); matte.add(c, mtx(0.06, 0.42, ZR - 0.121), 0x3a3d42); }
+    for (const s of [1, -1]) {
+      const x = s * 0.53, lf = (k) => smooth([[x, 0.55 - k * 0.012, ZR - 0.68 + k * 0.12], [x, 0.49 - k * 0.012, ZR], [x, 0.55 - k * 0.012, ZR + 0.62 - k * 0.12]], 3);
+      for (let k = 0; k < 2; k++) sweep(matte, lf(k), 0.03, 0x2d2f33, 4, { ell: [0.24, 1], up: [0, 1, 0] });
+      for (const dz of [-0.06, 0.06]) tube(matte, [x - 0.03, 0.38, ZR + dz], [x + 0.03, 0.38, ZR + dz], 0.008, 0x4a4d52, 4);
+      matte.box(x - 0.025, 0.36, ZR - 0.09, x + 0.025, 0.47, ZR + 0.09, 0x2d2f33);
+      matte.box(x - 0.015, 0.52, ZR - 0.72, x + 0.015, 0.6, ZR - 0.64, UC);           // 섀클
+      tube(matte, [s * 0.42, 0.44, ZR - 0.12], [s * 0.44, 0.66, ZR + 0.12], 0.028, 0x3a3d42, 6);   // 뒤 쇼크
+    }
+    tube(matte, [0, 0.36, 1.0], [0.05, 0.41, ZR + 0.12], 0.035, UC2, 6);                 // 추진축
+    { const ex = smooth([[-0.2, 0.33, 1.3], [-0.32, 0.33, 0.6], [-0.6, 0.36, 0.0], [-0.6, 0.38, -0.55], [-0.58, 0.38, -1.2], [-0.6, 0.4, -2.0], [-0.7, 0.36, -2.4], [-0.72, 0.36, -2.62]], 2);
+      sweep(matte, ex, 0.03, 0x2d2a28, 5); matte.box(-0.76, 0.32, -1.0, -0.56, 0.44, -0.55, 0x2a2826); tube(paint, [-0.72, 0.36, -2.6], [-0.72, 0.36, -2.66], 0.036, SV, 10); }
+    matte.box(0.56, 0.34, -1.0, 0.84, 0.58, -0.47, 0x1d1e21);                              // 연료 탱크 (왼쪽)
+    { const sp = new THREE.CylinderGeometry(0.38, 0.38, 0.22, 14); matte.add(sp, mtx(0, 0.27, -2.1), 0x18191b); const hb = new THREE.CircleGeometry(0.22, 10); hb.rotateX(Math.PI / 2); matte.add(hb, mtx(0, 0.159, -2.1), 0x2a2c30); }   // 스페어 타이어
+    for (const [x, y, z] of wheelsPos) { const s = Math.sign(x); matte.add(new THREE.BoxGeometry(0.06, 0.05, 0.1), mtx(x - s * 0.002, y + 0.09, z - 0.09, -0.785, 0, 0), 0x3a3d42); }   // 캘리퍼
+
+    // ---------- 실내 ----------
+    const DS = 0x17181a, TR = 0x232529, ST = 0x1c1d20, SC = 0x2e3138;
+    matte.box(-0.88, 0.22, -0.33, 0.88, 0.25, 1.0, 0x232427); matte.box(-0.14, 0.25, -0.2, 0.14, 0.42, 1.0, 0x232427);
+    matte.add(new THREE.BoxGeometry(1.72, 0.03, 0.3), mtx(0, 0.38, 1.0, -0.95, 0, 0), 0x202124);   // 앞 발판 경사
+    matte.add(side([[1.14, 1.27], [0.96, 1.315], [0.84, 1.315], [0.8, 1.29], [0.79, 1.12], [0.82, 1.0], [0.9, 0.9], [1.14, 0.9]], 1.72, 0), null, DS);   // 대시보드
+    matte.add(side([[0.97, 1.31], [0.9, 1.372], [0.8, 1.37], [0.775, 1.33], [0.79, 1.305]], 0.44, 0.42), null, 0x161719);   // 계기판 후드
+    matte.box(0.24, 1.2, 0.785, 0.6, 1.31, 0.793, 0x0b0c0e);
+    for (const x of [0.33, 0.51]) { { const g = new THREE.RingGeometry(0.039, 0.047, 14); g.rotateY(Math.PI); matte.add(g, mtx(x, 1.258, 0.781), 0x8e9399); } matte.add(new THREE.BoxGeometry(0.035, 0.005, 0.002), mtx(x, 1.258, 0.782, 0, 0, 0.6), 0xc0392b); }
+    matte.box(0.39, 1.225, 0.782, 0.45, 1.29, 0.784, 0x1e3a50);
+    matte.add(new THREE.BoxGeometry(0.27, 0.15, 0.02), mtx(0, 1.245, 0.783, -0.2, 0, 0), 0x0f1012); matte.add(new THREE.BoxGeometry(0.24, 0.125, 0.004), mtx(0, 1.245, 0.771, -0.2, 0, 0), 0x1c3142);   // 가운데 화면
+    for (const y of [1.21, 1.25, 1.285]) matte.add(new THREE.BoxGeometry(0.16 - (y - 1.21) * 0.6, 0.008, 0.003), mtx(-0.02, y, 0.768 - (y - 1.245) * 0.2, -0.2, 0, 0), 0x4c7a99);
+    for (const x of [-0.07, 0.07]) matte.box(x - 0.055, 1.12, 0.782, x + 0.055, 1.16, 0.792, 0x0e0f10);
+    for (const x of [-0.08, 0, 0.08]) { const k = new THREE.CircleGeometry(0.018, 8); k.rotateY(Math.PI); matte.add(k, mtx(x, 1.07, 0.775), 0x3a3d42); }
+    for (const s of [1, -1]) matte.box(s * 0.68, 1.22, 0.787, s * 0.8, 1.27, 0.797, 0x0e0f10);
+    matte.box(-0.86, 1.19, 0.787, 0.86, 1.2, 0.795, 0x6d7176); gap(matte, [[-0.7, 1.05, 0.803], [-0.3, 1.05, 0.803]]);
+    // 콘솔 · 기어 레버 · 컵홀더
+    matte.add(side([[0.9, 0.25], [0.9, 1.0], [0.78, 0.98], [0.55, 0.82], [0.25, 0.8], [-0.12, 0.83], [-0.2, 0.8], [-0.2, 0.25]], 0.26, 0), null, 0x222326);
+    tube(matte, [0, 0.82, 0.52], [0, 0.93, 0.5], 0.012, 0x2a2c30, 6); ball(matte, 0, 0.945, 0.5, 0.025, 0.03, 0.03, 0x111214, 8); ball(matte, 0, 0.82, 0.52, 0.05, 0.02, 0.05, 0x111214, 8);
+    for (const x of [-0.06, 0.06]) { const c = new THREE.CircleGeometry(0.035, 10); c.rotateX(-Math.PI / 2); matte.add(c, mtx(x, 0.803, 0.33), 0x0b0c0d); }
+    // 핸들 (04_motion.js WHEEL.pickup = [0.42, 1.24, 0.72, 기울기 −0.5, 반지름 0.18]) · 스포크 셋 · 가운데 패드 · 기둥
+    { const Mw = mtx(0.42, 1.24, 0.72, -0.5, 0, 0);
+      matte.add(new THREE.TorusGeometry(0.18, 0.02, 4, 18), Mw, 0x141517);
+      for (const [a, l] of [[0, 0.13], [Math.PI, 0.13], [-Math.PI / 2, 0.13]]) { const g = new THREE.BoxGeometry(l, 0.026, 0.014); g.translate(l / 2 + 0.05, 0, 0.012); g.rotateZ(a); matte.add(g, Mw, 0x1d1e21); }
+      const hb = new THREE.CylinderGeometry(0.058, 0.064, 0.04, 10); hb.rotateX(Math.PI / 2); hb.translate(0, -0.008, 0.012); matte.add(hb, Mw, 0x1a1b1d);
+      const em = new THREE.CircleGeometry(0.016, 10); em.rotateY(Math.PI); em.translate(0, -0.005, -0.009); matte.add(em, Mw, 0x8e9399);
+      const c0 = new THREE.Vector3(0, 0, 0.03).applyMatrix4(Mw), c1 = new THREE.Vector3(0, 0, 0.17).applyMatrix4(Mw); tube(matte, c0.toArray(), c1.toArray(), 0.034, 0x161719, 8); }
+    // 시트 (버킷 · 머리 받침) — 운전석 [0.42, 0.78, 0.22] (엉덩이 0.83) · 동승석 [−0.42, …]
+    for (const s of [1, -1]) {
+      const xc = s * 0.42;
+      matte.box(xc - 0.2, 0.25, 0.0, xc + 0.2, 0.6, 0.42, 0x141516);
+      matte.add(side([[0.5, 0.6], [0.515, 0.675], [0.49, 0.71], [0.1, 0.72], [0.03, 0.7], [0.03, 0.6]], 0.36, xc), null, SC);
+      for (const sd of [1, -1]) matte.add(side([[0.47, 0.6], [0.485, 0.72], [0.44, 0.75], [0.06, 0.755], [0.0, 0.7], [0.0, 0.6]], 0.06, xc + sd * 0.21), null, ST);
+      matte.add(side([[0.11, 0.7], [0.04, 1.08], [0.0, 1.42], [-0.1, 1.44], [-0.11, 1.08], [-0.05, 0.7]], 0.38, xc), null, SC);
+      for (const sd of [1, -1]) matte.add(side([[0.15, 0.73], [0.09, 1.08], [0.035, 1.34], [-0.085, 1.36], [-0.1, 1.08], [-0.05, 0.73]], 0.06, xc + sd * 0.22), null, ST);
+      matte.add(side([[0.025, 1.48], [0.025, 1.62], [0.0, 1.66], [-0.085, 1.66], [-0.1, 1.48]], 0.26, xc), null, ST);
+      for (const dx of [-0.07, 0.07]) rodO(matte, [xc + dx, 1.42, -0.04], [xc + dx, 1.49, -0.04], 0.006, 0x8e9399, 3);
+      // 도어 트림 (팔걸이 · 손잡이 · 스피커 · 창 스위치)
+      matte.box(s * 0.87, 0.5, -0.27, s * 0.925, 1.262, 1.02, TR); matte.box(s * 0.865, 1.24, -0.27, s * 0.9, 1.28, 1.02, 0x45484d);
+      matte.box(s * 0.82, 0.92, 0.12, s * 0.87, 0.97, 0.72, 0x3a3d41); matte.box(s * 0.86, 1.06, 0.72, s * 0.872, 1.09, 0.84, 0x8e9399);
+      const spk = new THREE.CircleGeometry(0.075, 12); spk.rotateY(-s * Math.PI / 2); matte.add(spk, mtx(s * 0.868, 0.64, 0.78), 0x151617);
+      matte.box(s * 0.815, 0.972, 0.42, s * 0.85, 0.978, 0.56, 0x101113);
+      // 해가리개
+      matte.add(new THREE.BoxGeometry(0.5, 0.012, 0.16), mtx(s * 0.42, 1.728, ghF(1.73) - 0.1, -0.25, 0, 0), 0x6d7075);
+    }
+    matte.box(-0.9, 0.25, -0.33, 0.9, 1.282, -0.31, 0x2a2c30);    // 캐빈 뒷벽 안쪽
+    matte.box(-0.06, 1.66, ghF(1.7) - 0.05, 0.06, 1.7, ghF(1.7) - 0.03, 0x161719);  // 실내 거울
+    matte.box(-0.6, 0.5, 1.02, 0.6, 0.9, 1.1, 0x1a1b1d);                              // 대시 아래 패널
+    return { paint, matte, sglass, lamp, tail, W, wheelsPos };
+  }
+
+  // ============================================================
+  // 멀리서 보는 간략 모양 (같은 윤곽 · 같은 색)
+  // ============================================================
+  function lowModel(B) {
+    const lp = new VB(), lm = new VB(), lg = new VB(), ll = new VB(), lt = new VB(), aF = archPts(ZF, 6), aR = archPts(ZR, 6);
+    lp.add(side([[1.0, YB], ...aF, [2.62, YB], [2.62, yT(2.62)], [2.46, yT(2.46)], [1.14, 1.28], [1.0, 1.28]], 1.91, 0), null, P);
+    for (const s of [1, -1]) {
+      lp.add(side([[-0.36, 0.47], [1.0, 0.47], [1.0, 1.28], [-0.36, 1.28]], 0.04, s * 0.935), null, P);
+      lp.add(side([[-2.6, YB], ...aR, [-0.42, YB], [-0.42, 1.28], [-2.6, 1.28]], 0.09, s * 0.91), null, P);
+      tube(lp, [s * 0.88, 1.28, 1.14], [s * 0.82, 1.75, 0.66], 0.04, P, 4); lp.box(s * 0.83, 1.28, -0.34, s * 0.905, 1.75, -0.22, P);
+      lp.box(s * 1.03, 1.35, 0.95, s * 1.13, 1.53, 1.03, P);
+      for (const [zc, A] of [[ZF, aF], [ZR, aR]]) { lm.add(side([...A.map(([z, y]) => [z + (z - zc) * 0.16, y + (y - 0.45) * 0.17]), ...A.slice().reverse()], 0.05, s * 0.98), null, 0x1b1c1f); lm.box(s * 0.6, YB, zc - 0.5, s * 0.94, 0.93, zc + 0.5, 0x111214); }
+      lm.box(s * 0.87, 0.37, -0.3, s * 1.015, 0.405, 0.98, BK);
+      lm.add(side([[0.5, 0.6], [0.5, 0.72], [0.1, 0.72], [0.0, 1.44], [-0.1, 1.44], [-0.05, 0.6]], 0.38, s * 0.42), null, 0x3c3f45); lp.box(s * 0.55, 1.28, -0.345, s * 0.86, 1.75, -0.325, P);
+      lm.box(s * 0.3, 0.86, -1.98, s * 0.85, 0.958, -1.32, 0x3b3530);
+      ll.box(s * 0.515, 0.985, 2.62, s * 0.79, 1.17, 2.645, 0); lt.box(s * 0.876, 0.8, -2.63, s * 0.954, 1.265, -2.6, 0);
+    }
+    lp.box(-0.955, 0.47, -0.36, 0.955, 1.28, -0.33, P);
+    lp.add(side([[0.64, 1.745], [0.6, 1.786], [-0.3, 1.786], [-0.33, 1.745]], 1.68, 0), null, P);
+    lp.box(-0.86, 0.74, -2.6, 0.86, 1.265, -2.545, P); lp.box(-0.92, YB, -0.46, 0.92, 1.28, -0.42, P);
+    lp.box(-0.95, 0.6, 2.6, 0.95, 0.79, 2.74, P); lp.box(-0.95, 0.5, -2.78, 0.95, 0.71, -2.6, P);
+    tube(lp, [-0.83, 1.29, -0.62], [-0.8, 1.86, -0.62], 0.035, 0x2b2e33, 4); tube(lp, [0.83, 1.29, -0.62], [0.8, 1.86, -0.62], 0.035, 0x2b2e33, 4); tube(lp, [-0.8, 1.86, -0.62], [0.8, 1.86, -0.62], 0.035, 0x2b2e33, 4);
+    lm.box(-0.5, 0.8, 2.62, 0.5, 1.19, 2.65, 0x2a2d31); lm.box(-0.92, 0.44, 2.45, 0.92, 0.6, 2.71, CL); lm.box(-0.8, 0.44, -2.72, 0.8, 0.5, -2.6, CL);
+    lm.box(-0.7, 0.24, -2.4, 0.7, 0.48, 2.4, 0x131416); lm.box(-0.87, 0.8, -2.545, 0.87, 0.86, -0.46, LIN);
+    lm.box(-0.86, 0.9, 0.8, 0.86, 1.31, 1.12, 0x1d1e21); lm.box(-0.86, 1.272, 1.12, 0.86, 1.293, 1.2, BK);
+    // 유리: 앞 · 옆 · 뒤 (평면 넷)
+    const wsP = [[-0.84, 1.3, 1.13], [0.84, 1.3, 1.13], [0.79, 1.73, 0.7], [-0.79, 1.73, 0.7]]; quad(lg, ...wsP, GL, [0, 0.7, 1]); quad(lg, ...wsP.slice().reverse(), GL, [0, -0.7, -1]);
+    for (const s of [1, -1]) { const sp = [[s * 0.89, 1.3, 1.0], [s * 0.89, 1.3, -0.2], [s * 0.84, 1.71, -0.2], [s * 0.84, 1.71, 0.6]]; quad(lg, ...sp, GL, [s, 0, 0]); quad(lg, ...sp.slice().reverse(), GL, [-s, 0, 0]); }
+    const rp = [[-0.55, 1.33, -0.336], [0.55, 1.33, -0.336], [0.55, 1.7, -0.322], [-0.55, 1.7, -0.322]]; quad(lg, ...rp, GL, [0, 0, -1]); quad(lg, ...rp.slice().reverse(), GL, [0, 0, 1]);
+    B.paint.lo = lp; B.matte.lo = lm; B.sglass.lo = lg; B.lamp.lo = ll; B.tail.lo = lt;
+  }
+
+  function pickup() {
+    const B = build(); lowModel(B);
+    return { paint: B.paint, matte: B.matte, sglass: B.sglass, lamp: B.lamp, tail: B.tail, wheel: B.W.tire, rim: B.W.rim, rimMat: 'metal', wheels: B.wheelsPos, wr: 0.42 };
+  }
+  return { pickup, archPts, wheels };
+})();
+VehModels.addType('pickup', () => PickupKit.pickup());
+
+// ---------- 05_models_veh_sedan.js ----------
+// ============================================================
+// 05_models_veh_sedan.js — 기본 세단 새 모델 (초대규모 2부) · SedanKit
+//  · 요즘 중형 4도어 패밀리 세단 (가상의 디자인): 매끈한 로프트 차체 · 또렷한 어깨선과 문 손잡이 높이의 캐릭터 라인 · 짧은 오버행
+//    패스트백처럼 누운 C 필러와 여섯 번째 창(쿼터 유리) · 짧은 트렁크 끝의 덕테일 · 깊은 메탈릭 레드
+//  · 차체 = 길이 방향 '줄'(바닥 · 로커 · 아치 · 옆 · 캐릭터 라인 · 어깨 · 윗면)로 지은 단면 로프트 — 꺾이는 줄은 법선을 나눠 선이 또렷하다
+//    바퀴 아치: 아치 안의 단면은 아치 높이에서 잘라 우물(안벽 · 라이너)로 → 아치 테두리가 계단 없이 둥글고 안쪽이 어둡다
+//  · 그린하우스도 줄 로프트: 벨트 몰딩 · 옆 유리 · 검은 창틀 · 지붕 레일(A·C 필러) · 지붕 / 앞뒤 유리 (B 필러 · 쿼터 칸막이 · 유리 가장자리 검은 띠)
+//  · 앞뒤 등화 · 그릴 · 범퍼 장식은 앞뒤 면을 감싸는 둘레 좌표(가운데에서 잰 둘레 거리 s, 높이 y)로 차체 면에 붙인다 (wrap)
+//  · 실내(유리 너머로 보임): 대시보드(계기판 후드 · 가운데 화면 · 송풍구) · 센터 콘솔과 변속 레버 · 앞좌석 둘 · 뒷좌석 · 헤드레스트 · 도어 트림 · 핸들
+//  · 좌석 · 바퀴 축 [±0.79, 0.33, ±1.33] · wr 0.33 · 충돌 상자 · 핸들 고리(04_motion.js WHEEL.sedan)는 그대로 (겉모습만)
+//  · 재질 5개(도장 · 무광 · 유리 · 전조등 · 후미등) + 바퀴 4 × (타이어 · 알로이 휠) = 그리기 13
+//  · 거리 단계(LOD): 같은 로프트를 성기게 + 실내 대신 벨트 높이 덮개 · 바퀴는 원기둥 (멀리서 삼각형 2천 아래)
+//  · 실제 자동차 회사의 이름 · 로고 · 모양은 쓰지 않는다 (배지는 게임의 물방울, 글자는 LDR)
+// ============================================================
+const SedanKit = (() => {
+  const { VB, mtx, tube } = VehModels.kit;
+  const _c = new THREE.Color();
+  // ---------- 점 계산 ([x, y, z] 배열) ----------
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const len = (a) => Math.hypot(a[0], a[1], a[2]), nrm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const put = (vb, p, n, hex) => { vb.p.push(p[0], p[1], p[2]); vb.n.push(n[0], n[1], n[2]); _c.setHex(hex); vb.c.push(_c.r, _c.g, _c.b); };
+  // 삼각형: want(바깥 방향)에 맞게 감는 방향을 고름 · 넓이 0 은 버림
+  function tri(vb, a, b, c, col, want, na, nb, nc) {
+    let n = cross(sub(b, a), sub(c, a)); const L = len(n); if (L < 1e-9) return; n = mul(n, 1 / L);
+    if (want && dot(n, want) < 0) { [b, c] = [c, b]; [nb, nc] = [nc, nb]; n = mul(n, -1); }
+    put(vb, a, na || n, col); put(vb, b, nb || n, col); put(vb, c, nc || n, col);
+  }
+  const quad = (vb, a, b, c, d, col, want, na, nb, nc, nd) => { tri(vb, a, b, c, col, want, na, nb, nc); tri(vb, a, c, d, col, want, na, nc, nd); };
+  // 단조 3차 보간 (넘침 없이 부드럽게): 키 [[z, 값], …] → f(z)
+  function mono(keys) {
+    const n = keys.length, X = keys.map((k) => k[0]), Y = keys.map((k) => k[1]), d = [], m = [];
+    for (let i = 0; i < n - 1; i++) d.push((Y[i + 1] - Y[i]) / (X[i + 1] - X[i]));
+    m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+    for (let i = 0; i < n - 1; i++) {
+      if (d[i] === 0) { m[i] = m[i + 1] = 0; continue; }
+      const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b;
+      if (s > 9) { const t = 3 / Math.sqrt(s); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
+    }
+    return (x) => {
+      if (x <= X[0]) return Y[0]; if (x >= X[n - 1]) return Y[n - 1];
+      let i = 0; while (x > X[i + 1]) i++;
+      const h = X[i + 1] - X[i], t = (x - X[i]) / h, t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * Y[i] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * Y[i + 1] + (t3 - t2) * h * m[i + 1];
+    };
+  }
+  // ---------- 격자 → 삼각형 ----------
+  //  P[i][j] = [x, y, z] (i: 길이 방향 단면, j: 단면 둘레) · ring: j 가 닫힌 고리 · cell(i, j) → [VB, 색, 평면?] 또는 null(건너뜀)
+  //  sharp[j]: 이 줄에서 면이 꺾임 → 위·아래 칸이 법선을 따로 (선이 또렷) · want(i, j): 바깥 방향을 정할 기준점 하나의 바깥 벡터
+  function emit(P, ring, cell, sharp, ref) {
+    const nu = P.length, nv = P[0].length, far = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) > 1e-5;
+    const nb = (i, j, d) => { const row = P[i], p = row[j]; for (let k = 1; k <= 5; k++) { let jj = j + d * k; if (ring) jj = (jj + nv) % nv; else if (jj < 0 || jj >= nv) break; if (far(row[jj], p)) return row[jj]; } return p; };
+    const nu2 = (i, j, d) => { const p = P[i][j]; for (let k = 1; k <= 3; k++) { const ii = i + d * k; if (ii < 0 || ii >= nu) break; if (far(P[ii][j], p)) return P[ii][j]; } return p; };
+    const raw = (i, j, mode) => cross(sub(nu2(i, j, 1), nu2(i, j, -1)), sub(mode >= 0 ? nb(i, j, 1) : P[i][j], mode <= 0 ? nb(i, j, -1) : P[i][j]));
+    // 바깥 부호: 기준점의 법선이 ref 바깥 벡터 쪽이면 +1
+    const sg = dot(raw(ref[0], ref[1], 0), ref[2]) >= 0 ? 1 : -1;
+    const nAt = (i, j, mode) => { const n = raw(i, j, mode), L = len(n); return L < 1e-10 ? null : mul(n, sg / L); };
+    for (let i = 0; i < nu - 1; i++) for (let j = 0; j < (ring ? nv : nv - 1); j++) {
+      const k = cell(i, j); if (!k) continue;
+      const [vb, col, flat] = k, j1 = (j + 1) % nv, a = P[i][j], b = P[i + 1][j], c = P[i + 1][j1], d = P[i][j1];
+      const fn = cross(sub(c, a), sub(d, b)), fl = len(fn); if (fl < 1e-10) continue;
+      const f = mul(fn, sg / fl), m0 = sharp[j] ? 1 : 0, m1 = sharp[j1] ? -1 : 0;
+      const na = flat ? f : nAt(i, j, m0) || f, nb2 = flat ? f : nAt(i + 1, j, m0) || f, nc = flat ? f : nAt(i + 1, j1, m1) || f, nd = flat ? f : nAt(i, j1, m1) || f;
+      quad(vb, a, b, c, d, col, f, na, nb2, nc, nd);
+    }
+  }
+  // x 축 회전체: prof [[x, r], …] · seg 둘레 조각 · col(k) 띠 색 · want: 가운데 줄의 (0, r, 0) 점에서 바깥 방향 (기본 = 축에서 멀어지는 쪽)
+  function latheX(vb, prof, seg, col, want = [0, 1, 0]) {
+    const P = prof.map(([x, r]) => { const row = []; for (let k = 0; k < seg; k++) { const a = k / seg * TAU; row.push([x, Math.cos(a) * r, Math.sin(a) * r]); } return row; });
+    const C = typeof col === 'function' ? col : () => col, im = prof.length >> 1;
+    emit(P, true, (i) => [vb, C(i)], [], [im, 0, want]);
+  }
+
+  // ============================================================
+  // 차체 모양: 길이(z) 방향 키 — 반폭 hw · 바닥 y0 · 캐릭터 라인 yk · 어깨(벨트·보닛 가장자리) yS · 윗면 가운데 yT · 어깨 안쪽 들임 sh · 로커 말림 tu
+  // ============================================================
+  const WX = 0.79, WY = 0.33, AR = 0.405, WZ = [1.33, -1.33], INXF = 0.6, INXR = 0.63;
+  const BODY = {
+    hw: [[-2.3, 0.5], [-2.295, 0.6], [-2.283, 0.69], [-2.265, 0.76], [-2.24, 0.81], [-2.2, 0.845], [-2.1, 0.874], [-1.9, 0.893], [-1.33, 0.9], [-0.75, 0.887], [0, 0.879], [0.75, 0.886], [1.33, 0.9], [1.8, 0.894], [1.95, 0.884], [2.06, 0.86], [2.15, 0.82], [2.21, 0.76], [2.25, 0.68], [2.275, 0.58], [2.29, 0.46], [2.3, 0.3]],
+    y0: [[-2.3, 0.36], [-2.27, 0.3], [-2.2, 0.27], [-1.9, 0.25], [1.9, 0.24], [2.18, 0.245], [2.26, 0.28], [2.3, 0.34]],
+    yk: [[-2.3, 0.84], [-1.33, 0.84], [0, 0.815], [1.33, 0.79], [2.0, 0.77], [2.3, 0.72]],
+    yS: [[-2.3, 0.955], [-2.27, 0.99], [-2.2, 1.005], [-1.82, 1.0], [-1.2, 0.98], [0, 0.958], [1.06, 0.938], [1.5, 0.91], [1.9, 0.872], [2.1, 0.838], [2.22, 0.8], [2.3, 0.735]],
+    yT: [[-2.3, 0.965], [-2.27, 1.02], [-2.2, 1.03], [-1.82, 1.005], [-1.2, 0.98], [0, 0.958], [1.06, 0.942], [1.5, 0.925], [1.9, 0.888], [2.1, 0.855], [2.22, 0.815], [2.3, 0.745]],
+    sh: [[-2.3, 0.03], [-2.2, 0.05], [-1.9, 0.068], [-1.4, 0.074], [-0.8, 0.094], [1.0, 0.095], [1.25, 0.072], [2.1, 0.055], [2.3, 0.03]],
+    tu: [[-2.3, 0.03], [-2.1, 0.045], [2.1, 0.045], [2.3, 0.035]],
+  };
+  const F = {}; for (const k in BODY) F[k] = mono(BODY[k]);
+  const archAt = (z) => { for (const zc of WZ) { const d = Math.abs(z - zc); if (d < AR) return { y: WY + Math.sqrt(AR * AR - d * d), inx: zc > 0 ? INXF : INXR }; } return null; };
+  // 반 단면 (+x 쪽, 바닥 가운데 → 윗면 가운데): { P: [[x, y]…], K: 줄 종류 } — u 바닥 · w 우물 · r 로커 · l 아치 테 · s 옆 · k 캐릭터 라인 · h 어깨 · t 윗면 · c 가운데
+  function half(z, lo, noArch) {
+    const w = F.hw(z), b = F.y0(z), S = F.yS(z), T = F.yT(z), s = F.sh(z), t = F.tu(z), k = clamp(F.yk(z), b + 0.16, S - 0.06);
+    const lowX = (y) => w - t * Math.pow(clamp((k - y) / (k - b), 0, 1), 2);
+    const upX = (y) => { const u = clamp((y - k) / (S - k), 0, 1); return w - s * (0.3 * u + 0.7 * u * u); };
+    const xs = w - s, topAt = (x) => S + 0.006 + (T - S - 0.006) * (1 - (x / xs) * (x / xs));
+    const A = noArch ? null : archAt(z), P = [], K = [], row = (x, y, kk) => { P.push([x, y]); K.push(kk); };
+    const yr = b + 0.08;
+    row(0, b, 'u');
+    if (A) { row(A.inx, b, 'w'); if (!lo) { row(A.inx, A.y, 'w'); row(A.inx, A.y, 'w'); } row(A.inx, A.y, 'w'); row(lowX(A.y) + 0.006, A.y, 'l'); }
+    else { row(w - t - 0.09, b, 'u'); if (!lo) { row(w - t - 0.012, b + 0.014, 'r'); row(lowX(yr), yr, 'r'); } row(lowX(yr), yr, 'r'); row(lowX(yr), yr, 'l'); }
+    const y1 = A ? A.y : yr;
+    for (const f of lo ? [0.5] : [0.2, 0.45, 0.7, 0.88]) { const y = y1 + (k - y1) * f; row(lowX(y), y, 's'); }
+    row(w, k, 'k');
+    for (const f of lo ? [0.55] : [0.3, 0.62, 0.86]) { const y = k + (S - k) * f; row(upX(y), y, 's'); }
+    row(xs, S, 'h');
+    for (const f of lo ? [0.5] : [0.035, 0.3, 0.62]) { const x = xs * (1 - f); row(x, topAt(x), 't'); }
+    row(0, T, 'c');
+    return { P, K };
+  }
+  // 바깥면 묻기 (아치 없는 단면): 그 높이의 가장 바깥 x · 그 x 의 가장 높은 y
+  const HQ = new Map();
+  const halfQ = (z) => { const key = Math.round(z * 2000); let h = HQ.get(key); if (!h) { h = half(key / 2000, false, true).P; HQ.set(key, h); } return h; };
+  function sideX(z, y) {
+    const H = halfQ(z); let best = null;
+    for (let j = 0; j < H.length - 1; j++) { const a = H[j], b = H[j + 1]; if ((a[1] - y) * (b[1] - y) <= 0 && Math.abs(b[1] - a[1]) > 1e-6) { const x = a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); if (best === null || x > best) best = x; } }
+    return best;
+  }
+  function topY(z, x) {
+    const H = halfQ(z), ax = Math.abs(x); let best = null;
+    for (let j = 0; j < H.length - 1; j++) { const a = H[j], b = H[j + 1]; if ((a[0] - ax) * (b[0] - ax) <= 0 && Math.abs(b[0] - a[0]) > 1e-6) { const y = a[1] + (b[1] - a[1]) * (ax - a[0]) / (b[0] - a[0]); if (best === null || y > best) best = y; } }
+    return best;
+  }
+  // 옆면 위 점 + 바깥 법선 (sd: +1 왼쪽 / −1 오른쪽)
+  function sidePt(sd, z, y, off = 0) {
+    const e = 0.008, x = sideX(z, y) || 0, gy = ((sideX(z, y + e) || x) - (sideX(z, y - e) || x)) / (2 * e), gz = ((sideX(z + e, y) || x) - (sideX(z - e, y) || x)) / (2 * e);
+    const n = nrm([1, -gy, -gz]); return { p: [sd * (x + n[0] * off), y + n[1] * off, z + n[2] * off], n: [sd * n[0], n[1], n[2]] };
+  }
+  // 윗면 위 점 + 법선
+  function topPt(z, x, off = 0) {
+    const e = 0.008, y = topY(z, x) || 0, gx = ((topY(z, x + e) || y) - (topY(z, x - e) || y)) / (2 * e), gz = ((topY(z + e, x) || y) - (topY(z - e, x) || y)) / (2 * e);
+    const n = nrm([-gx, 1, -gz]); return { p: [x + n[0] * off, y + n[1] * off, z + n[2] * off], n };
+  }
+  // ---------- 앞뒤 면 둘레 좌표 ----------
+  //  contour(end, y): 그 높이에서 가운데(x 0)부터 바깥 모서리를 돌아 옆으로 이어지는 평면 윤곽 [[x, z]…] + 누적 길이 s
+  const CT = new Map();
+  function contour(end, y) {
+    const key = end * 10000 + Math.round(y * 500); let C = CT.get(key); if (C) return C;
+    const yq = Math.round(y * 500) / 500, zE = end * 2.3, p = [], x0 = sideX(zE, yq);
+    if (x0 !== null) p.push([0, zE], [x0, zE]);
+    for (let k = 1; k <= 60; k++) { const z = zE - end * k * 0.01, x = sideX(z, yq); if (x !== null) { if (!p.length) p.push([0, z]); p.push([x, z]); } }
+    if (p.length < 2) p.push([0, zE], [0.01, zE]);
+    const s = [0]; for (let k = 1; k < p.length; k++) s.push(s[k - 1] + Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]));
+    C = { p, s }; CT.set(key, C); return C;
+  }
+  //  wrap(end 1 앞 / −1 뒤, sd, s, y, off) → { p, n } 차체 면 위 점 · 수평 바깥 법선
+  function wrap(end, sd, s, y, off = 0) {
+    const C = contour(end, y), S = C.s, sc = clamp(s, 0, S[S.length - 1] - 1e-6); let k = 0;
+    while (k < S.length - 2 && S[k + 1] < sc) k++;
+    const a = C.p[k], b = C.p[k + 1], t = (sc - S[k]) / (S[k + 1] - S[k] || 1), x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t;
+    const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = end > 0 ? -dz / L : dz / L, nz = end > 0 ? dx / L : -dx / L;
+    return { p: [sd * (x + nx * off), y, z + nz * off], n: [sd * nx, 0, nz] };
+  }
+  //  면 위 조각: f(u, v) → [s, y] (u, v ∈ 0~1) 를 nu × nv 칸으로 — 등화 · 그릴 · 범퍼 무늬
+  function patch(vb, end, sd, f, nu, nv, off, col) {
+    const G = []; for (let i = 0; i <= nu; i++) { const r = []; for (let j = 0; j <= nv; j++) { const [s, y] = f(i / nu, j / nv); r.push(wrap(end, sd, s, y, off)); } G.push(r); }
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = G[i][j], b = G[i + 1][j], c = G[i + 1][j + 1], d = G[i][j + 1]; quad(vb, a.p, b.p, c.p, d.p, col, a.n, a.n, b.n, c.n, d.n); }
+  }
+  //  띠: s0 ~ s1, 아래 yl(s) · 위 yh(s)
+  const band = (vb, end, sd, s0, s1, yl, yh, off, col, nu = 8, nv = 1) => patch(vb, end, sd, (u, v) => { const s = s0 + (s1 - s0) * u; return [s, yl(s) + (yh(s) - yl(s)) * v]; }, nu, nv, off, col);
+  const both = (fn) => { fn(1); fn(-1); };
+  // 점 목록을 잇는 얇은 띠 (패널 틈 · 몰딩): pts [{p, n}]
+  function ribbon(vb, pts, w, col) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const A = pts[i], B = pts[i + 1], t = nrm(sub(B.p, A.p)), sa = mul(nrm(cross(t, A.n)), w / 2), sb = mul(nrm(cross(t, B.n)), w / 2);
+      quad(vb, sub(A.p, sa), add(A.p, sa), add(B.p, sb), sub(B.p, sb), col, A.n, A.n, A.n, B.n, B.n);
+    }
+  }
+  // 평면 원판 · 고리 (가운데 o · 바깥 법선 n · 위 방향 up)
+  function disc(vb, o, n, up, rx, ry, col, seg = 14, r0 = 0) {
+    const U = nrm(cross(up, n)), V = nrm(cross(n, U)), P = (a, r) => add(o, add(mul(U, Math.cos(a) * rx * r), mul(V, Math.sin(a) * ry * r)));
+    for (let k = 0; k < seg; k++) { const a0 = k / seg * TAU, a1 = (k + 1) / seg * TAU; if (r0 > 0) quad(vb, P(a0, r0), P(a0, 1), P(a1, 1), P(a1, r0), col, n); else tri(vb, o, P(a0, 1), P(a1, 1), col, n); }
+  }
+  // 게임의 물방울 배지 (고리 + 물방울): 가운데 o · 법선 n · 크기 r
+  function badge(vb, o, n, r, col) {
+    disc(vb, o, n, [0, 1, 0], r, r, col, 18, 0.8);
+    const sh = new THREE.Shape(); sh.moveTo(0, 1); sh.bezierCurveTo(0.15, 0.62, 0.62, 0.3, 0.62, -0.18); sh.bezierCurveTo(0.62, -0.62, 0.3, -0.85, 0, -0.85); sh.bezierCurveTo(-0.3, -0.85, -0.62, -0.62, -0.62, -0.18); sh.bezierCurveTo(-0.62, 0.3, -0.15, 0.62, 0, 1);
+    const g = new THREE.ShapeGeometry(sh, 3), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...n));
+    vb.add(g, new THREE.Matrix4().compose(new THREE.Vector3(...add(o, mul(n, 0.001))), q, new THREE.Vector3(r * 0.62, r * 0.62, 1)), col);
+  }
+  // ---------- 블록 글꼴 (2 × 4 칸 획) — 지어낸 글자만 ----------
+  const FONT = {
+    L: [[0, 0, 0, 4], [0, 0, 2, 0]], D: [[0, 0, 0, 4], [0, 4, 1.4, 4], [0, 0, 1.4, 0], [2, 0.6, 2, 3.4], [1.4, 4, 2, 3.4], [1.4, 0, 2, 0.6]],
+    R: [[0, 0, 0, 4], [0, 4, 2, 4], [2, 2, 2, 4], [0, 2, 2, 2], [0.8, 2, 2, 0]],
+    '0': [[0, 0, 0, 4], [2, 0, 2, 4], [0, 4, 2, 4], [0, 0, 2, 0]], '1': [[1, 0, 1, 4], [0.3, 3.3, 1, 4]], '2': [[0, 4, 2, 4], [2, 2, 2, 4], [0, 2, 2, 2], [0, 0, 0, 2], [0, 0, 2, 0]],
+    '3': [[0, 4, 2, 4], [2, 0, 2, 4], [0.6, 2, 2, 2], [0, 0, 2, 0]], '4': [[0, 2, 0, 4], [0, 2, 2, 2], [2, 0, 2, 4]], '5': [[0, 4, 2, 4], [0, 2, 0, 4], [0, 2, 2, 2], [2, 0, 2, 2], [0, 0, 2, 0]],
+    '6': [[0, 0, 0, 4], [0, 4, 2, 4], [0, 2, 2, 2], [2, 0, 2, 2], [0, 0, 2, 0]], '7': [[0, 4, 2, 4], [2, 0, 2, 4]], '8': [[0, 0, 0, 4], [2, 0, 2, 4], [0, 4, 2, 4], [0, 2, 2, 2], [0, 0, 2, 0]],
+    '9': [[0, 4, 2, 4], [0, 2, 0, 4], [0, 2, 2, 2], [2, 0, 2, 4], [0, 0, 2, 0]],
+  };
+  //  글자: 가운데 o · 읽는 방향 U · 위 V · 법선 n · 글자 높이 h
+  function text(vb, str, h, o, U, V, n, col) {
+    const g = h / 4, adv = 3.3 * g, th = 0.8 * g, u0 = -(str.length * adv - 1.3 * g) / 2, P = (u, v) => add(o, add(mul(U, u), mul(V, v)));
+    for (let i = 0; i < str.length; i++) {
+      const S = FONT[str[i]]; if (!S) continue;
+      for (const [x0, y0, x1, y1] of S) {
+        const ax = u0 + i * adv + x0 * g, ay = (y0 - 2) * g, bx = u0 + i * adv + x1 * g, by = (y1 - 2) * g, L = Math.hypot(bx - ax, by - ay) || 1, dx = (bx - ax) / L * th / 2, dy = (by - ay) / L * th / 2;
+        quad(vb, P(ax - dx - dy, ay - dy + dx), P(bx + dx - dy, by + dy + dx), P(bx + dx + dy, by + dy - dx), P(ax - dx + dy, ay - dy - dx), col, n);
+      }
+    }
+  }
+
+  // ============================================================
+  // 차체 로프트
+  // ============================================================
+  function stationsBody(lo) {
+    const z = [], seg = (a, b, n) => { for (let i = 0; i <= n; i++) z.push(a + (b - a) * i / n); }, e = 0.0035, o = AR + 0.006;
+    z.push(...(lo ? [-2.3, -2.27, -2.2, -2.08] : [-2.3, -2.295, -2.283, -2.265, -2.24, -2.2, -2.16, -2.12]));
+    seg(-2.12, -1.33 - o, lo ? 1 : 3);
+    for (const zc of WZ) { seg(zc - AR + e, zc + AR - e, lo ? 4 : 20); z.push(zc - o, zc + o); }
+    seg(-1.33 + o, 1.33 - o, lo ? 3 : 10); seg(1.33 + o, 2.12, lo ? 1 : 3);
+    z.push(...(lo ? [2.12, 2.22, 2.27, 2.3] : [2.12, 2.17, 2.21, 2.24, 2.265, 2.283, 2.295, 2.3]));
+    if (!lo) z.push(0.6, 1.06, 1.12, -1.52, -1.83);
+    z.sort((a, b) => a - b); return z.filter((v, i) => i === 0 || v - z[i - 1] > 1e-4);
+  }
+  // 반 단면 → 닫힌 고리 (+x 쪽 아래 → 위, −x 쪽 위 → 아래)
+  function ringOf(H, z) { const n = H.length, o = []; for (let j = 0; j < n; j++) o.push([H[j][0], H[j][1], z]); for (let j = n - 2; j >= 1; j--) o.push([-H[j][0], H[j][1], z]); return o; }
+  function bodyLoft(pv, dark, PC, lo) {
+    const zs = stationsBody(lo), P = [], KD = [];
+    for (const z of zs) { const h = half(z, lo); P.push(ringOf(h.P, z)); KD.push(h.K); }
+    const n = KD[0].length, nv = 2 * n - 2, hr = (j) => (j < n ? j : 2 * n - 2 - j), hI = KD[0].indexOf('h'), kI = KD[0].indexOf('k');
+    const sharp = []; for (let j = 0; j < nv; j++) { const kk = KD[0][hr(j)]; sharp.push(kk === 'k' || kk === 'h' || kk === 'l'); }
+    const i0 = zs.findIndex((z) => z > 0);
+    emit(P, true, (i, j) => {
+      const j1 = (j + 1) % nv, a = hr(j), b = hr(j1), r0 = Math.min(a, b), zc = (zs[i] + zs[i + 1]) / 2;
+      if (KD[i][a] === 'w' || KD[i][b] === 'w' || KD[i + 1][a] === 'w' || KD[i + 1][b] === 'w') return [dark, 0x0f0f10, true];   // 바퀴 우물 · 라이너
+      if (r0 === 0) return [dark, 0x151517, true];                                                                               // 바닥
+      if ((lo ? r0 === 1 : r0 === 1 || r0 === 2) && Math.abs(zc) < 0.92) return [pv, 0x1e1f22];                                  // 두 바퀴 사이 검은 사이드 스커트
+      if (r0 >= hI && zc < 1.12 && zc > -1.83) {                                                                                 // 실내 쪽 윗면
+        if (zc > 1.06) return [dark, 0x111214];                       // 카울 (와이퍼 자리)
+        if (!lo && zc < 0.6 && zc > -1.52) return null;               // 실내가 보이게 비움
+        return [dark, 0x1b1c1f];                                       // 대시 윗면 · 뒷선반 (멀리서는 벨트 높이 덮개)
+      }
+      return [pv, PC];
+    }, sharp, [i0, kI, [1, 0, 0]]);
+    // 앞뒤 끝 마개 (평면 — 등화 · 번호판이 그 위에 붙음)
+    for (const [i, dz] of [[P.length - 1, 1], [0, -1]]) {
+      const R = P[i], z = R[0][2], top = R[n - 1][1], bot = R[0][1], c = [0, (top + bot) / 2, z];
+      for (let j = 0; j < nv; j++) tri(pv, c, R[j], R[(j + 1) % nv], PC, [0, 0, dz]);
+    }
+  }
+
+  // ============================================================
+  // 그린하우스 (지붕 · 유리 · 필러)
+  // ============================================================
+  const CAB = { z0: -1.83, z1: 1.06, zWS: 0.2, zRW: -1.0, zB: -0.245, bw: 0.045, zQ: -1.09, qw: 0.016, zC: -1.5,
+    roof: [[-1.83, 1.0], [-1.7, 1.14], [-1.5, 1.315], [-1.3, 1.405], [-1.05, 1.44], [-0.6, 1.452], [-0.25, 1.455], [0.05, 1.443], [0.25, 1.39], [0.5, 1.28], [0.75, 1.15], [0.95, 1.025], [1.06, 0.938]] };
+  const RF = mono(CAB.roof);
+  //  반 단면 (−x 쪽 밑변 → 지붕 가운데): K = 이 줄 위 칸의 종류 — b 벨트 몰딩 · g 옆 유리 · d 창틀 · f 지붕 레일 · r 지붕 끝 · e 지붕/앞뒤 유리 · c 가운데
+  function cabHalf(z, lo) {
+    const wb = F.hw(z) - F.sh(z) + 0.004, yb = F.yS(z), h = Math.max(0, RF(z) - yb), m = clamp(h / 0.3, 0, 1);
+    const cr = 0.045 * m, rail = 0.035 * m, fr = 0.014 * m, tr = 0.014 * m, hs = Math.max(0, h - cr - rail), TB = 0.3;
+    const xg = (y, f) => wb - 0.002 - TB * (y - yb) + Math.sin(Math.PI * f) * 0.012 * m;   // 옆 유리 (살짝 볼록)
+    const xt = wb - 0.002 - TB * hs, yt = yb + hs, P = [], K = [], row = (x, y, k) => { P.push([x, y]); K.push(k); };
+    if (lo) { row(wb, yb - 0.03, 'g'); row(xg(yb + hs / 2, 0.5), yb + hs / 2, 'g'); row(xt, yt, 'f'); row(xt - 0.016 * m, yb + h - cr, 'e'); row(xt * 0.55, yb + h - cr * 0.3, 'e'); row(0, yb + h, 'c'); }
+    else {
+      row(wb + 0.002, yb - 0.03, 'b'); row(wb - 0.002, yb + tr, 'g');
+      for (const f of [1 / 3, 2 / 3]) { const y = yb + tr + (hs - tr) * f; row(xg(y, f), y, 'g'); }
+      row(xt, yt, 'd'); row(xt - 0.004 * m, yt + fr, 'f'); row(xt - 0.016 * m, yb + h - cr, 'r'); row(xt - 0.05 * m, yb + h - cr * 0.7, 'e');
+      row(xt * 0.62, yb + h - cr * 0.38, 'e'); row(xt * 0.3, yb + h - cr * 0.1, 'e'); row(0, yb + h, 'c');
+    }
+    return { P, K };
+  }
+  const cabTop = (z, x) => { const H = cabHalf(z, false).P, ax = Math.abs(x); for (let j = H.length - 1; j > 0; j--) { const a = H[j], b = H[j - 1]; if (ax >= a[0] && ax <= b[0]) return a[1] + (b[1] - a[1]) * (ax - a[0]) / ((b[0] - a[0]) || 1); } return H[0][1]; };
+  function cabinLoft(pv, dark, gl, PC, lo) {
+    const C = CAB, req = [C.zWS, C.zWS + 0.035, C.zB - C.bw, C.zB + C.bw, C.zQ - C.qw, C.zQ + C.qw, C.zC, C.zRW, C.zRW - 0.03];
+    let zs = [];
+    if (lo) zs = [C.z0, -1.7, C.zC, -1.25, C.zRW, -0.6, C.zB - C.bw, C.zB + C.bw, 0.05, C.zWS, 0.5, 0.8, C.z1];
+    else { const n = 32; for (let i = 0; i <= n; i++) zs.push(C.z0 + (C.z1 - C.z0) * i / n); zs.push(...req); }
+    zs.sort((a, b) => a - b); zs = zs.filter((v, i) => i === 0 || v - zs[i - 1] > 1e-4);
+    const P = [], K0 = cabHalf(0, lo).K, n = K0.length;
+    for (const z of zs) { const H = cabHalf(z, lo).P, r = []; for (let j = 0; j < n; j++) r.push([-H[j][0], H[j][1], z]); for (let j = n - 2; j >= 0; j--) r.push([H[j][0], H[j][1], z]); P.push(r); }
+    const nv = 2 * n - 1, kOf = (j) => K0[j < n - 1 ? j : 2 * n - 3 - j], BLK = 0x0b0c0d, GL = 0x2c363e;
+    const sharpH = lo ? [2] : [1, 4, 6], sharp = []; for (let j = 0; j < nv; j++) sharp.push(sharpH.includes(j < n ? j : 2 * n - 2 - j));
+    const i0 = zs.findIndex((z) => z > -0.6);
+    emit(P, false, (i, j) => {
+      const zc = (zs[i] + zs[i + 1]) / 2, k = kOf(j);
+      if (k === 'b') return [pv, BLK];
+      if (k === 'g') { if (Math.abs(zc - C.zB) < C.bw || Math.abs(zc - C.zQ) < C.qw) return [pv, BLK]; if (zc < C.zC) return [pv, PC]; return [gl, GL]; }
+      if (k === 'd') return [pv, BLK];
+      if (k === 'f') return [pv, PC];
+      const ws = zc > C.zWS, rw = zc < C.zRW;
+      if (!ws && !rw) return [pv, PC];
+      if (!lo && (k === 'r' || (ws && zc < C.zWS + 0.035) || (rw && zc > C.zRW - 0.03))) return [pv, BLK];   // 유리 가장자리 검은 띠
+      return [gl, GL];
+    }, sharp, [i0, nv - 3, [1, 0, 0]]);
+  }
+
+  // ============================================================
+  // 앞 · 뒤 · 옆 장식
+  // ============================================================
+  const BLK = 0x0c0d0f, SAT = 0xb6babe, GAP = 0x09090a, DKP = 0x0a0a0b;
+  // 앞: 날렵한 전조등(프로젝터 둘 · 위쪽 LED 주간등 · 방향지시등 · 투명 덮개) · 가는 위 그릴과 배지 · 큰 아래 그릴 · 안개등 자리 · 립
+  function front(o, lo) {
+    const { paint, matte, glass, lamp } = o, E = 1;
+    const u = (s) => clamp((s - 0.36) / 0.62, 0, 1), yl = (s) => 0.655 + 0.11 * Math.pow(u(s), 1.6), yh = (s) => 0.738 + 0.075 * Math.pow(u(s), 1.2);
+    both((sd) => {
+      if (lo) { band(paint, E, sd, 0.36, 0.98, yl, yh, 0.004, 0x1e2124, 3); band(lamp, E, sd, 0.37, 0.95, (s) => yh(s) - 0.018, (s) => yh(s) - 0.005, 0.008, 0, 3);
+        band(matte, E, sd, 0, 0.36, () => 0.665, () => 0.728, 0.004, BLK, 1); patch(matte, E, sd, (a, b) => { const y = 0.3 + 0.25 * b; return [(0.5 - 0.4 * b) * a, y]; }, 1, 1, 0.004, DKP); return; }
+      // 전조등
+      band(paint, E, sd, 0.36, 0.98, yl, yh, 0.003, 0x1d2024, 12, 3);
+      band(lamp, E, sd, 0.372, 0.955, (s) => yh(s) - 0.017, (s) => yh(s) - 0.006, 0.007, 0, 12);                  // LED 주간등 (위 가장자리)
+      band(lamp, E, sd, 0.37, 0.386, (s) => yl(s) + 0.008, (s) => yh(s) - 0.012, 0.007, 0, 1);                     // 안쪽으로 꺾이는 끝
+      band(paint, E, sd, 0.8, 0.955, (s) => yl(s) + 0.004, (s) => Math.min(yl(s) + 0.017, yh(s) - 0.02), 0.006, 0xd2862a, 4);   // 방향지시등 (꺼진 호박색)
+      for (const s of [0.5, 0.63]) {
+        const y = (yl(s) + yh(s)) / 2 - 0.006, W = wrap(E, sd, s, y, 0.006);
+        disc(paint, W.p, W.n, [0, 1, 0], 0.031, 0.031, SAT, 14, 0.7);                       // 프로젝터 테 (은색)
+        disc(lamp, add(W.p, mul(W.n, 0.001)), W.n, [0, 1, 0], 0.022, 0.022, 0, 14);      // 렌즈 (빛)
+      }
+      band(glass, E, sd, 0.355, 0.985, (s) => yl(s) - 0.004, (s) => yh(s) + 0.004, 0.012, 0x56616a, 14, 3);          // 투명 덮개
+      // 위 그릴 (광택 검정) + 아래 은색 선
+      band(paint, E, sd, 0, 0.358, () => 0.664, () => 0.73, 0.004, BLK, 4);
+      band(paint, E, sd, 0, 0.35, () => 0.664, () => 0.67, 0.006, SAT, 4);
+      // 아래 그릴: 어두운 자리 + 광택 검정 테 + 가로 살
+      const gB = (y) => 0.5 - 0.4 * (y - 0.3);   // 그릴 바깥 둘레 거리 (위로 갈수록 좁음)
+      patch(matte, E, sd, (a, b) => { const y = 0.3 + 0.25 * b; return [gB(y) * a, y]; }, 4, 5, 0.002, DKP);
+      for (const [y0, y1] of [[0.29, 0.305], [0.545, 0.56]]) band(paint, E, sd, 0, gB(y0), () => y0, () => y1, 0.006, BLK, 4);
+      patch(paint, E, sd, (a, b) => { const y = 0.29 + 0.27 * b; return [gB(y) - 0.012 + 0.016 * a, y]; }, 1, 5, 0.006, BLK);
+      for (let k = 0; k < 4; k++) { const y = 0.335 + k * 0.055; band(paint, E, sd, 0, gB(y) - 0.01, () => y, () => y + 0.012, 0.007, 0x1c1d21, 4); }
+      // 안개등 자리 + 둥근 안개등 + 세로 공기 커튼
+      patch(matte, E, sd, (a, b) => { const y = 0.31 + 0.13 * b; return [gB(y) + 0.06 + 0.2 * a, y]; }, 3, 3, 0.002, DKP);
+      { const W = wrap(E, sd, 0.67, 0.37, 0.007); disc(paint, W.p, W.n, [0, 1, 0], 0.03, 0.03, SAT, 14, 0.75); disc(paint, add(W.p, mul(W.n, 0.001)), W.n, [0, 1, 0], 0.023, 0.023, 0xdfe5ea, 14); }
+      band(matte, E, sd, 0.79, 0.812, () => 0.33, () => 0.5, 0.003, DKP, 1);
+      band(matte, E, sd, 0, 0.86, () => 0.25, () => 0.278, 0.005, 0x141517, 6);      // 립
+    });
+    if (lo) return;
+    const B = wrap(E, 1, 0, 0.697, 0.008); badge(paint, B.p, B.n, 0.03, 0xd7dbdf);
+  }
+  // 뒤: 모서리를 감싸는 후미등 + 가로 빛 띠 · 배지 · LDR 글자 · 번호판 · 디퓨저와 배기구
+  function rear(o, lo) {
+    const { paint, matte, tail } = o, E = -1;
+    const u = (s) => clamp((s - 0.44) / 0.56, 0, 1), yl = (s) => 0.855 + 0.02 * u(s), yh = (s) => 0.958 - 0.03 * Math.pow(u(s), 1.5);
+    both((sd) => {
+      if (lo) { band(tail, E, sd, 0.44, 1.0, yl, yh, 0.005, 0, 3); band(tail, E, sd, 0, 0.44, () => 0.903, () => 0.918, 0.005, 0, 1); band(matte, E, sd, 0, 0.72, () => 0.33, () => 0.43, 0.004, 0x141517, 2); return; }
+      band(paint, E, sd, 0.44, 1.0, yl, yh, 0.003, 0x3a0609, 10, 3);                                            // 짙은 빨강 하우징
+      band(tail, E, sd, 0.45, 0.99, (s) => yh(s) - 0.016, (s) => yh(s) - 0.006, 0.007, 0, 10);                 // 위 빛줄
+      band(tail, E, sd, 0.45, 0.84, (s) => yl(s) + 0.006, (s) => yl(s) + 0.014, 0.007, 0, 6);                  // 아래 빛줄
+      band(tail, E, sd, 0.45, 0.466, (s) => yl(s) + 0.006, (s) => yh(s) - 0.006, 0.007, 0, 1);                 // 안쪽 세로
+      band(paint, E, sd, 0.47, 0.98, (s) => yl(s) + 0.016, (s) => yh(s) - 0.018, 0.005, 0x6e0b11, 8, 2);          // 안쪽 렌즈
+      band(paint, E, sd, 0.5, 0.6, (s) => yl(s) + 0.017, (s) => yl(s) + 0.034, 0.006, 0xd3d7da, 2);            // 후진등
+      band(paint, E, sd, 0, 0.445, () => 0.893, () => 0.927, 0.003, BLK, 4);                                  // 가로 띠 바탕
+      band(tail, E, sd, 0, 0.445, () => 0.904, () => 0.916, 0.006, 0, 4);                                     // 가로 빛 띠
+      // 디퓨저 + 지느러미 · 배기구(사다리꼴 은색 테 + 어두운 속) · 반사판
+      band(matte, E, sd, 0, 0.74, () => 0.315, () => 0.43, 0.003, 0x131416, 6);
+      for (const s of [0.1, 0.24, 0.38]) band(matte, E, sd, s, s + 0.012, () => 0.315, () => 0.42, 0.012, 0x1d1e21, 1);
+      patch(paint, E, sd, (a, b) => { const y = 0.335 + 0.07 * b; return [0.5 + 0.16 * a - 0.012 * b * (a - 0.5), y]; }, 2, 1, 0.008, 0xc9cdd1);
+      patch(matte, E, sd, (a, b) => { const y = 0.344 + 0.052 * b; return [0.512 + 0.136 * a - 0.01 * b * (a - 0.5), y]; }, 2, 1, 0.0095, 0x070707);
+      band(paint, E, sd, 0.76, 0.88, () => 0.455, () => 0.475, 0.004, 0x5c0a0d, 2);
+    });
+    if (lo) return;
+    // 번호판 (트렁크 덮개 아래쪽): 광택 검정 자리 · 흰 판 · 지어낸 번호
+    const z = -2.3;
+    paint.box(-0.272, 0.618, z - 0.004, 0.272, 0.762, z - 0.001, BLK);
+    matte.box(-0.256, 0.632, z - 0.009, 0.256, 0.748, z - 0.004, 0xe6e6df);
+    text(matte, 'LDR 2026', 0.058, [0, 0.69, z - 0.0105], [-1, 0, 0], [0, 1, 0], [0, 0, -1], 0x1b2230);
+    badge(paint, [0, 0.832, z - 0.006], [0, 0, -1], 0.03, 0xd7dbdf);
+    text(paint, 'LDR', 0.034, [-0.39, 0.82, z - 0.005], [-1, 0, 0], [0, 1, 0], [0, 0, -1], 0xd0d4d8);
+  }
+  // 옆: 패널 틈 · 매립 손잡이 · 사이드미러(방향지시등) · 주유구 / 윗면: 보닛 · 트렁크 틈 · 와이퍼 · 안테나 · 보조 제동등
+  function sides(o, PC, lo) {
+    const { paint, matte, tail } = o, W = 0.0055, OFF = 0.0025;
+    both((sd) => {
+      if (lo) { paint.box(sd * 0.9, 0.99, 0.64, sd * 1.06, 1.09, 0.73, PC); return; }
+      const sp = (z, y) => sidePt(sd, z, y, OFF), S = (z) => F.yS(z) - 0.012;
+      const line = (pts) => ribbon(matte, pts, W, GAP);
+      line([[1.0, S(1.0)], [0.985, 0.78], [0.93, 0.55], [0.9, 0.34]].map(([z, y]) => sp(z, y)));               // 앞문 앞
+      line([[-0.245, S(-0.245)], [-0.245, 0.32]].map(([z, y]) => sp(z, y)));                                    // 앞뒤 문 사이
+      const arc = []; for (let k = 0; k <= 8; k++) { const a0 = Math.atan2(0.4317, 0.21), a1 = Math.atan2(-0.02, 0.4796), a = a0 + (a1 - a0) * k / 8; arc.push([-1.33 + Math.cos(a) * 0.48, 0.33 + Math.sin(a) * 0.48]); }
+      line([[-1.12, S(-1.12)], ...arc].map(([z, y]) => sp(z, y)));                                              // 뒷문 뒤 (아치를 돌아)
+      line([0.9, 0.4, 0, -0.4, -0.86].map((z) => sp(z, 0.34)));                                                 // 문 아래 (사이드 스커트 위)
+      if (sd < 0) { const fz = -1.62, fy = 0.915, q = [[fz + 0.085, fy + 0.075], [fz - 0.085, fy + 0.075], [fz - 0.085, fy - 0.075], [fz + 0.085, fy - 0.075], [fz + 0.085, fy + 0.075]]; line(q.map(([z, y]) => sp(z, y))); }   // 주유구
+      // 매립 손잡이: 어두운 홈 + 차체 색 손잡이
+      for (const zc of [0.035, -0.84]) {
+        const c = sidePt(sd, zc, 0.875, 0), a = Math.atan2(c.n[1], c.n[0]);
+        matte.add(new THREE.BoxGeometry(0.008, 0.036, 0.19), mtx(...add(c.p, mul(c.n, 0.001)), 0, 0, a), 0x111213);
+        paint.add(new THREE.BoxGeometry(0.01, 0.022, 0.17), mtx(...add(c.p, mul(c.n, 0.004)), 0, 0, a), PC);
+      }
+      // 사이드미러: 문에 붙은 검은 받침 + 차체 색 반구 덮개 + 뒤를 보는 거울 + 방향지시등
+      const mz = 0.8, my = F.yS(mz) + 0.06, mc = [sd * 0.975, my, mz];
+      const bp = sidePt(sd, mz + 0.05, F.yS(mz) - 0.03, 0); paint.add(new THREE.BoxGeometry(0.03, 0.08, 0.13), mtx(...bp.p, 0, 0, Math.atan2(bp.n[1], bp.n[0])), BLK);   // 문에 붙은 받침
+      tube(paint, add(bp.p, [0, 0.01, -0.01]), [sd * 0.93, my - 0.005, mz + 0.012], 0.017, BLK, 6);
+      { const g = new THREE.SphereGeometry(1, 12, 7, 0, Math.PI); paint.add(g, mtx(...mc, 0, 0, 0, 0.098, 0.052, 0.1), PC); }
+      disc(matte, add(mc, [0, 0, -0.0005]), [0, 0, -1], [0, 1, 0], 0.098, 0.052, BLK, 16);
+      disc(paint, add(mc, [0, 0, -0.003]), [0, 0, -1], [0, 1, 0], 0.088, 0.044, 0x5d6973, 16);
+      paint.add(new THREE.BoxGeometry(0.06, 0.012, 0.012), mtx(sd * 1.045, my - 0.01, mz + 0.064, 0, sd * 0.835, 0), 0xd2862a);   // 방향지시등 (덮개 바깥 아래 모서리)
+    });
+    if (lo) return;
+    // 보닛 틈 (펜더 윗면을 따라 + 앞 가로)
+    const xh = (z) => F.hw(z) - F.sh(z) - 0.035, hood = [];
+    for (let k = 0; k <= 10; k++) { const z = 1.12 + (2.235 - 1.12) * k / 10; hood.push(topPt(z, -xh(z), OFF)); }
+    for (let k = 1; k < 8; k++) { const x = -xh(2.235) + 2 * xh(2.235) * k / 8; hood.push(topPt(2.235, x, OFF)); }
+    for (let k = 10; k >= 0; k--) { const z = 1.12 + (2.235 - 1.12) * k / 10; hood.push(topPt(z, xh(z), OFF)); }
+    ribbon(matte, hood, W, GAP);
+    // 트렁크 틈: 윗면 양옆 → 뒷면 세로 → 아래 가로
+    both((sd) => {
+      const deck = []; for (let k = 0; k <= 6; k++) { const z = -1.86 - (2.268 - 1.86) * k / 6; deck.push(topPt(z, sd * 0.62, OFF)); }
+      ribbon(matte, deck, W, GAP);
+      const sL = (() => { const C = contour(-1, 0.8); for (let k = 1; k < C.p.length; k++) if (C.p[k][0] >= 0.62) return C.s[k - 1] + (0.62 - C.p[k - 1][0]) / ((C.p[k][0] - C.p[k - 1][0]) || 1) * (C.s[k] - C.s[k - 1]); return 0.6; })();
+      const vt = []; for (let k = 0; k <= 6; k++) vt.push(wrap(-1, sd, sL, 0.99 - 0.39 * k / 6, OFF)); ribbon(matte, vt, W, GAP);
+      const hz = []; for (let k = 0; k <= 5; k++) hz.push(wrap(-1, sd, sL * (1 - k / 5), 0.6, OFF)); ribbon(matte, hz, W, GAP);
+    });
+    // 와이퍼 (유리 아래쪽에 누움)
+    for (const [x0, x1] of [[0.42, -0.2], [-0.12, -0.66]]) {
+      const zA = 1.03, zB = 0.93, a = [x0, cabTop(zA, x0) + 0.012, zA], b = [x1, cabTop(zB, x1) + 0.012, zB];
+      tube(matte, a, b, 0.008, 0x0d0e0f, 4); tube(matte, add(a, [0, 0.008, -0.01]), add(b, [0, 0.008, -0.01]), 0.005, 0x0d0e0f, 4);
+    }
+    // 지붕 상어 지느러미 안테나 (광택 검정)
+    { const zr = -0.86, yr = RF(zr) - 0.004, sh = new THREE.Shape(); [[0, 0], [-0.17, 0], [-0.15, 0.022], [-0.1, 0.05], [-0.045, 0.062], [-0.02, 0.05], [0.004, 0.015]].forEach(([a, b], i) => (i ? sh.lineTo(a, b) : sh.moveTo(a, b)));
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false }); g.rotateY(-Math.PI / 2); g.translate(0.025, 0, 0); paint.add(g, mtx(0, yr, zr), BLK); }
+    // 뒤 유리 위 보조 제동등
+    tail.box(-0.13, RF(-1.03) - 0.05, -1.03, 0.13, RF(-1.03) - 0.038, -1.02, 0);
+  }
+
+  // ============================================================
+  // 실내 (유리 너머로 보이는 것)
+  // ============================================================
+  function interior(o) {
+    const { paint, matte } = o, SEAT = 0x2b2c30, INS = 0x3a3c41, DASH = 0x1c1d20, TR = 0x9a9ea3;
+    const beam = (vb, x0, x1, za, ya, zb, yb, th, col) => vb.add(new THREE.BoxGeometry(Math.abs(x1 - x0), th, Math.hypot(zb - za, yb - ya)), mtx((x0 + x1) / 2, (ya + yb) / 2, (za + zb) / 2, -Math.atan2(yb - ya, zb - za), 0, 0), col);
+    // 바닥 · 앞 격벽 · 뒷좌석 뒤 칸막이 · 천장
+    matte.box(-0.76, 0.24, -1.78, 0.76, 0.27, 0.95, 0x18181a);
+    matte.box(-0.76, 0.27, 0.74, 0.76, 0.66, 0.8, DASH);
+    matte.box(-0.74, 0.27, -1.8, 0.74, 0.98, -1.74, 0x1a1a1c);
+    { let yc = 9; for (const z of [-0.95, -0.4, 0.1]) for (const x of [0, 0.56]) yc = Math.min(yc, cabTop(z, x)); matte.box(-0.56, yc - 0.03, -0.95, 0.56, yc - 0.018, 0.1, 0x77746e); }   // 천장 (지붕 아래로 숨김)
+    // 도어 트림: 앞문 · 뒷문(아치 위) · 창틀 선반 · 팔걸이 · 은색 손잡이
+    both((sd) => {
+      const X = (a, b) => [sd * a, sd * b].sort((p, q) => p - q);
+      { const [a, b] = X(0.745, 0.79); matte.box(a, 0.3, -0.245, b, F.yS(0.3) - 0.03, 0.9, 0x26272b); matte.box(a, 0.3, -0.9, b, F.yS(-0.6) - 0.03, -0.25, 0x26272b); matte.box(a, 0.77, -1.5, b, F.yS(-1.2) - 0.03, -0.9, 0x26272b); }
+      { const [a, b] = X(0.7, 0.812); beam(matte, a, b, 0.9, F.yS(0.9) - 0.022, -0.24, F.yS(-0.24) - 0.022, 0.016, DASH); beam(matte, a, b, -0.25, F.yS(-0.25) - 0.022, -1.5, F.yS(-1.5) - 0.022, 0.016, DASH); }
+      { const [a, b] = X(0.69, 0.745); matte.box(a, 0.6, -0.15, b, 0.65, 0.45, INS); matte.box(a, 0.6, -1.1, b, 0.65, -0.5, INS); }
+      { const [a, b] = X(0.738, 0.746); paint.box(a, 0.79, 0.3, b, 0.81, 0.42, TR); paint.box(a, 0.79, -0.58, b, 0.81, -0.46, TR); }
+      // 뒷바퀴 집 (실내 쪽)
+      { const [a, b] = X(0.62, 0.635); matte.box(a, 0.27, -1.74, b, 0.77, -0.93, 0x1a1a1c); const [c, d] = X(0.62, 0.79); matte.box(c, 0.745, -1.74, d, 0.775, -0.93, 0x1a1a1c); }
+    });
+    // 대시보드: 몸통 · 위 둥근 패드 · 계기판 후드와 화면 · 가운데 화면 · 송풍구 · 은색 장식 선
+    matte.box(-0.76, 0.62, 0.58, 0.76, 0.93, 1.06, DASH);
+    tube(matte, [-0.75, 0.935, 0.6], [0.75, 0.935, 0.6], 0.03, DASH, 8);
+    matte.box(0.235, 0.94, 0.5, 0.565, 1.03, 0.66, 0x151618);
+    paint.box(0.255, 0.9, 0.575, 0.545, 0.99, 0.585, 0x15202a);
+    matte.box(-0.175, 0.975, 0.598, 0.175, 1.13, 0.612, 0x0e0f10, -0.14);
+    paint.box(-0.165, 0.985, 0.593, 0.165, 1.12, 0.6, 0x102231, -0.14);
+    for (const [x0, x1, y0] of [[-0.15, -0.04, 0.85], [0.04, 0.15, 0.85], [-0.73, -0.6, 0.865], [0.6, 0.73, 0.865]]) matte.box(x0, y0, 0.572, x1, y0 + 0.045, 0.582, 0x0b0b0c);
+    paint.box(-0.75, 0.8, 0.574, 0.75, 0.808, 0.58, TR);
+    // 센터 콘솔 · 변속 레버 · 팔걸이
+    matte.box(-0.12, 0.27, 0.45, 0.12, 0.84, 0.6, DASH);
+    matte.box(-0.1, 0.27, -0.72, 0.1, 0.58, 0.46, 0x202124);
+    matte.box(-0.095, 0.58, -0.72, 0.095, 0.64, -0.38, INS);
+    matte.box(-0.05, 0.58, 0.08, 0.05, 0.6, 0.26, 0x111214);
+    tube(paint, [0, 0.59, 0.18], [0, 0.67, 0.16], 0.011, 0x2a2b2e, 6);
+    paint.add(new THREE.SphereGeometry(0.026, 10, 7), mtx(0, 0.685, 0.155, 0, 0, 0, 1, 0.85, 1.2), 0x2a2b2e);
+    // 앞좌석 둘: 방석(앞이 살짝 들림) · 옆 날개 · 등받이(뒤로 누움) · 헤드레스트와 기둥
+    for (const xc of [0.4, -0.4]) {
+      matte.add(new THREE.BoxGeometry(0.46, 0.1, 0.52), mtx(xc, 0.415, -0.24, -0.07, 0, 0), SEAT); matte.add(new THREE.BoxGeometry(0.3, 0.1, 0.3), mtx(xc, 0.33, -0.13), 0x141416);   // 방석 + 레일 받침 (뒷사람 발이 밑으로)
+      matte.add(new THREE.BoxGeometry(0.3, 0.02, 0.44), mtx(xc, 0.457, -0.23, -0.07, 0, 0), INS);
+      for (const s of [1, -1]) matte.add(new THREE.BoxGeometry(0.07, 0.07, 0.48), mtx(xc + s * 0.2, 0.46, -0.24, -0.07, 0, 0), SEAT);
+      matte.add(new THREE.BoxGeometry(0.46, 0.68, 0.12), mtx(xc, 0.79, -0.56, -0.2, 0, 0), SEAT);
+      matte.add(new THREE.BoxGeometry(0.3, 0.56, 0.02), mtx(xc, 0.78, -0.494, -0.2, 0, 0), INS);
+      for (const s of [1, -1]) matte.add(new THREE.BoxGeometry(0.07, 0.6, 0.1), mtx(xc + s * 0.2, 0.78, -0.5, -0.2, 0, 0), SEAT);
+      matte.add(new THREE.BoxGeometry(0.24, 0.15, 0.1), mtx(xc, 1.25, -0.665, -0.12, 0, 0), SEAT);
+      for (const s of [1, -1]) tube(paint, [xc + s * 0.06, 1.12, -0.632], [xc + s * 0.06, 1.18, -0.65], 0.006, TR, 4);
+    }
+    // 뒷좌석 (2 + 가운데) · 헤드레스트
+    matte.add(new THREE.BoxGeometry(1.2, 0.16, 0.5), mtx(0, 0.38, -1.24, -0.06, 0, 0), SEAT);
+    for (const xc of [0.4, -0.4]) matte.add(new THREE.BoxGeometry(0.36, 0.02, 0.42), mtx(xc, 0.462, -1.22, -0.06, 0, 0), INS);
+    matte.add(new THREE.BoxGeometry(1.2, 0.62, 0.12), mtx(0, 0.76, -1.56, -0.22, 0, 0), SEAT);
+    for (const xc of [0.4, -0.4]) { matte.add(new THREE.BoxGeometry(0.34, 0.5, 0.02), mtx(xc, 0.74, -1.495, -0.22, 0, 0), INS); matte.add(new THREE.BoxGeometry(0.22, 0.11, 0.09), mtx(xc, 1.08, -1.66, -0.2, 0, 0), SEAT); }
+    // 핸들: 04_motion.js WHEEL.sedan 고리 그대로 (운전자 손이 여기를 잡음) + 바퀴살 셋 · 에어백 허브 · 기둥
+    const W0 = [0.4, 0.98, 0.42], T = -0.45, ct = Math.cos(T), st = Math.sin(T), wp = (x, y, z) => [W0[0] + x, W0[1] + y * ct - z * st, W0[2] + y * st + z * ct];
+    matte.add(new THREE.TorusGeometry(0.17, 0.021, 8, 26), mtx(...W0, T, 0, 0), 0x131416);
+    for (const a of [0, Math.PI, -Math.PI / 2]) tube(matte, wp(Math.cos(a) * 0.045, Math.sin(a) * 0.045, 0.02), wp(Math.cos(a) * 0.158, Math.sin(a) * 0.158, 0), 0.013, 0x1a1b1e, 5);
+    { const g = new THREE.CylinderGeometry(0.058, 0.064, 0.05, 12); g.rotateX(Math.PI / 2); matte.add(g, mtx(...wp(0, 0, 0.02), T, 0, 0), 0x1a1b1e); }
+    badge(paint, wp(0, 0, -0.0055), nrm(sub(wp(0, 0, -1), wp(0, 0, 0))), 0.016, TR);
+    tube(matte, wp(0, 0, 0.04), [0.4, 0.84, 0.64], 0.032, 0x161719, 8);   // 기둥 (앞 아래로 대시 속까지)
+    // 실내 거울
+    tube(matte, [0, 1.395, 0.16], [0, 1.35, 0.19], 0.008, 0x111214, 4);
+    matte.box(-0.12, 1.31, 0.185, 0.12, 1.365, 0.205, 0x141517);
+  }
+
+  // ============================================================
+  // 바퀴: 둥근 옆벽 타이어 + 5 쌍살 알로이 휠 · 안쪽 통 · 브레이크 디스크 (캘리퍼는 차체에 고정)
+  // ============================================================
+  function wheelGeo() {
+    const t = new VB(), m = new VB(), RB = 0.229;
+    const prof = [[-0.094, RB], [-0.108, 0.258], [-0.111, 0.288], [-0.102, 0.316], [-0.084, 0.329], [-0.03, 0.331], [0.03, 0.331], [0.084, 0.329], [0.102, 0.316], [0.111, 0.288], [0.108, 0.258], [0.094, RB]];
+    latheX(t, prof, 24, (i) => (i >= 4 && i <= 6 ? 0x121213 : i === 0 || i === 10 ? 0x161617 : 0x1d1d1f));
+    const SIL = 0xb7bbbf, DK = 0x18191b, DISC = 0x7e8287, RI = 0.222;
+    latheX(m, [[-0.09, RI], [0.09, RI]], 16, DK, [0, -1, 0]);                                                           // 안쪽 통
+    for (const sd of [1, -1]) {
+      latheX(m, [[sd * 0.085, 0.212], [sd * 0.1, 0.222], [sd * 0.1, 0.236]], 16, SIL, [sd, -0.3, 0]);                     // 테 (림 플랜지)
+      for (const [r0, r1, c, x] of [[0.06, 0.168, DISC, 0.006], [0.168, RI, DK, 0.003]]) { const g = new THREE.RingGeometry(r0, r1, 16, 1); g.rotateY(sd * Math.PI / 2); m.add(g, mtx(sd * x, 0, 0), c); }
+      // 바퀴살 5쌍 (V자 — 허브에서 테로 갈수록 벌어지고 바깥으로 나옴)
+      for (let i = 0; i < 5; i++) for (const d of [-1, 1]) {
+        const a0 = i / 5 * TAU + d * 0.05, a1 = i / 5 * TAU + d * 0.15, end = (a, r, hw, x, th) => { const R = [0, Math.cos(a), Math.sin(a)], T2 = [0, -Math.sin(a), Math.cos(a)], c = [x, R[1] * r, R[2] * r]; return [add(c, add(mul(T2, -hw), [sd * th, 0, 0])), add(c, add(mul(T2, hw), [sd * th, 0, 0])), add(c, add(mul(T2, hw), [-sd * th, 0, 0])), add(c, add(mul(T2, -hw), [-sd * th, 0, 0]))]; };
+        const A = end(a0, 0.058, 0.013, sd * 0.066, 0.008), B = end(a1, 0.214, 0.011, sd * 0.087, 0.006), mid = [sd * 0.075, Math.cos((a0 + a1) / 2) * 0.13, Math.sin((a0 + a1) / 2) * 0.13];
+        for (let k = 0; k < 4; k++) { const k1 = (k + 1) % 4, cc = mul(add(add(A[k], A[k1]), add(B[k], B[k1])), 0.25); quad(m, A[k], B[k], B[k1], A[k1], k === 0 ? SIL : k === 2 ? 0x5a5e62 : 0xa7abb0, sub(cc, mid)); }
+      }
+      // 허브 · 가운데 캡 · 물방울 배지
+      const hb = new THREE.CylinderGeometry(0.062, 0.066, 0.016, 10, 1, true); hb.rotateZ(Math.PI / 2); m.add(hb, mtx(sd * 0.068, 0, 0), SIL);
+      disc(m, [sd * 0.0765, 0, 0], [sd, 0, 0], [0, 1, 0], 0.04, 0.04, 0x2a2c2f, 12);
+      badge(m, [sd * 0.077, 0, 0], [sd, 0, 0], 0.022, 0xd6dadd);
+    }
+    const tire = t.build(), rim = m.build();
+    // 멀리서: 타이어 원기둥 + 양옆 휠 색 원판 (휠은 숨김)
+    const lt = new VB(), ct = new THREE.CylinderGeometry(0.33, 0.33, 0.22, 12); ct.rotateZ(Math.PI / 2); lt.add(ct, null, 0x1b1b1d);
+    for (const s of [1, -1]) { const g = new THREE.CircleGeometry(0.228, 10); g.rotateY(s * Math.PI / 2); lt.add(g, mtx(s * 0.1115, 0, 0), 0x5b5f63); }
+    tire.userData.lo = lt.build(); rim.userData.lo = 0;
+    return { tire, rim };
+  }
+  // 캘리퍼 (차체에 고정 · 디스크 위 조금 뒤 — 조향 축 가까이라 앞바퀴를 꺾어도 휠 밖으로 안 나옴)
+  function calipers(vb) {
+    for (const [x, y, z] of [[WX, WY, 1.33], [-WX, WY, 1.33], [WX, WY, -1.33], [-WX, WY, -1.33]]) {
+      const s = Math.sign(x), a = 0.3; vb.add(new THREE.BoxGeometry(0.05, 0.05, 0.1), mtx(x + s * 0.004, y + Math.cos(a) * 0.14, z - Math.sin(a) * 0.14, -a, 0, 0), 0x3d4044);
+    }
+  }
+
+  // ============================================================
+  // 짓기
+  // ============================================================
+  function build() {
+    const PC = 0x7c111a;   // 메탈릭 딥 레드
+    const hi = { paint: new VB(), matte: new VB(), glass: new VB(), lamp: new VB(), tail: new VB() };
+    const lo = { paint: new VB(), matte: new VB(), glass: new VB(), lamp: new VB(), tail: new VB() };
+    for (const [o, l] of [[hi, false], [lo, true]]) {
+      bodyLoft(o.paint, o.matte, PC, l); cabinLoft(o.paint, o.matte, o.glass, PC, l);
+      front(o, l); rear(o, l); sides(o, PC, l);
+    }
+    interior(hi); calipers(hi.matte);
+    for (const k in hi) hi[k].lo = lo[k];
+    const { tire, rim } = wheelGeo();
+    return { paint: hi.paint, matte: hi.matte, sglass: hi.glass, lamp: hi.lamp, tail: hi.tail, wheel: tire, rim, rimMat: 'metal',
+      wheels: [[WX, WY, 1.33, 1], [-WX, WY, 1.33, 1], [WX, WY, -1.33, 0], [-WX, WY, -1.33, 0]], wr: 0.33 };
+  }
+  VehModels.addType('sedan', build);
+  return { build, sideX, topY, contour };
+})();
+
+// ---------- 05_models_veh_uaz.js ----------
+// ============================================================
+// 05_models_veh_uaz.js — UAZ 새 모델 (초대규모 2부 · 자체 디자인): 냉전기 군용 경 4x4
+//  · 납작하게 찍어 낸 강판 차체: 따로 붙인 넓은 앞 펜더(앞이 둥글게 내려감) · 평평한 보닛(옆 걸쇠 · 경첩) · 거의 수직인 틀 앞유리(위에 매달린 와이퍼 · 접이 경첩)
+//    문 넷(바퀴 아치를 따라 모서리를 도려낸 문 · 드러난 경첩 · 손잡이 · 창틀 + 미닫이 창) · 눌러 찍은 띠(갈비)가 있는 옆판 · 둥글게 만 윗 가장자리와 아치 테
+//  · 캔버스 덮개: 활대(틀) 사이가 살짝 처진 천 · 아래 고정 띠 · 옆 투명 창 · 말아 올린 뒤 창 덮개 · 안쪽 면과 활대도 보임
+//  · 앞: 내 그릴(가운데 갈비 양옆으로 눌러 뺀 가로 루버 일곱 줄) · 둥근 전조등(크롬 테 · 유리 돔) · 펜더 위 차폭등 · 방향지시등 · ㄷ자 범퍼 · 견인 고리 · 가상 번호 'LDR 07-41'
+//  · 뒤: 옆으로 여는 뒷문 + 스페어 바퀴 · 제리캔 받침 · 작은 미등 · 범퍼 끝 둘 · 견인 갈고리 · 연료 주입구(왼쪽) · 삽(오른쪽) · 안테나(오른쪽 뒤)
+//  · 아래: 사다리 프레임 · 통짜 차축 둘(공 모양 너클 · 차동기) · 판 스프링 · 완충기 · 추진축 · 변속기 · 배기와 소음기 · 연료통 · 조향 막대
+//  · 실내: 철판 대시보드(둥근 계기 다섯 · 스위치 · 손잡이 · 사물함) · 핸들(04_motion.js WHEEL.uaz 고리 그대로) · 변속 · 부변속 레버 · 페달 · 버킷 시트 둘 · 뒤 벤치 · 무전기 · 바퀴 우물
+//  · 바퀴: 강철 휠(너트 다섯 · 통풍 구멍 · 무광 올리브) + 갈매기 블록 타이어 — 왼쪽 · 오른쪽이 같은 메시라 양쪽 면을 같게
+//  · 낡은 느낌은 정점 색: 햇빛 바램 얼룩 · 아래쪽 흙때 · 바퀴 뒤 흙먼지 · 모서리 칠 벗겨짐 (도장은 무광 coat — 군용)
+//  · 재질 다섯: coat(차체 · 캔버스 · 실내 · 고무) · chrome(전조등 테 · 거울 · 계기 테) · sglass(옅은 유리 — 안에 탄 사람이 보이게) · lamp · tail → 바퀴 8 + 5 = 13 그리기
+//  · 거리 단계(LOD): 같은 윤곽 · 색의 상자 모델 (vb.lo) · 바퀴 userData.lo
+//  · 그대로 둔 것: 바퀴 [±0.8, 0.44, 1.22 / −1.18] · wr 0.44 · 좌석 · 충돌 상자 · 물리 — 겉모습만
+//  · 실제 회사 이름 · 배지 · 그릴 모양 · 국적 표시는 쓰지 않는다
+// ============================================================
+const UazKit = (() => {
+  const { VB, mtx, tube, ball } = VehModels.kit, MK = MotoKit, { tri, mixC } = MotoKit, V3 = THREE.Vector3;
+  // ---------- 치수 (옛 UAZ · 08_vehicle.js VEH_TYPES.uaz 와 같음) ----------
+  const WX = 0.8, WR = 0.44, ZF = 1.22, ZR = -1.18, AR = 0.56, BX = 0.9, ZB = -2.02, YT = 1.235, FZ = 1.99;
+  const OD = 0x4f5a37, CV = 0x7b7457, DK = 0x151612, FRC = 0x2b2a22, AXC = 0x2f3027, RIMC = 0x4b5335, SEATC = 0x393b2f, JC = 0x46512f, STR = 0x4d4937;
+  // ---------- 얼룩 잡음 (0~1) ----------
+  const h3 = (i, j, k) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
+  function vn(x, y, z) {
+    const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = x - i, v = y - j, w = z - k, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), c = w * w * (3 - 2 * w);
+    const f = (dj, dk) => lerp(h3(i, j + dj, k + dk), h3(i + 1, j + dj, k + dk), a);
+    return lerp(lerp(f(0, 0), f(1, 0), b), lerp(f(0, 1), f(1, 1), b), c);
+  }
+  const archY = (z, zc) => { const d = z - zc; return Math.abs(d) < AR ? WR + Math.sqrt(AR * AR - d * d) : -1; };
+  const botF = (z) => Math.max(0.6, archY(z, ZF) + 0.004, archY(z, ZR) + 0.004);   // 옆판 아래 끝 (바퀴 아치를 따라 도려냄)
+  // 낡은 군용 도장: 바탕 → 햇빛 바램 얼룩 · 어두운 얼룩 · 아래쪽 흙먼지(바퀴 뒤가 더) · 맨 아래 젖은 흙 · e = 모서리 칠 벗겨짐
+  function wear(base, x, y, z, e = 0) {
+    const ax = Math.abs(x), n = vn(ax * 1.9 + 5.3, y * 1.9 + 1.1, z * 1.9), f = vn(ax * 8.1, y * 8.1 + 2.7, z * 8.1 + 4.4);
+    let c = mixC(base, 0x7e8261, 0.3 * sstep(0.45, 0.9, n));
+    c = mixC(c, 0x333725, 0.24 * sstep(0.55, 0.1, n) * f);
+    let d = 0; for (const wz of [ZF, ZR]) { const dz = z - wz, r = Math.hypot(dz, y - WR); d = Math.max(d, sstep(AR + 0.42, AR, r) * (dz < 0 ? 1 : 0.5)); }
+    c = mixC(c, 0x8b7f5e, clamp(sstep(1.0, 0.6, y) * 0.5 + d * 0.3, 0, 0.7) * (0.45 + 0.55 * f));
+    c = mixC(c, 0x2e2a20, sstep(0.75, 0.52, y) * 0.45 * (0.5 + 0.5 * f));
+    if (e) c = mixC(c, 0x8e8b76, e * (0.3 + 0.7 * f));
+    return c;
+  }
+  const pc = (p) => wear(OD, p[0], p[1], p[2]);
+  const pw = (x, y, z, e = 0) => wear(OD, x, y, z, e);
+  const bp = (x, e = 0) => mixC(mixC(OD, 0x34301f, 0.22), 0x8e8b76, e * (0.3 + 0.7 * vn(x * 8 + 3, 3, 1)));   // 범퍼 (흙탕물에 젖은 어두운 차체 색)
+  const inC = (p) => mixC(wear(OD, p[0], Math.max(p[1], 0.95), p[2]), 0x2c3122, 0.3);   // 안쪽 면 (그늘 · 흙 적게)
+  // 캔버스: 바랜 천 · 얼룩 · 지붕 먼지 · 아래 가장자리 때 / 안쪽은 어둡게
+  function cvc(p) {
+    const x = Math.abs(p[0]), y = p[1], z = p[2], n = vn(x * 2.3 + 9, y * 2.3, z * 2.3), f = vn(x * 9 + 1, y * 9, z * 9 + 3);
+    let c = mixC(CV, 0x9a9273, 0.2 * n); c = mixC(c, 0x5c573f, 0.28 * (1 - n) * f);
+    c = mixC(c, 0xa39b7c, 0.12 * sstep(1.92, 1.975, y) * f); return mixC(c, 0x57513c, 0.35 * sstep(1.36, 1.22, y));
+  }
+  const cvIn = (p) => mixC(cvc(p), 0x2f2c22, 0.55);
+
+  // ---------- 격자 면: P[i][j] → 삼각형 (정점 법선 · 정점 색) · out(p) 바깥 방향 · skip(i, j) 칸 건너뜀 · bk = [두께, 색(p)] 안쪽 면 ----------
+  function sheet(vb, P, col, out, skip, bk) {
+    const nu = P.length, nv = P[0].length, S = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const N = P.map((row, i) => row.map((p, j) => { const a = S(P[Math.min(nu - 1, i + 1)][j], P[Math.max(0, i - 1)][j]), b = S(row[Math.min(nv - 1, j + 1)], row[Math.max(0, j - 1)]); const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(n[0], n[1], n[2]) || 1; return [n[0] / l, n[1] / l, n[2] / l]; }));
+    const im = nu >> 1, jm = nv >> 1, o = out(P[im][jm]), m = N[im][jm], fl = m[0] * o[0] + m[1] * o[1] + m[2] * o[2] < 0;
+    if (fl) for (const row of N) for (const n of row) { n[0] = -n[0]; n[1] = -n[1]; n[2] = -n[2]; }
+    const C = P.map((row) => row.map((p) => col(p)));
+    const B = bk && P.map((row, i) => row.map((p, j) => { const n = N[i][j]; return [p[0] - n[0] * bk[0], p[1] - n[1] * bk[0], p[2] - n[2] * bk[0]]; }));
+    const BC = bk && B.map((row) => row.map((p) => bk[1](p)));
+    const q = fl ? [[0, 0], [1, 1], [1, 0], [0, 0], [0, 1], [1, 1]] : [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]];
+    for (let i = 0; i < nu - 1; i++) for (let j = 0; j < nv - 1; j++) {
+      if (skip && skip(i, j)) continue;
+      for (const [a, b] of q) MK.put(vb, P[i + a][j + b], N[i + a][j + b], C[i + a][j + b]);
+      if (B) for (let k = 5; k >= 0; k--) { const [a, b] = q[k], n = N[i + a][j + b]; MK.put(vb, B[i + a][j + b], [-n[0], -n[1], -n[2]], BC[i + a][j + b]); }
+    }
+  }
+  // fn(t) 로 지은 VB 를 행렬 m 으로 옮겨 dst 에 더함 (등받이 · 스페어 바퀴)
+  function xf(dst, m, fn) {
+    const t = new VB(); fn(t); const nm = new THREE.Matrix3().getNormalMatrix(m), v = new V3();
+    for (let i = 0; i < t.p.length; i += 3) { v.set(t.p[i], t.p[i + 1], t.p[i + 2]).applyMatrix4(m); dst.p.push(v.x, v.y, v.z); v.set(t.n[i], t.n[i + 1], t.n[i + 2]).applyMatrix3(nm).normalize(); dst.n.push(v.x, v.y, v.z); dst.c.push(t.c[i], t.c[i + 1], t.c[i + 2]); }
+  }
+  // 얇은 판 하나(양면): q = [[z, y], …] 네 점 · x 고정 (옆 창 유리)
+  function pane(vb, q, X, col) { const p = q.map(([z, y]) => [X, y, z]); for (const s of [1, -1]) { const n = [s, 0, 0], o = (v) => [v[0] + s * 0.002, v[1], v[2]]; tri(vb, o(p[0]), o(p[1]), o(p[2]), col, n); tri(vb, o(p[0]), o(p[2]), o(p[3]), col, n); } }
+  // ---------- 군용 스텐실 글자 (가로 3 · 세로 5 칸 획 · 긴 획은 가운데가 끊김) — 지어낸 번호만 ----------
+  const FONT = { L: [[0, 0, 0, 4], [0, 0, 2, 0]], D: [[0, 0, 0, 4], [0, 4, 1.4, 4], [0, 0, 1.4, 0], [2, 0.6, 2, 3.4], [1.4, 4, 2, 3.4], [1.4, 0, 2, 0.6]], R: [[0, 0, 0, 4], [0, 4, 2, 4], [2, 2, 2, 4], [0, 2, 2, 2], [0.8, 2, 2, 0]],
+    '0': [[0, 0, 0, 4], [2, 0, 2, 4], [0, 4, 2, 4], [0, 0, 2, 0]], '1': [[1, 0, 1, 4], [0.3, 3.3, 1, 4]], '4': [[0, 4, 0, 2], [0, 2, 2, 2], [1.6, 0, 1.6, 4]], '7': [[0, 4, 2, 4], [2, 4, 0.8, 0]], '-': [[0.4, 2, 1.6, 2]] };
+  //  O 가운데 · R 읽는 방향 · U 글자 위 · N 바깥 법선 · h 글자 높이
+  function stencil(vb, str, h, O, R, U, N, col) {
+    const g = h / 4, adv = 3.4 * g, th = 0.72 * g, n = str.length, u0 = -(n * adv - 1.4 * g) / 2;
+    const P = (u, v) => [0, 1, 2].map((k) => O[k] + R[k] * u + U[k] * v + N[k] * 0.0012);
+    const seg = (ax, ay, bx, by) => { const L = Math.hypot(bx - ax, by - ay) || 1, dx = (bx - ax) / L * th / 2, dy = (by - ay) / L * th / 2; tri(vb, P(ax - dx - dy, ay - dy + dx), P(bx + dx - dy, by + dy + dx), P(bx + dx + dy, by + dy - dx), col, N); tri(vb, P(ax - dx - dy, ay - dy + dx), P(bx + dx + dy, by + dy - dx), P(ax - dx + dy, ay - dy - dx), col, N); };
+    for (let i = 0; i < n; i++) for (const [x0, y0, x1, y1] of FONT[str[i]] || []) {
+      const ax = u0 + i * adv + x0 * g, ay = (y0 - 2) * g, bx = u0 + i * adv + x1 * g, by = (y1 - 2) * g, L = Math.hypot(bx - ax, by - ay);
+      if (L > 3 * g) { const k0 = 0.5 - 0.35 * g / L, k1 = 0.5 + 0.35 * g / L; seg(ax, ay, ax + (bx - ax) * k0, ay + (by - ay) * k0); seg(ax + (bx - ax) * k1, ay + (by - ay) * k1, bx, by); } else seg(ax, ay, bx, by);
+    }
+  }
+
+  // ---------- 바퀴 ----------
+  //  돌기 하나 (네 면 · 바닥과 가운데 끝은 없음): x0 → x1 · 반지름 r0~r1 · 각 a 가운데 · 각 폭 da · sk = 어깨 쪽으로 갈수록 비끼는 정도(갈매기 무늬)
+  function lug(vb, x0, x1, r0, r1, a, da, sk, col) {
+    const xc = Math.abs(x0), P = (x, r, k) => { const t = a + (k - 0.5) * da + sk * (Math.abs(x) - xc); return [x, Math.cos(t) * r, Math.sin(t) * r]; };
+    const ra = [0, Math.cos(a), Math.sin(a)], tg = [0, -Math.sin(a), Math.cos(a)], sx = Math.sign(x1 - x0), Q = (p, q, r, s, w) => { tri(vb, p, q, r, col, w); tri(vb, p, r, s, col, w); };
+    Q(P(x0, r1, 0), P(x1, r1, 0), P(x1, r1, 1), P(x0, r1, 1), ra);
+    Q(P(x0, r0, 0), P(x1, r0, 0), P(x1, r1, 0), P(x0, r1, 0), [0, -tg[1], -tg[2]]); Q(P(x0, r0, 1), P(x1, r0, 1), P(x1, r1, 1), P(x0, r1, 1), tg);
+    Q(P(x1, r0, 0), P(x1, r1, 0), P(x1, r1, 1), P(x1, r0, 1), [sx, 0, 0]);
+  }
+  //  군용 험지 타이어: 불룩한 옆면 + 엇갈린 갈매기 돌기 (축 x · 바퀴 중심 원점)
+  function tyreVB(t, seg = 14, nk = 14) {
+    const prof = [[-0.1, 0.238], [-0.128, 0.285], [-0.135, 0.345], [-0.126, 0.402], [-0.092, 0.423], [0.092, 0.423], [0.126, 0.402], [0.135, 0.345], [0.128, 0.285], [0.1, 0.238]];
+    MK.latheX(t, prof, seg, (p, i) => (i === 2 || i === 7 ? 0x252526 : 0x1a1a1b), (p) => { const r = Math.hypot(p[1], p[2]) || 1; return [p[0], p[1] / r * (r - 0.33), p[2] / r * (r - 0.33)]; });
+    const da = TAU / nk; for (let k = 0; k < nk; k++) for (const s of [1, -1]) lug(t, s * 0.012, s * 0.126, 0.402, WR, (k + (s > 0 ? 0 : 0.5)) * da, da * 0.46, 1.15, 0x1f1f20);
+  }
+  //  강철 휠 (무광 올리브): 테 · 깊은 접시 · 눌러 찍은 고리 · 통풍 구멍 다섯 · 너트 다섯 · 허브 덮개 — both 면 양쪽 (스페어는 바깥쪽만)
+  function rimVB(m, seg = 12, both = true, holes = true) {
+    const half = [[0.066, 0.0005], [0.042, 0.07], [0.04, 0.15], [0.054, 0.184], [0.03, 0.208], [0.106, 0.22], [0.118, 0.258]];
+    const col = (p, i) => (i === 0 ? 0x434a2f : i >= 5 ? mixC(RIMC, 0x8a876f, 0.35) : i === 3 ? mixC(RIMC, 0x7d7a62, 0.15) : RIMC);
+    for (const s of both ? [1, -1] : [1]) MK.latheX(m, half.map(([x, r]) => [s * x, r]), seg, col, (p) => [s, -p[1], -p[2]]);
+    for (const s of both ? [1, -1] : [1]) for (let k = 0; k < 5; k++) {
+      const a = k / 5 * TAU, b = a + Math.PI / 5, g = new THREE.CylinderGeometry(0.0145, 0.0145, 0.026, 6, 1, true); g.rotateZ(-s * Math.PI / 2);
+      m.add(g, mtx(s * 0.05, Math.cos(a) * 0.1, Math.sin(a) * 0.1, a, 0, 0), 0x6e6c5a);
+      const c = new THREE.CircleGeometry(0.0145, 6); c.rotateY(s * Math.PI / 2); m.add(c, mtx(s * 0.063, Math.cos(a) * 0.1, Math.sin(a) * 0.1, a, 0, 0), 0x7a786a);
+      if (!holes) continue;
+      const h = new THREE.CircleGeometry(1, 6); h.rotateY(s * Math.PI / 2); m.add(h, mtx(s * 0.0415, Math.cos(b) * 0.132, Math.sin(b) * 0.132, b, 0, 0, 1, 0.012, 0.018), 0x0e0f0c);
+    }
+  }
+  function wheelGeo() {
+    const t = new VB(), m = new VB(); tyreVB(t); rimVB(m);
+    const tire = t.build(), rim = m.build(), lo = new VB(), g = new THREE.CylinderGeometry(WR, WR, 0.26, 10); g.rotateZ(Math.PI / 2); lo.add(g, null, 0x1a1a1b);
+    for (const s of [1, -1]) { const d = new THREE.CircleGeometry(0.24, 8); d.rotateY(s * Math.PI / 2); lo.add(d, mtx(s * 0.132, 0, 0), RIMC); }
+    tire.userData.lo = lo.build(); rim.userData.lo = 0;
+    return { tire, rim };
+  }
+
+  // ============================================================
+  function build() {
+    const hv = new VB(), mt = new VB(), gl = new VB(), lp = new VB(), tl = new VB();
+    const bx = (vb, cx, cy, cz, sx, sy, sz, col, rx = 0, ry = 0, rz = 0) => vb.add(new THREE.BoxGeometry(sx, sy, sz), mtx(cx, cy, cz, rx, ry, rz), col);
+    const cyl = (vb, r0, r1, h, seg, m, col, open = false) => vb.add(new THREE.CylinderGeometry(r1, r0, h, seg, 1, open), m, col);
+    const rod = (vb, a, b, r, col, seg = 6) => tube(vb, a, b, r, col, seg);
+    const GLC = 0x92a4a8;
+    // 안쪽 면 하나 (평평한 판 · 안을 봄): x 고정 판 (z0~z1 · y0~y1) — 문 · 옆판 안쪽
+    const inPlane = (s, X, z0, z1, y0, y1, col) => { const g = new THREE.PlaneGeometry(z1 - z0, y1 - y0); g.rotateY(-s * Math.PI / 2); hv.add(g, mtx(X, (y0 + y1) / 2, (z0 + z1) / 2), col); };
+    // ---------- 옆판: 앞문 · 뒷문 · 뒤 적재함 옆 (아치를 따라 도려낸 아래 끝 · 안쪽 면) ----------
+    const zList = (z0, z1) => { const o = [z0]; let z = z0; while (z < z1 - 1e-4) { const inA = Math.abs(z - ZF) < AR + 0.06 || Math.abs(z - ZR) < AR + 0.06; z = Math.min(z1, z + (inA ? 0.07 : 0.16)); if (z1 - z < 0.02) z = z1; o.push(z); } return o; };
+    const sidePanel = (s, z0, z1, ny) => sheet(hv, zList(z0, z1).map((z) => { const yb = botF(z), row = []; for (let j = 0; j <= ny; j++) row.push([s * BX, yb + (YT - yb) * j / ny, z]); return row; }), pc, () => [s, 0, 0]);
+    const DOOR = [[0.05, 0.955], [-0.835, 0.035]];
+    for (const s of [1, -1]) {
+      for (const [z0, z1] of DOOR) sidePanel(s, z0, z1, 4);
+      sidePanel(s, ZB, -0.85, 4);
+      for (const [z0, z1] of [...DOOR, [ZB + 0.03, -0.85]]) inPlane(s, s * (BX - 0.03), z0, z1, 0.645, YT, inC([s * BX, 1.0, (z0 + z1) / 2]));
+      for (const [z0, z1] of DOOR) bx(hv, s * (BX - 0.017), YT + 0.011, (z0 + z1) / 2, 0.042, 0.026, z1 - z0, pw(s * BX, YT, (z0 + z1) / 2, 0.3));   // 문 위 테 (두께를 덮음)
+      for (const z of [-0.8425, 0.0425, 0.9625]) { const yb = botF(z); bx(hv, s * (BX - 0.03), (yb + YT) / 2, z, 0.05, YT - yb, 0.022, DK); }   // 틈 뒤 어두운 문틀
+      rod(hv, [s * (BX - 0.012), YT + 0.008, ZB + 0.012], [s * (BX - 0.012), YT + 0.008, -0.85], 0.02, pw(s * BX, YT, -1.4, 0.35), 6);   // 적재함 윗 가장자리 (둥글게 만 테)
+      // 눌러 찍은 띠: 옆 전체 (문 손잡이 아래) + 뒤 아치 뒤 아래쪽
+      for (const [z0, z1] of [...DOOR, [ZB + 0.03, -0.865]]) rod(hv, [s * (BX - 0.005), 1.1, z0 + 0.03], [s * (BX - 0.005), 1.1, z1 - 0.03], 0.011, pw(s * BX, 1.1, (z0 + z1) / 2, 0.2), 4);
+      rod(hv, [s * (BX - 0.005), 0.8, ZB + 0.03], [s * (BX - 0.005), 0.8, ZR - AR - 0.07], 0.011, pw(s * BX, 0.8, -1.9, 0.2), 4);
+      // 아치 테 (말아 접은 가장자리) — 판마다 끊김
+      for (const [zc, segs] of [[ZF, [[0.66, 0.955]]], [ZR, [[ZB, -0.85], [-0.835, 0.035]]]]) for (const [z0, z1] of segs) {
+        const pts = []; for (let k = 0; k <= 13; k++) { const a = k / 13 * Math.PI, z = zc - Math.cos(a) * (AR + 0.004), y = WR + Math.sin(a) * (AR + 0.004); if (y >= 0.6 && z >= z0 + 0.004 && z <= z1 - 0.004) pts.push([s * (BX + 0.002), y, z]); }
+        if (pts.length > 1) MK.sweep(hv, pts, 0.016, pw(s * BX, 0.85, zc, 0.45), 4);
+      }
+      bx(hv, s * (BX - 0.022), 0.578, 0.02, 0.046, 0.046, 1.31, pw(s * BX, 0.58, 0, 0.3));   // 문턱
+      // 경첩 (문 앞 끝 · 드러난 축) · 손잡이 · 열쇠 구멍
+      for (const [zh, zl, ys] of [[0.962, 0.9, [1.0, 1.17]], [0.042, -0.02, [0.8, 1.14]]]) for (const y of ys) {
+        cyl(hv, 0.013, 0.013, 0.075, 6, mtx(s * (BX + 0.012), y, zh), 0x30342a, true); bx(hv, s * (BX + 0.004), y, zl, 0.008, 0.052, 0.11, pw(s * BX, y, zl, 0.35));
+      }
+      for (const z of [0.13, -0.75]) { MK.sweep(hv, [[s * BX, 1.165, z + 0.065], [s * (BX + 0.028), 1.165, z + 0.05], [s * (BX + 0.028), 1.165, z - 0.05], [s * BX, 1.165, z - 0.065]], 0.008, 0x2a2b26, 4); cyl(mt, 0.011, 0.011, 0.012, 6, mtx(s * (BX + 0.005), 1.13, z + 0.1, 0, 0, -s * Math.PI / 2), 0xaeb2ae); }
+    }
+    // ---------- 바퀴 우물: 뒤 (적재함 안 상자 — 안은 차체 색, 바퀴 쪽은 어둡게) · 앞 (펜더 아래 · 엔진룸 벽) ----------
+    const WD = 0x1f1e19;
+    for (const s of [1, -1]) {
+      const aR = Math.asin((0.645 - WR) / AR), arc = (zc, a0, xs) => { const P = []; for (let k = 0; k <= 10; k++) { const a = a0 + (Math.PI - 2 * a0) * k / 10; P.push(xs.map((x) => [s * x, WR + Math.sin(a) * AR, zc - Math.cos(a) * AR])); } return P; };
+      sheet(hv, arc(ZR, aR, [0.64, 0.77, 0.895]), () => WD, (p) => [0, WR - p[1], ZR - p[2]], null, [0.01, inC]);
+      { const P = []; for (let k = 0; k <= 10; k++) { const a = aR + (Math.PI - 2 * aR) * k / 10, z = ZR - Math.cos(a) * AR; P.push([[s * 0.64, 0.645, z], [s * 0.64, WR + Math.sin(a) * AR, z]]); } sheet(hv, P, inC, () => [-s, 0, 0], null, [0.008, () => WD]); }
+      const aF = Math.asin((0.6 - WR) / AR);
+      sheet(hv, arc(ZF, aF, [0.44, 0.7, 0.955]), () => WD, (p) => [0, WR - p[1], ZF - p[2]]);
+      bx(hv, s * 0.44, 0.86, ZF, 0.012, 0.52, 1.12, WD);   // 엔진룸 옆벽
+    }
+    // ---------- 앞 펜더 (따로 붙인 넓은 날개 · 앞이 둥글게 내려감) ----------
+    const wTop = (z) => (z <= 1.76 ? 1.12 : 0.7 + 0.42 * Math.sqrt(Math.max(0, 1 - ((z - 1.76) / 0.275) ** 2)));
+    const wBot = (z) => Math.max(z > ZF ? 0.66 : 0.6, archY(z, ZF));
+    const wz = []; for (let z = 0.975; z < 1.7; z += 0.125) wz.push(z); for (let k = 0; k <= 6; k++) wz.push(1.76 + 0.27 * Math.sin(k / 6 * Math.PI / 2));
+    for (const s of [1, -1]) {
+      const sec = (z) => { const yt = wTop(z), yb = Math.min(wBot(z), yt - 0.012), yA = Math.max(yb, yt - 0.05); return [[0.622, yt - 0.003], [0.72, yt + 0.004], [0.9, yt + 0.001], [0.951, yt - 0.02], [0.965, yA], [0.964, Math.min(yA, yb + 0.006)], [0.94, yb - 0.003]].map(([x, y]) => [s * x, y, z]); };
+      sheet(hv, wz.map(sec), (p) => pw(p[0], p[1], p[2], Math.abs(p[0]) > 0.945 && p[1] > 1.06 ? 0.4 : 0), () => [s, 1, 0]);
+      bx(hv, s * 0.794, (wBot(0.975) + 1.12) / 2, 0.977, 0.344, 1.12 - wBot(0.975), 0.006, pw(s * 0.9, 1.0, 0.97));   // 뒤 끝 막음
+      bx(hv, s * 0.794, 0.68, 2.027, 0.344, 0.04, 0.006, pw(s * 0.9, 0.68, 2.03, 0.3));                            // 앞 끝
+      bx(hv, s * 0.79, 0.658, 1.885, 0.35, 0.006, 0.29, WD);                                                       // 앞쪽 아랫면
+      // 보닛 옆 · 펜더 사이 안쪽 벽 (펜더가 앞으로 내려가며 생기는 틈을 막음)
+      sheet(hv, [1.7, 1.78, 1.85, 1.91, 1.95, 1.99].map((z) => [[s * 0.621, wTop(z) - 0.01, z], [s * 0.621, 1.2, z]]), (p) => pw(p[0], p[1], p[2]), () => [s, 0, 0]);
+      // 펜더 위 차폭등 (앞을 봄)
+      const sx = s * 0.86, sz = 1.64; cyl(hv, 0.03, 0.03, 0.028, 6, mtx(sx, 1.133, sz), 0x30362a); cyl(hv, 0.026, 0.026, 0.07, 8, mtx(sx, 1.172, sz, Math.PI / 2, 0, 0), 0x3a4129);
+      lp.add(new THREE.CircleGeometry(0.02, 10), mtx(sx, 1.172, sz + 0.0355), 0);
+    }
+    // ---------- 카울 (앞유리 아래) · 카울 옆 ----------
+    bx(hv, 0, 1.24, 1.008, 1.8, 0.03, 0.076, pw(0, 1.24, 1.0, 0.1));
+    for (const s of [1, -1]) bx(hv, s * (BX - 0.015), 1.177, 1.008, 0.03, 0.155, 0.076, pw(s * BX, 1.18, 1.0, 0.15));
+    // ---------- 보닛: 살짝 둥근 윗면 · 앞이 말려 내려감 · 경첩 · 옆 걸쇠 · 스텐실 번호 ----------
+    {
+      const H = [[0.622, 1.115], [0.622, 1.205], [0.614, 1.236], [0.588, 1.251], [0.36, 1.259], [0, 1.263]], hs = [...H.map(([x, y]) => [-x, y]), ...H.slice(0, -1).reverse()];
+      const hz = [1.045, 1.2, 1.38, 1.56, 1.74, 1.88, 1.94, 1.975, 2.0];
+      sheet(hv, hz.map((z) => { const k = clamp((z - 1.93) / 0.07, 0, 1), dr = 0.05 * k * k; return hs.map(([x, y]) => [x, y - dr * sstep(1.2, 1.25, y), z]); }), (p) => pw(p[0], p[1], p[2], p[2] > 1.975 ? 0.4 : Math.abs(p[0]) > 0.6 && p[1] > 1.2 ? 0.25 : 0), () => [0, 1, 0]);
+      for (const s of [1, -1]) {
+        rod(hv, [s * 0.34, 1.268, 1.056], [s * 0.5, 1.268, 1.056], 0.011, 0x3a3f2c, 4);
+        for (const z of [1.3, 1.83]) { bx(hv, s * 0.629, 1.17, z, 0.012, 0.056, 0.036, 0x30342a); bx(hv, s * 0.637, 1.175, z + 0.01, 0.008, 0.05, 0.01, 0x262722, -0.4, 0, 0); }
+        stencil(hv, '07-41', 0.05, [s * 0.623, 1.162, 1.44], [0, 0, -s], [0, 1, 0], [s, 0, 0], 0xd9d6c8);
+      }
+    }
+    // ---------- 앞판: 그릴(가운데 갈비 + 가로 루버 일곱 줄 · 테) · 전조등 · 방향지시등 ----------
+    {
+      const P = []; for (let i = 0; i <= 4; i++) { const x = -0.622 + 1.244 * i / 4, row = []; for (let j = 0; j <= 3; j++) row.push([x, 0.62 + 0.595 * j / 3, FZ]); P.push(row); }
+      sheet(hv, P, pc, () => [0, 0, 1]);
+      bx(hv, 0, 0.93, FZ + 0.008, 0.07, 0.43, 0.016, pw(0, 0.93, FZ, 0.25));
+      for (const c of [1, -1]) for (let r = 0; r < 7; r++) { const y = 0.76 + r * 0.056; hv.add(new THREE.PlaneGeometry(0.27, 0.026), mtx(c * 0.19, y, FZ + 0.002), 0x0c0d0b); hv.add(new THREE.PlaneGeometry(0.28, 0.034), mtx(c * 0.19, y + 0.012, FZ + 0.014, -1.0, 0, 0), pw(c * 0.19, y, FZ, 0.2)); }
+      for (const [x, y, w, h] of [[0, 1.152, 0.72, 0.02], [0, 0.712, 0.72, 0.02], [0.35, 0.932, 0.02, 0.46], [-0.35, 0.932, 0.02, 0.46]]) bx(hv, x, y, FZ + 0.006, w, h, 0.012, pw(x, y, FZ, 0.3));
+      for (const s of [1, -1]) {
+        const x = s * 0.48, y = 0.995;
+        cyl(hv, 0.118, 0.118, 0.05, 14, mtx(x, y, FZ + 0.018, Math.PI / 2, 0, 0), 0x2b2e24, true);
+        mt.add(new THREE.TorusGeometry(0.108, 0.012, 3, 16), mtx(x, y, FZ + 0.043), 0xc8ccce);
+        lp.add(new THREE.CircleGeometry(0.097, 16), mtx(x, y, FZ + 0.034), 0);
+        gl.add(new THREE.SphereGeometry(0.124, 14, 2, 0, TAU, 0, 0.9).rotateX(Math.PI / 2), mtx(x, y, FZ, 0, 0, 0, 1, 1, 0.5), 0xeef4f4);
+        cyl(hv, 0.036, 0.036, 0.016, 10, mtx(x, 0.795, FZ + 0.008, Math.PI / 2, 0, 0), 0x2b2e24); cyl(hv, 0.03, 0.027, 0.026, 10, mtx(x, 0.795, FZ + 0.022, Math.PI / 2, 0, 0), 0xc98a2e);
+      }
+    }
+    // ---------- 앞 범퍼 (ㄷ자 강철) · 받침 · 견인 고리 · 번호판 ----------
+    {
+      const y0 = 0.485, y1 = 0.625, z0 = 2.045, z1 = 2.125;
+      bx(hv, 0, (y0 + y1) / 2, z1 - 0.006, 1.94, y1 - y0, 0.012, bp(0, 0.12));
+      bx(hv, 0, y1 - 0.005, (z0 + z1) / 2, 1.94, 0.01, z1 - z0, bp(0.5, 0.3)); bx(hv, 0, y0 + 0.005, (z0 + z1) / 2, 1.94, 0.01, z1 - z0, bp(0));
+      for (const s of [1, -1]) {
+        bx(hv, s * 0.965, (y0 + y1) / 2, (z0 + z1) / 2 - 0.01, 0.012, y1 - y0, 0.09, bp(s, 0.3), 0, s * 0.5, 0);
+        bx(hv, s * 0.4, 0.56, 2.02, 0.07, 0.09, 0.06, FRC);
+        bx(hv, s * 0.52, 0.47, 2.1, 0.05, 0.05, 0.07, 0x34362e); hv.add(new THREE.TorusGeometry(0.04, 0.013, 4, 7, Math.PI * 1.2), mtx(s * 0.52, 0.47, 2.15, 0, Math.PI / 2, -Math.PI * 0.6), 0x34362e);
+      }
+      bx(hv, 0, 0.555, z1 + 0.003, 0.46, 0.1, 0.004, 0x141513); stencil(hv, 'LDR 07-41', 0.05, [0, 0.555, z1 + 0.005], [1, 0, 0], [0, 1, 0], [0, 0, 1], 0xd8d6cc);
+    }
+    // ---------- 앞유리: 틀(기둥 · 위아래 막대) · 유리 · 접이 경첩 · 고정 쇠 · 위에 매달린 와이퍼 둘 ----------
+    const WL = Math.hypot(0.128, 0.598), uy = 0.598 / WL, uz = -0.128 / WL, wrx = Math.atan2(uz, uy);
+    const wp = (x, t, d = 0) => [x, 1.262 + uy * t - uz * d, 1.0 + uz * t + uy * d];
+    {
+      const fc = (x, t) => { const p = wp(x, t); return pw(p[0], p[1], p[2], 0.25); };
+      for (const s of [1, -1]) bx(hv, ...wp(s * 0.866, WL / 2), 0.05, WL + 0.03, 0.046, fc(s * 0.866, WL / 2), wrx);
+      bx(hv, ...wp(0, 0.026), 1.782, 0.052, 0.05, fc(0, 0), wrx); bx(hv, ...wp(0, WL - 0.022), 1.782, 0.044, 0.05, fc(0, WL), wrx);
+      bx(gl, ...wp(0, WL / 2 + 0.002), 1.69, WL - 0.08, 0.006, GLC, wrx);
+      for (const s of [1, -1]) { const h = wp(0, 0, -0.03); rod(hv, [s * 0.78, h[1], h[2]], [s * 0.9, h[1], h[2]], 0.016, 0x34382a, 6); bx(hv, ...wp(s * 0.897, 0.3, 0), 0.02, 0.07, 0.03, 0x34382a, wrx); }
+      for (const x0 of [0.4, -0.28]) {
+        rod(hv, wp(x0, WL - 0.04, 0.035), wp(x0 - 0.06, WL - 0.43, 0.03), 0.006, 0x1c1d1a, 4); rod(hv, wp(x0 - 0.018, WL - 0.1, 0.018), wp(x0 - 0.066, WL - 0.47, 0.016), 0.008, 0x111210, 4);
+        cyl(hv, 0.018, 0.018, 0.03, 6, mtx(...wp(x0, WL - 0.035, 0.03), wrx + Math.PI / 2, 0, 0), 0x2a2c26); bx(hv, ...wp(x0, WL - 0.04, -0.05), 0.07, 0.05, 0.05, 0x2a2c26, wrx);
+      }
+    }
+    // ---------- 문 창틀 · 미닫이 창 · B 기둥 · 거울 ----------
+    for (const s of [1, -1]) {
+      const X = s * 0.888, frC = (z) => pw(s * BX, 1.5, z, 0.25), fr = (q) => { for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; rod(hv, [X, a[1], a[0]], [X, b[1], b[0]], 0.0145, frC(a[0]), 4); } };
+      const F = [[0.065, 1.262], [0.065, 1.822], [0.83, 1.822], [0.945, 1.272]], R = [[-0.82, 1.262], [-0.82, 1.822], [0.02, 1.822], [0.02, 1.262]];
+      fr(F); fr(R); rod(hv, [X, 1.262, 0.5], [X, 1.822, 0.5], 0.01, frC(0.5), 4); rod(hv, [X, 1.262, -0.4], [X, 1.822, -0.4], 0.01, frC(-0.4), 4);
+      pane(gl, F, X, GLC); pane(gl, R, X, GLC);
+      rod(hv, [s * 0.886, 1.24, 0.042], [s * 0.886, 1.87, 0.042], 0.02, frC(0.04), 5);
+      const a = wp(s * 0.89, 0.24, -0.005), c = [s * 1.05, a[1] + 0.2, a[2] - 0.025];
+      MK.sweep(hv, [[s * 0.888, a[1], a[2]], [s * 0.97, a[1] + 0.01, a[2] + 0.005], [s * 1.04, a[1] + 0.07, a[2] - 0.01], [s * 1.05, a[1] + 0.15, a[2] - 0.02]], 0.008, 0x2c2e27, 4);
+      cyl(hv, 0.07, 0.066, 0.03, 10, mtx(c[0], c[1], c[2], Math.PI / 2, 0, 0), 0x384028);
+      const mg = new THREE.CircleGeometry(0.061, 10); mg.rotateY(Math.PI); mt.add(mg, mtx(c[0], c[1], c[2] - 0.016), 0xd6dce0);
+    }
+    // ---------- 캔버스 덮개: 활대 사이가 처진 천 · 문 위는 창틀 · 옆 투명 창 · 안쪽 면 ----------
+    const SEC = [[0.882, 1.215], [0.882, 1.38], [0.882, 1.7], [0.882, 1.84], [0.868, 1.902], [0.83, 1.942], [0.74, 1.962], [0.45, 1.971], [0, 1.975]];
+    const SC = [...SEC, ...SEC.slice(0, -1).reverse().map(([x, y]) => [-x, y])];   // 17 점 · 칸 j 0~2 / 13~15 = 옆면 (1 · 14 = 옆 창 높이)
+    const secY = (x) => { x = Math.abs(x); for (let k = SEC.length - 1; k > 3; k--) { const [x0, y0] = SEC[k], [x1, y1] = SEC[k - 1]; if (x <= x1) return y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return SEC[3][1]; };
+    const BOW = [0.875, 0.042, -0.85, -1.45, ZB];
+    const cz = [0.875, 0.7, 0.5, 0.3, 0.15, 0.042, -0.2, -0.42, -0.64, -0.85, -1.09, -1.27, -1.45, -1.62, -1.792, -1.92, ZB];
+    const sagAt = (z) => { for (let b = 0; b < 4; b++) { const a = BOW[b], c = BOW[b + 1]; if (z <= a && z >= c) return Math.pow(Math.sin(Math.PI * (a - z) / (a - c)), 1.4); } return 0; };
+    const hkY = (y, z) => (y > 1.84 ? 1.84 + (y - 1.84) * (1 - 0.55 * sstep(0.68, 0.875, z)) : y);   // 앞유리 위에서 눌린 앞 끝
+    const cvP = (x, y, z) => {
+      const sg = sagAt(z), wr = sstep(1.84, 1.95, y), ws = (1 - wr) * sstep(1.22, 1.5, y), wv = (vn(x * 6 + 2, y * 6, z * 6) - 0.5) * 0.006;
+      return [x - Math.sign(x) * (0.008 * sg - wv) * ws, hkY(y - 0.02 * sg * wr + wv * wr, z), z];
+    };
+    {
+      const side = (j) => j <= 2 || j >= 13, win = (j) => j === 1 || j === 14;
+      sheet(hv, cz.map((z) => SC.map(([x, y]) => cvP(x, y, z))), cvc, () => [0, 1, 0], (i, j) => (side(j) && i <= 8) || (win(j) && i >= 10 && i <= 13));
+      // 안쪽 면: 활대 · 창 경계에서만 꺾이는 성긴 껍데기 (안을 봄 · 어둡게)
+      const zi = [0.875, 0.042, -0.85, -1.09, -1.45, -1.792, ZB];
+      sheet(hv, zi.map((z) => SC.map(([x, y]) => { const w = sstep(1.84, 1.95, y); return [x - Math.sign(x) * 0.012 * (1 - w), hkY(y - 0.024 * w, z), z]; })), cvIn, () => [0, -1, 0], (i, j) => (side(j) && i <= 1) || (win(j) && (i === 3 || i === 4)));
+      for (const s of [1, -1]) {
+        pane(gl, [[-1.09, 1.38], [-1.09, 1.7], [-1.792, 1.7], [-1.792, 1.38]], s * 0.878, GLC);
+        for (const [y, z, h, l] of [[1.38, -1.441, 0.022, 0.72], [1.7, -1.441, 0.022, 0.72], [1.54, -1.09, 0.34, 0.022], [1.54, -1.792, 0.34, 0.022]]) bx(hv, s * 0.884, y, z, 0.006, h, l, 0x5a553f);   // 창 둘레 박음질 테
+        for (const z of [-0.98, -1.45, -1.92]) { bx(hv, s * 0.9, 1.262, z, 0.006, 0.15, 0.03, STR, 0, 0, s * 0.2); bx(mt, s * 0.912, 1.188, z, 0.008, 0.022, 0.038, 0x8d8d80); }   // 아래 고정 띠 · 고리
+      }
+      // 뒤 천: 가운데 창(투명) + 말아 올린 덮개 · 띠 둘 · 버클
+      const RX = [0.882, 0.87, 0.835, 0.75, 0.56, 0.28, 0, -0.28, -0.56, -0.75, -0.835, -0.87, -0.882], RY = [1.215, 1.33, 1.44, 1.6, 1.76];
+      const RP = RX.map((x) => [...RY.map((ry) => cvP(x, ry, ZB)), cvP(x, secY(x), ZB)].map((p) => [p[0], p[1], ZB - 0.004 - 0.008 * sstep(1.25, 1.55, p[1]) * (1 - Math.abs(p[0]) / 0.9)]));
+      sheet(hv, RP, cvc, () => [0, 0, -1], (i, j) => i >= 4 && i <= 7 && (j === 2 || j === 3), [0.012, cvIn]);
+      bx(gl, 0, 1.6, ZB - 0.004, 1.12, 0.32, 0.004, GLC);
+      for (const [y, h] of [[1.44, 0.022], [1.76, 0.022]]) bx(hv, 0, y, ZB - 0.01, 1.14, h, 0.006, 0x5a553f);
+      for (const x of [0.56, -0.56]) bx(hv, x, 1.6, ZB - 0.01, 0.022, 0.34, 0.006, 0x5a553f);
+      rod(hv, [-0.6, 1.805, ZB - 0.05], [0.6, 1.805, ZB - 0.05], 0.042, 0x6b654c, 8);
+      for (const x of [0.36, -0.36]) { bx(hv, x, 1.84, ZB - 0.093, 0.036, 0.16, 0.005, STR); bx(hv, x, 1.905, ZB - 0.05, 0.036, 0.006, 0.085, STR); bx(mt, x, 1.785, ZB - 0.097, 0.044, 0.028, 0.006, 0x9c9c8e); }
+      MK.sweep(hv, SC.map(([x, y]) => cvP(x, y, ZB + 0.004)), 0.011, 0x5f5a45, 3);   // 뒤 가장자리 박음질 테
+      MK.sweep(hv, SC.slice(3, 14).map(([x, y]) => cvP(x, y, 0.872)), 0.012, 0x5f5a45, 3);   // 앞 가장자리 (앞유리 위)
+      for (const z of [0.042, -0.85, -1.45]) MK.sweep(hv, [0, 3, 5, 6, 8, 10, 11, 13, 16].map((k) => { const [x, y] = SC[k], p = cvP(x, y, z), w = sstep(1.84, 1.95, y); return [p[0] - Math.sign(x) * 0.022 * (1 - w), p[1] - 0.022 * w, z]; }), 0.015, 0x3b3e31, 3);   // 활대 (안)
+    }
+    // ---------- 뒤판 · 뒷문(틈 · 경첩 · 손잡이) · 미등 · 범퍼 끝 · 견인 갈고리 · 번호판 ----------
+    {
+      const P = []; for (let i = 0; i <= 6; i++) { const x = -BX + 2 * BX * i / 6, row = []; for (let j = 0; j <= 3; j++) row.push([x, 0.6 + (YT - 0.6) * j / 3, ZB]); P.push(row); }
+      sheet(hv, P, pc, () => [0, 0, -1]); hv.add(new THREE.PlaneGeometry(2 * BX - 0.06, YT - 0.645), mtx(0, (YT + 0.645) / 2, ZB + 0.03), inC([0, 1, ZB]));
+      rod(hv, [-BX, YT + 0.008, ZB + 0.012], [BX, YT + 0.008, ZB + 0.012], 0.02, pw(0, YT, ZB, 0.35), 6);
+      for (const s of [1, -1]) rod(hv, [s * (BX - 0.008), 0.6, ZB + 0.008], [s * (BX - 0.008), YT + 0.005, ZB + 0.008], 0.016, pw(s * BX, 0.9, ZB, 0.5), 6);
+      for (const x of [0.52, -0.52]) bx(hv, x, 0.94, ZB - 0.002, 0.01, 0.6, 0.004, DK);
+      bx(hv, 0, 0.645, ZB - 0.002, 1.05, 0.01, 0.004, DK);
+      for (const y of [0.78, 1.12]) { cyl(hv, 0.015, 0.015, 0.08, 6, mtx(0.535, y, ZB - 0.014), 0x3a3e2e); bx(hv, 0.47, y, ZB - 0.006, 0.11, 0.045, 0.008, pw(0.47, y, ZB, 0.35)); }
+      bx(hv, -0.3, 1.19, ZB - 0.01, 0.04, 0.055, 0.02, 0x2a2b26); rod(hv, [-0.3, 1.19, ZB - 0.022], [-0.23, 1.19, ZB - 0.022], 0.008, 0x2a2b26, 5);
+      for (const s of [1, -1]) {
+        const x = s * 0.8; bx(hv, x, 0.86, ZB - 0.018, 0.11, 0.19, 0.036, 0x272824); bx(tl, x, 0.91, ZB - 0.037, 0.085, 0.065, 0.004, 0); bx(hv, x, 0.835, ZB - 0.037, 0.085, 0.05, 0.004, 0xc4772a);
+        cyl(hv, 0.022, 0.022, 0.008, 8, mtx(x, 0.785, ZB - 0.038, Math.PI / 2, 0, 0), 0x6e1210);
+        const e = bp(s * 0.75, 0.12); bx(hv, s * 0.75, 0.555, ZB - 0.095, 0.38, 0.13, 0.012, e); bx(hv, s * 0.75, 0.615, ZB - 0.05, 0.38, 0.01, 0.09, bp(s * 0.7, 0.3)); bx(hv, s * 0.75, 0.495, ZB - 0.05, 0.38, 0.01, 0.09, e); bx(hv, s * 0.56, 0.555, ZB - 0.05, 0.012, 0.13, 0.09, e);
+      }
+      bx(hv, 0, 0.6, ZB + 0.02, 0.86, 0.08, 0.05, FRC); bx(hv, 0, 0.555, ZB - 0.03, 0.18, 0.1, 0.06, FRC); bx(hv, 0, 0.53, ZB - 0.085, 0.08, 0.06, 0.06, 0x2e2f29);
+      hv.add(new THREE.TorusGeometry(0.04, 0.014, 4, 8, Math.PI * 1.3), mtx(0, 0.53, ZB - 0.13, 0, Math.PI / 2, Math.PI * 0.85), 0x2e2f29);
+      bx(hv, 0.75, 0.555, ZB - 0.103, 0.3, 0.085, 0.004, 0x141513); stencil(hv, '07-41', 0.045, [0.75, 0.555, ZB - 0.105], [-1, 0, 0], [0, 1, 0], [0, 0, -1], 0xd8d6cc);
+    }
+    // ---------- 스페어 바퀴 (뒷문 왼쪽) · 받침 ----------
+    const SP = [0.22, 1.05, ZB - 0.17];
+    xf(hv, mtx(SP[0], SP[1], SP[2], 0, Math.PI / 2, 0), (t) => { tyreVB(t, 12, 12); rimVB(t, 10, false, false); });
+    bx(hv, SP[0], SP[1], ZB - 0.04, 0.16, 0.16, 0.05, 0x2a2c24);
+    // ---------- 제리캔 (뒤 오른쪽 받침) ----------
+    {
+      const c = [-0.48, 0.91, ZB - 0.1], jw = 0.3, jh = 0.44, jd = 0.15, J2 = mixC(JC, 0x232619, 0.35);
+      bx(hv, ...c, jw, jh, jd, pw(c[0], c[1], c[2] - 0.2, 0.15)); bx(hv, ...c, jw + 0.012, jh + 0.012, 0.012, mixC(JC, 0x8a8a70, 0.2));
+      for (const q of [1, -1]) bx(hv, c[0], c[1] - 0.015, c[2] - jd / 2 - 0.004, 0.022, 0.4, 0.008, mixC(JC, 0x8a8a70, 0.12), 0, 0, q * 0.6);
+      for (const dx of [-0.09, 0, 0.09]) { bx(hv, c[0] + dx, c[1] + jh / 2 + 0.035, c[2], 0.014, 0.012, 0.11, J2); for (const dz of [-0.05, 0.05]) bx(hv, c[0] + dx, c[1] + jh / 2 + 0.017, c[2] + dz, 0.012, 0.035, 0.01, J2); }
+      cyl(hv, 0.024, 0.024, 0.05, 8, mtx(c[0] - 0.115, c[1] + jh / 2 + 0.02, c[2]), J2); bx(hv, c[0] - 0.115, c[1] + jh / 2 + 0.048, c[2], 0.05, 0.014, 0.05, J2);
+      bx(hv, c[0], c[1] - jh / 2 - 0.008, c[2] + 0.01, jw + 0.04, 0.012, jd + 0.03, FRC);
+      for (const q of [1, -1]) bx(hv, c[0] + q * (jw / 2 + 0.014), c[1] - 0.05, c[2] + 0.04, 0.012, jh * 0.6, 0.06, FRC);
+      bx(hv, c[0], c[1] + 0.07, c[2] - jd / 2 - 0.006, jw + 0.03, 0.035, 0.006, 0x3e3c2c); bx(mt, c[0] + jw / 2 + 0.008, c[1] + 0.07, c[2] - jd / 2 - 0.01, 0.03, 0.04, 0.012, 0x8d8d80);
+    }
+    // ---------- 연료 주입구 (왼쪽 뒤) · 삽 (오른쪽) · 안테나 (오른쪽 뒤) ----------
+    { const x = BX, y = 0.93, z = -1.9; cyl(hv, 0.066, 0.066, 0.006, 10, mtx(x + 0.002, y, z, 0, 0, -Math.PI / 2), 0x23241d); cyl(hv, 0.05, 0.047, 0.026, 10, mtx(x + 0.014, y, z, 0, 0, -Math.PI / 2), pw(x, y, z, 0.45)); bx(hv, x + 0.03, y, z, 0.012, 0.012, 0.07, 0x2e2f27); bx(hv, x + 0.012, y + 0.058, z, 0.012, 0.03, 0.022, 0x30322a); }
+    {
+      const X = -0.927, y = 1.155, WD2 = 0x4e3b28;
+      rod(hv, [X, y, -1.1], [X, y, -1.7], 0.016, WD2, 5);
+      MK.sweep(hv, [[X, y, -1.7], [X, y + 0.045, -1.73], [X, y + 0.045, -1.82], [X, y, -1.85], [X, y - 0.045, -1.82], [X, y - 0.045, -1.73], [X, y, -1.7]], 0.011, WD2, 4);
+      rod(hv, [X, y, -1.1], [X, y, -1.05], 0.02, 0x4b4f42, 6);
+      MK.slab(hv, [[-1.06, y + 0.085], [-0.95, y + 0.09], [-0.87, y], [-0.95, y - 0.09], [-1.06, y - 0.085]], () => 0.93, 0.005, 0x5b5f51, 'x', -1);
+      for (const z of [-1.25, -1.6]) bx(hv, X + 0.008, y, z, 0.034, 0.05, 0.03, 0x2b2c25);
+    }
+    { bx(hv, -0.912, 1.12, -1.975, 0.026, 0.09, 0.07, 0x2a2b25); cyl(hv, 0.03, 0.024, 0.1, 8, mtx(-0.945, 1.19, -1.975), 0x23241f); cyl(hv, 0.015, 0.015, 0.08, 6, mtx(-0.945, 1.28, -1.975), 0x3a3b36);
+      tube(hv, [-0.945, 1.24, -1.975], [-0.945, 2.3, -2.0], 0.007, 0x151514, 4, 0.005); tube(hv, [-0.945, 2.3, -2.0], [-0.94, 2.92, -2.1], 0.005, 0x151514, 4, 0.003); }
+    // ---------- 실내: 바닥 · 앞 칸막이 · 가운데 턱 · 대시보드 · 계기 · 핸들 · 페달 · 레버 · 좌석 · 무전기 ----------
+    const flC = (p) => mixC(wear(OD, p[0], 0.95, p[2]), 0x3a3528, 0.35 + 0.3 * vn(p[0] * 4, 0, p[2] * 4));
+    { const P = []; for (let i = 0; i <= 6; i++) { const z = ZB + 0.02 + (0.98 - ZB - 0.02) * i / 6, row = []; for (let j = 0; j <= 4; j++) row.push([-0.88 + 1.76 * j / 4, 0.645, z]); P.push(row); } sheet(hv, P, flC, () => [0, 1, 0]); }
+    bx(hv, 0, 0.94, 0.985, 1.76, 0.6, 0.02, inC([0, 1, 1])); bx(hv, 0, 0.705, 0.3, 0.26, 0.12, 1.36, flC([0, 0.7, 0.3]));
+    bx(hv, 0, 1.232, 0.905, 1.76, 0.03, 0.17, pw(0, 1.23, 0.9, 0.1)); bx(hv, 0, 1.12, 0.815, 1.76, 0.2, 0.02, inC([0, 1.1, 0.8])); bx(hv, 0.42, 1.115, 0.8, 0.36, 0.17, 0.02, 0x2f3424);
+    const gauge = (x, y, r) => { const z = 0.789, f = new THREE.CircleGeometry(r, 12); f.rotateY(Math.PI); hv.add(f, mtx(x, y, z), 0x111210); const rg = new THREE.RingGeometry(r, r + 0.008, 12); rg.rotateY(Math.PI); mt.add(rg, mtx(x, y, z - 0.001), 0xbfc3c4); bx(hv, x - r * 0.3, y + r * 0.15, z - 0.002, r * 0.75, 0.004, 0.002, 0xe8e4d0, 0, 0, -0.5); };
+    gauge(0.42, 1.12, 0.052); for (const [x, y] of [[0.29, 1.16], [0.29, 1.075], [0.55, 1.16], [0.55, 1.075]]) gauge(x, y, 0.026);
+    for (let k = 0; k < 4; k++) cyl(mt, 0.006, 0.004, 0.03, 4, mtx(0.02 + k * 0.05, 1.07, 0.795, -Math.PI / 2 + 0.3, 0, 0), 0xb8bcbc);
+    for (const x of [-0.08, -0.14]) cyl(hv, 0.016, 0.016, 0.02, 6, mtx(x, 1.12, 0.8, Math.PI / 2, 0, 0), 0x1a1b18);
+    MK.sweep(hv, [[-0.66, 1.21, 0.81], [-0.62, 1.185, 0.745], [-0.26, 1.185, 0.745], [-0.22, 1.21, 0.81]], 0.012, 0x1d1e1a, 5);   // 동승석 손잡이
+    bx(hv, -0.42, 1.08, 0.803, 0.3, 0.11, 0.006, mixC(OD, 0x2c3122, 0.15)); cyl(mt, 0.01, 0.01, 0.01, 6, mtx(-0.42, 1.12, 0.799, Math.PI / 2, 0, 0), 0xb0b4b0);   // 사물함
+    {   // 핸들: 04_motion.js WHEEL.uaz 고리를 그대로 읽음 (손이 이 고리를 잡음 — 값이 바뀌어도 따라감) — 세 갈래 살 · 허브 · 기둥
+      //  기둥은 고리 면에 수직으로 대시까지 (고리 앞면이 아래를 볼 때) · 아니면 대시 아래 고정점으로 비스듬히
+      const [cx, cy, cz, th, rr] = WHEEL.uaz, Rm = new THREE.Matrix4().makeRotationX(th), at = (x, y, z) => new V3(x, y, z).applyMatrix4(Rm).add(new V3(cx, cy, cz)).toArray();
+      const ny = -Math.sin(th), nz = Math.cos(th), E = ny < -0.15 && nz > 0.3 ? [cx, cy + ny * (0.83 - cz) / nz, 0.83] : [cx, 0.99, 0.84], H = at(0, 0, 0.02);
+      hv.add(new THREE.TorusGeometry(rr, 0.0135, 4, 18), mtx(cx, cy, cz, th, 0, 0), 0x171816);
+      for (const a of [0, Math.PI, -Math.PI / 2]) rod(hv, at(Math.cos(a) * 0.03, Math.sin(a) * 0.03, 0.004), at(Math.cos(a) * (rr - 0.008), Math.sin(a) * (rr - 0.008), 0), 0.009, 0x22231f, 4);
+      cyl(hv, 0.04, 0.034, 0.045, 8, mtx(cx, cy, cz, th + Math.PI / 2, 0, 0), 0x1c1d1a);
+      rod(hv, H, E, 0.021, 0x1f201c, 6); rod(hv, H.map((h, k) => h + (E[k] - h) * 0.62), E, 0.034, 0x262822, 6);
+    }
+    for (const [x, z] of [[0.3, 0.7], [0.44, 0.7], [0.56, 0.69]]) { bx(hv, x, 0.71, z, 0.06, 0.07, 0.012, 0x1b1c19, -0.5, 0, 0); rod(hv, [x, 0.74, z + 0.01], [x, 0.95, z + 0.12], 0.008, 0x22231f, 4); }
+    const knob = (p, r) => hv.add(new THREE.DodecahedronGeometry(r, 0), mtx(p[0], p[1], p[2]), 0x161613);
+    rod(hv, [0.06, 0.765, 0.46], [0.1, 1.08, 0.34], 0.009, 0x2a2b27, 4); knob([0.1, 1.08, 0.34], 0.024); cyl(hv, 0.05, 0.022, 0.06, 6, mtx(0.06, 0.79, 0.46), 0x151613);
+    rod(hv, [0.13, 0.765, 0.3], [0.17, 0.98, 0.22], 0.008, 0x2a2b27, 4); knob([0.17, 0.98, 0.22], 0.019);
+    rod(hv, [0.07, 0.765, 0.24], [0.11, 0.97, 0.17], 0.008, 0x2a2b27, 4); knob([0.11, 0.97, 0.17], 0.019);
+    const seatC = (p) => mixC(SEATC, 0x5c5b48, 0.4 * sstep(0.55, 0.95, vn(p[0] * 7 + 3, p[1] * 7, p[2] * 7)));
+    const cushion = (cx, z0, z1, hw) => MK.loftZ(hv, [[z0, 0.836, hw - 0.03, 0.025, 0.03, 3, cx], [z0 - 0.035, 0.85, hw - 0.005, 0.05, 0.055, 3.5, cx], [(z0 + z1) / 2, 0.848, hw, 0.055, 0.06, 4, cx], [z1 + 0.05, 0.842, hw, 0.052, 0.06, 4, cx], [z1, 0.835, hw - 0.02, 0.035, 0.045, 3, cx]], seatC, 8);
+    const back = (cx, cy, cz, hw, h, tilt) => xf(hv, mtx(cx, cy, cz, -Math.PI / 2 - tilt, 0, 0), (t) => MK.loftZ(t, [[0, 0, hw - 0.01, 0.04, 0.035, 3], [0.04, 0, hw, 0.045, 0.045, 4], [h - 0.06, 0, hw, 0.045, 0.045, 4], [h, 0, hw - 0.03, 0.03, 0.03, 3]], seatC, 8));
+    for (const s of [1, -1]) {
+      cushion(s * 0.42, 0.2, -0.22, 0.225); back(s * 0.42, 0.86, -0.2, 0.22, 0.52, 0.16);
+      for (const [dx, z] of [[-0.17, 0.15], [0.17, 0.15], [-0.17, -0.18], [0.17, -0.18]]) bx(hv, s * 0.42 + dx, 0.72, z, 0.025, 0.15, 0.025, 0x23241f);
+      bx(hv, s * 0.42, 0.785, -0.015, 0.4, 0.02, 0.4, 0x23241f);
+    }
+    cushion(0, -0.78, -1.18, 0.6); back(0, 0.86, -1.13, 0.6, 0.5, 0.2); bx(hv, 0, 0.72, -0.8, 1.2, 0.15, 0.02, inC([0, 0.8, -0.8]));
+    {   // 무전기 (뒤 짐칸 · 앞을 봄) + 안테나 줄
+      const c = [-0.42, 0.82, -1.62]; bx(hv, ...c, 0.34, 0.34, 0.3, 0x3e4630); bx(hv, c[0], c[1], c[2] + 0.152, 0.3, 0.3, 0.006, 0x2a3022);
+      for (const [dx, dy, r] of [[0.08, 0.08, 0.022], [-0.07, 0.08, 0.022], [0.0, -0.05, 0.03]]) cyl(hv, r, r, 0.025, 6, mtx(c[0] + dx, c[1] + dy, c[2] + 0.165, Math.PI / 2, 0, 0), 0x151612);
+      for (const dx of [-0.13, 0.13]) rod(hv, [c[0] + dx, c[1] + 0.13, c[2] + 0.15], [c[0] + dx, c[1] + 0.13, c[2] + 0.19], 0.008, 0x55574c, 4);
+      MK.sweep(hv, [[c[0], c[1] + 0.17, c[2] - 0.1], [-0.7, 1.1, -1.85], [-0.88, 1.15, -1.96]], 0.007, 0x151614, 4);
+    }
+    // ---------- 아래: 사다리 프레임 · 차축 · 차동기 · 너클 · 판 스프링 · 완충기 · 추진축 · 변속기 · 배기 · 연료통 · 조향 막대 ----------
+    {
+      const SPC = 0x2c2d26, SHC = 0x2a2c25;
+      for (const s of [1, -1]) bx(hv, s * 0.4, 0.6, 0.0, 0.07, 0.1, 4.02, FRC);
+      for (const z of [1.98, 0.72, -0.4]) bx(hv, 0, 0.59, z, 0.74, 0.07, 0.06, FRC);
+      for (const [zc, dx] of [[ZF, -0.12], [ZR, -0.1]]) {
+        rod(hv, [-0.62, WR, zc], [0.62, WR, zc], 0.045, AXC, 6); ball(hv, dx, WR, zc, 0.13, 0.14, 0.13, AXC, 6);
+        cyl(hv, 0.1, 0.1, 0.03, 8, mtx(dx, WR, zc + Math.sign(zc) * 0.12, Math.PI / 2, 0, 0), 0x282921); rod(hv, [dx, WR + 0.01, zc - Math.sign(zc) * 0.1], [dx, WR + 0.02, zc - Math.sign(zc) * 0.2], 0.04, AXC, 6);
+        for (const s of [1, -1]) {
+          const x = s * 0.4;
+          for (const [L, dy] of [[0.5, 0], [0.3, -0.016]]) { const pts = []; for (let k = 0; k <= 4; k++) { const u = -1 + 2 * k / 4, zr = u * L; pts.push([x, 0.528 + dy + 0.035 * (zr / 0.5) ** 2, zc + zr]); } MK.sweep(hv, pts, 0.026, SPC, 4, { ell: [0.27, 1], up: [0, 1, 0] }); }
+          for (const e of [-1, 1]) bx(hv, x, 0.575, zc + e * 0.5, 0.05, 0.07, 0.03, FRC);
+          bx(hv, x, 0.49, zc, 0.075, 0.15, 0.014, 0x3a3b33);
+        }
+      }
+      for (const s of [1, -1]) {
+        ball(hv, s * 0.6, WR, ZF, 0.085, 0.085, 0.085, AXC, 6); rod(hv, [s * 0.6, WR, ZR], [s * 0.67, WR, ZR], 0.075, AXC, 8);
+        rod(hv, [s * 0.5, 0.47, ZF - 0.13], [s * 0.48, 0.62, ZF - 0.26], 0.026, SHC, 5); rod(hv, [s * 0.48, 0.62, ZF - 0.26], [s * 0.47, 0.76, ZF - 0.37], 0.012, 0x6d7065, 5);
+        rod(hv, [s * 0.52, 0.46, ZR + 0.13], [s * 0.5, 0.56, ZR + 0.3], 0.026, SHC, 5); rod(hv, [s * 0.5, 0.56, ZR + 0.3], [s * 0.5, 0.63, ZR + 0.4], 0.012, 0x6d7065, 5);
+      }
+      rod(hv, [-0.03, 0.5, 0.15], [-0.12, 0.46, ZF - 0.22], 0.026, 0x34352e, 6); rod(hv, [-0.03, 0.5, -0.05], [-0.1, 0.46, ZR + 0.22], 0.026, 0x34352e, 6);
+      bx(hv, 0, 0.54, 0.3, 0.26, 0.18, 0.5, 0x2c2d26); bx(hv, 0, 0.56, 1.6, 0.36, 0.14, 0.5, 0x2c2d26);
+      MK.sweep(hv, [[-0.2, 0.53, 1.35], [-0.26, 0.5, 0.9], [-0.32, 0.5, 0.35], [-0.5, 0.5, 0.05]], 0.024, 0x3b3530, 4);
+      rod(hv, [-0.52, 0.5, 0.05], [-0.52, 0.5, -0.5], 0.075, 0x3d3832, 8);
+      MK.sweep(hv, [[-0.52, 0.5, -0.5], [-0.56, 0.56, -0.85], [-0.56, 0.56, -1.5], [-0.6, 0.5, -1.85], [-0.62, 0.49, ZB - 0.04]], 0.022, 0x3b3530, 4);
+      bx(hv, 0.52, 0.54, -0.33, 0.24, 0.16, 0.6, 0x353a27);
+      rod(hv, [0.44, 0.56, 1.6], [0.6, 0.5, 1.3], 0.014, 0x2e2f29, 5); rod(hv, [-0.5, 0.42, ZF - 0.16], [0.5, 0.42, ZF - 0.16], 0.015, 0x2e2f29, 5);
+    }
+    // ============ 멀리서 보는 간략 모양 (같은 윤곽 · 같은 색) ============
+    const lb = new VB(), Lu = mixC(OD, 0x7e8261, 0.1), Ld = mixC(mixC(OD, 0x8b7f5e, 0.3), 0x2e2a20, 0.12), Lc = mixC(OD, 0x34301f, 0.22);
+    lb.box(-BX, 1.0, ZB, BX, YT + 0.02, 0.97, Lu); lb.box(-BX, 0.58, ZR + AR - 0.02, BX, 1.0, ZF - AR + 0.02, Ld); lb.box(-BX, 0.6, ZB, BX, 1.0, ZR - AR, Ld);
+    for (const s of [1, -1]) {
+      lb.box(s * 0.62, 1.0, 0.975, s * 0.965, 1.12, 1.76, Lu); lb.box(s * 0.62, 0.66, 1.76, s * 0.965, 1.0, 2.03, Lc); lb.box(s * 0.62, 1.0, 1.76, s * 0.94, 1.1, 1.92, Lu);
+      lb.box(s * 0.84, 1.26, 0.89, s * 0.89, 1.86, 1.02, Lu); lb.box(s * 0.87, 1.25, 0.02, s * 0.905, 1.86, 0.06, Lu);
+      lb.box(s * 1.0, 1.62, 0.92, s * 1.12, 1.76, 0.96, 0x384028); lb.box(s * 0.56, 0.49, ZB - 0.1, s * 0.94, 0.62, ZB - 0.01, Lc);
+    }
+    lb.box(-0.62, 1.0, 1.0, 0.62, 1.255, 2.0, Lu); lb.box(-0.62, 0.62, 1.9, 0.62, 1.0, 1.99, Lc); lb.box(-0.33, 0.74, 1.99, 0.33, 1.12, 1.995, 0x1c1d19);
+    lb.box(-0.97, 0.485, 2.04, 0.97, 0.625, 2.125, Lc); lb.box(-0.89, 1.83, 0.85, 0.89, 1.89, 0.9, Lu);
+    lb.box(-0.882, 1.215, ZB, 0.882, 1.975, -0.85, CV); lb.box(-0.882, 1.84, -0.85, 0.882, 1.975, 0.875, CV);
+    { const g = new THREE.CylinderGeometry(WR, WR, 0.24, 10); g.rotateX(Math.PI / 2); lb.add(g, mtx(SP[0], SP[1], SP[2]), 0x1a1a1b); const d = new THREE.CircleGeometry(0.24, 8); d.rotateY(Math.PI); lb.add(d, mtx(SP[0], SP[1], SP[2] - 0.122), RIMC); }
+    lb.box(-0.63, 0.69, ZB - 0.175, -0.33, 1.13, ZB - 0.025, JC);
+    lb.box(-0.88, 0.6, ZB, 0.88, 0.645, 0.98, 0x3d3f2f); lb.box(-0.86, 1.0, 0.8, 0.86, 1.25, 0.99, mixC(OD, 0x2c3122, 0.3));
+    for (const s of [1, -1]) { lb.box(s * 0.2, 0.78, -0.22, s * 0.645, 0.9, 0.2, SEATC); lb.box(s * 0.2, 0.86, -0.3, s * 0.645, 1.38, -0.2, SEATC); }
+    lb.box(-0.6, 0.78, -1.18, 0.6, 0.9, -0.78, SEATC); lb.box(-0.6, 0.86, -1.27, 0.6, 1.36, -1.17, SEATC);
+    lb.box(-0.44, 0.5, -2.0, 0.44, 0.62, 2.0, FRC); for (const zc of [ZF, ZR]) lb.box(-0.62, 0.4, zc - 0.05, 0.62, 0.49, zc + 0.05, AXC);
+    const lg = new VB(); lg.add(new THREE.BoxGeometry(1.69, WL - 0.08, 0.006), mtx(...wp(0, WL / 2), wrx), GLC);
+    for (const s of [1, -1]) { lg.box(s * 0.884, 1.26, 0.065, s * 0.892, 1.82, 0.9, GLC); lg.box(s * 0.884, 1.26, -0.82, s * 0.892, 1.82, 0.02, GLC); }
+    const ll = new VB(); for (const s of [1, -1]) ll.add(new THREE.CircleGeometry(0.1, 8), mtx(s * 0.48, 0.995, FZ + 0.04), 0);
+    const lt = new VB(); for (const s of [1, -1]) lt.box(s * 0.76, 0.88, ZB - 0.04, s * 0.84, 0.94, ZB - 0.035, 0);
+    hv.lo = lb; mt.lo = false; gl.lo = lg; lp.lo = ll; tl.lo = lt;
+    const W = wheelGeo();
+    return { coat: hv, chrome: mt, sglass: gl, lamp: lp, tail: tl, wheel: W.tire, rim: W.rim, rimMat: 'coat', wheels: [[WX, WR, ZF, 1], [-WX, WR, ZF, 1], [WX, WR, ZR, 0], [-WX, WR, ZR, 0]], wr: WR };
+  }
+  return { build, wear, sheet, stencil, tyreVB, rimVB };
+})();
+VehModels.addType('uaz', () => UazKit.build());
 
 // ---------- 05_models_vskin.js ----------
 // ============================================================
@@ -37037,11 +38388,11 @@ Object.assign(VCLS_NAME, { bdigi: '디지털 위장', bsplint: '스플린터 위
   // ---------- 초희귀: 위장 둘 ----------
   function buildSand() {
     const cols = [0x6e5a40, 0x9c855e, 0xc4ae84, 0xdccba4];
-    return K.build({ p: 0xc4ae84, pat: digital(cols, [-0.2, 0.0, 0.2], 0.15, 0.8), cell: 0.13, mark: 0x4a3c2a, metal: 0x4a4436, dark: 0x221d16, jerry: 0x8a7652, rimC: 0x8e7b58, hubC: 0x3a3226, seam: 0.88 });
+    return K.build({ p: 0xc4ae84, pat: digital(cols, [-0.2, 0.0, 0.2], 0.15, 0.8), cell: 0.13, mark: 0x4a3c2a, metal: 0x4a4436, dark: 0x221d16, jerry: 0x8a7652, rimC: 0x8e7b58, hubC: 0x3a3226, seam: 0.88, dirt: 0.6 });
   }
   function buildFrost() {
     const cols = [0xe6eaec, 0xb9c1c7, 0x7c8995, 0x3e4853];
-    return K.build({ p: 0xe6eaec, pat: splinter(cols, [46, 27, 18, 9], 5150), cell: 0.12, mark: 0x2e3640, metal: 0x4d545b, dark: 0x1b2026, jerry: 0x8c969f, rimC: 0xa9b2ba, hubC: 0x3a4148, seam: 0.86 });
+    return K.build({ p: 0xe6eaec, pat: splinter(cols, [46, 27, 18, 9], 5150), cell: 0.12, mark: 0x2e3640, metal: 0x4d545b, dark: 0x1b2026, jerry: 0x8c969f, rimC: 0xa9b2ba, hubC: 0x3a4148, seam: 0.86, dirt: 0.45 });
   }
   // ---------- 슈퍼레어: 코발트 스트라이크 (메탈릭 + 하늘빛 선) ----------
   function buildCobalt() {
@@ -53208,6 +54559,17 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v40.1', d: '2026-12-20', t: '승용차 · 픽업트럭 · UAZ 새 모델 — 실제 차처럼 · BRDM 손질', items: [
+    '승용차 · 픽업트럭 · UAZ 가 완전히 새 모델로 바뀌었습니다 — 자전거 · 오토바이 · 말처럼 실제 차 비율과 부품으로 다시 만듦 (크기 · 좌석 · 속도 · 맞는 판정은 그대로)',
+    '승용차: 요즘 중형 세단 — 또렷한 어깨선 · 가는 LED 전조등 · 모서리를 감싸는 후미등과 가로 빛 띠 · 5 쌍살 알로이 휠 사이로 브레이크 디스크와 캘리퍼 · 상어 지느러미 안테나',
+    '픽업트럭: 요즘 중형 픽업 — 각진 보닛과 큰 그릴 · 프로젝터 전조등 · 검은 펜더 플레어 · 사이드 스텝 · 올터레인 타이어 · 스포츠 롤바와 LED 바 · 적재함 바닥 라이너와 쿠션 벤치',
+    'UAZ: 오래 굴린 군용 4x4 — 찍어 낸 강판 차체 · 따로 붙은 둥근 앞 펜더 · 활대 위 캔버스 덮개 · 루버 그릴과 둥근 전조등 · 스페어 바퀴 · 제리캔 · 삽 · 무전 안테나 · 강철 휠과 험지 타이어 · 아래로 보이는 통짜 차축과 판 스프링',
+    '세 차 모두 창 너머로 대시보드 · 계기 · 좌석 · 핸들이 보이고 탄 사람 넷이 잘 보입니다. 불타면 새 모델도 그대로 검게 그을림',
+    'BRDM 손질: 새 차들 사이에서 어색하지 않게 실제처럼 낡은 도장(아래 흙때 · 바퀴 아치 진흙 · 위 먼지 · 판마다 다른 얼룩)과 둥근 타이어 단면 (사막 · 설원 위장 스킨도 조금)',
+    '차에 탄 사람: 세단에서 발이 차 밑으로 삐져나오던 것 고침(무릎을 세워 차 바닥에) · 픽업 적재함에서는 벤치에 앉아 다리를 앞으로 뻗음 · UAZ 핸들을 실제처럼 세움',
+    '멀리 있는 차는 가벼운 모양으로 바뀌어 차가 많은 곳에서도 렉이 늘지 않습니다 (가까이 약 1.5만 · 멀리 1천여 삼각형)',
+    '차량 스킨(스트라이커 GT · 펄스 X9 · 엠버서더 L · 엡실론 차량 등)은 지금 새 모델에 맞춰 다시 만드는 중 — 다음 업데이트에서 바뀝니다',
+  ] },
   { v: 'v40', d: '2026-12-19', t: '초대규모 업데이트 2부 — 새 탈것 자전거 · 오토바이 · 말 새 모델 · 고급 스킨 (페가수스 등) · UAZ 덜 넘어짐', items: [
     '새 탈것 자전거: 도시 · 마을 · 학교 · 리조트 근처에 서 있습니다 (큰 지도 36대 · 작은 지도 3대 — 그만큼 차가 줄지는 않음) · 훈련장 차량 주차장에도 두 대. 1인승 · 최고 40km/h · 엔진 소리가 없어 조용하고, 총알 · 폭발에 약해 부서지면 타던 사람이 떨어집니다',
     '실제 자전거 비율로 만든 모델: 바퀴 축 · 크랭크 축 · 헤드 각 · 포크 오프셋 · 바퀴살 · 체인 · 변속기 · 디스크 / 림 브레이크 · 블록 타이어 · 흙받이 · 짐받이 · 앞 등 · 종 — 멀리서는 간략 모양으로 그려 프레임을 아낌',

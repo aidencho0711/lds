@@ -94,98 +94,8 @@ const VehModels = (() => {
   }
   const SEAT_C = 0x2b2d30, TRIM = 0x161718, CHROME = 0xb9bec2;
 
-  // ---------- 세단 (기본 차량 1) ----------
-  function buildSedan() {
-    const P = 0x8e2328, paint = new VB(), matte = new VB(), glass = new VB(), lamp = new VB(), tail = new VB();
-    const low = [[-2.25, 0.5], [-2.2, 0.36], ...arch(-1.33, 0.34, 0.43), ...arch(1.33, 0.34, 0.43), [2.2, 0.36], [2.28, 0.5], [2.27, 0.7], [2.12, 0.84], [1.6, 0.9], [0.95, 0.96], [-1.2, 0.99], [-1.6, 1.01], [-2.15, 0.98], [-2.27, 0.86]];
-    paint.add(side(low, 1.8), null, P);
-    glass.add(side([[0.97, 0.95], [0.27, 1.4], [-0.8, 1.42], [-1.24, 0.98]], 1.66), null, 0xffffff);
-    paint.box(-0.84, 1.39, -0.82, 0.84, 1.45, 0.29, P);                                 // 지붕
-    for (const s of [1, -1]) {
-      tube(paint, [s * 0.84, 0.96, 0.95], [s * 0.84, 1.42, 0.26], 0.035, P, 6);          // A 필러
-      tube(paint, [s * 0.84, 1.43, -0.8], [s * 0.84, 0.99, -1.24], 0.045, P, 6);         // C 필러
-      paint.box(s * 0.8, 0.96, -0.3, s * 0.86, 1.42, -0.2, P);                          // B 필러
-      paint.box(s * 0.9, 0.95, 0.78, s * 1.0, 1.04, 0.92, P);                            // 사이드미러
-      matte.box(s * 0.9, 0.4, -0.01, s * 0.905, 0.95, 0.01, TRIM); matte.box(s * 0.9, 0.4, -1.06, s * 0.905, 0.97, -1.04, TRIM); // 문틈
-      matte.box(s * 0.903, 0.78, 0.25, s * 0.91, 0.8, 0.42, 0x555a5e); matte.box(s * 0.903, 0.8, -0.82, s * 0.91, 0.82, -0.65, 0x555a5e); // 손잡이
-      lamp.box(s * 0.55, 0.66, 2.24, s * 0.83, 0.77, 2.285, 0);
-      tail.box(s * 0.55, 0.78, -2.285, s * 0.86, 0.9, -2.24, 0);
-    }
-    matte.box(-0.87, 0.38, 2.18, 0.87, 0.6, 2.33, TRIM); matte.box(-0.87, 0.38, -2.33, 0.87, 0.58, -2.18, TRIM);   // 범퍼
-    matte.box(-0.45, 0.6, 2.255, 0.45, 0.73, 2.285, 0x2a2c2f);                                                      // 그릴
-    matte.box(-0.3, 0.6, -2.29, 0.3, 0.75, -2.27, 0xd8d4c4);                                                         // 번호판
-    // 실내: 앞좌석 2, 뒷좌석, 대시보드, 핸들
-    for (const s of [1, -1]) { matte.box(s * 0.18, 0.4, -0.48, s * 0.62, 0.62, -0.05, SEAT_C); matte.box(s * 0.18, 0.6, -0.56, s * 0.62, 1.22, -0.44, SEAT_C, -0.18); }
-    matte.box(-0.72, 0.4, -1.15, 0.72, 0.62, -0.7, SEAT_C); matte.box(-0.72, 0.6, -1.25, 0.72, 1.12, -1.13, SEAT_C, -0.2);
-    matte.box(-0.82, 0.72, 0.55, 0.82, 0.92, 0.98, 0x26282b);
-    const wh = new THREE.TorusGeometry(0.17, 0.025, 6, 16); matte.add(wh, mtx(0.4, 0.98, 0.42, -0.45, 0, 0), 0x111213);
-    return { paint, matte, glass, lamp, tail, wheel: wheelGeo(0.33, 0.22), wheels: [[0.79, 0.33, 1.33, 1], [-0.79, 0.33, 1.33, 1], [0.79, 0.33, -1.33, 0], [-0.79, 0.33, -1.33, 0]], wr: 0.33 };
-  }
-  // ---------- 픽업트럭 (기본 차량 2) ----------
-  function buildPickup() {
-    const P = 0x2f5874, paint = new VB(), matte = new VB(), glass = new VB(), lamp = new VB(), tail = new VB();
-    const low = [[-2.6, 0.55], [-2.55, 0.46], ...arch(-1.6, 0.46, 0.53), ...arch(1.62, 0.46, 0.53), [2.55, 0.46], [2.62, 0.58], [2.62, 1.0], [2.5, 1.12], [1.25, 1.2], [-0.45, 1.23], [-0.45, 0.86], [-2.6, 0.86]];
-    paint.add(side(low, 1.95), null, P);
-    glass.add(side([[1.23, 1.2], [0.56, 1.7], [-0.36, 1.72], [-0.41, 1.22]], 1.82), null, 0xffffff);
-    paint.box(-0.93, 1.69, -0.43, 0.93, 1.78, 0.6, P);
-    for (const s of [1, -1]) {
-      tube(paint, [s * 0.92, 1.21, 1.22], [s * 0.92, 1.72, 0.55], 0.04, P, 6);
-      paint.box(s * 0.88, 1.22, -0.1, s * 0.94, 1.72, 0.0, P);
-      paint.box(s * 0.89, 0.86, -2.6, s * 0.975, 1.25, -0.45, P);                        // 적재함 옆벽
-      paint.box(s * 0.97, 1.12, 0.92, s * 1.08, 1.24, 1.06, P);                          // 미러
-      matte.box(s * 0.975, 0.5, 0.0, s * 0.98, 1.2, 0.02, TRIM);
-      matte.box(s * 0.976, 0.95, -0.35, s * 0.985, 0.98, -0.18, 0x555a5e);
-      // 바퀴 펜더 몰딩
-      tube(matte, [s * 0.985, 0.98, -2.05], [s * 0.985, 0.98, -1.15], 0.03, TRIM, 6); tube(matte, [s * 0.985, 0.98, 1.17], [s * 0.985, 0.98, 2.07], 0.03, TRIM, 6);
-      lamp.box(s * 0.6, 0.82, 2.6, s * 0.9, 0.96, 2.635, 0);
-      tail.box(s * 0.87, 0.92, -2.635, s * 0.975, 1.2, -2.6, 0);
-      // 롤바
-      tube(matte, [s * 0.86, 1.23, -0.72], [s * 0.86, 1.78, -0.72], 0.04, TRIM, 8);
-    }
-    tube(matte, [-0.86, 1.78, -0.72], [0.86, 1.78, -0.72], 0.04, TRIM, 8);
-    paint.box(-0.975, 0.86, -2.62, 0.975, 1.23, -2.55, P);                                   // 뒷문(테일게이트)
-    matte.box(-0.89, 0.86, -2.55, 0.89, 0.885, -0.47, 0x222326);                             // 적재함 바닥
-    matte.box(-0.97, 0.45, 2.58, 0.97, 0.66, 2.74, 0x9ea3a7);                                // 앞 범퍼(크롬 느낌)
-    matte.box(-0.97, 0.48, -2.72, 0.97, 0.64, -2.6, 0x3a3c40);
-    matte.box(-0.58, 0.66, 2.62, 0.58, 0.98, 2.645, 0x1c1d20);                               // 큰 그릴
-    for (let i = -2; i <= 2; i++) matte.box(i * 0.2 - 0.07, 0.68, 2.64, i * 0.2 + 0.07, 0.96, 2.66, 0x8b9094);
-    for (const s of [1, -1]) matte.box(s * 0.12, 0.75, -0.05, s * 0.75, 1.0, 0.45, SEAT_C), matte.box(s * 0.12, 0.98, -0.2, s * 0.75, 1.6, -0.08, SEAT_C, -0.12);
-    matte.box(-0.9, 1.0, 0.8, 0.9, 1.18, 1.2, 0x26282b);
-    matte.add(new THREE.TorusGeometry(0.18, 0.026, 6, 16), mtx(0.42, 1.24, 0.72, -0.5, 0, 0), 0x111213);
-    return { paint, matte, glass, lamp, tail, wheel: wheelGeo(0.42, 0.28, 0x8d9296, 6), wheels: [[0.86, 0.42, 1.62, 1], [-0.86, 0.42, 1.62, 1], [0.86, 0.42, -1.6, 0], [-0.86, 0.42, -1.6, 0]], wr: 0.42 };
-  }
-  // ---------- UAZ (군용 지프) ----------
-  function buildUaz() {
-    const P = 0x4f5a37, CANVAS = 0x7b7457, paint = new VB(), matte = new VB(), glass = new VB(), lamp = new VB(), tail = new VB();
-    const low = [[-2.05, 0.62], [-2.0, 0.5], ...arch(-1.18, 0.48, 0.56), ...arch(1.22, 0.48, 0.56), [1.98, 0.5], [2.06, 0.62], [2.06, 1.12], [1.98, 1.2], [1.0, 1.24], [-2.05, 1.27]];
-    paint.add(side(low, 1.85), null, P);
-    // 캔버스 지붕
-    matte.add(side([[0.98, 1.27], [0.84, 1.88], [0.7, 1.95], [-1.95, 1.97], [-2.03, 1.9], [-2.04, 1.27]], 1.8), null, CANVAS);
-    // 앞유리 (거의 수직) + 틀
-    glass.add(side([[1.0, 1.27], [0.88, 1.84], [0.85, 1.84], [0.97, 1.27]], 1.62), null, 0xffffff);
-    for (const s of [1, -1]) {
-      tube(paint, [s * 0.86, 1.25, 1.0], [s * 0.86, 1.88, 0.86], 0.04, P, 6);
-      glass.box(s * 0.9, 1.42, 0.06, s * 0.912, 1.8, 0.78, 0); glass.box(s * 0.9, 1.42, -0.85, s * 0.912, 1.8, -0.06, 0); glass.box(s * 0.9, 1.45, -1.85, s * 0.912, 1.78, -1.05, 0);
-      paint.box(s * 0.86, 0.98, 0.6, s * 0.99, 1.08, 1.86, P);                               // 앞 펜더
-      paint.box(s * 0.86, 0.98, -1.78, s * 0.99, 1.08, -0.58, P);                             // 뒤 펜더
-      matte.box(s * 0.925, 0.55, 0.0, s * 0.93, 1.24, 0.02, TRIM); matte.box(s * 0.925, 0.55, -0.9, s * 0.93, 1.24, -0.88, TRIM);
-      matte.box(s * 0.928, 1.1, 0.5, s * 0.94, 1.13, 0.68, 0x3a3c35);
-      const hl = new THREE.CylinderGeometry(0.11, 0.11, 0.06, 14); hl.rotateX(Math.PI / 2);
-      lamp.add(hl, mtx(s * 0.62, 0.96, 2.08), 0); matte.add(new THREE.CylinderGeometry(0.135, 0.135, 0.05, 14).rotateX(Math.PI / 2), mtx(s * 0.62, 0.96, 2.06), 0x2a2d25);
-      tail.box(s * 0.7, 0.9, -2.07, s * 0.86, 1.02, -2.04, 0);
-      paint.box(s * 0.95, 1.12, 1.05, s * 1.06, 1.26, 1.15, P);                              // 미러
-    }
-    for (let i = -3; i <= 3; i++) matte.box(i * 0.12 - 0.035, 0.72, 2.06, i * 0.12 + 0.035, 1.06, 2.085, 0x1a1c17);   // 세로 그릴
-    matte.box(-0.98, 0.5, 2.04, 0.98, 0.68, 2.2, 0x23251f); matte.box(-0.95, 0.52, -2.18, 0.95, 0.66, -2.04, 0x23251f);
-    // 뒤 스페어타이어 (+ 안테나)
-    const sp = new THREE.CylinderGeometry(0.4, 0.4, 0.24, 18); sp.rotateX(Math.PI / 2); matte.add(sp, mtx(0.32, 1.02, -2.2), 0x1b1b1c);
-    const spr = new THREE.CylinderGeometry(0.24, 0.24, 0.26, 12); spr.rotateX(Math.PI / 2); matte.add(spr, mtx(0.32, 1.02, -2.2), 0x4a4f3a);
-    tube(matte, [-0.85, 1.25, -1.95], [-0.85, 2.85, -1.98], 0.012, 0x1a1a1a, 4);
-    for (const s of [1, -1]) matte.box(s * 0.12, 0.8, -0.3, s * 0.75, 1.05, 0.25, 0x3e3a2c), matte.box(s * 0.12, 1.03, -0.42, s * 0.75, 1.62, -0.3, 0x3e3a2c, -0.1);
-    matte.box(-0.86, 1.0, 0.62, 0.86, 1.2, 0.98, 0x2c2f27);
-    matte.add(new THREE.TorusGeometry(0.19, 0.028, 6, 16), mtx(0.42, 1.28, 0.5, -0.65, 0, 0), 0x111213);
-    return { paint, matte, glass, lamp, tail, wheel: wheelGeo(0.44, 0.3, 0x4c5238, 6), wheels: [[0.8, 0.44, 1.22, 1], [-0.8, 0.44, 1.22, 1], [0.8, 0.44, -1.18, 0], [-0.8, 0.44, -1.18, 0]], wr: 0.44 };
-  }
+  // ---------- 세단 · 픽업트럭: v40.1 새 모델로 옮김 (05_models_veh_sedan.js SedanKit · 05_models_veh_pickup.js PickupKit — addType) ----------
+  // ---------- UAZ: v40.1 새 모델로 옮김 (05_models_veh_uaz.js UazKit — addType) ----------
   // ---------- 오토바이: 초대규모 2부에 05_models_veh_moto.js 로 옮김 (MotoKit.dual · addType('moto')) ----------
   // ---------- 말 ----------
   // 초대규모 2부: 실제 말 해부 · 뼈대 하나에 묶인 스킨드 메시 (05_models_veh_horse.js HorseKit — 뒤 파일이라 부를 때 찾음)
@@ -193,7 +103,7 @@ const VehModels = (() => {
   function buildHorse(o = {}) { return HorseKit.build(o); }
 
   // 스킨: 05_models_vskin.js가 register(스킨 id, 만드는 함수)로 더한다. 차종(type)의 물리·좌석은 그대로
-  const BUILD = { sedan: buildSedan, pickup: buildPickup, uaz: buildUaz, horse: buildHorse };   // moto: 05_models_veh_moto.js 가 addType 으로
+  const BUILD = { horse: buildHorse };   // moto · sedan · pickup · uaz: 각 05_models_veh_*.js 가 addType 으로
   const SKIN_BUILD = {};
   function register(id, fn) { SKIN_BUILD[id] = fn; }
   function addType(type, fn) { BUILD[type] = fn; }   // v31: 새 차종 (BRDM — 05_models_veh_brdm.js)

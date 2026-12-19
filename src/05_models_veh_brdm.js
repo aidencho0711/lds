@@ -30,6 +30,20 @@ const BrdmKit = (() => {
   const archY = (z) => { let h = 0; for (const a of AX) { const d = Math.abs(z - a); if (d < AR) h = Math.max(h, WR + Math.sqrt(AR * AR - d * d)); } return h; };
   //  앞바퀴 우물만 안쪽으로 좁힘 (꺾인 타이어 안쪽 모서리가 닿는 z 1.15~1.95) — 운전석 발(z ~1.19)·뒷좌석 엉덩이는 넓은 곳에
   const inArch = (z) => Math.min(1, Math.max(0, (0.4 - Math.abs(z - 1.55)) / 0.12));
+  // 초대규모 2부: 새 차들 사이에서 장난감처럼 보이지 않게 — 실제 차량처럼 낡은 도장 (o.dirt 0~1 · 기본 모양 1 · 위장 스킨 일부)
+  //  판마다 살짝 다른 색 얼룩 · 아래 차체로 갈수록 흙때 · 바퀴 아치 둘레 진흙 튐 · 지붕 쪽 먼지. 난수 없이 위치로만 (같은 모양이 늘 같은 색)
+  const MUD = new THREE.Color(0x463d2c), MUD2 = new THREE.Color(0x342c20), DUST = new THREE.Color(0x9b927a), _g = new THREE.Color();
+  const sm = (a, b, t) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+  function grime(hex, x, y, z, d) {
+    _g.setHex(hex);
+    const n = Math.sin(x * 2.3 + z * 1.1) * Math.sin(z * 1.7 - y * 2.9) * 0.6 + Math.sin(z * 5.1 + x * 3.7 + y * 2.2) * 0.4;
+    _g.multiplyScalar(1 + n * 0.06 * d);
+    _g.lerp(MUD, 0.45 * sm(1.3, 0.45, y) * d);
+    let a = 0; for (const az of AX) a = Math.max(a, sm(AR + 0.34, AR - 0.02, Math.hypot(z - az, y - WR)));
+    if (Math.abs(x) > 0.55) _g.lerp(MUD2, 0.4 * a * d);
+    _g.lerp(DUST, 0.16 * sm(1.55, 1.95, y) * d);
+    return _g.getHex();
+  }
   function S(z) {
     const yt = YT(z), xt = XT(z), xw = XW(z), yw = Math.min(1.34, yt - 0.03), ah = archY(z);
     const ys = Math.min(Math.max(1.12, ah), yw - 0.04), xs = xw - 0.02;
@@ -90,12 +104,13 @@ const BrdmKit = (() => {
 
   // ---------- 바퀴: 큰 험지 타이어(갈매기 무늬 돌기) + 군용 강철 휠 + 허브 · 왼쪽·오른쪽 같은 메시라 양쪽 면을 같게 ----------
   function wheel(o = {}) {
-    const r = WR, w = 0.36, vb = new VB(), tireC = o.tireC || 0x18191a, rimC = o.rimC || 0x3c4330, hubC = o.hubC || 0x22241f, rim = o.rimVB || vb;
-    const tire = new THREE.CylinderGeometry(r * 0.955, r * 0.955, w, 24); tire.rotateZ(Math.PI / 2); vb.add(tire, null, tireC);
-    for (const s of [1, -1]) { const sw = new THREE.TorusGeometry(r * 0.8, w * 0.17, 4, 20); sw.rotateY(Math.PI / 2); vb.add(sw, mtx(s * w * 0.36, 0, 0), shade(tireC, 1.25)); }   // 옆면 불룩
+    const r = WR, w = 0.36, vb = new VB(), tireC = o.tireC || 0x18191a, rimC = o.rimC || 0x3c4330, hubC = o.hubC || 0x22241f, rim = o.rimVB || vb, d = o.dirt || 0;
+    // 초대규모 2부: 타이어 단면을 실제처럼 — 림에서 불룩하게 나와 어깨가 둥글고 접지면은 평평 (예전: 원기둥 + 고리)
+    const prof = [[r * 0.54, -w * 0.47], [r * 0.7, -w * 0.5], [r * 0.84, -w * 0.52], [r * 0.92, -w * 0.48], [r * 0.955, -w * 0.38], [r * 0.955, w * 0.38], [r * 0.92, w * 0.48], [r * 0.84, w * 0.52], [r * 0.7, w * 0.5], [r * 0.54, w * 0.47]];
+    const tire = new THREE.LatheGeometry(prof.map(([a, b]) => new THREE.Vector2(a, b)), 28); tire.rotateZ(Math.PI / 2); vb.add(tire, null, d ? mix(tireC, 0x3a3328, 0.18 * d) : tireC);
     for (let i = 0; i < 18; i++) for (const s of [1, -1]) {   // 갈매기 돌기: 양쪽 반을 반 칸 엇갈리고 반대로 비스듬히
       const a = (i + (s > 0 ? 0 : 0.5)) / 18 * Math.PI * 2, rr = r * 0.955 + 0.016, g = new THREE.BoxGeometry(w * 0.47, 0.034, 0.1);
-      g.translate(s * w * 0.25, 0, 0); g.rotateY(s * 0.32); g.translate(0, rr, 0); g.rotateX(a); vb.add(g, null, shade(tireC, 0.85));
+      g.translate(s * w * 0.25, 0, 0); g.rotateY(s * 0.32); g.translate(0, rr, 0); g.rotateX(a); vb.add(g, null, d ? mix(shade(tireC, 0.85), 0x5a4e3a, 0.3 * d) : shade(tireC, 0.85));
     }
     const disc = new THREE.CylinderGeometry(r * 0.56, r * 0.56, w + 0.012, 16); disc.rotateZ(Math.PI / 2); rim.add(disc, null, rimC);
     for (const s of [1, -1]) {
@@ -112,8 +127,8 @@ const BrdmKit = (() => {
   //  o: { p 주 도장 · p2 아래 차체 · pat(x,y,z) 무늬(→색) · cell 무늬 칸 크기 · mat 차체 재질 키('coat'|'metal'|'gloss'|'chrome') · mark 흰 표 색(null 이면 없음)
   //       metal 총·쇠붙이 색 · dark 그릴·고무 · tools false 면 공구·연료통 없음 · rimC·tireC 바퀴 · rimMat 휠 재질('chrome' 이면 따로) · seam 용접선 밝기 배율 · lampC 전조등 색 }
   function build(o = {}) {
-    const P = o.p || 0x4d5636, P2 = o.p2 || shade(P, 0.86), DK = o.dark || 0x1c1e19, MT = o.metal || 0x2c2e2a, cell = o.cell || 0;
-    const pc = o.pat || ((x, y) => (y < 1.08 ? P2 : P));
+    const P = o.p || 0x4d5636, P2 = o.p2 || shade(P, 0.86), DK = o.dark || 0x1c1e19, MT = o.metal || 0x2c2e2a, dirt = o.dirt != null ? o.dirt : (o.pat ? 0 : 1), cell = o.cell || (dirt ? 0.34 : 0);
+    const pc0 = o.pat || ((x, y) => (y < 1.08 ? P2 : P)), pc = dirt ? (x, y, z) => grime(pc0(x, y, z), x, y, z, dirt) : pc0;
     const hv = new VB(), matte = new VB(), glass = new VB(), lamp = new VB(), tail = new VB(), glow = new VB(), metal = new VB();
     const out = { matte, glass, lamp, tail, glow, metal }; out[o.mat || 'coat'] = hv; if (o.mat === 'metal') out.metal = hv;
     const gm = o.mat === 'metal' ? hv : metal;
@@ -286,7 +301,7 @@ const BrdmKit = (() => {
     { const r = new THREE.TorusGeometry(0.13, 0.02, 5, 16); matte.add(r, mtx(0, 1.12, -2.915), MT); const d = new THREE.CircleGeometry(0.12, 16); d.rotateY(Math.PI); matte.add(d, mtx(0, 1.12, -2.912), 0x0b0b0a); pb(0, 1.12 + 0.06, -2.95, 0.26, 0.2, 0.02, -0.35, 0, 0, 1.05); }
     // ----- 장식 끼우기 (스킨) -----
     const B = Object.assign(out, { wheels: [[WX, WR, AX[0], 1], [-WX, WR, AX[0], 1], [WX, WR, AX[1], 0], [-WX, WR, AX[1], 0]], wr: WR });
-    const W = wheel({ tireC: o.tireC, rimC: o.rimC, hubC: o.hubC, rimVB: o.rimMat ? new VB() : null }); B.wheel = W.wheel; if (W.rim) B.rim = W.rim;
+    const W = wheel({ tireC: o.tireC, rimC: o.rimC, hubC: o.hubC, rimVB: o.rimMat ? new VB() : null, dirt }); B.wheel = W.wheel; if (W.rim) B.rim = W.rim;
     if (o.extra) o.extra(B, { hv, pc, pb, bx, cyl, seam, onSide, S, cab, cabRx, gY, gRx, gN, TZ, TY, GY, GZ, along, secs, ZS });
     return B;
   }

@@ -865,7 +865,7 @@ function smoothstep01(t) { return t * t * (3 - 2 * t); }
 
 // ---------- 탑승 자세 (08_vehicle.js의 Veh.animateRider가 부름) ----------
 //  운전: 두 손을 핸들(차) / 손잡이(오토바이) / 고삐(말)에. 동승자: 총을 들고 조준 방향으로 상체를 돌림
-const WHEEL = { sedan: [0.4, 0.98, 0.42, -0.45, 0.17], pickup: [0.42, 1.24, 0.72, -0.5, 0.18], uaz: [0.42, 1.28, 0.5, -0.65, 0.19], brdm: [0.45, 1.3, 1.02, -0.7, 0.2] };
+const WHEEL = { sedan: [0.4, 0.98, 0.42, -0.45, 0.17], pickup: [0.42, 1.24, 0.72, -0.5, 0.18], uaz: [0.42, 1.27, 0.4, 0.4, 0.19], brdm: [0.45, 1.3, 1.02, -0.7, 0.2] };
 const _lw = new THREE.Vector3(), _lq = new THREE.Quaternion();
 function poseRider(c, v, dt) {
   if (v.T.pose === 'bike') return poseBike(c, v, dt);   // 초대규모 2부 자전거 (04_motion_bike.js)
@@ -888,7 +888,7 @@ function poseRider(c, v, dt) {
   if (lk) r.hips.rotation.y = -lside * 0.9 * lk;   // 창틀에 걸터앉듯 엉덩이를 돌려 다리는 차 안쪽으로
   for (const L of [r.legL, r.legR]) {
     const s = L.side;
-    if (pose === 'car') { L.hip.rotation.set(-1.42, 0, s * 0.08); L.knee.rotation.x = 1.25; L.foot.rotation.x = -0.25; }
+    if (pose === 'car') { const bed = v.type === 'pickup' && (c.seat || 0) >= 2, lw = !bed && seat[1] < 0.6; L.hip.rotation.set(bed ? -1.86 : lw ? -1.88 : -1.42, 0, s * (bed || lw ? 0.12 : 0.08)); L.knee.rotation.x = bed ? 0.7 : lw ? 0.9 : 1.25; L.foot.rotation.x = bed ? 0.1 : lw ? 0.75 : -0.25; }   // 새 픽업 적재함(낮은 벤치): 다리를 앞으로 뻗음 · 낮은 좌석(세단): 무릎을 세워 발을 차 바닥에 (정강이·발이 바닥/차 밑으로 나오지 않게)
     else if (pose === 'moto') { L.hip.rotation.set(-1.0, 0, s * 0.3); L.knee.rotation.x = 1.55; L.foot.rotation.x = 0.1; }
     else if (v.P.skel) { L.hip.rotation.set(-0.871, s * 0.359, s * 0.727); L.knee.rotation.x = 0.967; L.foot.rotation.set(-0.18, -s * 0.583, 0); }   // 뼈대 말: 무릎은 안장날개 뒤 · 발 앞꿈치는 등자 (발끝 조금 바깥 · 뒤꿈치 내림)
     else { L.hip.rotation.set(-0.45, 0, s * 0.5); L.knee.rotation.x = 0.95; L.foot.rotation.x = 0.35; }

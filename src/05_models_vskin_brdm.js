@@ -49,11 +49,11 @@ Object.assign(VCLS_NAME, { bdigi: '디지털 위장', bsplint: '스플린터 위
   // ---------- 초희귀: 위장 둘 ----------
   function buildSand() {
     const cols = [0x6e5a40, 0x9c855e, 0xc4ae84, 0xdccba4];
-    return K.build({ p: 0xc4ae84, pat: digital(cols, [-0.2, 0.0, 0.2], 0.15, 0.8), cell: 0.13, mark: 0x4a3c2a, metal: 0x4a4436, dark: 0x221d16, jerry: 0x8a7652, rimC: 0x8e7b58, hubC: 0x3a3226, seam: 0.88 });
+    return K.build({ p: 0xc4ae84, pat: digital(cols, [-0.2, 0.0, 0.2], 0.15, 0.8), cell: 0.13, mark: 0x4a3c2a, metal: 0x4a4436, dark: 0x221d16, jerry: 0x8a7652, rimC: 0x8e7b58, hubC: 0x3a3226, seam: 0.88, dirt: 0.6 });
   }
   function buildFrost() {
     const cols = [0xe6eaec, 0xb9c1c7, 0x7c8995, 0x3e4853];
-    return K.build({ p: 0xe6eaec, pat: splinter(cols, [46, 27, 18, 9], 5150), cell: 0.12, mark: 0x2e3640, metal: 0x4d545b, dark: 0x1b2026, jerry: 0x8c969f, rimC: 0xa9b2ba, hubC: 0x3a4148, seam: 0.86 });
+    return K.build({ p: 0xe6eaec, pat: splinter(cols, [46, 27, 18, 9], 5150), cell: 0.12, mark: 0x2e3640, metal: 0x4d545b, dark: 0x1b2026, jerry: 0x8c969f, rimC: 0xa9b2ba, hubC: 0x3a4148, seam: 0.86, dirt: 0.45 });
   }
   // ---------- 슈퍼레어: 코발트 스트라이크 (메탈릭 + 하늘빛 선) ----------
   function buildCobalt() {
