@@ -398,7 +398,7 @@ const Body = (() => {
 
   // ---------- 지오메트리 빌더 ----------
   class GB {
-    constructor(lod) { this.lod = lod; this.P = []; this.C = []; this.U = []; this.SI = []; this.SW = []; this.I = []; this.seam = []; }
+    constructor(lod) { this.lod = lod; this.P = []; this.C = []; this.U = []; this.SI = []; this.SW = []; this.I = []; this.seam = []; this.cuts = []; this.spec = {}; }
     get n() { return this.P.length / 3; }
     vert(x, y, z, col, u, v, W) {
       this.P.push(x, y, z); this.C.push(col[0], col[1], col[2]); this.U.push(u, v);
@@ -713,40 +713,54 @@ const Body = (() => {
     return 1 - 0.2 * sstep(0.12, 0.175, ax) * gauss(y - 1.37, 0.05) * (1 - Math.abs(z) / 0.12) - 0.12 * gauss(y - 1.52, 0.02);
   };
   // 상의 공통 부품 ----------------------------------------------------------
+  //  초대규모 1부: 몸통 · 소매 · 목 립 관은 B.spec 에 값(색 · 무늬 · 단면 · 소매 길이)을 적고 색인 범위를 B.cuts 에 — 가까운 사실 몸(04_body_real.js)이
+  //   이 값으로 몸 겉면을 띄운 옷 껍질을 만들고 이 관들은 숨긴다 (깃 · 주머니 · 후드 · 끈 같은 덧붙임은 그대로)
+  const cover = (B, f) => { const i0 = B.I.length; f(); B.cuts.push([i0, B.I.length]); };
   // 바지 속으로 넣어 입은 몸통(티셔츠·셔츠): 허리띠 위에서 살짝 부풀어 오름. colF(y, x, z) → 정점 색
   function tuckedTorso(B, it, lod, c, cell, colF) {
     const lo = lod > 0;
     const T = FR([[1.0, 0.148, 0.09, 0.094, 0, 0], [1.04, 0.15, 0.094, 0.096, 0, 0], [1.068, 0.166, 0.111, 0.11, 0, 0]]).concat(addR(TORSO, 0.007).filter((r) => r[0] >= 1.12 && r[0] <= 1.52));
-    tube(B, T, { dir: 1, seg: lo ? 12 : 22, step: lo ? 0.07 : 0.02, ex: 2.15, col: colF || c, cell, ao: torsoAO, W: (y, x) => torsoW(y, x) });
+    B.spec.torso = { kind: 'tucked', c, cell, colF: colF || null, prof: T, d: 0 };
+    cover(B, () => tube(B, T, { dir: 1, seg: lo ? 12 : 22, step: lo ? 0.07 : 0.02, ex: 2.15, col: colF || c, cell, ao: torsoAO, W: (y, x) => torsoW(y, x) }));
   }
   // 밖으로 내어 입은 몸통(후드·재킷): 허리띠를 덮고 골반까지. d: 품(여유)
   function looseTorso(B, it, lod, c, cell, colF, d = 0) {
     const lo = lod > 0;
     const T = FR([[0.905, 0.183 + d, 0.124 + d, 0.134 + d, 0, 0], [0.95, 0.189 + d, 0.13 + d, 0.137 + d, 0, 0], [1.0, 0.192 + d, 0.134 + d, 0.137 + d, 0, 0],
       [1.06, 0.186 + d, 0.132 + d, 0.13 + d, 0, 0], [1.13, 0.178 + d, 0.13 + d, 0.121 + d, 0, 0]]).concat(addR(TORSO, 0.018 + d).filter((r) => r[0] >= 1.2 && r[0] <= 1.52));
-    tube(B, T, { dir: 1, seg: lo ? 12 : 24, step: lo ? 0.08 : 0.022, ex: 2.12, col: colF || c, cell, ao: torsoAO, W: (y, x) => torsoW(y, x) });
-    // 아래단(립·밴드): 조금 조이고 어둡게
-    if (!lo) tube(B, FR([[0.9, 0.181 + d, 0.122 + d, 0.132 + d, 0, 0], [0.935, 0.186 + d, 0.127 + d, 0.135 + d, 0, 0]]),
-      { dir: 1, seg: 24, step: 0.04, ex: 2.12, col: it.hem !== undefined ? col(it.hem) : col(it.color, 0.82), cell: it.hemCell || 'knit', hem0: 0.006, W: (y, x) => torsoW(y, x) });
+    const hc = it.hem !== undefined ? col(it.hem) : col(it.color, 0.82), hcell = it.hemCell || 'knit';
+    B.spec.torso = { kind: 'loose', c, cell, colF: colF || null, prof: T, d, hem: hc, hemCell: hcell };
+    cover(B, () => {
+      tube(B, T, { dir: 1, seg: lo ? 12 : 24, step: lo ? 0.08 : 0.022, ex: 2.12, col: colF || c, cell, ao: torsoAO, W: (y, x) => torsoW(y, x) });
+      // 아래단(립·밴드): 조금 조이고 어둡게
+      if (!lo) tube(B, FR([[0.9, 0.181 + d, 0.122 + d, 0.132 + d, 0, 0], [0.935, 0.186 + d, 0.127 + d, 0.135 + d, 0, 0]]),
+        { dir: 1, seg: 24, step: 0.04, ex: 2.12, col: hc, cell: hcell, hem0: 0.006, W: (y, x) => torsoW(y, x) });
+    });
   }
   // 둥근 목 립(티셔츠·후드 공통)
   function neckRib(B, c, r = 0) {
-    tube(B, FR([[1.5, 0.084 + r, 0.072 + r, 0.076 + r, 0, -0.014], [1.525, 0.072 + r, 0.064 + r, 0.068 + r, 0, -0.013], [1.545, 0.064 + r * 0.6, 0.06 + r * 0.6, 0.062 + r * 0.6, 0, -0.012]]),
-      { dir: 1, seg: 18, step: 0.012, col: c, cell: 'knit', hem1: 0.008, W: (y, x) => torsoW(y, x) });
+    B.spec.rib = { c, r };
+    cover(B, () => tube(B, FR([[1.5, 0.084 + r, 0.072 + r, 0.076 + r, 0, -0.014], [1.525, 0.072 + r, 0.064 + r, 0.068 + r, 0, -0.013], [1.545, 0.064 + r * 0.6, 0.06 + r * 0.6, 0.062 + r * 0.6, 0, -0.012]]),
+      { dir: 1, seg: 18, step: 0.012, col: c, cell: 'knit', hem1: 0.008, W: (y, x) => torsoW(y, x) }));
   }
   const sleeveW = (k) => (q) => chainW(q, [[0, 'sh' + k], [LEN.upper, 'el' + k, 0.035], [LEN.upper + LEN.fore, 'hand' + k, 0.02]]);
   // 반팔 소매: 어깨는 관절 중심의 반구(돌려도 모양이 그대로) → 아래로 소매
   function shortSleeves(B, it, lod, c, cell, colF) {
     const M = bindPose().M, lo = lod > 0;
+    B.spec.sleeve = { kind: 'short', end: it.sleeve || 0.17, loose: 0.006, c, cell, colF: colF || null };
+    const i0 = B.I.length;
     for (const [s, k] of SIDES) {
       const prof = FA([[0.0, 0.058, 0.062, 0.06, 0, 0], [0.05, 0.058, 0.062, 0.06, s * 0.002, 0], [0.11, 0.056, 0.06, 0.058, s * 0.002, 0.001], [it.sleeve || 0.17, 0.055, 0.059, 0.056, s * 0.002, 0.002]]);
       tube(B, prof, { mat: M['sh' + k], dir: -1, seg: lo ? 9 : 16, step: lo ? 0.12 : 0.025, col: colF ? (q, x, z) => colF(q, x, z, s) : c, cell, hem1: lo ? 0 : 0.01, cap0: 0.046,
         ao: (q) => 1 - 0.1 * sstep(0.12, 0.17, q), W: one('sh' + k) });
     }
+    B.cuts.push([i0, B.I.length]);
   }
   // 긴소매: 어깨 반구 → 손목. loose: 팔보다 굵은 정도, 끝동(cuff) 색·질감
   function longSleeves(B, it, lod, c, cell, o = {}) {
     const M = bindPose().M, lo = lod > 0, L = o.loose || 0.012;
+    B.spec.sleeve = { kind: 'long', end: 0.53, loose: L, c, cell, colF: o.colF || null, cuff: o.cuff || null, cuffCell: o.cuffCell || 'knit' };
+    const i0 = B.I.length;
     for (const [s, k] of SIDES) {
       const prof = FA([[0.0, 0.058 + L * 0.4, 0.062 + L * 0.4, 0.06 + L * 0.4, 0, 0], [0.06, 0.056 + L * 0.6, 0.06 + L * 0.6, 0.058 + L * 0.6, s * 0.002, 0]])
         .concat(ARM.filter((r) => r[0] >= 0.13 && r[0] <= 0.47).map((r) => [r[0], r[1] + L, r[2] + L, r[3] + L, s * (r[4] || 0), r[5] || 0]));
@@ -757,6 +771,7 @@ const Body = (() => {
       if (!lo && o.cuff) tube(B, FA([[0.49, 0.03 + L, 0.037 + L, 0.035 + L, 0, 0], [0.54, 0.028 + L, 0.035 + L, 0.033 + L, 0, 0]]),
         { mat: M['sh' + k], dir: -1, seg: 14, step: 0.05, col: o.cuff, cell: o.cuffCell || 'knit', hem0: 0.004, hem1: 0.006, W: sleeveW(k) });
     }
+    B.cuts.push([i0, B.I.length]);
   }
   // 앞판 지퍼·단추 줄, 주머니 같은 '그린' 디테일: 몸통 정점 색 함수
   const frontLine = (c, lineC, w = 0.006) => (y, x, z) => (z > 0 && Math.abs(x) < w && y > 0.92 ? lineC : c);
@@ -1127,12 +1142,12 @@ const Body = (() => {
     if (look.mannequin) { top = Object.assign({}, SKINS.top_basic, { color: 0xbda27c }); bot = Object.assign({}, SKINS.bottom_basic, { color: 0xa88f6a, belt: 0x6e5c45 }); sh = Object.assign({}, SKINS.shoes_basic, { color: 0x6a5842, sole: 0x3a3128 }); }
     buildHead(B, look, lod); buildNeck(B, look, lod); const headI = B.I.length;   // headI: 머리·머리카락·수염·목 색인 끝 (가까운 사실 얼굴이 이 앞을 숨기고 목까지 그림 — 04_body_head.js)
     if (!isLong(top)) buildArmsSkin(B, look, lod, armFrom(top));
-    buildHands(B, look, lod); const handI = B.I.length;   // [headI, handI): 팔 피부·손 (가까운 사실 팔·손이 숨김 — 04_body_limb.js)
+    buildHands(B, look, lod); const handI = B.I.length;   // [headI, handI): 팔 피부·손 (가까운 사실 몸이 숨김 — 04_body_real.js)
     (TOPS[top.kind] || TOPS.tee)(B, look, top, lod);
     (BOTTOMS[bot.kind] || BOTTOMS.cargo)(B, look, bot, lod);
     if (bot.kind === 'shorts') buildLegsSkin(B, look, lod, 0.27);
     (SHOES[sh.kind] || SHOES.boots)(B, look, sh, lod);
-    useSex('m'); g = B.geometry(); g.userData.verts = B.n; g.userData.headI = headI; g.userData.handI = handI; g.userData.armFrom = isLong(top) ? 0.5 : armFrom(top); GEO.set(key, g);
+    useSex('m'); g = B.geometry(); g.userData.verts = B.n; g.userData.headI = headI; g.userData.handI = handI; g.userData.cuts = B.cuts; g.userData.spec = B.spec; g.userData.armFrom = isLong(top) ? 0.5 : armFrom(top); GEO.set(key, g);
     return g;
   }
   // 1인칭 팔: 소매·팔 피부·손만 (같은 뼈대 번호)
@@ -1143,7 +1158,7 @@ const Body = (() => {
     if (!isLong(top)) buildArmsSkin(B, look, 0, armFrom(top));
     buildHands(B, look, 0); const handI = B.I.length;
     (TOPS[top.kind] || TOPS.tee)(B, look, top, 0, true);
-    useSex('m'); g = B.geometry(); g.userData.headI = 0; g.userData.handI = handI; g.userData.armFrom = isLong(top) ? 0.5 : armFrom(top); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.2, 0), 3); GEO.set(key, g);
+    useSex('m'); g = B.geometry(); g.userData.headI = 0; g.userData.handI = handI; g.userData.cuts = B.cuts; g.userData.spec = B.spec; g.userData.armFrom = isLong(top) ? 0.5 : armFrom(top); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.2, 0), 3); GEO.set(key, g);
     return g;
   }
   const IDENT = new THREE.Matrix4();
