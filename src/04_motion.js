@@ -856,8 +856,10 @@ function poseRider(c, v, dt) {
   r.chute.visible = false;
   a.speed = 0; a.crouch = 0; a.prone = 0; a.fall = 0; a.chute = 0; a.land = 0; a.air = 0;
   const bob = pose === 'horse' ? Math.sin(v.phase * 2) * 0.03 * clamp(Math.abs(v.f) / 6, 0, 1) : 0;
-  r.hips.position.y = 0.95 + bob;
-  const st = v.steer, seat = T.seats[c.seat || 0] || T.seat;
+  const st = v.steer, seat = T.seats[c.seat || 0] || T.seat, sx = seat[0], sy0 = seat[1] - 0.9, sz = seat[2];
+  // 초대규모 2부 오토바이: 모델이 준 자세 점(rig — 손잡이·발판·상체 숙임 · hip 엉덩이 높이 보정(낮은 크루저 시트), 05_models_veh_moto.js)
+  const rig = pose === 'moto' && v.P && v.P.rig;
+  r.hips.position.y = 0.95 + bob + (rig && rig.hip || 0);
   // 동승석 사격(v20): 조준하거나 쏘면 창 쪽으로 옮겨 앉아 상체를 창밖으로 내민다 (08_vehicle.js syncRider 가 자리를 옮김)
   //  — 머리·상체가 밖으로 나와 맞을 수도 있다. 픽업 적재함은 이미 바깥이라 조금만
   const wantLean = pose === 'car' && c.seat > 0 && c.weapon && c.equipT <= 0 && c.aiming;   // 조준 상태는 같이 하기로 전해지므로 모든 기기에서 같은 자리
@@ -870,15 +872,23 @@ function poseRider(c, v, dt) {
     else if (pose === 'moto') { L.hip.rotation.set(-1.0, 0, s * 0.3); L.knee.rotation.x = 1.55; L.foot.rotation.x = 0.1; }
     else { L.hip.rotation.set(-0.45, 0, s * 0.5); L.knee.rotation.x = 0.95; L.foot.rotation.x = 0.35; }
   }
-  r.spine.rotation.set(pose === 'moto' ? 0.4 : pose === 'horse' ? 0.12 + bob * 2 : -0.08, 0, 0);
+  const mLean = rig ? (c.seat > 0 ? (rig.plean !== undefined ? rig.plean : 0.12) : rig.lean) : 0.4;   // 오토바이 상체 숙임 (동승자는 조금만)
+  r.spine.rotation.set(pose === 'moto' ? mLean : pose === 'horse' ? 0.12 + bob * 2 : -0.08, 0, 0);
   const look = c.isPlayer ? clamp(angleDiff(v.yaw, c.yaw), -1.1, 1.1) : 0;
-  r.neck.rotation.set(pose === 'moto' ? -0.35 : -0.05, look * 0.5, 0); r.head.rotation.set(0, look * 0.5, 0);
+  r.neck.rotation.set(pose === 'moto' ? -mLean * 0.85 : -0.05, look * 0.5, 0); r.head.rotation.set(0, look * 0.5, 0);
   a.flinch = Math.max(0, a.flinch - dt * 5); r.spine.rotation.z = a.flinch * 0.25 * a.flinchDir;
   const shoot = c.seat > 0 && c.weapon && c.equipT <= 0 && r.gunObj;
   if (shoot) { const tw = clamp(angleDiff(v.yaw, c.yaw), -2.7, 2.7); r.spine.rotation.set(-(c.pitch || 0) * 0.3 + (pose === 'moto' ? 0.15 : 0), tw * 0.6 - r.hips.rotation.y, 0); r.chest.rotation.y = tw * 0.25; r.neck.rotation.set(-(c.pitch || 0) * 0.3, tw * 0.15, 0);
     if (lk) { _lw.set(lside, 0, 0).applyAxisAngle(AX_Y, -r.hips.rotation.y); _lq.setFromAxisAngle(_lw.crossVectors(AX_Y, _lw).normalize(), 0.55 * lk); r.spine.quaternion.premultiply(_lq); }   // 상체를 창 쪽으로 기울여 밖으로
   }
   r.root.updateMatrixWorld(true);
+  if (rig && rig.peg) {   // 발을 발판에 (다리 IK): 운전자 peg · 동승자 ppeg (차량 좌표 +x 쪽) — 발목은 발판 위·조금 뒤, 무릎은 앞·바깥
+    const pg = c.seat > 0 && rig.ppeg ? rig.ppeg : rig.peg; r.root.matrixWorld.decompose(_t4, _qg, _t5);
+    for (const L of [r.legL, r.legR]) {
+      const s = L.side; _t1.set(s * pg[0] - sx, pg[1] + 0.075 - sy0, pg[2] - 0.045 - sz).applyMatrix4(r.root.matrixWorld);
+      _fw.set(s * (rig.knee || 0.3), 0.1, 1).applyQuaternion(_qg); _hq.copy(_qg).multiply(_lq.setFromAxisAngle(AX_Y, s * 0.15)); legIK(L, _t1, _fw, _hq, 1);
+    }
+  }
   for (const A of [r.armL, r.armR]) { A.sh.rotation.set(-0.4, 0, A.side * 0.1); A.el.rotation.x = -0.8; setFingers(A, FING.relax); }
   r.gunMount.visible = !!shoot;
   if (shoot) {
@@ -890,7 +900,6 @@ function poseRider(c, v, dt) {
   }
   if (c.seat > 0) return;   // 맨손 동승자: 팔을 무릎 위에
   // 운전자: 손을 핸들에
-  const sx = seat[0], sy0 = seat[1] - 0.9, sz = seat[2];
   for (const A of [r.armL, r.armR]) {
     const s = A.side;
     if (pose === 'car') {
@@ -902,7 +911,9 @@ function poseRider(c, v, dt) {
       A.clav.updateMatrixWorld(true); armIK(A, _t1, _t3, _hq, 1); setFingers(A, FING.wheel);
     } else if (pose === 'moto') {
       const ang = -st * (T.steerMax || 0.5);
-      _t1.set(s * 0.31, 0.17, -0.1).applyAxisAngle(AX_Y, ang).add(_t2.set(0 - sx, 0.98 - sy0, 0.52 - sz)).applyMatrix4(r.root.matrixWorld);
+      // rig: 손잡이(조향 축 좌표)를 조향각 → 축 기울기 순으로 돌려 차량 좌표로 + 손목 자리(hand)
+      if (rig) { const g = rig.grip, h = rig.hand || [0, 0, 0], pv = rig.pivot; _t1.set(s * g[0], g[1], g[2]).applyAxisAngle(AX_Y, ang).applyAxisAngle(AX_X, -(rig.rake || 0)).add(_t2.set(pv[0] - sx + s * h[0], pv[1] - sy0 + h[1], pv[2] - sz + h[2])).applyMatrix4(r.root.matrixWorld); }
+      else _t1.set(s * 0.31, 0.17, -0.1).applyAxisAngle(AX_Y, ang).add(_t2.set(0 - sx, 0.98 - sy0, 0.52 - sz)).applyMatrix4(r.root.matrixWorld);
       bodyPt(r, s * 0.5, 1.1, -0.1, _t3); r.root.matrixWorld.decompose(_t4, _qg, _t5);
       handQuat(_hq, _t4.set(-s * 1, -0.2, 0.3).applyQuaternion(_qg), _t5.set(0, -1, 0.2).applyQuaternion(_qg), s);
       A.clav.updateMatrixWorld(true); armIK(A, _t1, _t3, _hq, 1); setFingers(A, FING.wheel);
