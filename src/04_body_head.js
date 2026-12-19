@@ -95,7 +95,7 @@ const Face = (() => {
   let D = null, loading = null, failed = false;
   const listeners = [];
   function load() {
-    if (typeof Limb !== 'undefined') Limb.load();   // 팔·손(04_body_limb.js)도 같이 받기 시작
+    if (typeof RealBody !== 'undefined') RealBody.load();   // 몸 한 덩어리(04_body_real.js)도 같이 받기 시작
     if (D || loading || failed || !ASSET || !ASSET.head || typeof fetch !== 'function') return loading;
     loading = fetch(ASSET.head).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then((buf) => {
       D = parse(buf); loading = null; for (const f of listeners.splice(0)) try { f(); } catch (e) { console.error(e); }
@@ -433,7 +433,7 @@ vec3 ldPerturb(vec3 sp, vec3 sn, vec2 dH, float fd){ vec3 sx = dFdx(sp), sy = dF
   ldBump *= 0.00042;
   diffuseColor.rgb = col;
 `;
-  // 피부 빛: 감싸는 확산 (팔·손 04_body_limb.js 도 같이 씀 — 얼굴과 팔·손이 같은 빛을 받게)
+  // 피부 빛: 감싸는 확산 (몸 04_body_real.js 도 같이 씀 — 얼굴과 몸이 같은 빛을 받게)
   let SKIN_LIGHTS = null;
   const skinLights = () => SKIN_LIGHTS || (SKIN_LIGHTS = THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += ( 1.0 - clearcoatDHR ) * irradiance * BRDF_Diffuse_Lambert( material.diffuseColor );',
     `{ float nl = dot( geometry.normal, directLight.direction ); vec3 w = vec3(0.42, 0.2, 0.14);
@@ -575,6 +575,16 @@ vec3 ldPerturb(vec3 sp, vec3 sn, vec2 dH, float fd){ vec3 sx = dFdx(sp), sy = dF
   }
   // 몸 지오메트리에서 머리(+머리카락·수염)를 뺀 판 — 속성은 공유, 색인만 따로 (04_body.js geometry 가 headI 를 적어 둠)
   const HEADLESS = new WeakMap();
+  // 사실 몸(04_body_real.js)이 붙으면 목 띠(치마)는 뺌 — 몸이 목 끝 고리에 바로 꿰매짐 · 재질 묶음(피부 · 속눈썹 · 눈)은 그대로
+  const NOSKIRT = new WeakMap();
+  function noSkirt(g) {
+    let h = NOSKIRT.get(g); if (h) return h;
+    const n0 = D.nSkin, nk = g.groups[0].count - n0, I = g.index.array, idx = new (I.constructor)(I.length - nk);
+    idx.set(I.subarray(0, n0)); idx.set(I.subarray(n0 + nk), n0);
+    h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]);
+    h.setIndex(new THREE.BufferAttribute(idx, 1)); h.addGroup(0, n0, 0); h.addGroup(n0, D.nLash, 1); h.addGroup(n0 + D.nLash, idx.length - n0 - D.nLash, 2);
+    h.boundingSphere = g.boundingSphere; h.userData = g.userData; NOSKIRT.set(g, h); return h;
+  }
   function headless(g) {
     let h = HEADLESS.get(g); if (h) return h;
     const n = g.userData.headI; if (!n) return g;
@@ -583,5 +593,5 @@ vec3 ldPerturb(vec3 sp, vec3 sn, vec2 dH, float fd){ vec3 sx = dFdx(sp), sy = dF
     HEADLESS.set(g, h); return h;
   }
   let on = true;   // 끄면 모든 캐릭터가 예전 머리 (성능 비교 · 문제가 생겼을 때)
-  return { get on() { return on; }, set on(v) { on = !!v; }, busy, later, tick, assets: ASSET, kit: { NOISE: GLSL_NOISE, lights: skinLights }, REGIONS, SKIN, EYE, FEAT, PAINT, GROUPS, FKEYS, PRESETS, HAIRC, HAIR_IDS, HAIR_NAMES, LEGACY_HAIR, hairOf, botBodies: () => BOTS, norm, resolve, load, onReady, get ready() { return !!D; }, get data() { return D; }, geometry, materials, set, make, headless, shapeKey, FIT };
+  return { get on() { return on; }, set on(v) { on = !!v; }, busy, later, tick, assets: ASSET, kit: { NOISE: GLSL_NOISE, lights: skinLights }, REGIONS, SKIN, EYE, FEAT, PAINT, GROUPS, FKEYS, PRESETS, HAIRC, HAIR_IDS, HAIR_NAMES, LEGACY_HAIR, hairOf, botBodies: () => BOTS, norm, resolve, load, onReady, get ready() { return !!D; }, get data() { return D; }, geometry, materials, set, make, headless, noSkirt, shapeKey, FIT };
 })();

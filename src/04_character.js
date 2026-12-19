@@ -84,40 +84,43 @@ function buildRig(look) {
       if (this.shadow === on) return; this.shadow = on;
       this.mesh.castShadow = this.meshLo.castShadow = on;
       if (this.face) this.face.mesh.castShadow = on;
-      if (this.limb) this.limb.mesh.castShadow = on;
+      if (this.real) this.real.setShadow(on);
       for (const grp of [helmet, vest, pack, vestL, vestR, hat, gunMount, backGuns, meleeHip]) grp.traverse((o) => { if (o.isMesh) o.castShadow = on; });
     },
     // 0 = 가까이(정밀), 1 = 멀리(간략)
     setLod(l) { if (this.lod === l) return; this.lod = l; this.mesh.visible = l === 0; this.meshLo.visible = l !== 0; const g = this.gearLv; this.setGear(g[0], g[1], g[2]); this.applyFace(); if (this.gunObj && this.gunObj.userData.setLod) this.gunObj.userData.setLod(l); },
-    // 초대규모 1부 사실 얼굴(04_body_head.js) · 사실 팔·손(04_body_limb.js): 원할 때(로비·창고·가까운 캐릭터) + 정밀 메시일 때만. 데이터를 아직 못 받았으면 받는 대로 켬
-    face: null, faceWant: false, faceOn: false, limb: null, limbOn: false,
+    // 초대규모 1부 사실 얼굴(04_body_head.js) · 사실 몸 한 덩어리(04_body_real.js — 몸통 · 팔 · 손 · 상의 껍질): 원할 때(로비·창고·가까운 캐릭터) + 정밀 메시일 때만. 데이터를 아직 못 받았으면 받는 대로 켬
+    face: null, faceWant: false, faceOn: false, real: null, realOn: false,
     setFace(want) {
       want = !!want; if (this.faceWant === want) return; this.faceWant = want;
       if (want && typeof Face !== 'undefined' && !Face.ready) { Face.load(); Face.onReady(() => this.applyFace()); }
-      if (want && typeof Limb !== 'undefined' && !Limb.ready) { Limb.load(); Limb.onReady(() => this.applyFace()); }
+      if (want && typeof RealBody !== 'undefined' && !RealBody.ready) { RealBody.load(); RealBody.onReady(() => this.applyFace()); }
       this.applyFace();
     },
     // 외형 탭에서 이목구비만 바꿀 때: 몸은 그대로, 얼굴만 새로 (look 의 얼굴 값을 이 캐릭터 외형에 옮김)
     refreshFace(look) {
       for (const k of ['sex', 'reg', 'sk', 'eyeI', 'fx', 'hs']) { if (look[k] === undefined) delete L[k]; else L[k] = look[k]; }
       if (this.face) { const m = this.face.mesh; if (m.parent) m.parent.remove(m); m.traverse((o) => { if (o.material) [].concat(o.material).forEach((x) => x.dispose()); }); this.face = null; }   // 모양은 캐시가 가짐 — 재질만 버림
-      if (this.limb) { this.limb.dispose(); this.limb = null; }   // 팔·손 모양도 지역·성별 비율을 따름
-      this.faceOn = false; this.limbOn = false; this.mesh.geometry = hiGeo; this.applyFace();
+      if (this.real) { this.real.dispose(); this.real = null; }   // 몸 모양도 지역·성별 비율을 따르고 목은 얼굴 목 끝에 꿰맴
+      this.faceOn = false; this.realOn = false; this.mesh.geometry = hiGeo; this.applyFace();
     },
     applyFace() {
       const near = this.faceWant && this.lod === 0 && !this.far;
-      let on = near && typeof Face !== 'undefined' && Face.on && Face.ready, lon = near && typeof Limb !== 'undefined' && Limb.on && Limb.ready;
-      if (on && !this.face) { if (Face.busy(L)) { Face.later(this); on = false; } else { try { this.face = Face.make(I, L); } catch (e) { console.error(e); } if (this.face) { this.face.mesh.castShadow = this.shadow; root.add(this.face.mesh); } else on = false; } }
-      if (lon && !this.limb) { try { this.limb = Limb.make(I, L, hiGeo.userData.armFrom || 0); } catch (e) { console.error(e); } if (this.limb) { this.limb.mesh.castShadow = this.shadow; root.add(this.limb.mesh); } else lon = false; }
-      if (on === this.faceOn && lon === this.limbOn) return;
-      this.faceOn = on; this.limbOn = lon;
+      let on = near && typeof Face !== 'undefined' && Face.on && Face.ready, ron = near && typeof RealBody !== 'undefined' && RealBody.on && RealBody.ready;
+      if (on && !this.face) { if (Face.busy(L)) { Face.later(this); on = false; } else { try { this.face = Face.make(I, L); } catch (e) { console.error(e); } if (this.face) { this.face.geo = this.face.mesh.geometry; this.face.mesh.castShadow = this.shadow; root.add(this.face.mesh); } else on = false; } }
+      // 사실 몸은 얼굴 목 끝 고리에 꿰매므로, 얼굴이 켜지거나 꺼지면(목 끝이 달라짐) 다시 만듦
+      const fg = on && this.face ? this.face.geo : null;
+      if (ron && this.real && this.real.faceGeo !== fg) { this.real.dispose(); this.real = null; }
+      if (ron && !this.real) { try { this.real = RealBody.make(I, L, { hi: hiGeo, face: fg }); } catch (e) { console.error(e); } if (this.real) { this.real.setShadow(this.shadow); root.add(this.real.mesh); } else ron = false; }
+      if (on === this.faceOn && ron === this.realOn) return;
+      this.faceOn = on; this.realOn = ron;
       // 모자·헬멧: 예전 머리에 맞춘 장비를 사실 머리(+머리카락)에 맞춤 (Face capFit) · 묶은 머리는 속으로
       const cf = on && this.face && this.face.cap, cs = cf ? cf.s : [1, 1, 1];
       for (const grp of [helmet, hat]) { grp.scale.set(cs[0], cs[1], cs[2]); grp.position.z = cf ? cf.z : 0; }
       if (this.face && this.face.capHair) this.face.capHair(!!(this.gearLv[0] || L.hat));
-      if (this.face) this.face.mesh.visible = on;
-      if (this.limb) this.limb.mesh.visible = lon;
-      this.mesh.geometry = lon ? Limb.cutBody(hiGeo, on, true) : on ? Face.headless(hiGeo) : hiGeo;
+      if (this.face) { this.face.mesh.visible = on; this.face.mesh.geometry = on && ron && this.real && this.real.faceGeo ? Face.noSkirt(this.face.geo) : this.face.geo; }   // 몸이 목에 꿰매지면 얼굴의 목 띠는 뺌
+      if (this.real) this.real.mesh.visible = ron;
+      this.mesh.geometry = ron ? RealBody.cutBody(hiGeo, on, true) : on ? Face.headless(hiGeo) : hiGeo;
     },
     // v23 아주 멀리(120m 밖이면서 화면에서 키 5화소 미만, 또는 캐릭터 안개 상한이 걸리기 시작하는 거리 밖 — 11_game.js charView loD): 손의 총은 상자 하나로,
     //  헬멧·조끼·가방·모자·허리의 근접 무기는 숨김 → 캐릭터 하나 그리기 10~16번이 2번으로 (몸 실루엣은 그대로)

@@ -475,7 +475,9 @@ const KAnim = (() => {
   function karamPlace(Ar, o, th) {
     const hold = Ar.hold, sc = o.scale.x;
     hold.updateWorldMatrix(true, false); Ar.idx1.updateWorldMatrix(false, false); Ar.idx2.updateWorldMatrix(false, false);
-    _ka.setFromMatrixPosition(Ar.idx1.matrixWorld); _kb.setFromMatrixPosition(Ar.idx2.matrixWorld);
+    // 사실 손이 그려지면 그 검지(새 첫 마디 i1 → 둘째 마디 i2) — 예전 검지 뼈는 보이지 않는 자리라 고리가 손가락에서 떠 보임
+    const RF = typeof RealBody !== 'undefined' ? RealBody.fingers(Ar.hand) : null;
+    _ka.setFromMatrixPosition((RF ? RF[3] : Ar.idx1).matrixWorld); _kb.setFromMatrixPosition((RF ? RF[4] : Ar.idx2).matrixWorld);
     hold.worldToLocal(_ka); hold.worldToLocal(_kb);
     _kd.subVectors(_kb, _ka); if (_kd.lengthSq() < 1e-10) _kd.set(1, 0, 0); _kd.normalize();
     _ka.lerp(_kb, 0.5);
