@@ -186,36 +186,7 @@ const VehModels = (() => {
     matte.add(new THREE.TorusGeometry(0.19, 0.028, 6, 16), mtx(0.42, 1.28, 0.5, -0.65, 0, 0), 0x111213);
     return { paint, matte, glass, lamp, tail, wheel: wheelGeo(0.44, 0.3, 0x4c5238, 6), wheels: [[0.8, 0.44, 1.22, 1], [-0.8, 0.44, 1.22, 1], [0.8, 0.44, -1.18, 0], [-0.8, 0.44, -1.18, 0]], wr: 0.44 };
   }
-  // ---------- 오토바이 ----------
-  // o: 스킨 { paint, frame, style: 'racer'(앞 카울·낮은 핸들) | 'cruiser'(크롬·물방울 탱크·긴 포크) }
-  function buildMoto() {
-    const P = 0xd0561c, FR = 0x2b2d30, paint = new VB(), matte = new VB(), lamp = new VB(), tail = new VB();
-    const sPaint = new VB(), sMatte = new VB(), sLamp = new VB();
-    // 프레임
-    tube(matte, [0, 0.98, 0.5], [0, 0.46, -0.08], 0.035, FR); tube(matte, [0, 0.98, 0.5], [0, 0.86, -0.35], 0.03, FR); tube(matte, [0, 0.86, -0.35], [0, 0.84, -0.86], 0.025, FR);
-    tube(matte, [0, 0.46, -0.08], [0, 0.86, -0.35], 0.03, FR);
-    for (const s of [1, -1]) tube(matte, [s * 0.085, 0.46, -0.1], [s * 0.085, 0.32, -0.7], 0.028, FR);
-    // 엔진·탱크·시트
-    matte.box(-0.15, 0.3, -0.12, 0.15, 0.66, 0.32, 0x6c7176);
-    for (let i = 0; i < 4; i++) matte.box(-0.17, 0.5 + i * 0.045, 0.02, 0.17, 0.52 + i * 0.045, 0.3, 0x8a8f93);
-    ball(paint, 0, 0.95, 0.25, 0.19, 0.13, 0.31, P, 14);
-    paint.box(-0.05, 0.86, 0.05, 0.05, 0.92, 0.45, 0x1a1a1b);
-    matte.box(-0.14, 0.88, -0.62, 0.14, 0.99, 0.04, 0x161617);
-    paint.box(-0.085, 0.6, -1.02, 0.085, 0.65, -0.55, P, -0.25);                         // 뒷 펜더
-    paint.box(-0.16, 0.62, -0.3, 0.16, 0.86, -0.05, P);                                    // 옆 커버
-    tube(matte, [0.16, 0.38, 0.12], [0.2, 0.44, -0.6], 0.04, 0x9da2a6); tube(matte, [0.2, 0.44, -0.6], [0.22, 0.5, -0.95], 0.065, 0x7c8186);   // 배기관
-    tail.box(-0.06, 0.7, -1.06, 0.06, 0.76, -1.02, 0);
-    matte.box(-0.1, 0.52, -1.08, 0.1, 0.66, -1.06, 0xd8d4c4);
-    // 핸들 뭉치(조향 축 기준 좌표: 축 = (0, 0.98, 0.52))
-    for (const s of [1, -1]) tube(sMatte, [s * 0.085, 0.0, 0.0], [s * 0.085, -0.65, 0.22], 0.028, 0xb0b4b8);
-    sMatte.box(-0.11, -0.05, -0.04, 0.11, 0.04, 0.06, FR);
-    tube(sMatte, [-0.36, 0.17, -0.1], [0.36, 0.17, -0.1], 0.016, 0x1a1a1b); tube(sMatte, [-0.06, 0.04, 0.0], [-0.08, 0.17, -0.08], 0.018, FR); tube(sMatte, [0.06, 0.04, 0.0], [0.08, 0.17, -0.08], 0.018, FR);
-    for (const s of [1, -1]) tube(sMatte, [s * 0.36, 0.17, -0.1], [s * 0.27, 0.17, -0.1], 0.026, 0x111111);
-    const hl = new THREE.CylinderGeometry(0.075, 0.09, 0.08, 14); hl.rotateX(Math.PI / 2); sMatte.add(hl, mtx(0, 0.02, 0.12), FR);
-    const hlg = new THREE.CylinderGeometry(0.07, 0.07, 0.02, 14); hlg.rotateX(Math.PI / 2); sLamp.add(hlg, mtx(0, 0.02, 0.165), 0);
-    sPaint.box(-0.075, -0.33, 0.12, 0.075, -0.28, 0.48, P, -0.45);                        // 앞 펜더
-    return { paint, matte, lamp, tail, steer: { paint: sPaint, matte: sMatte, lamp: sLamp, pivot: [0, 0.98, 0.52] }, wheel: wheelGeo(0.33, 0.13, 0x8d9296, 6, 0x151515), wheels: [[0, 0.33, 0.74, 1], [0, 0.32, -0.7, 0]], wr: 0.33 };
-  }
+  // ---------- 오토바이: 초대규모 2부에 05_models_veh_moto.js 로 옮김 (MotoKit.dual · addType('moto')) ----------
   // ---------- 말 ----------
   // o(스킨): { coat, belly, dark(갈기·꼬리), muzzle, hoof, leath(안장), cloth(안장 깔개), metal(등자 등 쇠붙이), trim(깔개 테두리) }
   function buildHorse(o = {}) {
@@ -266,7 +237,7 @@ const VehModels = (() => {
   }
 
   // 스킨: 05_models_vskin.js가 register(스킨 id, 만드는 함수)로 더한다. 차종(type)의 물리·좌석은 그대로
-  const BUILD = { sedan: buildSedan, pickup: buildPickup, uaz: buildUaz, moto: buildMoto, horse: buildHorse };
+  const BUILD = { sedan: buildSedan, pickup: buildPickup, uaz: buildUaz, horse: buildHorse };   // moto: 05_models_veh_moto.js 가 addType 으로
   const SKIN_BUILD = {};
   function register(id, fn) { SKIN_BUILD[id] = fn; }
   function addType(type, fn) { BUILD[type] = fn; }   // v31: 새 차종 (BRDM — 05_models_veh_brdm.js)
@@ -282,7 +253,7 @@ const VehModels = (() => {
     if (GEO[key]) return GEO[key];
     const B = key === type ? BUILD[type]() : SKIN_BUILD[skin](), o = { raw: B };
     for (const k of KEYS) if (B[k]) o[k] = bld(B[k]);
-    if (B.steer) { o.steer = { pivot: B.steer.pivot }; for (const k of KEYS) if (B.steer[k]) o.steer[k] = bld(B.steer[k]); }
+    if (B.steer) { o.steer = { pivot: B.steer.pivot, rake: B.steer.rake || 0 }; for (const k of KEYS) if (B.steer[k]) o.steer[k] = bld(B.steer[k]); }
     if (B.fx) { o.fx = {}; for (const k in B.fx) { const g = bld(B.fx[k]); if (g) o.fx[k] = g; } }   // 엡실론: 차량마다 따로 빛나는 부분
     // 엡실론: 움직이는 부품(액티브 윙 · 보닛 장식 등) — pivot 기준 좌표로 지은 VB 묶음
     if (B.mov) { o.mov = {}; for (const id in B.mov) { const M0 = B.mov[id], m = { pivot: M0.pivot }; for (const k of KEYS) if (M0[k]) m[k] = bld(M0[k]); if (M0.fx) { m.fx = {}; for (const f in M0.fx) { const g = bld(M0.fx[f]); if (g) m.fx[f] = g; } } o.mov[id] = m; } }
@@ -322,11 +293,12 @@ const VehModels = (() => {
       if (parent === body) w.position.set(x, y, z); parent.add(w); parts.wheels.push(w);
     }
     if (G.steer) {
-      const pv = new THREE.Group(); pv.position.fromArray(G.steer.pivot); body.add(pv); parts.steerPivots.push(pv);
+      // 초대규모 2부: rake = 조향 축 기울기 — 그룹을 눕혀 두면 rotation.y(조향)가 기운 축으로 돈다 (속 모양은 축 좌표로 지음)
+      const pv = new THREE.Group(); pv.position.fromArray(G.steer.pivot); pv.rotation.x = -G.steer.rake; body.add(pv); parts.steerPivots.push(pv);
       for (const k of KEYS) add(pv, G.steer[k], matOf(k), !!SHADOW_K[k]);
-      const fw = B.wheels.find((w) => w[3]), w = mesh(B.wheelF || B.wheel, wheelM, true); parts.meshes.push(w);
+      const fw = B.wheels.find((w) => w[3]), w = mesh(B.wheelF || B.wheel, wheelM, true); parts.meshes.push(w);   // wheelF·rimF: 앞바퀴만 다른 모양 (디스크 쪽 등)
       if (B.rimF || B.rim) { const r = mesh(B.rimF || B.rim, rimM, true); parts.meshes.push(r); w.add(r); }
-      w.position.set(fw[0] - G.steer.pivot[0], fw[1] - G.steer.pivot[1], fw[2] - G.steer.pivot[2]); pv.add(w); parts.wheels.unshift(w);
+      w.position.set(fw[0] - G.steer.pivot[0], fw[1] - G.steer.pivot[1], fw[2] - G.steer.pivot[2]).applyAxisAngle(new V3(1, 0, 0), G.steer.rake); pv.add(w); parts.wheels.unshift(w);
     }
     if (type === 'horse') {
       const neck = new THREE.Group(); neck.position.set(0, 1.5, 0.72); body.add(neck); add(neck, G.neck, M.coat, true); if (G.neckTack) add(neck, G.neckTack, M.gloss, true); parts.neck = neck;
