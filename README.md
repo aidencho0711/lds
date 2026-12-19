@@ -3216,3 +3216,21 @@ v38.01 에서 넣은 오류 안내로 친구 기기의 글이 나옴: `TypeError
 - 확인(v38.04): 같은 계정 로그인 → `map=kalden`, 로비 안내 「저장된 설정에 지금은 없는 값이 있어 기본값으로 바꿨습니다 (map="ironridge" · time="midnight")」, 출격 → 경기 시작, 서버 값도 kalden 으로 고쳐 저장.
   맞는 값 조합(크리스마스 섬 · 노르덴 · 키나루 · 랭크 · 하드코어 · 듀오~스쿼드 · 저녁 · 1인칭 · 데스매치 모드들 · 품질 전부)은 그대로, 이상한 값(constructor · __proto__ · 5 · null)은 기본값.
   없는 시간대로 팀 데스매치 · 훈련장 · 배틀로얄 시작 → 모두 경기 시작.
+
+## v38.1 — 부개발자 직함: 개발자가 부개발자마다 이름 옆에 보일 이름을 정함 (2026-12-19 · `supabase/admin.sql` · `supabase/board.sql` · `10_cloud.js` · `10_dev.js` · `10_dev_con.js` · `10_partyfx.js` · `10_board.js` · `style.css`)
+
+- 요청: 부개발자를 「부개발자」로만 보이지 말고, 개발자가 그 자리(표시 이름 말고 이름 옆 역할 글자)를 「계정 관리 담당자」처럼 바꿀 수 있게.
+- 서버: `admins.title`(null = '부개발자') · `admin_set_title(p_id, p_title)` 개발자만 · 부개발자 계정에만 · 1~12자 · 꺾쇠·따옴표·역슬래시·제어 문자 안 됨 ·
+  '개발자' 안 됨(reserved) · 빈 값이나 '부개발자'면 null · 바꿀 때마다 `staff_log`(note = 'title:…') · 답 ok/denied/devonly/notfound/notsub/invalid/reserved/same.
+  `staff_titles(p_ids)` = `staff_roles` 와 같은 꼴(로그인한 누구나 · 16명까지 · 읽기만) `{ 고유번호: 직함 }`. `admin_get` 에 `title`, `board_row` 에 `author_title`.
+  회수(`admin_set_role` false)하면 admins 줄이 지워져 직함도 사라짐. `board.sql` 도 `title` 칸을 만들어 그 파일만 다시 실행해도 됨.
+- 게임: `Cloud.title`(내 직함 — 로그인 때 `staff_titles([나])`) · `Cloud.staffTitle(uid)`(다른 계정 — `staffAsk` 가 부개발자가 있을 때만 `staff_titles` 를 한 번 더) ·
+  `Cloud.roleLabel` · `Cloud.ro`(받침에 맞는 로/으로). 개발자가 바꾸면 기존 알림 `role` → `recheckRole` 이 직함도 다시 물어 「직함이 「…」(으)로 바뀌었습니다」.
+  보이는 곳: 건의 게시판 글쓴이 표시 · 파티 입장 연출 이름 띠(`PartyFx.nameOf` — 남의 것은 `valid` 가 uid 로 직함을 붙임) · 개발자 도구(계정 목록 ☆직함 · 상세 · 머리말 `Dev.roleName()`) · 콘솔(`/acc list` · 머리말).
+  편집: 계정 관리 → 부개발자 계정 상세 → 「부개발자 회수」 아래 직함 칸 + 「직함 바꾸기」(한 번 누름) · 콘솔 `/acc title <아이디> <직함|기본>`.
+  옛 서버(함수 없음)면 모두 「부개발자」 그대로, 바꾸기는 「서버 설정 필요」.
+- 확인(v38.1, 가짜 Supabase · 계정 고유번호 UUID): 개발자 도구에서 「  계정   관리 담당자 」 → 「계정 관리 담당자」 저장, 목록·상세 ☆계정 관리 담당자 ·
+  `<b>…`·'개발자'·13자는 거절(서버 안 부름) · 같은 값은 「지금 직함과 같습니다」 · 다른 기기 `staff_roles`+`staff_titles` → 파티 이름 띠 「계정 관리 담당자」 ·
+  게시판 글쓴이 「계정 관리 담당자」/직함 없는 부개발자 「부개발자」/개발자 「개발자」 · 부개발자 본인 로그인 → `Cloud.title` · `Dev.roleName()` · 이름 띠 모두 직함 ·
+  바꿈 알림 → 「직함이 「운영 지원」으로 바뀌었습니다」, 되돌림 → 「부개발자로」, 그대로면 알림 없음 · 부개발자가 부르면 devonly ·
+  옛 서버 흉내(`__titleOff`) → 모두 「부개발자」, 바꾸기는 서버 설정 안내 · 콘솔 설정·거절·개발자 계정 거절·기본으로 되돌림.

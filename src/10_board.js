@@ -162,7 +162,7 @@ const Board = (() => {
     const c = h('article', `bd-card st-${p.status}`);
     const top = h('div', 'bd-ch'); top.appendChild(h('span', 'bd-st', ST[p.status] || p.status)); top.appendChild(h('b', 'bd-title', p.title)); top.appendChild(likeBtn(p)); c.appendChild(top);
     const meta = h('div', 'bd-meta'); meta.appendChild(h('span', 'bd-au', p.author_name));
-    if (p.author_role) meta.appendChild(h('span', 'bd-role', ROLE[p.author_role] || '운영'));
+    if (p.author_role) meta.appendChild(h('span', 'bd-role', (p.author_role === 'sub' && p.author_title) || ROLE[p.author_role] || '운영'));   // v38.1 부개발자 직함 (board.sql author_title)
     if (p.mine) meta.appendChild(h('span', 'bd-role me', '내 글'));
     meta.appendChild(h('span', '', `· ${ago(p.created_at)} · #${p.id}`)); c.appendChild(meta);
     if (p.body) { const b = h('div', 'bd-body', p.body); b.addEventListener('click', () => c.classList.toggle('open')); c.appendChild(b); }

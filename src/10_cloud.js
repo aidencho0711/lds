@@ -10,7 +10,7 @@
 // ============================================================
 const Cloud = (() => {
   const cfg = CLOUD_CFG, enabled = !!(cfg.url && cfg.key);
-  let sb = null, loading = null, user = null, name = null, status = enabled ? 'idle' : 'off', lastSync = 0, dirty = false, syncT = null, busy = false, lastErr = '', admin = false, role = null;   // role: v23 'dev' 개발자 · 'sub' 부개발자
+  let sb = null, loading = null, user = null, name = null, status = enabled ? 'idle' : 'off', lastSync = 0, dirty = false, syncT = null, busy = false, lastErr = '', admin = false, role = null, title = null;   // role: v23 'dev' 개발자 · 'sub' 부개발자 · title: v38.1 부개발자 직함 (개발자가 정함 · null = '부개발자')
   const ID_RE = /^[가-힣A-Za-z0-9_]+$/;
 
   // ---------- 아이디 규칙 ----------
@@ -242,7 +242,7 @@ const Cloud = (() => {
   // 로그인 직후: 게스트 기록 보관 → 서버 기록 불러오기(없으면 이 기기 기록 올리기)
   async function afterLogin(u, fresh) {
     const my = ++loginGen, live = () => { if (my !== loginGen) throw staleErr(); };   // 기다린(await) 뒤마다 확인
-    if (admin) { admin = false; role = null; Dev.refresh(); }   // v23 로그아웃 없이 다른 계정으로: 앞 계정의 관리자 도구·콘솔 핸들(10_dev.js hooks)부터 뗀다
+    if (admin) { admin = false; role = null; title = null; Dev.refresh(); }   // v23 로그아웃 없이 다른 계정으로: 앞 계정의 관리자 도구·콘솔 핸들(10_dev.js hooks)부터 뗀다
     user = u; hold = null; pend = null;
     // 계정 기록을 다 불러올 때까지(acctLoad) 저장하지 않음 — base 가 없을 때 올리면 이 기기의 옛 기록이 합쳐지지 않고 서버를 덮는다
     acctLoad = true;
@@ -280,7 +280,8 @@ const Cloud = (() => {
     status = 'online'; lastSync = Date.now();
     const ad = await checkAdmin(name); live();
     const rl = ad ? await checkRole() : null; live();
-    admin = ad; role = rl;   // 답을 받은 로그인이 아직 지금 로그인일 때만 — 여기부터 끝까지는 기다림이 없다
+    const tl = rl === 'sub' ? await checkTitle(u.id, null) : null; live();   // v38.1 부개발자 직함
+    admin = ad; role = rl; title = tl;   // 답을 받은 로그인이 아직 지금 로그인일 때만 — 여기부터 끝까지는 기다림이 없다
     Eco.flushGrants('login');   // 계정을 불러오는 중에 받은 보상 · 서버에 아직 못 올린 보상을 이 계정 기록에 다시 넣음 (10_eco.js)
     EvBR.recover();             // 예전에 이 기기에서 받았는데 계정에 들어오지 않은 백룸 보상을 한 번 복구 (10_event.js)
     Dev.onLogin();   // 개발자 계정이면 모든 스킨 지급 (10_dev.js)
@@ -392,6 +393,14 @@ const Cloud = (() => {
     try { const { data, error } = await sb.rpc('admin_role'); if (!error) return data === 'sub' ? 'sub' : 'dev'; } catch (e) { /* */ }
     return 'dev';
   }
+  // v38.1 내 직함 (부개발자만 · 서버 staff_titles — 함수가 없는 옛 서버나 연결 실패면 keep 그대로)
+  async function checkTitle(uid, keep) {
+    try { const { data, error } = await sb.rpc('staff_titles', { p_ids: [uid] }); if (!error && data && typeof data === 'object') return typeof data[uid] === 'string' && data[uid] ? data[uid] : null; } catch (e) { /* */ }
+    return keep;
+  }
+  // 역할 이름: 개발자 · 부개발자(직함이 있으면 직함) · 받침에 맞는 '로/으로'
+  const roleLabel = (r, t) => (r === 'dev' ? '개발자' : r === 'sub' ? t || '부개발자' : '');
+  const ro = (s) => { const c = String(s || '').charCodeAt(String(s || '').length - 1) - 0xac00, j = c % 28; return c >= 0 && c < 11172 && j && j !== 8 ? '으로' : '로'; };
   // ---------- v28.1 내 역할이 바뀜 (개발자가 부개발자로 지정·회수 — admin.sql admin_set_role) ----------
   //  개발자가 바꾸면 로비 채널 알림(role) → 서버에 다시 물어 확인만 (누구나 보낼 수 있으므로 · 3초에 한 번) → 개발자 도구 버튼·창 · 안내
   //  알림을 못 받아도(접속 안 함) 다음 로그인 때 checkAdmin/checkRole 로 맞춰지고, 회수된 계정의 관리 함수는 서버가 바로 거부한다
@@ -405,9 +414,11 @@ const Cloud = (() => {
     const uid = user.id; let ad, rl = null;
     try { const r = await sb.rpc('is_admin'); if (r.error || typeof r.data !== 'boolean') return; ad = r.data; } catch (e) { return; }
     if (ad) { try { const r = await sb.rpc('admin_role'); if (r.error || !['dev', 'sub'].includes(r.data)) return; rl = r.data; } catch (e) { return; } }
-    if (!user || user.id !== uid || (ad === admin && rl === role)) return;
+    const tl = rl === 'sub' ? await checkTitle(uid, rl === role ? title : null) : null;   // v38.1 직함 (개발자가 바꾸면 같은 알림 role 이 온다)
+    if (!user || user.id !== uid || (ad === admin && rl === role && tl === title)) return;
+    if (ad === admin && rl === role) { title = tl; STAFF.delete(uid); Dev.refresh(); HUD.lobbyNote(`직함이 「${roleLabel('sub', tl)}」${ro(roleLabel('sub', tl))} 바뀌었습니다`); refreshUi(); return; }
     const was = admin ? role || 'dev' : '';
-    admin = ad; role = rl; STAFF.delete(uid);
+    admin = ad; role = rl; title = tl; STAFF.delete(uid);
     if (ad) { Dev.onLogin(); HUD.lobbyNote(rl === 'sub' ? '부개발자로 지정되었습니다 — 로비 오른쪽 위 개발자 도구를 쓸 수 있습니다' : '관리자 역할이 바뀌었습니다'); }
     else { Dev.refresh(); HUD.lobbyNote(was === 'sub' ? '부개발자 권한이 회수되었습니다' : '관리자 권한이 회수되었습니다'); }
     refreshUi();
@@ -430,6 +441,12 @@ const Cloud = (() => {
     if (staffSrv === false) return staffByName(nm);
     const c = STAFF.get(uid); return c ? c.r : '';
   }
+  // v38.1 그 계정의 직함: 개발자가 정한 부개발자 직함 · 없으면 '' (→ '부개발자') — 내 것은 로그인 때 받은 것, 다른 계정은 staffAsk 가 받아 둔 것
+  function staffTitle(uid) {
+    if (!uid || !user) return '';
+    if (uid === user.id) return admin && role === 'sub' ? title || '' : '';
+    const c = STAFF.get(uid); return c && c.r === 'sub' ? c.ti || '' : '';
+  }
   // 서버에 물어본 답이 있는가 (없으면 연출을 잠깐 미룬다)
   const staffKnown = (uid) => !uid || !user || uid === user.id || staffSrv === false || !!(STAFF.get(uid) && STAFF.get(uid).ok);
   // 모르는 계정을 모아 한 번에 묻는다 (16명씩)
@@ -443,11 +460,16 @@ const Cloud = (() => {
     if (!staffWant.size || staffT) return;
     staffT = setTimeout(async () => {
       const ids = [...staffWant].slice(0, 16); for (const u of ids) staffWant.delete(u);
-      const miss = () => { for (const u of ids) STAFF.set(u, { r: (STAFF.get(u) || {}).r || '', t: Date.now(), ok: false }); };   // 연결 실패: 20초 뒤 다시
+      const miss = () => { for (const u of ids) STAFF.set(u, { r: (STAFF.get(u) || {}).r || '', ti: (STAFF.get(u) || {}).ti || '', t: Date.now(), ok: false }); };   // 연결 실패: 20초 뒤 다시
       try {
         const { data, error } = await sb.rpc('staff_roles', { p_ids: ids });
         if (error) { const m = String(error.message || '').toLowerCase(); if (error.code === 'PGRST202' || m.includes('could not find') || m.includes('does not exist')) { staffSrv = false; staffOffT = Date.now(); } else miss(); }
-        else { staffSrv = true; for (const u of ids) STAFF.set(u, { r: data && (data[u] === 'dev' || data[u] === 'sub') ? data[u] : '', t: Date.now(), ok: true }); }
+        else {
+          staffSrv = true; const subs = ids.filter((u) => data && data[u] === 'sub'); let tis = {};
+          // v38.1 부개발자가 있으면 직함도 (staff_titles — 없는 옛 서버·실패면 '부개발자')
+          if (subs.length) { try { const t = await sb.rpc('staff_titles', { p_ids: subs }); if (!t.error && t.data && typeof t.data === 'object') tis = t.data; } catch (e) { /* */ } }
+          for (const u of ids) { const r = data && (data[u] === 'dev' || data[u] === 'sub') ? data[u] : ''; STAFF.set(u, { r, ti: r === 'sub' && typeof tis[u] === 'string' ? tis[u] : '', t: Date.now(), ok: true }); }
+        }
       } catch (e) { miss(); }
       staffT = null; if (staffWant.size) staffAsk([]);
     }, 0);
@@ -543,7 +565,7 @@ const Cloud = (() => {
     signingOut = true;
     try { if (sb) await sb.auth.signOut({ scope: 'local' }); } catch (e) { /* 오프라인이어도 로컬 로그아웃 */ } finally { signingOut = false; }
     if (G.onAuth) try { G.onAuth(false); } catch (e) { console.warn(e); }
-    user = null; name = null; admin = false; role = null; status = 'idle'; clearTimeout(syncT); dirty = false; base = null; hold = null; pend = null; acctLoad = false;
+    user = null; name = null; admin = false; role = null; title = null; status = 'idle'; clearTimeout(syncT); dirty = false; base = null; hold = null; pend = null; acctLoad = false;
     STAFF.clear(); staffWant.clear(); staffSrv = null; staffOffT = 0;
     store.set('account', null);
     restoreGuest();
@@ -612,8 +634,8 @@ const Cloud = (() => {
     $('banOk').addEventListener('click', () => { Audio.ui(); $('banPanel').hidden = true; });
     render();
   }
-  return { init, setup, signUp, signIn, signOut, pushNow, pull, open, close, rename, refreshName, checkBan, recheckRole, staffForget, changePassword, reauth, checkId, idEmail, client: () => sb, sdk: loadSdk, msgOf, staffRole, staffKnown, staffAsk, get uid() { return user && user.id; },
-    get enabled() { return enabled; }, get user() { return user; }, get name() { return name; }, get admin() { return admin; }, get role() { return role; }, get status() { return status; }, get lastError() { return lastErr; } };
+  return { init, setup, signUp, signIn, signOut, pushNow, pull, open, close, rename, refreshName, checkBan, recheckRole, staffForget, changePassword, reauth, checkId, idEmail, client: () => sb, sdk: loadSdk, msgOf, staffRole, staffTitle, roleLabel, ro, staffKnown, staffAsk, get uid() { return user && user.id; },
+    get enabled() { return enabled; }, get user() { return user; }, get name() { return name; }, get admin() { return admin; }, get role() { return role; }, get title() { return title; }, get status() { return status; }, get lastError() { return lastErr; } };
 })();
 // 게임 속 내 이름: 로그인했으면 아이디, 아니면 '나'
 const playerName = () => (Cloud.user && Cloud.name) || '나';

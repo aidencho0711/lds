@@ -43,6 +43,8 @@ alter table public.board_likes enable row level security;   -- 정책 없음: �
 revoke all on table public.board_likes from public, anon, authenticated;
 create index if not exists board_posts_top on public.board_posts (likes desc, id desc);
 
+-- v38.1 부개발자 직함 칸 (admin.sql 과 같음 — 이 파일만 다시 실행해도 아래 board_row 가 만들어지게)
+alter table public.admins add column if not exists title text;
 -- 글 한 줄 → 게임에 보낼 모양 (안에서만 씀)
 create or replace function public.board_row(p public.board_posts) returns jsonb
 language sql security definer set search_path = '' stable as $$
@@ -51,6 +53,7 @@ language sql security definer set search_path = '' stable as $$
     'decided_by', p.decided_by, 'decided_at', p.decided_at, 'created_at', p.created_at,
     'author_name', coalesce((select pr.username from public.profiles pr where pr.id = p.author), nullif(p.author_name, ''), '(탈퇴한 계정)'),
     'author_role', (select a.role from public.admins a where a.id = p.author),   -- 'dev' · 'sub' · null — 글쓴이가 개발자·부개발자면 표시
+    'author_title', (select a.title from public.admins a where a.id = p.author and a.role = 'sub'),   -- v38.1 부개발자 직함 (없으면 null → '부개발자')
     'likes', p.likes,
     'liked', exists (select 1 from public.board_likes l where l.post_id = p.id and l.uid = auth.uid()),
     'mine', p.author is not null and p.author = auth.uid());
