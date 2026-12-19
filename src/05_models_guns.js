@@ -622,7 +622,8 @@
     // 구멍 난 관 구간: z0~z1 · 바깥 반지름 r · 두께 t · gaps = [[가운데 각, 반폭], …] (각 0 = 아래, π/2 = 왼쪽 +x, π = 위, 3π/2 = 오른쪽) · 간략 모델은 막힌 관
     const tubeSec = (g, m, y, z0, z1, r, t, gaps) => {
       const loop = [[z0, r - t], [z0, r], [z1, r], [z1, r - t], [z0, r - t]];
-      if (!gaps || !gaps.length || Q.lo) { A(g, LT(loop, 24), m, 0, y, 0); return; }
+      if (Q.lo) { A(g, LT([[z0, r], [z1, r]], 24), m, 0, y, 0); return; }   // 간략: 바깥 면만
+      if (!gaps || !gaps.length) { A(g, LT(loop, 24), m, 0, y, 0); return; }
       const gs = gaps.slice().sort((a, b) => a[0] - b[0]), L = z1 - z0, zc = (z0 + z1) / 2, wall = BX(0.0004, t, L);
       for (let i = 0; i < gs.length; i++) {
         const a0 = gs[i][0] + gs[i][1], a1 = i + 1 < gs.length ? gs[i + 1][0] - gs[i + 1][1] : gs[0][0] - gs[0][1] + Math.PI * 2, al = a1 - a0;
