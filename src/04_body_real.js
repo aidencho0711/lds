@@ -152,9 +152,9 @@ const RealBody = (() => {
     g.setAttribute('aat', new THREE.BufferAttribute(D.AT, 4, true)); g.setAttribute('als', new THREE.BufferAttribute(D.LS, 2));
     g.setIndex(new THREE.BufferAttribute(D.I, 1));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);   // 자세에 따라 팔이 바인드 자리 밖으로 나가므로 몸과 같은 넉넉한 경계구
-    g.userData = { hs, bind: fingerBind(hs), Q, N, SI, SW, gar: new Map() };
+    g.userData = { hs, bind: fingerBind(hs), Q, N, SI, SW, gar: new Map(), fg };
     GEO.set(key, g);
-    while (GEO.size > GEO_MAX) { const k = GEO.keys().next().value, o = GEO.get(k); GEO.delete(k); for (const c of o.userData.gar.values()) { c.geo.dispose(); for (const s of c.skin.values()) s.dispose(); } o.dispose(); }
+    while (GEO.size > GEO_MAX) { const k = GEO.keys().next().value, o = GEO.get(k); GEO.delete(k); for (const c of o.userData.gar.values()) { c.geo.dispose(); if (c.collar) c.collar.dispose(); for (const s of c.skin.values()) s.dispose(); } o.dispose(); }
     return g;
   }
 
@@ -272,6 +272,71 @@ const RealBody = (() => {
       top(x, z, d = 0) { const h = out(cast(gA(), x, 2.0, z, 0, -1, 0, gA().bx.get(Math.floor(x * 100)), true), d); if (h) return h; const o = So.top(x, z, d); o[1] = Math.min(o[1], 1.5 + d); return o; },
       arm(s, q, a, d = 0) { const c = So.ac(q), G = gS(s); return out(cast(G, s * c[0], -q, c[1], s * Math.cos(a), 0, Math.sin(a), hy(G, -q)), d) || So.arm(s, q, a, d); },
     };
+  }
+  // ---------- 목 겉면 (사실 몸 깃 자리 · Body.collarGeo 의 N) ----------
+  //  목 축(x 0 · z −2.5cm)에서 수평으로 쏜 광선이 처음 맞는 피부 — 몸 피부 + 꿰맨 얼굴 목(목 끝 고리 위) · 0.5cm 높이 칸
+  //  무게는 머리 뼈 몫을 목 뼈로 (깃은 목 · 가슴만 따름 — 고개를 숙여 턱이 내려오면 셰이더가 깃을 밀어냄)
+  const NZC = -0.025;
+  function neckSurf(sg, te, tT) {
+    const fg = sg.userData.fg, BIh = Body.BI, P9 = [], N9 = [], W3 = [], by = new Map();
+    const addSet = (P, NR, SI, SW, I, i1) => {
+      for (let i = 0; i < i1; i += 3) {
+        let ok = true;
+        for (let k = 0; k < 3 && ok; k++) { const v = I[i + k] * 3, x = P[v], y = P[v + 1], z = P[v + 2]; if (y < 1.37 || y > 1.62 || Math.abs(x) > 0.2 || z < -0.16 || z > 0.16) ok = false; }
+        if (!ok) continue;
+        const t = P9.length / 9;
+        for (let k = 0; k < 3; k++) {
+          const v = I[i + k]; P9.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); N9.push(NR[v * 3], NR[v * 3 + 1], NR[v * 3 + 2]);
+          const W = []; for (let c = 0; c < 4; c++) { let b = SI[v * 4 + c]; const w = SW[v * 4 + c]; if (w <= 0 || b >= NB) continue; if (b === BIh.head) b = BIh.neck; W.push([b, w]); } W3.push(W);
+        }
+        const a = t * 9, y0 = Math.min(P9[a + 1], P9[a + 4], P9[a + 7]), y1 = Math.max(P9[a + 1], P9[a + 4], P9[a + 7]);
+        for (let q = Math.floor(y0 * 200); q <= Math.floor(y1 * 200); q++) { let L = by.get(q); if (!L) by.set(q, L = []); L.push(t); }
+      }
+    };
+    addSet(sg.userData.Q, sg.userData.N, sg.userData.SI, sg.userData.SW, D.I, D.I.length);
+    if (fg) { const h = Face.noSkirt(fg), A = fg.attributes; addSet(A.position.array, A.normal.array, A.skinIndex.array, A.skinWeight.array, h.index.array, h.groups[0].count); }
+    const cast = (ph, y) => {
+      const L = by.get(Math.floor(y * 200)); if (!L) return null;
+      const dx = Math.sin(ph), dz = Math.cos(ph), P = P9; let bt = Infinity, bj = -1, bu = 0, bw = 0;
+      for (const j of L) {
+        const a = j * 9, e1x = P[a + 3] - P[a], e1y = P[a + 4] - P[a + 1], e1z = P[a + 5] - P[a + 2], e2x = P[a + 6] - P[a], e2y = P[a + 7] - P[a + 1], e2z = P[a + 8] - P[a + 2];
+        const px = -dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y, det = e1x * px + e1y * py + e1z * pz; if (Math.abs(det) < 1e-12) continue;
+        const iv = 1 / det, tx = -P[a], ty = y - P[a + 1], tz = NZC - P[a + 2], u = (tx * px + ty * py + tz * pz) * iv; if (u < -1e-5 || u > 1 + 1e-5) continue;
+        const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, w = (dx * qx + dz * qz) * iv; if (w < -1e-5 || u + w > 1 + 1e-5) continue;
+        const t = (e2x * qx + e2y * qy + e2z * qz) * iv; if (t <= 1e-4 || t >= bt) continue;
+        bt = t; bj = j; bu = u; bw = w;
+      }
+      if (bj < 0) return null;
+      const b = [1 - bu - bw, bu, bw], n = [0, 0, 0], W = {};
+      for (let k = 0; k < 3; k++) { const o = (bj * 3 + k) * 3; n[0] += N9[o] * b[k]; n[1] += N9[o + 1] * b[k]; n[2] += N9[o + 2] * b[k]; for (const [bn, wv] of W3[bj * 3 + k]) W[bn] = (W[bn] || 0) + wv * b[k]; }
+      let l = Math.hypot(n[0], n[1], n[2]) || 1; if (n[0] * dx + n[2] * dz < 0) l = -l;
+      return [dx * bt, y, NZC + dz * bt, n[0] / l, n[1] / l, n[2] / l, Object.entries(W).filter((e) => e[1] > 1e-4).sort((p, q) => q[1] - p[1]).slice(0, 4).map((e) => [+e[0], e[1]])];
+    };
+    // 못 맞히면(목 끝 위에 얼굴이 없을 때 등) 조금 아래 · 위에서 찾아 그 반지름을 씀
+    const at = (ph, y) => {
+      for (let k = 0; k < 12; k++) for (const sg2 of k ? [-1, 1] : [1]) { const h = cast(ph, y + sg2 * k * 0.004); if (h) { h[1] = y; return h; } }
+      return [Math.sin(ph) * 0.055, y, NZC + Math.cos(ph) * 0.055, Math.sin(ph), 0, Math.cos(ph), [[BIh.neck, 0.6], [BIh.chest, 0.4]]];
+    };
+    return { at, base: (ph) => neckY(at(ph, 1.5)[2], false), te, tT, zc: NZC };
+  }
+  // 턱 · 뒤통수 (깃을 밀어내는 공 4개 · 머리 뼈에 붙음 · 바인드 자리 [x, y, z, 반지름]): 뒤통수 큰 공 · 턱 끝 · 턱 양옆 — 얼굴 지오메트리의 턱 밑(머리 무게 0.9 이상 가장 낮은 점)에서
+  //  공 밑을 피부 2mm 아래에 둠 (깃 안쪽 면이 공 표면까지 밀려 나도 바깥 면은 피부 밖)
+  const JAW = new WeakMap(), JAW0 = [[0, 1.63, -0.02, 0.089], [0, 1.587, 0.051, 0.026], [0.033, 1.592, 0.013, 0.02], [-0.033, 1.592, 0.013, 0.02]];
+  function jawCols(fg) {
+    if (!fg) return JAW0; let c = JAW.get(fg); if (c) return c;
+    const P = fg.attributes.position.array, SI = fg.attributes.skinIndex.array, SW = fg.attributes.skinWeight.array, h = Body.BI.head;
+    const low = (xs, zmin) => {
+      let b = null;
+      for (let j = 0; j < P.length / 3; j++) {
+        const x = P[j * 3], y = P[j * 3 + 1], z = P[j * 3 + 2]; if (Math.abs(x - xs) > 0.005 || z < zmin || y > 1.6 || (b && y >= b[1])) continue;
+        let w = 0; for (let k = 0; k < 4; k++) if (SI[j * 4 + k] === h) w += SW[j * 4 + k]; if (w >= 0.9) b = [x, y, z];
+      }
+      return b;
+    };
+    c = JAW0.map((d) => d.slice());
+    const ch = low(0, 0.02); if (ch) c[1] = [0, ch[1] - 0.002 + 0.026, ch[2] + 0.006, 0.026];
+    for (const [k, xs] of [[2, 0.033], [3, -0.033]]) { const q = low(xs, -0.01); if (q) c[k] = [xs, q[1] - 0.002 + 0.02, q[2] + 0.004, 0.02]; }
+    JAW.set(fg, c); return c;
   }
   function garment(sg, spec, armsOnly) {
     const tor = spec.torso, slv = spec.sleeve, tank = !slv, loose = tor.kind === 'loose';
@@ -454,7 +519,10 @@ const RealBody = (() => {
       for (let o = 0; o < OSRC.length; o++) { const A = acc.get(OSRC[o]); if (!A) continue; const l = Math.hypot(A[0], A[1], A[2]) || 1; ON[o * 3] = A[0] / l; ON[o * 3 + 1] = A[1] / l; ON[o * 3 + 2] = A[2] / l; }
     }
     // 고급 상의 장식 (스킨 deco): 이 껍질 위에 — 단(접힌 두께)을 붙이기 전 삼각형으로 자리를 찾음
-    const DG = spec.deco ? Body.decoGeo(spec.deco, shellSurf(OP, ON, OI, OW, OIDX.slice(), (i) => RAWU[i * 3 + 2], Body.decoSurf(spec)), armsOnly) : null;
+    const SH = spec.deco || (spec.collar && !armsOnly) ? shellSurf(OP, ON, OI, OW, OIDX.slice(), (i) => RAWU[i * 3 + 2], Body.decoSurf(spec)) : null;
+    const DG = spec.deco ? Body.decoGeo(spec.deco, SH, armsOnly) : null;
+    // 깃 (세운 깃 · 털 깃 · 셔츠 깃): 진짜 목을 따라 · 따로 그림(턱에 밀리는 셰이더) — make 가 붙임
+    const CG = spec.collar && !armsOnly ? Body.collarGeo(spec.collar, neckSurf(sg, tT * 0.6, tT), SH) : null;
     // 단(접힌 두께): 바깥 가장자리 모서리마다 피부 쪽으로 내려가는 띠 — 안쪽 천 색(어둡게)
     {
       const cnt = new Map(), ek = (a, b) => (a < b ? a + ',' + b : b + ',' + a);
@@ -490,7 +558,7 @@ const RealBody = (() => {
     g.setIndex(OP.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(OIDX, 1) : new THREE.Uint16BufferAttribute(OIDX, 1));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
     // 피부: 옷이 깊이 덮는 삼각형 · 바지 속 · (1인칭) 팔이 아닌 곳은 뺌
-    return { geo: g, skinIdx: skinIdx((a) => deep[a], armsOnly, 1.06), skin: new Map() };
+    return { geo: g, collar: CG, skinIdx: skinIdx((a) => deep[a], armsOnly, 1.06), skin: new Map() };
   }
   // 그릴 피부 삼각형: hid(정점) 가 셋 다 참이면 뺌 · 허리 아래 몸통(바지 속 — 바지는 예전 몸 그대로)도 뺌 · 1인칭은 팔 쪽만
   //  lowY: 상의를 입으면 1.06 (상의 · 바지가 늘 덮는 곳 — 사실 몸 골반이 예전 바지 허리보다 넓어 비어져 나오지 않게) · 상의가 없으면 바지 허리 0.985
@@ -615,6 +683,27 @@ if ( ldF > 0.0 ) transformed = mix( transformed, ldRot( ldR, ldP0 ) + 2.0 * ( ld
     m.customProgramCacheKey = () => 'ldreal2';
     return m;
   }
+  // 깃 재질: 옷 재질 그대로 + 스키닝 뒤 밀어내기 — 안쪽 기준점(바깥 면이면 두께만큼 안)이 공 안이면 apdir(스키닝한 바깥 · 조금 아래) 쪽으로 공 밖까지 옮기고
+  //  그 옮김을 apush.x(바닥 0 ~ 위 테두리 1)만큼 — 바닥은 옷에 붙은 채 위가 접혀 벌어짐 · 안 · 바깥 면이 같이 움직여 두께 유지
+  const COL_PUSH = `
+if ( apush.x > 0.0 ) {
+  vec3 ldU = normalize( ( skinMatrix * vec4( apdir, 0.0 ) ).xyz );
+  vec3 ldC0 = transformed - normalize( objectNormal ) * apush.y, ldC = ldC0;
+  for ( int i = 0; i < 4; i ++ ) {
+    vec3 d = ldC - uCol[ i ].xyz; float r = uCol[ i ].w, dd = dot( d, d );
+    if ( dd < r * r ) { float b = dot( d, ldU ); ldC += ldU * ( - b + sqrt( max( b * b - dd + r * r, 0.0 ) ) ); }
+  }
+  transformed += ( ldC - ldC0 ) * apush.x;
+}
+`;
+  function collarMat() {
+    const base = Body.material(), m = base.clone(); m.skinning = true;
+    const U = { uCol: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -9, 0, 0)) } };
+    m.userData.U = U;
+    m.onBeforeCompile = (sh, r) => { if (base.onBeforeCompile) base.onBeforeCompile(sh, r); sh.uniforms.uCol = U.uCol; sh.vertexShader = 'attribute vec2 apush;\nattribute vec3 apdir;\nuniform vec4 uCol[4];\n' + sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n' + COL_PUSH); };
+    m.customProgramCacheKey = () => 'charcollar1';
+    return m;
+  }
   function setMat(m, f, look) {
     const U = m.userData.U, gl = look.gloves && Body.SKINS[look.gloves];
     U.uSkin.value.setHex(f.skin);
@@ -711,6 +800,16 @@ if ( ldF > 0.0 ) transformed = mix( transformed, ldRot( ldR, ldP0 ) + 2.0 * ( ld
     const m = new THREE.SkinnedMesh(skinG, mat); m.bind(skel, new THREE.Matrix4()); m.castShadow = true; m.receiveShadow = false; m.name = 'realbody';
     let gm = null;
     if (gar) { gm = new THREE.SkinnedMesh(gar.geo, Body.material()); gm.bind(skel, new THREE.Matrix4()); gm.castShadow = true; gm.receiveShadow = false; gm.name = 'realcloth'; m.add(gm); }
+    let cm = null, cmat = null;
+    if (gar && gar.collar) {
+      cmat = collarMat(); const COLS = jawCols(o.face || null), U = cmat.userData.U, hI = Body.BI.head, _ci = new THREE.Matrix4(), _cm = new THREE.Matrix4();
+      cm = new THREE.SkinnedMesh(gar.collar, cmat); cm.bind(skel, new THREE.Matrix4()); cm.castShadow = true; cm.receiveShadow = false; cm.name = 'realcollar'; m.add(cm);
+      // 그릴 때마다: 턱 · 뒤통수 공을 지금 머리 자리로 (메시 로컬 — 셰이더의 스키닝과 같은 공간)
+      cm.onBeforeRender = () => {
+        _ci.copy(cm.matrixWorld).invert(); _cm.multiplyMatrices(_ci, skel.bones[hI].matrixWorld).multiply(skel.boneInverses[hI]);
+        for (let i = 0; i < 4; i++) { const c = COLS[i], v = U.uCol.value[i]; v.set(c[0], c[1], c[2], 1).applyMatrix4(_cm); v.w = c[3]; }
+      };
+    }
     let fr = -1;
     m.onBeforeRender = (r) => {
       const n = r.info.render.frame; if (n === fr) return; fr = n;
@@ -720,9 +819,9 @@ if ( ldF > 0.0 ) transformed = mix( transformed, ldRot( ldR, ldP0 ) + 2.0 * ( ld
     for (const [k, s] of [['L', 1], ['R', -1]]) B['hand' + k].userData.real = { f: FBn[k], m, run: () => drive(B, FBn[k], bind[k], k, s) };
     return {
       mesh: m, cloth: gm, faceGeo: o.face || null,
-      setShadow(on) { m.castShadow = on; if (gm) gm.castShadow = on; },
-      setCulled(on) { m.frustumCulled = on; if (gm) gm.frustumCulled = on; },
-      dispose() { if (m.parent) m.parent.remove(m); mat.dispose(); skel.dispose(); for (const k of ['L', 'R']) { const u = B['hand' + k].userData; if (u.real && u.real.m === m) delete u.real; } },
+      setShadow(on) { m.castShadow = on; if (gm) gm.castShadow = on; if (cm) cm.castShadow = on; },
+      setCulled(on) { m.frustumCulled = on; if (gm) gm.frustumCulled = on; if (cm) cm.frustumCulled = on; },
+      dispose() { if (m.parent) m.parent.remove(m); mat.dispose(); if (cmat) cmat.dispose(); skel.dispose(); for (const k of ['L', 'R']) { const u = B['hand' + k].userData; if (u.real && u.real.m === m) delete u.real; } },
     };
   }
   // 손 뼈 → 지금 손가락 자세(예전 손가락 뼈 각도)로 바로 맞춘 새 손가락 뼈 15개 (엄지 t1~3 · 검지 i1~3 · 중지 · 약지 · 새끼)
