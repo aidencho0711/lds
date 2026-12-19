@@ -4292,7 +4292,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v39.1</div>
+    <div class="bs-ver">v39.11</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -17454,13 +17454,17 @@ function animateChar(c, dt) {
       T1.f.copy(_fw).applyAxisAngle(AX_Y, toeOut * 0.6); T1.tb = tb;
       // 닿기 맞춤: 땅에 닿은(닿는 중인) 발이 다리 길이(조금 굽힌 무릎) 안에 들도록 골반을 내릴 몫 — 걷기의 두 발 디딤에서 골반이 자연스럽게 낮아짐
       const wg = gait * (1 - sstep(0, 0.05, oy));
-      if (wg > 0.01) { _S.setFromMatrixPosition(L.hip.matrixWorld); const dx = T1.p.x - _S.x, dz = T1.p.z - _S.z, h2 = dx * dx + dz * dz, Lm = (TH + SH) * 0.985;
-        if (h2 < Lm * Lm) { const need = (_S.y - T1.p.y - Math.sqrt(Lm * Lm - h2)) * wg; if (need > drop) drop = need; } }
+      //  (v39.11: 발이 다리 길이 밖으로 나가면 몫을 0 으로 끊던 것을 이어지게 — 그 순간 골반·머리가 몇 cm 씩 튀어 화면이 흔들려 보였음)
+      if (wg > 0.01) { _S.setFromMatrixPosition(L.hip.matrixWorld); const dx = T1.p.x - _S.x, dz = T1.p.z - _S.z, Lm = (TH + SH) * 0.985, h2 = Math.min(dx * dx + dz * dz, Lm * Lm * 0.9);
+        const need = (_S.y - T1.p.y - Math.sqrt(Lm * Lm - h2)) * wg; if (need > drop) drop = need; }
     }
-    if (drop > 0.0005) { r.hips.position.y -= Math.min(drop, 0.1); r.root.updateMatrixWorld(true); }
+    // 내릴 몫은 부드럽게 포화(최대 7cm)시키고 시간에 걸쳐 따라감 — 한 프레임에 골반이 툭 내려가거나 올라오지 않게
+    const dT = 0.07 * (1 - Math.exp(-Math.max(drop, 0) / 0.07));
+    a.hdrop = (a.hdrop || 0) + (dT - (a.hdrop || 0)) * Math.min(1, 1 - Math.exp(-(dt || 1 / 60) * 14));
+    if (a.hdrop > 0.0005) { r.hips.position.y -= a.hdrop; r.root.updateMatrixWorld(true); }
     for (const L of [r.legL, r.legR]) { const T1 = L === r.legL ? _lgT[0] : _lgT[1]; legIK(L, T1.p, T1.f, T1.q, legW); if (fine) L.toe.rotation.x = T1.tb * legW; }
     r.root.updateMatrixWorld(true);
-  }
+  } else a.hdrop = 0;
   // ----- 팔: FK 기본(흔들기·엎드림 기기·공중 균형) -----
   const swingK = gait * (1 - armed);
   for (const A of [r.armL, r.armR]) {
@@ -50602,6 +50606,9 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v39.11', d: '2026-12-19', t: '걷고 뛸 때 몸이 툭툭 튀며 화면이 흔들려 보이던 것 고침', items: [
+    '걷거나 뛸 때 디딘 발이 땅에 닿도록 골반을 낮추는 계산이 발이 멀어지는 순간 한 프레임에 끊겨, 골반과 머리가 한 걸음마다 최대 5cm 씩 툭 튀었습니다 — 이제 이어지게 계산하고 시간에 걸쳐 부드럽게 따라가 몸이 출렁임 없이 매끄럽게 움직입니다 (카메라는 그대로)',
+  ] },
   { v: 'v39.1', d: '2026-12-19', t: '사람 외형 다듬기 — 깃이 얼굴에 붙지 않음 · 걷고 뛰는 모습 · 머리 모양 12가지', items: [
     '깃 달린 옷: 깃을 목에 맞춰 새로 만듦 — 턱 아래에 낮게 서고, 고개를 숙이거나 돌리면 턱에 밀려 바깥으로 눕음 (얼굴을 뚫고 올라오던 문제 고침). 셔츠 깃 · 재킷 스탠드 깃 · 털 깃 · 네온 테두리 깃',
     '걷기 · 뛰기: 뒤뚱거리던 걸음을 고침 — 발을 몸 가운데 쪽으로 딛고, 상체는 수평을 지키며, 몸이 디딘 발 위로 무게를 옮김. 위아래 출렁임 · 골반 돌림 · 팔 흔들기를 발걸음에 맞춤 · 뛸 때 무릎을 덜 굽히고 발을 몸 바로 앞에 딛음',

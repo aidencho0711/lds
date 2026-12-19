@@ -636,13 +636,17 @@ function animateChar(c, dt) {
       T1.f.copy(_fw).applyAxisAngle(AX_Y, toeOut * 0.6); T1.tb = tb;
       // 닿기 맞춤: 땅에 닿은(닿는 중인) 발이 다리 길이(조금 굽힌 무릎) 안에 들도록 골반을 내릴 몫 — 걷기의 두 발 디딤에서 골반이 자연스럽게 낮아짐
       const wg = gait * (1 - sstep(0, 0.05, oy));
-      if (wg > 0.01) { _S.setFromMatrixPosition(L.hip.matrixWorld); const dx = T1.p.x - _S.x, dz = T1.p.z - _S.z, h2 = dx * dx + dz * dz, Lm = (TH + SH) * 0.985;
-        if (h2 < Lm * Lm) { const need = (_S.y - T1.p.y - Math.sqrt(Lm * Lm - h2)) * wg; if (need > drop) drop = need; } }
+      //  (v39.11: 발이 다리 길이 밖으로 나가면 몫을 0 으로 끊던 것을 이어지게 — 그 순간 골반·머리가 몇 cm 씩 튀어 화면이 흔들려 보였음)
+      if (wg > 0.01) { _S.setFromMatrixPosition(L.hip.matrixWorld); const dx = T1.p.x - _S.x, dz = T1.p.z - _S.z, Lm = (TH + SH) * 0.985, h2 = Math.min(dx * dx + dz * dz, Lm * Lm * 0.9);
+        const need = (_S.y - T1.p.y - Math.sqrt(Lm * Lm - h2)) * wg; if (need > drop) drop = need; }
     }
-    if (drop > 0.0005) { r.hips.position.y -= Math.min(drop, 0.1); r.root.updateMatrixWorld(true); }
+    // 내릴 몫은 부드럽게 포화(최대 7cm)시키고 시간에 걸쳐 따라감 — 한 프레임에 골반이 툭 내려가거나 올라오지 않게
+    const dT = 0.07 * (1 - Math.exp(-Math.max(drop, 0) / 0.07));
+    a.hdrop = (a.hdrop || 0) + (dT - (a.hdrop || 0)) * Math.min(1, 1 - Math.exp(-(dt || 1 / 60) * 14));
+    if (a.hdrop > 0.0005) { r.hips.position.y -= a.hdrop; r.root.updateMatrixWorld(true); }
     for (const L of [r.legL, r.legR]) { const T1 = L === r.legL ? _lgT[0] : _lgT[1]; legIK(L, T1.p, T1.f, T1.q, legW); if (fine) L.toe.rotation.x = T1.tb * legW; }
     r.root.updateMatrixWorld(true);
-  }
+  } else a.hdrop = 0;
   // ----- 팔: FK 기본(흔들기·엎드림 기기·공중 균형) -----
   const swingK = gait * (1 - armed);
   for (const A of [r.armL, r.armR]) {
