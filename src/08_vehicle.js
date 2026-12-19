@@ -17,7 +17,14 @@ const VEH_TYPES = {
     seat: [0, 1.74, -0.08], pose: 'horse', camDist: 5.2, camUp: 2.3, axF: 0.6, axR: -0.7, tw: 0.17, animal: true, noise: 55,
     hitBoxes: [[-0.38, 0.85, -1.05, 0.38, 1.7, 0.95], [-0.2, 1.4, 0.75, 0.2, 2.25, 1.62]] },
   moto:   { name: '오토바이', kmh: 150, acc: 8.6, brake: 11, rev: 0.15, off: 0.62, grip: 7.5, steerMax: 0.55, steerFall: 9, steerRate: 3.5, wb: 1.44, hl: 1.08, hw: 0.3, zc: 0, H: 1.25, hp: 450, mass: 0.6, crash: 0.8, hit: 6, wade: 0.6,
-    seat: [0, 1.02, -0.3], pose: 'moto', camDist: 4.8, camUp: 1.9, axF: 0.74, axR: -0.7, tw: 0.08, noise: 170, hitBoxes: [[-0.2, 0.28, -0.75, 0.2, 1.0, 0.78]] },
+    seat: [0, 1.02, -0.3], pose: 'moto', camDist: 4.8, camUp: 1.9, axF: 0.74, axR: -0.7, tw: 0.08, noise: 170, two: true, hitBoxes: [[-0.2, 0.28, -0.75, 0.2, 1.0, 0.78]] },
+  // 초대규모 2부 자전거: 엔진 없이 페달 — 아주 조용함(봇이 듣는 거리 35m) · 가볍고 약함 · 1인승. two: 두 바퀴 물리(08_vehicle_phys.js 오토바이와 같은 균형 잡기)
+  //  pedal: 페달·크랭크·발 딛기 연출 (08_vehicle_bike.js) · frail: 부서지면 불·폭발 없이 쓰러짐 · 픽시(스킨 fixie)는 브레이크 대신 뒷바퀴를 잠가 미끄러지는 스키딩
+  //  hull: 넘어질 때 땅에 닿는 점 (앞뒤 바퀴 · 핸들 끝 · 무릎 · 크랭크 축(6번 = 바닥) · 어깨)
+  bike:   { name: '자전거', kmh: 40, acc: 3.4, brake: 3.0, rev: 0.12, off: 0.7, grip: 7.5, steerMax: 0.6, steerFall: 7, steerRate: 4, wb: 1.02, hl: 0.88, hw: 0.28, zc: 0, H: 1.15, hp: 170, mass: 0.12, crash: 1.0, hit: 2.5, wade: 0.5,
+    seat: [0, 0.95, -0.3], pose: 'bike', camDist: 4.3, camUp: 1.8, axF: 0.51, axR: -0.51, tw: 0.06, noise: 35, two: true, pedal: true, frail: true,
+    hull: [[0, 0.55, 0.86], [0, 0.55, -0.86], [0.3, 0.98, 0.42], [-0.3, 0.98, 0.42], [0.2, 0.72, -0.15], [-0.2, 0.72, -0.15], [0, 0.2, -0.1], [0.17, 1.42, -0.05], [-0.17, 1.42, -0.05]],
+    hitBoxes: [[-0.2, 0.25, -0.86, 0.2, 1.05, 0.86]] },
   sedan:  { name: '세단', kmh: 135, acc: 6.2, brake: 10, rev: 0.3, off: 0.6, grip: 6.2, steerMax: 0.6, steerFall: 11, steerRate: 2.6, wb: 2.66, hl: 2.3, hw: 0.9, zc: 0, H: 1.45, hp: 1100, mass: 1.3, crash: 1.6, hit: 9, wade: 0.7,
     seat: [0.4, 0.46, -0.3], pose: 'car', camDist: 7.2, camUp: 2.4, axF: 1.33, axR: -1.33, tw: 0.79, noise: 180, hitBoxes: [[-0.9, 0.3, -2.3, 0.9, 1.0, 2.3]] },
   pickup: { name: '픽업트럭', kmh: 122, acc: 5.5, brake: 10, rev: 0.3, off: 0.74, grip: 6.2, steerMax: 0.58, steerFall: 11, steerRate: 2.5, wb: 3.22, hl: 2.7, hw: 0.98, zc: 0, H: 1.8, hp: 1400, mass: 1.6, crash: 1.5, hit: 10, wade: 0.9,
@@ -34,6 +41,7 @@ const VEH_TYPES = {
 // 좌석: [0] 운전석 + 동승석 (차량 로컬 좌표, 엉덩이 높이). 말 1, 오토바이 2(뒷자리), 차 4(픽업은 뒤 2자리가 적재함)
 VEH_TYPES.horse.seats = [VEH_TYPES.horse.seat];
 VEH_TYPES.moto.seats = [VEH_TYPES.moto.seat, [0, 1.1, -0.8]];
+VEH_TYPES.bike.seats = [VEH_TYPES.bike.seat];
 VEH_TYPES.sedan.seats = [VEH_TYPES.sedan.seat, [-0.4, 0.46, -0.3], [0.4, 0.46, -1.22], [-0.4, 0.46, -1.22]];
 VEH_TYPES.pickup.seats = [VEH_TYPES.pickup.seat, [-0.42, 0.78, 0.22], [0.48, 1.0, -1.45], [-0.48, 1.0, -1.45]];
 VEH_TYPES.uaz.seats = [VEH_TYPES.uaz.seat, [-0.42, 0.95, -0.05], [0.42, 0.95, -1.0], [-0.42, 0.95, -1.0]];
@@ -74,7 +82,7 @@ const Veh = (() => {
     list = []; grid.clear(); scene = null; Audio.engineStopAll && Audio.engineStopAll(); Skid.dispose();
   }
   // ---------- v34 바닥 타이어 자국 (08_skid.js) ----------
-  const TIRE_W = { moto: 0.13, sedan: 0.22, pickup: 0.26, uaz: 0.27, brdm: 0.33 };
+  const TIRE_W = { bike: 0.05, moto: 0.13, sedan: 0.22, pickup: 0.26, uaz: 0.27, brdm: 0.33 };
   //  이 기기가 움직이는 차: 바퀴마다 VehPhys 가 잰 미끄럼 세기(st.sk)만큼 · 물속은 없음 · 흙·풀은 조금 옅게
   function tireMarks(v) {
     const ws = v.ws; if (!ws || v.T.animal) return;
@@ -131,6 +139,7 @@ const Veh = (() => {
     for (const b of _b) { if (b.y1 <= y + 0.45 || b.y0 >= y + T.H) continue; if (sat(cx, cz, fx, fz, rx, rz, T.hl + pad, T.hw + pad, b)) return true; }
     return false;
   }
+  const BIKE_POI = { city: 1, town: 1, village: 1, hamlet: 1, school: 1, campus: 1, resort: 1, suburb: 1 };
   function spawnAll() {
     const big = !!W.big, MP = MAPS[W.mapId] || {}, total = MP.veh || (big ? 170 : 14);
     const rnd01 = Math.random;
@@ -143,6 +152,9 @@ const Veh = (() => {
     const rural = W.pois.filter((p) => p.type === 'farm' || p.type === 'village' || p.type === 'hamlet');
     const horses = MP.horses || (big ? 34 : 3);
     for (let k = 0, n = 0; k < horses * 25 && n < horses && rural.length; k++) { const p = pick(rural), a = rnd01() * TAU, d = p.r * (0.6 + rnd01() * 0.8); if (tryPut('horse', p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, rnd01() * TAU)) n++; }
+    // 2-2) 초대규모 2부 자전거: 도시·마을 건물 사이 (차 대수와 따로 — 큰 맵 36대)
+    const towns = W.pois.filter((p) => BIKE_POI[p.type]), bikes = MP.bikes !== undefined ? MP.bikes : big ? 36 : 3;
+    for (let k = 0, n = 0; k < bikes * 25 && n < bikes && towns.length; k++) { const p = pick(towns), a = rnd01() * TAU, d = p.r * (0.2 + rnd01() * 0.75); if (tryPut('bike', p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, rnd01() * TAU)) { n++; placed--; } }
     // 3) 도시 주차장
     for (const pk of W.parking) { if (rnd01() < 0.6) tryPut(rnd01() < 0.6 ? 'sedan' : 'pickup', pk[0] + rnd01() * 4 - 2, pk[1] + rnd01() * 4 - 2, rnd01() < 0.5 ? 0 : Math.PI / 2); }
     // 4) 나머지: 도로변 (길이 비례)
@@ -488,6 +500,7 @@ const Veh = (() => {
     if (v.hp <= 0) {
       v.hp = 0;
       if (v.T.animal) { if (G.dm && G.dm.animalDown && G.dm.animalDown(v)) return; kill(v); return; }   // v37 차량 난투: 말은 쓰러지기 전에 「최후의 돌격」
+      if (v.T.frail) { smash(v); return; }   // 초대규모 2부 자전거: 불·폭발 없이 부서져 쓰러짐
       if (rk && !v.T.pzfK) { explode(v); return; }   // 판처파우스트 직격: 불붙는 시간 없이 바로 폭발
       if (v.burnT <= 0) { v.burnT = 3.6; if (G.player && G.player.veh === v) HUD.toast(G.dm && G.dm.vehLock ? '차에 불이 붙었습니다! 곧 폭발합니다 — 적에게 돌진해 함께 날려 버리세요' : '차량에 불이 붙었습니다! 곧 폭발합니다 — 내리세요 (F)', 'warn'); }
     }
@@ -498,6 +511,15 @@ const Veh = (() => {
     const dk = G.dm && G.dm.vehLock && v.derbyTeam !== undefined, by = v.lastHitBy;
     for (const d of riders(v)) { exit(d, false, true); if (dk) applyDamage(d, 1e4, 'impact', by && by.team === d.team ? null : by, 'horse'); else applyDamage(d, 8, 'impact', null, 'fall'); }
     Audio.death(v.pos);
+  }
+  // 초대규모 2부 자전거: 부서지면 넘어짐 (균형을 잃고 물리로 쓰러짐 · 바퀴 살·부품이 튐) — 탄 사람은 떨어지며 조금 다침. 다른 기기에는 'vboom' 으로 (netBoom 이 여기로)
+  function smash(v, remote) {
+    if (G.net && !remote) Net.ev({ k: 'vboom', n: v.nid });
+    const own = !!(G.player && G.player.veh === v);
+    v.dead = true; v.burnT = 0; v.awake = true; v.sleepT = 0; v.deadT = 0; v.ctrl.throttle = 0;
+    for (const d of riders(v)) { if (remote && d.net && !d.net.mine) continue; exit(d, false, true); if (!remote) applyDamage(d, 6, 'impact', null, 'fall'); }
+    Audio.bike && Audio.bike('smash', v.pos, own);
+    for (let i = 0; i < 4; i++) FX.puff(v.pos.x + rnd(-0.4, 0.4), v.pos.y + 0.5, v.pos.z + rnd(-0.6, 0.6), 0x6c6862, 0.35, 0.5, 1.2, 0.5);
   }
   function explode(v) {
     if (G.net) Net.ev({ k: 'vboom', n: v.nid });
@@ -530,6 +552,7 @@ const Veh = (() => {
 
   // 다른 기기에서 폭발한 차량: 보이기만 (피해는 그쪽이 판정)
   function netBoom(v) {
+    if (v.T.frail) { smash(v, true); return; }
     v.dead = true; v.burnT = 0; v.awake = false; v.vx = v.vz = 0;
     const x = v.pos.x, y = v.pos.y + 0.8, z = v.pos.z;
     FX.blast(x, y, z, null, 1.15, true); Audio.explosion({ x, y, z }, 1.25);
@@ -682,11 +705,12 @@ const Veh = (() => {
     const P = v.P;
     P.root.position.copy(v.pos); P.root.rotation.order = 'YXZ'; P.root.rotation.set(-v.pitch, v.yaw, v.roll + v.lean);
     if (v.T.animal) return;
-    if (v.dead) P.root.position.y -= 0.12;   // 부서진 차: 바퀴가 터져 주저앉음
+    if (v.dead && !v.T.frail) P.root.position.y -= 0.12;   // 부서진 차: 바퀴가 터져 주저앉음
     VehPhys.wheelVis(v);   // 서스펜션만큼 바퀴가 오르내림
     for (const w of P.wheels) w.rotation.x = v.wheelRot;
     const ang = v.steer * (v.T.steerMax || 0.5);
     for (const s of P.steerPivots) s.rotation.y = -ang;
+    if (v.T.pedal) BikeRide.sync(v, ang);
   }
   function animateHorse(v, dt) {
     const P = v.P, sp = Math.abs(v.f);
@@ -729,7 +753,7 @@ const Veh = (() => {
     if (v.burnT > 0) { FX.puff(ex + rnd(-0.4, 0.4), ey, ez + rnd(-0.4, 0.4), 0xff7a22, 0.9, 0.35, 1.5, 1.5); FX.puff(ex, ey + 0.4, ez, 0x1d1a18, 1.3, 1.6, 2.4, 2.2); v.fxT = 0.06; return; }
     if (v.dead && v.smokeT > 0) { v.smokeT -= 0.25; FX.puff(v.pos.x + rnd(-0.8, 0.8), v.pos.y + 1.2, v.pos.z + rnd(-0.8, 0.8), 0x2a2725, 1.8, 2.5, 2.5, 1.6); v.fxT = 0.25; return; }
     const r = v.hp / T.hp;
-    if (!v.dead && !T.animal && r < 0.35) { FX.puff(ex, ey, ez, r < 0.15 ? 0x2a2622 : 0x9a9894, 0.7, 1.2, 2, 1.3); v.fxT = r < 0.15 ? 0.12 : 0.28; return; }
+    if (!v.dead && !T.animal && !T.pedal && r < 0.35) { FX.puff(ex, ey, ez, r < 0.15 ? 0x2a2622 : 0x9a9894, 0.7, 1.2, 2, 1.3); v.fxT = r < 0.15 ? 0.12 : 0.28; return; }
     // 흙먼지 (비포장 고속·드리프트)
     const sp = Math.hypot(v.vx, v.vz), sfc = surfaceAt(v.pos.x, v.pos.z);
     if (v.onGround && (sp > 9 && sfc !== 4 && sfc !== 5 || v.slip > 4)) { FX.puff(v.pos.x - fx * T.hl, v.pos.y + 0.3, v.pos.z - fz * T.hl, sfc === 3 ? 0xc8b58a : 0x9a8a68, 0.8, 0.9, 2.2, 0.5); v.fxT = 0.09; return; }
@@ -745,6 +769,7 @@ const Veh = (() => {
         Net.vehInterp(v, dt);
         regrid(v);   // 받은 위치로 옮긴 차도 칸을 다시 — 안 하면 다른 사람이 몰고 간 차가 처음 칸에 남아 탑승(nearestEnterable)·밀림·폭발·차끼리 충돌에서 못 찾는다
         if (!v.T.animal && v.awake && v.P.root.visible) VehPhys.wheelsRemote(v);   // 바퀴만 땅에 맞춤
+        if (v.T.pedal) BikeRide.remote(v, dt);   // 초대규모 2부: 받은 속도로 페달·스키딩 연출
         if (!v.T.animal && v.awake) tireMarksRemote(v);
         if (v.T.animal && (v.P.root.visible || v.driver)) animateHorse(v, dt);
         syncMesh(v);
@@ -758,6 +783,7 @@ const Veh = (() => {
         if (v.dead) { v.ctrl.throttle = 0; v.ctrl.steer = 0; }
         if (v.T.animal && v.dead) { v.vx *= Math.exp(-4 * dt); v.vz *= Math.exp(-4 * dt); v.f = 0; }
         physics(v, dt);
+        if (v.T.pedal) BikeRide.step(v, dt);   // 초대규모 2부 자전거: 크랭크 · 픽시 스키딩(뒷바퀴 자국) · 발 딛기
         if (!v.T.animal) tireMarks(v);
         if (!v.dead || !v.T.animal) v.wheelRot += v.f * dt / v.P.wr;
         const still = Math.hypot(v.vx, v.vz) < 0.05 && Math.abs(v.vy) < 0.3 && (!v.w || v.w.lengthSq() < 0.003) && (v.onGround || v.nH) && !v.rightT;
@@ -765,8 +791,8 @@ const Veh = (() => {
       }
       if (v.awake || (v.dead && v.T.animal && v.deadT < 1.5)) syncMesh(v);
       // v33.2 넘어진 오토바이는 타고 있던 사람이 잠깐 뒤 스스로 일으켜 세움 (버튼 필요 없음 · 불붙으면 안 됨)
-      if (v.flip && v.T.key === 'moto' && v.driver && v.driver.alive && !v.dead && !(v.burnT > 0)) { v.pickT = (v.pickT || 0) + dt; if (v.pickT > 0.8) { v.pickT = 0; VehPhys.right(v); } } else v.pickT = 0;
-      if (v.flip && v.driver && v.driver.isPlayer && v.T.key !== 'moto') flipNote(v);
+      if (v.flip && v.T.two && v.driver && v.driver.alive && !v.dead && !(v.burnT > 0)) { v.pickT = (v.pickT || 0) + dt; if (v.pickT > 0.8) { v.pickT = 0; VehPhys.right(v); } } else v.pickT = 0;
+      if (v.flip && v.driver && v.driver.isPlayer && !v.T.two) flipNote(v);
       if (v.seats.some(Boolean)) syncRider(v);
       if (v.burnT > 0 || v.smokeT > 0 || v.awake || v.hp < v.T.hp * 0.35) effects(v, dt);
       // 엔진 소리(봇 청각)
@@ -790,7 +816,7 @@ const Veh = (() => {
     if (!Audio.engine) return;
     _eng.length = 0;
     const L = G.camera ? G.camera.position : null; if (!L) return;
-    for (const v of list) if (v.driver && !v.dead && !v.T.animal) { const d = Math.hypot(v.pos.x - L.x, v.pos.z - L.z); if (d < 180 || v.driver.isPlayer) _eng.push([v.driver.isPlayer ? -1 : d, v]); }
+    for (const v of list) if (v.driver && !v.dead && !v.T.animal && !v.T.pedal) { const d = Math.hypot(v.pos.x - L.x, v.pos.z - L.z); if (d < 180 || v.driver.isPlayer) _eng.push([v.driver.isPlayer ? -1 : d, v]); }
     _eng.sort((a, b) => a[0] - b[0]);
     const keep = new Set();
     for (let i = 0; i < Math.min(4, _eng.length); i++) {

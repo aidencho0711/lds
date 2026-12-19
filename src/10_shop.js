@@ -708,7 +708,7 @@ const Shop = (() => {
     } else {
       for (const t of Object.keys(VEH_SKIN_TYPES)) {
         const ids = vIds.filter((id) => VSKINS[id].veh === t); if (!ids.length) continue;
-        const sec = h('section', 'ex-sec'); sec.appendChild(ghead(VEH_SKIN_TYPES[t], t === 'sedan' ? '세단에 적용' : t === 'uaz' ? 'UAZ에 적용' : t === 'pickup' ? '픽업트럭에 적용' : '', ids.filter((id) => Eco.ownsVeh(id)).length + '/' + ids.length));
+        const sec = h('section', 'ex-sec'); sec.appendChild(ghead(VEH_SKIN_TYPES[t], t === 'sedan' ? '세단에 적용' : t === 'uaz' ? 'UAZ에 적용' : t === 'pickup' ? '픽업트럭에 적용' : t === 'bike' ? '픽시는 브레이크 없이 스키딩으로 멈춤' : '', ids.filter((id) => Eco.ownsVeh(id)).length + '/' + ids.length));
         const grid = h('div', 'ex-grid');
         for (const id of ids) {
           const V = VSKINS[id], R = rarOf(V.rar), own = Eco.ownsVeh(id);

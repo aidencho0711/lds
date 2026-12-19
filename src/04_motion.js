@@ -850,6 +850,7 @@ function smoothstep01(t) { return t * t * (3 - 2 * t); }
 const WHEEL = { sedan: [0.4, 0.98, 0.42, -0.45, 0.17], pickup: [0.42, 1.24, 0.72, -0.5, 0.18], uaz: [0.42, 1.28, 0.5, -0.65, 0.19], brdm: [0.45, 1.3, 1.02, -0.7, 0.2] };
 const _lw = new THREE.Vector3(), _lq = new THREE.Quaternion();
 function poseRider(c, v, dt) {
+  if (v.T.pose === 'bike') return poseBike(c, v, dt);   // 초대규모 2부 자전거 (04_motion_bike.js)
   const r = c.rig, a = c.anim, T = v.T, pose = T.pose, Tm = G.time || 0;
   resetPose(r);
   r.root.rotation.order = 'YXZ'; r.root.position.copy(c.pos); r.root.rotation.set(-v.pitch, v.yaw, v.roll + v.lean);

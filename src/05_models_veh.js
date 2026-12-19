@@ -312,20 +312,20 @@ const VehModels = (() => {
         parts.mov[id] = grp;
       }
     }
-    const wheelM = B.wheelMat ? M[B.wheelMat] : M.matte;
+    const wheelM = B.wheelMat ? M[B.wheelMat] : M.matte, rimM = B.rimMat ? M[B.rimMat] : M.chrome;   // 초대규모 2부 자전거: 카본 림(gloss) · 앞뒤 바퀴 모양이 다르면 wheelF/rimF (디스크 휠 + 3스포크)
     if (B.wheels) for (const [x, y, z, front] of B.wheels) {
       if (front && G.steer) continue; // 오토바이 앞바퀴는 핸들 뭉치에
       let parent = body;
       if (front) { const pv = new THREE.Group(); pv.position.set(x, y, z); body.add(pv); parts.steerPivots.push(pv); parent = pv; }
       const w = mesh(B.wheel, wheelM, true); parts.meshes.push(w);
-      if (B.rim) { const r = mesh(B.rim, M.chrome, true); parts.meshes.push(r); w.add(r); }
+      if (B.rim) { const r = mesh(B.rim, rimM, true); parts.meshes.push(r); w.add(r); }
       if (parent === body) w.position.set(x, y, z); parent.add(w); parts.wheels.push(w);
     }
     if (G.steer) {
       const pv = new THREE.Group(); pv.position.fromArray(G.steer.pivot); body.add(pv); parts.steerPivots.push(pv);
       for (const k of KEYS) add(pv, G.steer[k], matOf(k), !!SHADOW_K[k]);
-      const fw = B.wheels.find((w) => w[3]), w = mesh(B.wheel, wheelM, true); parts.meshes.push(w);
-      if (B.rim) { const r = mesh(B.rim, M.chrome, true); parts.meshes.push(r); w.add(r); }
+      const fw = B.wheels.find((w) => w[3]), w = mesh(B.wheelF || B.wheel, wheelM, true); parts.meshes.push(w);
+      if (B.rimF || B.rim) { const r = mesh(B.rimF || B.rim, rimM, true); parts.meshes.push(r); w.add(r); }
       w.position.set(fw[0] - G.steer.pivot[0], fw[1] - G.steer.pivot[1], fw[2] - G.steer.pivot[2]); pv.add(w); parts.wheels.unshift(w);
     }
     if (type === 'horse') {
