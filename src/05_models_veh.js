@@ -274,16 +274,19 @@ const VehModels = (() => {
   const EVO_BUILD = {};
   function evo(id, fn) { EVO_BUILD[id] = fn; }
   const KEYS = ['paint', 'matte', 'glass', 'sglass', 'lamp', 'tail', 'coat', 'chrome', 'gloss', 'glow', 'metal'];
+  // 초대규모 2부 거리 단계(LOD): VB 에 vb.lo = 간략 VB 를 달면 멀리서는 그 모양으로 (vb.lo = false 면 멀리서 숨김).
+  //  지오메트리를 바로 만드는 곳(바퀴 등)은 g.userData.lo = 간략 지오메트리(0 = 숨김). 메시·재질·움직이는 부품(다리·바퀴 회전)은 그대로 — 지오메트리만 바꿈 (setLod)
+  const bld = (vb) => { const g = vb.build(); if (g && vb.lo !== undefined) g.userData.lo = vb.lo ? vb.lo.build() || 0 : 0; return g; };
   function geos(type, skin) {
     const key = skin && SKIN_BUILD[skin] ? skin : type;
     if (GEO[key]) return GEO[key];
     const B = key === type ? BUILD[type]() : SKIN_BUILD[skin](), o = { raw: B };
-    for (const k of KEYS) if (B[k]) o[k] = B[k].build();
-    if (B.steer) { o.steer = { pivot: B.steer.pivot }; for (const k of KEYS) if (B.steer[k]) o.steer[k] = B.steer[k].build(); }
-    if (B.fx) { o.fx = {}; for (const k in B.fx) { const g = B.fx[k].build(); if (g) o.fx[k] = g; } }   // 엡실론: 차량마다 따로 빛나는 부분
+    for (const k of KEYS) if (B[k]) o[k] = bld(B[k]);
+    if (B.steer) { o.steer = { pivot: B.steer.pivot }; for (const k of KEYS) if (B.steer[k]) o.steer[k] = bld(B.steer[k]); }
+    if (B.fx) { o.fx = {}; for (const k in B.fx) { const g = bld(B.fx[k]); if (g) o.fx[k] = g; } }   // 엡실론: 차량마다 따로 빛나는 부분
     // 엡실론: 움직이는 부품(액티브 윙 · 보닛 장식 등) — pivot 기준 좌표로 지은 VB 묶음
-    if (B.mov) { o.mov = {}; for (const id in B.mov) { const M0 = B.mov[id], m = { pivot: M0.pivot }; for (const k of KEYS) if (M0[k]) m[k] = M0[k].build(); if (M0.fx) { m.fx = {}; for (const f in M0.fx) { const g = M0.fx[f].build(); if (g) m.fx[f] = g; } } o.mov[id] = m; } }
-    if (B.neckVB) { o.neck = B.neckVB.build(); o.tailG = B.tailVB.build(); if (B.neckTack) o.neckTack = B.neckTack.build(); }
+    if (B.mov) { o.mov = {}; for (const id in B.mov) { const M0 = B.mov[id], m = { pivot: M0.pivot }; for (const k of KEYS) if (M0[k]) m[k] = bld(M0[k]); if (M0.fx) { m.fx = {}; for (const f in M0.fx) { const g = bld(M0.fx[f]); if (g) m.fx[f] = g; } } o.mov[id] = m; } }
+    if (B.neckVB) { o.neck = bld(B.neckVB); o.tailG = bld(B.tailVB); if (B.neckTack) o.neckTack = bld(B.neckTack); }
     return (GEO[key] = o);
   }
   const mesh = (g, m, shadow) => { if (!g) return null; const x = new THREE.Mesh(g, m); x.castShadow = !!shadow; x.receiveShadow = false; return x; };
@@ -337,7 +340,15 @@ const VehModels = (() => {
     parts.wr = B.wr || 0.33;
     parts.evoLv = 0;
     if (lv > 0 && parts.skin && EVO_BUILD[parts.skin]) { try { EVO_BUILD[parts.skin](parts, G, lv | 0); parts.evoLv = lv | 0; } catch (e) { console.warn(e); } }
+    // 거리 단계: 간략 모양(userData.lo)을 가진 메시만 모아 둠 (없으면 setLod 가 아무것도 안 함)
+    parts.rig = B.rig || null;   // 탄 사람 자세용 점 (손잡이·발판·페달 — 04_motion.js poseRider)
+    parts.lodLv = 0; for (const m of parts.meshes) if (m.geometry && m.geometry.userData.lo !== undefined) { m.userData.hiG = m.geometry; (parts.lod || (parts.lod = [])).push(m); }
     return parts;
+  }
+  // 거리 단계 바꾸기 (0 = 정밀 · 1 = 간략) — 08_vehicle.js 거리 컬링이 0.3초마다 · 로비·상점 진열은 늘 0
+  function setLod(parts, lv) {
+    if (!parts.lod || parts.lodLv === lv) return; parts.lodLv = lv;
+    for (const m of parts.lod) { if (m.userData.off) continue; const hi = m.userData.hiG, lo = hi.userData.lo; if (lv && lo === 0) m.visible = false; else { m.visible = true; m.geometry = lv && lo ? lo : hi; } }
   }
   // v23 탄 사람이 멀리 그려지는 차량: 사람처럼 안개 상한(Body.charFog) — 차는 안개에 묻히고 탄 사람만 떠서 달리지 않게 (11_game.js vehShow)
   //  재질마다 '상한 짝'을 하나 만들어 두고 바꿔 끼운다(원래 재질은 userData.m0). 엡실론 빛 효과(fx — 차마다 재질이 따로, 색을 바꾸는 곳이 있음)는 그대로
@@ -356,11 +367,11 @@ const VehModels = (() => {
   function wreck(parts) {
     const M = mats(); fogCap(parts, false);   // 원래 재질로 비교 (탄 사람을 아직 그리면 11_game.js 가 다음 프레임에 잔해 재질의 짝으로)
     for (const m of parts.meshes) {
-      if (m.material === M.glass || m.material === M.sglass || m.material === M.lamp || m.material === M.tail || m.material === GLOWM || m.userData.fx) m.visible = false;
+      if (m.material === M.glass || m.material === M.sglass || m.material === M.lamp || m.material === M.tail || m.material === GLOWM || m.userData.fx) { m.visible = false; m.userData.off = true; }
       else if (m.material === M.paint || m.material === M.coat || m.material === M.chrome || m.material === M.gloss || m.material === M.metal || m.userData.evoPaint) m.material = M.wreck;
     }
   }
   function setShadows(parts, on) { if (parts.shadowOn === on) return; parts.shadowOn = on; for (const m of parts.meshes) { const mt = m.userData.m0 || m.material; if (mt !== mats().glass && mt !== mats().sglass && mt !== GLOWM && !m.userData.fx) m.castShadow = on; } }
-  return { instance, wreck, setShadows, fogCap, capMats, mats, register, addType, evo, hasEvo: (id) => !!EVO_BUILD[id], has: (id) => !!SKIN_BUILD[id],
+  return { instance, wreck, setShadows, setLod, fogCap, capMats, mats, register, addType, evo, hasEvo: (id) => !!EVO_BUILD[id], has: (id) => !!SKIN_BUILD[id],
     kit: { VB, mtx, arch, side, tube, ball, wheelGeo, SEAT_C, TRIM, CHROME, buildHorse } };
 })();

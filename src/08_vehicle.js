@@ -780,7 +780,8 @@ const Veh = (() => {
     cullT -= dt;
     if (cullT <= 0 && G.camera) {
       cullT = 0.3; const Q = QUALITY[SETTINGS.quality], cam = G.camera.position, far = Math.max(Q.far + 40, Math.min(Q.far + 200, BOT_SCOPE) + 10);
-      for (const v of list) { const d = Math.hypot(v.pos.x - cam.x, v.pos.z - cam.z); v.P.root.visible = d < far; if (d < far) VehModels.setShadows(v.P, d < 55); }
+      const lodD = (Q.lod || (SETTINGS.quality === 'low' ? 18 : SETTINGS.quality === 'high' ? 45 : 30)) * 1.4;   // 초대규모 2부: 차량 간략 모양 거리 (사람 거리 단계의 1.4배 — 낮음 25m · 보통 42m · 높음 63m)
+      for (const v of list) { const d = Math.hypot(v.pos.x - cam.x, v.pos.z - cam.z); v.P.root.visible = d < far; if (d < far) { VehModels.setShadows(v.P, d < 55); VehModels.setLod(v.P, d > lodD ? 1 : 0); } }
     }
   }
   // 엔진음: 플레이어 차량 + 가까운 봇 차량 3대
