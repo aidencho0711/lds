@@ -33,7 +33,7 @@ const VSKINS = {
   sedan_sovereign: { veh: 'sedan', cls: 'sovereign', name: 'SOVEREIGN ECLIPSE', rar: 7, eps: 1, no: 'V004', box: 'eps', price: 400, eng: 'sovereign', paint: 0x17141d, silver: 0xb9bec6,
     desc: '길고 우아한 초호화 의전 세단. 블랙 펄과 실버 투톤, 솟아오르는 보닛 장식과 이클립스 원형 등' },
 };
-const VEH_SKIN_TYPES = { sedan: '승용차', uaz: 'SUV', pickup: '픽업트럭', moto: '오토바이', horse: '말', brdm: 'BRDM' };   // v31 BRDM (플레어건 보급 장갑차)
+const VEH_SKIN_TYPES = { sedan: '승용차', uaz: 'SUV', pickup: '픽업트럭', moto: '오토바이', horse: '말', bike: '자전거', brdm: 'BRDM' };   // 초대규모 2부 자전거 (05_models_vskin_bike.js)   // v31 BRDM (플레어건 보급 장갑차)
 const VCLS_NAME = { sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 SUV', aurelion: '하이퍼카', titan: '럭셔리 오프로드', sovereign: '초호화 세단', sport: '스포츠카', lux: '럭셔리카', hyper: '하이퍼카', racer: '오토바이', cruiser: '오토바이', white: '말', black: '말' };
 (() => {
   const K = VehModels.kit, { VB, mtx, arch, side, tube, ball, wheelGeo, SEAT_C, TRIM } = K;
@@ -399,52 +399,9 @@ const VCLS_NAME = { sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 S
     return { gloss, matte, sglass, lamp, tail, chrome, wheel: tireGeo(WR, WW), rim: rimGeo2(WR, WW, { n: 16, c: 0xd8dcdf, lip: CR, wd: 0.02, blade: 0.5 }), wheels, wr: WR };
   }
   // ---------- 오토바이 스킨 ----------
-  // 핸들 손잡이·앞바퀴 축은 기본 오토바이와 같은 자리 (운전 자세가 맞도록)
-  function buildMotoSkin(sk, style) {
-    const P = sk.paint, P2 = sk.paint2, FR = 0x1d1e20, paint = new VB(), matte = new VB(), lamp = new VB(), tail = new VB(), chrome = new VB(), glass = new VB(), gloss = new VB();
-    const st = { pivot: [0, 0.98, 0.52], paint: new VB(), matte: new VB(), lamp: new VB(), chrome: new VB(), glass: new VB() };
-    // 공통 프레임·엔진
-    tube(matte, [0, 0.98, 0.5], [0, 0.46, -0.08], 0.035, FR); tube(matte, [0, 0.98, 0.5], [0, 0.86, -0.35], 0.03, FR); tube(matte, [0, 0.46, -0.08], [0, 0.86, -0.35], 0.03, FR);
-    for (const s of [1, -1]) tube(matte, [s * 0.085, 0.46, -0.1], [s * 0.085, 0.32, -0.7], 0.028, FR);
-    for (const s of [1, -1]) tube(st.chrome, [s * 0.085, 0.0, 0.0], [s * 0.085, -0.65, 0.22], 0.03, 0xe0e4e7);
-    st.matte.box(-0.11, -0.05, -0.04, 0.11, 0.04, 0.06, FR);
-    tube(st.chrome, [-0.36, 0.17, -0.1], [0.36, 0.17, -0.1], 0.017, 0xd0d4d7);
-    for (const s of [1, -1]) tube(st.matte, [s * 0.36, 0.17, -0.1], [s * 0.27, 0.17, -0.1], 0.026, 0x111111);
-    tube(st.matte, [-0.06, 0.04, 0.0], [-0.08, 0.17, -0.08], 0.018, FR); tube(st.matte, [0.06, 0.04, 0.0], [0.08, 0.17, -0.08], 0.018, FR);
-    if (style === 'racer') {
-      // 앞 카울(프레임 고정) + 투명 스크린 + 두 눈 전조등
-      ball(paint, 0, 0.98, 0.66, 0.2, 0.2, 0.2, P, 14);
-      paint.box(-0.2, 0.62, 0.42, 0.2, 0.96, 0.72, P, 0.35);
-      glass.add(new THREE.SphereGeometry(0.2, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), mtx(0, 1.06, 0.62, -0.6, 0, 0, 1, 0.9, 0.6), 0xffffff);
-      for (const s of [1, -1]) lamp.box(s * 0.04, 0.9, 0.84, s * 0.13, 0.95, 0.86, 0);
-      // 옆 카울(흰 줄) + 배 덮개
-      for (const s of [1, -1]) { paint.box(s * 0.15, 0.34, -0.25, s * 0.2, 0.8, 0.4, P, 0.15); gloss.box(s * 0.2, 0.5, -0.1, s * 0.205, 0.56, 0.38, P2, 0.15); }
-      paint.box(-0.17, 0.22, -0.2, 0.17, 0.34, 0.3, P);
-      matte.box(-0.15, 0.32, -0.1, 0.15, 0.62, 0.3, 0x55595d);
-      // 탱크·짧고 높은 꼬리·좌석
-      ball(paint, 0, 0.95, 0.2, 0.18, 0.12, 0.28, P, 14); gloss.box(-0.04, 1.05, 0.02, 0.04, 1.07, 0.42, P2);
-      paint.box(-0.12, 0.88, -0.95, 0.12, 1.04, -0.5, P, -0.35); gloss.box(-0.125, 0.9, -0.95, 0.125, 0.94, -0.52, P2, -0.35);
-      matte.box(-0.13, 0.9, -0.55, 0.13, 0.98, 0.0, 0x161617);
-      tail.box(-0.07, 0.98, -1.0, 0.07, 1.02, -0.97, 0);
-      // 짧은 배기(엔진 아래 → 오른쪽 위)
-      tube(chrome, [0.12, 0.3, 0.0], [0.2, 0.55, -0.62], 0.05, 0xb8bdc1);
-      st.paint.box(-0.075, -0.33, 0.12, 0.075, -0.28, 0.46, P, -0.45);
-    } else {
-      // 크루저: 크롬 V형 엔진, 물방울 탱크, 넓은 뒤 흙받이, 낮은 1인 좌석, 굵은 크롬 배기 2개, 큰 둥근 전조등
-      for (const a of [0.45, -0.45]) { const cy = new THREE.CylinderGeometry(0.075, 0.085, 0.3, 14); chrome.add(cy, mtx(0, 0.52, 0.06 + a * 0.12, a, 0, 0), 0xd6dadd); for (let i = 0; i < 5; i++) chrome.add(new THREE.CylinderGeometry(0.1, 0.1, 0.012, 14), mtx(0, 0.47 + i * 0.03, 0.06 + a * 0.12 + Math.sin(a) * i * 0.03, a, 0, 0), 0xe6e9eb); }
-      matte.box(-0.12, 0.3, -0.15, 0.12, 0.44, 0.25, 0x2a2b2d);
-      ball(gloss, 0, 0.93, 0.22, 0.16, 0.12, 0.3, P, 16); gloss.box(-0.02, 1.04, 0.0, 0.02, 1.05, 0.45, P2);
-      matte.box(-0.15, 0.8, -0.62, 0.15, 0.88, -0.05, 0x2a1810);
-      gloss.add(new THREE.CylinderGeometry(0.2, 0.2, 0.2, 16, 1, true, -Math.PI * 0.1, Math.PI * 0.75), mtx(0, 0.36, -0.72, 0, 0, Math.PI / 2), P);
-      for (const y of [0.3, 0.4]) tube(chrome, [0.16, y, 0.15], [0.22, y + 0.06, -1.05], 0.045, 0xd6dadd);
-      st.chrome.add(new THREE.SphereGeometry(0.11, 14, 10), mtx(0, 0.0, 0.14, 0, 0, 0, 1, 1, 0.75), 0xd6dadd);
-      st.lamp.add(new THREE.CylinderGeometry(0.095, 0.095, 0.02, 16).rotateX(Math.PI / 2), mtx(0, 0.0, 0.225), 0);
-      st.paint.add(new THREE.CylinderGeometry(0.36, 0.36, 0.15, 18, 1, true, -Math.PI * 0.05, Math.PI * 0.55), mtx(0, -0.66, 0.22, 0, 0, Math.PI / 2), P);
-      tail.box(-0.07, 0.58, -0.93, 0.07, 0.63, -0.9, 0);
-    }
-    return { paint, matte, lamp, tail, chrome, glass, gloss, steer: st, wheel: wheelGeo(0.33, style === 'cruiser' ? 0.16 : 0.14, 0x222426, 0, 0x151515), rim: rimGeo(0.33, style === 'cruiser' ? 0.16 : 0.14, style === 'cruiser' ? 12 : 5, true),
-      wheels: [[0, 0.33, 0.74, 1], [0, 0.32, -0.7, 0]], wr: 0.33 };
-  }
+  //  초대규모 2부: 레이서(풀 카울 스포츠) · 크루저(크롬 V트윈) 새 모델은 05_models_vskin_moto.js (MotoKit.racer · MotoKit.cruiser)
+  //  — 스킨을 실제로 지을 때(인스턴스) 부르므로 뒤 파일에 있어도 됨. 앞바퀴 축·좌석·충돌은 기본 오토바이와 같음
+  function buildMotoSkin(sk, style) { return style === 'racer' ? MotoKit.racer(sk) : MotoKit.cruiser(sk); }
   // ---------- 말 스킨: 털 색·갈기·마구 ----------
   const HORSE = {
     white: { coat: 0xe3dfd6, belly: 0xd4cfc4, dark: 0xd8d4cc, muzzle: 0x9a9088, hoof: 0x5a554e, fetlock: 0xcac4b8, cloth: 0x274a7a, leath: 0x2a2018, metal: 0xd6dadd, bridle: 0x2a2018, trim: 0xd6dadd },

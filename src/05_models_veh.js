@@ -186,87 +186,14 @@ const VehModels = (() => {
     matte.add(new THREE.TorusGeometry(0.19, 0.028, 6, 16), mtx(0.42, 1.28, 0.5, -0.65, 0, 0), 0x111213);
     return { paint, matte, glass, lamp, tail, wheel: wheelGeo(0.44, 0.3, 0x4c5238, 6), wheels: [[0.8, 0.44, 1.22, 1], [-0.8, 0.44, 1.22, 1], [0.8, 0.44, -1.18, 0], [-0.8, 0.44, -1.18, 0]], wr: 0.44 };
   }
-  // ---------- 오토바이 ----------
-  // o: 스킨 { paint, frame, style: 'racer'(앞 카울·낮은 핸들) | 'cruiser'(크롬·물방울 탱크·긴 포크) }
-  function buildMoto() {
-    const P = 0xd0561c, FR = 0x2b2d30, paint = new VB(), matte = new VB(), lamp = new VB(), tail = new VB();
-    const sPaint = new VB(), sMatte = new VB(), sLamp = new VB();
-    // 프레임
-    tube(matte, [0, 0.98, 0.5], [0, 0.46, -0.08], 0.035, FR); tube(matte, [0, 0.98, 0.5], [0, 0.86, -0.35], 0.03, FR); tube(matte, [0, 0.86, -0.35], [0, 0.84, -0.86], 0.025, FR);
-    tube(matte, [0, 0.46, -0.08], [0, 0.86, -0.35], 0.03, FR);
-    for (const s of [1, -1]) tube(matte, [s * 0.085, 0.46, -0.1], [s * 0.085, 0.32, -0.7], 0.028, FR);
-    // 엔진·탱크·시트
-    matte.box(-0.15, 0.3, -0.12, 0.15, 0.66, 0.32, 0x6c7176);
-    for (let i = 0; i < 4; i++) matte.box(-0.17, 0.5 + i * 0.045, 0.02, 0.17, 0.52 + i * 0.045, 0.3, 0x8a8f93);
-    ball(paint, 0, 0.95, 0.25, 0.19, 0.13, 0.31, P, 14);
-    paint.box(-0.05, 0.86, 0.05, 0.05, 0.92, 0.45, 0x1a1a1b);
-    matte.box(-0.14, 0.88, -0.62, 0.14, 0.99, 0.04, 0x161617);
-    paint.box(-0.085, 0.6, -1.02, 0.085, 0.65, -0.55, P, -0.25);                         // 뒷 펜더
-    paint.box(-0.16, 0.62, -0.3, 0.16, 0.86, -0.05, P);                                    // 옆 커버
-    tube(matte, [0.16, 0.38, 0.12], [0.2, 0.44, -0.6], 0.04, 0x9da2a6); tube(matte, [0.2, 0.44, -0.6], [0.22, 0.5, -0.95], 0.065, 0x7c8186);   // 배기관
-    tail.box(-0.06, 0.7, -1.06, 0.06, 0.76, -1.02, 0);
-    matte.box(-0.1, 0.52, -1.08, 0.1, 0.66, -1.06, 0xd8d4c4);
-    // 핸들 뭉치(조향 축 기준 좌표: 축 = (0, 0.98, 0.52))
-    for (const s of [1, -1]) tube(sMatte, [s * 0.085, 0.0, 0.0], [s * 0.085, -0.65, 0.22], 0.028, 0xb0b4b8);
-    sMatte.box(-0.11, -0.05, -0.04, 0.11, 0.04, 0.06, FR);
-    tube(sMatte, [-0.36, 0.17, -0.1], [0.36, 0.17, -0.1], 0.016, 0x1a1a1b); tube(sMatte, [-0.06, 0.04, 0.0], [-0.08, 0.17, -0.08], 0.018, FR); tube(sMatte, [0.06, 0.04, 0.0], [0.08, 0.17, -0.08], 0.018, FR);
-    for (const s of [1, -1]) tube(sMatte, [s * 0.36, 0.17, -0.1], [s * 0.27, 0.17, -0.1], 0.026, 0x111111);
-    const hl = new THREE.CylinderGeometry(0.075, 0.09, 0.08, 14); hl.rotateX(Math.PI / 2); sMatte.add(hl, mtx(0, 0.02, 0.12), FR);
-    const hlg = new THREE.CylinderGeometry(0.07, 0.07, 0.02, 14); hlg.rotateX(Math.PI / 2); sLamp.add(hlg, mtx(0, 0.02, 0.165), 0);
-    sPaint.box(-0.075, -0.33, 0.12, 0.075, -0.28, 0.48, P, -0.45);                        // 앞 펜더
-    return { paint, matte, lamp, tail, steer: { paint: sPaint, matte: sMatte, lamp: sLamp, pivot: [0, 0.98, 0.52] }, wheel: wheelGeo(0.33, 0.13, 0x8d9296, 6, 0x151515), wheels: [[0, 0.33, 0.74, 1], [0, 0.32, -0.7, 0]], wr: 0.33 };
-  }
+  // ---------- 오토바이: 초대규모 2부에 05_models_veh_moto.js 로 옮김 (MotoKit.dual · addType('moto')) ----------
   // ---------- 말 ----------
-  // o(스킨): { coat, belly, dark(갈기·꼬리), muzzle, hoof, leath(안장), cloth(안장 깔개), metal(등자 등 쇠붙이), trim(깔개 테두리) }
-  function buildHorse(o = {}) {
-    const COAT = o.coat || 0x6a3f22, DARK = o.dark || 0x231710, HOOF = o.hoof || 0x2a2420, LEATH = o.leath || 0x3a2213;
-    const BELLY = o.belly || 0x5c361d, MUZ = o.muzzle || 0x4a2c18, CLOTH = o.cloth || 0x7a2a22, MET = o.metal || 0x8a8f93, BRID = o.bridle || 0x1a120c;
-    const coat = new VB(), matte = new VB(), tack = o.trim ? new VB() : null;
-    ball(coat, 0, 1.28, -0.05, 0.36, 0.38, 0.78, COAT, 16);       // 몸통
-    ball(coat, 0, 1.31, 0.55, 0.34, 0.37, 0.4, COAT, 14);         // 가슴
-    ball(coat, 0, 1.34, -0.68, 0.36, 0.37, 0.44, COAT, 14);       // 엉덩이
-    ball(coat, 0, 1.12, -0.05, 0.3, 0.2, 0.6, BELLY, 12);       // 배
-    // 안장·안장 깔개·등자
-    matte.box(-0.34, 1.62, -0.42, 0.34, 1.66, 0.32, CLOTH);
-    if (tack) { for (const s2 of [1, -1]) tack.box(s2 * 0.335, 1.6, -0.43, s2 * 0.35, 1.665, 0.33, o.trim); tack.box(-0.35, 1.6, 0.32, 0.35, 1.665, 0.335, o.trim); tack.box(-0.35, 1.6, -0.435, 0.35, 1.665, -0.42, o.trim); }
-    matte.box(-0.25, 1.64, -0.33, 0.25, 1.74, 0.22, LEATH); matte.box(-0.12, 1.72, 0.14, 0.12, 1.82, 0.24, LEATH); matte.box(-0.14, 1.72, -0.36, 0.14, 1.79, -0.26, LEATH);
-    for (const s of [1, -1]) { tube(matte, [s * 0.27, 1.64, -0.02], [s * 0.33, 1.13, 0.0], 0.012, 0x2a1a10, 4); (tack || matte).box(s * 0.28, 1.08, -0.06, s * 0.38, 1.13, 0.06, MET); }
-    tube(matte, [-0.33, 1.28, -0.02], [0.33, 1.28, -0.02], 0.025, 0x2a1a10, 6);            // 복대
-    // 목·머리 (목 기준점 = (0, 1.5, 0.72))
-    const neck = new VB();
-    tube(neck, [0, -0.05, -0.04], [0, 0.6, 0.42], 0.23, COAT, 12, 0.15);
-    for (let i = 0; i < 7; i++) { const t = i / 6; ball(neck, 0, 0.06 + t * 0.62 + 0.08, -0.17 + t * 0.44 + 0.02, 0.045, 0.09, 0.07, DARK, 8); }   // 갈기
-    tube(neck, [0, 0.66, 0.4], [0, 0.4, 0.86], 0.15, COAT, 12, 0.095);                    // 머리
-    ball(neck, 0, 0.42, 0.85, 0.1, 0.08, 0.08, MUZ, 10);                             // 주둥이
-    for (const s of [1, -1]) {
-      tube(neck, [s * 0.06, 0.74, 0.38], [s * 0.08, 0.88, 0.36], 0.035, COAT, 6, 0.008);  // 귀
-      ball(neck, s * 0.115, 0.63, 0.55, 0.025, 0.03, 0.03, 0x0c0907, 8);                  // 눈
-      tube(neck, [s * 0.1, 0.42, 0.78], [s * 0.15, 0.62, 0.45], 0.01, BRID, 4);        // 굴레
-    }
-    tube(neck, [-0.1, 0.43, 0.76], [0.1, 0.43, 0.76], 0.012, BRID, 4);
-    // 스킨: 이마 장식(금속)
-    const neckTack = o.trim ? new VB() : null;
-    if (neckTack) { ball(neckTack, 0, 0.66, 0.52, 0.05, 0.05, 0.02, o.trim, 10); for (const s of [1, -1]) ball(neckTack, s * 0.1, 0.43, 0.77, 0.022, 0.022, 0.022, o.trim, 8); }
-    // 고삐 (몸통 쪽, 고정)
-    for (const s of [1, -1]) { tube(matte, [s * 0.1, 1.92, 1.48], [s * 0.15, 1.66, 0.95], 0.009, BRID, 4); tube(matte, [s * 0.15, 1.66, 0.95], [s * 0.12, 1.84, 0.22], 0.009, BRID, 4); }
-    // 꼬리 (기준점 (0, 1.45, -1.05))
-    const tail = new VB(); tube(tail, [0, 0.02, 0], [0, -0.3, -0.16], 0.055, DARK, 8, 0.07); tube(tail, [0, -0.3, -0.16], [0, -0.8, -0.2], 0.07, DARK, 8, 0.1); ball(tail, 0, -0.8, -0.2, 0.1, 0.06, 0.1, DARK, 8);
-    // 다리 (윗다리: 0 → -L1, 아랫다리: 무릎 기준 0 → -L2)
-    const legU = (L, r0, r1) => { const v = new VB(); tube(v, [0, 0.04, 0], [0, -L, 0], r0, COAT, 10, r1); return v.build(); };
-    const legL = (L) => { const v = new VB(); tube(v, [0, 0, 0], [0, -L + 0.08, 0], 0.065, COAT, 8, 0.05); ball(v, 0, -L + 0.11, 0, 0.06, 0.05, 0.06, o.fetlock || 0x3a261a, 8); const h = new THREE.CylinderGeometry(0.06, 0.075, 0.08, 10); v.add(h, mtx(0, -L + 0.04, 0.01), HOOF); return v.build(); };
-    return {
-      coat, matte, gloss: tack, neckVB: neck, tailVB: tail, neckTack,
-      legs: [
-        { pos: [0.16, 1.12, 0.6], up: legU(0.52, 0.13, 0.075), low: legL(0.55), L1: 0.52, front: 1 },
-        { pos: [-0.16, 1.12, 0.6], up: legU(0.52, 0.13, 0.075), low: legL(0.55), L1: 0.52, front: 1 },
-        { pos: [0.18, 1.2, -0.7], up: legU(0.6, 0.165, 0.08), low: legL(0.55), L1: 0.6, front: 0 },
-        { pos: [-0.18, 1.2, -0.7], up: legU(0.6, 0.165, 0.08), low: legL(0.55), L1: 0.6, front: 0 },
-      ],
-    };
-  }
+  // 초대규모 2부: 실제 말 해부 · 뼈대 하나에 묶인 스킨드 메시 (05_models_veh_horse.js HorseKit — 뒤 파일이라 부를 때 찾음)
+  // o(스킨): { coat, belly, dark(갈기·꼬리), muzzle, hoof, leath(안장), cloth(안장 깔개), metal(등자 등 쇠붙이), trim(깔개 테두리 · 장식), socks, blaze, dapple, extra … }
+  function buildHorse(o = {}) { return HorseKit.build(o); }
 
   // 스킨: 05_models_vskin.js가 register(스킨 id, 만드는 함수)로 더한다. 차종(type)의 물리·좌석은 그대로
-  const BUILD = { sedan: buildSedan, pickup: buildPickup, uaz: buildUaz, moto: buildMoto, horse: buildHorse };
+  const BUILD = { sedan: buildSedan, pickup: buildPickup, uaz: buildUaz, horse: buildHorse };   // moto: 05_models_veh_moto.js 가 addType 으로
   const SKIN_BUILD = {};
   function register(id, fn) { SKIN_BUILD[id] = fn; }
   function addType(type, fn) { BUILD[type] = fn; }   // v31: 새 차종 (BRDM — 05_models_veh_brdm.js)
@@ -274,16 +201,19 @@ const VehModels = (() => {
   const EVO_BUILD = {};
   function evo(id, fn) { EVO_BUILD[id] = fn; }
   const KEYS = ['paint', 'matte', 'glass', 'sglass', 'lamp', 'tail', 'coat', 'chrome', 'gloss', 'glow', 'metal'];
+  // 초대규모 2부 거리 단계(LOD): VB 에 vb.lo = 간략 VB 를 달면 멀리서는 그 모양으로 (vb.lo = false 면 멀리서 숨김).
+  //  지오메트리를 바로 만드는 곳(바퀴 등)은 g.userData.lo = 간략 지오메트리(0 = 숨김). 메시·재질·움직이는 부품(다리·바퀴 회전)은 그대로 — 지오메트리만 바꿈 (setLod)
+  const bld = (vb) => { const g = vb.build(); if (g && vb.lo !== undefined) g.userData.lo = vb.lo ? vb.lo.build() || 0 : 0; return g; };
   function geos(type, skin) {
     const key = skin && SKIN_BUILD[skin] ? skin : type;
     if (GEO[key]) return GEO[key];
     const B = key === type ? BUILD[type]() : SKIN_BUILD[skin](), o = { raw: B };
-    for (const k of KEYS) if (B[k]) o[k] = B[k].build();
-    if (B.steer) { o.steer = { pivot: B.steer.pivot }; for (const k of KEYS) if (B.steer[k]) o.steer[k] = B.steer[k].build(); }
-    if (B.fx) { o.fx = {}; for (const k in B.fx) { const g = B.fx[k].build(); if (g) o.fx[k] = g; } }   // 엡실론: 차량마다 따로 빛나는 부분
+    for (const k of KEYS) if (B[k]) o[k] = bld(B[k]);
+    if (B.steer) { o.steer = { pivot: B.steer.pivot, rake: B.steer.rake || 0 }; for (const k of KEYS) if (B.steer[k]) o.steer[k] = bld(B.steer[k]); }
+    if (B.fx) { o.fx = {}; for (const k in B.fx) { const g = bld(B.fx[k]); if (g) o.fx[k] = g; } }   // 엡실론: 차량마다 따로 빛나는 부분
     // 엡실론: 움직이는 부품(액티브 윙 · 보닛 장식 등) — pivot 기준 좌표로 지은 VB 묶음
-    if (B.mov) { o.mov = {}; for (const id in B.mov) { const M0 = B.mov[id], m = { pivot: M0.pivot }; for (const k of KEYS) if (M0[k]) m[k] = M0[k].build(); if (M0.fx) { m.fx = {}; for (const f in M0.fx) { const g = M0.fx[f].build(); if (g) m.fx[f] = g; } } o.mov[id] = m; } }
-    if (B.neckVB) { o.neck = B.neckVB.build(); o.tailG = B.tailVB.build(); if (B.neckTack) o.neckTack = B.neckTack.build(); }
+    if (B.mov) { o.mov = {}; for (const id in B.mov) { const M0 = B.mov[id], m = { pivot: M0.pivot }; for (const k of KEYS) if (M0[k]) m[k] = bld(M0[k]); if (M0.fx) { m.fx = {}; for (const f in M0.fx) { const g = bld(M0.fx[f]); if (g) m.fx[f] = g; } } o.mov[id] = m; } }
+    if (B.skel) o.skel = B.skel;   // 말: 스킨드 메시 지오메트리 · 뼈 (이미 지어 옴 — 간략 모양은 userData.lo)
     return (GEO[key] = o);
   }
   const mesh = (g, m, shadow) => { if (!g) return null; const x = new THREE.Mesh(g, m); x.castShadow = !!shadow; x.receiveShadow = false; return x; };
@@ -309,35 +239,36 @@ const VehModels = (() => {
         parts.mov[id] = grp;
       }
     }
-    const wheelM = B.wheelMat ? M[B.wheelMat] : M.matte;
+    const wheelM = B.wheelMat ? M[B.wheelMat] : M.matte, rimM = B.rimMat ? M[B.rimMat] : M.chrome;   // 초대규모 2부 자전거: 카본 림(gloss) · 앞뒤 바퀴 모양이 다르면 wheelF/rimF (디스크 휠 + 3스포크)
     if (B.wheels) for (const [x, y, z, front] of B.wheels) {
       if (front && G.steer) continue; // 오토바이 앞바퀴는 핸들 뭉치에
       let parent = body;
       if (front) { const pv = new THREE.Group(); pv.position.set(x, y, z); body.add(pv); parts.steerPivots.push(pv); parent = pv; }
       const w = mesh(B.wheel, wheelM, true); parts.meshes.push(w);
-      if (B.rim) { const r = mesh(B.rim, M.chrome, true); parts.meshes.push(r); w.add(r); }
+      if (B.rim) { const r = mesh(B.rim, rimM, true); parts.meshes.push(r); w.add(r); }
       if (parent === body) w.position.set(x, y, z); parent.add(w); parts.wheels.push(w);
     }
     if (G.steer) {
-      const pv = new THREE.Group(); pv.position.fromArray(G.steer.pivot); body.add(pv); parts.steerPivots.push(pv);
+      // 초대규모 2부: rake = 조향 축 기울기 — 그룹을 눕혀 두면 rotation.y(조향)가 기운 축으로 돈다 (속 모양은 축 좌표로 지음)
+      const pv = new THREE.Group(); pv.position.fromArray(G.steer.pivot); pv.rotation.x = -G.steer.rake; body.add(pv); parts.steerPivots.push(pv);
       for (const k of KEYS) add(pv, G.steer[k], matOf(k), !!SHADOW_K[k]);
-      const fw = B.wheels.find((w) => w[3]), w = mesh(B.wheel, wheelM, true); parts.meshes.push(w);
-      if (B.rim) { const r = mesh(B.rim, M.chrome, true); parts.meshes.push(r); w.add(r); }
-      w.position.set(fw[0] - G.steer.pivot[0], fw[1] - G.steer.pivot[1], fw[2] - G.steer.pivot[2]); pv.add(w); parts.wheels.unshift(w);
+      const fw = B.wheels.find((w) => w[3]), w = mesh(B.wheelF || B.wheel, wheelM, true); parts.meshes.push(w);   // wheelF·rimF: 앞바퀴만 다른 모양 (디스크 쪽 등)
+      if (B.rimF || B.rim) { const r = mesh(B.rimF || B.rim, rimM, true); parts.meshes.push(r); w.add(r); }
+      w.position.set(fw[0] - G.steer.pivot[0], fw[1] - G.steer.pivot[1], fw[2] - G.steer.pivot[2]).applyAxisAngle(new V3(1, 0, 0), G.steer.rake); pv.add(w); parts.wheels.unshift(w);
     }
-    if (type === 'horse') {
-      const neck = new THREE.Group(); neck.position.set(0, 1.5, 0.72); body.add(neck); add(neck, G.neck, M.coat, true); if (G.neckTack) add(neck, G.neckTack, M.gloss, true); parts.neck = neck;
-      const tail = new THREE.Group(); tail.position.set(0, 1.45, -1.05); body.add(tail); add(tail, G.tailG, M.coat, true); parts.tail = tail;
-      parts.legs = B.legs.map((L) => {
-        const hip = new THREE.Group(); hip.position.fromArray(L.pos); body.add(hip); add(hip, L.up, M.coat, true);
-        const knee = new THREE.Group(); knee.position.y = -L.L1; hip.add(knee); add(knee, L.low, M.coat, true);
-        return { hip, knee, front: L.front, side: Math.sign(L.pos[0]) };
-      });
-    }
+    if (G.skel) HorseKit.attach(parts, G.skel);   // 말: 뼈 · 스킨드 메시 (P.neck · P.tail · P.legs[i].hip/mid/knee/fet)
     parts.wr = B.wr || 0.33;
     parts.evoLv = 0;
     if (lv > 0 && parts.skin && EVO_BUILD[parts.skin]) { try { EVO_BUILD[parts.skin](parts, G, lv | 0); parts.evoLv = lv | 0; } catch (e) { console.warn(e); } }
+    // 거리 단계: 간략 모양(userData.lo)을 가진 메시만 모아 둠 (없으면 setLod 가 아무것도 안 함)
+    parts.rig = B.rig || null;   // 탄 사람 자세용 점 (손잡이·발판·페달 — 04_motion.js poseRider)
+    parts.lodLv = 0; for (const m of parts.meshes) if (m.geometry && m.geometry.userData.lo !== undefined) { m.userData.hiG = m.geometry; (parts.lod || (parts.lod = [])).push(m); }
     return parts;
+  }
+  // 거리 단계 바꾸기 (0 = 정밀 · 1 = 간략) — 08_vehicle.js 거리 컬링이 0.3초마다 · 로비·상점 진열은 늘 0
+  function setLod(parts, lv) {
+    if (!parts.lod || parts.lodLv === lv) return; parts.lodLv = lv;
+    for (const m of parts.lod) { if (m.userData.off) continue; const hi = m.userData.hiG, lo = hi.userData.lo; if (lv && lo === 0) m.visible = false; else { m.visible = true; m.geometry = lv && lo ? lo : hi; } }
   }
   // v23 탄 사람이 멀리 그려지는 차량: 사람처럼 안개 상한(Body.charFog) — 차는 안개에 묻히고 탄 사람만 떠서 달리지 않게 (11_game.js vehShow)
   //  재질마다 '상한 짝'을 하나 만들어 두고 바꿔 끼운다(원래 재질은 userData.m0). 엡실론 빛 효과(fx — 차마다 재질이 따로, 색을 바꾸는 곳이 있음)는 그대로
@@ -356,11 +287,12 @@ const VehModels = (() => {
   function wreck(parts) {
     const M = mats(); fogCap(parts, false);   // 원래 재질로 비교 (탄 사람을 아직 그리면 11_game.js 가 다음 프레임에 잔해 재질의 짝으로)
     for (const m of parts.meshes) {
-      if (m.material === M.glass || m.material === M.sglass || m.material === M.lamp || m.material === M.tail || m.material === GLOWM || m.userData.fx) m.visible = false;
+      if (m.material === M.glass || m.material === M.sglass || m.material === M.lamp || m.material === M.tail || m.material === GLOWM || m.userData.fx) { m.visible = false; m.userData.off = true; }
+      else if (m.isSkinnedMesh) m.material = HorseKit.wreckMat();   // 말(스킨드): 뼈를 따르는 잔해 재질
       else if (m.material === M.paint || m.material === M.coat || m.material === M.chrome || m.material === M.gloss || m.material === M.metal || m.userData.evoPaint) m.material = M.wreck;
     }
   }
   function setShadows(parts, on) { if (parts.shadowOn === on) return; parts.shadowOn = on; for (const m of parts.meshes) { const mt = m.userData.m0 || m.material; if (mt !== mats().glass && mt !== mats().sglass && mt !== GLOWM && !m.userData.fx) m.castShadow = on; } }
-  return { instance, wreck, setShadows, fogCap, capMats, mats, register, addType, evo, hasEvo: (id) => !!EVO_BUILD[id], has: (id) => !!SKIN_BUILD[id],
+  return { instance, wreck, setShadows, setLod, fogCap, capMats, mats, register, addType, evo, hasEvo: (id) => !!EVO_BUILD[id], has: (id) => !!SKIN_BUILD[id],
     kit: { VB, mtx, arch, side, tube, ball, wheelGeo, SEAT_C, TRIM, CHROME, buildHorse } };
 })();

@@ -15,11 +15,15 @@
 const VPH = {
   //  cg: 무게중심 높이(정지 때 땅에서, m) · hz: 서스펜션 고유 진동수 · zeta: 감쇠비 · droop/bump: 늘어나고 눌리는 한계(m)
   //  arb: 스태빌라이저(스프링 대비 — 좌우 기울기를 줄임) · mu: 포장도로 타이어 마찰계수 · rwd: 뒷바퀴만 구동 · belly: 차체 바닥 높이
-  //  정적 안정 계수(반폭 tw / 무게중심 높이)가 마찰계수보다 작을수록 급회전에서 잘 뒤집힘: 세단 1.5 · 픽업 1.19 · UAZ 1.03 · BRDM 1.11
+  //  정적 안정 계수(반폭 tw / 무게중심 높이)가 마찰계수보다 작을수록 급회전에서 잘 뒤집힘: 세단 1.5 · 픽업 1.19 · UAZ 1.13 · BRDM 1.11
   moto:   { cg: 0.62, hz: 2.1, zeta: 0.6, droop: 0.14, bump: 0.19, arb: 0, mu: 1.25, rwd: true, wr: 0.33 },   // v33.2 서스펜션을 길게 (착지를 다리·포크가 받음)
   sedan:  { cg: 0.52, hz: 1.75, zeta: 0.5, droop: 0.16, bump: 0.13, arb: 0.6, mu: 1.1, wr: 0.33, belly: 0.24 },
+  // 초대규모 2부 자전거: 서스펜션이 거의 없음(타이어만) · 무게중심을 낮게 잡아 급제동에 앞으로 넘어지지 않게 (앞바퀴까지 0.51m ÷ 0.75m → 6.7m/s² 까지 버팀 · 제동은 4.5m/s²)
+  bike:   { cg: 0.75, hz: 2.6, zeta: 0.7, droop: 0.06, bump: 0.07, arb: 0, mu: 1.2, rwd: true, wr: 0.345 },
   pickup: { cg: 0.72, hz: 1.6, zeta: 0.5, droop: 0.2, bump: 0.16, arb: 0.5, mu: 1.05, wr: 0.42, belly: 0.36 },
-  uaz:    { cg: 0.78, hz: 1.5, zeta: 0.5, droop: 0.22, bump: 0.17, arb: 0.4, mu: 1.0, wr: 0.44, belly: 0.38 },
+  // 초대규모 2부: UAZ 가 좌우로 핸들을 번갈아 꺾으면 차체가 출렁이며 쉽게 넘어지던 것 (63km/h 슬라럼 50~110° 기울어 전복) —
+  //  무게중심 0.78 → 0.71 · 스태빌라이저 0.4 → 0.6 · 감쇠 0.5 → 0.6: 같은 시험에서 8~12° (92km/h 큰 슬라럼은 두 바퀴가 들렸다 내려옴 — 넘어지진 않음)
+  uaz:    { cg: 0.71, hz: 1.5, zeta: 0.6, droop: 0.22, bump: 0.17, arb: 0.6, mu: 1.0, wr: 0.44, belly: 0.38 },
   brdm:   { cg: 0.9, hz: 1.4, zeta: 0.55, droop: 0.2, bump: 0.18, arb: 0.6, mu: 1.0, wr: 0.55, belly: 0.42 },
 };
 const VehPhys = (() => {
@@ -29,7 +33,7 @@ const VehPhys = (() => {
   function prep(T) {
     if (T.ph) return T.ph;
     const P = VPH[T.key], M = T.mass * 1000, cgz = T.zc, hy = T.H / 2, g = GRAVITY;
-    const moto = T.key === 'moto';
+    const moto = !!T.two;   // 두 바퀴 (오토바이 · 초대규모 2부 자전거)
     // 바퀴: [x, z, 앞바퀴] — 모델(05_models_veh.js)의 바퀴 순서와 같게: 앞+x · 앞-x · 뒤+x · 뒤-x (오토바이는 앞 · 뒤)
     const wl = moto ? [[0, T.axF, 1], [0, T.axR, 0]] : [[T.tw, T.axF, 1], [-T.tw, T.axF, 1], [T.tw, T.axR, 0], [-T.tw, T.axR, 0]];
     const fs = clamp((cgz - T.axR) / (T.axF - T.axR), 0.2, 0.8);   // 앞 축이 받는 무게 비율
@@ -39,7 +43,7 @@ const VehPhys = (() => {
     });
     // 차체 접촉점 (바닥 · 범퍼 모서리 · 지붕) — 뒤집히거나 바닥을 긁을 때 땅에 닿는 곳
     const w = T.hw, l = T.hl, H = T.H, b = P.belly || 0.3;
-    const hull = moto
+    const hull = T.hull ? T.hull.map((a) => a.slice(0, 3)) : moto
       ? [[0, 0.95, 0.95], [0, 0.85, -1.0], [0.4, 1.05, 0.45], [-0.4, 1.05, 0.45], [0.26, 0.7, -0.35], [-0.26, 0.7, -0.35], [0, 0.22, 0.05], [0.18, 1.5, -0.25], [-0.18, 1.5, -0.25]]
       : [[w * 0.92, b, cgz + l * 0.95], [-w * 0.92, b, cgz + l * 0.95], [w * 0.92, b, cgz - l * 0.95], [-w * 0.92, b, cgz - l * 0.95],
         [w, H * 0.55, cgz + l], [-w, H * 0.55, cgz + l], [w, H * 0.55, cgz - l], [-w, H * 0.55, cgz - l],
@@ -248,7 +252,8 @@ const VehPhys = (() => {
       else { const rm = Math.max(2, vmax * T.rev); Fd = T.acc * 0.75 * thr * Math.max(0, 1 - (vf / rm) ** 2); }
     }
     let drag = 0;   // 엔진 브레이크 · 굴림 저항 · 최고 속도 넘김
-    if (Math.abs(thr) < 0.05) drag = (0.3 + (drv ? 1.1 : 3.2)) * (v.road ? 1 : 1.5);
+    if (T.pedal && drv) drag = (0.18 + 0.0022 * vf * vf) * (v.road ? 1 : 1.8);   // 초대규모 2부 자전거: 엔진 브레이크가 없음 — 굴림 저항 + 바람만 (발을 떼면 멀리 굴러감)
+    else if (Math.abs(thr) < 0.05) drag = (0.3 + (drv ? 1.1 : 3.2)) * (v.road ? 1 : 1.5);
     else drag = 0.3 * (v.road ? 1 : 1.5);
     if (v.depth > 0.2) drag += v.depth * 3;
     if (Math.abs(vf) > vmax) drag += (Math.abs(vf) - vmax) * 1.4 + 1.5;
@@ -509,7 +514,7 @@ const VehPhys = (() => {
   // ---------- 바퀴 그림: 서스펜션만큼 오르내림 ----------
   //  앞바퀴는 조향 축(pivot)을, 뒷바퀴는 바퀴를 옮김 — 오토바이·말은 그대로
   function wheelVis(v) {
-    const P = v.P, T = v.T; if (T.animal || T.key === 'moto' || !v.ws) return;
+    const P = v.P, T = v.T; if (T.animal || T.two || !v.ws) return;
     let M = P.susp;
     if (!M) {
       M = P.susp = [];
@@ -520,7 +525,7 @@ const VehPhys = (() => {
   }
   // 다른 기기가 움직이는 차: 바퀴만 땅에 맞춰 보이게 (힘 계산 없음)
   function wheelsRemote(v) {
-    if (v.T.animal || v.T.key === 'moto') return;
+    if (v.T.animal || v.T.two) return;
     if (!v.q) setup(v);
     const S = prep(v.T); syncIn(v); mat(v.q);
     const ux = R[3], uy = R[4], uz = R[5];

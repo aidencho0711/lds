@@ -1514,6 +1514,16 @@ const Audio = (() => {
       const out = spatial(own ? null : pos, (own ? 0.22 : 0.4) * (0.7 + gal * 0.5), 60); if (!out) return;
       const t = ctx.currentTime; tone(out, t, 0.09, 'sine', 110, 55, 0.7); noise(out, t, 0.06, 'lowpass', 900, 0.8, 0.6);
     },
+    // 초대규모 2부 자전거: tick = 프리휠(밟지 않고 굴러갈 때 딸깍딸깍) · skid = 픽시 스키딩(잠긴 뒷바퀴가 끌리는 쉬익 + 고무 끽) · smash = 부서짐(금속 덜컹 · 바퀴살 튕김)
+    bike(kind, pos, own, k = 0.6) {
+      if (!ctx) return;
+      if (kind === 'tick') { if (!voice(0.1)) return; const out = spatial(own ? null : pos, (own ? 0.09 : 0.14) * (0.6 + k * 0.5), 20); if (!out) return; const t = ctx.currentTime;
+        for (let i = 0; i < 3; i++) noise(out, t + i * (0.034 - k * 0.012), 0.006, 'highpass', 4800 + Math.random() * 1600, 1.2, 0.5); return; }
+      if (kind === 'skid') { if (!voice(0.2)) return; const out = spatial(own ? null : pos, (own ? 0.2 : 0.34) * (0.5 + k * 0.6), 45); if (!out) return; const t = ctx.currentTime, j = 0.92 + Math.random() * 0.16;
+        noise(out, t, 0.19, 'bandpass', 2300 * j, 0.9, 0.55); noise(out, t, 0.17, 'highpass', 5200 * j, 0.7, 0.18); tone(out, t, 0.16, 'sawtooth', 820 * j, 700 * j, 0.012 * k); return; }
+      if (kind === 'smash') { const out = spatial(own ? null : pos, own ? 0.5 : 0.7, 70); if (!out) return; const t = ctx.currentTime;
+        noise(out, t, 0.12, 'bandpass', 1800, 1.4, 0.8); tone(out, t, 0.25, 'triangle', 620, 380, 0.08); for (let i = 0; i < 5; i++) { const d = 0.04 + i * 0.05 + Math.random() * 0.04; tone(out, t + d, 0.09, 'sine', 1800 + Math.random() * 2400, 1400, 0.03); noise(out, t + d, 0.03, 'highpass', 3000, 1, 0.25); } }
+    },
     // 엡실론 차량 시동 (IMPERIAL X-01): 디지털 차임 두 음 → 시동 모터 → 점화 → 낮게 깔리며 올라가는 엔진 + 터빈 같은 높은 소리
     //  AURELION = 짧은 전자음 → 날카로운 회전 블립 두 번 · TITAN = 무거운 쿵 → 디젤 덜컥임 → 터보 휘파람 · SOVEREIGN = 우아한 세 음 차임 → 거의 들리지 않는 부드러운 시동
     // 썰매 방울 (달리는 동안 VehFx 가 부름): 높은 금속 방울 두세 개 + 쉬익 (k = 속도 비율)
