@@ -1001,6 +1001,7 @@ G.update = function (dt) {
   // 거리 기반 표시 최적화
   const Q = QUALITY[SETTINGS.quality], cam = G.camera.position;
   const lodD = Q.lod || (SETTINGS.quality === 'low' ? 18 : SETTINGS.quality === 'high' ? 45 : 30), shD = Q.shadow || 45;
+  const gunD = Math.max(6, Math.round(lodD / 3));   // 데모: 손에 든 총의 정밀 모델 거리 (낮음 6m·보통 10m·높음 15m·엑스트라 23m) — 그 밖은 간략 모델 (20m 밖 총은 몇십 픽셀)
   const V = charView(Q); FarDots.begin();
   const faceD = (SETTINGS.quality === 'low' ? 6 : SETTINGS.quality === 'medium' ? 8 : SETTINGS.quality === 'extra' ? 12 : 10) * Math.min(6, 70 / Math.max(8, G.camera.fov || 70));
   if (G.player && G.player.rig) G.player.rig.setFace(true);   // 내 캐릭터: 3인칭·관전에서 보임 (1인칭은 몸이 숨어 그리지 않음)   // v23 그리는 거리·조준경·아주 먼 캐릭터 (위 charView)
@@ -1008,7 +1009,7 @@ G.update = function (dt) {
     const d = Math.hypot(c.pos.x - cam.x, c.pos.z - cam.z);
     c.root.visible = (d < V.R || (d < V.Rs && inScope(c, cam)) || c.mode !== 'ground' || !!c.dummy) && corpseK(c) < 1;
     const lo = c.root.visible && d > V.loD, far = c._far = lo && d > V.farD;
-    c.rig.setShadow(d < shD && !far); c.rig.setLod(d > lodD && !c.dummy ? 1 : 0); c.rig.backGuns.visible = d < Math.max(60, lodD + 15); c.rig.setFar(lo);
+    c.rig.setShadow(d < shD && !far); c.rig.setLod(d > lodD && !c.dummy ? 1 : 0); { const go = c.rig.gunObj; if (go && go.userData.setLod) go.userData.setLod(d > gunD && !c.dummy ? 1 : 0); } c.rig.backGuns.visible = d < Math.max(60, lodD + 15); c.rig.setFar(lo);
     c.rig.setFace(c.root.visible && d < faceD);   // 초대규모 1부: 가까운 캐릭터만 사실 얼굴 (조준경으로 당기면 그만큼 멀리까지)   // 정밀 메시 거리: 낮음 18m·보통 30m·높음 45m·엑스트라 70m(캐릭터 그림자 90m), 그 밖은 등의 총 생략
     if (far && V.dots && c.alive && c.mode === 'ground') FarDots.add(c);
     if (c.veh && c.root.visible) vehShow(c.veh.P, d);   // v23 탄 사람을 그리면 그 차도 (위 vehShow)
