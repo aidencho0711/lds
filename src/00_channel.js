@@ -17,7 +17,7 @@ const DemoBox = (() => {
   // 데모에서도 부르는 서버 함수: 읽기만 하는 것 + 매칭(대기열 키에 데모 버전이 들어가 운영 플레이어와 묶이지 않음)
   //  br_state · lw_state 는 처음 부를 때 그 계정의 연결 코드 한 줄만 만든다 (운영 판에서 부를 때와 같은 일 · 다시 불러도 그대로)
   //  spec_ask(관전 요청 — 운영 화면의 친구가 받음) · 상점 · 보상 · 친구 · 관리 · 게시판 쓰기 · 알림 구독은 막는다
-  const READ = new Set(['is_admin', 'admin_role', 'staff_roles', 'ban_info', 'admin_list', 'admin_accounts', 'admin_get', 'friend_list', 'rank_boards', 'br_state', 'lw_state',
+  const READ = new Set(['is_admin', 'admin_role', 'staff_roles', 'ban_info', 'admin_list', 'admin_accounts', 'admin_get', 'staff_titles', 'friend_list', 'rank_boards', 'br_state', 'lw_state',
     'notice_get', 'notice_list', 'notice_peek', 'board_list', 'push_vapid', 'spec_check', 'mm_join', 'mm_poll', 'mm_leave', 'mm_cfg']);
   const WRITE = new Set(['insert', 'update', 'upsert', 'delete']);
   const MSG = '데모 버전은 서버 기록을 바꾸지 않습니다';

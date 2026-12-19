@@ -43,8 +43,9 @@ const PartyFx = (() => {
   const avail = (E) => (E.staff ? true : E.t != null ? RANK_TIERS.length > E.t : !!tiOf(E.id));
   // 관리자 전용 대상은 역할을 붙여 쓴다 (이름 띠: 개발자 / 부개발자) — 원래 대상을 본뜬 것이라 id·동작·색은 그대로
   const myRole = () => (typeof Dev !== 'undefined' && Dev.is() ? (Dev.sub() ? 'sub' : 'dev') : '');
-  const withRole = (E, role) => (E && E.staff ? Object.assign(Object.create(E), { role: role || 'dev' }) : E);
-  const nameOf = (E) => (E.staff ? ((E.role || myRole()) === 'sub' ? '부개발자' : '개발자') : E.t != null && RANK_TIERS[E.t] ? RANK_TIERS[E.t].name : (tiOf(tiKey(E)) || {}).name || E.name);
+  //  v38.1 부개발자는 개발자가 정한 직함으로 (title · 없으면 '부개발자')
+  const withRole = (E, role, title) => (E && E.staff ? Object.assign(Object.create(E), { role: role || 'dev', title: title || '' }) : E);
+  const nameOf = (E) => (E.staff ? ((E.role || myRole()) === 'sub' ? E.title || (!E.role && Cloud.title) || '부개발자' : '개발자') : E.t != null && RANK_TIERS[E.t] ? RANK_TIERS[E.t].name : (tiOf(tiKey(E)) || {}).name || E.name);
   function ok(E) {
     if (!E || !avail(E)) return false;
     if (E.staff) return !!myRole();
@@ -70,7 +71,7 @@ const PartyFx = (() => {
   function valid(ids, name, uid) {
     for (const id of Array.isArray(ids) ? ids.slice(0, 4) : [ids]) {
       const E = byId(id); if (!E || !avail(E)) continue;
-      if (E.staff) { const r = staffOf(uid, name); if (!r) continue; return withRole(E, r); }
+      if (E.staff) { const r = staffOf(uid, name); if (!r) continue; return withRole(E, r, r === 'sub' && Cloud.staffTitle ? Cloud.staffTitle(uid) : ''); }
       if (/^champ_/.test(E.id) && typeof Ladder !== 'undefined' && Ladder.allowed && !Ladder.allowed(E.id, name, uid)) continue;
       return E;
     }
@@ -78,7 +79,7 @@ const PartyFx = (() => {
   }
   // 관리자 전용 연출을 보냈는데 그 계정이 관리자인지 아직 모름 → 답이 올 때까지 입장을 잠깐 미룬다
   const unsure = (f) => { if (!f || !f.uid || typeof Cloud === 'undefined' || !Cloud.staffKnown) return false; return (Array.isArray(f.ent) ? f.ent : [f.ent]).includes('dev') && !Cloud.staffKnown(f.uid); };
-  const mineE = () => withRole(byId(mine()), myRole());
+  const mineE = () => withRole(byId(mine()), myRole(), myRole() === 'sub' ? Cloud.title : '');
 
   // ---------- 효과 (로비 장면 전용 · 시간 진행) ----------
   let SC = null, CAM = null, LOB = null, SHK = 0, alive = 0, warmed = false;
@@ -1751,7 +1752,7 @@ const PartyFx = (() => {
   // 카메라 흔들림 (Lobby.update 끝에서)
   function cam(c, dt) { if (SHK < 0.002) { SHK = 0; return; } c.position.x += (Math.random() - 0.5) * SHK; c.position.y += (Math.random() - 0.5) * SHK; SHK *= Math.pow(0.015, dt); }
   // 미리 보기: 내 캐릭터로 입장(in)·퇴장(out) — 계정 창에서
-  function preview(id, dir = 'in') { const E = withRole(byId(id), myRole()), L = LOB || (typeof Lobby !== 'undefined' ? Lobby : null); if (!E || !L || !L.rig) return false; play(L, 'me', E, dir, L.rig); return true; }
+  function preview(id, dir = 'in') { const E = withRole(byId(id), myRole(), myRole() === 'sub' ? Cloud.title : ''), L = LOB || (typeof Lobby !== 'undefined' ? Lobby : null); if (!E || !L || !L.rig) return false; play(L, 'me', E, dir, L.rig); return true; }
 
   // ---------- 계정 창 탭: 입장 연출 고르기 ----------
   function profTab(B) {
