@@ -561,6 +561,8 @@ const Audio = (() => {
     brdm: { f0: 19, f1: 54, lp: 560, g: 0.32, w2: 'sawtooth' },        // v31 BRDM: 낮고 무거운 장갑차 디젤
     imperial: { f0: 30, f1: 98, lp: 1250, g: 0.22, w2: 'triangle' },   // 엡실론 IMPERIAL X-01: 더 높고 매끄러운 다기통 소리
     aurelion: { f0: 44, f1: 170, lp: 2400, g: 0.2, w2: 'square' },     // AURELION GT: 높이 도는 하이퍼카
+    ardente: { f0: 32, f1: 128, lp: 1700, g: 0.22, w2: 'square' },     // v41 ARDENTE RS: 굵고 낮은 V8 슈퍼 SUV
+    fulmine: { f0: 50, f1: 196, lp: 2900, g: 0.19, w2: 'sawtooth' },   // v41 FULMINE R: 날카롭게 높이 도는 V10 로드스터
     titan: { f0: 21, f1: 58, lp: 640, g: 0.29, w2: 'sawtooth' },        // TITAN VANGUARD: 낮고 굵은 터보 디젤
     sovereign: { f0: 27, f1: 74, lp: 860, g: 0.15, w2: 'sine' },        // SOVEREIGN ECLIPSE: 아주 조용하고 부드러운 대배기량
     moto: { f0: 50, f1: 165, lp: 1800, g: 0.19, w2: 'square' },

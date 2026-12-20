@@ -969,6 +969,66 @@ const HUD = (() => {
   }
   // 무늬 옷은 SVG 패턴(index.html의 pt-*)으로 칠한다
   const skinFill = (S) => (S.ico ? `url(#${S.ico})` : hexs(S.color !== undefined ? S.color : (S.colors ? S.colors[0] : 0x888888)));
+  // v41 차량 도색 패널: 탭(c 기본 색 · fx 고급 도색 · p 무늬) · 사지 않은 고급 도색 미리 보기 { skin, fx } · 구매 단추 두 번 누르기(arm)
+  let whPaintTab = 'c', whPaintPrev = null, whPaintArm = null, whPaintArmT = 0;
+  const PAT_CSS = (id, b) => ({
+    stripes: `linear-gradient(90deg, ${b} 0 27%, #b3121a 27% 30%, #0d0e10 30% 44%, ${b} 44% 56%, #0d0e10 56% 70%, #b3121a 70% 73%, ${b} 73%)`,
+    strike: `linear-gradient(165deg, ${b} 0 42%, #b3121a 42% 46%, #0d0e10 46% 72%, ${b} 72%)`,
+    two: `linear-gradient(180deg, #0d0e10 0 44%, #d8b86c 44% 49%, ${b} 49%)`,
+    fade: `linear-gradient(90deg, ${b} 0 25%, #050506)`,
+    carbon: `repeating-linear-gradient(45deg, #15171b 0 3px, #2f333a 3px 6px)`,
+    pin: `linear-gradient(180deg, ${b} 0 47%, #e2c27a 47% 53%, ${b} 53%)`,
+  }[id] || b);
+  function paintPanel(skin) {
+    const V = VSKINS[skin], C = VehPaint.colorsOf(skin), cur = Eco.paintOf(skin) || { c: 0, fx: null, p: null };
+    const prev = whPaintPrev && whPaintPrev.skin === skin ? whPaintPrev.fx : null, base = VehPaint.swatch(C[cur.c][1]);
+    const sec = h('section', 'wh-sec wh-paint'), hd = h('div', 'wh-ghead');
+    hd.appendChild(h('b', '', '도색')); hd.appendChild(h('small', '', `${V.name} · 경기에서 모두에게 보임`)); sec.appendChild(hd);
+    const redo = () => { renderWarehouse(); showcase(); Audio.init(); Audio.ui(); };
+    const tabs = h('div', 'wh-sub wh-ptabs');
+    for (const [k, nm] of [['c', '기본 색'], ['fx', '고급 도색'], ['p', '무늬']]) { const b = h('button', k === whPaintTab ? 'on' : '', nm); b.type = 'button'; b.setAttribute('aria-pressed', k === whPaintTab ? 'true' : 'false'); b.addEventListener('click', () => { if (whPaintTab === k) return; whPaintTab = k; whPaintPrev = null; whPaintArm = null; redo(); }); tabs.appendChild(b); }
+    sec.appendChild(tabs);
+    const row = h('div', 'wh-pchips'); sec.appendChild(row);
+    const pick = (ch) => { whPaintPrev = null; whPaintArm = null; Eco.setPaint(skin, ch); redo(); };
+    const chip = (on, sw, name, sub, fn, cls = '') => {
+      const b = h('button', 'wh-pchip' + (on ? ' on' : '') + cls); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const w = h('i', 'wh-psw'); w.style.background = sw; b.appendChild(w); b.appendChild(h('b', '', name)); if (sub) b.appendChild(h('small', '', sub));
+      b.addEventListener('click', fn); return b;
+    };
+    if (whPaintTab === 'c') {
+      const met = (hex) => { const c = VehPaint.swatch(hex); return `linear-gradient(135deg, #fff 0%, ${c} 38%, #3a3d42 62%, ${c} 82%, #fff 100%)`; };   // 금속 색(실버 · 샴페인): 반사 띠
+      C.forEach(([nm, hex, mo], i) => row.appendChild(chip(!cur.fx && cur.c === i, mo ? met(hex) : VehPaint.swatch(hex), nm, i === 0 ? '기본' : mo ? '메탈릭' : '', () => pick({ c: i, fx: null, p: cur.p }))));
+      if (cur.fx) sec.appendChild(h('p', 'wh-pnote', `지금은 고급 도색 「${VehPaint.FX[cur.fx].name}」을(를) 쓰는 중 — 기본 색을 누르면 그 색으로 바뀝니다`));
+    } else if (whPaintTab === 'fx') {
+      row.appendChild(chip(!cur.fx && !prev, base, '없음', '기본 색', () => pick({ c: cur.c, fx: null, p: cur.p })));
+      for (const id of VehPaint.FX_IDS) {
+        const F = VehPaint.FX[id], own = Eco.ownsPaint(id);
+        row.appendChild(chip(cur.fx === id || prev === id, VehPaint.fxCss(id), F.name, own ? F.live : `${GOLD_NAME} ${F.price.toLocaleString('ko-KR')}`,
+          () => { if (own) pick({ c: cur.c, fx: id, p: cur.p }); else { whPaintPrev = { skin, fx: id }; whPaintArm = null; redo(); } }, own ? ' fx' : ' fx lock'));
+      }
+      if (prev) {   // 사지 않은 고급 도색: 3D 로 미리 보고, 사면 바로 입힘 (구매는 두 번 누르기 — 상점과 같게)
+        const F = VehPaint.FX[prev], bar = h('div', 'wh-pbuy'), armed = whPaintArm === prev;
+        const tx = h('span'); tx.appendChild(h('b', '', `미리 보는 중 · ${F.name}`)); tx.append(` — ${F.desc}. 한 번 사면 도색할 수 있는 모든 차에서 씁니다.`); bar.appendChild(tx);
+        const by = h('button', 'wh-pbuyb' + (armed ? ' armed' : ''), armed ? `한 번 더 누르면 구매 · ${F.price.toLocaleString('ko-KR')}` : `구매 · ${GOLD_NAME} ${F.price.toLocaleString('ko-KR')}`); by.type = 'button';
+        by.addEventListener('click', () => {
+          Audio.init();
+          if (Eco.gold < F.price) { showLobbyNote(`${GOLD_NAME}이(가) 부족합니다 — 필요 ${F.price.toLocaleString('ko-KR')}, 보유 ${Math.floor(Eco.gold).toLocaleString('ko-KR')} (골드 이벤트 · 미션 · 경기로 모을 수 있습니다)`); return; }
+          if (whPaintArm !== prev) { whPaintArm = prev; clearTimeout(whPaintArmT); whPaintArmT = setTimeout(() => { if (whPaintArm) { whPaintArm = null; if (whCat === 'veh') renderWarehouse(); } }, 3500); Audio.ui(); renderWarehouse(); return; }
+          whPaintArm = null; clearTimeout(whPaintArmT);
+          const r = Eco.buyPaint(prev); if (r.err) { showLobbyNote(r.err); renderWarehouse(); return; }
+          Eco.setPaint(skin, { c: cur.c, fx: prev, p: cur.p }); whPaintPrev = null;
+          showLobbyNote(`「${F.name}」 도색을 샀습니다 — ${V.name}에 바로 입혔습니다`); redo();
+        });
+        const cx = h('button', 'wh-pbuyx', '닫기'); cx.type = 'button'; cx.addEventListener('click', () => { whPaintPrev = null; whPaintArm = null; redo(); });
+        bar.appendChild(by); bar.appendChild(cx); sec.appendChild(bar);
+      } else sec.appendChild(h('p', 'wh-pnote', '고급 도색은 창고에서만 살 수 있습니다 (상자에서 나오지 않음) · 사기 전에 눌러서 미리 볼 수 있습니다'));
+    } else {
+      row.appendChild(chip(!cur.p, base, '없음', '', () => pick({ c: cur.c, fx: cur.fx, p: null })));
+      for (const id of VehPaint.PAT_IDS) { const P = VehPaint.PAT[id]; const b = chip(cur.p === id, PAT_CSS(id, base), P.name, '', () => pick({ c: cur.c, fx: cur.fx, p: id })); b.title = P.desc; row.appendChild(b); }
+      sec.appendChild(h('p', 'wh-pnote', '무늬는 무료 · 기본 색과 고급 도색 위에 모두 얹힙니다'));
+    }
+    return sec;
+  }
   let whVeh = 'sedan', whGun = null, whLv = 3, whMel = 'm_knife';   // whLv: 헬멧·가방 탭에서 미리 볼 레벨 · whMel: 근접 무기 탭에서 고른 무기 (v23)
   const whIt = { throw: 't_frag', heal: 'h_bandage' };   // v26 투척·회복 탭에서 고른 아이템
   // v29.1 레일 묶음마다 마지막으로 본 분류 · 공방소 작은 탭(whEvoPick: 이번에 직접 골랐는지) · 목록 위치 열쇠 · 얻는 방법에서 강조할 재료
@@ -1135,13 +1195,14 @@ ${S.lore || ''}`;
         const b = h('button', 'wh-item tile veh' + (on ? ' on' : '') + (V ? ' rar r' + (V.rar | 0) : '') + (V && (V.rar === 7 || V.eps) ? ' epsilon' : '') + (V && V.rar === 8 ? ' exclusive' : '')); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (R) b.style.setProperty('--rc', R.color);
         const ico = h('i', 'wh-ico'), src = V ? Shop.vehThumb(id) : Shop.vehBaseThumb(whVeh); if (src) { const im = h('img'); im.src = src; im.alt = ''; ico.appendChild(im); }
         b.appendChild(ico); b.appendChild(h('b', '', V ? V.name : `기본 ${VEH_SKIN_TYPES[whVeh]}`));
-        const meta = h('span', 'wh-meta'); if (on) meta.appendChild(eqPill()); meta.appendChild(h('em', '', R ? R.name : '기본 모습')); if (V && VCLS_NAME[V.cls]) meta.appendChild(h('em', 'wh-tag', VCLS_NAME[V.cls])); b.appendChild(meta);
+        const meta = h('span', 'wh-meta'); if (on) meta.appendChild(eqPill()); meta.appendChild(h('em', '', R ? R.name : '기본 모습')); if (V && VCLS_NAME[V.cls]) meta.appendChild(h('em', 'wh-tag', VCLS_NAME[V.cls])); if (V && VehPaint.has(id)) meta.appendChild(h('em', 'wh-tag', '도색')); b.appendChild(meta);
         if (V && V.rar === 8) { b.appendChild(h('i', 'xm-badge', '✦')); b.appendChild(h('em', 'excl xm', `EXCLUSIVE · ${V.box === 'hv' ? '중화기' : '크리스마스'} · 소유 #${Eco.serialOf(id)}`)); b.title = `${V.name} — ${V.desc || ''}`; }
         if (V && V.rar === 9 && typeof Evo !== 'undefined' && Evo.has(id)) { const L = Evo.lv(id); b.classList.add('upgrade'); b.appendChild(h('i', 'up-badge', 'LV' + L)); b.appendChild(h('em', 'excl up', `LEVEL ${L}/${Evo.maxLv(id)}` + (V.eps ? ` · EP-${V.no} · 소유 #${Eco.serialOf(id)}` : '') + (Evo.canUpgrade(id).ok ? ' · 업그레이드 가능' : ''))); b.title = `${V.name} — ${V.desc || ''} (창고 › 공방소에서 업그레이드)`; }   // v27 업그레이드 스킨
         if (V && V.rar === 7) { b.appendChild(h('i', 'eps-badge', 'ε' + V.no)); b.appendChild(h('em', 'excl eps', `EPSILON · EP-${V.no} · 소유 #${Eco.serialOf(id)}`)); b.title = `${V.name} — ${V.desc || ''}`; }   // 엡실론 차량
         b.addEventListener('click', () => { if (!on) { Eco.equipVeh(whVeh, id); renderWarehouse(); showcase(); Audio.init(); Audio.ui(); } });
         return b;
       };
+      if (cur && VehPaint.has(vl[whVeh])) grid.appendChild(paintPanel(vl[whVeh]));   // v41 장착한 차가 도색을 고를 수 있으면 목록 위에 도색 패널
       const l = list(); l.appendChild(vcard(null)); for (const id of ids) l.appendChild(vcard(id));
       if (!ids.length) l.appendChild(empty(`아직 가진 ${VEH_SKIN_TYPES[whVeh]} 스킨이 없습니다. ` + (whVeh === 'brdm' ? '상점의 중화기 상자에서 얻을 수 있습니다.' : '상점의 차량 뽑기나 교환소에서 얻을 수 있습니다.')));
     } else if (whCat === 'melee' || whCat === 'throw' || whCat === 'heal') {
@@ -1187,8 +1248,12 @@ ${S.lore || ''}`;
     Lobby.gearView = (whCat === 'helmet' || whCat === 'pack') ? { k: whCat, lv: whLv } : whCat === 'look' ? { k: 'face' } : null;   // v23 창고에서 헬멧·가방 보기 · 외형은 얼굴 가까이
     if (lobbyTab !== 'custom') return;
     if (whCat === 'veh' && whVeh === 'plane') Lobby.show({ kind: 'plane', skin: Eco.plook() });
-    else if (whCat === 'veh') { const vl = Eco.vlook(); Lobby.show({ kind: 'veh', type: whVeh, skin: vl[whVeh], lv: vl[whVeh] && typeof Evo !== 'undefined' ? Evo.lv(vl[whVeh]) : 0 }); }
-    else if (whCat === 'evo') { const d = Evo.defs('veh').find((x) => Evo.owns(x.id)) || Evo.defs('veh')[0]; if (d && VSKINS[d.id]) Lobby.show({ kind: 'veh', type: VSKINS[d.id].veh, skin: d.id, lv: Evo.owns(d.id) ? Evo.lv(d.id) : 0 }); else Lobby.show(null); }   // v27 공방소: 업그레이드 차량을 지금 레벨로
+    else if (whCat === 'veh') {   // v41 도색: 고른 도색 · 사지 않은 고급 도색은 미리 보기
+      const vl = Eco.vlook(), sk = vl[whVeh]; let pt = sk ? Eco.paintOf(sk) : null;
+      if (sk && whPaintPrev && whPaintPrev.skin === sk) pt = Object.assign({ c: 0, p: null }, pt, { fx: whPaintPrev.fx });
+      Lobby.show({ kind: 'veh', type: whVeh, skin: sk, lv: sk && typeof Evo !== 'undefined' ? Evo.lv(sk) : 0, paint: pt ? VehPaint.pack(pt) : 0 });
+    }
+    else if (whCat === 'evo') { const d = Evo.defs('veh').find((x) => Evo.owns(x.id)) || Evo.defs('veh')[0]; if (d && VSKINS[d.id]) { const pt = Evo.owns(d.id) && Eco.paintOf(d.id); Lobby.show({ kind: 'veh', type: VSKINS[d.id].veh, skin: d.id, lv: Evo.owns(d.id) ? Evo.lv(d.id) : 0, paint: pt ? VehPaint.pack(pt) : 0 }); } else Lobby.show(null); }   // v27 공방소: 업그레이드 차량을 지금 레벨로
     else if (whCat === 'gun') { const gun = whGun || Eco.showGun(); Lobby.show({ kind: 'gun', gun, skin: Eco.glook()[gun] || null }); }
     else if (whCat === 'melee') { const sl = Body.SLOTS.find((s) => s.id === whMel) || Body.SLOTS.find((s) => s.melee); Lobby.show({ kind: 'melee', melee: sl.melee, skin: Body.normEquip(SETTINGS.look)[sl.id] || null }); }   // v23 근접 무기 진열
     else if (whCat === 'throw' || whCat === 'heal') { const sl = Body.SLOTS.find((s) => s.id === whIt[whCat]) || Body.SLOTS.find((s) => s.grp === whCat); Lobby.show({ kind: 'item', item: sl.item, skin: Body.normEquip(SETTINGS.look)[sl.id] || null }); }   // v26 투척·회복 아이템 진열

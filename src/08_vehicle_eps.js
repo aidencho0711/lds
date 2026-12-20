@@ -240,6 +240,7 @@ const VehFx = (() => {
     st.drv = drv; st.t += dt; st.stillT = moving ? 0 : st.stillT + dt; if (!drv) st.parkT += dt;
     const brk = drv && dec > 2.2 && sp > 0.8 ? 1 : 0; st.brake += (brk - st.brake) * k(brk ? 20 : 5);
     const C = { st, L, k, dt, t: st.t, drv, moving, stillT: st.stillT, sp, ratio: sp / v.T.vmax, night: SETTINGS.time === 'dusk' };
+    if (P.vpMat) VehPaint.speed(P, drv ? C.ratio : 0);   // v41 엠버 도색: 속도만큼 불씨가 밝아짐
     (SCRIPT[kind] || SCRIPT.imperial)(C);
     apply(P, L);
     if (P.efx.anim) P.efx.anim(P, C, v);   // v31 모델이 주는 추가 연출 (BRDM 스킨: 05_models_vskin_brdm.js)
@@ -278,5 +279,5 @@ const VehFx = (() => {
     if (!P.efxA.serial) setSerial(P, typeof Eco !== 'undefined' && P.skin ? Eco.serialOf(P.skin) : '');
     preview(P, 6 + st.show, { still: 1.0 });
   }
-  return { attach, apply, update, preview, showroom, setSerial, mkL, hash5, SCRIPT, TRAIL };   // v31 SCRIPT·TRAIL: 다른 파일이 차량 연출을 더함 (08_vehicle_eps_brdm.js)
+  return { attach, apply, update, preview, showroom, setSerial, mkL, hash5, SCRIPT, TRAIL, ACC, common, parked, pulseOf };   // common·parked·pulseOf: 새 차량 스크립트가 공통 연출(브레이크·빛줄기·정차)을 그대로 씀   // v41 ACC: 다른 파일이 차량 화면 강조색을 더함 (ARDENTE RS · FULMINE R)   // v31 SCRIPT·TRAIL: 다른 파일이 차량 연출을 더함 (08_vehicle_eps_brdm.js)
 })();

@@ -95,7 +95,14 @@ const BotSkin = (() => {
       }
       for (const sl in XG) if (R() < PR.xg) { const id = XG[sl][Math.floor(R() * XG[sl].length)]; eq[sl] = id; }
     }
-    return { look: Body.makeLook(eq, o.body), gun, veh, evo: Object.keys(evo).length ? evo : null };
+    // v41 차량 도색 (도색을 고를 수 있는 스킨만): 다시 맨 뒤에 붙여 위의 결과는 그대로 · 기본 색 아무거나 · 가끔 고급 도색(12%) · 무늬(20%)
+    let vp = null;
+    for (const t in veh) {
+      const id = veh[t], C = VehPaint.colorsOf(id); if (!C) continue;
+      const c = Math.floor(R() * C.length), fx = R() < 0.12 ? VehPaint.FX_IDS[Math.floor(R() * VehPaint.FX_IDS.length)] : null, pt = R() < 0.2 ? VehPaint.PAT_IDS[Math.floor(R() * VehPaint.PAT_IDS.length)] : null;
+      const n = VehPaint.norm(id, { c, fx, p: pt }); if (n) (vp || (vp = {}))[id] = VehPaint.pack(n);
+    }
+    return { look: Body.makeLook(eq, o.body), gun, veh, evo: Object.keys(evo).length ? evo : null, vp };
   }
   // 난이도 하나 고르기 (하드코어 = 전원 익스트림, 랭크전 = 내 티어 비율, 아니면 설정. '섞어서'는 쉬움·보통·보통·어려움)
   function pickDiff(ranked, hc) { return hc ? 'extreme' : ranked ? Rank.botDifficulty() : SETTINGS.difficulty === 'mixed' ? pick(['easy', 'normal', 'normal', 'hard']) : SETTINGS.difficulty; }

@@ -240,6 +240,28 @@ button.wh-ghead:focus-visible { outline: 2px solid var(--amber); outline-offset:
 .wh-item:not(.rar) .wh-meta { color: var(--dim); font-weight: 600; }
 .wh-meta em { font-style: normal; }
 .wh-meta .wh-tag { color: var(--dim); font-weight: 600; } .wh-meta .wh-tag::before { content: '· '; }
+/* v41 차량 도색 패널 (창고 › 차량 — 장착한 차가 도색을 고를 수 있을 때 목록 위) */
+.wh-paint { margin-bottom: 10px; padding-bottom: 9px; border-bottom: 1px solid var(--line); }
+.wh-ptabs { margin: 0 0 6px; }
+.wh-pchips { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 5px; }
+.wh-pchip { appearance: none; position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 4px 6px; border: 1px solid var(--line); border-radius: 5px; background: rgba(0, 0, 0, 0.28); color: var(--sand); font: inherit; cursor: pointer; }
+.wh-pchip:hover { border-color: var(--line-2); }
+.wh-pchip:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+.wh-pchip.on { border-color: var(--amber); background: rgba(240, 164, 58, 0.13); box-shadow: inset 0 0 0 1px rgba(240, 164, 58, 0.45); }
+.wh-psw { width: 34px; height: 34px; border-radius: 50%; box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -4px 7px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.55); }
+.wh-pchip.fx .wh-psw { background-size: 220% 220% !important; animation: whPfx 3.6s ease-in-out infinite alternate; }
+@keyframes whPfx { from { background-position: 0% 30%; } to { background-position: 100% 70%; } }
+.wh-pchip b { font-size: 0.74rem; font-weight: 700; line-height: 1.2; text-align: center; word-break: keep-all; }
+.wh-pchip small { font-size: 0.63rem; line-height: 1.2; color: var(--dim); text-align: center; word-break: keep-all; }
+.wh-pchip.lock small { color: #f0c46a; font-weight: 700; }
+.wh-pchip.lock .wh-psw { filter: saturate(0.85) brightness(0.9); }
+.wh-pnote { margin: 6px 2px 0; font-size: 0.7rem; line-height: 1.35; color: var(--dim); }
+.wh-pbuy { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 7px; padding: 7px 9px; border: 1px solid rgba(240, 196, 106, 0.45); border-radius: 5px; background: rgba(240, 164, 58, 0.1); font-size: 0.73rem; line-height: 1.35; color: var(--sand); }
+.wh-pbuy > span { flex: 1 1 200px; } .wh-pbuy > span b { color: #ffd98a; }
+.wh-pbuyb { appearance: none; min-height: 32px; padding: 5px 12px; border: 0; border-radius: 4px; background: linear-gradient(180deg, #f7b552, #e0922c); color: var(--amber-ink); font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+.wh-pbuyb.armed { background: linear-gradient(180deg, #ffd06a, #f09a2a); box-shadow: 0 0 0 2px rgba(255, 208, 106, 0.55); }
+.wh-pbuyx { appearance: none; min-height: 32px; padding: 5px 10px; border: 1px solid var(--line-2); border-radius: 4px; background: transparent; color: var(--sand); font: inherit; font-size: 0.74rem; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .wh-pchip.fx .wh-psw { animation: none; } }
 .wh-eq { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px 1px 4px; border-radius: 3px; background: var(--amber); color: var(--amber-ink); font-size: 0.66rem; font-weight: 800; letter-spacing: 0.02em; }
 .wh-eq svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .wh-item .wh-perk { grid-column: 2; grid-row: 4; display: block; margin-top: 2px; font-style: normal; font-size: 0.66rem; font-weight: 700; line-height: 1.3; color: var(--rc, var(--dim)); }

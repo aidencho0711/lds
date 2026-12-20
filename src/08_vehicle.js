@@ -629,12 +629,14 @@ const Veh = (() => {
     const id = c.vlook && c.vlook[v.type];
     const lv = id && c.evo && c.evo[id] ? c.evo[id] | 0 : 0;
     if (id && VehModels.has(id) && (v.skin !== id || (v.evoLv | 0) !== lv)) setSkin(v, id, lv);
+    if (id && v.skin === id) paint(v, c.vpaint && c.vpaint[id]);   // v41 도색: 운전자가 고른 색 · 고급 도색 · 무늬 (외형 묶음 look.vp — 모든 기기에서 같게)
   }
+  function paint(v, ch) { VehPaint.set(v.P, ch); v.vp = VehPaint.pack(VehPaint.norm(v.skin, ch)); }
   function setSkin(v, id, lv = 0) {
     const old = v.P, P = VehModels.instance(v.type, id || null, lv);
     P.root.position.copy(old.root.position); P.root.rotation.copy(old.root.rotation); P.root.visible = old.root.visible;
     if (scene) { scene.remove(old.root); scene.add(P.root); }
-    v.P = P; v.skin = id || null; v.evoLv = id ? lv | 0 : 0;
+    v.P = P; v.skin = id || null; v.evoLv = id ? lv | 0 : 0; v.vp = null;
     if (v.dead) { VehModels.wreck(P); P.root.position.y -= 0.12; }
     VehModels.setShadows(P, !!old.shadowOn);
     syncMesh(v);
@@ -862,6 +864,6 @@ const Veh = (() => {
   }
   // 상자 충돌 콜백 붙이기: fn(v, 상자, 박히는 속도 m/s, nx, nz, 접점 x, y, z) → true = 이번엔 막지 않음 (예: 빠르게 들이받은 울타리가 부서짐)
   function onBoxHit(fn) { if (typeof fn === 'function' && !boxHooks.includes(fn)) boxHooks.push(fn); }
-  return { right, nearestFlipped, onBoxHit, init, dispose, spawnAll, make, remove, update, ray, damage, blast, netBoom, pushChar, nearestEnterable, nearestBoardable, board, yieldSeat, botSeatFor, enter, exit, switchSeat, riders, freeSeats, animateRider, syncRider, nearestFree, near, setSkin, spotOk,
+  return { paint, right, nearestFlipped, onBoxHit, init, dispose, spawnAll, make, remove, update, ray, damage, blast, netBoom, pushChar, nearestEnterable, nearestBoardable, board, yieldSeat, botSeatFor, enter, exit, switchSeat, riders, freeSeats, animateRider, syncRider, nearestFree, near, setSkin, spotOk,
     get list() { return list; }, get active() { return list.length > 0; } };
 })();

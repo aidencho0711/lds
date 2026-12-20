@@ -43,8 +43,11 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 | 05_models_vskin_coupe.js | **v40.2** 쿠페 스킨 새 모델 (`CoupeKit`): 스트라이커 GT(sport ×3) · 펄스 X9(hyper ×3) — 단면 로프트 차체(아치 우물 · 실내 욕조 · 옆 흡입구) · 행 로프트 그린하우스/캐노피 · 투영 등화 · 실내 · 바퀴 · 간략 모델 — 정밀 1.8~2.0만 / 간략 3천 삼각형, 그리기 14 |
 | 05_models_vskin_luxsedan.js | **v40.2** 럭셔리 세단 스킨 새 모델 — 엠버서더 L(블랙 · 골드) · 엡실론 SOVEREIGN ECLIPSE (줄 단면 로프트 차체 · 열린 실내 · 등화/그릴/휠 · efx 화면/빔/퍼들/트레일 자리 · 보닛 장식 `mov.orn` · 간략 모델) |
 | 05_models_vskin_titan.js | **v40.2** 엡실론 TITAN VANGUARD(pickup_titan) 새 모델 — 새 픽업 비례의 럭셔리 오프로드(비드록 휠 · 롱트래블 · LED 바 · efx 화면/빔/바닥 빛 자리) + 간략 모델 — 정밀 2.0만 / 간략 1.7천 삼각형 |
-| 05_models_vskin_aurelion.js | **v40.3** 엡실론 AURELION GT 새 모델 — v20 차체 표면 · `surf` 그대로(레벨 파츠 호환) · 램프 · 터빈 휠 · 실내 · 간략 모양 — 정밀 3.5만(전 7.8만) / 간략 2.9천 삼각형 |
+| 05_models_vskin_aurelion.js | **v41** 엡실론 AURELION GT 스파이더 — 오픈톱 로프트 차체(`body` 키 · VehPaint) · 낮은 앞유리 · 위에서 보이는 실내 · 금 기둥 액티브 윙 · 유리 아래 V12 · 거리 단계 — 정밀 3.65만 / 간략 3.8천 삼각형 · `surf` 는 레벨 파츠용 새 표면 |
 | 05_models_vskin_imperial.js | **v40.3** UAZ 자리 스킨 둘 새 모델 — IMPERIAL X-01 (플래그십 고급 SUV · 엡실론 효과 자리 그대로) · RUDOLPH EXPRESS (실제 비율 순록 · 정강이 `shin*` 가 접히는 달리기 · 옻칠 썰매 · 고삐 손잡이 = `WHEEL.uaz`) · 둘 다 간략 모양 |
+| 05_models_vskin_ardente.js · 08_vehicle_eps_ardente.js | **v41** 엡실론 ARDENTE RS(`uaz_ardente`) — UAZ 자리 슈퍼 SUV(단면 로프트 차체 · `body` 도색 묶음 · 거리 단계) · 시동 빛 연출 · 잔상 · 화면 강조색 |
+| 05_models_vskin_fulmine.js · 08_vehicle_eps_fulmine.js | **v41** 엡실론 FULMINE R(`sedan_fulmine`) — 세단 자리 오픈톱 슈퍼카(`body` 도색 묶음 · 고정 카본 윙 · 거리 단계) · 시동 연출 `VehFx.SCRIPT.fulmine` · TRAIL · ACC |
+| 05_models_vpaint.js | **v41** 차량 도색 — `VehPaint`: 셰이더 하나(`vpaint1`)로 기본 색 · 고급 도색 6(`FX` · 창고에서 골드 탄피로 삼) · 무늬 6(`PAT` · 무료)을 물체 좌표로 그림 · 스킨 `colors` 가 있으면 도색 가능 · 차체는 `body` 묶음 · 자리 값 `pg` · `set(P, 선택)` · `tick` · 엠버 `speed` |
 | 05_models_veh_moto.js | **초대규모 2부** 오토바이 `MotoKit`: 프레임 관 · 몸체 껍데기 · 바퀴 · 체인 · 쇼크 · 포크 · 엔진 부품, 기본 듀얼스포츠(`dual`) · 레이서 · 크루저, 기운 조향 축(`steer.rake`), 탄 사람 rig(손잡이 · 발판), 간략 모양 |
 | 05_models_vskin_moto.js | **초대규모 2부** 오토바이 레이서 · 크루저 모양과 울트라레어 3종(볼트-X 하이퍼바이크 · 인페르노 초퍼 · 듄 레이더) |
 | 05_models_veh_horse.js | **초대규모 2부** 말 `HorseKit`: 실제 해부(근육 · 관절 · 갈기 · 꼬리 · 마구) · 뼈 30개 GPU 스키닝 메시(재질마다 하나) · 간략 모양 · 기사 모드 마갑용 `SHAPE` |
@@ -109,7 +112,7 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 | 10_throwlab.js | **v30.8** 투척 무기 스킨 효과 미리보기(`ThrowLab`): 창고·상점 카드의 💥 → 평평한 무대에서 던지고 터뜨림 · 다시 던지기 · 기본과 비교. 열 때 `groundAt`·장면·`SMOKES` 를 잠시 바꾸고 닫거나 경기가 시작되면 되돌림 |
 | 10_upglab.js | **v28** UPGRADE LAB(`UpgLab`): 총마다 색이 다른 금속 실험실 · 회전/확대/각도/단계 비교 · 다음 단계 설계 · LOCKED 미리보기 · 업그레이드 연출 · L5 컷신 |
 | 10_evo_veh.js | **v27** 차량 업그레이드 정의 (AURELION GT L0~L5 이름·파츠·효과·비용) + 차량 LAB 어댑터(시동 · 검사 · 전시) |
-| 05_models_vskin_evo.js | **v27** 차량 진화 외형 모듈 (`VehEvo`): AURELION 단계별 파츠(같은 해석적 차체 표면에 붙임 · 좌우 대칭) · 휠 교체 · L5 도장 · L4/L5 빛 애니메이션 |
+| 05_models_vskin_evo.js | **v27** 차량 진화 외형 모듈 (`VehEvo`): AURELION 단계별 파츠(같은 해석적 차체 표면에 붙임 · 좌우 대칭) · 휠 교체 · L5 도장 · L4/L5 빛 애니메이션 · **v41** L1~L5 스파이더 차체에 맞춤 · L5 는 `P.plat`(도색 모듈의 플래티넘) · 레벨 파츠 거리 단계 |
 | 10_changelog.js | **v20** 업데이트 로그 데이터·창 (로비 메뉴) — 바꿀 때마다 추가 |
 | 10_board.js | **v24.5** 건의 게시판 (`Board`): 로비 메뉴 ▾ → 건의 게시판 — 누구나 읽기 · 로그인하면 글쓰기(하루 3개) · **v24.52** 공감(추천 · 공감순) · 개발자·부개발자 수락·거절(답변)·되돌리기·삭제 · 글쓴이 삭제 · 빨간 점 · **v24.52** 공감(추천 · 공감순) — 서버 `supabase/board.sql` |
 | 10_winter.js | **v20** 겨울·크리스마스 로비 (눈 · 장식 트리 · 눈사람 · 전구 줄) |
@@ -2437,7 +2440,7 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 
 - `VehModels.instance(type, skin, lv = 0)` — lv > 0 이면 등록된 진화 함수가 L1..lv 파츠를 더함 (`parts.evoLv`). L0 = 원래 모습 그대로 (23개 차량 모델 지문이 v26.02 와 같음)
 - `buildAurelion` 이 `surf`(해석적 차체 B · 투영면 FR/HL · 램프 좌표…)를 돌려주고, `05_models_vskin.js` 끝에서 형상 도구를 `K.vs` 로 내보냄 → 파츠가 차체 곡면을 따라 붙음 (박스 없음, |x| 로 지어 좌우 대칭)
-- 단계별 묶음은 `id|L` 로 캐시 · 재질 4종(metal/matte/chrome/gloss) + 빛(fx: hl0~4 교체 · efx: 이 모듈이 구동)으로 합쳐 메시 수를 줄임 (L5 = 메시 69 · 삼각형 약 12.8만, L0 7.8만)
+- 단계별 묶음은 `id|L` 로 캐시 · 재질 4종(metal/matte/chrome/gloss) + 빛(fx: hl0~4 교체 · efx: 이 모듈이 구동)으로 합쳐 메시 수를 줄임 (L5 = 메시 69 · 삼각형 약 12.8만, L0 7.8만) → v41 스파이더: L0 3.65만/31 · L5 6.8만/65 (간략 7.8천/25)
 - 휠: L1 멀티 스포크 · L5 앱솔루트 (림 지오메트리만 바꿈 → 바퀴 회전 그대로) · 휠 엠블럼은 바퀴 자식
 - 액티브 윙: L3 파츠를 `parts.mov.wing` 자식으로 → 펼침·기울기 그대로
 - `P.evo.anim(P, C, v)` — `VehFx.update/preview` 뒤에 부름: 테일 순차 점등 · 엠블럼 · 바닥 빛 · 배기 · 맥 · 윙 인사 · 잔상(달릴 때만, `GunSkin.fx`) · L5 크레스트/노즈/바닥 고리
@@ -3322,3 +3325,13 @@ v40.2 에 이어 남은 차량 스킨 셋을 새 차들에 맞춰 다시 지음 
 - AURELION: 차체 표면 · `Cb` · `surf` 값은 v20 그대로라 L1~L5 파츠가 그대로 붙음. 간략 모양은 본체만(레벨 파츠는 아직 간략 모양 없음).
 - 순록 정강이(`mov.shin*`)는 허벅지와 따로 있어 `efx.anim` 이 무릎 자리에 맞춰 옮김. `08_vehicle_eps.js` `apply` 가 다리를 정할 때 정강이를 쉬는 자세로 되돌려, 터질 때(`apply` 만 불림)도 떨어져 보이지 않음.
 - 썰매 · IMPERIAL 가속은 UAZ 와 똑같음(평지 5초 74km/h).
+
+## v41 — 차량 도색 · ARDENTE RS · FULMINE R · AURELION GT 스파이더 (2026-12-20)
+
+- **도색** `05_models_vpaint.js` (`VehPaint`): 차체 묶음 `body`(흰 정점 색) 메시만 칠함. 셰이더 하나(`customProgramCacheKey` `vpaint1`) — 모든 색 · 효과 · 무늬가 프로그램 하나를 같이 씀(99봇 경기에서 칠한 차 12대 · 효과 6종을 세워도 프로그램 수 그대로).
+- 스킨마다 `colors: [[이름, hex, { m, r }?] …]` (셋째는 메탈릭 색의 금속감 · 거칠기) · 무늬 자리 `pg` (줄무늬 `stX/stW` · 코 · 꼬리 · 문턱 · 허리선 · 투톤 경계 · 스트라이크 · 보닛 · 뒤 덮개 · 아치) — 차체 좌표(m)로 셰이더에 넘김.
+- 기본 색은 스킨마다 공유 재질(`def`) · L5 는 `plat` · 고른 도색만 차마다 새 재질. 옛 재질은 새 재질이 한 번 그려진 뒤(`onAfterRender`) 버림 — 먼저 버리면 공유 프로그램이 지워져 창고에서 색을 누를 때마다 다시 컴파일됨.
+- 저장 `SETTINGS.vpaint[스킨] = [c, fx, p]` · 산 고급 도색 `STATS.vpaints` (병합은 합집합) · 경기 외형 `myLook().vp` (`Eco.vpLook` — 가진 것만) · 이어하기 스냅샷 9번 칸 · 봇은 `BotSkin` 끝에서 뽑음(앞 난수 순서 그대로). `norm` 이 받은 값을 거름(`hasId`) — 망가진 값은 기본 색.
+- 새 차 셋: `05_models_vskin_ardente.js` · `05_models_vskin_fulmine.js` · `05_models_vskin_aurelion.js`(다시 씀) + `08_vehicle_eps_ardente/fulmine.js`. 정밀 ARDENTE 2.95만/21 · FULMINE 3.19만/19 · AURELION L0 3.65만/31 ~ L5 6.8만/65. 간략 모양은 2.9천~7.8천.
+- 이 PC 측정(99봇 · 노르덴): 정밀 모양 새 차 12대를 한 화면에 세우면 기본 차 12대보다 렌더 +5ms 안팎(호출 +200) — 엡실론이라 실제로는 몇 대뿐 · 42 m 밖은 간략 모양. 시뮬 시간 차이 없음.
+- 널 병합(`??`) 같은 ES2020 문법은 쓰지 않음 (모든 파일이 한 덩어리라 예전 브라우저에서 한 줄만 못 읽어도 게임 전체가 멈춤).

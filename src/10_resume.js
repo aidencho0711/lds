@@ -117,14 +117,14 @@ const Resume = (() => {
     for (const a of L.a) { if (!ITEMS[a[0]]) continue; const it = spawnItem(G.scene, a[0], a[1], a[2], a[3], a[4], a[5] || null, undefined, a[6] || null); if (a[7]) it.drop = 1; if (a[8]) it.autoNo = Infinity; }
   }
   // ---------- 차량 ----------
-  function vehSnap() { return Veh.list.map((v, i) => { v.rsI = i; return [v.type, r2(v.pos.x), r2(v.pos.y), r2(v.pos.z), r3(v.yaw), Math.round(v.hp), v.dead ? 1 : 0, v.skin || 0, v.burnT > 0 ? r1(v.burnT) : 0]; }); }
+  function vehSnap() { return Veh.list.map((v, i) => { v.rsI = i; return [v.type, r2(v.pos.x), r2(v.pos.y), r2(v.pos.z), r3(v.yaw), Math.round(v.hp), v.dead ? 1 : 0, v.skin || 0, v.burnT > 0 ? r1(v.burnT) : 0, v.vp || 0]; }); }   // [9] v41 도색
   function vehApply(V) {
     if (!V) return [];
     for (const v of Veh.list.slice()) Veh.remove(v);
     return V.map((a) => {
       if (!VEH_TYPES[a[0]]) return null;
       const v = Veh.make(a[0], a[1], a[3], a[4]); v.hp = a[5];
-      if (a[7] && VehModels.has(a[7])) Veh.setSkin(v, a[7]);
+      if (a[7] && VehModels.has(a[7])) { Veh.setSkin(v, a[7]); if (a[9]) Veh.paint(v, a[9]); }
       if (a[6]) { v.dead = true; v.awake = false; if (!v.T.animal) { VehModels.wreck(v.P); v.P.root.position.y -= 0.12; } }
       else if (a[8]) { v.burnT = a[8]; v.awake = true; }
       return v;
