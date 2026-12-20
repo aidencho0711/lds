@@ -21,7 +21,7 @@ const VSKINS = {
   uaz_imperial: { veh: 'uaz', cls: 'imperial', name: 'IMPERIAL X-01', rar: 7, eps: 1, no: 'V001', box: 'eps', price: 400, eng: 'imperial', paint: 0x0b0c0f, ti: 0xa9adb3, gold: 0xc9a24a, navy: 0x141c33,
     desc: '미래의 최상위 VIP를 위해 만든 초고급 전천후 퍼포먼스 SUV. 옵시디언 블랙 · 티타늄 실버 · 임페리얼 골드 · 미드나이트 네이비' },
   sedan_aurelion: { veh: 'sedan', cls: 'aurelion', name: 'AURELION GT', rar: 9, eps: 1, no: 'V002', box: 'eps', price: 400, eng: 'aurelion', paint: 0xc9cdd3, gold: 0xd8c08a,
-    pg: { nose: 2.535, tail: -2.46, sill: 0.25, shF: 0.63, shR: 0.67, split: 0.58, sY: 0.84, sT: 0.09, sZ0: 0.8, sZ1: -0.9, hood: [0.95, 2.535], deck: [-2.43, -2.06], aF: 1.33, aR: -1.33, aY: 0.33, aRr: 0.45 },
+    pg: { nose: 2.535, tail: -2.40, sill: 0.25, shF: 0.63, shR: 0.66, split: 0.58, sY: 0.84, sT: 0.09, sZ0: 0.8, sZ1: -0.9, hood: [0.95, 2.535], deck: [-2.37, -2.07], aF: 1.33, aR: -1.33, aY: 0.33, aRr: 0.45 },
     colors: [['리퀴드 실버', 0xc9cdd3, { m: 0.92, r: 0.2 }], ['샴페인', 0xd8c08a, { m: 0.88, r: 0.24 }], ['로열 블루', 0x1d3f9a], ['보르도', 0x6a0f22], ['옵시디언', 0x15171b], ['아이보리', 0xece6d6]],
     desc: '낮고 날렵한 오픈 하이퍼 GT 스파이더. 리퀴드 실버와 샴페인 골드, 금빛 받침 위에서 고속에 솟아오르는 액티브 리어 윙, 유리 아래 V12' },
   pickup_titan: { veh: 'pickup', cls: 'titan', name: 'TITAN VANGUARD', rar: 7, eps: 1, no: 'V003', box: 'eps', price: 400, eng: 'titan', paint: 0x464a50, ti: 0xa9adb3, accent: 0xc46a2a,
@@ -36,11 +36,11 @@ const VSKINS = {
     desc: '길고 우아한 초호화 의전 세단. 블랙 펄과 실버 투톤, 솟아오르는 보닛 장식과 이클립스 원형 등' },
   // v41 EPSILON 슈퍼카 2종 — 도색을 고를 수 있음(창고 › 차량 › 도색): colors = 기본 색 6가지(가진 사람은 무료) · 고급 도색 · 무늬는 05_models_vpaint.js
   uaz_ardente: { veh: 'uaz', cls: 'ardente', name: 'ARDENTE RS', rar: 7, eps: 1, no: 'V005', box: 'eps', price: 400, eng: 'ardente', paint: 0xf2c000, carbon: 0x141518, accent: 0xd21e2a,
-    pg: { stX: 0.016, stW: 0.098, nose: 2.495, tail: -2.455, sill: 0.43, shF: 1.02, shR: 1.25, split: 1.17, sY: 0.76, sT: 0.28, sZ0: 1.0, sZ1: -1.7, hood: [1.14, 2.495], deck: [-2.455, -2.12], aF: 1.4, aR: -1.36, aY: 0.44, aRr: 0.64 },
+    pg: { stX: 0.016, stW: 0.098, nose: 2.495, tail: -2.455, sill: 0.43, shF: 1.02, shR: 1.21, split: 1.17, sY: 0.76, sT: 0.28, sZ0: 1.0, sZ1: -1.7, hood: [1.14, 2.495], deck: [-2.455, -2.25], aF: 1.4, aR: -1.36, aY: 0.44, aRr: 0.64 },
     colors: [['볼트 옐로', 0xf2c000], ['블레이즈 오렌지', 0xff5a1f], ['애시드 라임', 0xb8d90a], ['코르사 레드', 0xc8101e], ['글레이셔 화이트', 0xeef2f5], ['미드나잇 블랙', 0x16181c]],
     desc: '슈퍼카의 심장을 단 슈퍼 SUV. 검은 지붕과 카본 보닛 띠, 지붕 윙과 네 개의 배기구, 거대한 단조 휠' },
   sedan_fulmine: { veh: 'sedan', cls: 'fulmine', name: 'FULMINE R', rar: 7, eps: 1, no: 'V006', box: 'eps', price: 400, eng: 'fulmine', paint: 0x3fd16b, carbon: 0x141518, accent: 0xd21e2a,
-    pg: { nose: 2.44, tail: -2.42, sill: 0.29, shF: 0.7, shR: 0.89, split: 0.79, sY: 0.5, sT: 0.14, sZ0: 0.9, sZ1: -0.4, hood: [0.86, 2.22], deck: [-2.42, -1.5], aF: 1.33, aR: -1.33, aY: 0.33, aRr: 0.44 },
+    pg: { nose: 2.44, tail: -2.32, sill: 0.29, shF: 0.7, shR: 0.89, split: 0.79, sY: 0.5, sT: 0.14, sZ0: 0.9, sZ1: -0.4, hood: [0.86, 2.22], deck: [-2.32, -1.5], aF: 1.33, aR: -1.33, aY: 0.33, aRr: 0.44 },
     colors: [['애시드 그린', 0x3fd16b], ['일렉트릭 블루', 0x2f8fff], ['티타늄 실버', 0xa9b3bd, { m: 0.9, r: 0.24 }], ['라바 오렌지', 0xff6a1a], ['펄 화이트', 0xf2f4f6], ['스텔스 그레이', 0x4a4f57]],
     desc: '번개처럼 날카로운 쐐기 차체의 오픈 슈퍼카. 롤 후프에서 이어지는 지느러미, 고정 카본 윙, 화살 세 개의 테일 램프' },
 };

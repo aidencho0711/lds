@@ -60,11 +60,15 @@ const CoupeKit = (() => {
   //  0~4 바닥 · 로커 (아치 안 = 우물: 4 = 아치 테) · 4~12 옆 (7 = 캐릭터 라인 · 12 = 어깨) · 12~20 윗면 (보닛 · 엔진 덮개 — 17~18 = 줄무늬 자리 / 욕조: 13 문 윗턱 · 14 유리 밑 · 15~17 도어 트림 · 18~20 바닥)
   //  S: z0 · z1 · 길이 방향 키 hw(최대 반폭) y0(바닥) yr(로커 높이) ri(로커 들임) yk(캐릭터 라인) yS(어깨) si(어깨 들임) yT(윗면 가운데) cr(펜더 마루) pl · pu(옆 곡률)
   //     wheels [{z, y, R, inx, lip, flare}] · tub {z0, z1, fl, wb} · scoop {z0(앞 시작), z1(뒤 구멍), y0, y1, d, e}
+  //     notch {z, yN, xN, xB} (선택 · FULMINE R 뒤): z 보다 뒤 단면은 가운데 바닥을 yN 까지 깎음 → 꼬리 끝 아래가 안으로 들어간 판(벽 = z) · 바깥은 엉덩이로 남아 아래까지 감쌈
+  //       엉덩이 안벽: 위 xN → 아래 xB (기울면 홈이 사다리꼴)
+  //       (열 0 홈 천장 · 1 엉덩이 안벽 · 2 엉덩이 밑 · 3~4 로커) — 없으면 예전과 똑같음 (스트라이커 GT · 펄스 X9)
   // ============================================================
   const BD = { ri: 0.06, cr: 0, pl: 1.7, pu: 1.6 };
   function Body(S) {
     const F = {}; for (const k of ['hw', 'y0', 'yr', 'ri', 'yk', 'yS', 'si', 'yT', 'cr', 'pl', 'pu']) F[k] = mono(S[k] === undefined ? BD[k] : S[k]);
     const T = S.tub, SC = S.scoop; if (T) T.wbF = mono(T.wb);
+    const NT = S.notch && { z: S.notch.z, yN: mono(S.notch.yN), xN: mono(S.notch.xN), xB: mono(S.notch.xB !== undefined ? S.notch.xB : S.notch.xN) };
     // 펜더 테: 아치 둘레가 살짝 부풀어 나옴 (테두리에서 가장 크고 바깥으로 줄어듦)
     const flare = (z, y) => { let k = 0; for (const W of S.wheels) { const d = Math.hypot(z - W.z, y - W.y); if (d > W.R - 0.003 && d < W.R + W.lip) k += W.flare * (1 - clamp((d - W.R) / W.lip, 0, 1)) ** 2 * sstep(W.y - 0.16, W.y - 0.02, y); } return k; };
     // 옆 흡입구 깊이 (z 방향): 앞 z0 에서 0 → 뒤 z1(구멍) 에서 d — 단면의 5 · 6 열(로커와 캐릭터 라인 사이)만 들어감 → 위 테 = 캐릭터 라인(접힌 선)
@@ -80,6 +84,7 @@ const CoupeKit = (() => {
     function sec(z, o = {}) {
       const y0 = F.y0(z), yr = F.yr(z), yS = F.yS(z), yT = F.yT(z), xs = sx(z, yS), P = [], A = o.clean || o.noArch ? null : archAt(z, yr), sd = o.clean ? 0 : scoopD(z, o.open);
       if (A) P.push([0, y0], [A.inx, y0], [A.inx, A.ya], [A.inx, A.ya], [sx(z, A.ya) + 0.004, A.ya]);
+      else if (NT && (o.nt !== undefined ? o.nt : z < NT.z)) { const xb = sx(z, yr), yn = NT.yN(z); P.push([0, yn], [Math.min(NT.xN(z), xb - 0.03), yn], [Math.min(NT.xB(z), xb - 0.03) + 0.004, y0], [xb, yr], [xb, yr]); }
       else { const xb = sx(z, yr); P.push([0, y0], [xb - 0.07, y0], [xb - 0.012, y0 + (yr - y0) * 0.45], [xb, yr], [xb, yr]); }
       const yL = A ? A.ya : yr, yS2 = yS - 0.022, yk2 = clamp(F.yk(z), yL + 0.03, yS2 - 0.04);
       [[lerp(yL, yk2, 0.3), 0.6], [lerp(yL, yk2, 0.82), 1], [yk2, 0], [lerp(yk2, yS2, 0.3), 0], [lerp(yk2, yS2, 0.6), 0], [lerp(yk2, yS2, 0.85), 0], [yS2, 0]].forEach(([y, k]) => P.push([sx(z, y) - sd * k, y]));
@@ -90,7 +95,7 @@ const CoupeKit = (() => {
     }
     // 행 목록: 끝 · 아치 테 근처는 촘촘히 + 꼭 있어야 할 z (욕조 앞뒤 벽 · 흡입구 벽은 같은 z 두 줄)
     function rowList(step) {
-      const sp = [S.z0, S.z1, ...(T ? [T.z0, T.z1] : []), ...(SC ? [SC.z1, SC.z0] : []), ...(S.zx || [])], L = [...sp];
+      const sp = [S.z0, S.z1, ...(T ? [T.z0, T.z1] : []), ...(SC ? [SC.z1, SC.z0] : []), ...(NT ? [NT.z] : []), ...(S.zx || [])], L = [...sp];
       for (let z = S.z0; z < S.z1;) {
         const near = Math.min(z - S.z0, S.z1 - z), ar = Math.min(...S.wheels.map((W) => Math.abs(Math.abs(z - W.z) - W.R * 0.9)));
         z += step * (near < 0.1 ? 0.3 : near < 0.25 ? 0.55 : 1) * (ar < 0.12 ? 0.5 : Math.abs(z - S.wheels[0].z) < 0.5 || Math.abs(z - S.wheels[1].z) < 0.5 ? 0.75 : 1); if (z < S.z1 - 0.004) L.push(z);
@@ -102,6 +107,7 @@ const CoupeKit = (() => {
         const inT = !!T && z > T.z0 && z < T.z1;
         if (T && (z === T.z0 || z === T.z1)) { R.push({ z, tub: z === T.z1, cut: 1 }, { z, tub: z === T.z0, cut: 1 }); continue; }
         if (SC && z === SC.z1) { R.push({ z, tub: inT, open: false, cut: 1 }, { z, tub: inT, open: true, cut: 1 }); continue; }
+        if (NT && z === NT.z) { R.push({ z, tub: inT, nt: true, cut: 1 }, { z, tub: inT, nt: false, cut: 1 }); continue; }   // 뒤 홈 벽 (같은 z 두 줄)
         R.push({ z, tub: inT });
       }
       return R;
@@ -110,11 +116,13 @@ const CoupeKit = (() => {
     function loft(vb, step, fc, cols, capC) {
       const R = rowList(step), J = cols || [...Array(21).keys()], P = R.map((r) => { const s = sec(r.z, r); return J.map((j) => [s[j][0], s[j][1], r.z]); });
       const rs = []; R.forEach((r, i) => { if (r.cut) rs.push(i); });
-      const cs = [4, 7, 15].map((j) => J.indexOf(j)).filter((j) => j > 0);
+      const cs = [4, 7, 15, ...(NT ? [1, 2] : [])].map((j) => J.indexOf(j)).filter((j) => j > 0);
       surf(vb, P, (i, j) => { const a = P[i][j], b = P[i + 1][j + 1]; return fc(R[i], R[i + 1], J[j], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], J[j + 1]); }, cs, rs);
       // 앞뒤 끝 마개 (부채꼴)
       for (const [row, dz] of [[P[0], -1], [P[P.length - 1], 1]]) {
         const ring = [...row, ...row.slice(1, -1).reverse().map(([x, y, z]) => [-x, y, z])], c = ring.reduce((s, p) => add(s, p), [0, 0, 0]).map((v) => v / ring.length);
+        // 뒤 홈 단면은 오목(U) → 부채꼴 대신 귀 자르기 삼각분할
+        if (NT && dz < 0) { const U = ring.filter((p, k) => { const q = ring[(k + 1) % ring.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-6; }); for (const [a, b, d] of THREE.ShapeUtils.triangulateShape(U.map(([x, y]) => new THREE.Vector2(x, y)), [])) tri3(vb, U[a], U[b], U[d], capC(dz), [0, 0, dz]); continue; }
         for (let k = 0; k < ring.length; k++) tri3(vb, c, ring[k], ring[(k + 1) % ring.length], capC(dz), [0, 0, dz]);
       }
       return { R, P };
