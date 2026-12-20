@@ -768,6 +768,7 @@ const Veh = (() => {
       for (let i = 0; i < v.seats.length; i++) { const s0 = v.seats[i]; if (s0 && (!s0.alive || s0.veh !== v)) v.seats[i] = null; }
       v.driver = v.seats[0];
       if (v.P.fx) VehFx.update(v, dt);   // 엡실론 차량: 시동·주행·정차 연출 (08_vehicle_eps.js)
+      if (v.P.vpMat && !v.P.efx) VehPaint.speed(v.P, v.driver && v.driver.alive ? Math.hypot(v.vx, v.vz) / v.T.vmax : 0);   // v41.1 엠버 도색: 엡실론이 아닌 차(연출 없음)도 속도만큼 불씨 (엡실론은 VehFx 가)
       if (G.net && Net.vehRemote(v)) { // 다른 기기가 움직이는 차량: 받은 상태 보간
         Net.vehInterp(v, dt);
         regrid(v);   // 받은 위치로 옮긴 차도 칸을 다시 — 안 하면 다른 사람이 몰고 간 차가 처음 칸에 남아 탑승(nearestEnterable)·밀림·폭발·차끼리 충돌에서 못 찾는다

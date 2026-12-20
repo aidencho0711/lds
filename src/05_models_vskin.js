@@ -44,6 +44,32 @@ const VSKINS = {
     colors: [['애시드 그린', 0x3fd16b], ['일렉트릭 블루', 0x2f8fff], ['티타늄 실버', 0xa9b3bd, { m: 0.9, r: 0.24 }], ['라바 오렌지', 0xff6a1a], ['펄 화이트', 0xf2f4f6], ['스텔스 그레이', 0x4a4f57]],
     desc: '번개처럼 날카로운 쐐기 차체의 오픈 슈퍼카. 롤 후프에서 이어지는 지느러미, 고정 카본 윙, 화살 세 개의 테일 램프' },
 };
+// v41.1 도색: 옛 차량 스킨(스트라이커 GT · 펄스 X9 · 엠버서더 L · SOVEREIGN · IMPERIAL · TITAN)에도 기본 색 6가지 — 첫째 = 원래 색 (정점 색으로 구운 차체를 05_models_veh.js splitPaint 가 body 로 옮김)
+//  같은 모델의 다른 스킨 색(레이싱 레드 ↔ 선셋 옐로 등)은 서로 넣지 않음 — 그 스킨을 따로 모으는 뜻이 남게 · pm = 원래 차체 재질 값(광택 · 도장) · pg = 무늬 자리
+//  산타 썰매(RUDOLPH EXPRESS)는 도색 없음 (칠기 썰매 · 루돌프)
+(() => {
+  const GL = { m: 0.55, r: 0.2 }, PT = { m: 0.42, r: 0.36 }, SIL = { m: 0.9, r: 0.24 };
+  const fam = (own, ext, pm) => { for (const id in own) Object.assign(VSKINS[id], { colors: [own[id], ...ext], pm }); };
+  fam({ sedan_gt_red: ['레이싱 레드', 0xc4161c], sedan_gt_yellow: ['선셋 옐로', 0xf2b705], sedan_gt_xmas: ['홀리 그린', 0x1d5a33] },
+    [['아틱 화이트', 0xeef0f2], ['플래티넘 실버', 0xaab2bb, SIL], ['건메탈 그레이', 0x3b3f45], ['딥 블루', 0x163a8a], ['미드나잇 블랙', 0x121316]], GL);
+  fam({ sedan_hyper_green: ['네온 그린', 0x2fd35a], sedan_hyper_white: ['화이트 카본', 0xeeeeee], sedan_hyper_xmas: ['프로스트', 0xe8f2f8] },
+    [['일렉트릭 블루', 0x1f6bff], ['플라즈마 오렌지', 0xff6a14], ['마그마 레드', 0xc8101e], ['사이버 퍼플', 0x6a2fd0], ['스텔스 블랙', 0x141518]], GL);
+  fam({ sedan_lux_black: ['블랙 오닉스', 0x0e1013], sedan_lux_gold: ['샴페인 골드', 0xbfa36a] },
+    [['아이보리 펄', 0xe9e4d8], ['사파이어 블루', 0x1b2c5a], ['버건디', 0x5a1020], ['브리티시 그린', 0x153a2a], ['플래티넘 실버', 0xb8bcc2, SIL]], GL);
+  fam({ sedan_sovereign: ['블랙 펄', 0x17141d] }, [['미드나잇 사파이어', 0x15204a], ['옥스블러드', 0x40101a], ['에메랄드 나이트', 0x0f3026], ['펄 화이트', 0xe9e7e1], ['샴페인 골드', 0xc2ab78, { m: 0.88, r: 0.26 }]], GL);
+  fam({ uaz_imperial: ['옵시디언 블랙', 0x0b0c0f] }, [['미드나이트 네이비', 0x18213d], ['티타늄 그레이', 0x6b7078, { m: 0.85, r: 0.3 }], ['펄 화이트', 0xecebe6], ['로열 버건디', 0x4a0f1c], ['포레스트 그린', 0x18352a]], GL);
+  fam({ pickup_titan: ['건메탈', 0x464a50] }, [['데저트 샌드', 0xb59c72], ['올리브 드랍', 0x4b5233], ['아틱 화이트', 0xe6e8e9], ['마그마 레드', 0x8e1a17], ['미드나잇 블랙', 0x18191b]], PT);
+  // 무늬 자리 (모델마다 잼 — 05_models_vpaint.js PG 설명)
+  const PGS = {
+    gt: { stX: 0.21, stW: 0.1, nose: 2.4, tail: -2.3, sill: 0.32, shF: 0.56, shR: 0.7, split: 0.8, sY: 0.36, sT: 0.22, sZ0: 0.95, sZ1: -0.1, hood: [1.2, 2.4], deck: [-2.3, -1.65], aF: 1.42, aR: -1.36, aY: 0.37, aRr: 0.45 },
+    hyper: { stX: 0.07, stW: 0.15, nose: 2.44, tail: -2.32, sill: 0.32, shF: 0.56, shR: 0.72, split: 0.8, sY: 0.36, sT: 0.2, sZ0: 0.98, sZ1: -0.9, hood: [1.2, 2.44], deck: [-2.32, -1.6], aF: 1.45, aR: -1.38, aY: 0.38, aRr: 0.46 },
+    lux: { stX: 0.07, stW: 0.15, nose: 2.4, tail: -2.36, sill: 0.36, shF: 0.86, shR: 0.9, split: 0.92, sY: 0.45, sT: 0.22, sZ0: 1.0, sZ1: -0.95, hood: [0.75, 2.4], deck: [-2.36, -1.75], aF: 1.5, aR: -1.48, aY: 0.39, aRr: 0.46 },
+    sov: { stX: 0.07, stW: 0.15, nose: 2.52, tail: -2.48, sill: 0.72, shF: 0.95, shR: 0.97, split: 1.0, sY: 0.72, sT: 0.18, sZ0: 1.0, sZ1: -0.9, hood: [1.1, 2.52], deck: [-2.48, -1.95], aF: 1.55, aR: -1.42, aY: 0.36, aRr: 0.46 },
+    imp: { stX: 0.07, stW: 0.15, nose: 2.22, tail: -2.18, sill: 0.55, shF: 1.1, shR: 1.15, split: 1.25, sY: 0.62, sT: 0.28, sZ0: 0.75, sZ1: -0.7, hood: [0.95, 2.22], deck: [-2.18, -2.08], aF: 1.25, aR: -1.2, aY: 0.46, aRr: 0.53 },
+    titan: { stX: 0.07, stW: 0.15, nose: 2.64, tail: -2.6, sill: 0.62, shF: 1.2, shR: 1.2, split: 1.3, sY: 0.7, sT: 0.3, sZ0: 0.95, sZ1: -0.9, hood: [1.2, 2.64], deck: [-2.6, -2.45], aF: 1.62, aR: -1.6, aY: 0.47, aRr: 0.6 },
+  };
+  for (const [ids, k] of [[['sedan_gt_red', 'sedan_gt_yellow', 'sedan_gt_xmas'], 'gt'], [['sedan_hyper_green', 'sedan_hyper_white', 'sedan_hyper_xmas'], 'hyper'], [['sedan_lux_black', 'sedan_lux_gold'], 'lux'], [['sedan_sovereign'], 'sov'], [['uaz_imperial'], 'imp'], [['pickup_titan'], 'titan']]) for (const id of ids) VSKINS[id].pg = PGS[k];
+})();
 const VEH_SKIN_TYPES = { sedan: '승용차', uaz: 'SUV', pickup: '픽업트럭', moto: '오토바이', horse: '말', bike: '자전거', brdm: 'BRDM' };   // 초대규모 2부 자전거 (05_models_vskin_bike.js)   // v31 BRDM (플레어건 보급 장갑차)
 const VCLS_NAME = { ardente: '슈퍼 SUV', fulmine: '오픈 슈퍼카', sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 SUV', aurelion: '하이퍼카', titan: '럭셔리 오프로드', sovereign: '초호화 세단', sport: '스포츠카', lux: '럭셔리카', hyper: '하이퍼카', racer: '오토바이', cruiser: '오토바이', white: '말', black: '말' };
 (() => {

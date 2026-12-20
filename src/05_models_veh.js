@@ -115,10 +115,43 @@ const VehModels = (() => {
   // 초대규모 2부 거리 단계(LOD): VB 에 vb.lo = 간략 VB 를 달면 멀리서는 그 모양으로 (vb.lo = false 면 멀리서 숨김).
   //  지오메트리를 바로 만드는 곳(바퀴 등)은 g.userData.lo = 간략 지오메트리(0 = 숨김). 메시·재질·움직이는 부품(다리·바퀴 회전)은 그대로 — 지오메트리만 바꿈 (setLod)
   const bld = (vb) => { const g = vb.build(); if (g && vb.lo !== undefined) g.userData.lo = vb.lo ? vb.lo.build() || 0 : 0; return g; };
+  // v41.1 도색: 차체 색을 정점 색으로 구운 옛 스킨도 colors 가 있으면 도색 가능 — 정점 색이 차체 색(VSKINS.paint)인 삼각형을 body 묶음(흰색)으로 옮김
+  //  광택(gloss) · 도장(paint) · 금속(metal) · 코트(coat) 묶음에서만 (크롬 · 무광 실내 · 유리는 그대로) · 간략 모양(lo)도 같이 — 간략 모양이 없던 묶음 몫은 body.lo 에 그대로 복사
+  //  움직이는 부품(mov · steer)은 옮기지 않음 (무늬 좌표가 차체 기준이어야 해서)
+  //  차체 색을 어둡게 섞은 홈(흡입구 안 등 — mixHex(차체 색, 거의 검정, t))도 body 로: 정점 색 = 회색(1 − t) — 고른 색이 같은 만큼 어두워짐 (밝은 차체 색일 때만 — 검은 차체는 검은 장식과 헷갈림)
+  function splitPaint(B, hex) {
+    const c = new THREE.Color(hex), W = new VB(), WL = new VB(), pc = [c.r, c.g, c.b], pi = pc.indexOf(Math.max(...pc)), D = 0.027, shade = pc[pi] > 0.3; let lod = false;
+    const grey = (C, o) => {   // 정점 하나: 차체 색 → 1 · 어둡게 섞은 차체 색 → 1 − t · 아니면 −1
+      if (Math.abs(C[o] - c.r) < 0.003 && Math.abs(C[o + 1] - c.g) < 0.003 && Math.abs(C[o + 2] - c.b) < 0.003) return 1;
+      if (!shade) return -1;
+      const t = (pc[pi] - C[o + pi]) / (pc[pi] - D); if (t < -0.01 || t > 0.98) return -1;
+      for (let k = 0; k < 3; k++) if (Math.abs(pc[k] * (1 - t) + D * t - C[o + k]) > 0.012) return -1;
+      return Math.min(1, 1 - 0.97 * t);
+    };
+    const move = (vb, to) => {
+      const P = vb.p, N = vb.n, C = vb.c, kp = [], kn = [], kc = [], g = [0, 0, 0]; let n = 0;
+      for (let t = 0; t < C.length; t += 9) {
+        let ok = true; for (let v = 0; v < 3 && ok; v++) { g[v] = grey(C, t + v * 3); ok = g[v] >= 0; }
+        if (ok) { for (let k = 0; k < 9; k++) { to.p.push(P[t + k]); to.n.push(N[t + k]); to.c.push(g[(k / 3) | 0]); } n++; } else for (let k = 0; k < 9; k++) { kp.push(P[t + k]); kn.push(N[t + k]); kc.push(C[t + k]); }
+      }
+      if (n) { vb.p = kp; vb.n = kn; vb.c = kc; } return n;
+    };
+    for (const k of ['gloss', 'paint', 'metal', 'coat']) {
+      const vb = B[k]; if (!vb || !vb.p) continue;
+      const s = W.p.length, n = move(vb, W);
+      if (vb.lo && vb.lo.p && move(vb.lo, WL)) lod = true;
+      if (n && vb.lo !== undefined) lod = true;
+      if (n && vb.lo === undefined) for (let i = s; i < W.p.length; i++) { WL.p.push(W.p[i]); WL.n.push(W.n[i]); WL.c.push(W.c[i]); }
+    }
+    if (!W.p.length) return;
+    if (lod) W.lo = WL;
+    B.body = W;
+  }
   function geos(type, skin) {
     const key = skin && SKIN_BUILD[skin] ? skin : type;
     if (GEO[key]) return GEO[key];
     const B = key === type ? BUILD[type]() : SKIN_BUILD[skin](), o = { raw: B };
+    { const V = key !== type ? VSKINS[skin] : null; if (V && V.colors && V.paint !== undefined && !B.body) splitPaint(B, V.paint); }
     for (const k of KEYS) if (B[k]) o[k] = bld(B[k]);
     if (B.steer) { o.steer = { pivot: B.steer.pivot, rake: B.steer.rake || 0 }; for (const k of KEYS) if (B.steer[k]) o.steer[k] = bld(B.steer[k]); }
     if (B.fx) { o.fx = {}; for (const k in B.fx) { const g = bld(B.fx[k]); if (g) o.fx[k] = g; } }   // 엡실론: 차량마다 따로 빛나는 부분

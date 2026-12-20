@@ -162,7 +162,8 @@ float vpb(float a, float b, float w, float x) { return smoothstep(a - w, a + w, 
   }
   const DEF = {}, PLAT = {};
   // 기본 색 재질 값: colors 항목의 셋째 { m: 금속감, r: 거칠기 } (실버 · 샴페인처럼 금속 색) — 없으면 make 기본
-  const cOpt = (skin, i) => { const C = colorsOf(skin), e = C && C[i] && C[i][2]; return e ? { metalness: e.m, roughness: e.r } : {}; };
+  //  v41.1: 스킨의 pm { m, r } = 그 스킨 기본 색들의 재질 값 (옛 스킨은 차체를 광택 · 도장 재질로 지었음 — 도색 전과 같은 느낌)
+  const cOpt = (skin, i) => { const C = colorsOf(skin), e = (C && C[i] && C[i][2]) || (skin && VSKINS[skin] && VSKINS[skin].pm); return e ? { metalness: e.m, roughness: e.r } : {}; };
   function def(skin) { const k = skin || '-'; return DEF[k] || (DEF[k] = make(skin, factory(skin), null, null, cOpt(skin, 0))); }
   function plat(skin) { const k = skin || '-'; if (PLAT[k]) return PLAT[k]; const c = new THREE.Color(0xfff1dc).multiply(new THREE.Color(factory(skin))); return (PLAT[k] = make(skin, c.getHex(), null, null, { roughness: 0.28, metalness: 0.82 })); }
 

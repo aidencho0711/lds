@@ -4314,7 +4314,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v41</div>
+    <div class="bs-ver">v41.1</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -33857,10 +33857,43 @@ const VehModels = (() => {
   // 초대규모 2부 거리 단계(LOD): VB 에 vb.lo = 간략 VB 를 달면 멀리서는 그 모양으로 (vb.lo = false 면 멀리서 숨김).
   //  지오메트리를 바로 만드는 곳(바퀴 등)은 g.userData.lo = 간략 지오메트리(0 = 숨김). 메시·재질·움직이는 부품(다리·바퀴 회전)은 그대로 — 지오메트리만 바꿈 (setLod)
   const bld = (vb) => { const g = vb.build(); if (g && vb.lo !== undefined) g.userData.lo = vb.lo ? vb.lo.build() || 0 : 0; return g; };
+  // v41.1 도색: 차체 색을 정점 색으로 구운 옛 스킨도 colors 가 있으면 도색 가능 — 정점 색이 차체 색(VSKINS.paint)인 삼각형을 body 묶음(흰색)으로 옮김
+  //  광택(gloss) · 도장(paint) · 금속(metal) · 코트(coat) 묶음에서만 (크롬 · 무광 실내 · 유리는 그대로) · 간략 모양(lo)도 같이 — 간략 모양이 없던 묶음 몫은 body.lo 에 그대로 복사
+  //  움직이는 부품(mov · steer)은 옮기지 않음 (무늬 좌표가 차체 기준이어야 해서)
+  //  차체 색을 어둡게 섞은 홈(흡입구 안 등 — mixHex(차체 색, 거의 검정, t))도 body 로: 정점 색 = 회색(1 − t) — 고른 색이 같은 만큼 어두워짐 (밝은 차체 색일 때만 — 검은 차체는 검은 장식과 헷갈림)
+  function splitPaint(B, hex) {
+    const c = new THREE.Color(hex), W = new VB(), WL = new VB(), pc = [c.r, c.g, c.b], pi = pc.indexOf(Math.max(...pc)), D = 0.027, shade = pc[pi] > 0.3; let lod = false;
+    const grey = (C, o) => {   // 정점 하나: 차체 색 → 1 · 어둡게 섞은 차체 색 → 1 − t · 아니면 −1
+      if (Math.abs(C[o] - c.r) < 0.003 && Math.abs(C[o + 1] - c.g) < 0.003 && Math.abs(C[o + 2] - c.b) < 0.003) return 1;
+      if (!shade) return -1;
+      const t = (pc[pi] - C[o + pi]) / (pc[pi] - D); if (t < -0.01 || t > 0.98) return -1;
+      for (let k = 0; k < 3; k++) if (Math.abs(pc[k] * (1 - t) + D * t - C[o + k]) > 0.012) return -1;
+      return 1 - 0.97 * t;
+    };
+    const move = (vb, to) => {
+      const P = vb.p, N = vb.n, C = vb.c, kp = [], kn = [], kc = [], g = [0, 0, 0]; let n = 0;
+      for (let t = 0; t < C.length; t += 9) {
+        let ok = true; for (let v = 0; v < 3 && ok; v++) { g[v] = grey(C, t + v * 3); ok = g[v] >= 0; }
+        if (ok) { for (let k = 0; k < 9; k++) { to.p.push(P[t + k]); to.n.push(N[t + k]); to.c.push(g[(k / 3) | 0]); } n++; } else for (let k = 0; k < 9; k++) { kp.push(P[t + k]); kn.push(N[t + k]); kc.push(C[t + k]); }
+      }
+      if (n) { vb.p = kp; vb.n = kn; vb.c = kc; } return n;
+    };
+    for (const k of ['gloss', 'paint', 'metal', 'coat']) {
+      const vb = B[k]; if (!vb || !vb.p) continue;
+      const s = W.p.length, n = move(vb, W);
+      if (vb.lo && vb.lo.p && move(vb.lo, WL)) lod = true;
+      if (n && vb.lo !== undefined) lod = true;
+      if (n && vb.lo === undefined) for (let i = s; i < W.p.length; i++) { WL.p.push(W.p[i]); WL.n.push(W.n[i]); WL.c.push(W.c[i]); }
+    }
+    if (!W.p.length) return;
+    if (lod) W.lo = WL;
+    B.body = W;
+  }
   function geos(type, skin) {
     const key = skin && SKIN_BUILD[skin] ? skin : type;
     if (GEO[key]) return GEO[key];
     const B = key === type ? BUILD[type]() : SKIN_BUILD[skin](), o = { raw: B };
+    { const V = key !== type ? VSKINS[skin] : null; if (V && V.colors && V.paint !== undefined && !B.body) splitPaint(B, V.paint); }
     for (const k of KEYS) if (B[k]) o[k] = bld(B[k]);
     if (B.steer) { o.steer = { pivot: B.steer.pivot, rake: B.steer.rake || 0 }; for (const k of KEYS) if (B.steer[k]) o.steer[k] = bld(B.steer[k]); }
     if (B.fx) { o.fx = {}; for (const k in B.fx) { const g = bld(B.fx[k]); if (g) o.fx[k] = g; } }   // 엡실론: 차량마다 따로 빛나는 부분
@@ -36962,7 +36995,8 @@ float vpb(float a, float b, float w, float x) { return smoothstep(a - w, a + w, 
   }
   const DEF = {}, PLAT = {};
   // 기본 색 재질 값: colors 항목의 셋째 { m: 금속감, r: 거칠기 } (실버 · 샴페인처럼 금속 색) — 없으면 make 기본
-  const cOpt = (skin, i) => { const C = colorsOf(skin), e = C && C[i] && C[i][2]; return e ? { metalness: e.m, roughness: e.r } : {}; };
+  //  v41.1: 스킨의 pm { m, r } = 그 스킨 기본 색들의 재질 값 (옛 스킨은 차체를 광택 · 도장 재질로 지었음 — 도색 전과 같은 느낌)
+  const cOpt = (skin, i) => { const C = colorsOf(skin), e = (C && C[i] && C[i][2]) || (skin && VSKINS[skin] && VSKINS[skin].pm); return e ? { metalness: e.m, roughness: e.r } : {}; };
   function def(skin) { const k = skin || '-'; return DEF[k] || (DEF[k] = make(skin, factory(skin), null, null, cOpt(skin, 0))); }
   function plat(skin) { const k = skin || '-'; if (PLAT[k]) return PLAT[k]; const c = new THREE.Color(0xfff1dc).multiply(new THREE.Color(factory(skin))); return (PLAT[k] = make(skin, c.getHex(), null, null, { roughness: 0.28, metalness: 0.82 })); }
 
@@ -37056,6 +37090,32 @@ const VSKINS = {
     colors: [['애시드 그린', 0x3fd16b], ['일렉트릭 블루', 0x2f8fff], ['티타늄 실버', 0xa9b3bd, { m: 0.9, r: 0.24 }], ['라바 오렌지', 0xff6a1a], ['펄 화이트', 0xf2f4f6], ['스텔스 그레이', 0x4a4f57]],
     desc: '번개처럼 날카로운 쐐기 차체의 오픈 슈퍼카. 롤 후프에서 이어지는 지느러미, 고정 카본 윙, 화살 세 개의 테일 램프' },
 };
+// v41.1 도색: 옛 차량 스킨(스트라이커 GT · 펄스 X9 · 엠버서더 L · SOVEREIGN · IMPERIAL · TITAN)에도 기본 색 6가지 — 첫째 = 원래 색 (정점 색으로 구운 차체를 05_models_veh.js splitPaint 가 body 로 옮김)
+//  같은 모델의 다른 스킨 색(레이싱 레드 ↔ 선셋 옐로 등)은 서로 넣지 않음 — 그 스킨을 따로 모으는 뜻이 남게 · pm = 원래 차체 재질 값(광택 · 도장) · pg = 무늬 자리
+//  산타 썰매(RUDOLPH EXPRESS)는 도색 없음 (칠기 썰매 · 루돌프)
+(() => {
+  const GL = { m: 0.55, r: 0.2 }, PT = { m: 0.42, r: 0.36 }, SIL = { m: 0.9, r: 0.24 };
+  const fam = (own, ext, pm) => { for (const id in own) Object.assign(VSKINS[id], { colors: [own[id], ...ext], pm }); };
+  fam({ sedan_gt_red: ['레이싱 레드', 0xc4161c], sedan_gt_yellow: ['선셋 옐로', 0xf2b705], sedan_gt_xmas: ['홀리 그린', 0x1d5a33] },
+    [['아틱 화이트', 0xeef0f2], ['플래티넘 실버', 0xaab2bb, SIL], ['건메탈 그레이', 0x3b3f45], ['딥 블루', 0x163a8a], ['미드나잇 블랙', 0x121316]], GL);
+  fam({ sedan_hyper_green: ['네온 그린', 0x2fd35a], sedan_hyper_white: ['화이트 카본', 0xeeeeee], sedan_hyper_xmas: ['프로스트', 0xe8f2f8] },
+    [['일렉트릭 블루', 0x1f6bff], ['플라즈마 오렌지', 0xff6a14], ['마그마 레드', 0xc8101e], ['사이버 퍼플', 0x6a2fd0], ['스텔스 블랙', 0x141518]], GL);
+  fam({ sedan_lux_black: ['블랙 오닉스', 0x0e1013], sedan_lux_gold: ['샴페인 골드', 0xbfa36a] },
+    [['아이보리 펄', 0xe9e4d8], ['사파이어 블루', 0x1b2c5a], ['버건디', 0x5a1020], ['브리티시 그린', 0x153a2a], ['플래티넘 실버', 0xb8bcc2, SIL]], GL);
+  fam({ sedan_sovereign: ['블랙 펄', 0x17141d] }, [['미드나잇 사파이어', 0x15204a], ['옥스블러드', 0x40101a], ['에메랄드 나이트', 0x0f3026], ['펄 화이트', 0xe9e7e1], ['샴페인 골드', 0xc2ab78, { m: 0.88, r: 0.26 }]], GL);
+  fam({ uaz_imperial: ['옵시디언 블랙', 0x0b0c0f] }, [['미드나이트 네이비', 0x18213d], ['티타늄 그레이', 0x6b7078, { m: 0.85, r: 0.3 }], ['펄 화이트', 0xecebe6], ['로열 버건디', 0x4a0f1c], ['포레스트 그린', 0x18352a]], GL);
+  fam({ pickup_titan: ['건메탈', 0x464a50] }, [['데저트 샌드', 0xb59c72], ['올리브 드랍', 0x4b5233], ['아틱 화이트', 0xe6e8e9], ['마그마 레드', 0x8e1a17], ['미드나잇 블랙', 0x18191b]], PT);
+  // 무늬 자리 (모델마다 잼 — 05_models_vpaint.js PG 설명)
+  const PGS = {
+    gt: { stX: 0.21, stW: 0.1, nose: 2.4, tail: -2.3, sill: 0.32, shF: 0.56, shR: 0.7, split: 0.8, sY: 0.36, sT: 0.22, sZ0: 0.95, sZ1: -0.1, hood: [1.2, 2.4], deck: [-2.3, -1.65], aF: 1.42, aR: -1.36, aY: 0.37, aRr: 0.45 },
+    hyper: { stX: 0.07, stW: 0.15, nose: 2.44, tail: -2.32, sill: 0.32, shF: 0.56, shR: 0.72, split: 0.8, sY: 0.36, sT: 0.2, sZ0: 0.98, sZ1: -0.9, hood: [1.2, 2.44], deck: [-2.32, -1.6], aF: 1.45, aR: -1.38, aY: 0.38, aRr: 0.46 },
+    lux: { stX: 0.07, stW: 0.15, nose: 2.4, tail: -2.36, sill: 0.36, shF: 0.86, shR: 0.9, split: 0.92, sY: 0.45, sT: 0.22, sZ0: 1.0, sZ1: -0.95, hood: [0.75, 2.4], deck: [-2.36, -1.75], aF: 1.5, aR: -1.48, aY: 0.39, aRr: 0.46 },
+    sov: { stX: 0.07, stW: 0.15, nose: 2.52, tail: -2.48, sill: 0.72, shF: 0.95, shR: 0.97, split: 1.0, sY: 0.72, sT: 0.18, sZ0: 1.0, sZ1: -0.9, hood: [1.1, 2.52], deck: [-2.48, -1.95], aF: 1.55, aR: -1.42, aY: 0.36, aRr: 0.46 },
+    imp: { stX: 0.07, stW: 0.15, nose: 2.22, tail: -2.18, sill: 0.55, shF: 1.1, shR: 1.15, split: 1.25, sY: 0.62, sT: 0.28, sZ0: 0.75, sZ1: -0.7, hood: [0.95, 2.22], deck: [-2.18, -2.08], aF: 1.25, aR: -1.2, aY: 0.46, aRr: 0.53 },
+    titan: { stX: 0.07, stW: 0.15, nose: 2.64, tail: -2.6, sill: 0.62, shF: 1.2, shR: 1.2, split: 1.3, sY: 0.7, sT: 0.3, sZ0: 0.95, sZ1: -0.9, hood: [1.2, 2.64], deck: [-2.6, -2.45], aF: 1.62, aR: -1.6, aY: 0.47, aRr: 0.6 },
+  };
+  for (const [ids, k] of [[['sedan_gt_red', 'sedan_gt_yellow', 'sedan_gt_xmas'], 'gt'], [['sedan_hyper_green', 'sedan_hyper_white', 'sedan_hyper_xmas'], 'hyper'], [['sedan_lux_black', 'sedan_lux_gold'], 'lux'], [['sedan_sovereign'], 'sov'], [['uaz_imperial'], 'imp'], [['pickup_titan'], 'titan']]) for (const id of ids) VSKINS[id].pg = PGS[k];
+})();
 const VEH_SKIN_TYPES = { sedan: '승용차', uaz: 'SUV', pickup: '픽업트럭', moto: '오토바이', horse: '말', bike: '자전거', brdm: 'BRDM' };   // 초대규모 2부 자전거 (05_models_vskin_bike.js)   // v31 BRDM (플레어건 보급 장갑차)
 const VCLS_NAME = { ardente: '슈퍼 SUV', fulmine: '오픈 슈퍼카', sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 SUV', aurelion: '하이퍼카', titan: '럭셔리 오프로드', sovereign: '초호화 세단', sport: '스포츠카', lux: '럭셔리카', hyper: '하이퍼카', racer: '오토바이', cruiser: '오토바이', white: '말', black: '말' };
 (() => {
@@ -51777,6 +51837,7 @@ const Veh = (() => {
       for (let i = 0; i < v.seats.length; i++) { const s0 = v.seats[i]; if (s0 && (!s0.alive || s0.veh !== v)) v.seats[i] = null; }
       v.driver = v.seats[0];
       if (v.P.fx) VehFx.update(v, dt);   // 엡실론 차량: 시동·주행·정차 연출 (08_vehicle_eps.js)
+      if (v.P.vpMat && !v.P.efx) VehPaint.speed(v.P, v.driver && v.driver.alive ? Math.hypot(v.vx, v.vz) / v.T.vmax : 0);   // v41.1 엠버 도색: 엡실론이 아닌 차(연출 없음)도 속도만큼 불씨 (엡실론은 VehFx 가)
       if (G.net && Net.vehRemote(v)) { // 다른 기기가 움직이는 차량: 받은 상태 보간
         Net.vehInterp(v, dt);
         regrid(v);   // 받은 위치로 옮긴 차도 칸을 다시 — 안 하면 다른 사람이 몰고 간 차가 처음 칸에 남아 탑승(nearestEnterable)·밀림·폭발·차끼리 충돌에서 못 찾는다
@@ -58636,6 +58697,13 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v41.1', d: '2026-12-21', t: '중간 업데이트 — 다른 차량 스킨도 도색', items: [
+    '스트라이커 GT · 펄스 X9 · 엠버서더 L · SOVEREIGN ECLIPSE · IMPERIAL X-01 · TITAN VANGUARD 도 창고 › 차량에서 도색할 수 있습니다 (스킨 10종)',
+    '스킨마다 기본 색 6가지 — 첫째는 원래 색 · 같은 모델의 다른 스킨 색(예: 레이싱 레드 ↔ 선셋 옐로)은 넣지 않아 그 스킨을 모으는 의미가 남음 · 실버 계열은 메탈릭',
+    '이미 산 고급 도색 6가지와 무늬 6가지도 이 차들에 그대로 — 무늬는 차마다 모양에 맞춰 자리를 잡음 (스트라이커 GT 는 원래 줄무늬 바깥에 레이싱 스트라이프)',
+    '흡입구 안처럼 그늘진 곳도 고른 색이 같은 만큼 어둡게 · 멀리서 보이는 간략 모양과 불탄 잔해에도 맞게',
+    'SOVEREIGN 의 은빛 아랫부분 · TITAN 의 검은 지붕과 펜더 · 펄스 X9 의 빛나는 선 · 실내 색은 그대로 · RUDOLPH EXPRESS(썰매)는 도색 없음',
+  ] },
   { v: 'v41', d: '2026-12-20', t: '대규모 업데이트 — 차량 도색 · 새 엡실론 ARDENTE RS · FULMINE R · AURELION GT 스파이더', items: [
     '창고 › 차량에 「도색」이 생겼습니다 — 기본 색 6가지 중 골라 칠하기 (무료 · 그 스킨을 가지고 있으면 언제든 바꿈). 칠한 색은 경기에서 모두에게 보입니다',
     '고급 도색 6가지 (창고에서 골드 탄피로 사야만 씀 · 한 번 사면 칠할 수 있는 모든 차에) — 카멜레온(보는 각도에 따라 보라 · 청록 · 금빛) 18,000 · 리퀴드 크롬(거울 같은 크롬) 12,000 · 스타더스트(반짝이는 별가루) 12,000 · 오로라(흐르는 초록 · 보라 빛 띠) 20,000 · 엠버(달릴수록 밝아지는 불씨) 15,000 · 프로스트 펄(가장자리에 얼음빛이 도는 펄) 8,000',
