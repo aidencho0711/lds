@@ -116,6 +116,7 @@ const VehFx = (() => {
       if (M.orn) { const p0 = M.orn.userData.p0; M.orn.position.y = p0[1] - 0.13 * (1 - L.orn); M.orn.visible = L.orn > 0.02; }
       // 루돌프(썰매): 대각선 두 다리씩 앞뒤로 · 머리는 두 배 빠르게 끄덕임
       if (M.legFL) { const a = L.gal || 0, ph = L.gph || 0, s1 = Math.sin(ph) * 0.72 * a, s2 = Math.sin(ph + Math.PI) * 0.72 * a; M.legFL.rotation.x = s1; M.legBR.rotation.x = s1; M.legFR.rotation.x = s2; M.legBL.rotation.x = s2; if (M.head) M.head.rotation.x = Math.sin(ph * 2) * 0.1 * a; }
+      if (M.shinFL) for (const id of ['FL', 'FR', 'BL', 'BR']) { const S = M['shin' + id]; if (S) { S.position.fromArray(S.userData.p0); S.rotation.x = 0; } }   // v40.3 새 순록 정강이: 쉬는 자세로 — 달릴 때는 바로 뒤 efx.anim 이 무릎에 맞춰 옮김 (부서졌을 때 정강이가 떨어져 보이지 않게)
     }
     const A = P.efxA; if (!A) return;
     for (const s of A.screens) { s.material.opacity = L.dash; s.visible = L.dash > 0.01; }

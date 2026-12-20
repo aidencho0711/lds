@@ -1,6 +1,6 @@
 // ============================================================
 // 05_models_vskin_evo.js — EPSILON EVOLUTION 차량 외형 모듈: AURELION GT 레벨 파츠 (LEVEL 1~5)
-//  · 원래 모델(05_models_vskin.js buildAurelion)은 그대로 두고, 레벨마다 필요한 파츠만 더하거나 바꾼다
+//  · 원래 모델(05_models_vskin_aurelion.js — v40.3 새 모델, surf 는 v20 과 같음)은 그대로 두고, 레벨마다 필요한 파츠만 더하거나 바꾼다
 //    파츠 지오메트리는 레벨 묶음마다 한 번만 짓고 모든 차량이 공유 (VehModels.evo → instance(type, skin, lv))
 //  · 같은 차체 표면(surf: 해석적 차체 B · 투영면 FR/HL)에 붙여 떠 보이거나 박스처럼 얹히지 않게 · 좌우는 |x| 로 지어 정확히 대칭
 //  · L1 ENHANCED DESIGN   : 멀티 스포크 휠(가운데 EPSILON 엠블럼) · 옆 샴페인 블레이드 · 펜더 아가미 · 어깨 라인 · 카본 보닛 블레이드·도어 실·미러 캡

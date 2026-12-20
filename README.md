@@ -43,6 +43,8 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 | 05_models_vskin_coupe.js | **v40.2** 쿠페 스킨 새 모델 (`CoupeKit`): 스트라이커 GT(sport ×3) · 펄스 X9(hyper ×3) — 단면 로프트 차체(아치 우물 · 실내 욕조 · 옆 흡입구) · 행 로프트 그린하우스/캐노피 · 투영 등화 · 실내 · 바퀴 · 간략 모델 — 정밀 1.8~2.0만 / 간략 3천 삼각형, 그리기 14 |
 | 05_models_vskin_luxsedan.js | **v40.2** 럭셔리 세단 스킨 새 모델 — 엠버서더 L(블랙 · 골드) · 엡실론 SOVEREIGN ECLIPSE (줄 단면 로프트 차체 · 열린 실내 · 등화/그릴/휠 · efx 화면/빔/퍼들/트레일 자리 · 보닛 장식 `mov.orn` · 간략 모델) |
 | 05_models_vskin_titan.js | **v40.2** 엡실론 TITAN VANGUARD(pickup_titan) 새 모델 — 새 픽업 비례의 럭셔리 오프로드(비드록 휠 · 롱트래블 · LED 바 · efx 화면/빔/바닥 빛 자리) + 간략 모델 — 정밀 2.0만 / 간략 1.7천 삼각형 |
+| 05_models_vskin_aurelion.js | **v40.3** 엡실론 AURELION GT 새 모델 — v20 차체 표면 · `surf` 그대로(레벨 파츠 호환) · 램프 · 터빈 휠 · 실내 · 간략 모양 — 정밀 3.5만(전 7.8만) / 간략 2.9천 삼각형 |
+| 05_models_vskin_imperial.js | **v40.3** UAZ 자리 스킨 둘 새 모델 — IMPERIAL X-01 (플래그십 고급 SUV · 엡실론 효과 자리 그대로) · RUDOLPH EXPRESS (실제 비율 순록 · 정강이 `shin*` 가 접히는 달리기 · 옻칠 썰매 · 고삐 손잡이 = `WHEEL.uaz`) · 둘 다 간략 모양 |
 | 05_models_veh_moto.js | **초대규모 2부** 오토바이 `MotoKit`: 프레임 관 · 몸체 껍데기 · 바퀴 · 체인 · 쇼크 · 포크 · 엔진 부품, 기본 듀얼스포츠(`dual`) · 레이서 · 크루저, 기운 조향 축(`steer.rake`), 탄 사람 rig(손잡이 · 발판), 간략 모양 |
 | 05_models_vskin_moto.js | **초대규모 2부** 오토바이 레이서 · 크루저 모양과 울트라레어 3종(볼트-X 하이퍼바이크 · 인페르노 초퍼 · 듄 레이더) |
 | 05_models_veh_horse.js | **초대규모 2부** 말 `HorseKit`: 실제 해부(근육 · 관절 · 갈기 · 꼬리 · 마구) · 뼈 30개 GPU 스키닝 메시(재질마다 하나) · 간략 모양 · 기사 모드 마갑용 `SHAPE` |
@@ -3311,3 +3313,12 @@ v39.1 의 걸음에서 디딘 발이 닿도록 골반을 내리는 몫(`04_motio
 - 좌석 · 핸들(`WHEEL`) · 물리 · 맞는 판정은 차종 그대로, 바퀴 자리 · `wr` 는 옛 스킨 그대로. 엡실론 연출(`08_vehicle_eps.js`)이 읽는 `efx`(화면 · 빔 · 바닥 빛 · 퍼들 · 트레일) · `fx` 빛 키 · `mov` 부품은 이름을 지키고 자리만 새 모양에 맞춤.
 - 모든 스킨에 간략 모양(`vb.lo`) — 전엔 없었음. 정밀 모양은 옛 크기 안팎(1.8~2.1만 삼각형 · Titan 2.7 → 2.0만).
 - 남은 스킨(AURELION GT — 진화 레벨 파츠가 차체 표면에 붙어 모양은 지키고 손질 · IMPERIAL X-01 · RUDOLPH EXPRESS)은 다음 업데이트.
+
+## v40.3 — AURELION GT · IMPERIAL X-01 · RUDOLPH EXPRESS 새 모델 (2026-12-20)
+
+v40.2 에 이어 남은 차량 스킨 셋을 새 차들에 맞춰 다시 지음 — 이것으로 승용차 · 픽업 · UAZ 자리 스킨이 모두 새 모델.
+
+- **새 파일** `05_models_vskin_aurelion.js` · `05_models_vskin_imperial.js` (`VehModels.register`). `05_models_vskin.js` 의 옛 `buildImperial` · `rimImperial` · `buildAurelion` · `buildSleigh` 는 지움 — `aur*` 조형 도구와 `K.vs` 는 새 AURELION 과 레벨 파츠(`05_models_vskin_evo.js`)가 함께 써서 남김.
+- AURELION: 차체 표면 · `Cb` · `surf` 값은 v20 그대로라 L1~L5 파츠가 그대로 붙음. 간략 모양은 본체만(레벨 파츠는 아직 간략 모양 없음).
+- 순록 정강이(`mov.shin*`)는 허벅지와 따로 있어 `efx.anim` 이 무릎 자리에 맞춰 옮김. `08_vehicle_eps.js` `apply` 가 다리를 정할 때 정강이를 쉬는 자세로 되돌려, 터질 때(`apply` 만 불림)도 떨어져 보이지 않음.
+- 썰매 · IMPERIAL 가속은 UAZ 와 똑같음(평지 5초 74km/h).
