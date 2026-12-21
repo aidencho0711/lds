@@ -115,7 +115,8 @@ const VehEvo = (() => {
         // 카본 보닛 블레이드: 금 가운데 선 양옆 (앞유리 앞 → 루버 배출구 뒤 · NACA 덕트 안쪽)
         topPanel(o.matte, B, s * 0.07, s * 0.19, 1.05, 1.62, 0.0035, CB, 3, 10);
       }
-      o.rim = rimMulti(WR, WW, CH);
+      //  v41.3: 쌍살 10조(20 갈래) 단조 휠 — 머신드 실버 면 · 어두운 옆벽 · 샴페인 립 · 티타늄 볼트 10 (예전 상자 살 rimMulti 대신 · 새 차체가 forgedRim 을 줄 때)
+      o.rim = S.forgedRim ? S.forgedRim({ twin: 10, face: 0xd9dde2, side: 0x5d6168, lip: CH, hub: 0x24262a, nut: 0xc7ccd2, cap: CH, bolts: 10 }) : rimMulti(WR, WW, CH);
       return o;
     },
     // L2 AWAKENED LIGHT
@@ -167,16 +168,18 @@ const VehEvo = (() => {
         { let x0 = 0; for (let z = -0.9; z <= 0.9; z += 0.05) x0 = Math.max(x0, B.sideX(z, 0.24) + 0.026); x0 += 0.006;
           o.matte.add(V.aurShape([[0.9, 0.17], [0.9, 0.21], [0.6, 0.222], [-0.55, 0.222], [-0.8, 0.238], [-0.88, 0.29], [-0.9, 0.282], [-0.88, 0.17]], 0.012, 'zy', 0.004), mtx(s > 0 ? x0 : -x0 - 0.012, 0, 0), CB); }
         // 흡기 스트레이크: 물방울 흡입구 안 흐름 방향 카본 날 둘 (움푹한 안쪽에서 차체 면까지 솟음)
-        const sd = SD(s); for (const [a, b] of [[[-0.40, 0.80], [-0.75, 0.64]], [[-0.50, 0.845], [-0.84, 0.685]]]) V.aurFin(o.matte, sd, a, b, 0.05, 0.008, CB, 8);
+        const sd = S.INF ? S.INF(s) : SD(s); for (const [a, b] of [[[-0.42, 0.858], [-0.80, 0.712]], [[-0.50, 0.708], [-0.84, 0.552]]]) V.aurFin(o.matte, sd, a, b, 0.05, 0.008, CB, 8);
         // 뒤 갑판 루버 연장 (원래 여섯 줄 뒤로 셋 · 카본)
         for (const z of [-2.15, -2.225, -2.30]) V.curve(o.matte, [0.64, 0.71, 0.78, 0.84].map((x) => [s * x, B.topR(z, x) + 0.006, z]), 0.0062, CB, 4);
       }
-      // 확장 디퓨저: 원래 핀 사이 키 큰 핀 넷 — 천장 끝에서 꼬리 뒤로 11 cm 뻗고 뒷전은 아래로 갈수록 앞으로 비스듬히 (원래 디퓨저 경사 S.dif 를 따름 · 막대 없이 날만)
-      { const D = S.dif, zEnd = z0 - 0.11;
-        for (const x of [-0.46, -0.155, 0.155, 0.46]) {
+      // 확장 디퓨저 (v41.3 공력 개편 디퓨저에 맞춤): 원래 핀 사이 핀 여섯 — 천장 끝에서 꼬리 뒤로 6 cm · 아래 끝은 원래 핀처럼 뒤로 솟음 (가운데 배기 통로는 비움) ·
+      //  바깥 통로 천장 끝을 6 cm 늘이는 카본 립 둘 (S.dif 경사 · 아래 끝 bot · 통로 폭 xc)
+      { const D = S.dif, zEnd = z0 - 0.06, bot = D.bot || (() => 0.166), xs = D.ext || [-0.46, -0.155, 0.155, 0.46];
+        for (const x of xs) {
           const top = []; for (let i = 0; i <= 5; i++) { const z = lerp(-2.0, D.zB, i / 5); top.push([z, D.ramp(z) + 0.002]); }
-          o.matte.add(V.aurShape([...top, [zEnd, D.yB - 0.012], [zEnd + 0.07, 0.17], [-2.0, 0.166]], 0.012, 'zy', 0.003), mtx(x - 0.006, 0, 0), CB);
-        } }
+          o.matte.add(V.aurShape([...top, [zEnd, D.yB + 0.01], [zEnd + 0.045, bot(D.zB) + 0.008], [D.zB + 0.05, bot(D.zB + 0.05)], [-2.0, bot(-2.0)]], 0.012, 'zy', 0.003), mtx(x - 0.006, 0, 0), CB);
+        }
+        if (D.xc) for (const sx of [1, -1]) o.matte.add(V.aurShape([[D.xc + 0.012, D.zB + 0.004], [D.xw - 0.004, D.zB + 0.004], [D.xw - 0.03, zEnd], [D.xc + 0.03, zEnd]].map(([x, z]) => [sx * x, z]), 0.006, 'xz', 0.002), mtx(0, D.yB - 0.004, 0), CB); }
       // 덕테일 립: 갑판 끝(날카로운 꼬리 끝 위 · 꼬리 z0)에서 2.4 cm 치켜 오르는 얇은 카본 쐐기 (블레이드 하우징 위 · 닫힌 단면 · 양 끝 마개)
       { const sec = (x) => { const b = B.topR(z0, x), q = z0 + 0.085; return [[q, b + 0.0015], [q - 0.045, b + 0.009], [q - 0.08, b + 0.024], [q - 0.087, b + 0.022], [q - 0.082, b - 0.012], [q - 0.045, b - 0.004], [q, b - 0.003]]; }, P = [];
         for (let j = 0; j <= 8; j++) { const x = lerp(-0.3, 0.3, j / 8); P.push(sec(x).map(([z, y]) => [x, y, z])); }
@@ -188,13 +191,16 @@ const VehEvo = (() => {
       // 액티브 윙 2단 (피벗 국소 좌표): 위 플랩 · 큰 카본 엔드플레이트 · 플랩 금 거니 · 받침 둘
       //  (v41.x 후면 개편: 날개 시위 0.44 → 0.42 · 뒷전 국소 z −0.55 → −0.50 — 플랩 · 엔드플레이트 · 받침을 뒷전 따라 dz 만큼 옮김)
       const w = { metal: new VB(), matte: new VB(), chrome: new VB(), gloss: new VB() }, F0 = wing.FOIL, yTE = wing.yTE, yHi = Math.max(...F0.map((p) => p[1])), yLo = Math.min(...F0.map((p) => p[1])), dz = (wing.zTE ?? -0.55) + 0.55;
-      const FL = V.aurAirfoil(0.15, 0.1, 0.06).map(([z, y]) => [z - 0.58 + dz, y + yTE + 0.035 + (0.075 - z) * 0.45]), fTE = FL[18];
-      w.matte.add(V.aurShape(FL, 1.36, 'zy', 0.003), mtx(-0.68, 0, 0), CB);
-      w.chrome.box(-0.68, fTE[1] - 0.001, fTE[0] - 0.006, 0.68, fTE[1] + 0.016, fTE[0] + 0.004, CH);
-      const EP3 = [[-0.06, yLo - 0.05], [-0.06, yHi + 0.025], [-0.3, yHi + 0.05], [-0.62, fTE[1] + 0.05], [-0.69, fTE[1] + 0.035], [-0.7, fTE[1] - 0.03], [-0.6, yLo - 0.07], [-0.3, yLo - 0.075]].map(([z, y], i) => [i < 2 ? z + dz * 0.4 : z + dz, y]);
-      for (const s of [1, -1]) w.matte.add(V.aurShape(EP3, 0.012, 'zy', 0.004), mtx(s > 0 ? 0.716 : -0.728, 0, 0), CB);
+      const FL = V.aurAirfoil(0.15, 0.1, 0.06).map(([z, y]) => [z - 0.58 + dz, y + yTE + 0.035 + (0.075 - z) * 0.45]), fTE = FL[18], SP = wing.span || 0.68, X3 = (wing.epX || 0.708) + 0.008;
+      //  날개 끝 휨 (v41.3 새 날개: 끝으로 갈수록 3.5 cm 뒤 · 1.2 cm 아래 — 예전 곧은 날개는 0)
+      const bz = wing.wSec ? -0.035 : 0, by = wing.wSec ? -0.012 : 0, bend = (x) => (x / SP) ** 2, xs = Array.from({ length: 13 }, (_, i) => lerp(-SP, SP, i / 12));
+      V.grid(xs.map((x) => FL.map(([z, y]) => [x, y + by * bend(x), z + bz * bend(x)])), null, true, () => [w.matte, CB], () => [0, 1, 0]);
+      for (const sx of [1, -1]) w.matte.add(V.aurShape(FL.map(([z, y]) => [z + bz, y + by]), 0.004, 'zy', 0.001), mtx(sx > 0 ? SP - 0.004 : -SP, 0, 0), CB);
+      S.sweep(w.chrome, xs.map((x) => [x, fTE[1] + 0.007 + by * bend(x), fTE[0] - 0.001 + bz * bend(x)]), [0.0085, 0.005], CH, 4, { up: [0, 1, 0] });
+      const EP3 = [[-0.06, yLo - 0.05], [-0.06, yHi + 0.025], [-0.3, yHi + 0.05], [-0.62, fTE[1] + 0.05], [-0.69, fTE[1] + 0.035], [-0.7, fTE[1] - 0.03], [-0.6, yLo - 0.07], [-0.3, yLo - 0.075]].map(([z, y], i) => [(i < 2 ? z + dz * 0.4 : z + dz) + bz, y + by]);
+      for (const s of [1, -1]) w.matte.add(V.aurShape(EP3, 0.012, 'zy', 0.004), mtx(s > 0 ? X3 : -X3 - 0.012, 0, 0), CB);
       for (const x of [-0.4, 0.4]) w.matte.add(V.aurShape([[-0.48 + dz, yTE + 0.01], [-0.56 + dz, yTE - 0.012], [-0.62 + dz, FL[9][1] - 0.012], [-0.55 + dz, FL[0][1] + 0.01]], 0.008, 'zy', 0.002), mtx(x - 0.004, 0, 0), CB);
-      S.EP3 = EP3; o.wing = w;
+      S.EP3 = EP3; S.EP3X = X3; o.wing = w;
       return o;
     },
     // L4 ENERGY AWAKENING (빛 부품 — 밝기는 anim)
@@ -245,11 +251,12 @@ const VehEvo = (() => {
       { const x0 = (S.XO || 0.29) + 0.02, R = [[x0, 0.566, S.z0 - 0.004], ...rearLoop(0.566, S.z0 + 0.07, 0.004, 11, x0 + 0.01).map((q) => q.p)]; if (R.length > 1) for (const s of [1, -1]) V.curve(o.efx.rear5, R.map(([x, y, z]) => [s * x, y, z]), 0.0065, RED, 4); }
       // 윙 마감: 샴페인 리딩 엣지 · L3 엔드플레이트 윗 가장자리 LED
       const w = { metal: new VB(), matte: new VB(), chrome: new VB(), gloss: new VB(), efx: { wled: new VB() } }, LE = wing.FOIL[0];
-      V.curve(w.chrome, [[-0.68, LE[1], LE[0] + 0.002], [0.68, LE[1], LE[0] + 0.002]], 0.0048, CH, 5);
-      const E = S.EP3 || [[-0.06, 0.13], [-0.3, 0.155], [-0.62, 0.15]];
-      for (const s of [1, -1]) V.curve(w.efx.wled, [E[1], E[2], E[3]].map(([z, y]) => [s * 0.7305, y - 0.006, z]), 0.0042, LN, 4);
+      if (wing.wSec) S.sweep(w.chrome, Array.from({ length: 13 }, (_, i) => { const p = wing.wSec(lerp(-wing.span, wing.span, i / 12), 0); return [p[0], p[1], p[2] + 0.002]; }), 0.0048, CH, 5); else V.curve(w.chrome, [[-0.68, LE[1], LE[0] + 0.002], [0.68, LE[1], LE[0] + 0.002]], 0.0048, CH, 5);
+      const E = S.EP3 || [[-0.06, 0.13], [-0.3, 0.155], [-0.62, 0.15]], XE = (S.EP3X || 0.716) + 0.0145;
+      for (const s of [1, -1]) V.curve(w.efx.wled, [E[1], E[2], E[3]].map(([z, y]) => [s * XE, y - 0.006, z]), 0.0042, LN, 4);
       o.wing = w;
-      o.rim = rimAbsolute(WR, WW, CH);
+      //  v41.3: Y 살 5 + 쌍살 5 를 엇갈린 금 단조 휠 · 카본 옆벽 · 카본 허브 (예전 비틀린 날 rimAbsolute 대신)
+      o.rim = S.forgedRim ? S.forgedRim({ Y: 5, twin: 5, face: CH, side: 0x15161a, lip: CH, hub: 0x15161a, nut: CH, cap: 0x15161a, bolts: 5 }) : rimAbsolute(WR, WW, CH);
       return o;
     },
   };

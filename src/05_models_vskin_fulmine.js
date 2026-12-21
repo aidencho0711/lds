@@ -2,24 +2,27 @@
 // 05_models_vskin_fulmine.js — FULMINE R (엡실론 V006 · 오픈 슈퍼카 · 세단 바탕 · kind 'fulmine') — v41
 //  · 승인 시안(fulmine_concept_v2) 그대로: 낮은 쐐기 차체(1.18 m) · 지붕 없는 2+2 (헬멧이 낮은 앞유리 위로 나오는 것이 맞음 — 닫힌 지붕은 머리를 자름)
 //  · 차체 = CoupeKit.Body 단면 로프트 · 도색 차체(body 묶음 · 정점 색 흰색 — 05_models_vpaint.js 가 색 · 고급 도색 · 무늬를 그림)
-//    문 오목면(scallop)이 뒤로 갈수록 깊어져 뒷바퀴 앞 큰 각진 흡입구가 됨(검은 그물 · 그물 뒤 냉각 날 · 대각선 차체색 날)
+//    문 오목면(scallop)이 뒤로 갈수록 깊어져 뒷바퀴 앞 흡입구가 됨 — v41.3 공기 길 개편: 차체 로프트를 실제로 뚫고(cutHole) 닫힌 공동(pocket)을 지음
+//    (6.5 cm 공동 · 라디에이터 면 · 가로 카본 날(빨간 앞날)) · 앞바퀴 뒤 배출 아가미 · 엉덩이 배출구 · 에어 커튼도 진짜 구멍(기운 카본 날) · 카본 사이드 스커트 날
 //  · 뒷좌석 뒤 낮은 롤 후프(1.13 m · 공기 흡입구 · 열 변색 티타늄 테)가 낮은 엔진 덮개 양옆 지느러미(버트레스)로 흘러 꼬리 끝까지 · 가운데 루버 카본 덮개(선 날 · 빨간 줄)
 //  · 뒤(2026-12-21 낮추고 압축): 꼬리 끝 0.90 m(전 1.045) · 뒤 덮개는 거의 평평하게 내려감 · 뒤 오버행 10 cm 짧게 · 꼬리 면은 11 cm 띠뿐
-//    꼬리 끝 아래는 10 cm 안으로 들어간 검은 벌집 판(차체 홈 — CoupeKit notch · 아래로 좁은 사다리꼴) · 양 모서리는 차체색 엉덩이가 범퍼까지 감쌈
-//    지느러미 마루의 지지대 둘 위 가는 카본 날개(1.05~1.13 m · 덮개 위 15 cm) · 작은 끝판(빨간 윗날) · 거니 · 보조 제동등 · 지느러미 열 배출 틈
-//  · 앞: 크롬 테 가는 헤드램프(프로젝터 둘 · 긴 LED + 사선 셋 · 순차 호박색 방향등) · 보닛 S 덕트(날 · 크롬 입술 · 빨간 줄) · 번개 방패 엠블럼
-//        벌집 그물 흡입구(차체색 날로 나뉨) · 카본 스플리터(옆 날개 · 카나드) · 빨간 견인 고리 · 에어 커튼 · 펜더 루버
-//  · 뒤: 꼬리 끝을 따라 가는 화살 LED 셋 후미등 → 바깥 끝에서 엉덩이로 꺾여 내려가는 빛 길 · 후진등 · 카본 덕테일 입술 · 가운데 번개 방패
-//        검은 띠(크롬 FULMINE 글자) · 벌집 그물(뒤에 냉각 날) 속 높이 단 열 변색 티타늄 2구 배기(이중 벽) · 가운데 번호판 · 카메라
-//        카본 선반 아래 큰 디퓨저(날 열 · 가운데 F1 식 등) · 엉덩이 반사판 · 센서
-//  · 바퀴: 검은 10살 단조 휠(깎은 날 · 광택 테 · 센터락) · 구멍 뚫린 디스크 · 'FR' 빨간 캘리퍼 · 글자 새긴 타이어
-//  · 빛(fx): hl0 LED 선 + 사선 · hl1 프로젝터 · tail 화살 · brake 보조 제동등 · emb 번개 · amb 실내 · amber 방향등 · 시동 순서는 08_vehicle_eps_fulmine.js
+//    꼬리 끝 아래는 10 cm 안으로 들어간 홈(차체 홈 — CoupeKit notch · 아래로 좁은 사다리꼴) · 양 모서리는 차체색 엉덩이가 범퍼까지 감쌈
+//    액티브 리어 윙(v41.3 · mov.wing): 지느러미 뒤 끝 카본 받침에서 솟는 스완넥 카본 기둥 + 크롬 램 · 2.2 cm 두께 넓은 카본 익형(능직 칸 · 끝으로 휨) · 빨간 거니 · 작은 끝판
+//    빠르면 0.2 m 솟고 세게 밟으면 받침 구멍을 축으로 기울어 에어브레이크 · 보조 제동등 둘(날개 거니 · 덕테일 입술)
+//  · 앞(v41.3 공격적으로): 크롬 테 가는 헤드램프(프로젝터 둘 · 긴 LED + 사선 셋 · 순차 호박색 방향등) · 보닛 S 덕트(날 · 크롬 입술 · 빨간 줄) · 번개 방패 엠블럼
+//        정말 패인 가운데 입(10 cm · 라디에이터 가로 날 · 빨간 앞날 카본 가로 날) · 큰 바깥 흡입구 둘(12 cm 공동 · 기운 카본 날 넷 · 라디에이터 면)
+//        날카로운 차체색 테와 송곳 날 · 카본 스플리터(빨간 앞날 · 뾰족한 끝판 · 카나드 둘) · 빨간 견인 고리
+//  · 뒤: 꼬리 끝을 따라 꽉 찬 V 화살 셋 후미등(위아래 빛 안내선) → 바깥 끝에서 엉덩이로 꺾여 내려가는 빛 길 · 후진등 · 카본 덕테일 입술 · 가운데 번개 방패
+//        검은 띠(크롬 FULMINE 글자) · 벌집 그물 · 번호판 · 그 아래 디퓨저와 배기가 한 덩어리: 카본 판 + 빨간 날 윗입술 + 날 여섯(차 밑 → 판 위)
+//        가운데 칸에 열 변색 티타늄 2구 배기(이중 벽 · 칸막이)와 사이 F1 식 빨간 등 · 날 아래 끝은 바닥에서 뒤로 올라감 · 엉덩이 반사판 · 센서
+//  · 바퀴(v41.3): 7 Y 살 단조 휠(건메탈 · 깎은 면 · 오목 · 빨간 핀라인 · 센터락) · 구멍 + 굽은 홈 디스크 · 'FR' 빨간 캘리퍼 · 글자 새긴 타이어
+//  · 빛(fx): hl0 LED 선 + 사선 · hl1 프로젝터 · tail 화살 · brake 덕테일 제동등 · brake2 날개 제동등(mov) · emb 번개 · amb 실내 · amber 방향등 · 시동 순서는 08_vehicle_eps_fulmine.js
 //    순차 점등: 같은 묶음 안에서 지은 순서대로 drawRange 를 늘려 그림(그리기 수가 늘지 않음 — efx.anim 이 차마다 onBeforeRender 로)
 //  · 좌석 · 핸들 · 물리 · 충돌은 기본 세단 그대로 (앞유리는 고정 핸들 때문에 시안보다 20 cm 앞) · 실제 자동차 회사의 이름 · 로고 · 모양은 쓰지 않는다
 // ============================================================
 (() => {
   const K = VehModels.kit, { VB, mtx, tube, ball } = K, { mono, grid, aurShape, aurAirfoil, aurProj, aurN, aurPatch, aurRim, aurStrip, mixHex } = K.vs;
-  const { Body, surf, ribbon, tyre, tyreLo, rimGeo, calipers, tri3, quad3, hexa, cylZ } = CoupeKit;
+  const { Body, surf, ribbon, tyre, tyreLo, calipers, tri3, quad3, hexa, cylZ, latheX } = CoupeKit;
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nrm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
   const lerp3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
@@ -109,6 +112,96 @@
   const faceM = (p, n, s = 1) => { const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...n).normalize()); return new THREE.Matrix4().compose(new THREE.Vector3(...p), q, new THREE.Vector3(s, s, s)); };
   const shapeG = (pts) => new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))));
   const SHIELD = [[-0.5, 0.55], [0.5, 0.55], [0.5, 0.0], [0, -0.62], [-0.5, 0.0]], BOLT = [[0.14, 0.46], [-0.22, -0.02], [-0.01, -0.02], [-0.14, -0.48], [0.24, 0.07], [0.03, 0.07]];
+  //  다각형을 가로줄 Y 로 자른 [왼, 오]
+  const xr = (Q, Y) => { let a = 1e9, b = -1e9; for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length]; if ((p[1] - Y) * (q[1] - Y) <= 0 && p[1] !== q[1]) { const x = p[0] + (q[0] - p[0]) * (Y - p[1]) / (q[1] - p[1]); a = Math.min(a, x); b = Math.max(b, x); } } return [a, b]; };
+  // ---------- 차체에 진짜 구멍 (2026-12-21 공기 길 개편 · 흡입구 · 배출구가 정말 패여 보이게) ----------
+  //  vb 의 삼각형 중 ok(면 법선, 가운데 점)인 것만: 투영 pr(점) → [u, v] 이 볼록 다각형 Q 와 겹치면 Q 밖 볼록 조각들로 다시 나누고 안쪽은 버림 (정점 위치 · 법선 · 색은 무게중심 보간)
+  //  pocket 이 같은 Q 를 같은 축으로 파서 벽 · 바닥을 지으므로 구멍 가장자리와 벽이 투영에서 정확히 겹침 (틈 없음)
+  const half = (S, fn) => { const o = []; for (let k = 0; k < S.length; k++) { const P = S[k], Q = S[(k + 1) % S.length], a = fn(P), b = fn(Q); if (a >= 0) o.push(P); if ((a >= 0) !== (b >= 0)) { const t = a / (a - b); o.push([P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t]); } } return o; };
+  function cutHole(vb, pr, Q, ok) {
+    let A = 0; for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length]; A += a[0] * b[1] - b[0] * a[1]; } if (A < 0) Q = Q.slice().reverse();
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [u, v] of Q) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+    const E = Q.map((a, i) => { const b = Q[(i + 1) % Q.length]; return (p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]); });
+    const P = vb.p, N = vb.n, C = vb.c, op = [], on = [], oc = [];
+    for (let t = 0; t < P.length; t += 9) {
+      const keep = () => { for (let k = 0; k < 9; k++) { op.push(P[t + k]); on.push(N[t + k]); oc.push(C[t + k]); } };
+      const a = [P[t], P[t + 1], P[t + 2]], b = [P[t + 3], P[t + 4], P[t + 5]], c = [P[t + 6], P[t + 7], P[t + 8]], fn = cross(sub(b, a), sub(c, a)), l = Math.hypot(fn[0], fn[1], fn[2]);
+      if (l < 1e-12 || !ok(mul(fn, 1 / l), mul(add(add(a, b), c), 1 / 3))) { keep(); continue; }
+      const T = [pr(a), pr(b), pr(c)];
+      if (Math.max(T[0][0], T[1][0], T[2][0]) <= u0 || Math.min(T[0][0], T[1][0], T[2][0]) >= u1 || Math.max(T[0][1], T[1][1], T[2][1]) <= v0 || Math.min(T[0][1], T[1][1], T[2][1]) >= v1) { keep(); continue; }
+      const d = (T[1][0] - T[0][0]) * (T[2][1] - T[0][1]) - (T[2][0] - T[0][0]) * (T[1][1] - T[0][1]); if (Math.abs(d) < 1e-14) { keep(); continue; }
+      const pieces = []; let rest = T;
+      for (const e of E) { const o = half(rest, (p) => -e(p)); if (o.length >= 3) pieces.push(o); rest = half(rest, e); if (rest.length < 3) break; }
+      if (rest.length < 3) { keep(); continue; }
+      const vtx = (q) => { const l1 = ((q[0] - T[0][0]) * (T[2][1] - T[0][1]) - (T[2][0] - T[0][0]) * (q[1] - T[0][1])) / d, l2 = ((T[1][0] - T[0][0]) * (q[1] - T[0][1]) - (q[0] - T[0][0]) * (T[1][1] - T[0][1])) / d, w0 = 1 - l1 - l2;
+        for (const [o, S] of [[op, P], [on, N], [oc, C]]) for (let k = 0; k < 3; k++) o.push(w0 * S[t + k] + l1 * S[t + 3 + k] + l2 * S[t + 6 + k]); };
+      for (const pc of pieces) for (let k = 1; k < pc.length - 1; k++) { vtx(pc[0]); vtx(pc[k]); vtx(pc[k + 1]); }
+    }
+    vb.p = op; vb.n = on; vb.c = oc;
+  }
+  //  정점 색이 위 · 아래로 다른 사각형 (a · b 위 = ca · c · d 아래 = cc) — 구멍 벽의 밝기 그러데이션
+  const putC = (vb, p, n, hex) => { vb.p.push(p[0], p[1], p[2]); vb.n.push(n[0], n[1], n[2]); _c.setHex(hex); vb.c.push(_c.r, _c.g, _c.b); };
+  function quadC(vb, a, b, c, d, ca, cc, want) {
+    let n = cross(sub(b, a), sub(d, a)); const l = Math.hypot(n[0], n[1], n[2]); if (l < 1e-12) return; n = mul(n, 1 / l);
+    if (want && n[0] * want[0] + n[1] * want[1] + n[2] * want[2] < 0) { [a, b] = [b, a]; [c, d] = [d, c]; n = mul(n, -1); }
+    putC(vb, a, n, ca); putC(vb, b, n, ca); putC(vb, c, n, cc); putC(vb, a, n, ca); putC(vb, c, n, cc); putC(vb, d, n, cc);
+  }
+  //  오목한 공동: 투영면 f 위 볼록 다각형 Q 를 D 만큼 판 벽(입구 cA → 안 cB) + 바닥(cF, vbF) — 차체는 cutHole 로 같은 Q 를 잘라 냄
+  function pocket(vb, f, Q, D, cA, cB, cF, vbF) {
+    const n = Q.length, S = [], ax = f.ax;
+    for (let i = 0; i < n; i++) { const a = Q[i], b = Q[(i + 1) % n], m = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.03)); for (let k = 0; k < m; k++) S.push([lerp(a[0], b[0], k / m), lerp(a[1], b[1], k / m)]); }
+    const cu = Q.reduce((s, p) => s + p[0], 0) / n, cv = Q.reduce((s, p) => s + p[1], 0) / n, P = S.map(([X, Y]) => f(X, Y)), C3 = add(f(cu, cv), mul(ax, -D * 0.6));
+    for (let i = 0; i < S.length; i++) { const a = P[i], b = P[(i + 1) % S.length]; if (!a || !b) continue; quadC(vb, add(a, mul(ax, 0.003)), add(b, mul(ax, 0.003)), add(b, mul(ax, -D)), add(a, mul(ax, -D)), cA, cB, sub(C3, mul(add(a, b), 0.5))); }
+    fillPoly(vbF || vb, f, Q, 0.06, -D, cF);
+  }
+  //  기운 날(루버): 투영면 선분 a→b · 안쪽 모서리 깊이 dIn · 바깥 모서리는 sh(투영면) 만큼 옮겨 깊이 dOut · 두께 th(투영면에서 선분에 수직)
+  function louvre(vb, f, a, b, dIn, dOut, sh, th, col) {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, px = -(b[1] - a[1]) / l * th / 2, py = (b[0] - a[0]) / l * th / 2;
+    const ax = f.ax, at = (q, k, h) => { const p = f(q[0] + k * px, q[1] + k * py); return p && add(p, mul(ax, h)); }, ao = [a[0] + sh[0], a[1] + sh[1]], bo = [b[0] + sh[0], b[1] + sh[1]];
+    const O = [at(a, 1, dIn), at(b, 1, dIn), at(bo, 1, dOut), at(ao, 1, dOut)], I = [at(a, -1, dIn), at(b, -1, dIn), at(bo, -1, dOut), at(ao, -1, dOut)];
+    if (O.every((q) => q) && I.every((q) => q)) hexa(vb, O, I, col);
+  }
+  //  바퀴살 막대(윗면 · 두 옆면 — 바퀴 안쪽을 보는 밑면은 없음): 점 pts · 폭 ws · 깊이 t · up 바깥 축 · col 윗면 · cs 옆면 · fc 깎은 면 띠(없으면 생략)
+  function bar(vb, pts, ws, t, up, col, cs, fc) {
+    const n = pts.length, sv = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)]; return nrm(cross(up, sub(b, a))); });
+    const L = pts.map((p, i) => add(p, mul(sv[i], ws[i] / 2))), R = pts.map((p, i) => sub(p, mul(sv[i], ws[i] / 2))), dn = mul(up, -t);
+    for (let i = 0; i < n - 1; i++) {
+      quad3(vb, L[i], L[i + 1], R[i + 1], R[i], col, up);
+      quad3(vb, L[i], L[i + 1], add(L[i + 1], dn), add(L[i], dn), cs, sv[i]);
+      quad3(vb, R[i], R[i + 1], add(R[i + 1], dn), add(R[i], dn), cs, mul(sv[i], -1));
+      if (fc) { const k = 0.24, e = mul(up, 0.0007), A = add(pts[i], e), Bq = add(pts[i + 1], e); quad3(vb, add(A, mul(sv[i], ws[i] * k)), add(Bq, mul(sv[i + 1], ws[i + 1] * k)), sub(Bq, mul(sv[i + 1], ws[i + 1] * k)), sub(A, mul(sv[i], ws[i] * k)), fc, up); }
+    }
+  }
+  //  7 Y 살 단조 휠 (건메탈 · 깎은 면 · 바퀴살이 허브에서 오목하게 솟아 테 밑 배럴로 휘어 들어감 · 빨간 핀라인 · 센터락) · 구멍 + 홈 큰 디스크
+  //   r 타이어 반지름 · w 폭 · ri 휠 반지름 — 왼쪽 · 오른쪽 겸용이라 양면 (05_models_vskin_coupe.js rimGeo 와 같은 짜임 · 스트라이커 GT · 펄스 X9 휠은 그대로)
+  function rimY(r, w, ri, acc) {
+    const vb = new VB(), GM = 0x33373d, SDc = 0x17191c, FC = 0x6a7078, rh = 0.05, re = ri * 0.955;
+    vb.add(latheX([[ri * 0.95, w * 0.42], [ri * 0.95, -w * 0.42]], 14), mtx(0, 0, 0), 0x1f2023);                                                               // 안쪽 배럴 (안을 향함)
+    for (const sd of [1, -1]) {
+      const x0 = sd * w * 0.44, up = [sd, 0, 0], X = (rr) => x0 - sd * (0.007 + 0.044 * Math.pow(clamp(1 - (rr - rh) / (re - rh), 0, 1), 1.35)), P = (rr, a) => [X(rr), Math.cos(a) * rr, Math.sin(a) * rr];
+      vb.add(latheX([[ri * 0.95, -0.02], [ri * 1.01, -0.009], [ri * 0.944, 0]], 20), mtx(x0, 0, 0, 0, sd > 0 ? 0 : Math.PI, 0), 0x3a3e45);   // 테 입술
+      { const g = new THREE.RingGeometry(ri * 0.958, ri * 0.97, 18, 1); g.rotateY(sd * Math.PI / 2); vb.add(g, mtx(x0 + sd * 0.0009, 0, 0), acc); }                // 빨간 핀라인
+      // 큰 디스크 (밝은 마찰면 · 구멍 · 굽은 홈) + 어두운 모자
+      { const g = new THREE.RingGeometry(r * 0.3, r * 0.67, 18, 1); g.rotateY(sd * Math.PI / 2); vb.add(g, mtx(sd * 0.026, 0, 0), 0x3e4146); }
+      { const g = new THREE.CircleGeometry(r * 0.3, 10); g.rotateY(sd * Math.PI / 2); vb.add(g, mtx(sd * 0.033, 0, 0), 0x232427); }
+      for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, rr = i % 2 ? 0.168 : 0.142, g = new THREE.CircleGeometry(0.0058, 4); g.rotateY(sd * Math.PI / 2); vb.add(g, mtx(sd * 0.0268, Math.cos(a) * rr, Math.sin(a) * rr), 0x1c1d1f); }
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.26, A = [sd * 0.0268, Math.cos(a) * 0.118, Math.sin(a) * 0.118], Bq = [sd * 0.0268, Math.cos(a + 0.42) * 0.212, Math.sin(a + 0.42) * 0.212], q = nrm(cross([sd, 0, 0], sub(Bq, A))), e = 0.002; quad3(vb, add(A, mul(q, e)), add(Bq, mul(q, e)), sub(Bq, mul(q, e)), sub(A, mul(q, e)), 0x1c1d1f, [sd, 0, 0]); }
+      // 7 Y 살: 줄기(허브 → 0.125) → 두 팔(벌어져 테 밑으로)
+      for (let i = 0; i < 7; i++) {
+        const a = i / 7 * TAU + 0.22, rs = 0.122;
+        bar(vb, [P(rh * 0.92, a), P(rs, a)], [0.036, 0.026], 0.02, up, GM, SDc);
+        for (const k of [-1, 1]) { const E = P(re, a + k * 0.205); E[0] = x0 - sd * 0.011; bar(vb, [P(rs - 0.006, a + k * 0.03), P(0.178, a + k * 0.118), E], [0.02, 0.017, 0.0145], 0.02, up, GM, SDc, FC); }
+      }
+      // 허브 · 센터락(티타늄 육각 너트 · 빨간 고리 · 검은 캡)
+      const xh = X(rh);
+      { const g = new THREE.CylinderGeometry(rh, rh * 1.08, 0.03, 12, 1, true); g.rotateZ(Math.PI / 2); vb.add(g, mtx(xh - sd * 0.01, 0, 0), GM); }
+      { const g = new THREE.CircleGeometry(rh, 12); g.rotateY(sd * Math.PI / 2); vb.add(g, mtx(xh + sd * 0.004, 0, 0), GM); }
+      { const g = new THREE.CylinderGeometry(0.031, 0.034, 0.018, 6); g.rotateZ(Math.PI / 2); vb.add(g, mtx(xh + sd * 0.012, 0, 0), 0x9ba2ab); }
+      { const g = new THREE.RingGeometry(0.019, 0.026, 12, 1); g.rotateY(sd * Math.PI / 2); vb.add(g, mtx(xh + sd * 0.0215, 0, 0), acc); }
+      { const g = new THREE.CircleGeometry(0.019, 10); g.rotateY(sd * Math.PI / 2); vb.add(g, mtx(xh + sd * 0.021, 0, 0), 0x111214); }
+    }
+    return vb.build();
+  }
 
   // ============================================================
   function build(sk) {
@@ -154,6 +247,16 @@
     };
     B.loft(body, 0.1, bodyCol({ g: gloss, m: matte }), null, () => W);
     B.loft(lo.body, 0.22, bodyCol({ g: lo.gloss, m: lo.matte }), [0, 1, 2, 4, 6, 7, 9, 11, 12, 13, 14, 15, 17, 18, 19, 20], () => W);
+    // ---------- 공기 길 구멍 (2026-12-21): 차체 로프트(도장 · 아랫입술 카본)를 실제로 뚫음 — 벽 · 바닥 · 날은 아래 각 부분에서 같은 다각형으로 ----------
+    //  앞(투영 x · y): 가운데 입 CM · 큰 바깥 흡입구 OI / 옆(투영 z · y): 문 오목면 끝 흡입구 SIP · 앞바퀴 뒤 배출 아가미 GX · 엉덩이 배출구 RVQ
+    const CM = [[-0.28, 0.39], [0.28, 0.39], [0.39, 0.3], [0.365, 0.248], [-0.365, 0.248], [-0.39, 0.3]];
+    const OI = (s) => [[0.47, 0.25], [0.82, 0.25], [0.885, 0.3], [0.88, 0.425], [0.56, 0.432]].map(([x, y]) => [s * x, y]);
+    const SIP = [[-0.4, 0.872], [-0.865, 0.878], [-0.87, 0.56], [-0.8, 0.47], [-0.66, 0.445]], ACQ = [[1.98, 0.35], [1.875, 0.355], [1.85, 0.6], [1.94, 0.612]], GX = [[0.9, 0.62], [0.785, 0.69], [0.755, 0.52], [0.85, 0.44]], RVQ = [[-1.82, 0.79], [-2.06, 0.805], [-2.17, 0.52], [-1.93, 0.5]];
+    for (const vb of [body, gloss, matte]) {
+      const fr = (n, m) => n[2] > 0.12 && m[2] > 1.9;
+      for (const Q of [CM, OI(1), OI(-1)]) cutHole(vb, (p) => [p[0], p[1]], Q, fr);
+      both((s) => { const sd = (n, m) => n[0] * s > 0.3 && m[0] * s > 0.5; for (const Q of [SIP, GX, RVQ, ACQ]) cutHole(vb, (p) => [p[2], p[1]], Q, sd); });
+    }
     // ---------- 투영면 ----------
     const TP = (X, Y) => [X, B.topY(Y, X), Y]; TP.ax = [0, 1, 0]; TP.ey = [0, 0, 1];
     const FR = aurProj(B, [0, 0, -1], [0, 1, 0], [0, 0, 2.44], 0.3, 0.9);
@@ -217,37 +320,54 @@
     //  방향등: 10칸 안 → 밖 (양쪽 함께)
     for (let k = 0; k < 10; k++) { both((s) => aurStrip(fx.amber, HL, [HU(s, 0.4 + k * 0.058, 0.86), HU(s, 0.4 + k * 0.058 + 0.044, 0.86)], 0.011, 0.018, AMB, 2)); mark('amber'); }
 
-    // ---------- 앞: 엠블럼 · 가운데 · 옆 벌집 흡입구(차체색 날) · 에어 커튼 · 카본 스플리터(옆 날개 · 카나드) · 빨간 견인 고리 · 센서 ----------
-    { const p = FR(0, 0.418), n = aurN(FR, 0, 0.418), M = (o, sc) => faceM(add(p, mul(n, o)), n, sc);
-      chrome.add(shapeG(SHIELD.map(([x, y]) => [x * 1.14, y * 1.1 - 0.01])), M(0.003, 0.068), 0xd9dee4); gloss.add(shapeG(SHIELD), M(0.005, 0.068), RED); fx.emb.add(shapeG(BOLT), M(0.007, 0.068), 0xfff1dc); }
-    { const Q = [[-0.34, 0.405], [0.34, 0.405], [0.425, 0.335], [0.415, 0.235], [-0.415, 0.235], [-0.425, 0.335]];
-      fillPoly(matte, FR, Q, 0.04, 0.006, MESH);
-      for (let k = 0; k < 15; k++) { const x = lerp(-0.38, 0.38, k / 14), [ya, yb] = yr(Q, x); fin(matte, FR, [x, ya + 0.01], [x, yb - 0.01], 0.0, 0.012, 0.005, 0x1a1c1f); }   // 라디에이터 날
-      honey(matte, FR, Q, 0.026, 0.016, 0.005, 0x1d1f23);
-      aurRim(gloss, FR, Q, [[-0.003, -0.004], [-0.003, 0.018], [0.006, 0.022], [0.016, 0]], BK, undefined, 0.05);
-      const cp = FR(0, 0.39); chrome.add(new THREE.RingGeometry(0.009, 0.013, 10, 1), mtx(0, 0.39, cp[2] + 0.024), 0xc4cad1); matte.add(new THREE.CircleGeometry(0.009, 10), mtx(0, 0.39, cp[2] + 0.023), 0x040405);
-      aurPatch(lo.matte, FR, quadUV([[-0.42, 0.235], [0.42, 0.235], [0.34, 0.405], [-0.34, 0.405]]), 3, 1, 0.045, MESH); }
+    // ---------- 앞 (2026-12-21 공격적으로): 날카로운 범퍼 — 정말 패인 가운데 입(카본 가로 날 · 빨간 앞날 · 라디에이터) · 큰 바깥 흡입구(12 cm 공동 · 비스듬한 카본 날 넷 · 라디에이터 면)
+    //            흡입구 테 = 차체색 날카로운 입술 · 흡입구 사이 차체색 송곳 날(가운데 능선 · 빨간 견인 고리) · 엠블럼 · 카본 스플리터(빨간 앞날 · 큰 끝판 · 카나드 둘) · 센서 ----------
+    const LIP = [[-0.003, -0.004], [-0.003, 0.013], [0.003, 0.019], [0.016, 0.007], [0.026, -0.003]], WD = 0x1c1e22, WK = 0x050506, FL = 0x141619, RF = 0x30343a;
+    { const p = FR(0, 0.45), n = aurN(FR, 0, 0.45), M = (o, sc) => faceM(add(p, mul(n, o)), n, sc);
+      chrome.add(shapeG(SHIELD.map(([x, y]) => [x * 1.14, y * 1.1 - 0.01])), M(0.003, 0.055), 0xd9dee4); gloss.add(shapeG(SHIELD), M(0.005, 0.055), RED); fx.emb.add(shapeG(BOLT), M(0.007, 0.055), 0xfff1dc); }
+    { // 가운데 입: 10 cm 공동 · 라디에이터 가로 날 · 가운데 세로 받침 · 카본 가로 날(빨간 앞날)
+      pocket(matte, FR, CM, 0.1, WD, WK, FL);
+      for (let k = 1; k <= 5; k++) { const y = lerp(0.248, 0.39, k / 6), [xa, xb] = xr(CM, y); finL(matte, FR, [xa + 0.006, y], [xb - 0.006, y], -0.1, -0.086, 0.005, RF, 0.26); }
+      fin(gloss, FR, [0, 0.252], [0, 0.386], -0.1, -0.035, 0.014, CB);
+      { const y = 0.318, [xa, xb] = xr(CM, y); finL(gloss, FR, [xa + 0.003, y], [xb - 0.003, y], -0.06, -0.006, 0.016, CB, 0.16); finL(gloss, FR, [xa + 0.003, y], [xb - 0.003, y], -0.009, -0.003, 0.0175, RED, 0.16); }
+      aurRim(body, FR, CM, LIP, W, undefined, 0.04);
+      aurPatch(lo.matte, FR, quadUV([[-0.37, 0.248], [0.37, 0.248], [0.28, 0.39], [-0.28, 0.39]]), 3, 1, 0.045, MESH); }
     both((s) => {
-      const Q = [[0.465, 0.235], [0.84, 0.24], [0.895, 0.36], [0.9, 0.45], [0.49, 0.41]].map(([x, y]) => [s * x, y]), BL = [[0.69, 0.236], [0.77, 0.238], [0.62, 0.423], [0.555, 0.417]].map(([x, y]) => [s * x, y]);
-      fillPoly(matte, FR, Q, 0.035, 0.006, MESH);
-      for (let k = 0; k < 6; k++) { const x = s * lerp(0.51, 0.87, k / 5), [ya, yb] = yr(Q, x); fin(matte, FR, [x, ya + 0.01], [x, yb - 0.01], 0, 0.012, 0.005, 0x1a1c1f); }
-      honey(matte, FR, Q, 0.027, 0.016, 0.005, 0x1d1f23, [BL]);
-      aurRim(body, FR, Q, [[-0.003, -0.004], [-0.003, 0.016], [0.006, 0.02], [0.016, 0]], W, undefined, 0.05);
-      aurPatch(body, FR, quadUV(BL), 2, 5, 0.022, W); aurRim(body, FR, BL, [[0, -0.004], [0, 0.022]], W, undefined, 0.04);        // 차체색 대각 날
-      aurPatch(lo.matte, FR, quadUV([[s * 0.465, 0.235], [s * 0.84, 0.24], [s * 0.9, 0.45], [s * 0.49, 0.41]]), 2, 1, 0.045, MESH);
-      // 견인 고리 (빨강) · 센서
+      const Q = OI(s);
+      pocket(matte, FR, Q, 0.12, WD, WK, FL);
+      for (let k = 0; k < 8; k++) { const x = s * lerp(0.5, 0.86, k / 7), [ya, yb] = yr(Q, x); fin(matte, FR, [x, ya + 0.008], [x, yb - 0.008], -0.12, -0.106, 0.004, RF); }   // 라디에이터 면 (세로 날)
+      //  비스듬한 카본 날 넷: 입구 1.5 cm 안 앞 모서리 → 바닥에서 바깥으로 3 cm (공기를 앞바퀴 쪽으로)
+      for (const x0 of [0.58, 0.65, 0.72, 0.79]) {
+        const xa = s * x0, xb = s * (x0 + 0.03), [ya, yb] = yr(Q, xa), [yc, yd] = yr(Q, xb), th = 0.0045;
+        const at = (x, y, h, o) => { const p = FR(x, y); return p && [p[0] + o, p[1], p[2] + h]; };
+        const O = [at(xa, yb - 0.006, -0.015, th), at(xb, yd - 0.006, -0.114, th), at(xb, yc + 0.006, -0.114, th), at(xa, ya + 0.006, -0.015, th)], I = O.map((q, k) => q && [q[0] - 2 * th, q[1], q[2]]);
+        if (O.every((q) => q)) hexa(gloss, O, I, CB);
+      }
+      aurRim(body, FR, Q, LIP, W, undefined, 0.04);
+      // 송곳 날 가운데 능선 (차체색 · 날카로운 접힌 선)
+      finL(body, FR, [s * 0.5, 0.425], [s * 0.422, 0.262], -0.002, 0.009, 0.01, W, 0.04);
+      aurPatch(lo.matte, FR, quadUV([[s * 0.47, 0.248], [s * 0.84, 0.248], [s * 0.905, 0.428], [s * 0.56, 0.432]]), 2, 1, 0.045, MESH);
+      // 견인 고리 (빨강 · 송곳 날 끝) · 센서
       const tz = (FR(s * 0.444, 0.24) || [0, 0, 2.42])[2]; gloss.box(s * 0.428, 0.207, tz - 0.01, s * 0.46, 0.249, tz + 0.022, RA);
-      for (const x of [0.15, 0.31]) { const p = FR(s * x, 0.442); if (p) { const n = aurN(FR, s * x, 0.442); matte.add(new THREE.CircleGeometry(0.011, 8), faceM(add(p, mul(n, 0.002)), n), 0x2a2c30); } }
+      for (const x of [0.15, 0.31]) { const p = FR(s * x, 0.448); if (p) { const n = aurN(FR, s * x, 0.448); matte.add(new THREE.CircleGeometry(0.011, 8), faceM(add(p, mul(n, 0.002)), n), 0x2a2c30); } }
     });
-    // 스플리터 (노즈 곡선 + 4 cm) · 끝 날개 · 카나드 둘
-    { const R = []; for (let i = 0; i <= 7; i++) { const z = 1.84 + (2.44 - 1.84) * i / 7; R.push([B.sideX(z, 0.24) * 0.99 + 0.035, z]); }
-      const xe = R[R.length - 1][0], Fr = []; for (let i = 1; i < 8; i++) { const x = xe - 2 * xe * i / 8; Fr.push([x, 2.44 + 0.045 - 0.02 * (x / xe) ** 2]); }
-      gloss.add(aurShape([...R, ...Fr, ...R.slice().reverse().map(([x, z]) => [-x, z])], 0.02, 'xz', 0.004), mtx(0, 0.19, 0), CB);
-      lo.gloss.add(aurShape([...R, ...Fr, ...R.slice().reverse().map(([x, z]) => [-x, z])], 0.02, 'xz', 0), mtx(0, 0.19, 0), CB);
+    // 스플리터 (노즈 곡선 + 4.5 cm · 2.4 cm 두께 · 빨간 앞날) · 큰 끝판 · 카나드 둘(윗것 빨간 앞날)
+    { const R = []; for (let i = 0; i <= 8; i++) { const z = 1.84 + (2.44 - 1.84) * i / 8; R.push([B.sideX(z, 0.24) * 0.99 + 0.035, z]); }
+      const xe = R[R.length - 1][0], Fr = []; for (let i = 1; i < 10; i++) { const x = xe - 2 * xe * i / 10; Fr.push([x, 2.44 + 0.045 - 0.02 * (x / xe) ** 2]); }
+      const OUT = [...R, ...Fr, ...R.slice().reverse().map(([x, z]) => [-x, z])];
+      gloss.add(aurShape(OUT, 0.022, 'xz', 0.003), mtx(0, 0.186, 0), CB);
+      lo.gloss.add(aurShape(OUT, 0.022, 'xz', 0), mtx(0, 0.186, 0), CB);
+      { const E = [...R.slice(4), ...Fr, ...R.slice(4).reverse().map(([x, z]) => [-x, z])];
+        ribbon(gloss, E.map(([x, z], i) => { const a = E[Math.max(0, i - 1)], b = E[Math.min(E.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; let n = [dz / l, 0, -dx / l]; if (n[0] * x + n[2] * (z - 2.1) < 0) n = mul(n, -1); return { p: [x + n[0] * 0.0034, 0.199, z + n[2] * 0.0034], n }; }), 0.009, RED); }
       both((s) => {
-        gloss.add(aurShape([[1.88, 0.205], [2.2, 0.205], [2.22, 0.245], [2.08, 0.27], [1.92, 0.26]], 0.012, 'zy', 0.002), mtx(s * (R[3][0] - 0.004) - 0.006, 0, 0), CB);   // 스플리터 끝 날개
-        for (const [y, z0, z1] of [[0.345, 2.14, 2.34], [0.292, 2.18, 2.37]]) { const zs = [z0, (z0 + z1) / 2, z1], In = zs.map((z) => [B.sideX(z, y) - 0.012, z]), P = [...In, [In[2][0] + 0.06, z1 - 0.012], [In[1][0] + 0.075, zs[1]], [In[0][0] + 0.07, z0 + 0.03]].map(([x, z]) => [s * x, z]);
-          gloss.add(aurShape(P, 0.007, 'xz', 0.002), mtx(0, y, 0), CB); }
+        const EP = [[1.86, 0.19], [2.2, 0.19], [2.235, 0.208], [2.13, 0.305], [1.975, 0.296], [1.89, 0.25]];
+        gloss.add(aurShape(EP, 0.012, 'zy', 0.002), mtx(s * (R[3][0] - 0.004) - 0.006, 0, 0), CB);   // 스플리터 끝판 (뾰족)
+        gloss.add(aurShape([[2.13, 0.305], [2.235, 0.208], [2.226, 0.204], [2.122, 0.298]], 0.0135, 'zy', 0.001), mtx(s * (R[3][0] - 0.004) - 0.0068, 0, 0), RED);
+        for (const [y, z0, z1, o, red] of [[0.362, 2.05, 2.235, 0.075, 1], [0.302, 2.08, 2.26, 0.065, 0]]) {
+          const zs = [z0, (z0 + z1) / 2, z1], In = zs.map((z) => [B.sideX(z, y) - 0.012, z]), P = [...In, [In[2][0] + 0.022, z1 - 0.004], [In[0][0] + o, z0 + 0.012]].map(([x, z]) => [s * x, z]);
+          gloss.add(aurShape(P, 0.009, 'xz', 0.002), mtx(0, y, 0), CB);
+          if (red) { const A = P[3], Bq = P[4]; ribbon(gloss, [A, Bq].map(([x, z]) => ({ p: [x, y + 0.0045, z], n: [0, 1, 0] })), 0.006, RED); }
+        }
       }); }
     // 보닛 S 덕트 (날 일곱 · 크롬 입술) · 빨간 가운데 줄 · 펜더 루버
     { const Q = [[-0.22, 2.16], [0.22, 2.16], [0.25, 1.88], [-0.25, 1.88]];
@@ -258,33 +378,38 @@
       lo.matte.box(-0.24, B.topY(2.0, 0) - 0.005, 1.88, 0.24, B.topY(2.0, 0) + 0.006, 2.16, MESH);
       both((s) => { for (let k = 0; k < 5; k++) { const z = 1.08 + k * 0.05; aurPatch(matte, TP, quadUV([[s * 0.715, z - 0.009], [s * 0.885, z - 0.009], [s * 0.885, z + 0.009], [s * 0.715, z + 0.009]]), 3, 1, 0.0015, MESH); } }); }
 
-    // ---------- 옆: 문 뒤 큰 흡입구(그물 · 뒤 냉각 날 · 차체색 대각 날) · 펜더 배출구 · 에어 커튼 · 뒤 옆 배출구 · 사이드미러 · 옆 표시등 ----------
-    const SIN = [[-0.42, 0.876], [-0.885, 0.88], [-0.892, 0.66], [-0.86, 0.53], [-0.7, 0.452]], BLD = [[-0.5, 0.876], [-0.585, 0.878], [-0.84, 0.5], [-0.765, 0.47]];
+    // ---------- 옆 (2026-12-21 공기 길): 문 오목면 끝 깊은 흡입구(6.5 cm 공동 · 가로 카본 날 · 빨간 앞날 · 라디에이터 면) · 앞바퀴 뒤 배출 아가미(카본 날 셋)
+    //            엉덩이 배출구(공동 · 아래로 기운 날 넷) · 카본 사이드 스커트 날 · 에어 커튼 · 사이드미러 · 옆 표시등 ----------
+    const LIPS = [[-0.003, -0.004], [-0.003, 0.012], [0.004, 0.016], [0.016, 0.005], [0.028, -0.003]];
     both((s) => {
       const fd = SD(s);
-      fillPoly(matte, fd, SIN, 0.06, 0.002, MESH);
-      for (let k = 0; k < 8; k++) { const z = lerp(-0.47, -0.875, k / 7), [ya, yb] = yr(SIN, z); fin(matte, fd, [z, ya + 0.012], [z, yb - 0.012], 0, 0.014, 0.006, 0x1d1f23); }
-      honey(matte, fd, SIN, 0.03, 0.02, 0.006, 0x1d1f23, [BLD]);
-      aurRim(body, fd, SIN, [[-0.003, -0.004], [-0.003, 0.01], [0.006, 0.013], [0.014, 0.002]], W, undefined, 0.06);
-      { const uv = quadUV(BLD); for (let k = 0; k < 6; k++) { const c = [[0, k / 6], [1, k / 6], [1, (k + 1) / 6], [0, (k + 1) / 6]].map(([u, v]) => uv(u, v)); hexa(body, c.map(([z, y]) => [s * (B.sideX(z, y) - 0.006), y, z]), c.map(([z, y]) => [s * (B.meshX(z, y) + 0.002), y, z]), W); } }
-      // 앞 펜더 배출구 (날 셋 · 차체색 테)
-      const FO = [[1.02, 0.64], [0.86, 0.69], [0.83, 0.46], [0.93, 0.42]];
-      aurPatch(matte, fd, quadUV([[0.93, 0.42], [0.83, 0.46], [0.86, 0.69], [1.02, 0.64]]), 3, 5, 0.0015, MESH);
-      for (const v of [0.28, 0.52, 0.76]) { const a = [lerp(0.93, 1.02, v) - 0.004, lerp(0.42, 0.64, v)], b = [lerp(0.83, 0.86, v) + 0.004, lerp(0.46, 0.69, v)]; fin(body, fd, a, b, -0.003, 0.009, 0.014, W); }
-      aurRim(body, fd, FO, [[-0.003, -0.004], [-0.003, 0.007], [0.004, 0.01], [0.012, 0.004], [0.018, -0.003]], W, undefined, 0.06);
-      // 에어 커튼 (앞바퀴 앞 세로 틈)
-      const AC = [[1.9, 0.345], [1.8, 0.35], [1.77, 0.6], [1.86, 0.615]];
-      aurPatch(matte, fd, quadUV(AC), 2, 4, 0.0015, MESH);
-      aurRim(body, fd, AC, [[-0.003, -0.004], [-0.003, 0.006], [0.004, 0.009], [0.012, -0.003]], W, undefined, 0.06);
-      // 뒤 옆 배출구 (엉덩이 뒷바퀴 뒤 · 벌집 · 가로 날 넷 · 낮아진 어깨에 맞춰 아래로)
-      const RV = [[-1.82, 0.79], [-2.06, 0.805], [-2.17, 0.52], [-1.93, 0.5]];
-      aurPatch(matte, fd, quadUV([[-1.93, 0.5], [-2.17, 0.52], [-2.06, 0.805], [-1.82, 0.79]]), 6, 4, 0.0015, MESH);
-      honey(matte, fd, RV, 0.026, 0.008, 0.005, 0x1d1f23);
-      for (const v of [0.2, 0.4, 0.6, 0.8]) finL(gloss, fd, [lerp(-1.93, -1.82, v) - 0.01, lerp(0.5, 0.79, v)], [lerp(-2.17, -2.06, v) + 0.01, lerp(0.52, 0.805, v)], -0.003, 0.014, 0.012, BK, 0.1);
-      aurRim(body, fd, RV, [[-0.003, -0.004], [-0.003, 0.016], [0.004, 0.02], [0.014, 0.004], [0.02, -0.003]], W, undefined, 0.06);
+      pocket(matte, fd, SIP, 0.065, WD, WK, FL);
+      for (let k = 0; k < 10; k++) { const z = lerp(-0.46, -0.855, k / 9), [ya, yb] = yr(SIP, z); fin(matte, fd, [z, ya + 0.01], [z, yb - 0.01], -0.065, -0.052, 0.005, RF); }   // 라디에이터 면
+      { const y = 0.7, [za, zb] = xr(SIP, y); finL(gloss, fd, [za + 0.004, y], [zb - 0.004, y], -0.05, -0.004, 0.013, CB, 0.13); finL(gloss, fd, [za + 0.004, y], [zb - 0.004, y], -0.008, -0.002, 0.0135, RED, 0.13); }
+      { const y = 0.56, [za, zb] = xr(SIP, y); finL(gloss, fd, [za + 0.004, y], [zb - 0.004, y], -0.05, -0.012, 0.01, CB, 0.13); }
+      aurRim(body, fd, SIP, LIPS, W, undefined, 0.05);
+      // 앞바퀴 뒤 배출 아가미: 공동 4 cm · 카본 날 셋 (안쪽 모서리 앞 · 바깥 모서리 뒤로 3 cm — 바퀴집 공기를 뒤로 뽑음)
+      pocket(matte, fd, GX, 0.04, WD, WK, FL);
+      for (const v of [0.2, 0.47, 0.74]) { const T = [lerp(0.935, 0.8, v), lerp(0.62, 0.7, v)], Bm = [lerp(0.87, 0.755, v), lerp(0.43, 0.52, v)]; louvre(gloss, fd, [T[0] + 0.004, T[1] - 0.012], [Bm[0] + 0.004, Bm[1] + 0.012], -0.036, 0.003, [-0.028, 0], 0.006, CB); }
+      aurRim(body, fd, GX, LIPS, W, undefined, 0.05);
+      // 엉덩이 배출구: 공동 5 cm · 아래로 기운 가로 날 넷
+      pocket(matte, fd, RVQ, 0.05, WD, WK, FL);
+      for (const v of [0.18, 0.39, 0.6, 0.81]) louvre(gloss, fd, [lerp(-1.93, -1.82, v) - 0.008, lerp(0.5, 0.79, v) + 0.012], [lerp(-2.17, -2.06, v) + 0.012, lerp(0.52, 0.805, v) + 0.012], -0.045, 0.002, [0, -0.026], 0.006, CB);
+      aurRim(body, fd, RVQ, LIPS, W, undefined, 0.05);
       aurPatch(gloss, fd, quadUV([[-2.22, 0.43], [-2.3, 0.432], [-2.3, 0.454], [-2.22, 0.452]]), 2, 1, 0.003, 0x7a0d12);             // 뒤 반사판
-      aurPatch(lo.matte, fd, quadUV([[-0.42, 0.876], [-0.885, 0.88], [-0.89, 0.62], [-0.7, 0.452]]), 2, 2, 0.016, MESH);
+      aurPatch(lo.matte, fd, quadUV([[-0.4, 0.872], [-0.865, 0.878], [-0.87, 0.56], [-0.66, 0.445]]), 2, 2, 0.016, MESH);
       aurPatch(lo.matte, fd, quadUV([[-1.93, 0.5], [-2.17, 0.52], [-2.06, 0.805], [-1.82, 0.79]]), 2, 1, 0.01, MESH);
+      aurPatch(lo.matte, fd, quadUV([[0.85, 0.44], [0.755, 0.52], [0.785, 0.69], [0.9, 0.62]]), 1, 1, 0.01, MESH);
+      // 카본 사이드 스커트 날 (문턱 밑 3.5 cm 튀어나옴 · 끝이 뾰족 · 바깥 면 빨간 줄)
+      { const ZS = [0.93, 0.8, 0.5, 0.2, -0.1, -0.4, -0.7, -0.86, -0.93], wd = (z) => 0.035 * Math.min(1, (0.93 - z) / 0.14, (z + 0.93) / 0.12) + 0.004, yk = 0.232;
+        const In = ZS.map((z) => [B.sideX(z, yk + 0.006) - 0.012, z]), Out = ZS.map((z, i) => [In[i][0] + 0.012 + wd(z), z]);
+        gloss.add(aurShape([...In, ...Out.slice().reverse()].map(([x, z]) => [s * x, z]), 0.013, 'xz', 0.002), mtx(0, yk, 0), CB);
+        ribbon(gloss, Out.slice(1, -1).map(([x, z]) => ({ p: [s * (x + 0.0015), yk + 0.0065, z], n: [s, 0, 0] })), 0.006, RED);
+        lo.gloss.box(s * (B.sideX(0, 0.24) - 0.01), yk, -0.9, s * (B.sideX(0, 0.24) + 0.03), yk + 0.012, 0.9, CB); }
+      // 에어 커튼 (앞바퀴 앞 세로 틈 · 3 cm 공동 · 날 둘)
+      pocket(matte, fd, ACQ, 0.03, WD, WK, FL);
+      for (const v of [0.35, 0.68]) louvre(gloss, fd, [lerp(1.975, 1.94, v) - 0.004, lerp(0.35, 0.612, v)], [lerp(1.878, 1.85, v) + 0.006, lerp(0.355, 0.6, v)], -0.026, 0.002, [0, -0.012], 0.005, CB);
+      aurRim(body, fd, ACQ, [[-0.003, -0.004], [-0.003, 0.008], [0.004, 0.011], [0.014, -0.003]], W, undefined, 0.06);
       // 사이드미러: 카본 받침 · 차체색 몸통(반 타원) · 거울(크롬) · 바깥 끝 LED(호박색)
       const zm = 0.58, xb = B.sideX(zm, 0.93), xc = s * (xb + 0.075);
       gloss.add(aurShape([[0.64, 0.925], [0.585, 0.925], [0.6, 1.0], [0.648, 1.0]], 0.022, 'zy', 0.004), mtx(s * (xb + 0.005) - 0.011, 0, 0, 0, 0, s * 0.35), CB);
@@ -331,97 +456,119 @@
       ribbon(gloss, CZ.map((z) => ({ p: [0, B.topY(z, 0) + 0.0105, z], n: [0, 1, 0] })), 0.044, RED);
       lo.gloss.box(-0.3, B.topY(-2.0, 0), -2.3, 0.3, B.topY(-2.0, 0) + 0.01, -1.56, CB); }
 
-    // ---------- 가는 고정 날개(덮개 위 15 cm): 카본 익형(2x2 능직) · 거니 · 작은 끝판(빨간 윗날) · 지느러미 위 지지대 둘(티타늄 볼트) · 보조 제동등 ----------
-    { const CH = 0.36, AF = aurAirfoil(CH, 0.1, 0.05, 0.4, 9).slice().reverse(), a = 0.085, zc = -2.05, yc = 1.075, SPAN = 0.9, NX = 12, XS = 0.47;
-      const wp = ([z, y]) => [zc + z * Math.cos(a) + y * Math.sin(a), yc + y * Math.cos(a) - z * Math.sin(a)];
-      const prof = [...AF, AF[0]].map(wp), P = Array.from({ length: NX + 1 }, (_, i) => prof.map(([z, y]) => [SPAN * i / NX, y, z])), out = (p) => [0, p[1] - yc, p[2] - zc];
-      grid(P, P.map((r) => r.map(() => CB)), false, (i, j) => [gloss, (i + j) % 2 ? CB : CB2], out);
-      { const Q = P.map((r) => r.map(([x, y, z]) => [-x, y, z])); grid(Q, Q.map((r) => r.map(() => CB)), false, (i, j) => [gloss, (i + j) % 2 ? CB : CB2], out); }
-      const te = wp([-CH / 2, 0]); gloss.box(-SPAN, te[1] - 0.005, te[0] - 0.002, SPAN, te[1] + 0.017, te[0] + 0.01, BK);
-      fx.brake.box(-0.13, te[1] + 0.004, te[0] - 0.0045, 0.13, te[1] + 0.013, te[0] - 0.0025, 0xff1a2a); lo.brake.box(-0.13, te[1] + 0.004, te[0] - 0.006, 0.13, te[1] + 0.013, te[0] - 0.002, 0xff1a2a);
-      //  끝판: 날개 끝을 감싸 아래로 휜 작은 판 · 지지대: 지느러미 꼭대기에서 앞으로 기운 날 (아래 받침 · 볼트)
-      const END = [[-1.85, 1.088], [-2.255, 1.13], [-2.27, 1.006], ...bez([-2.27, 1.006], [-2.15, 0.996], [-1.98, 1.008], [-1.86, 1.05], 4).slice(1)];
-      const yb = (z) => CR(z) - 0.006, PYL = [[-2.205, yb(-2.205)], ...bez([-2.085, yb(-2.085)], [-2.06, 1.0], [-2.03, 1.04], [-1.99, 1.07], 4), [-2.08, 1.075], ...bez([-2.095, 1.068], [-2.13, 1.03], [-2.17, 0.99], [-2.205, yb(-2.205) + 0.004], 3).slice(1, -1)];
+    // ---------- 액티브 리어 윙 (2026-12-21 · 얇고 넓은 카본): 지느러미 뒤 끝 카본 받침(열 변색 티타늄 고리 · 고정) 둘에서 솟는 스완넥 기둥
+    //   피벗 = 받침 구멍 − (0, 0.2, −0.04): 다 솟으면 피벗이 구멍에 와서 기울기(에어브레이크)는 구멍이 축 · 크롬 램이 솟는 방향으로 기울어 구멍을 따라 미끄러짐 (쉴 때는 받침 · 몸 속)
+    //   날개: 2.2 cm 두께 익형(시위 0.27 → 끝 0.245 · 끝이 3 cm 뒤로 · 1.2 cm 위로 휨) · 카본 능직 칸 · 빨간 거니 · 작은 끝판(빨간 뒷날) · 보조 제동등(brake2) — 뒷좌석 머리 칸(z ≥ −1.458)보다 40 cm 뒤 ----------
+    const XS = 0.465, ZS = -2.2, YS = 1.003, PV = [0, YS - 0.2, ZS + 0.04], Lw = (p) => [p[0], p[1] - PV[1], p[2] - PV[2]], Lz = ([z, y]) => [z - PV[2], y - PV[1]];
+    const wing = { pivot: PV, gloss: new VB(), chrome: new VB(), fx: { brake2: new VB() } }, WL = new VB();
+    { const SPAN = 0.9, NX = 16, a = 0.1, AFc = (c) => aurAirfoil(c, 0.082, 0.05, 0.4, 9), up = [0, Math.cos(a), Math.sin(a)], fw = [0, -Math.sin(a), Math.cos(a)];
+      const st = (x) => { const k = (x / SPAN) ** 2; return { c: 0.27 - 0.025 * k, zc: -2.045 - 0.03 * k, yc: 1.06 + 0.012 * k }; };
+      const wp = (x, z, y, S) => Lw([x, S.yc + y * Math.cos(a) - z * Math.sin(a), S.zc + z * Math.cos(a) + y * Math.sin(a)]);
+      const P = Array.from({ length: 2 * NX + 1 }, (_, i) => { const x = -SPAN + SPAN * i / NX, S = st(x); return AFc(S.c).map(([z, y]) => wp(x, z, y, S)); });
+      grid(P, P.map((r) => r.map(() => CB)), true, (i, j) => [wing.gloss, (i + j) % 2 ? CB : CB2], (p) => { const S = st(p[0]), c = Lw([p[0], S.yc, S.zc]); return [0, p[1] - c[1], p[2] - c[2]]; });
+      // 거니 (빨강 · 뒷날 위 1.1 cm)
+      const G = P.map((r) => { const T = r[9]; return [T, add(T, mul(up, 0.011)), add(add(T, mul(up, 0.011)), mul(fw, 0.0035)), add(T, mul(fw, 0.0035))]; }), gc = add(add(G[NX][0], mul(up, 0.0055)), mul(fw, 0.00175));
+      grid(G, G.map((r) => r.map(() => RED)), true, () => [wing.gloss, RED], (p) => sub(p, gc));
+      { const T = G[NX][0]; wing.fx.brake2.box(-0.13, T[1] + 0.002, T[2] - 0.0026, 0.13, T[1] + 0.009, T[2] - 0.0006, 0xff1a2a); }
+      // 끝판 (뾰족한 작은 판 · 빨간 뒷날)
+      const EPo = [[-1.94, 1.046], [-1.952, 1.075], [-2.205, 1.112], [-2.222, 1.1], [-2.21, 1.066], [-2.12, 1.04], [-2.0, 1.032]].map(Lz);
       both((s) => {
-        gloss.add(aurShape(END, 0.02, 'zy', 0.003), mtx(s > 0 ? SPAN : -SPAN - 0.02, 0, 0), CB);
-        gloss.add(aurShape([[-1.85, 1.088], [-2.255, 1.13], [-2.255, 1.117], [-1.85, 1.076]], 0.024, 'zy', 0.002), mtx(s > 0 ? SPAN - 0.002 : -SPAN - 0.022, 0, 0), RED);
-        gloss.add(aurShape(PYL, 0.022, 'zy', 0.004), mtx(s * XS - 0.011, 0, 0), 0x0e0f11);
-        for (const [z, y] of [[-2.035, 1.05], [-2.07, 1.02]]) { const n0 = chrome.p.length; chrome.add(new THREE.CylinderGeometry(0.007, 0.007, 0.038, 6).rotateZ(Math.PI / 2), mtx(s * XS, y, z), 0); grad(chrome, n0, (x) => TI(clamp((Math.abs(x) - XS + 0.019) / 0.038, 0, 1))); }
-        const za = -2.225, zb = -2.07, ya = CR(za) - 0.004, yb2 = CR(zb) - 0.004, ang = Math.atan2(yb2 - ya, zb - za);
-        gloss.add(new THREE.BoxGeometry(0.07, 0.009, Math.hypot(zb - za, yb2 - ya)), mtx(s * XS, (ya + yb2) / 2 + 0.0015, (za + zb) / 2, -ang, 0, 0), 0x1d1f23);
-        for (const z of [-2.2, -2.095]) chrome.add(new THREE.CylinderGeometry(0.008, 0.008, 0.008, 6), mtx(s * XS, CR(z) + 0.005, z, -ang, 0, 0), 0xc4cad1);
-        lo.gloss.box(s * SPAN, 1.0, -2.26, s * (SPAN + 0.02), 1.12, -1.86, CB);
-        lo.gloss.add(aurShape(PYL, 0.022, 'zy', 0), mtx(s * XS - 0.011, 0, 0), 0x0e0f11);
+        wing.gloss.add(aurShape(EPo, 0.006, 'zy', 0.0015), mtx(s > 0 ? SPAN : -SPAN - 0.006, 0, 0), CB);
+        ribbon(wing.gloss, [[-2.2, 1.108], [-2.214, 1.099], [-2.204, 1.068]].map(([z, y]) => ({ p: Lw([s * (SPAN + (s > 0 ? 0.0078 : 0.0018)), y, z]), n: [s, 0, 0] })), 0.007, RED);
+        WL.add(aurShape(EPo.filter((_, i) => i % 2 === 0), 0.006, 'zy', 0), mtx(s > 0 ? SPAN : -SPAN - 0.006, 0, 0), CB);
       });
-      lo.gloss.add(new THREE.BoxGeometry(SPAN * 2, 0.034, CH), mtx(0, yc, zc, a, 0, 0), CB); }
+      // 스완넥 기둥 (카본 · 뒷날 뒤로 솟아 날개 윗면을 잡음 · 아래로 갈수록 굵게) + 크롬 램
+      const NP = [[-2.2, 0.99], [-2.203, 1.02], [-2.207, 1.05], [-2.203, 1.076], [-2.188, 1.093], [-2.163, 1.1], [-2.135, 1.096], [-2.112, 1.083], [-2.1, 1.064]], Lb = [], Rb = [];
+      for (let i = 0; i < NP.length; i++) { const p = NP[Math.max(0, i - 1)], q = NP[Math.min(NP.length - 1, i + 1)], dz = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dz, dy) || 1, w = lerp(0.032, 0.016, i / (NP.length - 1)) / 2; Lb.push([NP[i][0] - dy / l * w, NP[i][1] + dz / l * w]); Rb.push([NP[i][0] + dy / l * w, NP[i][1] - dz / l * w]); }
+      const NO = [...Lb, ...Rb.reverse()].map(Lz), UL = nrm([0, 0.2, -0.04]), rc = mul(UL, 0.0675);
+      both((s) => {
+        wing.gloss.add(aurShape(NO, 0.012, 'zy', 0), mtx(s * XS - 0.006, 0, 0), CB);
+        wing.chrome.add(new THREE.CylinderGeometry(0.0095, 0.0095, 0.275, 8, 1, true), mtx(s * XS, rc[1], rc[2], -0.197, 0, 0), 0xd5dbe1);
+        WL.add(aurShape(NO.filter((_, i) => i % 3 === 0), 0.012, 'zy', 0), mtx(s * XS - 0.006, 0, 0), CB);
+      });
+      { const S = st(0.45), f0 = AFc(0.26).filter((_, i) => i % 2 === 0).map(([z, y]) => { const q = wp(0, z, y, S); return [q[2], q[1]]; }); WL.add(aurShape(f0, 2 * SPAN, 'zy', 0), mtx(-SPAN, 0, 0), CB); }
+      wing.gloss.lo = WL; wing.chrome.lo = false; }
+    //  받침 (고정 · 지느러미 마루 위 카본 장화 · 위에 열 변색 티타늄 고리와 검은 구멍)
+    both((s) => {
+      gloss.add(aurShape([[-2.125, 0.925], [-2.14, 0.955], [-2.17, 0.985], [-2.2, 0.998], [-2.232, 0.991], [-2.262, 0.963], [-2.28, 0.925]], 0.044, 'zy', 0.005), mtx(s * XS - 0.022, 0, 0), CB);
+      { const n0 = chrome.p.length; chrome.add(new THREE.TorusGeometry(0.015, 0.0035, 5, 12), mtx(s * XS, YS, ZS, Math.PI / 2 - 0.197, 0, 0), 0); grad(chrome, n0, (x, y, z) => TI(clamp(0.5 + (z - ZS) / 0.03, 0, 1))); }
+      matte.add(new THREE.CircleGeometry(0.0125, 10).rotateX(-Math.PI / 2), mtx(s * XS, YS - 0.0005, ZS), DK);
+      lo.gloss.box(s * XS - 0.025, 0.925, -2.275, s * XS + 0.025, 0.998, -2.13, CB);
+    });
 
-    // ---------- 뒤(낮추고 압축 · 2026-12-21): 꼬리 띠의 화살 LED 후미등 → 엉덩이로 꺾여 내려가는 빛 길 · 후진등 · 방패 · 카본 덕테일 입술
-    //            홈 안: 검은 띠(크롬 FULMINE) · 벌집 그물(뒤 냉각 날) · 높이 단 티타늄 2구 배기(이중 벽) · 번호판 · 카메라 · 카본 선반 · 큰 디퓨저(날 열 · F1 식 등) · 엉덩이 반사판 · 센서 ----------
+    // ---------- 뒤 (2026-12-21 · 하나로 묶은 디퓨저 + 배기 · 날카로운 화살 후미등): 꼬리 띠의 큰 화살 셋(꽉 찬 뾰족 V) · 위아래 빛 안내선 → 엉덩이로 꺾여 내려가는 빛 길 · 후진등 · 방패 · 카본 덕테일 입술(가운데 제동등)
+    //            홈 안: 검은 띠(크롬 FULMINE) · 벌집 그물 · 번호판(위로 올림) · 아래는 카본 디퓨저 판 — 디퓨저 날이 차 밑에서 판 위까지 올라와 윗입술(빨간 날)과 칸을 이룸
+    //            가운데 칸 = 열 변색 티타늄 2구 배기(이중 벽 · 칸막이) + 사이 F1 식 빨간 등 · 바깥 날 둘은 엉덩이 밑 · 날 아래 끝은 바닥(0.19 m)에서 뒤로 올라감(이빨처럼 늘어지지 않음) ----------
     //  후미등 윤곽 (투영면 RP: X = x · Y = y) — 꼬리 끝을 따라 가는 날(안쪽 끝 뾰족) + 바깥 끝에서 엉덩이로 꺾여 내려가는 띠 (둘 다 볼록 · 테는 합친 윤곽)
     const TLB = (s) => [[0.3, 0.846], [0.37, 0.875], [0.865, 0.877], [0.895, 0.862], [0.79, 0.816], [0.36, 0.818]].map(([x, y]) => [s * x, y]);
     const TLK = (s) => [[xe(0.6) + 0.008, 0.6], [xe(0.6) + 0.048, 0.6], [0.89, 0.856], [0.8, 0.818]].map(([x, y]) => [s * x, y]);
     const TLO = (s) => [[0.3, 0.846], [0.37, 0.875], [0.865, 0.877], [0.895, 0.862], [xe(0.6) + 0.048, 0.6], [xe(0.6) + 0.008, 0.6], [0.794, 0.816], [0.36, 0.818]].map(([x, y]) => [s * x, y]);
     both((s) => {
-      for (const Q of [TLB(s), TLK(s)]) { fillPoly(gloss, RP, Q, 0.03, 0.002, 0x2a0508); fillPoly(sglass, RP, Q, 0.03, 0.012, 0x6a3a40); }
-      aurPatch(matte, RP, quadUV([[s * 0.4, 0.83], [s * 0.86, 0.832], [s * 0.86, 0.862], [s * 0.4, 0.86]]), 8, 1, 0.004, 0x23272c);      // 반사판 띠
+      for (const Q of [TLB(s), TLK(s)]) { fillPoly(gloss, RP, Q, 0.03, 0.002, 0x1c0304); fillPoly(sglass, RP, Q, 0.03, 0.012, 0x6a3a40); }
       aurPatch(chrome, RP, quadUV([[s * 0.335, 0.838], [s * 0.42, 0.84], [s * 0.42, 0.857], [s * 0.355, 0.857]]), 2, 1, 0.005, 0xe4e8ec);   // 후진등
       aurRim(chrome, RP, TLO(s), [[-0.003, 0.012], [0.001, 0.015], [0.005, 0.011], [0.008, -0.003]], 0xd9dee4, undefined, 0.03);
       aurPatch(lo.tail, RP, quadUV([[s * 0.33, 0.82], [s * 0.88, 0.82], [s * 0.88, 0.874], [s * 0.35, 0.874]]), 2, 1, 0.012, TLR);
       aurPatch(lo.tail, RP, quadUV(TLK(s)), 1, 2, 0.012, TLR);
     });
-    //  순차: 화살 셋(안 → 밖) → 빛 길(위 선 · 꺾인 선 · 아래 선) → 나머지(옆 감싼 조각 · F1 등)
-    for (const xk of [0.5, 0.6, 0.7]) { both((s) => { for (const y0 of [0.827, 0.867]) aurStrip(fx.tail, RP, [[s * xk, y0], [s * (xk + 0.032), 0.847]], 0.009, 0.016, TLR, 2); }); mark('tail'); }
-    both((s) => { aurStrip(fx.tail, RP, [[s * 0.385, 0.8705], [s * 0.86, 0.872]], 0.005, 0.016, 0xff3a48, 8); aurStrip(fx.tail, RP, [[s * 0.862, 0.846], [s * (xe(0.615) + 0.028), 0.615]], 0.01, 0.016, 0xff3a48, 8); aurStrip(fx.tail, RP, [[s * 0.43, 0.8235], [s * 0.78, 0.8215]], 0.004, 0.016, 0xff3a48, 6); }); mark('tail');
+    //  순차: 화살 셋(안 → 밖 · 꽉 찬 V = 위아래 반쪽 둘) → 빛 길(위 선 · 꺾인 선 · 아래 선) → 나머지(옆 감싼 조각 · F1 등)
+    const ARW = (s, x0) => { const w = 0.023, L = 0.034, yT = 0.869, yB = 0.825, yM = 0.847; return [[[x0, yT], [x0 + w, yT], [x0 + w + L, yM], [x0 + L, yM]], [[x0 + L, yM], [x0 + w + L, yM], [x0 + w, yB], [x0, yB]]].map((Q) => Q.map(([x, y]) => [s * x, y])); };
+    for (const x0 of [0.46, 0.565, 0.67]) { both((s) => { for (const Q of ARW(s, x0)) aurPatch(fx.tail, RP, quadUV(Q), 2, 1, 0.016, 0xff3442); }); mark('tail'); }
+    both((s) => { aurStrip(fx.tail, RP, [[s * 0.385, 0.8715], [s * 0.86, 0.873]], 0.004, 0.016, 0xff3a48, 8); aurStrip(fx.tail, RP, [[s * 0.862, 0.846], [s * (xe(0.615) + 0.028), 0.615]], 0.01, 0.016, 0xff3a48, 8); aurStrip(fx.tail, RP, [[s * 0.43, 0.8215], [s * 0.78, 0.8195]], 0.004, 0.016, 0xff3a48, 6); }); mark('tail');
     { // 꼬리 띠 가운데 번개 방패
       const p = RP(0, 0.846), n = aurN(RP, 0, 0.846), M = (o) => faceM(add(p, mul(n, o)), n, 0.045);
       chrome.add(shapeG(SHIELD.map(([x, y]) => [x * 1.14, y * 1.1 - 0.01])), M(0.003), 0xd9dee4); gloss.add(shapeG(SHIELD), M(0.005), RED); fx.emb.add(shapeG(BOLT), M(0.007), 0xfff1dc); }
-    { // 덕테일 입술 (카본 · 꼬리 끝을 따라 1.5 cm 들림 — 날카로운 가로 끝)
+    { // 덕테일 입술 (카본 · 꼬리 끝을 따라 1.5 cm 들림 — 날카로운 가로 끝) · 가운데 제동등
       const E = Array.from({ length: 13 }, (_, i) => 0.8 * i / 12);
       const P = E.map((x) => [[x, B.topY(ZT + 0.045, x) - 0.003, ZT + 0.045], [x, B.topY(ZT, x) + 0.015, ZT - 0.014], [x, B.topY(ZT, x) - 0.012, ZT - 0.016]]);
       grid(P, P.map((r) => r.map(() => CB)), false, () => [gloss, CB], () => [0, 0.5, -1]); const Q = P.map((r) => r.map(([x, y, z]) => [-x, y, z])); grid(Q, Q.map((r) => r.map(() => CB)), false, () => [gloss, CB], () => [0, 0.5, -1]);
-      lo.gloss.box(-0.8, B.topY(ZT, 0) - 0.01, ZT - 0.016, 0.8, B.topY(ZT, 0) + 0.015, ZT + 0.04, CB); }
-    { // 홈 안 (벽 z = ZW): 검은 띠 + 크롬 글자 · 벌집 그물(뒤 냉각 날 · 배기 · 번호판 자리 비움)
+      lo.gloss.box(-0.8, B.topY(ZT, 0) - 0.01, ZT - 0.016, 0.8, B.topY(ZT, 0) + 0.015, ZT + 0.04, CB);
+      const yb = B.topY(ZT, 0); fx.brake.box(-0.11, yb - 0.004, ZT - 0.0185, 0.11, yb + 0.006, ZT - 0.0165, 0xff1a2a); lo.brake.box(-0.11, yb - 0.004, ZT - 0.019, 0.11, yb + 0.006, ZT - 0.016, 0xff1a2a); }
+    const ZE = -2.345, YD = 0.53;
+    { // 홈 안 (벽 z = ZW): 검은 띠 + 크롬 글자 · 벌집 그물(뒤 냉각 날 · 번호판 자리 비움) · 번호판 · 카메라
       aurPatch(gloss, RP, quadUV([[-xe(0.744) + 0.004, 0.744], [xe(0.744) - 0.004, 0.744], [xe(0.786) - 0.004, 0.786], [-xe(0.786) + 0.004, 0.786]]), 14, 1, 0.003, BK);
       text(chrome, 'FULMINE', (u, v) => { const p = RP(-u, 0.765 + v); return [p[0], p[1], p[2] - 0.0045]; }, [0, 0, -1], 0.022, 0.0042, 0xe8ecf0, 1.3);
-      const M = [[-xe(0.43) + 0.004, 0.43], [xe(0.43) - 0.004, 0.43], [xe(0.742) - 0.004, 0.742], [-xe(0.742) + 0.004, 0.742]], EX = 0.4, EY = 0.6, ER = 0.084;
-      const sq = (x, y, r) => [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]], PLT = [[-0.235, 0.46], [0.235, 0.46], [0.235, 0.676], [-0.235, 0.676]];
+      const M = [[-xe(YD) + 0.004, YD], [xe(YD) - 0.004, YD], [xe(0.742) - 0.004, 0.742], [-xe(0.742) + 0.004, 0.742]], PLT = [[-0.235, 0.565], [0.235, 0.565], [0.235, 0.715], [-0.235, 0.715]];
       fillPoly(matte, RP, M, 0.07, 0.002, MESH);
-      for (let k = 0; k < 16; k++) { const x = lerp(-0.7, 0.7, k / 15), yb = Math.max(0.44, lerp(Y0T, YN, (Math.abs(x) - XB) / (XN - XB)) + 0.012); if (yb < 0.72) fin(matte, RP, [x, Math.abs(x) < 0.25 ? 0.682 : yb], [x, 0.735], 0, 0.014, 0.006, 0x1d1f23); }
-      honey(matte, RP, M, 0.028, 0.02, 0.005, 0x1d1f23, [sq(EX, EY, 0.112), sq(-EX, EY, 0.112), PLT]);
-      // 배기: 검은 테 · 바깥 관(열 변색 티타늄 · 벽 쪽 밀짚 금색 → 끝 파랑) · 안 관 · 끝 고리 · 구멍 뚫린 칸막이
+      for (let k = 0; k < 16; k++) { const x = lerp(-0.7, 0.7, k / 15); if (Math.abs(x) < xe(YD) - 0.01) fin(matte, RP, [x, Math.abs(x) < 0.25 ? 0.718 : YD + 0.01], [x, 0.735], 0, 0.014, 0.006, 0x1d1f23); }
+      honey(matte, RP, M, 0.028, 0.02, 0.005, 0x1d1f23, [PLT]);
+      aurPatch(gloss, RP, quadUV([[-0.218, 0.572], [0.218, 0.572], [0.218, 0.708], [-0.218, 0.708]]), 4, 1, 0.006, BK);
+      aurPatch(matte, RP, quadUV([[-0.2, 0.584], [0.2, 0.584], [0.2, 0.698], [-0.2, 0.698]]), 4, 1, 0.009, 0xc6cbd1);
+      text(matte, 'FR 006', (u, v) => { const p = RP(-u, 0.641 + v); return [p[0], p[1], p[2] - 0.0105]; }, [0, 0, -1], 0.056, 0.008, 0x15161a, 0.32);
+      for (const x of [-0.18, 0.18]) chrome.add(new THREE.CircleGeometry(0.006, 8).rotateY(Math.PI), mtx(x, 0.689, RP(x, 0.689)[2] - 0.0105), 0xc4cad1);
+      aurPatch(chrome, RP, quadUV([[-0.08, 0.712], [0.08, 0.712], [0.08, 0.718], [-0.08, 0.718]]), 2, 1, 0.008, 0xeef2f5);
+      aurPatch(gloss, RP, quadUV([[-0.026, 0.546], [0.026, 0.546], [0.026, 0.566], [-0.026, 0.566]]), 1, 1, 0.012, BK);
+      const cz = RP(0, 0.556)[2]; chrome.add(new THREE.RingGeometry(0.006, 0.009, 10, 1).rotateY(Math.PI), mtx(0, 0.556, cz - 0.0135), 0xc4cad1); matte.add(new THREE.CircleGeometry(0.006, 10).rotateY(Math.PI), mtx(0, 0.556, cz - 0.0133), 0x040405);
+      lo.matte.add(new THREE.PlaneGeometry(0.4, 0.114).rotateY(Math.PI), mtx(0, 0.641, ZW - 0.012), 0xd6dade);
+      both((s) => { // 엉덩이: 반사판 · 주차 센서
+        aurPatch(gloss, RP, quadUV([[s * 0.69, 0.425], [s * 0.83, 0.425], [s * 0.83, 0.447], [s * 0.7, 0.447]]), 3, 1, 0.003, 0x7a0d12);
+        const ps = RP(s * 0.78, 0.52); if (ps) matte.add(new THREE.CircleGeometry(0.011, 8).rotateY(Math.PI), mtx(ps[0], ps[1], ps[2] - 0.002), 0x2a2c30); }); }
+    { // 디퓨저 + 배기 (한 덩어리): 카본 판(홈 아래 0.37 ~ 0.53) · 윗입술(빨간 날) · 날 열(차 밑 → 판 위 · 칸) · 가운데 칸 = 배기 둘 + F1 식 등
+      const y0 = F.y0, YB = (z) => lerp(0.19, 0.355, clamp((z + 1.86) / (ZE + 1.86), 0, 1)), xl = xe(YD) - 0.004;
+      fillPoly(gloss, RP, [[-xe(0.372) + 0.004, 0.372], [xe(0.372) - 0.004, 0.372], [xl, YD], [-xl, YD]], 0.06, 0.002, CB2);
+      gloss.add(aurShape([[-xl, ZW + 0.004], [xl, ZW + 0.004], [xl - 0.012, ZT - 0.008], [-xl + 0.012, ZT - 0.008]], 0.012, 'xz', 0.002), mtx(0, YD, 0), CB);
+      ribbon(gloss, [[-xl + 0.016, ZT - 0.0105], [xl - 0.016, ZT - 0.0105]].map(([x, z]) => ({ p: [x, YD + 0.006, z], n: [0, 0, -1] })), 0.006, RED);
+      lo.gloss.box(-xl, YD, ZT - 0.008, xl, YD + 0.012, ZW, CB); lo.gloss.add(new THREE.PlaneGeometry(2 * xl, YD - 0.372).rotateY(Math.PI), mtx(0, (YD + 0.372) / 2, ZW - 0.003), CB);
+      //  날 여섯(±0.19 · 0.36 · 0.52): 차 밑 경사 천장 → 벽 → 판 위 윗입술까지 — 아래 끝은 경사 천장 4 cm 밑 · 뒷날은 꼬리 끝(ZT)에서 아래로 갈수록 안으로 기움 (늘어진 이빨 없음)
+      for (const x of [0.19, 0.36, 0.52]) {
+        const z0 = -1.86, top = Array.from({ length: 6 }, (_, i) => { const z = lerp(z0, ZW, i / 5); return [z, y0(z) - 0.003]; });
+        const pr = [...top, [ZW + 0.004, YD + 0.004], [ZT - 0.004, YD + 0.004], [ZW - 0.04, 0.345], ...[0.8, 0.6, 0.4, 0.2].map((t) => { const z = lerp(z0, ZW - 0.04, t); return [z, Math.max(YB(z), y0(Math.max(z, ZW)) - 0.04)]; })];
+        for (const s of [1, -1]) gloss.add(aurShape(pr, 0.012, 'zy', 0.0015), mtx(s * x - 0.006, 0, 0), CB);
+      }
+      //  가운데 칸: 검은 받침 · 배기 둘(검은 테 · 바깥 관 열 변색 티타늄 · 안 관 · 끝 고리 · 구멍 뚫린 칸막이) · 사이 F1 식 등
+      fillPoly(gloss, RP, [[-0.178, 0.378], [0.178, 0.378], [0.178, YD - 0.004], [-0.178, YD - 0.004]], 0.06, 0.004, BK);
+      const EX = 0.095, EY = 0.452, ER = 0.056, EL = 0.07;
       both((s) => {
         const x = s * EX;
-        gloss.add(new THREE.RingGeometry(ER, ER + 0.026, 28, 1).rotateY(Math.PI), mtx(x, EY, ZW - 0.024), BK); gloss.add(new THREE.TorusGeometry(ER + 0.026, 0.004, 4, 28), mtx(x, EY, ZW - 0.024), 0x1d1f23);
-        for (const [r, h, z, c] of [[ER, 0.11, ZW - 0.055, 1], [ER - 0.014, 0.11, ZW - 0.05, 0.6]]) { const n0 = chrome.p.length; chrome.add(cylZ(r, r, h, 24, true), mtx(x, EY, z), 0); grad(chrome, n0, (px, py, pz) => TI(clamp((ZW - 0.03 - pz) / 0.07 * c, 0, 1))); }
-        { const n0 = chrome.p.length; chrome.add(new THREE.TorusGeometry(ER - 0.007, 0.0075, 6, 28), mtx(x, EY, ZW - 0.11), 0); grad(chrome, n0, (px, py) => mixHex(0xe2e6ea, 0x5f7fd0, clamp(1 - Math.hypot(px - x, py - EY) / ER, 0, 1) * 6)); }
-        matte.add(new THREE.CircleGeometry(ER - 0.015, 20).rotateY(Math.PI), mtx(x, EY, ZW - 0.04), 0x1a1b1d);
-        for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; matte.add(new THREE.CircleGeometry(0.0065, 6).rotateY(Math.PI), mtx(x + Math.cos(a) * 0.036, EY + Math.sin(a) * 0.036, ZW - 0.0405), 0x030303); }
-        matte.add(new THREE.CircleGeometry(0.016, 10).rotateY(Math.PI), mtx(x, EY, ZW - 0.0405), 0x030303);
-        lo.gloss.add(cylZ(ER, ER, 0.11, 8, false), mtx(x, EY, ZW - 0.055), 0x6a6f88);
-        // 엉덩이: 반사판 · 주차 센서
-        aurPatch(gloss, RP, quadUV([[s * 0.69, 0.425], [s * 0.83, 0.425], [s * 0.83, 0.447], [s * 0.7, 0.447]]), 3, 1, 0.003, 0x7a0d12);
-        const ps = RP(s * 0.78, 0.52); if (ps) matte.add(new THREE.CircleGeometry(0.011, 8).rotateY(Math.PI), mtx(ps[0], ps[1], ps[2] - 0.002), 0x2a2c30);
+        gloss.add(new THREE.RingGeometry(ER, ER + 0.014, 24, 1).rotateY(Math.PI), mtx(x, EY, ZW - 0.006), 0x1d1f23);
+        for (const [r, z, c] of [[ER, ZW - EL / 2, 1], [ER - 0.012, ZW - EL / 2 + 0.004, 0.6]]) { const n0 = chrome.p.length; chrome.add(cylZ(r, r, EL, 22, true), mtx(x, EY, z), 0); grad(chrome, n0, (px, py, pz) => TI(clamp((ZW - 0.01 - pz) / 0.06 * c, 0, 1))); }
+        { const n0 = chrome.p.length; chrome.add(new THREE.TorusGeometry(ER - 0.006, 0.0065, 5, 22), mtx(x, EY, ZW - EL), 0); grad(chrome, n0, (px, py) => mixHex(0xe2e6ea, 0x5f7fd0, clamp(1 - Math.hypot(px - x, py - EY) / ER, 0, 1) * 6)); }
+        matte.add(new THREE.CircleGeometry(ER - 0.013, 18).rotateY(Math.PI), mtx(x, EY, ZW - 0.028), 0x1a1b1d);
+        for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; matte.add(new THREE.CircleGeometry(0.0055, 6).rotateY(Math.PI), mtx(x + Math.cos(a) * 0.025, EY + Math.sin(a) * 0.025, ZW - 0.0285), 0x030303); }
+        matte.add(new THREE.CircleGeometry(0.012, 10).rotateY(Math.PI), mtx(x, EY, ZW - 0.0285), 0x030303);
+        lo.gloss.add(cylZ(ER, ER, EL, 8, false), mtx(x, EY, ZW - EL / 2), 0x6a6f88);
       });
-      // 번호판 (가상 · 밝은 판 · 검은 글자 · 크롬 볼트) · 번호판 등 · 카메라
-      aurPatch(gloss, RP, quadUV([[-0.218, 0.478], [0.218, 0.478], [0.218, 0.622], [-0.218, 0.622]]), 4, 1, 0.006, BK);
-      aurPatch(matte, RP, quadUV([[-0.2, 0.492], [0.2, 0.492], [0.2, 0.606], [-0.2, 0.606]]), 4, 1, 0.009, 0xc6cbd1);
-      text(matte, 'FR 006', (u, v) => { const p = RP(-u, 0.549 + v); return [p[0], p[1], p[2] - 0.0105]; }, [0, 0, -1], 0.056, 0.008, 0x15161a, 0.32);
-      for (const x of [-0.18, 0.18]) chrome.add(new THREE.CircleGeometry(0.006, 8).rotateY(Math.PI), mtx(x, 0.596, RP(x, 0.596)[2] - 0.0105), 0xc4cad1);
-      aurPatch(chrome, RP, quadUV([[-0.08, 0.628], [0.08, 0.628], [0.08, 0.636], [-0.08, 0.636]]), 2, 1, 0.008, 0xeef2f5);
-      aurPatch(gloss, RP, quadUV([[-0.028, 0.64], [0.028, 0.64], [0.028, 0.67], [-0.028, 0.67]]), 1, 1, 0.012, BK);
-      const cz = RP(0, 0.655)[2]; chrome.add(new THREE.RingGeometry(0.007, 0.011, 10, 1).rotateY(Math.PI), mtx(0, 0.655, cz - 0.0135), 0xc4cad1); matte.add(new THREE.CircleGeometry(0.007, 10).rotateY(Math.PI), mtx(0, 0.655, cz - 0.0133), 0x040405);
-      lo.matte.add(new THREE.PlaneGeometry(0.4, 0.114).rotateY(Math.PI), mtx(0, 0.549, ZW - 0.012), 0xd6dade); }
-    { // 카본 선반(디퓨저 윗날 · 홈 아래 끝) · 디퓨저 날 열(바깥 넷은 엉덩이 밑) · 가운데 F1 식 등
-      const ZE = -2.345, y0 = F.y0;
-      gloss.add(aurShape([[ZW + 0.01, 0.368], [ZW - 0.088, 0.368], [ZW - 0.094, 0.38], [ZW - 0.09, 0.392], [ZW + 0.01, 0.402]], 2 * XB + 0.04, 'zy', 0.003), mtx(-XB - 0.02, 0, 0), CB);
-      lo.gloss.box(-XB, 0.368, ZW - 0.09, XB, 0.4, ZW + 0.01, CB);
-      for (const x of [0.12, 0.3, 0.48, 0.66, 0.82]) {
-        const th = x > 0.6 ? 0.018 : 0.012, z0 = x > 0.6 ? -1.95 : -1.86, top = Array.from({ length: 6 }, (_, i) => { const z = lerp(z0, ZW, i / 5); return [z, y0(z) - 0.003]; });
-        const pr = [...top, [ZE, 0.366], [ZE + 0.012, 0.3], [-2.29, 0.212], [-2.05, 0.2], [z0 - 0.04, y0(z0) - 0.006]];
-        for (const s of [1, -1]) gloss.add(aurShape(pr, th, 'zy', 0), mtx(s * x - th / 2, 0, 0), BK);
-      }
-      gloss.box(-0.03, 0.215, ZE - 0.004, 0.03, 0.37, ZE + 0.02, BK); fx.tail.box(-0.017, 0.228, ZE - 0.008, 0.017, 0.322, ZE - 0.004, 0xff2030);
-      lo.tail.box(-0.017, 0.228, ZE - 0.008, 0.017, 0.322, ZE - 0.002, 0xff2030);
+      gloss.box(-0.019, 0.392, ZW - 0.05, 0.019, 0.512, ZW - 0.004, BK); fx.tail.box(-0.012, 0.402, ZW - 0.054, 0.012, 0.502, ZW - 0.05, 0xff2030);
+      lo.tail.box(-0.012, 0.402, ZW - 0.054, 0.012, 0.502, ZW - 0.048, 0xff2030);
       // 옆으로 감싼 후미등 조각 (꼬리 끝 옆)
       both((s) => { const f = SD(s); aurStrip(fx.tail, f, [[-2.18, 0.872], [-2.25, 0.868], [-2.305, 0.858]], 0.012, 0.003, TLR, 2); aurStrip(lo.tail, f, [[-2.18, 0.872], [-2.305, 0.858]], 0.012, 0.006, TLR, 1); }); }
     mark('tail');
@@ -481,20 +628,11 @@
     both((s) => { const hb = new THREE.CylinderGeometry(0.4, 0.4, 0.15, 14, 1, false, 0, Math.PI); hb.rotateZ(Math.PI / 2); matte.add(hb, mtx(s * 0.71, WR + 0.02, ZR), TR); matte.box(s * 0.635, 0.27, ZR - 0.41, s * 0.79, WR + 0.02, ZR + 0.41, TR); fx.amb.box(s * 0.634, 0.55, ZR - 0.2, s * 0.636, 0.556, ZR + 0.2, AMBI); });
     lo.matte.add(new THREE.BoxGeometry(1.42, 0.3, 0.4), mtx(0, 0.76, 0.62), DASH);
 
-    // ---------- 바퀴: 검은 10살 단조(깎은 날 · 광택 테 · 센터락 · 빨간 가운데) · 구멍 뚫린 디스크 · 'FR' 캘리퍼 · 글자 타이어 ----------
+    // ---------- 바퀴 (2026-12-21): 7 Y 살 단조 휠(건메탈 · 깎은 면 · 허브에서 테 밑으로 오목하게 · 빨간 핀라인 · 센터락) · 구멍 + 굽은 홈 디스크 · 'FR' 빨간 캘리퍼 · 글자 타이어 ----------
     const ri = 0.245;
     const tyreV = new VB(); merge(tyreV, tyre(WR, WW, ri, 26));
     for (const sd of [1, -1]) text(tyreV, 'FULMINE R', (u, v) => { const r = 0.292 + v, a = sd * u / 0.292 + Math.PI / 2; return [sd * (WW / 2 * 1.03 + 0.0015), Math.sin(a) * r, Math.cos(a) * r]; }, [sd, 0, 0], 0.02, 0.0035, 0x8c9095, 0.45);
-    const wheel = tyreV.build(), rimV = new VB();
-    merge(rimV, rimGeo(WR, WW, ri, { n: 10, c: 0x141517, lip: 0xd8dce1, hub: 0x141517, cap: 0x1a1b1d, lock: 0x1d1e21, dish: 0.05, wa: 0.04, wb: 0.03, disc: 0x6a6e74 }));
-    for (const sd of [1, -1]) {
-      const x0 = sd * WW * 0.44, xa = x0 - sd * 0.05, xb = x0 - sd * 0.006, rA = WR * 0.19 * 0.92, rB = ri * 0.95, xr = (r) => xa + (xb - xa) * (r - rA) / (rB - rA) + sd * 0.0015;
-      for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, u = [0, Math.cos(a), Math.sin(a)], p = [0, -Math.sin(a), Math.cos(a)], r1 = 0.075, r2 = ri * 0.92, A = add(mul(u, r1), [xr(r1), 0, 0]), Bq = add(mul(u, r2), [xr(r2), 0, 0]), w = 0.0025;
-        quad3(rimV, add(A, mul(p, w)), add(Bq, mul(p, w)), sub(Bq, mul(p, w)), sub(A, mul(p, w)), 0xc9cdd2, [sd, 0, 0]); }
-      for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + (i % 3) * 0.07, r = [0.125, 0.155, 0.185][i % 3], g = new THREE.CircleGeometry(0.0065, 5); g.rotateY(sd * Math.PI / 2); rimV.add(g, mtx(sd * 0.0285, Math.cos(a) * r, Math.sin(a) * r), 0x2a2b2e); }
-      const c = new THREE.CircleGeometry(0.013, 10); c.rotateY(sd * Math.PI / 2); rimV.add(c, mtx(xa + sd * 0.0175, 0, 0), RA);
-    }
-    const rim = rimV.build();
+    const wheel = tyreV.build(), rim = rimY(WR, WW, ri, RA);
     wheel.userData.lo = tyreLo(WR, WW, ri, 0x1c1d20); rim.userData.lo = 0;
     calipers(gloss, wheels, WW, WR, RA);
     for (const [x, y, z] of wheels) { const s = Math.sign(x), xf = x + s * 0.0545; text(gloss, 'FR', (u, v) => [xf, y + 0.197 + v, z - s * u], [s, 0, 0], 0.034, 0.007, 0xf2f2f2, 0.25); }
@@ -512,7 +650,7 @@
       const F2 = P.fx; if (!F2) return; const st = C.st, on = !!C.drv;
       for (const k of ['hl0', 'tail', 'amber']) { hook(F2[k], CP[k]); if (F2[k]) F2[k].userData.rev = on && st.fs ? st.fs[k] : 1; }
     };
-    return { body, gloss, matte, chrome, sglass, fx, wheel, rim, rimMat: 'gloss', wheels, wr: WR,
+    return { body, gloss, matte, chrome, sglass, fx, mov: { wing }, wheel, rim, rimMat: 'gloss', wheels, wr: WR,
       efx: { kind: 'fulmine', screens: SCR, under: { w: 1.9, l: 4.3, z: 0.06 }, beams: [[0.54, 0.47, 2.3], [-0.54, 0.47, 2.3]], trail: { y: 0.55, z0: -1.95, z1: 1.8, x: 1.04 }, anim } };
   }
   VehModels.register('sedan_fulmine', () => build(VSKINS['sedan_fulmine']));

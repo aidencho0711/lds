@@ -3,16 +3,20 @@
 //  · 길이 4.94 m · 차체 높이 1.17 m (세단 머리 자리 y 1.10~1.41 가 그대로라 지붕을 덮으면 머리가 잘림 → 낮게 감싸는 앞유리 위로 머리가 나옴)
 //  · v41.x 후면 개편 (사용자 요청 「너무 투박하고 위로 솟음 → 낮추고 압축」): 꼬리 위 1.0 → 0.853 m · 꼬리 끝 z −2.46 → −2.40 · 엔진 유리 상자 → 갑판 속 칸 ·
 //    페어링 봉우리 1.155 → 1.066 m · 윙 윗면 1.20 → 1.045 m · 세로로 높던 꼬리 면 → 차체색 U 테 안 오목한 검은 뒤판
+//  · v41.3 공력 개편 (사용자 평가 다섯 가지): ① 크고 투박한 윙 → 얇고 넓은 카본 액티브 블레이드 ② 평범한 범퍼 · 그릴 → 차체를 잘라 낸 큰 흡입구 셋 ·
+//    송곳니 날 · 넓은 카본 스플리터 ③ 장식 같은 옆 흡입구 → 깊은 주머니 + 펜더 · 뒷바퀴 뒤 배출구 ④ 터빈 휠 → 샴페인 금 Y 살 단조 휠
+//    ⑤ 따로 놀던 디퓨저 · 배기 → 한 덩어리(배기 베젤이 뒤판 아래 끝에 걸쳐 앉고 디퓨저 가운데 통로 벽이 감쌈) · 더 가늘고 뾰족한 테일 램프
+//    — 구멍은 로프트 삼각형을 윤곽대로 잘라 냄 (loft o.cut · cutTri) · 그 뒤 주머니 벽 · 바닥은 따로 지음
 //  · 차체: 단면마다 오른쪽 반 윤곽을 조절점 10개(바닥 · 옆 · 가장 넓은 곳 · 어깨 · 능선 · 윗면)로 정하고 구심 캣멀롬으로 매끈하게 →
 //    z 를 따라 로프트 · 앞 펜더 능선이 보닛보다 솟고 문 위 능선은 실내 가장자리(금 테)가 됨 · 바퀴 우물은 경계에 점을 맞춰 깎음
 //    옆 스쿱(앞바퀴 뒤 → 금 테 물방울 흡입구)은 표면을 안으로 눌러 만들고 입술 · 흡입구 가장자리 높이에 둘레 점을 정확히 둠 (날카로운 주름)
 //  · 도색: 차체색 판은 모두 body 키(정점 색 흰색) — 고른 공장 색 · 고급 도색 · 무늬를 그대로 받음 (05_models_vpaint.js VehPaint)
-//  · 앞: 크롬 링 프로젝터 셋 · LED 점 Y자 주간등 · 순차 호박색 지시등 · 금 테 육각 그물 흡입구 셋(차체색 에어로 날) · 카본 스플리터와 금 선 ·
-//    루버 보닛 배출구 · NACA 덕트 · 금 가운데 선 · 앞 펜더 루버 · 카나드 · 에어 커튼 · 레이더 판 · 카메라 · 주차 센서 · 금 크레스트
+//  · 앞: 크롬 링 프로젝터 셋 · LED 점 Y자 주간등 · 순차 호박색 지시등 · 잘라 낸 깊은 흡입구 셋(카본 세로 날 · 라디에이터 · 육각 그물 · 차체색 송곳니 날) · 카본 스플리터(트윌 · 금 선 · 엔드플레이트) ·
+//    루버 보닛 배출구 · NACA 덕트 · 금 가운데 선 · 앞 펜더 루버 · 카나드 · 에어 커튼 · 레이더 판 · 주차 센서 · 금 크레스트
 //  · 뒤: 꼬리 끝 바로 밑 전폭 빨간 라이트 블레이드(검은 크롬 하우징 · 안쪽 빛 길 둘 · 가운데 금 크레스트) — 모서리에서 Y 자로 갈라짐(뒷면 · 옆) ·
-//    차체색 U 테 안 오목한 검은 뒤판: 크롬 AURELION 글자 · 육각 그물 · 높이 앉은 금 베젤 속 열변색 티타늄 이중 배기 · 번호판 자리 · 카메라 · 후진등 ·
-//    헌치 끝 반사판 · 센서 · 바퀴 뒤 배출구 · 핀 10장 카본 디퓨저와 F1 식 안개등
-//  · 액티브 윙: 금 스완넥 기둥 위 카본 익형(위 끝 1.045 m) · 금 테 카본 엔드플레이트 · 금 거니 · 셋째 브레이크등 — 페어링 속에서 기둥이 올라와
+//    차체색 U 테 안 오목한 검은 뒤판: 크롬 AURELION 글자 · 육각 그물 · 뒤판 아래 끝에 걸친 금 베젤 속 열변색 티타늄 이중 배기 · 번호판 자리 · 카메라 · 후진등 ·
+//    헌치 끝 반사판 · 센서 · 바퀴 뒤 배출구(카본 가로 날) · 차체 밑을 따라 솟는 카본 디퓨저(통로 벽이 배기를 감쌈)와 F1 식 안개등
+//  · 액티브 윙: 가는 금 스완넥 둘이 위에서 잡은 얇고 넓은 카본 블레이드(폭 1.86 m · 두께 2.2 cm · 위 끝 1.04 m) · 칼날 엔드플레이트 · 금 거니 · 셋째 브레이크등 — 페어링 속에서 기둥이 올라와
 //    08_vehicle_eps.js 가 +0.2·L.wing 들어 올리고 기울여도 받침과 떨어져 보이지 않음 (피벗 = 기둥 뿌리)
 //  · 뒷좌석 머리 받침이 얹힌 낮은 페어링 둘 · 그 사이 갑판을 파낸 엔진 칸(갑판 높이 유리 · 금 테) 속 V12(금 캠 커버 · 흡기 트럼펫 12 · 열변색 헤더)
 //  · 실내(위에서 다 보임): 다이아몬드 퀼팅 코냑 가죽 버킷 시트 · 뒷좌석 · 도어 트림 · 대시(계기판 · 떠 있는 화면 · 터빈 송풍구) · 금 테 센터 콘솔 · D자 핸들(WHEEL.sedan)
@@ -79,6 +83,7 @@
   const fz = (pts) => { const P = pts.slice().sort((a, b) => a[0] - b[0]); return (z) => { if (z <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (z <= P[i][0]) return lerp(P[i - 1][1], P[i][1], (z - P[i - 1][0]) / ((P[i][0] - P[i - 1][0]) || 1)); return P[P.length - 1][1]; }; };
   const inPoly = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
   const segD = (P, x, y) => { let d = 1e9; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); d = Math.min(d, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)); } return d; };
+  const hull2 = (P) => { const q = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), L = [], U = []; for (const p of q) { while (L.length >= 2 && cr(L[L.length - 2], L[L.length - 1], p) <= 0) L.pop(); L.push(p); } for (const p of q.reverse()) { while (U.length >= 2 && cr(U[U.length - 2], U[U.length - 1], p) <= 0) U.pop(); U.push(p); } return L.slice(0, -1).concat(U.slice(0, -1)); };   // 볼록 껍질 (구멍 자르기용)
   const crossY = (P, z) => { const o = []; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1]; if ((a[0] - z) * (b[0] - z) <= 0 && a[0] !== b[0]) o.push(lerp(a[1], b[1], (z - a[0]) / (b[0] - a[0]))); } return o; };
   // 구심 캣멀롬 (2D): 조절점을 지나는 매끈한 곡선 — 양 끝은 거울 이웃(가운데선에서 기울기 0) · 조절점 m 은 표본 m·n 번째
   function crP(p0, p1, p2, p3, t) {
@@ -207,20 +212,44 @@
     const fl = sg < 0 ? -1 : 1;
     for (const t of TR) { t[1] = mul(t[1], fl); t[2] = nrm(t[1]); for (const [r, q] of t[0]) NA[r][q].push(t); }
     const vn = (r, q, u) => { let n = [0, 0, 0]; for (const t of NA[r][q]) if (dot(t[2], u) > 0.5) n = add(n, t[1]); return Math.hypot(n[0], n[1], n[2]) < 1e-12 ? u : nrm(n); };
+    //  o.cut: 흡입구 · 배출구 구멍 — 삼각형을 윤곽(볼록 다각형)으로 정확히 잘라 냄 (뒤에 주머니 벽 · 뒷판을 따로 지음)
+    const emit = (vb, V, u, col) => { for (const T of o.cut ? cutTri(V, u, o.cut) : [V]) for (let k = 1; k < T.length - 1; k++) for (const w of [T[0], T[k], T[k + 1]]) put(vb, w.p, w.n, col); };
     for (const [Tq, , u] of TR) {
       let [a, b, c] = Tq; if (fl < 0) [b, c] = [c, b]; const dk = [a, b, c].some(([r, q]) => W[r][q] > 0.3) || (!!o.darkF && [a, b, c].every(([r, q]) => o.darkF(P[r][q])));
-      for (const [r, q] of [a, b, c]) put(dk ? dark : paint, P[r][q], vn(r, q, u), dk ? 0x0b0b0c : 0xffffff);
+      emit(dk ? dark : paint, [a, b, c].map(([r, q]) => ({ p: P[r][q], n: vn(r, q, u) })), u, dk ? 0x0b0b0c : 0xffffff);
     }
     // 앞뒤 끝 마개 (평평한 부채꼴)
     for (const [i, dz] of o.noRear ? [[P.length - 1, 1]] : [[P.length - 1, 1], [0, -1]]) {
       const ring = P[i], z = ring[0][2], ctr = [0, B.sec(z).yc, z], nr = [0, 0, dz];
-      for (let j = 0; j < ring.length; j++) { const a = ring[j], b = ring[(j + 1) % ring.length]; tri(paint, ctr, a, b, 0xffffff, nr, nr, nr, nr); }
+      for (let j = 0; j < ring.length; j++) { let a = ring[j], b = ring[(j + 1) % ring.length]; if (dot(cross(sub(a, ctr), sub(b, ctr)), nr) < 0) [a, b] = [b, a]; emit(paint, [ctr, a, b].map((p) => ({ p, n: nr })), nr, 0xffffff); }
     }
     return P;
   }
+  //  볼록 다각형 구멍 빼기: 삼각형(다각형) V − 윤곽 C.poly (C.side 0 = 앞(x, y 좌표 · 앞을 보는 면만) · ±1 = 옆(z, y · 그쪽 옆을 보는 면만))
+  //  윤곽 변마다 바깥쪽 조각을 남기고 안쪽으로 계속 잘라 들어감 (서덜랜드–호지먼) → 구멍 가장자리가 윤곽과 정확히 일치
+  function cutTri(V, u, cuts) {
+    let pcs = [V];
+    for (const C of cuts) {
+      if (C.side ? u[0] * C.side < 0.3 : u[2] < 0.2) continue;
+      if (C.zMin !== undefined && (V[0].p[2] + V[1].p[2] + V[2].p[2]) / 3 < C.zMin) continue;
+      const uv = C.side ? (p) => [p[2], p[1]] : (p) => [p[0], p[1]], P = C.poly, n = P.length, nx = [];
+      if (!C.bb) { C.bb = [Math.min(...P.map((q) => q[0])), Math.max(...P.map((q) => q[0])), Math.min(...P.map((q) => q[1])), Math.max(...P.map((q) => q[1]))]; let A = 0; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; A += a[0] * b[1] - b[0] * a[1]; } C.sg = A > 0 ? 1 : -1; }
+      for (const pc of pcs) {
+        const Q = pc.map((w) => uv(w.p)); if (Math.max(...Q.map((q) => q[0])) <= C.bb[0] || Math.min(...Q.map((q) => q[0])) >= C.bb[1] || Math.max(...Q.map((q) => q[1])) <= C.bb[2] || Math.min(...Q.map((q) => q[1])) >= C.bb[3]) { nx.push(pc); continue; }
+        let rest = pc;
+        for (let k = 0; k < n && rest.length >= 3; k++) {
+          const a = P[k], b = P[(k + 1) % n], sd = (w) => { const q = uv(w.p); return C.sg * ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])); };
+          const half = (R, keep) => { const o = []; for (let i = 0; i < R.length; i++) { const A = R[i], Bq = R[(i + 1) % R.length], da = keep * sd(A), db = keep * sd(Bq); if (da >= 0) o.push(A); if ((da >= 0) !== (db >= 0)) { const t = da / (da - db); o.push({ p: lp3(A.p, Bq.p, t), n: nrm(lp3(A.n, Bq.n, t)) }); } } return o; };
+          const out = half(rest, -1); if (out.length >= 3) nx.push(out); rest = half(rest, 1);
+        }
+      }
+      pcs = nx;
+    }
+    return pcs;
+  }
 
   // ============================================================
-  // 바퀴: 글자 새긴 타이어 + 구멍 뚫린 카본 세라믹 디스크 · 12날 터빈 휠 (광택 립 · 센터 록) — 반지름 0.33 · 폭 0.28
+  // 바퀴: 글자 새긴 타이어 + 구멍 뚫린 카본 세라믹 디스크 · 샴페인 금 Y 살 단조 휠 (광택 립 · 센터 록 · v41.3) — 반지름 0.33 · 폭 0.28
   // ============================================================
   const ringX = (x, r, N) => { const o = []; for (let k = 0; k < N; k++) { const a = k / N * TAU; o.push([x, Math.cos(a) * r, Math.sin(a) * r]); } return o; };
   const lathe = (vb, rows, N, col, out) => grid(rows.map(([x, r]) => ringX(x, r, N)), null, true, (i, j) => [vb, typeof col === 'function' ? col(i, j) : col], out);
@@ -238,7 +267,7 @@
     }
     // 카본 세라믹 디스크 (휠 날 사이로 보임): 마찰면에 구멍 무늬 · 가운데 햇
     for (const sd of [1, -1]) {
-      grid([0.07, 0.12, 0.226].map((r) => ringX(sd * 0.072, r, 16)), null, true, (i, j) => [vb, i === 0 ? (j % 4 === 0 ? 0x151618 : 0x2e3034) : j % 2 ? 0x141517 : 0x45474b], () => [sd, 0, 0]);
+      grid([0.07, 0.12, 0.226].map((r) => ringX(sd * 0.072, r, 20)), null, true, (i, j) => [vb, i === 0 ? (j % 4 === 0 ? 0x0e0f10 : 0x1a1b1e) : (j + i) % 2 ? 0x111214 : 0x1a1c1f], () => [sd, 0, 0]);
     }
     const g = vb.build();
     const lt = new VB(), ct = new THREE.CylinderGeometry(WR, WR, 0.28, 12, 1, true); ct.rotateZ(Math.PI / 2); lt.add(ct, null, 0x1a1a1c);
@@ -246,31 +275,34 @@
     g.userData.lo = lt.build();
     return g;
   }
-  //  12날 터빈 휠: 광택 립 · 머신드 실버 날(허브에서 깊게 → 테에서 바깥으로 · 휘감김) · 어두운 통 · 육각 센터 록 · 금 점
-  function rimGeo(GOLD) {
-    const vb = new VB(), N = 18, SP = 0xd2d6dc, LIP = 0xf0f2f4, HB = 0x24262a;
+  //  단조 휠 (v41.3 — 「럭셔리카 휠」 → 고성능 단조): 오목한 접시처럼 허브에서 깊이 앉은 살이 테로 솟음 · 살 면(face)과 옆벽(side)을 따로 칠함 ·
+  //  o.Y = Y 살 묶음 수(줄기 → 두 갈래) · o.twin = 쌍살 묶음 수 (허브에서 붙어 나와 테로 벌어짐) · 광택 립 · 어두운 홈 · 센터 록 너트 · o.bolts 티타늄 볼트 고리
+  function forgedRim(o) {
+    const vb = new VB(), N = 20, X = (sd) => [sd, 0, 0], xc = (r) => lerp(0.086, 0.127, Math.pow(clamp((r - 0.064) / 0.172, 0, 1), 0.6)), dp = 0.013;
     lathe(vb, [[0.124, 0.232], [-0.124, 0.232]], N, 0x141518, (p) => [0, -p[1], -p[2]]);
+    //  살 하나: 중심선 [r, a] 목록 · 반폭 w[] → 면 + 옆벽 둘 (옆벽은 뒤로 dp)
+    const spoke = (sd, L, W) => {
+      const P = L.map(([r, a], i) => { const R = [0, Math.cos(a), Math.sin(a)], T = [0, -Math.sin(a), Math.cos(a)], C = add(mul(X(sd), xc(r)), mul(R, r)); return [add(C, mul(T, W[i])), sub(C, mul(T, W[i]))]; }), bk = mul(X(sd), -dp);
+      for (let i = 0; i < P.length - 1; i++) { const [a0, b0] = P[i], [a1, b1] = P[i + 1], fw = nrm(add(X(sd), mul(nrm(sub(add(a1, b1), add(a0, b0))), -0.35 * sd))), sw = nrm(sub(a0, b0));
+        quad(vb, a0, a1, b1, b0, o.face, fw); quad(vb, a0, a1, add(a1, bk), add(a0, bk), o.side, sw); quad(vb, b0, b1, add(b1, bk), add(b0, bk), o.side, mul(sw, -1)); }
+    };
     for (const sd of [1, -1]) {
-      lathe(vb, [[sd * 0.118, 0.25], [sd * 0.134, 0.256], [sd * 0.128, 0.236]], N, (i) => (i === 1 ? 0xb8bdc3 : LIP), (p) => [sd, p[1] * 0.3, p[2] * 0.3]);
+      lathe(vb, [[sd * 0.116, 0.249], [sd * 0.134, 0.2555], [sd * 0.126, 0.2375]], N, (i) => [o.lip, o.lip][i], (p) => [sd, p[1] * 0.3, p[2] * 0.3]);
       { const g = new THREE.CircleGeometry(0.232, N); g.rotateY(sd * Math.PI / 2); vb.add(g, mtx(sd * 0.03, 0, 0), 0x0b0b0c); }
-      for (let i = 0; i < 12; i++) {
-        const a0 = i / 12 * TAU, X = [sd, 0, 0], st = [];
-        for (const f of [0, 0.5, 1]) {
-          const a = a0 + sd * 0.49 * f, R = [0, Math.cos(a), Math.sin(a)], Tn = [0, -Math.sin(a), Math.cos(a)], r = lerp(0.062, 0.238, f), xc = lerp(0.092, 0.126, Math.pow(f, 0.55)), tw = lerp(0.9, 0.55, f), cw = lerp(0.02, 0.014, f);
-          const D = add(mul(Tn, Math.cos(tw)), mul(X, -Math.sin(tw))), C = add(mul(X, xc), mul(R, r)); st.push([add(C, mul(D, cw)), sub(C, mul(D, cw)), D, R]);
-        }
-        for (let k = 0; k < 2; k++) {
-          const [a0p, b0p, D0, R0] = st[k], [a1p, b1p] = st[k + 1], bk = mul(X, -0.011), F = nrm(cross(D0, R0)), fw = dot(F, X) < 0 ? mul(F, -1) : F;
-          quad(vb, a0p, a1p, b1p, b0p, SP, fw);
-          quad(vb, a0p, a1p, add(a1p, bk), add(a0p, bk), 0xa9aeb5, D0); quad(vb, b0p, b1p, add(b1p, bk), add(b0p, bk), 0x80858c, mul(D0, -1));
-        }
-      }
-      { const g = new THREE.CylinderGeometry(0.066, 0.072, 0.03, 12); g.rotateZ(Math.PI / 2); vb.add(g, mtx(sd * 0.098, 0, 0), HB); }
-      { const g = new THREE.CylinderGeometry(0.05, 0.05, 0.018, 6); g.rotateZ(Math.PI / 2); vb.add(g, mtx(sd * 0.118, 0, 0), 0xc7ccd2); }
-      { const g = new THREE.CylinderGeometry(0.022, 0.024, 0.008, 8); g.rotateZ(Math.PI / 2); vb.add(g, mtx(sd * 0.129, 0, 0), GOLD); }
+      if (o.Y) for (let k = 0; k < o.Y; k++) { const a0 = k / o.Y * TAU, rs = 0.128;
+        spoke(sd, [[0.064, a0], [0.1, a0], [rs, a0]], [0.016, 0.014, 0.0135]);
+        for (const g of [1, -1]) spoke(sd, [[rs - 0.012, a0 + g * 0.012], [0.18, a0 + g * 0.13], [0.237, a0 + g * 0.245]], [0.0085, 0.0075, 0.0078]); }
+      if (o.twin) for (let k = 0; k < o.twin; k++) { const a0 = (k + 0.5) / o.twin * TAU;
+        for (const g of [1, -1]) spoke(sd, [[0.064, a0 + g * 0.07], [0.12, a0 + g * 0.055], [0.18, a0 + g * 0.06], [0.237, a0 + g * 0.068]], [0.0062, 0.0056, 0.0054, 0.0058]); }
+      { const g = new THREE.CylinderGeometry(0.068, 0.074, 0.03, 12); g.rotateZ(Math.PI / 2); vb.add(g, mtx(sd * 0.094, 0, 0), o.hub); }
+      { const g = new THREE.CylinderGeometry(0.04, 0.042, 0.02, 10); g.rotateZ(Math.PI / 2); vb.add(g, mtx(sd * 0.113, 0, 0), o.nut); }
+      { const g = new THREE.CylinderGeometry(0.018, 0.02, 0.008, 8); g.rotateZ(Math.PI / 2); vb.add(g, mtx(sd * 0.125, 0, 0), o.cap); }
+      if (o.bolts) for (let k = 0; k < o.bolts; k++) { const a = (k + 0.5) / o.bolts * TAU, g = new THREE.CylinderGeometry(0.0055, 0.0055, 0.008, 6); g.rotateZ(Math.PI / 2); vb.add(g, mtx(sd * 0.111, Math.cos(a) * 0.056, Math.sin(a) * 0.056), 0xb7bdc4); }
     }
     const g = vb.build(); g.userData.lo = 0; return g;
   }
+  //  기본(L0): 샴페인 금 Y 살 6 (12 갈래) · 밝은 금 립 · 어두운 금 옆벽 · 티타늄 센터 록
+  function rimGeo(GOLD) { return forgedRim({ Y: 6, face: GOLD, side: 0x7d693f, lip: 0xeee0b6, hub: 0x8a7448, nut: 0xc7ccd2, cap: GOLD }); }
 
   // ============================================================
   // 짓기
@@ -311,6 +343,11 @@
     const INTP = bezPath([-0.30, 0.87], [[[-0.52, 0.88], [-0.76, 0.81], [-0.90, 0.675]], [[-0.945, 0.61], [-0.94, 0.525], [-0.885, 0.48]], [[-0.72, 0.52], [-0.48, 0.63], [-0.36, 0.77]], [[-0.32, 0.81], [-0.30, 0.845], [-0.30, 0.87]]], 10);
     const INTO = INTP.slice(0, 21), INLO = INTP.slice(20), SC_R = fz(INLO);
     const GQ = (u, v) => [lerp(lerp(1.03, 0.895, v), lerp(0.915, 0.845, v), u), lerp(0.715, lerp(0.43, 0.44, v), u)];   // 앞 펜더 아가미 (u 길이 · v 폭 → z, y)         // 바깥(위 · 뒤) 가장자리 · 아래(스쿱 쪽) 가장자리
+    // 앞 흡입구 윤곽 (v41.3 · 정면 x, y — 오른쪽): 바깥 큰 사다리꼴 SIp (위 바깥 모서리가 헤드램프 아래로 뾰족) · 가운데 낮은 입 CIp — 정밀 로프트가 이 윤곽대로 구멍을 냄 (뒤에 주머니)
+    const SIp = [[0.40, 0.452], [0.83, 0.476], [0.905, 0.40], [0.872, 0.214], [0.37, 0.198]];
+    const CIp = [[-0.245, 0.414], [0.245, 0.414], [0.305, 0.382], [0.33, 0.196], [0.26, 0.172], [-0.26, 0.172], [-0.33, 0.196], [-0.305, 0.382]];
+    const INTH = hull2(INTP.slice(0, -1)), GQP = [GQ(0, 0), GQ(1, 0), GQ(1, 1), GQ(0, 1)], RVP = [[-1.975, 0.46], [-2.03, 0.715], [-2.225, 0.728], [-2.18, 0.47]];
+    const CUTS = [{ poly: CIp, side: 0, zMin: 2.0 }, { poly: SIp, side: 0, zMin: 2.0 }, { poly: SIp.map(([x, y]) => [-x, y]), side: 0, zMin: 2.0 }, ...[INTH, GQP, RVP].flatMap((poly) => [1, -1].map((side) => ({ poly, side })))];
     //  스쿱 깊이: 앞바퀴 뒤에서 0 → 흡입구 앞 최대 · 아래는 완만히 · 입술(SC_T) 바로 밑 1.2 cm 에서 꺾임 (makeTs 가 그 두 줄에 점을 둠)
     const DSC = (z) => 0.040 * sstep(0.93, 0.5, z) + 0.016 * sstep(0, -0.6, z);
     const scoopD = (z, y) => {
@@ -318,15 +355,14 @@
       const top = z >= -0.30 ? SC_T(z) : SC_R(z), bot = SC_B(z), h = top - bot; if (y <= bot || y >= top || h <= 0) return 0;
       return DSC(z) * sstep(0, 0.1, h) * sstep(0, 0.55 * h, y - bot) * (z >= -0.30 ? sstep(0, 0.012, top - y) : sstep(0, 0.012, segD(INTO, z, y)));
     };
-    //  물방울 흡입구: 아래 가장자리에서 스쿱 깊이 그대로 → 안쪽 6.6 cm · 바깥(위) 가장자리에서 1.2 cm 만에 꺾임 (뒤 끝은 완만히)
-    const intD = (z, y) => {
-      if (z > -0.29 || z < -0.95 || y < 0.47 || y > 0.89 || !inPoly(INTP, z, y)) return 0;
-      const ds = DSC(z) * sstep(0, 0.1, SC_R(z) - SC_B(z));
-      return (ds + (0.066 - ds) * sstep(0, 0.04, segD(INLO, z, y))) * sstep(0, lerp(0.012, 0.08, sstep(-0.8, -0.9, z)), segD(INTO, z, y));
-    };
+    //  물방울 흡입구 (v41.3 — 「장식 같은 흡입구」 → 차체를 잘라 낸 깊은 주머니): 로프트 표면은 스쿱 깊이 그대로 이어지다 위 가장자리에서 1.2 cm 만에 꺾이고(intS) 윤곽대로 잘려 나감 ·
+    //  주머니 바닥(intD) = 아래 가장자리(스쿱과 이어짐)에서 스쿱 깊이 → 위 · 뒤로 깊어져 뒤 끝 11.8 cm (실내 벽 x 0.84 보다 바깥)
+    const dsc = (z) => DSC(z) * sstep(0, 0.1, SC_R(z) - SC_B(z));
+    const intS = (z, y) => (z > -0.29 || z < -0.95 || y < 0.47 || y > 0.89 || !inPoly(INTP, z, y) ? 0 : dsc(z) * sstep(0, 0.012, segD(INTO, z, y)));
+    const intD = (z, y) => { const ds = dsc(z), dm = lerp(0.07, 0.118, sstep(-0.35, -0.86, z)); return ds + (dm - ds) * sstep(0, 0.06, segD(INLO, z, y)); };
     //  아치 테: 가장자리에서 1.2 cm 부풀어 11 cm 에 걸쳐 잦아듦
     const flare = (z, y) => { let f = 0; for (const Wl of [arF, arR]) { const d = Math.hypot(z - Wl.z, y - Wl.y); if (d >= Wl.R - 0.002 && d < Wl.R + Wl.lip) f = Math.max(f, 0.012 * (1 - sstep(0, Wl.lip, d - Wl.R)) * sstep(Wl.y - 0.16, Wl.y - 0.04, y)); } return f; };
-    const dent = (z, y) => (z > 0.95 || z < -0.96 || y < 0.28 || y > 0.9 ? 0 : Math.max(scoopD(z, y), intD(z, y))) - flare(z, y);
+    const dent = (z, y) => (z > 0.95 || z < -0.96 || y < 0.28 || y > 0.9 ? 0 : Math.max(scoopD(z, y), intS(z, y))) - flare(z, y);
     for (const Wl of [arF, arR]) Wl.top = (z) => { const dz = z - Wl.z; return Math.abs(dz) < Wl.R ? Wl.y + Math.sqrt(Wl.R * Wl.R - dz * dz) : -1; };
     const B = makeSpy(T, [arF, arR], dent), z0 = B.z0;
     // 실내 자리 (위에서 본 COCK 윤곽): 반폭 hx(z) · 뒤 끝 둥근 모서리
@@ -371,7 +407,7 @@
       [...archZ(false), ZFa, -1.505, -1.53, -1.555, GZ0 - 0.002, GZ0 - 0.008, GZ1 + 0.008, GZ1 + 0.002]).filter((z) => !(z > GZ0 - 0.002 && z < -1.555) && !(z < GZ1 + 0.002 && z > GZ1 - 0.006) && !(z > ZFa && z < ZFa + 0.003) && !(z < GZ0 - 0.002 && z > GZ0 - 0.008) && !(z > GZ1 + 0.002 && z < GZ1 + 0.008));
     //  꼬리 오목부 바닥 (ZFa 뒤 · 아래 평평한 판) = 검정
     const tailFloor = (p) => p[2] < ZFa + 0.001 && p[1] < B.y0(p[2]) + 0.004 && Math.abs(p[0]) < XO + 0.06;
-    const PH = loft(B, body, matte, zsH, makeTs(B, { bot: [1, 1, 1], n1: 2, n2: 4, d: 0.012, n3: 4, top: [3, 2, 2] }, A1, A2), hole, { noRear: true, darkF: tailFloor });
+    const PH = loft(B, body, matte, zsH, makeTs(B, { bot: [1, 1, 1], n1: 2, n2: 4, d: 0.012, n3: 4, top: [3, 2, 2] }, A1, A2), hole, { noRear: true, darkF: tailFloor, cut: CUTS });
     const zsL = withZ(stations([[-2.40, 0.04], [-2.36, 0.04], [-2.32, 0.14], [-2.2, 0.22], [-1.5, 0.15], [-1.3, 0.25], [0.8, 0.25], [0.95, 0.15], [2.3, 0.15], [2.45, 0.06], [2.535, 0.035]]), [...archZ(true), ZFa]);
     const PL = loft(B, lo.body, lo.matte, zsL, makeTs(B, { bot: [1, 1, 1], n1: 1, n2: 2, d: 0, n3: 2, top: [2, 1, 1] }, A1, A2), holeLo, { noRear: true, darkF: tailFloor });
     // 간략: 실내는 어두운 판 하나 (그 위로 좌석 덩어리)
@@ -478,41 +514,75 @@
       for (let k = 0; k < 9; k++) { const u0 = 0.1 + k * 0.068; aurStrip(gloss, HL, [Hs(u0, 0.86), Hs(u0 + 0.05, 0.86)], 0.009, 0.003, AMB, 1); }
     }
 
-    // ----- 정면: 금 테 육각 그물 흡입구 셋 · 차체색 에어로 날 · 레이더 판 · 카메라 · 크레스트 · 센서 · 에어 커튼 · 카나드 · 카본 스플리터 -----
-    const CIp = rrect(-0.33, 0.20, 0.33, 0.43, 0.065, 5), SIp = bezPath([0.40, 0.462], [[[0.55, 0.477], [0.75, 0.482], [0.875, 0.462]], [[0.89, 0.41], [0.895, 0.35], [0.895, 0.30]], [[0.75, 0.245], [0.55, 0.235], [0.40, 0.25]], [[0.36, 0.31], [0.36, 0.40], [0.40, 0.462]]], 8).slice(0, -1);
+    // ----- 정면 (v41.3 공력 개편 — 「범퍼 · 그릴이 평범」 → 공격적인 앞): 차체를 실제로 잘라 낸 큰 흡입구 셋 (가운데 낮은 입 · 바깥 큰 사다리꼴 둘) -----
+    //  구멍 뒤 깊은 주머니(검은 벽 · 뒷판) · 바깥: 비스듬한 카본 세로 날 다섯 + 라디에이터 코어 · 가운데: 깊이 앉은 육각 그물 + 카본 가로 날 · 레이더 ·
+    //  사이: 차체색 송곳니 날(날카로운 능선) · 윤곽마다 샴페인 금 테 · 아래: 넓게 튀어나온 카본 스플리터 + 엔드플레이트 · 카나드 · 에어 커튼
+    const dens = (poly, step) => { const o = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], m = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step)); for (let k = 0; k < m; k++) o.push([lerp(a[0], b[0], k / m), lerp(a[1], b[1], k / m)]); } return o; };
+    const spanX = (poly, y) => { const o = crossY([...poly, poly[0]].map(([x, yy]) => [yy, x]), y); return o.length >= 2 ? [Math.min(...o), Math.max(...o)] : null; };   // 가로줄 y 가 윤곽을 지나는 x 둘
+    const spanY = (poly, x) => { const o = crossY([...poly, poly[0]], x); return o.length >= 2 ? [Math.min(...o), Math.max(...o)] : null; };
+    const FB = (dep) => Object.assign((X, Y) => { const p = FR(X, Y); return p && [p[0], p[1], p[2] - dep]; }, { ax: FR.ax, ey: FR.ey });   // 앞면에서 dep 만큼 뒤 (주머니 바닥)
     const GBEAD = (dep) => [[-0.003, dep], [0.004, dep + 0.004], [0.011, dep * 0.6], [0.016, -0.002]];
-    const intake = (poly, cen, dep) => {
-      meshArea(matte, FR, poly, 0.03, 0.017, 0.002);
-      aurRim(matte, FR, poly, [[-0.003, -0.004], [-0.003, dep]], DK, undefined, 0.05);
-      aurRim(chrome, FR, poly, GBEAD(dep), GOLD, undefined, 0.05);
+    //  주머니: 구멍 윤곽 → 뒤로 곧게 dep (위는 밝은 검정 → 깊을수록 칠흑) · 뒷판 · 금 테 (잘린 가장자리를 덮음) · 간략 모양은 어두운 판
+    const pocket = (poly, dep, cen) => {
+      const S = dens(poly, 0.03).map(([x, y]) => FR(x, y));
+      grid([S.map((p) => [p[0], p[1], p[2] + 0.0015]), S.map((p) => [p[0], p[1], p[2] - dep])], [S.map(() => 0x17191c), S.map(() => 0x030304)], true, () => matte, (p) => [cen[0] - p[0], cen[1] - p[1], 0]);
+      aurPatch(matte, FB(dep), polyUV(poly, cen), 24, 1, 0, 0x050506);
+      aurRim(chrome, FR, poly, GBEAD(0.006), GOLD, undefined, 0.05);
       aurPatch(lo.matte, FR, polyUV(poly, cen), 8, 1, 0.006, 0x101113);
     };
-    intake(CIp, [0, 0.315], 0.008);
-    aurPatch(gloss, FR, (u, v) => [lerp(-0.09, 0.09, u), lerp(0.268, 0.338, v)], 3, 1, 0.012, 0x17181b);
-    aurRim(chrome, FR, rrect(-0.09, 0.268, 0.09, 0.338, 0.01, 2), [[-0.002, 0.012], [0.002, 0.016], [0.005, 0.012]], CHR, undefined, 0.05);
-    { const p = FR(0, 0.395), a = [0, 0, 1]; ringBand(chrome, add(p, [0, 0, 0.004]), a, [[0.011, 0.0], [0.011, 0.01], [0.008, 0.012]], CHR, 12, a); discA(gloss, add(p, [0, 0, 0.0155]), a, 0.008, 0x0d1526, 10); }
+    //  비스듬한 세로 날: 뒷판 xB → 입구 1.4 cm 안 xF (윤곽 위아래 가장자리 사이) · 두께 th · 앞 끝은 밝은 카본
+    const vane = (poly, xB, xF, dep, th = 0.006) => {
+      const yb = spanY(poly, xB), yf = spanY(poly, xF); if (!yb || !yf) return;
+      const y0 = Math.max(yb[0], yf[0]) + 0.004, y1 = Math.min(yb[1], yf[1]) - 0.004, R = [], C = [];
+      for (let k = 0; k <= 3; k++) { const y = lerp(y0, y1, k / 3), b = FB(dep - 0.002)(xB, y), f = FB(0.014)(xF, y); R.push([[b[0] - th / 2, y, b[2]], [f[0] - th / 2, y, f[2]], [f[0] + th / 2, y, f[2]], [b[0] + th / 2, y, b[2]]]); C.push([0x040405, 0x15171a, 0x15171a, 0x040405]); }
+      grid(R, C, false, () => matte, () => [1, 0, 0.3]);
+    };
     for (const s of [1, -1]) {
-      const poly = s > 0 ? SIp : SIp.map(([x, y]) => [-x, y]).reverse();
-      intake(poly, [s * 0.68, 0.36], 0.008);
-      aurFin(body, FR, [s * 0.392, 0.3675], [s * 0.898, 0.3675], 0.03, 0.042, WH, 14);
-      // 에어 커튼 (앞 모서리 세로 틈) · 카나드 둘
+      const M = (P) => (s > 0 ? P : P.map(([x, y]) => [-x, y]).reverse());
+      // 바깥 큰 흡입구: 주머니 10 cm · 라디에이터 코어(가는 가로 핀) · 비스듬한 세로 날 다섯 (바깥으로 갈수록 입구가 바깥을 향함)
+      const OI = M(SIp); pocket(OI, 0.10, [s * 0.64, 0.34]);
+      for (let y = 0.212; y < 0.47; y += 0.0165) { const r = spanX(OI, y); if (r) aurStrip(matte, FB(0.097), [[r[0] + 0.006, y], [r[1] - 0.006, y]], 0.0055, 0, 0x0f1012, 6); }
+      for (let k = 0; k < 5; k++) { const x = s * lerp(0.47, 0.83, k / 4); vane(OI, x, x + s * 0.028, 0.10); }
+      // 송곳니 날: 가운데 입과 바깥 흡입구 사이 차체색 쐐기 (위에서 노즈로 잦아들고 아래 끝은 깎인 면) — 두 면을 따로 지어 능선이 날카로움
+      { const F = []; for (let i = 0; i <= 8; i++) { const y = lerp(0.40, 0.205, i / 8), a = spanX(CIp, Math.min(y, 0.38)), b = spanX(OI, y); if (!a || !b) continue; const xl = s > 0 ? a[1] + 0.012 : b[1] + 0.012, xr = s > 0 ? b[0] - 0.012 : a[0] - 0.012, xm = (xl + xr) / 2, h = 0.024 * sstep(0.405, 0.355, y);
+          F.push([FR(xl, y), add(FR(xm, y), [0, -0.004 * (h / 0.024), h]), FR(xr, y)]); }
+        if (F.length > 2) { grid(F.map((r) => [r[0], r[1]]), null, false, () => [body, WH], (p) => [-1, 0, 0.6]); grid(F.map((r) => [r[1], r[2]]), null, false, () => [body, WH], (p) => [1, 0, 0.6]);
+          const e = F[F.length - 1]; tri(body, e[0], e[1], e[2], WH, [0, -1, 0.3]); } }
+      // 에어 커튼 (앞 모서리 세로 틈) · 카나드 둘 (날카로운 삼각)
       { const P = [0.33, 0.4, 0.48, 0.56].map((y) => { const z = 2.02 + (0.56 - y) * 0.12; return sideP(s, z, y, 0.002); }); ribbon(matte, P, 0.026, DK); }
-      for (const [y, L, zc] of [[0.279, 0.09, 1.96], [0.336, 0.072, 2.0]]) { const sx = side(zc + 0.08, y, -0.012); gloss.add(aurShape([[0, zc], [s * L, zc + 0.07], [s * (L + 0.006), zc + 0.1], [0, zc + 0.18]], 0.008, 'xz', 0.002), mtx(s * sx, y - 0.004, 0), CB); }
-      // 주차 센서 · 옆 호박색 마커
-      for (const [x, y] of [[0.72, 0.505], [0.30, 0.47]]) { const p = FR(s * x, y); if (p) discA(metal, add(p, [0, 0, 0.0015]), [0, 0, 1], 0.009, 0xb8bcc2, 10); }
-      ribbon(gloss, [2.36, 2.395, 2.43].map((z) => sideP(s, z, 0.469, 0.0015)), 0.026, AMB);
+      for (const [y, L, zc] of [[0.279, 0.10, 1.96], [0.336, 0.08, 2.0]]) { const sx = side(zc + 0.08, y, -0.012); gloss.add(aurShape([[0, zc], [s * L, zc + 0.03], [s * (L + 0.004), zc + 0.05], [0, zc + 0.19]], 0.007, 'xz', 0.0015), mtx(s * sx, y - 0.004, 0), CB); }
+      // 주차 센서 · 옆 호박색 마커 (흡입구 테 밖)
+      for (const [x, y] of [[0.62, 0.482], [0.34, 0.448]]) { const p = FR(s * x, y); if (p) discA(metal, add(p, [0, 0, 0.0015]), [0, 0, 1], 0.009, 0xb8bcc2, 10); }
+      ribbon(gloss, [2.2, 2.235, 2.27].map((z) => sideP(s, z, 0.47, 0.0015)), 0.026, AMB);
     }
+    // 가운데 낮은 입: 주머니 8.5 cm · 깊이 앉은 육각 그물 · 카본 가로 날(가운데 레이더) · 윗 가장자리 카메라
+    pocket(CIp, 0.085, [0, 0.29]);
+    meshArea(matte, FB(0.082), CIp, 0.03, 0.017, 0, MB, MA, 0.006);
+    { const r = spanX(CIp, 0.288), xe = r[1] - 0.008, zf = Math.min(FR(0, 0.288)[2], FR(xe, 0.288)[2]) - 0.014, RP = Object.assign((X, Y) => [X, Y, zf + 0.0012], { ax: [0, 0, 1], ey: [0, 1, 0] });
+      gloss.add(aurShape([[zf, 0.28], [zf, 0.297], [zf - 0.05, 0.3], [zf - 0.05, 0.277]], 2 * xe, 'zy', 0.002), mtx(-xe, 0, 0), CB);
+      aurPatch(gloss, RP, (u, v) => [lerp(-0.075, 0.075, u), lerp(0.2795, 0.2975, v)], 3, 1, 0.0005, 0x0d0e11);
+      aurRim(chrome, RP, rrect(-0.075, 0.2795, 0.075, 0.2975, 0.006, 2), [[-0.002, 0.0], [0.002, 0.003], [0.005, 0.0]], CHR, undefined, 0.05); }
     // 크레스트 (금 마름모 · 어두운 안 · 빛나는 다이아 fx.emb)
     const crestAt = (vb, p, n, h, col) => { const u = nrm(cross([0, 1, 0], n)), v = cross(n, u), P = (a, b, o) => add(add(p, add(mul(u, a), mul(v, b))), mul(n, o)), D = [[0, 1], [0.62, 0], [0, -1], [-0.62, 0]];
       for (let k = 0; k < 4; k++) { const [a0, b0] = D[k], [a1, b1] = D[(k + 1) % 4]; quad(vb, P(a0 * h, b0 * h, 0.004), P(a1 * h, b1 * h, 0.004), P(a1 * h * 0.7, b1 * h * 0.7, 0.006), P(a0 * h * 0.7, b0 * h * 0.7, 0.006), col, n); quad(vb, P(a0 * h, b0 * h, 0), P(a1 * h, b1 * h, 0), P(a1 * h, b1 * h, 0.004), P(a0 * h, b0 * h, 0.004), col, nrm(add(mul(u, a0 + a1), mul(v, b0 + b1)))); }
       return P; };
     { const p = FR(0, 0.468), n = aurN(FR, 0, 0.468), P = crestAt(chrome, p, n, 0.026, GOLD); quad(matte, P(0, 0.018, 0.0062), P(0.011, 0, 0.0062), P(0, -0.018, 0.0062), P(-0.011, 0, 0.0062), 0x16130d, n);
       quad(fx.emb, P(0, 0.012, 0.0068), P(0.0065, -0.004, 0.0068), P(0, -0.0005, 0.0068), P(-0.0065, -0.004, 0.0068), EMB, n); }
-    // 카본 스플리터 (노즈 곡선 + 3 cm) · 금 선
-    { const R = []; for (let i = 0; i <= 9; i++) { const z = 1.90 + (B.z1 - 1.9) * Math.sqrt(i / 9); R.push([Math.min(1.005, B.hw(z) + 0.02), z]); } const xe = R[R.length - 1][0], F = []; for (let i = 1; i < 8; i++) { const x = xe - 2 * xe * i / 8; F.push([x, B.z1 + 0.03 - 0.022 * (x / xe) ** 2]); }
-      const spl = [...R, ...F, ...R.slice().reverse().map(([x, z]) => [-x, z])];
-      gloss.add(aurShape(spl, 0.026, 'xz', 0.005), mtx(0, 0.124, 0), CB); lo.gloss.add(aurShape(spl.filter((_, i) => i % 3 === 0), 0.03, 'xz', 0), mtx(0, 0.12, 0), CB);
-      const edge = [...R.slice(4).map(([x, z]) => [x + 0.002, z]), ...F, ...R.slice(4).reverse().map(([x, z]) => [-x - 0.002, z])].map(([x, z]) => [x, 0.156, z + 0.002]); sweep(chrome, edge, [0.0035, 0.0025], GOLD, 4); }
+    // 카본 프런트 스플리터 (v41.3): 범퍼 밑에서 가운데 3 cm · 바깥 흡입구 아래 8~10 cm 튀어나온 넓은 판 (앞 끝은 노즈보다 더 나가지 않음 · z ≤ 2.566) ·
+    //  윗면 카본 트윌 · 금 선 · 앞 모서리 세로 엔드플레이트 (금 윗 가장자리)
+    const SPF = [[0, 2.566], [0.25, 2.563], [0.45, 2.553], [0.62, 2.535], [0.76, 2.505], [0.86, 2.462], [0.925, 2.41], [0.952, 2.355], [0.975, 2.26], [0.985, 2.12], [0.975, 2.0]];
+    { const spl = [...SPF.slice(1).reverse().map(([x, z]) => [-x, z]), ...SPF, [0.6, 1.96], [-0.6, 1.96]], Y0 = 0.12, TH = 0.022;
+      gloss.add(aurShape(spl, TH, 'xz', 0.003), mtx(0, Y0, 0), CB); lo.gloss.add(aurShape(spl.filter((_, i) => i % 2 === 0), 0.026, 'xz', 0), mtx(0, Y0, 0), CB);
+      //  윗면 트윌 (범퍼 앞으로 드러난 띠만 · 4 cm 칸 대각 무늬)
+      const yT = Y0 + TH + 0.0032, zF = fz(SPF), nx = 46, P = [];
+      for (let j = 0; j <= 3; j++) { const row = []; for (let i = 0; i <= nx; i++) { const x = lerp(-0.92, 0.92, i / nx), zb = Math.max(FR(x, 0.17) ? FR(x, 0.17)[2] - 0.03 : 2.3, 2.25), zf = zF(Math.abs(x)) - 0.006; row.push([x, yT, lerp(zb, zf, j / 3)]); } P.push(row); }
+      grid(P, null, false, (j, i) => [gloss, ((i + j) & 3) < 2 ? 0x121316 : 0x1d1f23], () => [0, 1, 0]);
+      sweep(chrome, [...SPF.slice(0, 8).reverse().map(([x, z]) => [-x, z]), ...SPF.slice(1, 8)].map(([x, z]) => [x, Y0 + TH + 0.002, z + 0.001]), [0.0032, 0.0024], GOLD, 4);
+      for (const s of [1, -1]) {
+        const EPL = [[2.22, 0.0], [2.40, 0.0], [2.39, 0.028], [2.34, 0.08], [2.27, 0.094], [2.22, 0.07]].map(([z, y]) => [z, Y0 + TH + y - 0.004]);
+        gloss.add(aurShape(EPL, 0.008, 'zy', 0.0015), mtx(s > 0 ? 0.926 : -0.934, 0, 0), CB);
+        sweep(chrome, [[2.39, 0.028], [2.34, 0.08], [2.27, 0.094]].map(([z, y]) => [s * 0.93, Y0 + TH + y - 0.0035, z]), 0.0022, GOLD, 4);
+      } }
 
     // ----- 보닛: 루버 배출구(크롬 날 6) · NACA 덕트 · 금 가운데 선 · 앞 펜더 루버 · 와셔 노즐 -----
     { const VQ = [[-0.24, 2.12], [0.24, 2.12], [0.27, 1.66], [-0.27, 1.66]], vq = (u, v) => [lerp(lerp(-0.24, 0.24, u), lerp(-0.27, 0.27, u), v), lerp(2.12, 1.66, v)];
@@ -534,21 +604,39 @@
     }
 
     // ----- 옆: 스쿱 입술 빛 선(line0~5) · 물방울 흡입구(그물 · 금 테) · 펜더 아가미 · 문 틈 · 매립 손잡이 · 주유구 · 카본 스커트 · 뒤 배출구 · 사이드미러 -----
+    //  흡입구 바닥 투영 (L3 스트레이크도 씀) · 주머니 벽: 잘린 가장자리(표면 + 1.5 mm) → 깊이 dep 까지 곧게 (위 밝은 검정 → 칠흑 · colF(j) 로 칸마다 색)
+    const INF = (s) => Object.assign((Z, Y) => [s * (B.sideX(Z, Y) - Math.max(0, intD(Z, Y) - intS(Z, Y))), Y, Z], { ax: [s, 0, 0], ey: [0, 1, 0] });
+    const sideWall = (s, path, depF, cen, closed, colF) => {
+      const T = path.map(([z, y]) => [s * (B.sideX(z, y) + 0.0015), y, z]), D = path.map(([z, y]) => [s * (B.sideX(z, y) - depF(z, y)), y, z]);
+      grid([T, D], [T.map(() => 0x17191c), D.map(() => 0x030304)], closed, (i, j) => { const c = colF && colF(j); return c ? [matte, c] : matte; }, (p) => [0, cen[1] - p[1], cen[0] - p[2]]);
+    };
+    //  날: 옆면 길 pts(z, y) 를 따라 바닥(표면 − inD) → 바깥(표면 + outD) · 두께 th · 옆면 [vb, 색] · 바깥 날 [vb, 색] · inAt(k) = 안쪽 끝을 다른 (z, y) 로 (기운 날)
+    const blade = (s, pts, inD, outD, th, sideC, capC, inAt) => {
+      const n = pts.length, a = pts[0], b = pts[n - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, t = [0, (b[0] - a[0]) / l * th / 2, -(b[1] - a[1]) / l * th / 2];
+      const P = pts.map(([z, y], k) => { const [zi, yi] = inAt ? inAt(k) : [z, y], I = [s * (B.sideX(zi, yi) - inD(zi, yi)), yi, zi], O = [s * (B.sideX(z, y) + outD(z, y)), y, z]; return [add(I, t), add(O, t), sub(O, t), sub(I, t)]; });
+      const o = nrm(sub(P[n >> 1][1], P[n >> 1][0]));
+      grid(P, null, false, (i, j) => (j === 1 ? capC : sideC), () => sub(o, nrm(t)));
+    };
     const GAP = 0x070708, MIR = bezPath([0.68, 0.975], [[[0.675, 1.035], [0.59, 1.065], [0.47, 1.058]], [[0.462, 1.038], [0.456, 1.018], [0.455, 1.0]], [[0.53, 0.98], [0.61, 0.972], [0.68, 0.975]]], 4).slice(0, -1);
     for (const s of [1, -1]) {
       const sd = SD(s);
       // 빛 선: 스쿱 위 입술 아래 그늘 (앞 → 뒤 여섯 마디)
       const lz = [0.86, 0.62, 0.38, 0.14, -0.06, -0.2, -0.29];
       for (let j = 0; j < 6; j++) sweep(fx['line' + j], [0, 0.5, 1].map((t) => { const z = lerp(lz[j], lz[j + 1], t), y = SC_T(z) - 0.012; return [s * (B.sideX(z, y) + 0.004), y, z]; }), 0.0042, LN, 4);
-      // 물방울 흡입구
-      { const poly = INTP.slice(0, -1);
-        meshArea(matte, sd, poly, 0.03, 0.017, 0.0025, MB, MA, 0.005, 2);
-        aurRim(chrome, sd, poly, [[-0.004, -0.003], [-0.002, 0.006], [0.007, 0.006], [0.012, -0.001]], GOLD, undefined, 0.045);
-        aurPatch(lo.matte, sd, polyUV(poly, [-0.62, 0.66]), 8, 1, 0.006, 0x101113); }
-      // 앞 펜더 아가미 (금 앞 가장자리 · 날 셋)
-      { const gq = GQ;
-        aurPatch(matte, sd, gq, 6, 4, 0.002, 0x07080a);
-        for (const v of [0.25, 0.5, 0.75]) aurFin(body, sd, gq(0.03, v), gq(0.97, v), 0.012, 0.012, WH, 6);
+      // 물방울 흡입구 (v41.3 깊은 주머니): 위 · 뒤 가장자리는 곧게 떨어지는 벽 (뒤 벽 = 앞을 향한 라디에이터 핀 줄) · 아래 가장자리는 스쿱이 그대로 흘러듦 ·
+      //  바닥 뒤쪽 가로 코어 · 가운데 카본 가름 날(금 윗날 · 표면 4 mm 아래) · 위 가장자리 금 비드
+      { const F = INF(s), cen = INTH.reduce((a, p) => [a[0] + p[0] / INTH.length, a[1] + p[1] / INTH.length], [0, 0]);
+        sideWall(s, INTO, intD, cen, false, (j) => (INTO[j][0] < -0.86 ? (j & 1 ? 0x24272b : 0x060607) : 0));
+        aurPatch(matte, F, polyUV(INTH, cen), INTH.length, 2, 0, 0x0a0b0d); sideWall(s, INLO, (z, y) => Math.max(0, intD(z, y) - intS(z, y)) + 0.012, cen, false);
+        for (let y = 0.5; y < 0.745; y += 0.021) { const r = spanX(INTH, y); if (r && Math.min(-0.6, r[1] - 0.012) - r[0] > 0.05) aurStrip(matte, F, [[r[0] + 0.012, y], [Math.min(-0.6, r[1] - 0.012), y]], 0.0075, 0.0015, 0x1f2125, 3); }
+        { const zE = spanX(INTH, 0.588)[0] + 0.004; blade(s, [[-0.37, 0.822], [-0.52, 0.762], [-0.68, 0.694], [-0.82, 0.634], [zE, 0.588]], (z, y) => Math.max(0, intD(z, y) - intS(z, y)) - 0.002, (z, y) => intS(z, y) - 0.004, 0.008, [gloss, CB], [chrome, GOLD]); }
+        sweep(chrome, INTO.map(([z, y]) => sideP(s, z, y, 0.0025).p), [0.0045, 0.003], GOLD, 4);
+        aurPatch(lo.matte, sd, polyUV(INTH, [-0.62, 0.66]), 8, 1, 0.015, 0x101113); }
+      // 앞 펜더 배출구 (v41.3 — 잘라 낸 4.5 cm 주머니): 차체색 날 셋이 바닥에서 바깥 뒤로 기울어 표면 위 1.2 cm 까지 · 금 앞 가장자리
+      { const gq = GQ, d = 0.045, cen = gq(0.5, 0.5);
+        sideWall(s, GQP.flatMap((a, i) => { const b = GQP[(i + 1) % 4]; return [0, 0.25, 0.5, 0.75].map((t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)]); }), () => d, cen, true);
+        aurPatch(matte, Object.assign((Z, Y) => [s * (B.sideX(Z, Y) - d), Y, Z], { ax: [s, 0, 0], ey: [0, 1, 0] }), gq, 4, 3, 0, 0x060607);
+        for (const v of [0.25, 0.5, 0.75]) { const U = [0.04, 0.35, 0.65, 0.96]; blade(s, U.map((u) => gq(u, v)), () => d - 0.002, () => 0.012, 0.009, [body, WH], [body, WH], (k) => gq(U[k], v - 0.16)); }
         sweep(chrome, [0, 0.33, 0.66, 1].map((u) => { const [z, y] = gq(u, 0); return [s * (B.sideX(z, y) + 0.004), y, z]; }), 0.0045, GOLD, 5);
         aurPatch(lo.matte, sd, gq, 1, 1, 0.006, 0x07080a); }
       // 문 틈 · 매립 손잡이 · 주유구
@@ -567,7 +655,10 @@
         const zl = [0.94, 0.1, -0.8, -0.94]; grid([zl.map((z) => [s * (B.sideX(z, 0.24) + 0.02), 0.245, z]), zl.map((z) => [s * (B.sideX(z, 0.24) + 0.02), 0.13, z])], null, false, () => [lo.gloss, CB], () => [s, 0, 0]); }
       // 바퀴 뒤 배출구 (옆 · 그물 · 차체색 테)
       { const RV = [[-1.975, 0.46], [-2.03, 0.715], [-2.225, 0.728], [-2.18, 0.47]], rq = (u, v) => [lerp(lerp(-1.975, -2.03, v), lerp(-2.18, -2.225, v), u), lerp(lerp(0.46, 0.715, v), lerp(0.47, 0.728, v), u)];
-        meshArea(matte, sd, RV, 0.032, 0.018, 0.002);
+        //  v41.3: 잘라 낸 5 cm 주머니 · 카본 가로 날 넷 (안쪽이 위 → 바깥 아래로 기울어 배출)
+        sideWall(s, RVP.flatMap((a, i) => { const b = RVP[(i + 1) % 4]; return [0, 0.34, 0.67].map((t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)]); }), () => 0.05, rq(0.5, 0.5), true);
+        aurPatch(matte, Object.assign((Z, Y) => [s * (B.sideX(Z, Y) - 0.05), Y, Z], { ax: [s, 0, 0], ey: [0, 1, 0] }), rq, 3, 2, 0, 0x060607);
+        for (const v of [0.17, 0.39, 0.61, 0.83]) { const U = [0.03, 0.5, 0.97]; blade(s, U.map((u) => rq(u, v)), () => 0.048, () => 0.002, 0.007, [gloss, CB], [gloss, CB2], (k) => rq(U[k], v + 0.1)); }
         aurRim(body, sd, RV, [[-0.004, -0.003], [-0.003, 0.013], [0.008, 0.015], [0.018, 0.0]], WH, undefined, 0.06);
         aurPatch(lo.matte, sd, rq, 1, 1, 0.006, 0x101113); }
       ribbon(gloss, [-2.27, -2.30, -2.33].map((z) => sideP(s, z, 0.52, 0.0015)), 0.026, 0x8a0c14);
@@ -615,20 +706,22 @@
     //  오목부 벽 (헌치 안벽 · 꼬리 끝 아랫면 — 검은 광택) · 입구 가장자리 금 비드 (앞 흡입구처럼)
     const tunnel = (vb, path, col) => grid([z0 - 0.0005, (z0 + ZFa) / 2, ZFa].map((z) => path.map(([x, y]) => [x, y, z])), null, false, () => [vb, col], (p) => [-p[0], (yb0 + YO) / 2 - p[1], 0]);
     tunnel(gloss, inFull, CB); tunnel(lo.gloss, inFull.filter((_, i) => i % 3 === 0 || i === inFull.length - 1), CB);
-    for (const vb of [gloss, lo.gloss]) grid([z0 - 0.0005, ZFa].map((z) => [-XO, 0, XO].map((x) => [x, yb0 + 0.001, z])), null, false, () => [vb, CB], () => [0, 1, 0]);
+    for (const sx of [1, -1]) grid([z0 - 0.0005, ZFa].map((z) => [0.3, XO].map((x) => [sx * x, yb0 + 0.001, z])), null, false, () => [gloss, CB], () => [0, 1, 0]);   // 가운데(배기 · 디퓨저 통로)는 비움
+    grid([z0 - 0.0005, ZFa].map((z) => [-XO, 0, XO].map((x) => [x, yb0 + 0.001, z])), null, false, () => [lo.gloss, CB], () => [0, 1, 0]);
     sweep(chrome, inFull.map(([x, y]) => [x * (1 + 0.006 / XO), y + (y > YO - 0.01 ? 0.003 : 0), z0 - 0.0025]), [0.0032, 0.0026], GOLD, 4);
     // 뒤판 평면 FA (ZFa · 보는 쪽 −z): 어두운 바탕 · 윗띠(글자) · 금 선 · 육각 그물
     const FA = (X, Y) => [X, Y, ZFa]; FA.ax = [0, 0, -1]; FA.ey = [0, 1, 0];
-    const DZA = -1.92, DZB = -2.425, DYA = 0.168, DYB = 0.395, DXW = 0.86, ramp = (z) => lerp(DYA, DYB, Math.pow(clamp((DZA - z) / (DZA - DZB), 0, 1), 1.3));
-    { const yF = ramp(ZFa) - 0.02;
+    //  디퓨저 (v41.3): 천장이 차체 밑면 아래를 따라 솟아 꼬리 끝(z0) 바로 앞에서 끝남 · 핀 아래 끝은 0.166 → 0.235 로 솟음 (차 밑으로 처지는 이빨 줄 없음) · 가운데 통로 천장 cramp (배기 베젤 밑)
+    const DZA = -1.92, DZB = z0 + 0.006, DYA = 0.168, DYB = 0.362, DXW = 0.79, XW = 0.285, tD = (z) => clamp((DZA - z) / (DZA - DZB), 0, 1), ramp = (z) => lerp(DYA, DYB, Math.pow(tD(z), 1.3)), cramp = (z) => lerp(DYA, 0.326, Math.pow(tD(z), 1.15)), fBot = (z) => lerp(0.166, 0.26, Math.pow(tD(z), 0.9));
+    { const yF = 0.3;
       aurPatch(matte, FA, (u, v) => [lerp(-XO - 0.01, XO + 0.01, u), lerp(yF, YO + 0.01, v)], 4, 2, 0, 0x0b0c0e); aurPatch(lo.matte, FA, (u, v) => [lerp(-XO, XO, u), lerp(yF, YO, v)], 1, 1, 0, 0x0b0c0e);
       aurPatch(gloss, FA, (u, v) => [lerp(-XO, XO, u), lerp(0.722, YO, v)], 4, 1, 0.002, 0x141518);
       aurPatch(chrome, FA, (u, v) => [lerp(-XO + 0.02, XO - 0.02, u), lerp(0.7175, 0.7205, v)], 4, 1, 0.0028, GOLD);
       { const h = 0.026, gap = 0.62, W = textW('AURELION', h, gap); text(chrome, 'AURELION', h, (u, v) => [W / 2 - u, 0.736 + v, ZFa - 0.0035], () => [0, 0, -1], CHR, 0.0048, 0.0025, gap); }
       meshArea(matte, FA, rrect(-XO + 0.012, 0.405, XO - 0.012, 0.713, 0.03, 3), 0.042, 0.024, 0.002); }
-    // 높이 앉은 금 베젤 (뒤판에서 5 cm 솟음) · 열변색 티타늄 이중 배기 둘 (끝이 꼬리 면과 나란) · 베젤 가운데 카메라
-    const EXH = { xs: [-0.124, 0.124], y: 0.615, z: ZFa - 0.035, rx: 0.094, ry: 0.062 };
-    { const EB = rrect(-0.262, 0.54, 0.262, 0.69, 0.045, 4); aurPatch(matte, FA, polyUV(EB, [0, 0.615]), 16, 2, 0.018, 0x08090a);
+    // 금 베젤 (뒤판에서 5 cm 솟음 · v41.3: 뒤판 아래 끝 차체 밑선에 걸쳐 앉아 디퓨저 가운데 통로와 한 덩어리) · 열변색 티타늄 이중 배기 둘 (끝이 꼬리 면과 나란) · 베젤 가운데 카메라
+    const EXH = { xs: [-0.124, 0.124], y: 0.40, z: ZFa - 0.035, rx: 0.094, ry: 0.062 };
+    { const EB = rrect(-0.262, 0.333, 0.262, 0.467, 0.045, 4); aurPatch(matte, FA, polyUV(EB, [0, 0.40]), 16, 2, 0.018, 0x08090a);
       aurRim(chrome, FA, EB, [[-0.004, 0.0], [-0.004, 0.05], [0.002, 0.056], [0.009, 0.053], [0.014, 0.046], [0.014, 0.0]], GOLD, undefined, 0.04);
       for (const x of EXH.xs) {
         const p = [x, EXH.y, EXH.z], a = [0, 0, -1], U = [[1, 0, 0], [0, 1, 0]];
@@ -637,42 +730,51 @@
         ringBand(matte, p, a, [[[0.06, 0.036], 0.0], [[0.06, 0.036], -0.016]], 0x0a0a0b, 14, 'in', U); discA(matte, add(p, [0, 0, 0.014]), a, [0.06, 0.036], 0x040405, 14, U);
         lo.chrome.add(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 6).rotateX(Math.PI / 2), mtx(x, EXH.y, ZFa - 0.04, 0, 0, 0, 1, 0.66, 1), 0x9a7fc0);
       }
-      { const p = [0, 0.615, ZFa - 0.019]; ringBand(chrome, p, [0, 0, -1], [[0.008, 0.0], [0.008, 0.007]], CHR, 10, [0, 0, -1]); discA(gloss, add(p, [0, 0, -0.0075]), [0, 0, -1], 0.006, 0x0d1526, 8); }
+      { const p = [0, 0.40, ZFa - 0.019]; ringBand(chrome, p, [0, 0, -1], [[0.008, 0.0], [0.008, 0.007]], CHR, 10, [0, 0, -1]); discA(gloss, add(p, [0, 0, -0.0075]), [0, 0, -1], 0.006, 0x0d1526, 8); }
       lo.chrome.add(aurShape(EB.filter((_, i) => i % 2 === 0), 0.03, 'xy', 0), mtx(0, 0, ZFa - 0.03), GOLD); }
     // 번호판 자리 (그물 위 · 글자 없음) · 후진등 둘 (아래 모서리 · 크롬 테) · 헌치 끝 반사판 · 주차 센서 (U 테)
-    { const PR = rrect(-0.2, 0.425, 0.2, 0.522, 0.015, 3); aurPatch(matte, FA, polyUV(PR, [0, 0.47]), 16, 2, 0.008, 0x101113); aurRim(chrome, FA, PR, [[-0.003, 0.0], [-0.003, 0.016], [0.003, 0.019], [0.008, 0.014], [0.008, 0.0]], BCH, undefined, 0.05);
-      aurPatch(matte, FA, (u, v) => [lerp(-0.175, 0.175, u), lerp(0.436, 0.511, v)], 4, 1, 0.012, 0x1b1d21); }
+    { const PR = rrect(-0.2, 0.545, 0.2, 0.642, 0.015, 3); aurPatch(matte, FA, polyUV(PR, [0, 0.593]), 16, 2, 0.008, 0x101113); aurRim(chrome, FA, PR, [[-0.003, 0.0], [-0.003, 0.016], [0.003, 0.019], [0.008, 0.014], [0.008, 0.0]], BCH, undefined, 0.05);
+      aurPatch(matte, FA, (u, v) => [lerp(-0.175, 0.175, u), lerp(0.556, 0.631, v)], 4, 1, 0.012, 0x1b1d21); }
     for (const s of [1, -1]) {
       { const q = (u, v) => [s * lerp(0.36, 0.6, u), lerp(0.43, 0.452, v)]; aurPatch(gloss, FA, q, 6, 1, 0.009, 0xe6ecf0); aurRim(chrome, FA, rrect(0.36, 0.43, 0.6, 0.452, 0.01, 3).map(([x, y]) => [s * x, y]), [[-0.002, 0.0], [-0.002, 0.012], [0.002, 0.014], [0.006, 0.01], [0.006, 0.0]], CHR, undefined, 0.05); }
       aurPatch(gloss, RR, (u, v) => [s * lerp(0.672, 0.74, u), lerp(0.448, 0.466, v)], 3, 1, 0.0025, 0x8a0c14);
       { const p = RR(s * 0.71, 0.515); if (p) discA(metal, add(p, [0, 0, -0.0015]), [0, 0, -1], 0.009, 0xb8bcc2, 10); }
     }
     // 하우징 (검은 크롬 · 꼬리 끝 바로 밑 → 헌치를 돌아 옆으로) · 빨간 블레이드 (tail) · 안쪽 빛 길 둘 (brake) · 헌치에서 Y 로 갈라져 꺾이는 끝 (tail)
-    bandG(chrome, 0.797, 0.848, -2.30, 0.003, BCH); bandG(lo.chrome, 0.797, 0.848, -2.30, 0.004, 0x2a0a0e, 5);
-    { sweep(fx.tail, both(rearLoop(0.8225, -2.31, 0.0065)).map((q) => q.p), [0.0085, 0.003], RED, 4, { up: [0, 1, 0] });
-      for (const y of [0.806, 0.8395]) sweep(fx.brake, both(rearLoop(y, -2.33, 0.0062, 8)).map((q) => q.p), [0.0024, 0.0016], RED, 3, { up: [0, 1, 0] });
-      for (const s of [1, -1]) for (const P of [[[-2.305, 0.8255], [-2.27, 0.8345], [-2.235, 0.8405], [-2.205, 0.8435]], [[-2.305, 0.818], [-2.282, 0.803], [-2.26, 0.784], [-2.243, 0.765]]]) {
-        ribbon(chrome, P.map(([z, y]) => sideP(s, z, y, 0.004)), 0.022, BCH);
-        ribbon(fx.tail, P.map(([z, y]) => sideP(s, z, y, 0.0065)), 0.0085, RED);
-        { const e = sideP(s, P[3][0], P[3][1], 0.0065), f = sideP(s, P[2][0], P[2][1], 0.0065), t = nrm(sub(e.p, f.p)), w = nrm(cross(e.n, t)); tri(fx.tail, add(e.p, mul(w, 0.0043)), add(e.p, mul(t, 0.016)), sub(e.p, mul(w, 0.0043)), RED, e.n); }
+    //  v41.3: 하우징 5.1 → 3.6 cm · 블레이드 1.7 → 1.1 cm · Y 갈래를 더 길게 뻗어 칼끝처럼 뾰족하게
+    bandG(chrome, 0.806, 0.842, -2.30, 0.003, BCH); bandG(lo.chrome, 0.806, 0.842, -2.30, 0.004, 0x2a0a0e, 5);
+    { sweep(fx.tail, both(rearLoop(0.824, -2.31, 0.0065)).map((q) => q.p), [0.0055, 0.0025], RED, 4, { up: [0, 1, 0] });
+      for (const y of [0.8115, 0.8365]) sweep(fx.brake, both(rearLoop(y, -2.33, 0.0062, 8)).map((q) => q.p), [0.0017, 0.0013], RED, 3, { up: [0, 1, 0] });
+      for (const s of [1, -1]) for (const P of [[[-2.305, 0.827], [-2.262, 0.8355], [-2.22, 0.8415], [-2.178, 0.8455], [-2.14, 0.8475]], [[-2.305, 0.821], [-2.281, 0.8035], [-2.257, 0.783], [-2.236, 0.761], [-2.219, 0.738]]]) {
+        ribbon(chrome, P.map(([z, y]) => sideP(s, z, y, 0.004)), 0.017, BCH);
+        ribbon(fx.tail, P.map(([z, y]) => sideP(s, z, y, 0.0065)), 0.006, RED);
+        { const e = sideP(s, P[4][0], P[4][1], 0.0065), f = sideP(s, P[3][0], P[3][1], 0.0065), t = nrm(sub(e.p, f.p)), w = nrm(cross(e.n, t)); tri(fx.tail, add(e.p, mul(w, 0.003)), add(e.p, mul(t, 0.03)), sub(e.p, mul(w, 0.003)), RED, e.n);
+          const e2 = sideP(s, P[4][0], P[4][1], 0.004); tri(chrome, add(e2.p, mul(w, 0.0085)), add(e2.p, mul(t, 0.042)), sub(e2.p, mul(w, 0.0085)), BCH, e2.n); }
       } }
     //  뒷면 모서리 Y: 블레이드 끝에서 아래 바깥으로 갈라지는 갈래 (U 테 헌치 위 · 검은 크롬 받침 + 빨간 빛 + 화살촉) — 뒤에서 봐도 Y 램프
     for (const s of [1, -1]) { const P = [[0.652, 0.812], [0.712, 0.775], [0.774, 0.735]].map(([x, y]) => [s * x, y]), Q = [[0.645, 0.8185], [0.668, 0.802], [0.712, 0.775], [0.768, 0.739]].map(([x, y]) => [s * x, y]);
       aurStrip(chrome, RR, P, 0.024, 0.0025, BCH, 8); aurStrip(fx.tail, RR, Q, 0.0085, 0.0062, RED, 8);
-      { const e = RR(s * 0.768, 0.739), dx = s * 0.056, dy = -0.036, l = Math.hypot(dx, dy), t = [dx / l, dy / l, 0], w = [-t[1], t[0], 0], b = add(e, [0, 0, -0.0062]); tri(fx.tail, add(b, mul(w, 0.0062)), add(b, mul(t, 0.018)), sub(b, mul(w, 0.0062)), RED, [0, 0, -1]); } }
+      { const e = RR(s * 0.768, 0.739), dx = s * 0.056, dy = -0.036, l = Math.hypot(dx, dy), t = [dx / l, dy / l, 0], w = [-t[1], t[0], 0], b = add(e, [0, 0, -0.0062]); tri(fx.tail, add(b, mul(w, 0.0045)), add(b, mul(t, 0.03)), sub(b, mul(w, 0.0045)), RED, [0, 0, -1]); } }
     // 가운데 금 크레스트 (블레이드 위 보석처럼) · 빛나는 다이아 (emb)
-    { const P = crestAt(chrome, [0, 0.8225, z0 - 0.0095], [0, 0, -1], 0.0135, GOLD); quad(fx.emb, P(0, 0.007, 0.0068), P(0.004, -0.0025, 0.0068), P(0, 0, 0.0068), P(-0.004, -0.0025, 0.0068), EMB, [0, 0, -1]); }
+    { const P = crestAt(chrome, [0, 0.824, z0 - 0.0095], [0, 0, -1], 0.0135, GOLD); quad(fx.emb, P(0, 0.007, 0.0068), P(0.004, -0.0025, 0.0068), P(0, 0, 0.0068), P(-0.004, -0.0025, 0.0068), EMB, [0, 0, -1]); }
     // 디퓨저 (카본 경사 천장 · 세로 핀 10 — 앞은 천장에 붙고 뒤로 갈수록 깊음 · 쐐기 옆 판 · 티타늄 볼트) + F1 식 안개등 (tail)
-    const DFIN = [-0.70, -0.54, -0.38, -0.23, -0.08, 0.08, 0.23, 0.38, 0.54, 0.70];
-    { const P = []; for (let i = 0; i <= 10; i++) { const z = lerp(DZA, DZB, i / 10); P.push([-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((k) => [k * DXW, ramp(z), z])); } grid(P, null, false, (i, j) => [matte, (i + j) % 2 ? 0x141518 : 0x1b1d20], () => [0, -0.9, -0.4]);
-      for (const x of DFIN) { const big = Math.abs(x) > 0.6, top = []; for (let i = 0; i <= 5; i++) { const z = lerp(DZA + 0.03, DZB, i / 5); top.push([z, ramp(z) + 0.002]); }
-        matte.add(aurShape([...top, [DZB + 0.035, big ? 0.156 : 0.166], [DZA + 0.03, 0.166]], big ? 0.014 : 0.01, 'zy', 0.0015), mtx(x - (big ? 0.007 : 0.005), 0, 0), 0x1c1e22); }
-      //  옆 판: 아래 끝이 앞으로 갈수록 솟는 쐐기 (뒤 바퀴 뒤에서 상자처럼 보이지 않게)
-      for (const s of [1, -1]) { const zs = [-1.95, -2.05, -2.16, -2.28, -2.36, DZB], pts = zs.map((z) => [z, Math.max(ramp(z) + 0.02, Math.min(B.y0(z) + 0.012, 0.412))]);
-        gloss.add(aurShape([...pts, [DZB + 0.03, 0.15], [-2.2, 0.18], [-1.95, ramp(-1.95) + 0.012]], 0.016, 'zy', 0.003), mtx(s > 0 ? DXW - 0.016 : -DXW, 0, 0), CB);
-        for (const [z, y] of [[-2.16, 0.24], [-2.3, 0.25]]) discA(metal, [s * (DXW + 0.0035), y, z], [s, 0, 0], 0.0075, 0x8f97a3, 6); }
-      chrome.box(-0.024, 0.215, DZB - 0.004, 0.024, 0.36, DZB + 0.02, CHR); fx.tail.box(-0.015, 0.225, DZB - 0.012, 0.015, 0.35, DZB - 0.004, RED);
-      lo.gloss.box(-0.88, 0.16, DZB, 0.88, 0.40, DZA - 0.2, CB); }
+    //  카본 천장(바깥 둘 ramp · 가운데 통로 cramp · 폭 ±0.79 — 헌치 밑으로 숨어 옆에서 상자로 안 보임) · 핀 넷(±0.455 · ±0.625) · 통로 벽 둘(±0.285 — 뒤 끝에서 배기 베젤 옆 0.47 까지 솟아 감싸고 뒷전에 금 선) ·
+    //  쐐기 옆 판 · 티타늄 볼트 · 통로 안 베젤 밑 F1 식 안개등 (tail)
+    const DFIN = [-0.625, -0.455, -XW, XW, 0.455, 0.625];
+    { const zs = Array.from({ length: 11 }, (_, i) => lerp(DZA, DZB, i / 10)), cc = (i, j) => [matte, (i + j) % 2 ? 0x141518 : 0x1b1d20];
+      for (const sx of [1, -1]) grid(zs.map((z) => [XW, 0.455, 0.625, DXW].map((x) => [sx * x, ramp(z), z])), null, false, cc, () => [0, -0.9, -0.4]);
+      grid(zs.map((z) => [-XW, -0.14, 0, 0.14, XW].map((x) => [x, cramp(z), z])), null, false, cc, () => [0, -0.9, -0.4]);
+      const fin = (x, th, top, col, sw = 0.03) => matte.add(aurShape([...top, [DZB + sw, fBot(DZB + sw)], [DZA + 0.03, DYA - 0.001]], th, 'zy', 0.0015), mtx(x - th / 2, 0, 0), col);
+      const topR = (z1) => Array.from({ length: 6 }, (_, i) => { const z = lerp(DZA + 0.03, z1, i / 5); return [z, ramp(z) + 0.002]; });
+      for (const x of DFIN) if (Math.abs(x) > XW) fin(x, 0.012, topR(DZB), 0x1c1e22);
+      for (const sx of [1, -1]) { fin(sx * XW, 0.014, [...topR(-2.30), [-2.325, 0.40], [-2.343, 0.466], [DZB, 0.472]], 0x16171a, 0);
+        sweep(chrome, [[sx * (XW + 0.0072), 0.468, DZB + 0.002], [sx * (XW + 0.0072), 0.36, DZB + 0.002], [sx * (XW + 0.0072), fBot(DZB) + 0.006, DZB + 0.002]], 0.0026, GOLD, 4); }
+      //  옆 판: 위 = 차체 밑면 · 아래 끝은 핀처럼 뒤로 솟음 (뒤 바퀴 뒤에서 상자처럼 보이지 않게)
+      for (const s of [1, -1]) { const zs2 = [-1.95, -2.05, -2.16, -2.28, -2.36, DZB], pts = zs2.map((z) => [z, Math.max(ramp(z) + 0.02, Math.min(B.y0(z) + 0.012, 0.412))]);
+        gloss.add(aurShape([...pts, [DZB + 0.03, fBot(DZB + 0.03) - 0.004], [-2.2, fBot(-2.2) - 0.004], [-1.95, ramp(-1.95) + 0.012]], 0.012, 'zy', 0.003), mtx(s > 0 ? DXW - 0.012 : -DXW, 0, 0), CB);
+        for (const [z, y] of [[-2.16, 0.27], [-2.3, 0.3]]) discA(metal, [s * (DXW + 0.0035), y, z], [s, 0, 0], 0.0075, 0x8f97a3, 6); }
+      chrome.box(-0.022, 0.25, DZB - 0.002, 0.022, cramp(DZB), DZB + 0.022, CHR); fx.tail.box(-0.014, 0.26, DZB - 0.008, 0.014, 0.318, DZB - 0.002, RED);
+      lo.gloss.box(-0.86, 0.2, DZB, 0.86, 0.40, DZA - 0.13, CB); }
 
     // ----- 실내 (위에서 다 보임): 바닥 · 도어 트림 · 금 테 · 뒤 격벽 · 대시 · 화면 · 송풍구 · 센터 콘솔 · 시트 넷 · 핸들 -----
     const xw = (z) => hx(z) - 0.012, FLY = 0.245, zz = [CZ0 + 0.003, -1.485, -1.46, -1.42, -1.37, -1.3]; for (let z = -1.17; z < 0.78; z += 0.13) zz.push(z); zz.push(0.86, CZ1);
@@ -764,34 +866,49 @@
       text(chrome, str, h, place, () => [s, 0, 0], 0x2a2216, 0.0022, 0, 0.3);
     }
 
-    // ----- 액티브 리어 윙 (피벗 = 기둥 뿌리 [0, 0.975, −1.97]): 카본 익형 · 금 테 카본 엔드플레이트 · 금 거니 · 셋째 브레이크등 · 금 스완넥 기둥 · 티타늄 볼트 -----
-    //  v41.x 후면 개편: 쉴 때 윗면 1.20 → 1.045 m (갑판 위 약 16 cm 로 낮게 깔림) · 시위 0.44 → 0.42 · 꼬리 끝 뒤 7 cm 까지 — 브레이크 · 고속에서 0.2 m 솟아 기울어짐(그대로)
-    const PV = [0, 0.975, -1.97], WTOP = 1.045, Lw = ([z, y]) => [z - PV[2], y - PV[1]];
-    const foil0 = aurAirfoil(0.42, 0.11, 0.05), fMax = Math.max(...foil0.slice(0, 19).map((p) => p[1])), FOIL = foil0.map(([z, y]) => [z - 0.29, y + (WTOP - PV[1]) - fMax]);
-    const wing = { pivot: PV, gloss: new VB(), chrome: new VB(), fx: { brake2: new VB() } }, yTE = FOIL[18][1], zTE = FOIL[18][0];
-    wing.gloss.add(aurShape(FOIL, 1.36, 'zy', 0.004), mtx(-0.68, 0, 0), CB);
-    const EP = bezPath([-2.03, 0.978], [[[-2.032, 1.005], [-2.034, 1.035], [-2.036, 1.052]], [[-2.18, 1.058], [-2.36, 1.066], [-2.492, 1.072]], [[-2.495, 1.04], [-2.498, 1.0], [-2.50, 0.968]], [[-2.37, 0.955], [-2.17, 0.958], [-2.03, 0.978]]], 5).slice(0, -1).map(Lw);
-    for (const s of [1, -1]) { wing.gloss.add(aurShape(EP, 0.028, 'zy', 0.003), mtx(s > 0 ? 0.68 : -0.708, 0, 0), CB); sweep(wing.chrome, EP.map(([z, y]) => [s * 0.7115, y, z]), [0.0022, 0.0042], GOLD, 4, { closed: true, up: [1, 0, 0] });
-      for (const [z, y] of [[-2.11, 0.99], [-2.27, 0.995], [-2.43, 1.0]].map(Lw)) discA(wing.chrome, [s * 0.7125, y, z], [s, 0, 0], 0.0085, 0x8f97a3, 6); }
-    wing.chrome.box(-0.68, yTE - 0.002, zTE - 0.006, 0.68, yTE + 0.022, zTE + 0.006, GOLD);
-    wing.fx.brake2.box(-0.2, yTE + 0.006, zTE - 0.0085, 0.2, yTE + 0.017, zTE - 0.0065, RED);
-    // 스완넥 기둥 (위에서 날개를 잡음 · 뿌리 아래 0.24 m 는 페어링 속 — 윙이 솟을 때 드러남)
-    const PYL = [[-1.97, 0.735], [-1.97, 0.86], [-1.97, 0.975], [-1.973, 1.02], [-1.985, 1.06], [-2.01, 1.083], [-2.05, 1.093], [-2.10, 1.09], [-2.14, 1.075], [-2.16, 1.058], [-2.165, 1.045]];
-    { const PYs = PYL, L = [], R = [];
-      for (let i = 0; i < PYs.length; i++) { const a = PYs[Math.max(0, i - 1)], b = PYs[Math.min(PYs.length - 1, i + 1)], dz = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dz, dy) || 1, w = lerp(0.062, 0.03, clamp(i / (PYs.length - 1) * 1.6 - 0.3, 0, 1)) / 2; L.push([PYs[i][0] - dy / l * w, PYs[i][1] + dz / l * w]); R.push([PYs[i][0] + dy / l * w, PYs[i][1] - dz / l * w]); }
-      const out = [...L, ...R.reverse()].map(Lw);
-      for (const s of [1, -1]) wing.chrome.add(aurShape(out, 0.024, 'zy', 0.003), mtx(s * 0.40 - 0.012, 0, 0), GOLD);
-      const Lo = new VB(); for (const s of [1, -1]) Lo.add(aurShape(out.filter((_, i) => i % 3 === 0), 0.024, 'zy', 0), mtx(s * 0.40 - 0.012, 0, 0), GOLD); wing.chrome.lo = Lo; }
-    { const L = new VB(); L.add(aurShape(FOIL.filter((_, i) => i % 3 === 0), 1.36, 'zy', 0), mtx(-0.68, 0, 0), CB); for (const s of [1, -1]) L.add(aurShape(EP.filter((_, i) => i % 3 === 0), 0.028, 'zy', 0), mtx(s > 0 ? 0.68 : -0.708, 0, 0), CB); wing.gloss.lo = L; }
+    // ----- 액티브 리어 윙 (v41.3 공력 개편 — 「크고 투박한 판」 → 얇고 넓은 카본 블레이드 · 피벗 = 기둥 뿌리 [0, 0.975, −1.97]) -----
+    //  익형 시위 0.29 · 두께 2.2 cm(뒷전은 날카롭게) · 폭 1.86 m(엔드플레이트가 차체 옆선 안) · 끝으로 갈수록 3.5 cm 뒤로 · 1.2 cm 아래로 휜 날 ·
+    //  윗면 카본 트윌 · 샴페인 금 거니 립 · 셋째 브레이크등 · 얇은 칼날 엔드플레이트(금 윗선) · 가는 금 스완넥 둘(위에서 날개를 잡음 · 뿌리 0.24 m 는 페어링 속 —
+    //  08_vehicle_eps.js 가 고속 · 제동 때 0.2 m 들어 올리고 기울이면 드러남) — 쉴 때 윗면 1.04 m · 뒷머리 상자(z −1.46 앞)와 60 cm 넘게 떨어짐
+    const PV = [0, 0.975, -1.97], WTOP = 1.04, SPAN = 0.93, Lw = ([z, y]) => [z - PV[2], y - PV[1]];
+    const foil0 = aurAirfoil(0.29, 0.075, 0.05, 0.4, 10), fMax = Math.max(...foil0.slice(0, 11).map((p) => p[1])), FOIL = foil0.map(([z, y]) => [z - 0.305, y + (WTOP - PV[1]) - fMax]);
+    const wing = { pivot: PV, gloss: new VB(), chrome: new VB(), fx: { brake2: new VB() } }, NF = FOIL.length, yTE = FOIL[10][1], zTE = FOIL[10][0];
+    const wSec = (x, k) => { const t = (x / SPAN) ** 2, [z, y] = FOIL[k]; return [x, y - 0.012 * t, z - 0.035 * t]; };   // 날 단면 점 (x 에서 · 익형 k 번째)
+    { const NS = 56, xs = Array.from({ length: NS + 1 }, (_, i) => lerp(-SPAN, SPAN, i / NS)), CW = [0x101114, 0x1e2024];
+      const up = xs.map((x) => Array.from({ length: 11 }, (_, k) => wSec(x, k))), lo = [0, 7, 14, 21, 28, 35, 42, 49, 56].map((i) => [10, ...Array.from({ length: NF - 11 }, (_, q) => 11 + q), 0].map((k) => wSec(xs[i], k)));
+      grid(up, null, false, (i, k) => [wing.gloss, ((i + k) & 3) < 2 ? CW[0] : CW[1]], () => [0, 1, 0]);
+      grid(lo, null, false, () => [wing.gloss, 0x101113], () => [0, -1, 0]);
+      for (const s of [1, -1]) { const R = [...Array(NF).keys()].map((k) => wSec(s * SPAN, k)), c = mul(R.reduce((a, p) => add(a, p), [0, 0, 0]), 1 / NF); for (let k = 0; k < NF; k++) tri(wing.gloss, c, R[k], R[(k + 1) % NF], CB, [s, 0, 0]); }
+      //  금 거니 립 (뒷전 윗면 1.1 cm) · 가운데 셋째 브레이크등 (립 뒷면)
+      const te = xs.filter((_, i) => i % 2 === 0).map((x) => wSec(x, 10)); grid([te.map((p) => add(p, [0, -0.002, 0.004])), te.map((p) => add(p, [0, 0.011, 0.002]))], null, false, () => [wing.chrome, GOLD], () => [0, 0.3, 1]);
+      grid([te.map((p) => add(p, [0, 0.011, 0.002])), te.map((p) => add(p, [0, 0.011, -0.0035]))], null, false, () => [wing.chrome, GOLD], () => [0, 1, 0]);
+      grid([te.map((p) => add(p, [0, -0.002, -0.0015])), te.map((p) => add(p, [0, 0.011, -0.0035]))], null, false, () => [wing.chrome, GOLDD], () => [0, 0, -1]);
+      const tb = te.filter((p) => Math.abs(p[0]) <= 0.19); grid([tb.map((p) => add(p, [0, 0.0015, -0.004])), tb.map((p) => add(p, [0, 0.0085, -0.0055]))], null, false, () => [wing.fx.brake2, RED], () => [0, 0, -1]);
+      //  간략: 단면 넷 · 익형 점 셋에 하나
+      const L = new VB(); grid([-SPAN, -0.3, 0.3, SPAN].map((x) => FOIL.map((_, k) => wSec(x, k)).filter((_, k) => k % 2 === 0)), null, true, () => [L, CB], (p) => [0, p[1] - (WTOP - PV[1] - 0.01), 0]); wing.gloss.lo = L; }
+    //  칼날 엔드플레이트: 끝 단면을 감싸고 뒤 위로 뾰족 · 두께 6 mm · 금 윗선 · 티타늄 볼트 둘
+    const tip = (k) => wSec(SPAN, k), tLE = tip(0), tTE = tip(10), yc = (tLE[1] + tTE[1]) / 2;
+    const EP = [[tLE[2] + 0.02, yc - 0.026], [tLE[2] + 0.028, yc + 0.008], [tLE[2] + 0.005, yc + 0.026], [tTE[2] - 0.005, yc + 0.05], [tTE[2] - 0.032, yc + 0.064], [tTE[2] - 0.026, yc + 0.034], [tTE[2] - 0.006, yc - 0.036], [tLE[2] - 0.09, yc - 0.036]];
+    for (const s of [1, -1]) { wing.gloss.add(aurShape(EP, 0.006, 'zy', 0.0015), mtx(s > 0 ? SPAN : -SPAN - 0.006, 0, 0), CB);
+      sweep(wing.chrome, [EP[1], EP[2], EP[3], EP[4]].map(([z, y]) => [s * (SPAN + 0.003), y + 0.0015, z]), [0.0042, 0.0018], GOLD, 4, { up: [1, 0, 0] });
+      for (const k of [3, 7]) { const p = tip(k); discA(wing.chrome, [s * (SPAN + 0.0078), p[1], p[2]], [s, 0, 0], 0.0055, 0x8f97a3, 6); } }
+    // 가는 금 스완넥 기둥 둘 (페어링 위 뿌리 → 활처럼 위로 → 날개 윗면 35 % 지점을 위에서 잡음 · 날개 위 금 발판)
+    const PYL = [[-1.97, 0.735], [-1.97, 0.86], [-1.97, 0.975], [-1.975, 1.03], [-1.995, 1.075], [-2.03, 1.10], [-2.08, 1.112], [-2.14, 1.108], [-2.19, 1.088], [-2.215, 1.066], [-2.226, 1.042]];
+    { const L = [], R = [];
+      for (let i = 0; i < PYL.length; i++) { const a = PYL[Math.max(0, i - 1)], b = PYL[Math.min(PYL.length - 1, i + 1)], dz = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dz, dy) || 1, w = lerp(0.046, 0.022, clamp(i / (PYL.length - 1) * 1.5 - 0.25, 0, 1)) / 2; L.push([PYL[i][0] - dy / l * w, PYL[i][1] + dz / l * w]); R.push([PYL[i][0] + dy / l * w, PYL[i][1] - dz / l * w]); }
+      const out = [...L, ...R.reverse()].map(Lw), Lo = new VB();
+      for (const s of [1, -1]) { wing.chrome.add(aurShape(out, 0.014, 'zy', 0.002), mtx(s * 0.40 - 0.007, 0, 0), GOLD); Lo.add(aurShape(out.filter((_, i) => i % 3 === 0), 0.014, 'zy', 0), mtx(s * 0.40 - 0.007, 0, 0), GOLD);
+        const ft = Lw([-2.226, 0]), yf = wSec(0.4, 4)[1]; wing.chrome.add(aurShape([[ft[0] + 0.03, yf - 0.002], [ft[0] - 0.035, yf - 0.002], [ft[0] - 0.02, yf + 0.008], [ft[0] + 0.015, yf + 0.008]], 0.03, 'zy', 0.002), mtx(s * 0.40 - 0.015, 0, 0), GOLD); }
+      wing.chrome.lo = Lo; }
     // 기둥 받침 금 고리 (페어링 위 · 고정)
     for (const s of [1, -1]) { const y = fPt(1, -1.97, 0)[1] + 0.002, P = []; for (let k = 0; k < 14; k++) { const a = k / 14 * TAU; P.push([s * 0.40 + Math.cos(a) * 0.026, y, -1.97 + Math.sin(a) * 0.045]); } sweep(chrome, P, [0.006, 0.004], GOLD, 5, { closed: true, up: [0, 1, 0] }); discA(matte, [s * 0.40, y + 0.001, -1.97], [0, 1, 0], [0.02, 0.04], DK, 12, [[1, 0, 0], [0, 0, 1]]); }
 
     // ----- 거리 단계 짝 -----
     body.lo = lo.body; matte.lo = lo.matte; gloss.lo = lo.gloss; coat.lo = lo.coat; sglass.lo = lo.sglass; chrome.lo = lo.chrome; metal.lo = false;
     // 레벨 파츠용 표면 정보
-    const surf = { B, FR, HL, TP, RR, SD, side, sideP, topP, rearLoop, both, hx, rimY, fPt, fN, FXm, FW, FP, GL, GY, GZ0, GZ1, LOW, UPP, HU, LENS, STEM, CIp, SIp, INTP, INTO, INLO, GQ, SC_T, SC_B, wheels, WR, WW: 0.28, WX, ZF, ZR, arF, arR,
-      wing: { PV, FOIL, EP, yTE, zTE, span: 0.68, epX: 0.708, PYL }, mir: { x0: 0.85, x1: 1.075, MIR }, z0, z1: B.z1, CZ0, CZ1, FE, deckY, FLB,
-      ZFa, XO, YO, FA, exh: EXH, dif: { zA: DZA, zB: DZB, yA: DYA, yB: DYB, xw: DXW, ramp, fins: DFIN },
+    const surf = { B, FR, HL, TP, RR, SD, side, sideP, topP, rearLoop, both, hx, rimY, fPt, fN, FXm, FW, FP, GL, GY, GZ0, GZ1, LOW, UPP, HU, LENS, STEM, CIp, SIp, INF, intD, INTH, forgedRim, INTP, INTO, INLO, GQ, SC_T, SC_B, wheels, WR, WW: 0.28, WX, ZF, ZR, arF, arR,
+      wing: { PV, FOIL, EP, yTE, zTE, span: SPAN, epX: SPAN + 0.006, PYL, wSec }, mir: { x0: 0.85, x1: 1.075, MIR }, z0, z1: B.z1, CZ0, CZ1, FE, deckY, FLB,
+      ZFa, XO, YO, FA, exh: EXH, dif: { zA: DZA, zB: DZB, yA: DYA, yB: DYB, xw: DXW, xc: XW, ramp, bot: fBot, fins: DFIN, ext: [-0.71, -0.54, -0.37, 0.37, 0.54, 0.71] },
       GOLD, CHR, CB, CB2, DK, HLC, EMB, RED, LN, AMB, WHITE: WH, TIc, crestAt, text, textW, sweep, ribbon, ringBand, discA, meshArea, polyUV, rrect, pl, bezPath, cr3, tri, quad };
     return { body, matte, gloss, chrome, metal, coat, sglass, fx, mov: { wing }, wheel: tyreGeo(WR), rim: rimGeo(GOLD), wheels, wr: WR,
       efx: { kind: 'aurelion', screens: SCR, under: { w: 1.9, l: 4.55, z: 0.06 }, beams: beam, trail: { y: 0.6, z0: -2.1, z1: 1.9, x: 1.04 } }, surf };
