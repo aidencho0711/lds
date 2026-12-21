@@ -1,6 +1,6 @@
 // ============================================================
-// 05_models_vskin_ardente.js — v41 엡실론 ARDENTE RS (EP-V005) — UAZ 자리 슈퍼 SUV · v41.6 낮은 쿠페 슈퍼 SUV 로 차체 · 구조 · 비율을 처음부터 다시 (자체 배지 · 글자 · 램프 그래픽)
-//  · 비율 (v41.6): 길이 5.05 m(앞 2.50 ~ 뒤 −2.55) · 보이는 휠베이스 2.96 m(바퀴 z ±1.48 — 물리 바퀴는 그대로) · 폭 1.96 m(거울 2.24) · 높이 1.62 m · 23인치급 바퀴(반지름 0.44)
+// 05_models_vskin_ardente.js — v41 엡실론 ARDENTE RS (EP-V005) — UAZ 자리 슈퍼 SUV · v41.5 낮은 쿠페 슈퍼 SUV 로 차체 · 구조 · 비율을 처음부터 다시 (자체 배지 · 글자 · 램프 그래픽) · v41.51 앞 얼굴 (펜더 눈썹 · 각진 칼날 램프 · V 부리 · 두꺼운 날)
+//  · 비율 (v41.5): 길이 5.05 m(앞 2.50 ~ 뒤 −2.55) · 보이는 휠베이스 2.96 m(바퀴 z ±1.48 — 물리 바퀴는 그대로) · 폭 1.96 m(거울 2.24) · 높이 1.62 m · 23인치급 바퀴(반지름 0.44)
 //    탄 사람은 37 cm 낮게 앉음(VSKINS seats 0.58) — 그래서 지붕을 1.62 m 로 낮출 수 있음 · 높이/폭 0.83 · 짧은 앞 오버행(1.0 m) · 뒤 오버행 1.07 m
 //  · 실루엣: 높은 벨트라인(앞 1.15 → 뒤 1.24 · 뒤로 오르는 쐐기) · 낮고 좁은 검은 유리 집(지붕 정점은 앞좌석 머리 위) · 지붕이 한 호로 짧고 크게 누운 뒷유리(z −1.82 → −2.36)로
 //    · 유리 집은 뒤 엉덩이보다 한쪽 20 cm 좁고(텀블홈 — 어깨 위로 안쪽으로 기욺) · 앞 펜더가 바퀴 위로 부풀어 보닛 가장자리보다 4 cm 솟음(보닛은 펜더 사이 · 코로 떨어지는 V 능선 둘)
@@ -10,8 +10,10 @@
 //    · 뒤 어깨 주름은 뒤 바퀴 뒤에서 0.97 높이로 내려와, 뒤에서 보면 램프 줄 아래로 엉덩이가 뒷문보다 한쪽 ~10 cm 넓음(뒷문이 두 엉덩이 사이에 앉음)
 //  · 차체 = 길이 방향 단면 로프트 둘: 아래 몸통(바닥 · 휠 우물 · 아치 · 옆 · 주름 · 어깨 · 벨트 + 보닛 · 뒤 덱) · 유리 집(광택 검정 A 필러 · 창틀 · 지붕 · C 필러 · 짙은 앞 유리 · 거의 검은 뒷유리 — 차체 색은 벨트에서 끝)
 //    벨트 ~ 창틀 사이 옆 띠(앞문 · 뒷문 유리 · 검은 B 필러 · 쪽창 기둥 · 뾰족한 쪽창)는 옆 윤곽 그대로 면 위에 펴 붙임
-//  · 앞: 펜더 윗선 바로 아래 가늘게 바깥으로 오르며 모서리로 감기는 램프 · 넓은 검은 입 하나 — 가운데 육각 그릴(12 cm 공동 · 큰 육각 그물 · 레이더 육각) · 바깥 흡입구 둘(램프 끝 아래까지 · 차체 색 루버 셋) · 아래 그릴(차체 색 기둥 넷 · 빈 번호판)
-//    · 램프 속(갈고리 주간등이 아래 테를 따라 흐르다 바깥 끝에서 위로 꺾임 · 프로젝터 둘 · 호박색 순차등 · 크롬 테) · 방패 'A' 엠블럼 · 둥근 안개등 · 주차 센서 · 카본 스플리터
+//  · 앞 (v41.51): 보닛보다 3.6 cm 솟은 펜더 윗마루가 램프 바깥 위로 내려와 2.8 cm 내민 눈썹(차체 색 입술) — 램프는 그 아래 3 cm 우묵한 소켓 · 얼굴은 3 × 2 cm 격자를 끝 휘기로 빚음(평면에서 뾰족한 코 · 누운 면)
+//    · 보닛 앞 끝은 방패 위로 내려온 V 가름선(부리 — 그 위 7 cm 가 45° 로 꺾여 누움) · 넓은 검은 입 하나 — 가운데 육각 그릴(큰 육각 그물 · 레이더 육각) · 바깥 흡입구 둘(차체 색 루버 셋) · 아래 그릴(차체 색 기둥 넷 · 빈 번호판) — 입의 날은 3 cm 두께 차체 색 벽
+//    · 램프: 볼록한 각진 칼날(안 끝 뾰족 → 바깥 끝 높이 11 cm · 모서리로 감김) 속 — 아랫선 주간등 · 바깥에서 위로 꺾이는 갈고리와 나란한 둘째 빗금 · 프로젝터 둘 · 은빛 반사판 · 호박 순차등 · 크롬 테
+//    · 방패 'A' 엠블럼 · 둥근 안개등 · 주차 센서 · 카본 스플리터
 //  · 옆: 문 가름선 · 숨은 손잡이 · 앞 펜더 아가미(루버 셋) · 연료 뚜껑(−x) · 차체 색 거울(카본 아랫면 · 호박색 줄) · 상어 지느러미 · 와이퍼 · 열선
 //  · 뒤: 높은 화살 테일램프(LED 날 둘이 바깥 끝에서 화살촉으로 · 갈매기 빛길 셋 · 호박 · 후진)를 잇는 검은 빛 띠와 빨간 선 · ARDENTE 글자 · 램프 아래 깊은 선반 주름 · V 주름
 //    · 옆이 V 로 기운 들어간 번호판 자리(빈 판 · 등 · 카메라) · 방패 엠블럼 · 덕테일 립 · 모서리 바람 출구 · 큰 광택 검정 범퍼(육각 그물 띠 · 반사등 · 센서) · 디퓨저 지느러미 다섯 · 가운데 안개등 · 양쪽 티타늄 배기 둘씩
@@ -137,6 +139,8 @@
       dl: [[ZT, 1.0], [-1.86, 1.0], [-1.8, 1.235], [-1.75, 1.29], [-1.65, 1.36], [-1.5, 1.42], [-1.3, 1.468], [-1.0, 1.51], [-0.7, 1.54], [-0.4, 1.558], [-0.1, 1.565], [0.05, 1.555], [0.2, 1.49], [0.4, 1.386], [0.6, 1.28], [0.8, 1.16], [ZWS, 1.0]],
     };
     const F = {}; for (const k in T) F[k] = mono(T[k]);
+    // v41.51 펜더 눈썹: 앞 0.5 m 에서 펜더 윗마루(벨트)만 3.6 cm 더 솟음(안쪽은 보닛으로 완만히 내려감 · 18°) — 보닛은 그대로라 앞에서 보면 램프 바깥 위로 펜더가 불룩 솟고 코끝까지 이어짐
+    const BRW = (z) => 0.036 * sstep(1.95, 2.3, z), BR = (z) => BRW(z) - 0.016 * sstep(2.36, ZN, z);   // BRW: 보닛 쪽 비탈 폭(코끝에서 줄지 않게 — 면이 비틀리지 않음)   // 코끝 0.12 m 에서 다시 내려와 램프 바깥 위 모서리로 (옆에서 둥근 코)
     // ---------- 아치 (각진 사다리꼴 — 평평한 윗변 · 비스듬한 옆) ----------
     const hexPts = (zc, e) => [[zc + 0.5 + e, 0.0], [zc + 0.5 + e, 0.4], [zc + 0.43 + e * 0.9, 0.7 + e * 0.5], [zc + 0.24 + e * 0.5, 0.915 + e], [zc - 0.24 - e * 0.5, 0.92 + e], [zc - 0.43 - e * 0.9, 0.7 + e * 0.5], [zc - 0.5 - e, 0.4], [zc - 0.5 - e, 0.0]];
     function archTop(z, e) {
@@ -169,7 +173,7 @@
     }
     const archFade = (z) => sstep(0, 0.03, Math.min(...WZ.map((zc) => Math.min(Math.abs(z - zc - 0.5), Math.abs(z - zc + 0.5)))));
     function lowHalf(z, lo, noArch) {
-      const b = F.yb0(z), W = F.w(z), yb = F.belt(z), xb = Math.min(F.bx(z), W - 0.04), yc = Math.min(F.yc(z), yb - 0.035), P = [], K = [], row = (x, y, k) => { P.push([x, y]); K.push(k); };
+      const b = F.yb0(z), W = F.w(z), br = BR(z), yb = F.belt(z) + br, xb = Math.min(F.bx(z), W - 0.04), yc = Math.min(F.yc(z), yb - 0.035), P = [], K = [], row = (x, y, k) => { P.push([x, y]); K.push(k); };
       const sx = (y) => sideAt(z, y, W, b, yc);
       const A = noArch ? null : archTop(z, 0), Fy = noArch ? null : archTop(z, FLE), fo = A !== null ? FLO * archFade(z) : 0;
       const ysk = Math.min(YSK, b + 0.55 * (yc - b));
@@ -192,7 +196,7 @@
       row(xb, yb, 'b');
       // 윗면 (보닛 · 덱 — 유리 집 구간은 덱과 같은 식으로 채워 두고 그리지 않음)
       if (z >= ZWS) {   // 보닛: 펜더 윗선(벨트) → 보닛 가름선 → 바깥 보닛 → 날카로운 두 주름이 만드는 돋은 가운데 판(코로 갈수록 좁아짐)
-        const hc = F.hc(z), xp = Math.min(F.xp(z), xb - 0.12), xs = xb - 0.035, yS = yb - 0.04 * sstep(ZWS, ZWS + 0.2, z) * sstep(ZN, 2.36, z), yF = Math.max(yS + 0.004, hc - 0.022), xm = (xs + xp + 0.014) / 2;
+        const hc = F.hc(z), xp = Math.min(F.xp(z), xb - 0.12), xs = xb - 0.035 - 2.0 * BRW(z), yS = yb - br - 0.04 * sstep(ZWS, ZWS + 0.2, z) * sstep(ZN, 2.36, z), yF = Math.max(yS + 0.004, hc - 0.022), xm = (xs + xp + 0.014) / 2;
         row(xs, yS, 'bd'); row(xm, yS + (yF - yS) * 0.62, 't'); row(xp + 0.014, yF, 'bd'); row(xp, hc - 0.003, 'bd'); row(xp * 0.66, hc + 0.002, 't'); row(xp * 0.33, hc + 0.005, 't'); row(0.05, hc + 0.006, 't'); row(0, hc + 0.006, 't');
       } else { const C = cabRows(z); for (const [x, y] of C.band.slice(1).concat(C.P)) row(x, y, 't'); }
       return { P, K };
@@ -282,7 +286,7 @@
       z.push(ZWS, ZWS + 0.04, ZWS - 0.03, ZRG + 0.03, 0.92, 0.9, -0.98, -1.0);
       z.sort((a, b) => a - b); return z.filter((v, i) => i === 0 || v - z[i - 1] > 0.0025);
     }
-    return { F, T, WZ, WX, WY, WR, INX, ZN, ZT, ZWS, ZRG, FLE, TB, NLOW, YSK, lowHalf, cabRows, sideCab, yEdge, dRow, archTop, hexPts, sideX, topY, faceZ, inside, sidePt, topPt, facePt, decal, sideD, cabD, faceD, topD, ringOf, stations, SQT, sqDepth };
+    return { F, T, BR, BRW, WZ, WX, WY, WR, INX, ZN, ZT, ZWS, ZRG, FLE, TB, NLOW, YSK, lowHalf, cabRows, sideCab, yEdge, dRow, archTop, hexPts, sideX, topY, faceZ, inside, sidePt, topPt, facePt, decal, sideD, cabD, faceD, topD, ringOf, stations, SQT, sqDepth };
   })();
   // ============================================================
   // ARDENTE RS — 차체 · 유리 집 로프트, 옆 띠
@@ -315,7 +319,9 @@
       if (K4.includes('q2') && K4.includes('q1')) return [o.bd, PSH];                         // 쐐기 주름 아랫면 (그늘진 도색)
       return [o.bd, PAINT];
     }, sharp, [zs.findIndex((z) => z > 0), R ? 7 : 10, [1, 0, 0]]);
-    for (const [i, dz] of [[P.length - 1, 1], [0, -1]]) { const Rg = P[i], z = Rg[0][2], c = [0, (Rg[n - 1][1] + Rg[0][1]) / 2, z]; for (let j = 0; j < nv; j++) tri(o.bd, c, Rg[j], Rg[(j + 1) % nv], PAINT, [0, 0, dz]); }
+    for (const [i, dz] of [[P.length - 1, 1], [0, -1]]) { const Rg = P[i], z = Rg[0][2], c = [0, (Rg[n - 1][1] + Rg[0][1]) / 2, z];
+      if (dz > 0 && !lo) { S.decal(o.bd, Rg.map((p) => [p[0], p[1]]), (x, y) => ({ p: [x, y, z], n: [0, 0, 1] }), PAINT, [0.03, 0.02]); continue; }   // v41.51 앞 얼굴: 3 × 2 cm 격자 (끝 휘기가 코 · 부리 · 누운 면을 곡면으로 빚을 수 있게 — 부채꼴이면 평평)
+      for (let j = 0; j < nv; j++) tri(o.bd, c, Rg[j], Rg[(j + 1) % nv], PAINT, [0, 0, dz]); }
   }
   // 유리 집 로프트: 창틀 → A 필러 · 지붕 테 · C 필러 → 앞유리 · 검은 지붕 · 뒷유리 (모두 광택 검정 — 차체 색은 벨트에서 끝)
   function cabinLoft(o, lo) {
@@ -515,9 +521,13 @@
   // ARDENTE RS — 조립 (2026-12-22 우르스형 개편)
   // ============================================================
   // ---------- 앞면 (앞에서 본 x, y · 반쪽은 x ≥ 0): 램프 · 가운데 육각 입 · 바깥 흡입구 · 아래 그릴 — 그 사이 남은 차체 판이 Y 자 날(램프 아래 띠 → 입 · 흡입구 사이로 꺾여 내려옴 → 입 아래 날) ----------
-  const HP = [[0.36, 0.858], [0.44, 0.88], [0.6, 0.896], [0.76, 0.91], [0.88, 0.918], [0.918, 0.92], [0.93, 0.908], [0.926, 0.892], [0.905, 0.885], [0.78, 0.876], [0.6, 0.864], [0.45, 0.855]];   // 가늘고 각진 램프 (안 끝 뾰족 · 바깥은 펜더로 감김)
+  const pwl = (K) => (x) => { if (x <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (x <= K[i][0]) return K[i - 1][1] + (K[i][1] - K[i - 1][1]) * (x - K[i - 1][0]) / (K[i][0] - K[i - 1][0]); return K[K.length - 1][1]; };   // 꺾은선 보간
+  //  v41.51 램프: 볼록한 각진 칼날 (안 끝 뾰족 → 윗선은 바깥으로 살짝 오름 · 아랫선은 바깥으로 내려가 바깥 끝 높이 11 cm · 바깥 끝은 펜더 모서리로 감김) — 윗선 = 보닛 · 펜더 끝(눈썹)
+  const HP = [[0.34, 0.872], [0.4, 0.887], [0.6, 0.9], [0.78, 0.91], [0.885, 0.915], [0.925, 0.911], [0.942, 0.888], [0.935, 0.815], [0.88, 0.806], [0.78, 0.812], [0.65, 0.825], [0.5, 0.845]];
+  const HPS = (s) => HP.map(([x, y]) => [s * x, y]), LT = pwl(HP.slice(0, 6)), LB = pwl([HP[0], HP[11], HP[10], HP[9], HP[8], HP[7]]);   // 램프 윗선 · 아랫선 y(x)
+  const YV = pwl([[0, 0.862], [0.37, 0.8805]].concat(HP.slice(1, 5), [[1.0, 0.92]]));   // 보닛 앞 가름선: 가운데 V(부리) → 램프 윗선
   const CG = [[-0.5, 0.8], [0.5, 0.8], [0.6, 0.73], [0.56, 0.625], [0.49, 0.606], [-0.49, 0.606], [-0.56, 0.625], [-0.6, 0.73]];   // 가운데 넓은 육각 입
-  const OI = (s) => [[0.635, 0.79], [0.9, 0.805], [0.905, 0.43], [0.86, 0.395], [0.6, 0.57], [0.59, 0.625]].map(([x, y]) => [s * x, y]);   // 바깥 흡입구 (바깥 선 세로 · 안 아래 선 비스듬히)
+  const OI = (s) => [[0.635, 0.772], [0.9, 0.762], [0.905, 0.43], [0.86, 0.395], [0.6, 0.57], [0.59, 0.625]].map(([x, y]) => [s * x, y]);   // 바깥 흡입구 (바깥 선 세로 · 안 아래 선 비스듬히 · 램프 아래 4 ~ 6 cm 차체 색 날)
   const LG = [[-0.49, 0.567], [0.49, 0.567], [0.83, 0.345], [0.8, 0.315], [-0.8, 0.315], [-0.83, 0.345]];   // 아래 그릴 (차체 색 아래 날 · 입술 사이)
   // ---------- 옆 (z, y): 앞 펜더 아가미 · 문 틈 ----------
   const GILL = [[1.02, 1.128], [0.95, 1.134], [0.885, 0.962], [0.955, 0.956]];
@@ -547,7 +557,8 @@
   //  뒤는 바깥(|x| > 0.3)일수록 앞으로 (평면에서 둥근 엉덩이 모서리 · 램프가 모서리를 감음). 같은 점은 같은 만큼 옮겨 이음매가 벌어지지 않음 · 데칼도 함께 휨
   const ZF0 = S.ZN - 0.45, ZR0 = S.ZT + 0.42;
   const warpH = (x, y, z) => { const ax = Math.min(Math.abs(x), 0.98);
-    if (z > ZF0) return -(0.085 * Math.pow(ax / 0.8, 2.2) + 0.1 * Math.pow(clamp((y - 0.3) / 0.62, 0, 1), 1.2)) * sstep(ZF0, S.ZN, z);
+    //  v41.51 앞: 평면에서 더 뾰족한 코(|x|^1.4) · 위로 누운 얼굴 · 보닛 앞 V 가름선(YV) 위 7 cm 는 4.7 cm 더 누운 부리 면(45° — 도색 무늬가 보닛으로 읽음 · 05_models_vpaint.js N.y > 0.65)
+    if (z > ZF0) return -(0.12 * Math.pow(ax / 0.85, 1.4) + 0.1 * Math.pow(clamp((y - 0.3) / 0.62, 0, 1), 1.2) + 0.047 * clamp((y - YV(ax)) / 0.07, 0, 1)) * sstep(ZF0, S.ZN, z);
     if (z < ZR0) return 0.07 * Math.pow(Math.max(0, ax - 0.3) / 0.5, 2) * sstep(ZR0, S.ZT, z);   // 가운데(|x| < 0.3 · 번호판 · 글자)는 그대로
     return 0; };
   function warp(vb) { const p = vb.p, n = vb.n, e = 1e-3;
@@ -561,28 +572,31 @@
     bodyLoft(o, false); cabinLoft(o, false); both((sd) => sideBand(o, sd, false)); headliner(mt);
     const FPt = (sd) => (u, v, off) => facePt(1, sd * u, v, off), RPt = (sd) => (u, v, off) => facePt(-1, sd * u, v, off), SPt = (sd) => (u, v, off) => sidePt(sd, u, v, off);
     const fc = (off) => (x, y) => facePt(1, x, y, off), rc = (off) => (x, y) => facePt(-1, x, y, off), F0 = (u, v, off) => facePt(1, u, v, off), R0 = (u, v, off) => facePt(-1, u, v, off);
-    const vs = VehModels.kit.vs, WD = 0x1c1e22, WKC = 0x050506, FLC = 0x08090a, CB = 0x141518, FRM = 0x0d0e10, FOLD = 0.008;
+    const vs = VehModels.kit.vs, WD = 0x1c1e22, WKC = 0x050506, FLC = 0x08090a, CB = 0x141518, FRM = 0x0d0e10;
     // ===== 보닛: 가름선(펜더 이음 · 코 끝) · 워셔 노즐 — 가운데 돋은 판과 날카로운 두 주름은 차체 로프트 =====
     both((sd) => {
-      const ed = []; for (let k = 0; k <= 14; k++) { const z = ZWS + 0.02 + (ZN - 0.03 - ZWS - 0.02) * k / 14; ed.push([sd * (Math.min(F.bx(z), F.w(z) - 0.04) - 0.035), z]); }
+      const ed = []; for (let k = 0; k <= 14; k++) { const z = ZWS + 0.02 + (ZN - 0.012 - ZWS - 0.02) * k / 14; ed.push([sd * (Math.min(F.bx(z), F.w(z) - 0.04) - 0.035 - 2.0 * S.BRW(z)), z]); }
       line(gl, ed, (x, z) => topPt(z, x, 0.0012), 0.0045, GAP);
       const q = topPt(ZWS + 0.05, sd * 0.3, 0.003); disc(gl, q.p, q.n, [0, 0, 1], 0.008, 0.005, 0x1a1b1e, 8);
     });
-    { const xe = Math.min(F.bx(ZN - 0.03), F.w(ZN - 0.03) - 0.04) - 0.035, ed = []; for (let k = 0; k <= 16; k++) ed.push([-xe + 2 * xe * k / 16, ZN - 0.03]); line(gl, ed, (x, z) => topPt(z, x, 0.0012), 0.0045, GAP); }
-    // ===== 앞 (사진 3): 램프 아래 차체 색 띠 · 방패 → 큰 검은 입 셋(가운데 육각 · 바깥 사다리꼴 · 아래 그릴)을 정말 뚫은 공동 — 사이에 남은 차체 판이 Y 자 날 · 검은 스플리터 =====
-    const FR = projF(1), prF = (p) => [p[0], p[1]], okF = (n, c) => n[2] > 0.2 && c[2] > 2.1 && c[1] < 0.86;
-    for (const vb of [bd, gl]) { cutHole(vb, prF, CG, okF); cutHole(vb, prF, LG, okF); both((s) => cutHole(vb, prF, OI(s), okF)); }
-    shield(o, fx.emb, F0, 0, 0.9, 0.86, [1, 0, 0], [0, 1, 0]);
-    { // 가운데 입: 12 cm 공동 · 광택 검은 테 · 큰 육각 칸(가로로 긴 벌집) · 가운데 레이더 육각
-      pocket(bd, FR, CG, FOLD, PAINT, PSH, null, undefined, 0); pocket(mt, FR, CG, 0.12, WD, WKC, FLC, undefined, -FOLD);
-      line(gl, dens(CG, 0.03, true), fc(0.0015), 0.012, FRM);
-      const a = 0.1, b = 0.046, hx = (cx, cy) => [[cx - a, cy], [cx - a / 2, cy + b], [cx + a / 2, cy + b], [cx + a, cy], [cx + a / 2, cy - b], [cx - a / 2, cy - b]], IN = inset(CG, 0.008), at = (x, y) => { const p = FR(x, y); return p && { p: add(p, [0, 0, -0.022]), n: [0, 0, 1] }; };
+    // v41.51 보닛 앞 끝 = 얼굴 위 V 가름선: 가운데 방패 위로 내려온 부리 → 양 끝은 램프 윗선으로 이어짐 (그 위 보닛 코는 끝 휘기로 더 누움 — warpH)
+    line(gl, dens([[-0.37, YV(0.37)], [0, YV(0)], [0.37, YV(0.37)]], 0.02), fc(0.0012), 0.0045, GAP);
+    // ===== 앞 (사진 3): 큰 검은 입 셋(가운데 육각 · 바깥 사다리꼴 · 아래 그릴)을 정말 뚫은 공동 — 사이에 남은 차체 판이 Y 자 날 · 검은 스플리터
+    //        v41.51: 날 · 입 테는 3 cm 두께 차체 색 벽(앞에서도 두꺼운 날로 읽힘 · 검은 테는 벽 안쪽 끝) · 램프는 3 cm 우묵한 소켓(위 벽 = 눈썹 아랫면) =====
+    const FR = projF(1), prF = (p) => [p[0], p[1]], okF = (n, c) => n[2] > 0.2 && c[2] > 2.1 && c[1] < 0.86, okL = (n, c) => n[2] > 0.12 && c[2] > 1.95 && c[1] > 0.78 && c[1] < 0.98 && Math.abs(c[0]) > 0.25;
+    const FB = 0.03, DL = 0.03, frm = (off) => (x, y) => { const q = facePt(1, x, y, 0); return q && { p: add(q.p, [0, 0, off]), n: q.n }; };
+    for (const vb of [bd, gl]) { cutHole(vb, prF, CG, okF); cutHole(vb, prF, LG, okF); both((s) => { cutHole(vb, prF, OI(s), okF); cutHole(vb, prF, HPS(s), okL); }); }
+    shield(o, fx.emb, F0, 0, 0.832, 0.55, [1, 0, 0], [0, 1, 0]);   // 부리 아래 · 가운데 입 위 띠
+    { // 가운데 입: 12 cm 공동 · 3 cm 차체 색 날 벽 · 광택 검은 테(벽 안쪽 끝) · 큰 육각 칸(가로로 긴 벌집) · 가운데 레이더 육각
+      pocket(bd, FR, CG, FB, PAINT, PSH, null, undefined, 0); pocket(mt, FR, CG, 0.12, WD, WKC, FLC, undefined, -FB);
+      line(gl, dens(CG, 0.03, true), frm(-FB + 0.001), 0.012, FRM);
+      const a = 0.1, b = 0.046, hx = (cx, cy) => [[cx - a, cy], [cx - a / 2, cy + b], [cx + a / 2, cy + b], [cx + a, cy], [cx + a / 2, cy - b], [cx - a / 2, cy - b]], IN = inset(CG, 0.008), at = (x, y) => { const p = FR(x, y); return p && { p: add(p, [0, 0, -0.045]), n: [0, 0, 1] }; };
       for (let c = -5; c <= 5; c++) for (let r = -2; r <= 1; r++) { const H = hx(c * 1.5 * a, 0.703 + r * 2 * b + ((c & 1) ? b : 0)); for (const k of [1, 2, 3]) { const sg2 = segIn(H[k], H[(k + 1) % 6], IN); if (sg2) line(gl, sg2, at, 0.009, 0x16171a); } }   // 칸마다 위 · 오른쪽 두 변만 (이웃과 겹치지 않게) · 입 테에서 잘림
       const RD = hx(0, 0.703).map(([x, y]) => [x * 0.42, 0.703 + (y - 0.703) * 0.85]); decal(gl, RD, (x, y) => at(x, y) && { p: add(at(x, y).p, [0, 0, 0.004]), n: [0, 0, 1] }, 0x1d1f23, 0); line(ch, dens(RD, 0.02, true), (x, y) => at(x, y) && { p: add(at(x, y).p, [0, 0, 0.005]), n: [0, 0, 1] }, 0.003, 0x7d828a);
     }
     { // 아래 그릴: 10 cm 공동 · 가로 날 둘 · 차체 색 기둥 넷(입술에서 솟음) · 빈 번호판(검은 받침)
-      pocket(bd, FR, LG, FOLD, PAINT, PSH, null, undefined, 0); pocket(mt, FR, LG, 0.1, WD, WKC, FLC, undefined, -FOLD);
-      line(gl, dens(LG, 0.03, true), fc(0.0015), 0.01, FRM);
+      pocket(bd, FR, LG, FB, PAINT, PSH, null, undefined, 0); pocket(mt, FR, LG, 0.1, WD, WKC, FLC, undefined, -FB);
+      line(gl, dens(LG, 0.03, true), frm(-FB + 0.001), 0.01, FRM);
       for (const y of [0.42, 0.49]) { const [xa, xb] = xrange(LG, y); finL(gl, FR, [xa + 0.01, y], [xb - 0.01, y], -0.06, -0.02, 0.008, CB, 0.2); }
       for (const x of [-0.5, -0.2, 0.2, 0.5]) prism(bd, [[2.4, 0.313], [ZN - 0.004, 0.313], [ZN - 0.004, 0.4], [2.43, 0.41], [2.4, 0.4]], x - 0.017, x + 0.017, 'x', PAINT);
       gl.box(-0.29, 0.395, ZN - 0.02, 0.29, 0.52, ZN + 0.004, 0x0b0c0e);
@@ -596,20 +610,33 @@
       line(gl, dens(SPL.slice(0, 7), 0.05).map(([x, z]) => [x * 0.99, z - 0.008]).reverse().map(([x, z]) => [-x, z]).reverse().concat(dens(SPL.slice(0, 7), 0.05).map(([x, z]) => [x * 0.99, z - 0.008]).slice(1)), (x, z) => ({ p: [x, 0.2725, z], n: [0, 1, 0] }), 0.008, CF); }
     both((sd) => {
       const fp = FPt(sd), f = (off) => (u, v) => fp(u, v, off);
-      // 헤드램프 (가늘고 각진 · 보닛 끝 바로 아래): 검은 집 · 크롬 테 · 갈고리 주간등(아랫선을 따라 안 → 바깥 hl0 → hl1 → hl2 · 바깥 끝에서 위로 꺾임) · 프로젝터 둘 · 호박 순차 7칸 · 맑은 렌즈
-      decal(gl, HP, f(0.002), 0x07080a, [0.05, 0.02]);
-      line(ch, dens(HP, 0.02, true), f(0.003), 0.004, CHR);
-      const yl = (x) => 0.857 + (x - 0.45) * 0.066, yt = (x) => (x < 0.44 ? 0.858 + (x - 0.36) / 0.08 * 0.022 : 0.88 + (x - 0.44) * 0.09);
-      [[0.44, 0.6], [0.6, 0.76], [0.76, 0.9]].forEach(([a, b], i) => line(fx['hl' + i], dens([[a, yl(a) + 0.005], [b, yl(b) + 0.005]], 0.02), f(0.0035), 0.007, HLC));
-      line(fx.hl2, [[0.9, yl(0.9) + 0.004], [0.918, 0.895], [0.92, 0.911]], f(0.0035), 0.007, HLC);
-      for (const x of [0.66, 0.79]) { const q = fp(x, (yl(x) + yt(x)) / 2 + 0.002, 0.0045); if (q) { disc(ch, q.p, q.n, [0, 1, 0], 0.012, 0.012, CHR, 12, 0.7); disc(fx.hl2, add(q.p, mul(q.n, 0.0012)), q.n, [0, 1, 0], 0.009, 0.009, 0xffffff, 12); } }
-      for (let k = 0; k < 5; k++) { const x0 = 0.44 + k * 0.036, x1 = x0 + 0.027; decal(fx.amber, [[x0, yt(x0) - 0.012], [x1, yt(x1) - 0.012], [x1, yt(x1) - 0.005], [x0, yt(x0) - 0.005]], f(0.0035), AMBR, 0); }
-      decal(sg, HP, f(0.007), 0x9fb4c8, [0.06, 0.02]);
-      // 바깥 흡입구: 12 cm 공동 · 광택 검은 테 · 차체 색 가로 날 셋(사진 1) · 고운 그물
+      // 헤드램프 (v41.51 · 각진 칼날 — 안 끝 뾰족 · 바깥으로 갈수록 높아져 끝 8 cm · 펜더 모서리로 감김): 3 cm 소켓(차체 색 벽 — 위 벽이 눈썹 아랫면) · 바닥 검은 집 · 크롬 테
+      //   주간등은 자체 그래픽: 아랫선을 따라 안 → 바깥(hl0) · 바깥에서 위로 꺾이는 갈고리(hl1) · 나란한 둘째 빗금(hl2) = 바깥을 겨눈 이중 화살 · 프로젝터 둘 · 호박 순차 4칸 · 맑은 렌즈
+      pocket(bd, FR, HPS(sd), DL, PAINT, PSH, null, undefined, 0);
+      const fl = (off) => (u, v) => { const q = fp(u, v, 0); return q && { p: add(q.p, [0, 0, -DL + off]), n: q.n }; };
+      decal(gl, HP, fl(0.0006), 0x121418, [0.04, 0.015]);
+      line(ch, dens(HP, 0.02, true), fl(0.0016), 0.004, CHR);
+      line(ch, dens([[0.39, LT(0.39) - 0.007], [0.6, LT(0.6) - 0.008], [0.8, LT(0.8) - 0.008]], 0.03), fl(0.0014), 0.007, 0x8c939c);   // 윗선 안쪽 은빛 반사판
+      const yb = (x) => LB(x) + 0.008, L0 = []; for (let k = 0; k <= 12; k++) { const x = 0.385 + (0.74 - 0.385) * k / 12; L0.push([x, yb(x)]); }
+      line(fx.hl0, L0, fl(0.0022), 0.009, HLC);
+      line(fx.hl1, dens([[0.74, yb(0.74)], [0.81, LT(0.81) - 0.007]], 0.015), fl(0.0022), 0.009, HLC);
+      line(fx.hl2, dens([[0.82, LB(0.82) + 0.01], [0.885, LT(0.885) - 0.008]], 0.015), fl(0.0022), 0.009, HLC);
+      for (const x of [0.56, 0.665]) { const q = fl(0.0026)(x, (LT(x) + LB(x)) / 2 + 0.007); if (q) { disc(ch, q.p, q.n, [0, 1, 0], 0.016, 0.016, CHR, 14, 0.72); disc(fx.hl2, add(q.p, mul(q.n, 0.0012)), q.n, [0, 1, 0], 0.0115, 0.0115, 0xffffff, 14); } }
+      for (let k = 0; k < 4; k++) { const x0 = 0.42 + k * 0.03, x1 = x0 + 0.024; decal(fx.amber, [[x0, LT(x0) - 0.009], [x1, LT(x1) - 0.009], [x1, LT(x1) - 0.004], [x0, LT(x0) - 0.004]], fl(0.0022), AMBR, 0); }
+      decal(sg, HP, f(-0.004), 0x3a4654, [0.05, 0.015]);
+      // 눈썹 (v41.51): 램프 윗선(x 0.42 → 바깥 모서리)을 따라 앞으로 2.8 cm 내민 차체 색 입술 — 윗면은 5 cm 위 면 속에서 나와 날카로운 아랫날로 끝나고 아랫면(그늘)은 소켓 위 벽으로 · 램프가 눈썹 그늘 속에
+      { const R = []; for (let k = 0; k <= 18; k++) {
+          const x = 0.42 + (0.925 - 0.42) * k / 18, y = LT(x) + 0.0015, q = fp(x, y, 0); if (!q) continue;
+          const n = q.n, u = nrm(sub([0, 1, 0], mul(n, n[1]))), kk = sstep(0.42, 0.6, x) * (1 - 0.3 * sstep(0.87, 0.925, x));   // 윗면 시작점은 면 접선 위 · 살짝 안(모서리에서 면을 쏘아 묻지 않음 — 매끈)
+          R.push([add(add(q.p, mul(u, 0.015 + 0.035 * kk)), mul(n, -0.006)), add(add(q.p, mul(n, 0.028 * kk)), mul(u, 0.007 * kk)), add(add(q.p, mul(n, 0.028 * kk)), mul(u, -0.002 * kk)), add(q.p, mul(n, -0.004))]);
+        }
+        emit(R, false, (i, j) => [bd, j === 2 ? PSH : PAINT], [false, true, true, false], [R.length >> 1, 1, [0, 0.4, 1]]);
+        const E = R[R.length - 1], c0 = mul(add(add(E[0], E[1]), add(E[2], E[3])), 0.25); for (let j = 0; j < 3; j++) tri(bd, c0, E[j], E[j + 1], j === 2 ? PSH : PAINT, [sd, 0, -0.2]); }
+      // 바깥 흡입구: 12 cm 공동 · 3 cm 차체 색 벽 · 광택 검은 테(벽 안쪽 끝) · 차체 색 가로 날 셋(사진 1) · 고운 그물
       const Q = OI(sd), Q1 = OI(1);
-      pocket(bd, FR, Q, FOLD, PAINT, PSH, null, undefined, 0); pocket(mt, FR, Q, 0.12, WD, WKC, FLC, undefined, -FOLD);
+      pocket(bd, FR, Q, FB, PAINT, PSH, null, undefined, 0); pocket(mt, FR, Q, 0.12, WD, WKC, FLC, undefined, -FB);
       meshQ(mt, FR, Q, 0.06, 0.024, 0.003, 0x17181b);
-      line(gl, dens(Q, 0.03, true), fc(0.0015), 0.011, FRM);
+      line(gl, dens(Q, 0.03, true), frm(-FB + 0.001), 0.011, FRM);
       for (const y of [0.53, 0.62, 0.71]) { const [xa, xb] = xrange(Q1, y); louvre(bd, FR, [sd * (xa + 0.008), y], [sd * (xb - 0.006), y + 0.006], -0.006, -0.055, [0, -0.025], 0.006, PAINT); }
       // 아래 바깥 모서리: 검은 판 · 둥근 안개등(크롬 테)
       decal(gl, [[0.79, 0.272], [0.905, 0.272], [0.905, 0.4], [0.86, 0.39], [0.83, 0.345], [0.8, 0.315]], f(0.0015), FRM, [0.04, 0.04]);
@@ -735,7 +762,7 @@
     const Lf = { hl0: new VB(), tail: new VB(), brake: new VB(), bar0: new VB() };
     for (const Q of [CG, LG]) decal(L.gl, Q, (x, y) => facePt(1, x, y, 0.014), 0x050506, [0.2, 0.1]);   // 가운데 입 · 아래 그릴
     both((sd) => {
-      decal(L.gl, HP, (u, v) => facePt(1, sd * u, v, 0.012), 0x07080a, [0.12, 0.05]); decal(Lf.hl0, [[0.45, 0.857], [0.9, 0.887], [0.9, 0.896], [0.45, 0.866]], (u, v) => facePt(1, sd * u, v, 0.016), HLC, [0.12, 0.05]);
+      decal(L.gl, HP, (u, v) => facePt(1, sd * u, v, 0.012), 0x07080a, [0.12, 0.05]); decal(Lf.hl0, [[0.39, 0.874], [0.74, 0.842], [0.74, 0.851], [0.39, 0.883]], (u, v) => facePt(1, sd * u, v, 0.016), HLC, [0.12, 0.05]);
       decal(L.gl, OI(1), (u, v) => facePt(1, sd * u, v, 0.014), 0x050506, [0.1, 0.1]);
       decal(Lf.tail, TLP, (u, v) => facePt(-1, sd * u, v, 0.012), RED, [0.1, 0.02]);
       decal(Lf.brake, inset(TLP, 0.005), (u, v) => facePt(-1, sd * u, v, 0.013), 0xd8141c, [0.15, 0.03]);
@@ -746,12 +773,12 @@
     for (const k in fx) fx[k].lo = Lf[k] || false;
     { const seen = new Set(); for (const vb of [bd, gl, mt, ch, sg, L.bd, L.gl, L.mt, L.ch, L.sg].concat(Object.values(fx), Object.values(Lf))) if (vb && vb.p && !seen.has(vb)) { seen.add(vb); warp(vb); } }   // 끝 휘기
     const W = wheel();
-    const zB0 = nz(faceZ(1, 0.7, 0.89), 2.4), zB = zB0 + warpH(0.68, 0.895, zB0) + 0.02;
+    const zB0 = nz(faceZ(1, 0.7, 0.872), 2.4), zB = zB0 + warpH(0.7, 0.872, zB0) - 0.01;   // 램프 소켓 속
     return { body: bd, gloss: gl, matte: mt, chrome: ch, sglass: sg, fx, mov: { wing }, wheel: W.tire, rim: W.rim, wheels: [[WX, WY, WZ[0], 1], [-WX, WY, WZ[0], 1], [WX, WY, WZ[1], 0], [-WX, WY, WZ[1], 0]], wr: WR,
       // 08_vehicle_eps.js: 계기판(핸들 너머 검은 유리 판) · 가운데 화면(콘솔 위) · 바닥 조명 · 헤드램프 빛줄기 · 빠른 주행 잔상(어깨 주름) — 시동 연출은 08_vehicle_eps_ardente.js
       //  anim: 시동 때 뒤 빨간 빛 선(bar0)이 가운데에서 양옆으로 그어짐 (x 크기 0 → 1)
       efx: { kind: 'ardente', screens: [{ id: 'cluster', p: [0.42, 1.172, 0.665], w: 0.25, h: 0.08, rx: -0.2 }, { id: 'center', p: [0, 1.045, 0.795], w: 0.26, h: 0.13, rx: -0.44 }],
-        under: { w: 2.05, l: 4.85 }, beams: [[0.68, 0.895, zB], [-0.68, 0.895, zB]], trail: { y: 1.1, z0: -2.3, z1: 2.2, x: 1.0 },
+        under: { w: 2.05, l: 4.85 }, beams: [[0.7, 0.872, zB], [-0.7, 0.872, zB]], trail: { y: 1.1, z0: -2.3, z1: 2.2, x: 1.0 },
         anim: (P, C) => { const m = P.fx && P.fx.bar0; if (m) m.scale.x = C.drv ? Math.max(0.001, clamp((C.t - 0.05) / 0.38, 0, 1)) : 1; } } };
   }
   const sideX0 = (z, y) => nz(S.sideX(z, y), 0.94);
