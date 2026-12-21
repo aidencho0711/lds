@@ -866,6 +866,9 @@ function smoothstep01(t) { return t * t * (3 - 2 * t); }
 // ---------- 탑승 자세 (08_vehicle.js의 Veh.animateRider가 부름) ----------
 //  운전: 두 손을 핸들(차) / 손잡이(오토바이) / 고삐(말)에. 동승자: 총을 들고 조준 방향으로 상체를 돌림
 const WHEEL = { sedan: [0.4, 0.98, 0.42, -0.45, 0.17], pickup: [0.42, 1.24, 0.72, -0.5, 0.18], uaz: [0.42, 1.27, 0.4, 0.4, 0.19], brdm: [0.45, 1.3, 1.02, -0.7, 0.2] };
+// v41.5 스킨이 정하는 탑승 자리 (VSKINS[id].seats 좌석 · wheel 핸들 고리 · hb 피격 상자 — 예: 낮게 앉는 ARDENTE RS) · 없으면 차종 값 그대로
+const vRide = (v, k) => { const s = v && v.skin && VSKINS[v.skin]; return s ? s[k] : undefined; };
+const vSeats = (v) => vRide(v, 'seats') || v.T.seats;
 const _lw = new THREE.Vector3(), _lq = new THREE.Quaternion();
 function poseRider(c, v, dt) {
   if (v.T.pose === 'bike') return poseBike(c, v, dt);   // 초대규모 2부 자전거 (04_motion_bike.js)
@@ -876,7 +879,7 @@ function poseRider(c, v, dt) {
   a.speed = 0; a.crouch = 0; a.prone = 0; a.fall = 0; a.chute = 0; a.land = 0; a.air = 0;
   // 말: 걸음걸이가 정한 탄 사람 오르내림(v.rBob — 경속보 · 습보에서 엉덩이 띄움) · 숙임(v.rLean) — 08_vehicle_horse.js
   const bob = pose === 'horse' ? (v.rBob !== undefined ? v.rBob : Math.sin(v.phase * 2) * 0.03 * clamp(Math.abs(v.f) / 6, 0, 1)) : 0;
-  const st = v.steer, seat = T.seats[c.seat || 0] || T.seat, sx = seat[0], sy0 = seat[1] - 0.9, sz = seat[2];
+  const st = v.steer, seat = vSeats(v)[c.seat || 0] || T.seat, sx = seat[0], sy0 = seat[1] - 0.9, sz = seat[2];
   // 초대규모 2부 오토바이: 모델이 준 자세 점(rig — 손잡이·발판·상체 숙임 · hip 엉덩이 높이 보정(낮은 크루저 시트), 05_models_veh_moto.js)
   const rig = pose === 'moto' && v.P && v.P.rig;
   r.hips.position.y = 0.95 + bob + (rig && rig.hip || 0);
@@ -924,7 +927,7 @@ function poseRider(c, v, dt) {
   for (const A of [r.armL, r.armR]) {
     const s = A.side;
     if (pose === 'car') {
-      const W = WHEEL[v.type] || WHEEL.sedan, ang = (s > 0 ? 0.55 : Math.PI - 0.55) + st * 0.9;
+      const W = vRide(v, 'wheel') || WHEEL[v.type] || WHEEL.sedan, ang = (s > 0 ? 0.55 : Math.PI - 0.55) + st * 0.9;
       _t1.set(Math.cos(ang) * W[4], Math.sin(ang) * W[4], 0).applyAxisAngle(AX_X, W[3]).add(_t2.set(W[0] - sx, W[1] - sy0, W[2] - sz - 0.01));
       _t1.applyMatrix4(r.root.matrixWorld);
       bodyPt(r, s * 0.45, 1.05, 0.1, _t3); r.root.matrixWorld.decompose(_t4, _qg, _t5);

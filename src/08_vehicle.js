@@ -470,7 +470,7 @@ const Veh = (() => {
       const m = rmat(v), qx = ox - v.pos.x, qy = oy - v.pos.y, qz = oz - v.pos.z;
       lo[0] = qx * m[0] + qy * m[1] + qz * m[2]; lo[1] = qx * m[3] + qy * m[4] + qz * m[5]; lo[2] = qx * m[6] + qy * m[7] + qz * m[8];
       ld[0] = dx * m[0] + dy * m[1] + dz * m[2]; ld[1] = dx * m[3] + dy * m[4] + dz * m[5]; ld[2] = dx * m[6] + dy * m[7] + dz * m[8];
-      for (const hb of T.hitBoxes) {
+      for (const hb of (vRide(v, 'hb') || T.hitBoxes)) {
         let t0 = 0, t1 = Math.min(maxD, _ray.t), ok = true;
         for (let a = 0; a < 3 && ok; a++) {
           const lo0 = hb[a], hi0 = hb[a + 3];
@@ -663,7 +663,7 @@ const Veh = (() => {
     const v = c.veh; if (!v) return false;
     if (!forced && c.alive && G.dm && G.dm.vehLock) { if (c.isPlayer && !quiet) HUD.toast('차량 난투에서는 내릴 수 없습니다 — 뒤집히면 ' + (IS_TOUCH ? '「세우기」' : 'R 키') + '로 다시 세우세요', 'warn'); return false; }   // v35 차량 난투: 차가 곧 목숨
     const T = v.T, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw);
-    const st = T.seats[c.seat || 0] || T.seat, side = st[0] < 0 ? -1 : 1; // 내 좌석 쪽 문으로 먼저
+    const st = vSeats(v)[c.seat || 0] || T.seat, side = st[0] < 0 ? -1 : 1; // 내 좌석 쪽 문으로 먼저
     const cand = [[side * (T.hw + 0.7), st[2]], [-side * (T.hw + 0.7), st[2]], [0, T.zc + T.hl + 0.7], [0, T.zc - T.hl - 0.7], [T.hw + 1.4, 0], [-(T.hw + 1.4), 0]];
     let spot = null;
     const vy = T.animal || !v.q ? v.pos.y : Math.min(v.pos.y, VehPhys.cgY(v) - 0.3);   // v33 뒤집히면 차체 원점이 지붕 쪽(땅 위 2m)이라 무게중심으로 잼
@@ -693,7 +693,7 @@ const Veh = (() => {
       const c = v.seats[i]; if (!c) continue;
       if (!done) { v.P.root.updateMatrixWorld(true); done = true; }
       // 창밖으로 몸 내밀기(동승석 사격): 창 쪽으로 0.45m · 창틀 쪽으로 0.22m (04_motion.js poseRider 의 leanK)
-      const st = T.seats[i], lk = i > 0 && c.leanK ? smoothstep01(c.leanK) * (v.type === 'pickup' && i >= 2 ? 0.4 : 1) : 0, ls = st[0] < 0 ? -1 : 1;
+      const st = vSeats(v)[i], lk = i > 0 && c.leanK ? smoothstep01(c.leanK) * (v.type === 'pickup' && i >= 2 ? 0.4 : 1) : 0, ls = st[0] < 0 ? -1 : 1;
       _seat.set(st[0] + ls * 0.45 * lk, st[1] - 0.9 + 0.22 * lk, st[2]); v.P.body.localToWorld(_seat);
       c.pos.copy(_seat); c.vel.set(v.vx, v.vy, v.vz); c.bodyYaw = v.yaw; c.onGround = true; c.inWater = false;
       if (!c.isPlayer && i === 0) c.yaw = v.yaw;
