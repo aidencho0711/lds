@@ -530,7 +530,10 @@ const Eco = (() => {
   }
   function evClaimable() { const I = evInfo(); return I.rush || I.luckyIn <= 0 || I.weekReady > 0 || I.bountyReady > 0; }
   // ---------- 장착(차량) ----------
-  function vlook() { const v = SETTINGS.vlook && typeof SETTINGS.vlook === 'object' ? SETTINGS.vlook : {}; const out = {}; for (const t in VEH_SKIN_TYPES) out[t] = v[t] && VSKINS[v[t]] && VSKINS[v[t]].veh === t && ownsVeh(v[t]) ? v[t] : null; return out; }
+  function vlook() { const v = SETTINGS.vlook && typeof SETTINGS.vlook === 'object' ? SETTINGS.vlook : {}; const out = {}; for (const t in VEH_SKIN_TYPES) out[t] = v[t] && VSKINS[v[t]] && VSKINS[v[t]].veh === t && ownsVeh(v[t]) ? v[t] : null;
+    //  v42 차종을 옮긴 스킨: 옛 차종 칸에 끼워 둔 것은 새 차종(VSKINS veh) 칸이 비어 있으면 그리로 (서버에 남은 옛 설정도) — 장착을 한 번 바꾸면 옛 칸 값은 지워짐(equipVeh)
+    for (const t in v) { const id = v[t], V = id && VSKINS[id]; if (V && V.veh !== t && VEH_SKIN_TYPES[V.veh] && !out[V.veh] && !v[V.veh] && ownsVeh(id)) out[V.veh] = id; }
+    return out; }
   // v31.3 수송기 스킨: 상점에서 골드 탄피로 바로 구매 · 장착은 하나 (SETTINGS.plook) — 경기 수송기는 그 경기 사람들 중 가장 비싼 스킨 (PlaneSkin.pick)
   function plook() { const id = SETTINGS.plook; return id && ownsPlane(id) ? id : null; }
   function equipPlane(id) { SETTINGS.plook = id && ownsPlane(id) ? id : null; saveSettings(); for (const f of listeners) try { f('pequip'); } catch (err) { console.warn(err); } }

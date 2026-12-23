@@ -374,8 +374,8 @@ const Shop = (() => {
   }
   const crateThumb = (box) => thumb('crate:' + box, () => crate(box).root, 200, 160, [0.9, 0.75, 1.3]);
   const vehThumb = (id) => { const V = VSKINS[id]; if (V.real && typeof RealCars !== 'undefined') RealCars.need(id);   // v41.7 실제 차: 아직 안 받았으면 바로 받기 (받으면 vehReady 가 다시 그림)
-    return thumb('veh:' + id, () => VehModels.instance(V.veh, id).root, 240, 140, V.veh === 'sedan' || V.veh === 'uaz' || V.veh === 'pickup' || V.veh === 'brdm' ? [1.2, 0.55, 1.0] : [1.3, 0.45, 0.6]); };
-  const vehBaseThumb = (type) => thumb('vehb:' + type, () => VehModels.instance(type).root, 240, 140, type === 'sedan' || type === 'uaz' || type === 'pickup' || type === 'brdm' ? [1.2, 0.55, 1.0] : [1.3, 0.45, 0.6]);
+    return thumb('veh:' + id, () => VehModels.instance(V.veh, id).root, 240, 140, V.veh === 'sedan' || V.veh === 'buggy' || V.veh === 'uaz' || V.veh === 'pickup' || V.veh === 'brdm' ? [1.2, 0.55, 1.0] : [1.3, 0.45, 0.6]); };
+  const vehBaseThumb = (type) => thumb('vehb:' + type, () => VehModels.instance(type).root, 240, 140, type === 'sedan' || type === 'buggy' || type === 'uaz' || type === 'pickup' || type === 'brdm' ? [1.2, 0.55, 1.0] : [1.3, 0.45, 0.6]);
   // 총기 스킨 썸네일 (id 없으면 기본 총). 목록은 한꺼번에 렌더하면 휴대폰에서 끊기므로
   //  아직 없는 그림은 빈 칸으로 두고 로비 프레임마다 하나씩 그려 넣는다(<img data-th>)
   const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', TQ = [];

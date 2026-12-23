@@ -27,6 +27,14 @@ const VEH_TYPES = {
     hitBoxes: [[-0.2, 0.25, -0.86, 0.2, 1.05, 0.86]] },
   sedan:  { name: '세단', kmh: 135, acc: 6.2, brake: 10, rev: 0.3, off: 0.6, grip: 6.2, steerMax: 0.6, steerFall: 11, steerRate: 2.6, wb: 2.66, hl: 2.3, hw: 0.9, zc: 0, H: 1.45, hp: 1100, mass: 1.3, crash: 1.6, hit: 9, wade: 0.7,
     seat: [0.4, 0.46, -0.3], pose: 'car', camDist: 7.2, camUp: 2.4, axF: 1.33, axR: -1.33, tw: 0.79, noise: 180, hitBoxes: [[-0.9, 0.3, -2.3, 0.9, 1.0, 2.3]] },
+  // v42 버기: 2인승 오픈 사막 버기 (모델 05_models_veh_buggy.js) — 가볍고 가속이 빠르며 험지에 강함(비포장 0.95) · 내구도는 세단보다 약함
+  //  탄 사람은 케이지 사이로 드러남 (충돌 상자가 낮아 상체가 맞음) · 바퀴 축은 세단과 같은 ±1.33
+  //  hull: 바닥 넷 · 펜더 · 범퍼 모서리 넷 · 지붕 판 다섯 (기본 계산은 지붕이 앞뒤로 길어 코 위 허공에 닿음)
+  buggy:  { name: '버기', kmh: 140, acc: 7.6, brake: 10.5, rev: 0.3, off: 0.95, grip: 6.6, steerMax: 0.64, steerFall: 11, steerRate: 3.0, wb: 2.66, hl: 2.12, hw: 0.95, zc: 0, H: 1.68, hp: 800, mass: 0.9, crash: 1.5, hit: 8, wade: 0.8,
+    seat: [0.38, 0.55, -0.15], pose: 'car', camDist: 6.8, camUp: 2.4, axF: 1.33, axR: -1.33, tw: 0.82, noise: 175,
+    hull: [[0.6, 0.34, 1.9], [-0.6, 0.34, 1.9], [0.6, 0.36, -1.85], [-0.6, 0.36, -1.85], [0.96, 0.86, 1.85], [-0.96, 0.86, 1.85], [0.96, 0.86, -1.85], [-0.96, 0.86, -1.85],
+      [0.6, 1.66, 0.3], [-0.6, 1.66, 0.3], [0.6, 1.66, -0.6], [-0.6, 1.66, -0.6], [0, 1.68, -0.15]],
+    hitBoxes: [[-0.95, 0.3, -2.1, 0.95, 0.85, 2.1]] },
   pickup: { name: '픽업트럭', kmh: 122, acc: 5.5, brake: 10, rev: 0.3, off: 0.74, grip: 6.2, steerMax: 0.58, steerFall: 11, steerRate: 2.5, wb: 3.22, hl: 2.7, hw: 0.98, zc: 0, H: 1.8, hp: 1400, mass: 1.6, crash: 1.5, hit: 10, wade: 0.9,
     seat: [0.42, 0.78, 0.22], pose: 'car', camDist: 8, camUp: 2.7, axF: 1.62, axR: -1.6, tw: 0.86, noise: 190, hitBoxes: [[-0.98, 0.42, -2.62, 0.98, 1.24, 2.64]] },
   uaz:    { name: 'UAZ', kmh: 110, acc: 5.0, brake: 10, rev: 0.3, off: 0.92, grip: 6.8, steerMax: 0.62, steerFall: 12, steerRate: 2.5, wb: 2.4, hl: 2.15, hw: 0.97, zc: 0, H: 1.97, hp: 1800, mass: 1.8, crash: 1.3, hit: 10, wade: 1.0,
@@ -38,11 +46,12 @@ const VEH_TYPES = {
     closed: true, armor: 0.3, rideK: 0.12, pzfK: 0.45,
     seat: [0.45, 0.95, 0.5], pose: 'car', camDist: 9.6, camUp: 3.5, axF: 1.55, axR: -1.55, tw: 1.0, noise: 230, hitBoxes: [[-1.2, 0.45, -2.9, 1.2, 1.97, 2.9], [-0.6, 1.97, -0.92, 0.6, 2.4, 0.28]] },   // 차체 + 포탑 (모델 05_models_veh_brdm.js 에 맞춤)
 };
-// 좌석: [0] 운전석 + 동승석 (차량 로컬 좌표, 엉덩이 높이). 말 1, 오토바이 2(뒷자리), 차 4(픽업은 뒤 2자리가 적재함)
+// 좌석: [0] 운전석 + 동승석 (차량 로컬 좌표, 엉덩이 높이). 말 1, 오토바이 2(뒷자리), 버기 2, 차 4(픽업은 뒤 2자리가 적재함)
 VEH_TYPES.horse.seats = [VEH_TYPES.horse.seat];
 VEH_TYPES.moto.seats = [VEH_TYPES.moto.seat, [0, 1.1, -0.8]];
 VEH_TYPES.bike.seats = [VEH_TYPES.bike.seat];
 VEH_TYPES.sedan.seats = [VEH_TYPES.sedan.seat, [-0.4, 0.46, -0.3], [0.4, 0.46, -1.22], [-0.4, 0.46, -1.22]];
+VEH_TYPES.buggy.seats = [VEH_TYPES.buggy.seat, [-0.38, 0.55, -0.15]];
 VEH_TYPES.pickup.seats = [VEH_TYPES.pickup.seat, [-0.42, 0.78, 0.22], [0.48, 1.0, -1.45], [-0.48, 1.0, -1.45]];
 VEH_TYPES.uaz.seats = [VEH_TYPES.uaz.seat, [-0.42, 0.95, -0.05], [0.42, 0.95, -1.0], [-0.42, 0.95, -1.0]];
 VEH_TYPES.brdm.seats = [VEH_TYPES.brdm.seat, [-0.45, 0.95, 0.5], [0.45, 0.95, -0.75], [-0.45, 0.95, -0.75]];
@@ -82,7 +91,7 @@ const Veh = (() => {
     list = []; grid.clear(); scene = null; Audio.engineStopAll && Audio.engineStopAll(); Skid.dispose();
   }
   // ---------- v34 바닥 타이어 자국 (08_skid.js) ----------
-  const TIRE_W = { bike: 0.05, moto: 0.13, sedan: 0.22, pickup: 0.26, uaz: 0.27, brdm: 0.33 };
+  const TIRE_W = { bike: 0.05, moto: 0.13, sedan: 0.22, buggy: 0.3, pickup: 0.26, uaz: 0.27, brdm: 0.33 };
   //  이 기기가 움직이는 차: 바퀴마다 VehPhys 가 잰 미끄럼 세기(st.sk)만큼 · 물속은 없음 · 흙·풀은 조금 옅게
   function tireMarks(v) {
     const ws = v.ws; if (!ws || v.T.animal) return;
@@ -140,10 +149,11 @@ const Veh = (() => {
     return false;
   }
   const BIKE_POI = { city: 1, town: 1, village: 1, hamlet: 1, school: 1, campus: 1, resort: 1, suburb: 1 };
+  const BUGGY_POI = { quarry: 1, farm: 1, paddy: 1, radar: 1, resort: 1, hamlet: 1 };
   function spawnAll() {
     const big = !!W.big, MP = MAPS[W.mapId] || {}, total = MP.veh || (big ? 170 : 14);
     const rnd01 = Math.random;
-    const roadT = () => weightedPick([['sedan', 30], ['pickup', 25], ['uaz', 12], ['moto', 20]]);
+    const roadT = () => weightedPick([['sedan', 30], ['pickup', 25], ['uaz', 12], ['moto', 20], ['buggy', 10]]);   // v42 버기
     let placed = 0, tries = 0;
     const tryPut = (type, x, z, yaw) => { if (spotOk(type, x, z, yaw)) { make(type, x, z, yaw); placed++; return true; } return false; };
     // 1) 군사기지: UAZ
@@ -155,6 +165,9 @@ const Veh = (() => {
     // 2-2) 초대규모 2부 자전거: 도시·마을 건물 사이 (차 대수와 따로 — 큰 맵 36대)
     const towns = W.pois.filter((p) => BIKE_POI[p.type]), bikes = MP.bikes !== undefined ? MP.bikes : big ? 36 : 3;
     for (let k = 0, n = 0; k < bikes * 25 && n < bikes && towns.length; k++) { const p = pick(towns), a = rnd01() * TAU, d = p.r * (0.2 + rnd01() * 0.75); if (tryPut('bike', p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, rnd01() * TAU)) { n++; placed--; } }
+    // 2-3) v42 버기: 채석장 · 농장 · 논 · 레이더 · 휴양지 · 작은 마을 둘레 (험지 — 차 대수에 셈)
+    const rough = W.pois.filter((p) => BUGGY_POI[p.type]), buggies = MP.buggies !== undefined ? MP.buggies : big ? 8 : 2;
+    for (let k = 0, n = 0; k < buggies * 25 && n < buggies && rough.length; k++) { const p = pick(rough), a = rnd01() * TAU, d = p.r * (0.5 + rnd01() * 0.6); if (tryPut('buggy', p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, rnd01() * TAU)) n++; }
     // 3) 도시 주차장
     for (const pk of W.parking) { if (rnd01() < 0.6) tryPut(rnd01() < 0.6 ? 'sedan' : 'pickup', pk[0] + rnd01() * 4 - 2, pk[1] + rnd01() * 4 - 2, rnd01() < 0.5 ? 0 : Math.PI / 2); }
     // 4) 나머지: 도로변 (길이 비례)

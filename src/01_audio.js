@@ -559,6 +559,7 @@ const Audio = (() => {
   //    tb { f0, f1, g } 터보 휘파람 (밟을수록 · rpm 이 높을수록) · ev { f0, f1, g } 전기 모터 윙 (하이브리드) — tb · ev 는 저역통과 뒤에 섞임
   const ENG = {
     sedan: { f0: 34, f1: 92, lp: 950, g: 0.2, w2: 'square' },
+    buggy: { f0: 40, f1: 138, lp: 1500, g: 0.23, w2: 'sawtooth' },     // v42 버기: 소음기가 짧은 가벼운 엔진 — 거칠고 높이 돎
     pickup: { f0: 28, f1: 78, lp: 820, g: 0.24, w2: 'square' },
     uaz: { f0: 24, f1: 66, lp: 700, g: 0.27, w2: 'sawtooth' },
     brdm: { f0: 19, f1: 54, lp: 560, g: 0.32, w2: 'sawtooth' },        // v31 BRDM: 낮고 무거운 장갑차 디젤

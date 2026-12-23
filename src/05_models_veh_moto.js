@@ -463,6 +463,6 @@ const MotoKit = (() => {
     for (const k in b) if (b[k] && b[k].p) b[k].lo = k === PK ? lp : k === 'matte' ? lm : k === 'glow' ? lg : false;
     for (const k in st) if (st[k] && st[k].p) st[k].lo = k === SPK ? sp : k === 'matte' ? sm : false;
   }
-  return { V: { sub, add, mul, dot, cross, nrm }, mixC, mk, put, tri, fan, surf, smooth, sweep, rod, sring, loftZ, loftX, shell, slab, decal, latheX, annX, drop, wheel, steerSetup, chain, coil, shock, peg, lamp, bars, fork, caliperF, lowBike, single, dual };
+  return { V: { sub, add, mul, dot, cross, nrm }, mixC, mk, put, tri, fan, surf, smooth, sweep, rod, sring, loftZ, loftX, shell, slab, decal, latheX, annX, drop, knob, wheel, steerSetup, chain, coil, shock, peg, lamp, bars, fork, caliperF, lowBike, single, dual };
 })();
 VehModels.addType('moto', () => MotoKit.dual());
