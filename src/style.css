@@ -591,7 +591,7 @@ input[type=range] { width: 100%; accent-color: var(--amber); }
 .wslot.cur { opacity: 1; border-color: var(--line-2); border-right: 3px solid var(--amber); }
 .wslot .wn { font-size: 0.78rem; }
 .wslot .wm { font-family: var(--f-display); font-size: 0.68rem; letter-spacing: 0.04em; color: var(--amber); border: 1px solid rgba(240,164,58,0.45); border-radius: 2px; padding: 0 4px; line-height: 1.35; align-self: center; }
-#tb_mode { font-size: 11px !important; }
+#tbtns [data-b=mode] { font-size: 11px !important; }
 .wslot .wa { font-family: var(--f-display); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .wslot.cur .wa { font-size: 1.6rem; }
 .wslot .wa small { font-size: 0.7em; color: var(--dim); }
@@ -782,6 +782,23 @@ body.driving .ws-slot { pointer-events: none; opacity: 0.4; }
 .ed-check { font-size: 0.75rem; color: var(--dim); display: flex; gap: 6px; align-items: center; }
 .ed-panel .row .btn { padding: 0.4rem 0.7rem; font-size: 0.8rem; }
 @media (max-height: 520px) { .ed-panel { top: 50%; transform: translate(-50%, -50%); width: min(380px, 46vw); } }
+/* v41.9 버튼 삭제 · 복사: 지운 버튼(경기 화면) · 버튼을 눌렀다 떼면 뜨는 메뉴 · 「추가」 목록 */
+.tb-off { display: none !important; }
+#edMenu, #edAddPop { position: fixed; left: 0; top: 0; z-index: 6; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 7px; background: rgba(15, 20, 22, 0.96); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55); }
+#edMenu { max-width: 250px; }
+#edMenu button, .ed-chip { display: inline-flex; align-items: center; gap: 5px; height: 36px; padding: 0 13px; border-radius: 6px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.05); color: var(--sand); font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+#edMenu button svg.ti, .ed-chip svg.ti, #edAdd svg.ti { width: 16px; height: 16px; flex: none; display: block; }
+#edMenu .del { border-color: rgba(229, 72, 77, 0.6); color: #ffb4a8; }
+#edMenu .del.armed { background: var(--red); border-color: var(--red); color: #fff; }
+#edMenu button:disabled { opacity: 0.32; cursor: default; }
+#edMenuWhy { flex-basis: 100%; font-size: 0.66rem; line-height: 1.35; color: var(--dim); text-align: center; }
+#edMenuWhy:empty { display: none; }
+#edAddPop { max-width: min(420px, calc(100vw - 24px)); max-height: 46vh; overflow-y: auto; }
+.ed-chip { height: 34px; padding: 0 10px; font-size: 0.75rem; }
+.ed-none { margin: 2px 4px; font-size: 0.72rem; line-height: 1.4; color: var(--dim); max-width: 300px; }
+#edAdd { display: inline-flex; align-items: center; gap: 4px; }
+#edAdd.has { border-color: var(--amber); color: var(--amber); }
+.tbtn.ed.cp { border-style: dotted; }
 
 /* ---------- 랭크전 ---------- */
 .rank-card { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: center; width: 100%; padding: 6px 8px; background: var(--panel); backdrop-filter: blur(6px); border: 1px solid var(--line); border-radius: 5px; text-align: left; cursor: pointer; position: relative; }
@@ -835,7 +852,7 @@ body.driving .ws-slot { pointer-events: none; opacity: 0.4; }
 body.touch #vehHud .vk { display: none; }
 body.touch #vehHud { bottom: calc(110px + var(--sab)); }
 #vehPrompt { position: absolute; left: 50%; top: 60%; transform: translateX(-50%); background: rgba(10,12,12,0.6); border: 1px solid rgba(240,164,58,0.6); color: #f2ecd8; padding: 4px 12px; border-radius: 4px; font-size: 0.85rem; pointer-events: none; z-index: 5; }
-body.driving #tbtns .tbtn:not(#tb_interact):not(#tb_heal):not(#tb_seat):not(#tb_ping):not(.drive) { display: none; }
+body.driving #tbtns .tbtn:not([data-b=interact]):not([data-b=heal]):not([data-b=seat]):not([data-b=ping]):not(.drive) { display: none; }
 /* v34 운전 버튼: 운전석에서만 (조이스틱은 숨김) */
 #tbtns .tbtn.drive { display: none; border-radius: 22%; background: rgba(13, 17, 19, 0.38); border-color: rgba(233, 226, 207, 0.32); }
 #tbtns .tbtn.drive .ti { width: 56%; height: 56%; }
@@ -845,14 +862,14 @@ body.driving #tbtns .tbtn.drive { display: grid; }
 body.driving #stick { display: none; }
 .tbtn.ed.drive { border-radius: 22%; }
 /* 동승석: 사격·조준·장전·무기·좌석·하차·회복·핑만 */
-#tbtns #tb_seat { display: none; }
-body.driving #tbtns #tb_seat, body.riding #tbtns #tb_seat { display: grid; }
-body.riding #tb_jump, body.riding #tb_crouch, body.riding #tb_prone, body.riding #tb_sprint, body.riding #tb_throw { display: none; }
+#tbtns [data-b=seat] { display: none; }
+body.driving #tbtns [data-b=seat], body.riding #tbtns [data-b=seat] { display: grid; }
+body.riding #tbtns [data-b=jump], body.riding #tbtns [data-b=crouch], body.riding #tbtns [data-b=prone], body.riding #tbtns [data-b=sprint], body.riding #tbtns [data-b=throw] { display: none; }
 body.riding #lootList { display: none; }
-body.riding #tb_interact { background: rgba(240,164,58,0.35); }
+body.riding #tbtns [data-b=interact] { background: rgba(240,164,58,0.35); }
 .tbtn.seat { border-color: rgba(240, 164, 58, 0.6); }
 body.driving #lootList, body.driving #crosshair { display: none; }
-body.driving #tb_interact { background: rgba(240,164,58,0.35); }
+body.driving #tbtns [data-b=interact] { background: rgba(240,164,58,0.35); }
 
 /* ---------- 로비: 좁은 화면 (모바일 가로·작은 창) ---------- */
 @media (max-height: 640px) { .news-card { display: none; } }
@@ -951,7 +968,7 @@ body.driving #tb_interact { background: rgba(240,164,58,0.35); }
 #knockHud .kbar i { display: block; height: 100%; background: #e0453a; }
 #knockHud .kbar i.rev { background: #6fcf97; }
 body.knocked #zoneVignette { opacity: 1 !important; box-shadow: inset 0 0 140px 50px rgba(150, 10, 10, 0.55); }
-body.knocked #crosshair, body.knocked #lootList, body.knocked #tbtns .tbtn:not(#tb_ping), body.knocked #weaponPanel { display: none; }
+body.knocked #crosshair, body.knocked #lootList, body.knocked #tbtns .tbtn:not([data-b=ping]), body.knocked #weaponPanel { display: none; }
 body.knocked #hpBar i { background: #e0453a; }
 #specBar { position: absolute; left: 50%; bottom: calc(18px + var(--sab)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; background: rgba(10,12,12,0.7); padding: 6px 8px 6px 14px; border-radius: 4px; z-index: 6; }
 #specBar #specName { font-size: 0.9rem; margin-right: 6px; }
@@ -993,7 +1010,7 @@ body.touch .map-side kbd { display: none; }
 .tord .tox { pointer-events: auto; display: none; border: 1px solid var(--line-2); background: rgba(10,12,12,0.6); color: var(--sand); border-radius: 3px; font-size: 0.68rem; line-height: 1; padding: 3px 6px; cursor: pointer; }
 .tord.on .tox { display: inline-block; }
 .tbtn.ping { border-color: rgba(242, 201, 76, 0.7); color: #f2c94c; }
-body:not(.teammode) #tb_ping { display: none; }
+body:not(.teammode) #tbtns [data-b=ping] { display: none; }
 #mapOrder { font-size: 0.8rem; padding: 0.35rem 0.6rem; }
 
 /* 산탄총 조준선: 가운데 점 + 상하좌우 호(펠릿이 퍼지는 원) */
@@ -1030,8 +1047,8 @@ body.touch #toasts .toast:nth-last-child(n+3) { display: none; }
 #qpop .qi.off { opacity: 0.45; }
 /* 점프 버튼이 넘기·오르기로 바뀔 때 */
 .tbtn.hint { border-color: var(--amber); color: var(--amber); background: rgba(240, 164, 58, 0.2); }
-#tbtns.throwing #tb_fire, #tbtns.throwing #tb_fire2 { border-color: var(--amber); color: var(--amber); }
-#tbtns.throwing #tb_throw, .tbtn#tb_heal.cancel { border-color: var(--red); }
+#tbtns.throwing [data-b=fire], #tbtns.throwing [data-b=fire2] { border-color: var(--amber); color: var(--amber); }
+#tbtns.throwing [data-b=throw], .tbtn[data-b=heal].cancel { border-color: var(--red); }
 
 /* ---------- 훈련장 ---------- */
 .train-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; border: 1px solid rgba(240, 164, 58, 0.45); border-radius: 5px; background: linear-gradient(90deg, rgba(240, 164, 58, 0.16), rgba(13, 17, 19, 0.7) 70%); color: var(--sand); cursor: pointer; text-align: left; font: inherit; }
@@ -2595,7 +2612,7 @@ body.touch #islandBar { top: calc(env(safe-area-inset-top, 0px) + 38px); } body.
 /* 모바일 버튼: 글자 대신 그림 (10_touch.js TOUCH_ICONS) */
 .tbtn svg.ti { width: 54%; height: 54%; display: block; pointer-events: none; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.55)); }
 .tbtn.fire svg.ti { width: 50%; height: 50%; }
-.tbtn.lean svg.ti, #tb_mode svg.ti { width: 58%; height: 58%; }
+.tbtn.lean svg.ti, #tbtns [data-b=mode] svg.ti { width: 58%; height: 58%; }
 .tbtn.ed { overflow: visible; }
 .tbtn.ed svg.ti { width: 50%; height: 50%; }
 .tbtn.ed .ed-lbl { position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%); font-size: 9px; font-weight: 600; white-space: nowrap; color: var(--sand); text-shadow: 0 1px 2px #000; pointer-events: none; }
