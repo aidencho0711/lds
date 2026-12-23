@@ -825,9 +825,9 @@ const Veh = (() => {
     const keep = new Set();
     for (let i = 0; i < Math.min(4, _eng.length); i++) {
       const v = _eng[i][1], T = v.T, ratio = clamp(Math.abs(v.f) / T.vmax, 0, 1.1);
-      const gears = v.type === 'moto' ? 5 : 4, gf = ratio * gears, g = Math.min(gears - 1, Math.floor(gf));
+      const S = v.skin && VSKINS[v.skin], gears = v.type === 'moto' ? 5 : S && S.fire ? 6 : 4, gf = ratio * gears, g = Math.min(gears - 1, Math.floor(gf));   // v41.7 배기 불꽃 슈퍼카는 6단 (변속 불꽃 08_vehicle_eps.js fire)
       const rpm = Math.abs(v.f) < 0.5 ? 0.12 : clamp(0.3 + (gf - g) * 0.62 + g * 0.03, 0.2, 1);
-      Audio.engine(v.id, v.pos, (v.skin && VSKINS[v.skin] && VSKINS[v.skin].eng) || v.type, rpm, Math.abs(v.ctrl.throttle), v.driver.isPlayer, clamp((v.slip - 2.5) / 6, 0, 1) * (v.onGround ? 1 : 0));
+      Audio.engine(v.id, v.pos, (S && S.eng) || v.type, rpm, Math.abs(v.ctrl.throttle), v.driver.isPlayer, clamp((v.slip - 2.5) / 6, 0, 1) * (v.onGround ? 1 : 0));
       keep.add(v.id);
     }
     Audio.engineSweep(keep);

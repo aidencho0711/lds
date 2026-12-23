@@ -554,16 +554,26 @@ const Audio = (() => {
   const CLS_ID = { AR: 'm416', SMG: 'vk9', SG: 's12k', DMR: 'mini14', SR: 'm24', PISTOL: 'p19', LMG: 'm249' };
   // ---------- 차량 엔진 (실시간 합성, 차량별 목소리) ----------
   //  톱니파(기본) + 반 옥타브 아래 사각파(점화 펄스) + 흡배기 잡음 → 포화 → 저역통과. rpm은 기어 변속을 흉내 낸 값
+  //  v41.7 슈퍼카 목소리 (고를 수 있는 칸 — 없으면 예전 그대로): ws 포화 세기(2.4) · q 저역통과 공명(1.6) · nz 흡배기 잡음(0.3) · nr 잡음 높이(×3.2)
+  //    x3 { r, w, g } 배음 오실레이터 하나 더 (V10 · V12 의 날카로운 비명) · am { r, d } 점화 고르지 않음(3기통 · V8 의 둥둥거림 — 소리 크기를 f×r 로 흔듦)
+  //    tb { f0, f1, g } 터보 휘파람 (밟을수록 · rpm 이 높을수록) · ev { f0, f1, g } 전기 모터 윙 (하이브리드) — tb · ev 는 저역통과 뒤에 섞임
   const ENG = {
     sedan: { f0: 34, f1: 92, lp: 950, g: 0.2, w2: 'square' },
     pickup: { f0: 28, f1: 78, lp: 820, g: 0.24, w2: 'square' },
     uaz: { f0: 24, f1: 66, lp: 700, g: 0.27, w2: 'sawtooth' },
     brdm: { f0: 19, f1: 54, lp: 560, g: 0.32, w2: 'sawtooth' },        // v31 BRDM: 낮고 무거운 장갑차 디젤
     imperial: { f0: 30, f1: 98, lp: 1250, g: 0.22, w2: 'triangle' },   // 엡실론 IMPERIAL X-01: 더 높고 매끄러운 다기통 소리
-    aurelion: { f0: 44, f1: 170, lp: 2400, g: 0.2, w2: 'square' },     // AURELION GT: 높이 도는 하이퍼카
+    aurelion: { f0: 44, f1: 170, lp: 2400, g: 0.2, w2: 'square', q: 2.4, x3: { r: 2, w: 'triangle', g: 0.16 } },     // AURELION GT: 높이 도는 하이퍼카 (v41.7 V12 배음)
     ardente: { f0: 32, f1: 128, lp: 1700, g: 0.22, w2: 'square' },     // v41 ARDENTE RS: 굵고 낮은 V8 슈퍼 SUV
-    longtail: { f0: 44, f1: 182, lp: 2500, g: 0.2, w2: 'sawtooth' },   // v41.6 765LT SPIDER: 트윈 터보 V8 — 낮게 으르렁대다 높이 도는 롱테일
-    fulmine: { f0: 50, f1: 196, lp: 2900, g: 0.19, w2: 'sawtooth' },   // v41 FULMINE R: 날카롭게 높이 도는 V10 로드스터
+    longtail: { f0: 44, f1: 182, lp: 2500, g: 0.2, w2: 'sawtooth', ws: 2.8, tb: { f0: 2100, f1: 3600, g: 0.1 } },   // v41.6 765LT SPIDER: 트윈 터보 V8 — 낮게 으르렁대다 높이 도는 롱테일 (v41.7 터보 휘파람)
+    // v41.7 실제 슈퍼카 여섯
+    w16: { f0: 30, f1: 124, lp: 1700, g: 0.22, w2: 'sawtooth', ws: 1.8, q: 1.2, nz: 0.48, nr: 2.2, tb: { f0: 1700, f1: 3900, g: 0.14 } },   // CHIRON: 낮고 매끄러운 W16 + 쿼드 터보가 빨아들이는 바람
+    gtr: { f0: 46, f1: 192, lp: 3000, g: 0.21, w2: 'square', ws: 3.0, q: 2.0, x3: { r: 2, w: 'sawtooth', g: 0.12 }, tb: { f0: 2300, f1: 4200, g: 0.1 }, ev: { f0: 520, f1: 2300, g: 0.05 } },   // P1 GTR: 거친 경주용 트윈 터보 V8 + 전기 모터
+    v10: { f0: 56, f1: 232, lp: 3500, g: 0.19, w2: 'sawtooth', ws: 3.2, q: 2.4, x3: { r: 1.5, w: 'sawtooth', g: 0.22 } },   // SESTO ELEMENTO: 자연흡기 V10 의 높은 비명
+    kv8: { f0: 42, f1: 178, lp: 2700, g: 0.21, w2: 'square', ws: 2.8, x3: { r: 2, w: 'square', g: 0.08 }, am: { r: 0.5, d: 0.18 }, tb: { f0: 2000, f1: 3600, g: 0.11 } },   // CC850: 플랫 플레인 트윈 터보 V8 — 날 선 으르렁
+    tfg: { f0: 26, f1: 122, lp: 1900, g: 0.22, w2: 'square', ws: 2.6, am: { r: 0.333, d: 0.42 }, tb: { f0: 1600, f1: 3400, g: 0.12 }, ev: { f0: 480, f1: 2600, g: 0.07 } },   // GEMERA: 둥둥거리는 3기통 트윈 터보 + 전기 모터 셋
+    v12: { f0: 60, f1: 250, lp: 3800, g: 0.19, w2: 'triangle', ws: 2.6, q: 3.0, x3: { r: 2, w: 'sawtooth', g: 0.2 }, ev: { f0: 640, f1: 2100, g: 0.04 } },   // REVUELTO: 자연흡기 V12 의 울부짖음 + 하이브리드
+    fulmine: { f0: 50, f1: 196, lp: 2900, g: 0.19, w2: 'sawtooth', ws: 3.0, x3: { r: 1.5, w: 'sawtooth', g: 0.18 } },   // v41 FULMINE R: 날카롭게 높이 도는 V10 로드스터 (v41.7 V10 배음)
     titan: { f0: 21, f1: 58, lp: 640, g: 0.29, w2: 'sawtooth' },        // TITAN VANGUARD: 낮고 굵은 터보 디젤
     sovereign: { f0: 27, f1: 74, lp: 860, g: 0.15, w2: 'sine' },        // SOVEREIGN ECLIPSE: 아주 조용하고 부드러운 대배기량
     moto: { f0: 50, f1: 165, lp: 1800, g: 0.19, w2: 'square' },
@@ -1467,10 +1477,10 @@ const Audio = (() => {
         const o1 = ctx.createOscillator(); o1.type = 'sawtooth';
         const o2 = ctx.createOscillator(); o2.type = P.w2;
         const g1 = ctx.createGain(); g1.gain.value = 0.55; const g2 = ctx.createGain(); g2.gain.value = 0.38;
-        const ws = ctx.createWaveShaper(); ws.curve = tanhCurve(2.4);
-        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1.6;
+        const ws = ctx.createWaveShaper(); ws.curve = tanhCurve(P.ws || 2.4);
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = P.q || 1.6;
         const nz = ctx.createBufferSource(); nz.buffer = noiseBuf; nz.loop = true;
-        const nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.Q.value = 1.1; const ng = ctx.createGain(); ng.gain.value = 0.3;
+        const nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.Q.value = 1.1; const ng = ctx.createGain(); ng.gain.value = P.nz || 0.3;
         const sk = ctx.createBufferSource(); sk.buffer = noiseBuf; sk.loop = true;
         const sf = ctx.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 1250; sf.Q.value = 2.5; const sg = ctx.createGain(); sg.gain.value = 0;
         const out = ctx.createGain(); out.gain.value = 0;
@@ -1480,10 +1490,20 @@ const Audio = (() => {
         if (pn) { out.connect(pn); tail = pn; } tail.connect(sfxBus);
         o1.start(); o2.start(); nz.start(); sk.start();
         e = { o1, o2, nf, lp, out, sg, pn, nodes: [o1, o2, nz, sk] }; engines.set(id, e);
+        // v41.7 슈퍼카 목소리: 배음 · 점화 흔들림 · 터보 휘파람 · 전기 모터 (ENG 의 x3 · am · tb · ev)
+        const osc = (w) => { const o = ctx.createOscillator(); o.type = w; o.start(); e.nodes.push(o); return o; };
+        if (P.x3) { e.o3 = osc(P.x3.w); const g3 = ctx.createGain(); g3.gain.value = P.x3.g; e.o3.connect(g3); g3.connect(ws); }
+        if (P.am) { e.lfo = osc('sine'); const ld = ctx.createGain(); ld.gain.value = 0.55 * P.am.d; e.lfo.connect(ld); ld.connect(g1.gain); }
+        if (P.tb) { e.tb = osc('sine'); e.tg = ctx.createGain(); e.tg.gain.value = 0; e.tb.connect(e.tg); e.tg.connect(out); }
+        if (P.ev) { e.ev = osc('triangle'); e.eg = ctx.createGain(); e.eg.gain.value = 0; e.ev.connect(e.eg); e.eg.connect(out); }
       }
       const t = ctx.currentTime, f = P.f0 + rpm * P.f1;
       e.o1.frequency.setTargetAtTime(f, t, 0.04); e.o2.frequency.setTargetAtTime(f * 0.505, t, 0.04);
-      e.nf.frequency.setTargetAtTime(f * 3.2, t, 0.05);
+      e.nf.frequency.setTargetAtTime(f * (P.nr || 3.2), t, 0.05);
+      if (e.o3) e.o3.frequency.setTargetAtTime(f * P.x3.r, t, 0.04);
+      if (e.lfo) e.lfo.frequency.setTargetAtTime(f * P.am.r, t, 0.04);
+      if (e.tb) { e.tb.frequency.setTargetAtTime(P.tb.f0 + rpm * P.tb.f1, t, 0.12); e.tg.gain.setTargetAtTime(P.tb.g * load * rpm * rpm, t, load > 0.3 ? 0.25 : 0.06); }   // 밟으면 천천히 차오르고 떼면 빨리 꺼짐
+      if (e.ev) { e.ev.frequency.setTargetAtTime(P.ev.f0 + rpm * P.ev.f1, t, 0.06); e.eg.gain.setTargetAtTime(P.ev.g * (0.35 + load * 0.65) * (rpm > 0.15 ? 1 : 0.3), t, 0.08); }
       let gain = P.g * (0.45 + load * 0.4 + rpm * 0.25), pan = 0, cut = P.lp * (0.5 + load * 0.35 + rpm * 0.45);
       if (!own) { const r = geom(pos); gain *= Math.pow(clamp(1 - r.d / 180, 0, 1), 1.5) / (1 + r.d / 25); pan = r.pan; cut *= clamp(1 - r.d / 300, 0.3, 1); }
       e.out.gain.setTargetAtTime(gain, t, 0.05); e.lp.frequency.setTargetAtTime(cut, t, 0.05);
@@ -1491,6 +1511,13 @@ const Audio = (() => {
       if (e.pn) e.pn.pan.setTargetAtTime(pan, t, 0.05);
     },
     engineSweep(keep) { for (const [id, e] of engines) if (!keep.has(id)) stopEng(id, e); },
+    // v41.7 배기 불꽃 소리 (08_vehicle_eps.js fire): big = 변속 때 펑 (낮은 충격 + 거친 터짐) · 아니면 후연소 타닥 (짧고 높은 톡)
+    backfire(pos, own, big) {
+      if (!ctx || !throttle(big ? 'bfire' : 'bcrk', big ? 0.12 : 0.05) || !voice(0.3)) return;
+      const out = spatial(own ? null : pos, own ? (big ? 0.5 : 0.32) : (big ? 0.7 : 0.45), 140); if (!out) return; const t = ctx.currentTime;
+      if (big) { tone(out, t, 0.11, 'sine', 150, 42, 0.6); noise(out, t, 0.14, 'bandpass', 620, 0.7, 0.7); noise(out, t + 0.03, 0.09, 'bandpass', 1900, 1.2, 0.3); tone(out, t + 0.01, 0.05, 'square', 95, 60, 0.12); }
+      else { const f = 1100 + Math.random() * 1400; noise(out, t, 0.035, 'bandpass', f, 1.6, 0.45); tone(out, t, 0.03, 'sine', 260, 110, 0.2); if (Math.random() < 0.5) noise(out, t + 0.045, 0.03, 'bandpass', f * 1.3, 1.8, 0.3); }
+    },
     engineStopAll() { for (const [id, e] of engines) stopEng(id, e); },
     crash(pos, k, soft) {
       if (!ctx || !throttle('crash', 0.12) || !voice(0.5)) return;

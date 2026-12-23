@@ -1,19 +1,29 @@
 // ============================================================
 // 05_models_vskin_real.js — v41.6 실제 차 모델: 내려받은 CC BY 모델을 게임용으로 구운 것 (assets/cars/<id>.bin — tools/car_bake.js · 출처 assets/cars/README.md · 크레딧 설정 › 정보)
+//  · v41.7 실제 차 여섯 (V008~V013): ALIEEEN 의 무료 모델 (CC BY 4.0) — CHIRON(Bugatti) · P1 GTR(McLaren) · SESTO ELEMENTO · REVUELTO(Lamborghini) · CC850 · GEMERA(Koenigsegg)
+//    로고는 굽기에서 지우고, 캘리퍼 · 디스크는 원본 것 · 연출 자리(efxOf)는 구운 머리글(헤드램프 빛 가운데 hl · 상자 box)과 스킨의 핸들 자리에서
 //  · 765LT SPIDER (V007): zizian 의 「3d model Supercar McLaren 765LT VR Ready」 (Sketchfab · CC BY 4.0) — 삼각형 22만 → 약 3.2만 · 로고와 다른 모델 이름이 붙은 부품은 지우고
 //    원본에 없는 브레이크 디스크 · 캘리퍼는 굽기 도구가 코드로 더함 (McLaren · 765LT 는 McLaren Automotive 의 상표 — 이 게임은 McLaren 과 관계없음)
-//  · 로비가 뜬 뒤(페이지가 다 뜨고 4초) 늦게 받는다 — c/car-<id>.해시.bin (서비스 워커가 캐시) · 그 전에 상점 · 창고가 그 차를 그리려 하면 바로 받기 시작
+//  · 로비가 뜬 뒤(페이지가 다 뜨고 4초) 늦게 하나씩 받는다 (가진 차 먼저 · v41.7) — c/car-<id>.해시.bin (서비스 워커가 캐시) · 그 전에 상점 · 창고가 그 차를 그리려 하면 바로 받기 시작
 //    받기 전에는 스킨을 등록하지 않아(VehModels.has 거짓) 기본 세단 모양 · 받으면 등록하고 상점 썸네일을 다시 그림 (Shop.vehReady)
 //  · 묶음: body(도색 차체 — 정점 색 흰색) · gloss(카본 · 유광 검정 · 캘리퍼) · matte(실내 · 그릴) · sglass(유리) · 거리 단계(.lo — 없는 묶음은 멀리서 숨김)
 //    바퀴: 앞(wheelF · rimF)과 뒤(wheel · rim)의 왼쪽 것만 — 오른쪽은 x 를 뒤집어 씀 (05_models_veh.js wheelFlip) · 휠(rim)은 멀리서 숨김
 //    빛(엡실론 연출 · 08_vehicle_eps_real.js): hl0 헤드램프 속 · tail 후미등 칼날(렌즈 유리는 굽기에서 뺌) · brake = tail 모양을 법선 쪽으로 2 mm 띄워 더 밝은 빨강으로 (겹쳐 깜빡이지 않게)
 // ============================================================
 const RealCars = (() => {
-  const ADDR = /*LD_CARS*/null;   // build.js 가 { '765lt': 'c/car-765lt.해시.bin' } 로 채움
+  const ADDR = /*LD_CARS*/null;   // build.js 가 { '765lt': 'c/car-765lt.해시.bin', … } 로 채움 (assets/cars/*.bin 모두)
   const SKIN = {}; for (const k in VSKINS) if (VSKINS[k].real) SKIN[VSKINS[k].real] = k;   // 차 데이터 id → 스킨 id (VSKINS 의 real)
   // 엡실론 연출 자리 (08_vehicle_eps.js attach · 빛 연출은 08_vehicle_eps_real.js): 계기판 · 가운데 화면 · 바닥 조명 · 헤드램프 빛줄기 · 빠른 주행 잔상
   const EFX = { '765lt': { kind: 'longtail', screens: [{ id: 'cluster', p: [0.3, 0.74, 0.62], w: 0.16, h: 0.06, rx: -0.5 }, { id: 'center', p: [0, 0.66, 0.66], w: 0.12, h: 0.09, rx: -0.3 }],
     under: { w: 1.85, l: 4.2, z: 0.12 }, beams: [[0.75, 0.49, 1.95], [-0.75, 0.49, 1.95]], trail: { y: 0.62, z0: -2.05, z1: 1.9, x: 1.0 } } };
+  // v41.7 나머지 실제 차: 765LT 의 손으로 잡은 자리와 같은 비율로 — 계기판 = 핸들 앞 위 · 가운데 화면 = 가운데 · 빛줄기 = 헤드램프 빛 가운데 · 잔상 = 차체 옆 어깨
+  function efxOf(id, H) {
+    if (EFX[id]) return EFX[id];
+    const S = VSKINS[SKIN[id]] || {}, w = S.wheel || [0.3, 0.78, 0.5], B = H.box, hl = H.hl || [B.x[1] * 0.7, 0.55, B.z[1] - 0.45];
+    return (EFX[id] = { kind: 'real', screens: [{ id: 'cluster', p: [w[0], w[1] - 0.06, w[2] + 0.12], w: 0.16, h: 0.06, rx: -0.5 }, { id: 'center', p: [0, w[1] - 0.14, w[2] + 0.16], w: 0.12, h: 0.09, rx: -0.3 }],
+      under: { w: (B.x[1] - B.x[0]) * 0.86, l: (B.z[1] - B.z[0]) * 0.92, z: 0.12 }, beams: [[hl[0], hl[1], hl[2] + 0.08], [-hl[0], hl[1], hl[2] + 0.08]],
+      trail: { y: B.y[1] * 0.52, z0: B.z[0] + 0.1, z1: B.z[1] - 0.5, x: B.x[1] * 0.93 } });
+  }
   const D = {}, busy = {}, bad = {};
   // 'LDV1' · u32 머리글 길이 · JSON 머리글 · 덩어리 (위치 int16×3 × q · 법선 int8×3 · 색 uint8×3 · 인덱스 uint16|uint32) — tools/car_bake.js
   function parse(buf) {
@@ -44,7 +54,7 @@ const RealCars = (() => {
       body: one('body', false), gloss: one('gloss', false), matte: one('matte', false), chrome: one('chrome', false), sglass: one('sglass', false),
       fx: Object.fromEntries(['hl0', 'tail', 'brake'].map((k) => [k, one('fx.' + k)]).filter((e) => e[1])),
       wheel: tyre('wheelR'), rim: rim('rimR'), wheelF: tyre('wheelF'), rimF: rim('rimF'), rimMat: 'gloss', wheelFlip: true, wheels: H.wheels, wr: (H.wrF + H.wrR) / 2,
-      efx: EFX[id] || null,
+      efx: efxOf(id, H),
     };
   }
   function ready(id) {
@@ -58,9 +68,21 @@ const RealCars = (() => {
       .catch((e) => { bad[id] = true; busy[id] = null; console.warn('차 모델을 받지 못함 — 기본 세단 모양으로', id, e && e.message); });
     return busy[id];
   }
-  const loadAll = () => { for (const id in SKIN) load(id); };
+  const loadAll = () => { for (const id in SKIN) load(id); };   // 한꺼번에 (시험용)
+  // v41.7 차가 일곱이라(합 약 4.9 MB) 한꺼번에 받지 않음: 가진 차 먼저 → 나머지는 하나씩 3초 쉬며 (화면이 숨겨지면 기다림)
+  //  데이터 절약(saveData)이면 가진 차만 — 나머지는 상점 · 창고가 그 차를 그릴 때 (need · 10_shop.js vehThumb)
+  function queue() {
+    const own = (s) => typeof STATS !== 'undefined' && (STATS.vskins || []).includes(s), lite = !!(navigator.connection && navigator.connection.saveData);
+    const ids = Object.keys(SKIN).sort((a, b) => own(SKIN[b]) - own(SKIN[a]));
+    const next = () => {
+      if (document.hidden) return void setTimeout(next, 3000);
+      const id = ids.find((k) => !D[k] && !bad[k] && !busy[k] && (!lite || own(SKIN[k]))); if (!id) return;
+      const p = load(id); (p || Promise.resolve()).then(() => setTimeout(next, 3000));
+    };
+    next();
+  }
   // 로비가 뜬 뒤 늦게 (첫 화면 · 게임 코드를 받는 동안에는 받지 않음)
-  if (typeof window !== 'undefined') { const go = () => setTimeout(loadAll, 4000); if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true }); }
+  if (typeof window !== 'undefined') { const go = () => setTimeout(queue, 4000); if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true }); }
   const idOf = (skin) => Object.keys(SKIN).find((k) => SKIN[k] === skin);
   return { load, loadAll, need: (skin) => { const id = idOf(skin); if (id) load(id); }, skins: SKIN, get ready() { return Object.keys(D); }, data: (id) => D[id] || null };
 })();

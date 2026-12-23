@@ -16,13 +16,32 @@ v41.6 부터. 게임이 쓰는 것은 여기 `.bin` 뿐이고, 원본 모델 파
 - **출처 확인**: 재질 이름이 한 사람의 포르투갈어 규칙(Pintura · Vidros · Banco …)으로 통일되어 제작자 본인 작업으로 봄. 같은 제작자의 Regera 모델은 몸체 재질 · 부품이 다른 모델 이름이라(다른 사람 모델을 짜깁기) 쓰지 않음
 - **상표**: McLaren · 765LT 는 McLaren Automotive 의 상표 — 이 게임은 McLaren 과 관계없음 (차 로고는 지움 · 이름은 스킨 설명과 크레딧에만)
 
+## v41.7 — ALIEEEN 의 무료 모델 여섯 (엡실론 차량 V008~V013)
+
+모두 제작 **ALIEEEN** (Sketchfab · 옛 이름 Desiccated_Lemon — 일부 license.txt 에 옛 이름) · **CC BY 4.0** · 2026-12-23 에 glTF 로 받음.
+출처 확인: 재질 · 노드 이름이 한 사람의 깔끔한 Blender 규칙(Main_Body · Headlight_glass · Tail_light …)으로 모델마다 같아 본인 작업으로 봄.
+
+| 파일 | 스킨 | 원본 |
+|---|---|---|
+| chiron.bin | CHIRON (V008 · `sedan_chiron`) | 「Free Bugatti Chiron」 https://sketchfab.com/3d-models/free-bugatti-chiron-374890e62c5a44e9a739ca638b6e0a18 |
+| p1gtr.bin | P1 GTR (V009 · `sedan_p1gtr`) | 「Free McLaren P1 GTR」 https://sketchfab.com/3d-models/free-mclaren-p1-gtr-d805bec04cf5407fa7c036c20c726d39 |
+| sesto.bin | SESTO ELEMENTO (V010 · `sedan_sesto`) | 「Free Lamborghini Sesto Elemento」 https://sketchfab.com/3d-models/free-lamborghini-sesto-elemento-d96a03102e744dccae648c381a734d1c |
+| cc850.bin | CC850 (V011 · `sedan_cc850`) | 「Free Koenigsegg CC850」 https://sketchfab.com/3d-models/free-koenigsegg-cc850-a6a3561352084a0a9a32d57e4a75b478 |
+| gemera.bin | GEMERA (V012 · `sedan_gemera`) | 「Free Koenigsegg Gemera」 https://sketchfab.com/3d-models/free-koenigsegg-gemera-8bae74bd359940508717afb5c1f212a3 |
+| revuelto.bin | REVUELTO (V013 · `sedan_revuelto`) | 「Free Lamborghini Revuelto」 https://sketchfab.com/3d-models/free-lamborghini-revuelto-cf52245eb68f48daa909c7ad2a8deaa3 |
+
+- **고친 것** (`tools/car_bake.js` 의 각 설정): 삼각형 약 5~10만 → 정밀 약 2.8~3.3만 · 거리 단계 따로 · 차 로고 · 휠 캡 로고 · 타이어 글자 · CC850 문 글자를 지움 · 텍스처 없이 재질 색(비우면 텍스처 평균)만 정점 색으로 ·
+  도색(body)은 흰색으로 · 헤드램프 · 후미등을 빛 연출 묶음으로(렌즈 유리는 뺌) · 게임 좌표(앞 +z · 축거 2.66 m · 바닥 y 0)로 크기 · 방향 맞춤 · 캘리퍼 · 디스크는 원본 것.
+- **상표**: Bugatti · Chiron(Bugatti Automobiles) · McLaren · P1(McLaren Automotive) · Lamborghini · Sesto Elemento · Revuelto(Automobili Lamborghini) · Koenigsegg · CC850 · Gemera(Koenigsegg Automotive) — 이 게임은 이 회사들과 관계없음.
+
 ## 다시 굽기
 
 ```bash
 # 원본 glTF 를 받은 폴더(빈 새 폴더에 풀 것)와 굽기 도구가 쓰는 모듈 폴더를 넘김 — 저장소 package.json 에는 넣지 않음
-npm install --prefix <모듈 폴더> @gltf-transform/core@4 meshoptimizer@0.22
-node tools/car_bake.js 765lt <원본>/scene.gltf <모듈 폴더>/node_modules
+npm install --prefix <모듈 폴더> @gltf-transform/core@4 meshoptimizer@0.22 sharp
+node tools/car_bake.js <765lt|chiron|p1gtr|sesto|cc850|gemera|revuelto> <원본>/scene.gltf <모듈 폴더>/node_modules
+# 지울 조각 찾기: LDBOX="x0,y0,z0,x1,y1,z1" (게임 좌표 m) 를 붙여 돌리면 그 상자 안 삼각형을 노드 · 재질별로 셈 → 설정의 fx 에 { k: null, mat, node, t } 로
 ```
 
-형식 'LDV1': `'LDV1'` · u32 머리글 길이 · JSON 머리글(`{ id, title, author, license, src, q, g: { 묶음: { v, i, p, n, c, x, x32 } }, wheels, wrF, wrR, box }`) · 덩어리
+형식 'LDV1': `'LDV1'` · u32 머리글 길이 · JSON 머리글(`{ id, title, author, license, src, q, g: { 묶음: { v, i, p, n, c, x, x32 } }, wheels, wrF, wrR, box, exh, hl }` — exh 배기구 끝 · hl 헤드램프 빛 가운데 · v41.7) · 덩어리
 (위치 int16×3 × q · 법선 int8×3 · 색 uint8×3 · 인덱스 uint16 | uint32 — 덩어리마다 4바이트 맞춤). 읽는 곳은 `src/05_models_vskin_real.js` `parse`.

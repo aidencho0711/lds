@@ -4314,7 +4314,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v41.6</div>
+    <div class="bs-ver">v41.7</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -6368,16 +6368,26 @@ const Audio = (() => {
   const CLS_ID = { AR: 'm416', SMG: 'vk9', SG: 's12k', DMR: 'mini14', SR: 'm24', PISTOL: 'p19', LMG: 'm249' };
   // ---------- 차량 엔진 (실시간 합성, 차량별 목소리) ----------
   //  톱니파(기본) + 반 옥타브 아래 사각파(점화 펄스) + 흡배기 잡음 → 포화 → 저역통과. rpm은 기어 변속을 흉내 낸 값
+  //  v41.7 슈퍼카 목소리 (고를 수 있는 칸 — 없으면 예전 그대로): ws 포화 세기(2.4) · q 저역통과 공명(1.6) · nz 흡배기 잡음(0.3) · nr 잡음 높이(×3.2)
+  //    x3 { r, w, g } 배음 오실레이터 하나 더 (V10 · V12 의 날카로운 비명) · am { r, d } 점화 고르지 않음(3기통 · V8 의 둥둥거림 — 소리 크기를 f×r 로 흔듦)
+  //    tb { f0, f1, g } 터보 휘파람 (밟을수록 · rpm 이 높을수록) · ev { f0, f1, g } 전기 모터 윙 (하이브리드) — tb · ev 는 저역통과 뒤에 섞임
   const ENG = {
     sedan: { f0: 34, f1: 92, lp: 950, g: 0.2, w2: 'square' },
     pickup: { f0: 28, f1: 78, lp: 820, g: 0.24, w2: 'square' },
     uaz: { f0: 24, f1: 66, lp: 700, g: 0.27, w2: 'sawtooth' },
     brdm: { f0: 19, f1: 54, lp: 560, g: 0.32, w2: 'sawtooth' },        // v31 BRDM: 낮고 무거운 장갑차 디젤
     imperial: { f0: 30, f1: 98, lp: 1250, g: 0.22, w2: 'triangle' },   // 엡실론 IMPERIAL X-01: 더 높고 매끄러운 다기통 소리
-    aurelion: { f0: 44, f1: 170, lp: 2400, g: 0.2, w2: 'square' },     // AURELION GT: 높이 도는 하이퍼카
+    aurelion: { f0: 44, f1: 170, lp: 2400, g: 0.2, w2: 'square', q: 2.4, x3: { r: 2, w: 'triangle', g: 0.16 } },     // AURELION GT: 높이 도는 하이퍼카 (v41.7 V12 배음)
     ardente: { f0: 32, f1: 128, lp: 1700, g: 0.22, w2: 'square' },     // v41 ARDENTE RS: 굵고 낮은 V8 슈퍼 SUV
-    longtail: { f0: 44, f1: 182, lp: 2500, g: 0.2, w2: 'sawtooth' },   // v41.6 765LT SPIDER: 트윈 터보 V8 — 낮게 으르렁대다 높이 도는 롱테일
-    fulmine: { f0: 50, f1: 196, lp: 2900, g: 0.19, w2: 'sawtooth' },   // v41 FULMINE R: 날카롭게 높이 도는 V10 로드스터
+    longtail: { f0: 44, f1: 182, lp: 2500, g: 0.2, w2: 'sawtooth', ws: 2.8, tb: { f0: 2100, f1: 3600, g: 0.1 } },   // v41.6 765LT SPIDER: 트윈 터보 V8 — 낮게 으르렁대다 높이 도는 롱테일 (v41.7 터보 휘파람)
+    // v41.7 실제 슈퍼카 여섯
+    w16: { f0: 30, f1: 124, lp: 1700, g: 0.22, w2: 'sawtooth', ws: 1.8, q: 1.2, nz: 0.48, nr: 2.2, tb: { f0: 1700, f1: 3900, g: 0.14 } },   // CHIRON: 낮고 매끄러운 W16 + 쿼드 터보가 빨아들이는 바람
+    gtr: { f0: 46, f1: 192, lp: 3000, g: 0.21, w2: 'square', ws: 3.0, q: 2.0, x3: { r: 2, w: 'sawtooth', g: 0.12 }, tb: { f0: 2300, f1: 4200, g: 0.1 }, ev: { f0: 520, f1: 2300, g: 0.05 } },   // P1 GTR: 거친 경주용 트윈 터보 V8 + 전기 모터
+    v10: { f0: 56, f1: 232, lp: 3500, g: 0.19, w2: 'sawtooth', ws: 3.2, q: 2.4, x3: { r: 1.5, w: 'sawtooth', g: 0.22 } },   // SESTO ELEMENTO: 자연흡기 V10 의 높은 비명
+    kv8: { f0: 42, f1: 178, lp: 2700, g: 0.21, w2: 'square', ws: 2.8, x3: { r: 2, w: 'square', g: 0.08 }, am: { r: 0.5, d: 0.18 }, tb: { f0: 2000, f1: 3600, g: 0.11 } },   // CC850: 플랫 플레인 트윈 터보 V8 — 날 선 으르렁
+    tfg: { f0: 26, f1: 122, lp: 1900, g: 0.22, w2: 'square', ws: 2.6, am: { r: 0.333, d: 0.42 }, tb: { f0: 1600, f1: 3400, g: 0.12 }, ev: { f0: 480, f1: 2600, g: 0.07 } },   // GEMERA: 둥둥거리는 3기통 트윈 터보 + 전기 모터 셋
+    v12: { f0: 60, f1: 250, lp: 3800, g: 0.19, w2: 'triangle', ws: 2.6, q: 3.0, x3: { r: 2, w: 'sawtooth', g: 0.2 }, ev: { f0: 640, f1: 2100, g: 0.04 } },   // REVUELTO: 자연흡기 V12 의 울부짖음 + 하이브리드
+    fulmine: { f0: 50, f1: 196, lp: 2900, g: 0.19, w2: 'sawtooth', ws: 3.0, x3: { r: 1.5, w: 'sawtooth', g: 0.18 } },   // v41 FULMINE R: 날카롭게 높이 도는 V10 로드스터 (v41.7 V10 배음)
     titan: { f0: 21, f1: 58, lp: 640, g: 0.29, w2: 'sawtooth' },        // TITAN VANGUARD: 낮고 굵은 터보 디젤
     sovereign: { f0: 27, f1: 74, lp: 860, g: 0.15, w2: 'sine' },        // SOVEREIGN ECLIPSE: 아주 조용하고 부드러운 대배기량
     moto: { f0: 50, f1: 165, lp: 1800, g: 0.19, w2: 'square' },
@@ -7281,10 +7291,10 @@ const Audio = (() => {
         const o1 = ctx.createOscillator(); o1.type = 'sawtooth';
         const o2 = ctx.createOscillator(); o2.type = P.w2;
         const g1 = ctx.createGain(); g1.gain.value = 0.55; const g2 = ctx.createGain(); g2.gain.value = 0.38;
-        const ws = ctx.createWaveShaper(); ws.curve = tanhCurve(2.4);
-        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1.6;
+        const ws = ctx.createWaveShaper(); ws.curve = tanhCurve(P.ws || 2.4);
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = P.q || 1.6;
         const nz = ctx.createBufferSource(); nz.buffer = noiseBuf; nz.loop = true;
-        const nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.Q.value = 1.1; const ng = ctx.createGain(); ng.gain.value = 0.3;
+        const nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.Q.value = 1.1; const ng = ctx.createGain(); ng.gain.value = P.nz || 0.3;
         const sk = ctx.createBufferSource(); sk.buffer = noiseBuf; sk.loop = true;
         const sf = ctx.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 1250; sf.Q.value = 2.5; const sg = ctx.createGain(); sg.gain.value = 0;
         const out = ctx.createGain(); out.gain.value = 0;
@@ -7294,10 +7304,20 @@ const Audio = (() => {
         if (pn) { out.connect(pn); tail = pn; } tail.connect(sfxBus);
         o1.start(); o2.start(); nz.start(); sk.start();
         e = { o1, o2, nf, lp, out, sg, pn, nodes: [o1, o2, nz, sk] }; engines.set(id, e);
+        // v41.7 슈퍼카 목소리: 배음 · 점화 흔들림 · 터보 휘파람 · 전기 모터 (ENG 의 x3 · am · tb · ev)
+        const osc = (w) => { const o = ctx.createOscillator(); o.type = w; o.start(); e.nodes.push(o); return o; };
+        if (P.x3) { e.o3 = osc(P.x3.w); const g3 = ctx.createGain(); g3.gain.value = P.x3.g; e.o3.connect(g3); g3.connect(ws); }
+        if (P.am) { e.lfo = osc('sine'); const ld = ctx.createGain(); ld.gain.value = 0.55 * P.am.d; e.lfo.connect(ld); ld.connect(g1.gain); }
+        if (P.tb) { e.tb = osc('sine'); e.tg = ctx.createGain(); e.tg.gain.value = 0; e.tb.connect(e.tg); e.tg.connect(out); }
+        if (P.ev) { e.ev = osc('triangle'); e.eg = ctx.createGain(); e.eg.gain.value = 0; e.ev.connect(e.eg); e.eg.connect(out); }
       }
       const t = ctx.currentTime, f = P.f0 + rpm * P.f1;
       e.o1.frequency.setTargetAtTime(f, t, 0.04); e.o2.frequency.setTargetAtTime(f * 0.505, t, 0.04);
-      e.nf.frequency.setTargetAtTime(f * 3.2, t, 0.05);
+      e.nf.frequency.setTargetAtTime(f * (P.nr || 3.2), t, 0.05);
+      if (e.o3) e.o3.frequency.setTargetAtTime(f * P.x3.r, t, 0.04);
+      if (e.lfo) e.lfo.frequency.setTargetAtTime(f * P.am.r, t, 0.04);
+      if (e.tb) { e.tb.frequency.setTargetAtTime(P.tb.f0 + rpm * P.tb.f1, t, 0.12); e.tg.gain.setTargetAtTime(P.tb.g * load * rpm * rpm, t, load > 0.3 ? 0.25 : 0.06); }   // 밟으면 천천히 차오르고 떼면 빨리 꺼짐
+      if (e.ev) { e.ev.frequency.setTargetAtTime(P.ev.f0 + rpm * P.ev.f1, t, 0.06); e.eg.gain.setTargetAtTime(P.ev.g * (0.35 + load * 0.65) * (rpm > 0.15 ? 1 : 0.3), t, 0.08); }
       let gain = P.g * (0.45 + load * 0.4 + rpm * 0.25), pan = 0, cut = P.lp * (0.5 + load * 0.35 + rpm * 0.45);
       if (!own) { const r = geom(pos); gain *= Math.pow(clamp(1 - r.d / 180, 0, 1), 1.5) / (1 + r.d / 25); pan = r.pan; cut *= clamp(1 - r.d / 300, 0.3, 1); }
       e.out.gain.setTargetAtTime(gain, t, 0.05); e.lp.frequency.setTargetAtTime(cut, t, 0.05);
@@ -7305,6 +7325,13 @@ const Audio = (() => {
       if (e.pn) e.pn.pan.setTargetAtTime(pan, t, 0.05);
     },
     engineSweep(keep) { for (const [id, e] of engines) if (!keep.has(id)) stopEng(id, e); },
+    // v41.7 배기 불꽃 소리 (08_vehicle_eps.js fire): big = 변속 때 펑 (낮은 충격 + 거친 터짐) · 아니면 후연소 타닥 (짧고 높은 톡)
+    backfire(pos, own, big) {
+      if (!ctx || !throttle(big ? 'bfire' : 'bcrk', big ? 0.12 : 0.05) || !voice(0.3)) return;
+      const out = spatial(own ? null : pos, own ? (big ? 0.5 : 0.32) : (big ? 0.7 : 0.45), 140); if (!out) return; const t = ctx.currentTime;
+      if (big) { tone(out, t, 0.11, 'sine', 150, 42, 0.6); noise(out, t, 0.14, 'bandpass', 620, 0.7, 0.7); noise(out, t + 0.03, 0.09, 'bandpass', 1900, 1.2, 0.3); tone(out, t + 0.01, 0.05, 'square', 95, 60, 0.12); }
+      else { const f = 1100 + Math.random() * 1400; noise(out, t, 0.035, 'bandpass', f, 1.6, 0.45); tone(out, t, 0.03, 'sine', 260, 110, 0.2); if (Math.random() < 0.5) noise(out, t + 0.045, 0.03, 'bandpass', f * 1.3, 1.8, 0.3); }
+    },
     engineStopAll() { for (const [id, e] of engines) stopEng(id, e); },
     crash(pos, k, soft) {
       if (!ctx || !throttle('crash', 0.12) || !voice(0.5)) return;
@@ -37076,6 +37103,7 @@ const VSKINS = {
   sedan_aurelion: { veh: 'sedan', cls: 'aurelion', name: 'AURELION GT', rar: 9, eps: 1, no: 'V002', box: 'eps', price: 400, eng: 'aurelion', paint: 0xc9cdd3, gold: 0xd8c08a,
     pg: { nose: 2.535, tail: -2.40, sill: 0.25, shF: 0.63, shR: 0.66, split: 0.58, sY: 0.84, sT: 0.09, sZ0: 0.8, sZ1: -0.9, hood: [0.95, 2.535], deck: [-2.37, -2.07], aF: 1.33, aR: -1.33, aY: 0.33, aRr: 0.45 },
     colors: [['리퀴드 실버', 0xc9cdd3, { m: 0.92, r: 0.2 }], ['샴페인', 0xd8c08a, { m: 0.88, r: 0.24 }], ['로열 블루', 0x1d3f9a], ['보르도', 0x6a0f22], ['옵시디언', 0x15171b], ['아이보리', 0xece6d6]],
+    fire: { at: [[0.124, 0.40, -2.36, 0.065], [-0.124, 0.40, -2.36, 0.065]], dir: [0, 0, -1] },   // v41.7 배기 불꽃 (금 베젤 속 이중 배기)
     desc: '낮고 날렵한 오픈 하이퍼 GT 스파이더. 리퀴드 실버와 샴페인 골드, 금빛 받침 위에서 고속에 솟아오르는 액티브 리어 윙, 유리 아래 V12' },
   pickup_titan: { veh: 'pickup', cls: 'titan', name: 'TITAN VANGUARD', rar: 7, eps: 1, no: 'V003', box: 'eps', price: 400, eng: 'titan', paint: 0x464a50, ti: 0xa9adb3, accent: 0xc46a2a,
     desc: '묵직하고 웅장한 럭셔리 오프로드. 티타늄과 건메탈, 지붕 LED 바와 비드록 휠' },
@@ -37097,6 +37125,7 @@ const VSKINS = {
   sedan_fulmine: { veh: 'sedan', cls: 'fulmine', name: 'FULMINE R', rar: 7, eps: 1, no: 'V006', box: 'eps', price: 400, eng: 'fulmine', paint: 0x3fd16b, carbon: 0x141518, accent: 0xd21e2a,
     pg: { nose: 2.44, tail: -2.32, sill: 0.29, shF: 0.7, shR: 0.89, split: 0.79, sY: 0.5, sT: 0.14, sZ0: 0.9, sZ1: -0.4, hood: [0.86, 2.22], deck: [-2.32, -1.5], aF: 1.33, aR: -1.33, aY: 0.33, aRr: 0.44 },
     colors: [['애시드 그린', 0x3fd16b], ['일렉트릭 블루', 0x2f8fff], ['티타늄 실버', 0xa9b3bd, { m: 0.9, r: 0.24 }], ['라바 오렌지', 0xff6a1a], ['펄 화이트', 0xf2f4f6], ['스텔스 그레이', 0x4a4f57]],
+    fire: { at: [[0.095, 0.452, -2.29, 0.05], [-0.095, 0.452, -2.29, 0.05]], dir: [0, 0, -1] },   // v41.7 배기 불꽃 (가운데 칸 2구)
     desc: '번개처럼 날카로운 쐐기 차체의 오픈 슈퍼카. 롤 후프에서 이어지는 지느러미, 고정 카본 윙, 화살 세 개의 테일 램프' },
   // v41.6 실제 차: 내려받은 CC BY 모델을 구운 것 (05_models_vskin_real.js · assets/cars/765lt.bin — real: 차 데이터 id · 받기 전에는 기본 세단 모양)
   //  값은 일부러 터무니없이 (교환소 765,000 코인 — 엡실론 금고에서도 나옴) · 겹치면 돌려받는 코인은 값의 반이 아니라 dupCoin
@@ -37106,7 +37135,47 @@ const VSKINS = {
     pg: { nose: 2.42, tail: -2.15, sill: 0.24, shF: 0.66, shR: 0.86, split: 0.74, sY: 0.44, sT: 0.13, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.35], deck: [-2.12, -0.95], aF: 1.33, aR: -1.33, aY: 0.355, aRr: 0.43 },
     colors: [['파파야 스파크', 0xff6a00], ['볼케이노 옐로', 0xf2c200], ['실리카 화이트', 0xeef0ee], ['오닉스 블랙', 0x141517, { m: 0.55, r: 0.2 }], ['아마란스 레드', 0x8d1020], ['벨로시티 블루', 0x1f5fd6]],
     seats: [[0.3, 0.36, 0.02], [-0.3, 0.36, 0.02], [0.3, 0.86, -0.78], [-0.3, 0.86, -0.78]], wheel: [0.3, 0.8, 0.5, -0.4, 0.17], hb: [[-0.96, 0.12, -2.15, 0.96, 0.95, 2.42]],
+    fire: { at: [[0.11, 0.48, -2.14, 0.05], [-0.11, 0.48, -2.14, 0.05], [0.25, 0.48, -2.14, 0.05], [-0.25, 0.48, -2.14, 0.05]], dir: [0, 0, -1] },   // v41.7 배기 불꽃
     desc: '맥라렌(McLaren) 765LT 스파이더 — 실제 차를 본뜬 3D 모델 (제작 zizian · CC BY 4.0 · 설정 › 정보에 크레딧). 길게 늘인 롱테일 차체, 카본 앞 날개와 거대한 디퓨저, 가운데로 모인 네 개의 배기' },
+  // v41.7 실제 차 여섯 (ALIEEEN 의 무료 모델 · CC BY 4.0 — assets/cars/<real>.bin): 값은 마력이나 이름에서 딴 터무니없는 숫자 · 겹치면 dupCoin
+  //  car: 설명에 쓰는 실제 차 이름 · fire: 배기 불꽃 자리 { at: [[x, y, z, 반지름]], dir: 불꽃 방향 } (08_vehicle_eps_real.js — 가속 · 변속 · 가속 페달을 뗄 때)
+  //  좌석 · 핸들은 구운 모델의 지붕선에서 (운전석 +x 왼쪽) — 2인승은 뒤 둘이 엔진 덮개 위 · GEMERA 는 진짜 뒷좌석
+  sedan_chiron: { veh: 'sedan', cls: 'w16', name: 'CHIRON', brand: 'Bugatti', car: 'Chiron', real: 'chiron', rar: 7, eps: 1, no: 'V008', box: 'eps', price: 1500000, dupCoin: 200, eng: 'w16', paint: 0x1d4fc4,
+    pg: { nose: 2.26, tail: -2.16, sill: 0.24, shF: 0.65, shR: 0.85, split: 0.73, sY: 0.43, sT: 0.13, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.17], deck: [-2.13, -0.95], aF: 1.33, aR: -1.33, aY: 0.36, aRr: 0.43 },
+    colors: [['프렌치 레이싱 블루', 0x1d4fc4], ['느와르 카본', 0x15171a, { m: 0.55, r: 0.2 }], ['이탈리안 레드', 0xb3121c], ['아틀란틱 실버', 0xc8ccd2, { m: 0.7, r: 0.22 }], ['샹파뉴 골드', 0xc9a25a, { m: 0.6, r: 0.25 }], ['에메랄드 그린', 0x0f6a46]],
+    seats: [[0.32, 0.33, -0.18], [-0.32, 0.33, -0.18], [0.32, 0.92, -1.25], [-0.32, 0.92, -1.25]], wheel: [0.32, 0.77, 0.3, -0.4, 0.17], hb: [[-0.97, 0.12, -2.16, 0.97, 0.95, 2.26]],
+    fire: { at: [[0.17, 0.35, -2.13, 0.055], [0.06, 0.35, -2.13, 0.055], [-0.06, 0.35, -2.13, 0.055], [-0.17, 0.35, -2.13, 0.055]], dir: [0, 0, -1] },
+    desc: '부가티(Bugatti) 시롱 — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). 말굽 그릴과 C자 옆선, 투톤 차체, 가운데 네 구 배기 · 쿼드 터보 W16 소리' },
+  sedan_p1gtr: { veh: 'sedan', cls: 'gtr', name: 'P1 GTR', brand: 'McLaren', car: 'P1 GTR', real: 'p1gtr', rar: 7, eps: 1, no: 'V009', box: 'eps', price: 1000000, dupCoin: 200, eng: 'gtr', paint: 0xf2c200,
+    pg: { nose: 2.45, tail: -2.24, sill: 0.23, shF: 0.64, shR: 0.83, split: 0.71, sY: 0.43, sT: 0.13, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.36], deck: [-2.21, -0.95], aF: 1.33, aR: -1.33, aY: 0.33, aRr: 0.41 },
+    colors: [['볼케이노 옐로', 0xf2c200], ['파파야 오렌지', 0xff6a00], ['오닉스 블랙', 0x141517, { m: 0.55, r: 0.2 }], ['아이스 실버', 0xc9ced4, { m: 0.75, r: 0.22 }], ['레이싱 그린', 0x0e5a3a], ['마이애미 블루', 0x2aa7d8]],
+    seats: [[0.3, 0.31, -0.18], [-0.3, 0.31, -0.18], [0.3, 0.75, -1.2], [-0.3, 0.75, -1.2]], wheel: [0.3, 0.75, 0.3, -0.4, 0.17], hb: [[-0.9, 0.12, -2.24, 0.9, 0.92, 2.45]],
+    fire: { at: [[0.089, 0.487, -2.13, 0.08], [-0.089, 0.487, -2.13, 0.08]], dir: [0, 0, -1] },
+    desc: '맥라렌(McLaren) P1 GTR — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). 서킷 전용 하이퍼카: 거대한 고정 윙, 넓힌 펜더, 높이 솟은 쌍둥이 배기 · 트윈 터보 V8 하이브리드 소리' },
+  sedan_sesto: { veh: 'sedan', cls: 'sesto', name: 'SESTO ELEMENTO', brand: 'Lamborghini', car: 'Sesto Elemento', real: 'sesto', rar: 7, eps: 1, no: 'V010', box: 'eps', price: 666666, dupCoin: 200, eng: 'v10', paint: 0x1a1b1e,
+    pg: { nose: 2.46, tail: -2.06, sill: 0.24, shF: 0.66, shR: 0.85, split: 0.74, sY: 0.44, sT: 0.13, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.37], deck: [-2.03, -0.95], aF: 1.33, aR: -1.33, aY: 0.35, aRr: 0.43 },
+    colors: [['카본 블랙', 0x1a1b1e, { m: 0.35, r: 0.32 }], ['로소 마르스', 0xb0141c], ['지알로 오리온', 0xf0b400], ['비앙코 이카루스', 0xeeeeea], ['블루 세펙스', 0x1b5ad0], ['베르데 만티스', 0x6bc11f]],
+    seats: [[0.3, 0.34, 0.02], [-0.3, 0.34, 0.02], [0.3, 0.93, -1.2], [-0.3, 0.93, -1.2]], wheel: [0.3, 0.78, 0.5, -0.4, 0.17], hb: [[-0.9, 0.12, -2.06, 0.9, 0.95, 2.46]],
+    fire: { at: [[0.367, 0.878, -1.96, 0.065], [-0.367, 0.878, -1.96, 0.065]], dir: [0, 0.5, -1] },
+    desc: '람보르기니(Lamborghini) 세스토 엘레멘토 — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). 탄소(여섯 번째 원소)로 빚은 날 선 차체, 엔진 덮개 위로 뿜는 배기 · 자연흡기 V10 소리' },
+  sedan_cc850: { veh: 'sedan', cls: 'cc850', name: 'CC850', brand: 'Koenigsegg', car: 'CC850', real: 'cc850', rar: 7, eps: 1, no: 'V011', box: 'eps', price: 850000, dupCoin: 200, eng: 'kv8', paint: 0x8fb8e8,
+    pg: { nose: 2.26, tail: -2.01, sill: 0.23, shF: 0.62, shR: 0.8, split: 0.69, sY: 0.41, sT: 0.12, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.17], deck: [-1.98, -0.95], aF: 1.33, aR: -1.33, aY: 0.35, aRr: 0.42 },
+    colors: [['글레이셜 블루', 0x8fb8e8], ['아틱 화이트', 0xeef0ee], ['크라운 레드', 0xb0121c], ['스웨디시 옐로', 0xf2c200], ['그라파이트', 0x3b3f45, { m: 0.6, r: 0.25 }], ['카본 블랙', 0x15171a, { m: 0.35, r: 0.32 }]],
+    seats: [[0.28, 0.28, 0.2], [-0.28, 0.28, 0.2], [0.28, 0.82, -1.2], [-0.28, 0.82, -1.2]], wheel: [0.28, 0.72, 0.68, -0.4, 0.17], hb: [[-0.86, 0.12, -2.01, 0.86, 0.9, 2.26]],
+    fire: { at: [[0, 0.409, -2.015, 0.1]], dir: [0, 0, -1] },
+    desc: '쾨닉세그(Koenigsegg) CC850 — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). 매끈한 원조 CC 의 실루엣, 다이얼 휠, 가운데 큰 배기 하나 · 트윈 터보 V8 소리' },
+  sedan_gemera: { veh: 'sedan', cls: 'gemera', name: 'GEMERA', brand: 'Koenigsegg', car: 'Gemera', real: 'gemera', rar: 7, eps: 1, no: 'V012', box: 'eps', price: 1700000, dupCoin: 200, eng: 'tfg', paint: 0xe05a10,
+    pg: { nose: 2.21, tail: -2.15, sill: 0.22, shF: 0.6, shR: 0.77, split: 0.67, sY: 0.4, sT: 0.12, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.12], deck: [-2.12, -0.95], aF: 1.33, aR: -1.33, aY: 0.3, aRr: 0.38 },
+    colors: [['선라이즈 오렌지', 0xe05a10], ['아틱 화이트', 0xeef0ee], ['딥 블루', 0x123a8a], ['그라파이트', 0x3b3f45, { m: 0.6, r: 0.25 }], ['라임 그린', 0x7ac01f], ['카본 블랙', 0x15171a, { m: 0.35, r: 0.32 }]],
+    seats: [[0.28, 0.24, 0.1], [-0.28, 0.24, 0.1], [0.28, 0.26, -0.85], [-0.28, 0.26, -0.85]], wheel: [0.28, 0.68, 0.58, -0.4, 0.17], hb: [[-0.86, 0.12, -2.15, 0.86, 0.88, 2.21]],
+    fire: { at: [[0.348, 0.91, -1.39, 0.05], [-0.348, 0.91, -1.39, 0.05]], dir: [0, 1, -0.25] },
+    desc: '쾨닉세그(Koenigsegg) 제메라 — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). 네 사람이 진짜 좌석에 타는 메가 GT, 지붕 뒤로 하늘을 향한 배기 · 3기통 트윈 터보 + 전기 모터 소리' },
+  sedan_revuelto: { veh: 'sedan', cls: 'revuelto', name: 'REVUELTO', brand: 'Lamborghini', car: 'Revuelto', real: 'revuelto', rar: 7, eps: 1, no: 'V013', box: 'eps', price: 1015000, dupCoin: 200, eng: 'v12', paint: 0xff4d10,
+    pg: { nose: 2.39, tail: -2.15, sill: 0.23, shF: 0.62, shR: 0.81, split: 0.69, sY: 0.41, sT: 0.12, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.3], deck: [-2.12, -0.95], aF: 1.33, aR: -1.33, aY: 0.33, aRr: 0.41 },
+    colors: [['아란치오 아페이론', 0xff4d10], ['지알로 오리온', 0xf0b400], ['베르데 셀바지아', 0x3aa53a], ['블루 엘레오스', 0x1f5fd6], ['비앙코 모노케루스', 0xeef0ee], ['네로 아돈', 0x141517, { m: 0.55, r: 0.2 }]],
+    seats: [[0.3, 0.25, 0.02], [-0.3, 0.25, 0.02], [0.3, 0.9, -1.2], [-0.3, 0.9, -1.2]], wheel: [0.3, 0.69, 0.5, -0.4, 0.17], hb: [[-0.95, 0.12, -2.15, 0.95, 0.9, 2.39]],
+    fire: { at: [[0.179, 0.775, -2.125, 0.1], [-0.179, 0.775, -2.125, 0.1]], dir: [0, 0, -1] },
+    desc: '람보르기니(Lamborghini) 레부엘토 — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). Y자 램프와 날 선 쐐기 차체, 높이 앉은 육각 쌍둥이 배기 · 자연흡기 V12 하이브리드 소리' },
 };
 // v41.1 도색: 옛 차량 스킨(스트라이커 GT · 펄스 X9 · 엠버서더 L · SOVEREIGN · IMPERIAL · TITAN)에도 기본 색 6가지 — 첫째 = 원래 색 (정점 색으로 구운 차체를 05_models_veh.js splitPaint 가 body 로 옮김)
 //  같은 모델의 다른 스킨 색(레이싱 레드 ↔ 선셋 옐로 등)은 서로 넣지 않음 — 그 스킨을 따로 모으는 뜻이 남게 · pm = 원래 차체 재질 값(광택 · 도장) · pg = 무늬 자리
@@ -37135,7 +37204,7 @@ const VSKINS = {
   for (const [ids, k] of [[['sedan_gt_red', 'sedan_gt_yellow', 'sedan_gt_xmas'], 'gt'], [['sedan_hyper_green', 'sedan_hyper_white', 'sedan_hyper_xmas'], 'hyper'], [['sedan_lux_black', 'sedan_lux_gold'], 'lux'], [['sedan_sovereign'], 'sov'], [['uaz_imperial'], 'imp'], [['pickup_titan'], 'titan']]) for (const id of ids) VSKINS[id].pg = PGS[k];
 })();
 const VEH_SKIN_TYPES = { sedan: '승용차', uaz: 'SUV', pickup: '픽업트럭', moto: '오토바이', horse: '말', bike: '자전거', brdm: 'BRDM' };   // 초대규모 2부 자전거 (05_models_vskin_bike.js)   // v31 BRDM (플레어건 보급 장갑차)
-const VCLS_NAME = { longtail: '롱테일 슈퍼카', ardente: '슈퍼 SUV', fulmine: '오픈 슈퍼카', sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 SUV', aurelion: '하이퍼카', titan: '럭셔리 오프로드', sovereign: '초호화 세단', sport: '스포츠카', lux: '럭셔리카', hyper: '하이퍼카', racer: '오토바이', cruiser: '오토바이', white: '말', black: '말' };
+const VCLS_NAME = { longtail: '롱테일 슈퍼카', w16: '쿼드 터보 하이퍼카', gtr: '서킷 하이퍼카', sesto: '카본 슈퍼카', cc850: '그랜드 하이퍼카', gemera: '4인승 메가 GT', revuelto: 'V12 하이브리드 슈퍼카', ardente: '슈퍼 SUV', fulmine: '오픈 슈퍼카', sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 SUV', aurelion: '하이퍼카', titan: '럭셔리 오프로드', sovereign: '초호화 세단', sport: '스포츠카', lux: '럭셔리카', hyper: '하이퍼카', racer: '오토바이', cruiser: '오토바이', white: '말', black: '말' };
 (() => {
   const K = VehModels.kit, { VB, mtx, arch, side, tube, ball, wheelGeo, SEAT_C, TRIM } = K;
   // 크롬 휠 살(바퀴와 함께 돈다): 테 + 바퀴살 + 허브
@@ -43785,20 +43854,30 @@ Object.assign(VCLS_NAME, { pegasus: '천마', nightmare: '불꽃 군마', aurora
 // ---------- 05_models_vskin_real.js ----------
 // ============================================================
 // 05_models_vskin_real.js — v41.6 실제 차 모델: 내려받은 CC BY 모델을 게임용으로 구운 것 (assets/cars/<id>.bin — tools/car_bake.js · 출처 assets/cars/README.md · 크레딧 설정 › 정보)
+//  · v41.7 실제 차 여섯 (V008~V013): ALIEEEN 의 무료 모델 (CC BY 4.0) — CHIRON(Bugatti) · P1 GTR(McLaren) · SESTO ELEMENTO · REVUELTO(Lamborghini) · CC850 · GEMERA(Koenigsegg)
+//    로고는 굽기에서 지우고, 캘리퍼 · 디스크는 원본 것 · 연출 자리(efxOf)는 구운 머리글(헤드램프 빛 가운데 hl · 상자 box)과 스킨의 핸들 자리에서
 //  · 765LT SPIDER (V007): zizian 의 「3d model Supercar McLaren 765LT VR Ready」 (Sketchfab · CC BY 4.0) — 삼각형 22만 → 약 3.2만 · 로고와 다른 모델 이름이 붙은 부품은 지우고
 //    원본에 없는 브레이크 디스크 · 캘리퍼는 굽기 도구가 코드로 더함 (McLaren · 765LT 는 McLaren Automotive 의 상표 — 이 게임은 McLaren 과 관계없음)
-//  · 로비가 뜬 뒤(페이지가 다 뜨고 4초) 늦게 받는다 — c/car-<id>.해시.bin (서비스 워커가 캐시) · 그 전에 상점 · 창고가 그 차를 그리려 하면 바로 받기 시작
+//  · 로비가 뜬 뒤(페이지가 다 뜨고 4초) 늦게 하나씩 받는다 (가진 차 먼저 · v41.7) — c/car-<id>.해시.bin (서비스 워커가 캐시) · 그 전에 상점 · 창고가 그 차를 그리려 하면 바로 받기 시작
 //    받기 전에는 스킨을 등록하지 않아(VehModels.has 거짓) 기본 세단 모양 · 받으면 등록하고 상점 썸네일을 다시 그림 (Shop.vehReady)
 //  · 묶음: body(도색 차체 — 정점 색 흰색) · gloss(카본 · 유광 검정 · 캘리퍼) · matte(실내 · 그릴) · sglass(유리) · 거리 단계(.lo — 없는 묶음은 멀리서 숨김)
 //    바퀴: 앞(wheelF · rimF)과 뒤(wheel · rim)의 왼쪽 것만 — 오른쪽은 x 를 뒤집어 씀 (05_models_veh.js wheelFlip) · 휠(rim)은 멀리서 숨김
 //    빛(엡실론 연출 · 08_vehicle_eps_real.js): hl0 헤드램프 속 · tail 후미등 칼날(렌즈 유리는 굽기에서 뺌) · brake = tail 모양을 법선 쪽으로 2 mm 띄워 더 밝은 빨강으로 (겹쳐 깜빡이지 않게)
 // ============================================================
 const RealCars = (() => {
-  const ADDR = /*LD_CARS*/{"765lt":"c/car-765lt.3adc34ab6a.bin"};   // build.js 가 { '765lt': 'c/car-765lt.해시.bin' } 로 채움
+  const ADDR = /*LD_CARS*/{"765lt":"c/car-765lt.3adc34ab6a.bin","cc850":"c/car-cc850.1ecb910757.bin","chiron":"c/car-chiron.d6cf2004eb.bin","gemera":"c/car-gemera.d549eed360.bin","p1gtr":"c/car-p1gtr.b5e90fa444.bin","revuelto":"c/car-revuelto.0d19016286.bin","sesto":"c/car-sesto.9524c7fb7b.bin"};   // build.js 가 { '765lt': 'c/car-765lt.해시.bin', … } 로 채움 (assets/cars/*.bin 모두)
   const SKIN = {}; for (const k in VSKINS) if (VSKINS[k].real) SKIN[VSKINS[k].real] = k;   // 차 데이터 id → 스킨 id (VSKINS 의 real)
   // 엡실론 연출 자리 (08_vehicle_eps.js attach · 빛 연출은 08_vehicle_eps_real.js): 계기판 · 가운데 화면 · 바닥 조명 · 헤드램프 빛줄기 · 빠른 주행 잔상
   const EFX = { '765lt': { kind: 'longtail', screens: [{ id: 'cluster', p: [0.3, 0.74, 0.62], w: 0.16, h: 0.06, rx: -0.5 }, { id: 'center', p: [0, 0.66, 0.66], w: 0.12, h: 0.09, rx: -0.3 }],
     under: { w: 1.85, l: 4.2, z: 0.12 }, beams: [[0.75, 0.49, 1.95], [-0.75, 0.49, 1.95]], trail: { y: 0.62, z0: -2.05, z1: 1.9, x: 1.0 } } };
+  // v41.7 나머지 실제 차: 765LT 의 손으로 잡은 자리와 같은 비율로 — 계기판 = 핸들 앞 위 · 가운데 화면 = 가운데 · 빛줄기 = 헤드램프 빛 가운데 · 잔상 = 차체 옆 어깨
+  function efxOf(id, H) {
+    if (EFX[id]) return EFX[id];
+    const S = VSKINS[SKIN[id]] || {}, w = S.wheel || [0.3, 0.78, 0.5], B = H.box, hl = H.hl || [B.x[1] * 0.7, 0.55, B.z[1] - 0.45];
+    return (EFX[id] = { kind: 'real', screens: [{ id: 'cluster', p: [w[0], w[1] - 0.06, w[2] + 0.12], w: 0.16, h: 0.06, rx: -0.5 }, { id: 'center', p: [0, w[1] - 0.14, w[2] + 0.16], w: 0.12, h: 0.09, rx: -0.3 }],
+      under: { w: (B.x[1] - B.x[0]) * 0.86, l: (B.z[1] - B.z[0]) * 0.92, z: 0.12 }, beams: [[hl[0], hl[1], hl[2] + 0.08], [-hl[0], hl[1], hl[2] + 0.08]],
+      trail: { y: B.y[1] * 0.52, z0: B.z[0] + 0.1, z1: B.z[1] - 0.5, x: B.x[1] * 0.93 } });
+  }
   const D = {}, busy = {}, bad = {};
   // 'LDV1' · u32 머리글 길이 · JSON 머리글 · 덩어리 (위치 int16×3 × q · 법선 int8×3 · 색 uint8×3 · 인덱스 uint16|uint32) — tools/car_bake.js
   function parse(buf) {
@@ -43829,7 +43908,7 @@ const RealCars = (() => {
       body: one('body', false), gloss: one('gloss', false), matte: one('matte', false), chrome: one('chrome', false), sglass: one('sglass', false),
       fx: Object.fromEntries(['hl0', 'tail', 'brake'].map((k) => [k, one('fx.' + k)]).filter((e) => e[1])),
       wheel: tyre('wheelR'), rim: rim('rimR'), wheelF: tyre('wheelF'), rimF: rim('rimF'), rimMat: 'gloss', wheelFlip: true, wheels: H.wheels, wr: (H.wrF + H.wrR) / 2,
-      efx: EFX[id] || null,
+      efx: efxOf(id, H),
     };
   }
   function ready(id) {
@@ -43843,9 +43922,21 @@ const RealCars = (() => {
       .catch((e) => { bad[id] = true; busy[id] = null; console.warn('차 모델을 받지 못함 — 기본 세단 모양으로', id, e && e.message); });
     return busy[id];
   }
-  const loadAll = () => { for (const id in SKIN) load(id); };
+  const loadAll = () => { for (const id in SKIN) load(id); };   // 한꺼번에 (시험용)
+  // v41.7 차가 일곱이라(합 약 4.9 MB) 한꺼번에 받지 않음: 가진 차 먼저 → 나머지는 하나씩 3초 쉬며 (화면이 숨겨지면 기다림)
+  //  데이터 절약(saveData)이면 가진 차만 — 나머지는 상점 · 창고가 그 차를 그릴 때 (need · 10_shop.js vehThumb)
+  function queue() {
+    const own = (s) => typeof STATS !== 'undefined' && (STATS.vskins || []).includes(s), lite = !!(navigator.connection && navigator.connection.saveData);
+    const ids = Object.keys(SKIN).sort((a, b) => own(SKIN[b]) - own(SKIN[a]));
+    const next = () => {
+      if (document.hidden) return void setTimeout(next, 3000);
+      const id = ids.find((k) => !D[k] && !bad[k] && !busy[k] && (!lite || own(SKIN[k]))); if (!id) return;
+      const p = load(id); (p || Promise.resolve()).then(() => setTimeout(next, 3000));
+    };
+    next();
+  }
   // 로비가 뜬 뒤 늦게 (첫 화면 · 게임 코드를 받는 동안에는 받지 않음)
-  if (typeof window !== 'undefined') { const go = () => setTimeout(loadAll, 4000); if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true }); }
+  if (typeof window !== 'undefined') { const go = () => setTimeout(queue, 4000); if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true }); }
   const idOf = (skin) => Object.keys(SKIN).find((k) => SKIN[k] === skin);
   return { load, loadAll, need: (skin) => { const id = idOf(skin); if (id) load(id); }, skins: SKIN, get ready() { return Object.keys(D); }, data: (id) => D[id] || null };
 })();
@@ -52553,9 +52644,9 @@ const Veh = (() => {
     const keep = new Set();
     for (let i = 0; i < Math.min(4, _eng.length); i++) {
       const v = _eng[i][1], T = v.T, ratio = clamp(Math.abs(v.f) / T.vmax, 0, 1.1);
-      const gears = v.type === 'moto' ? 5 : 4, gf = ratio * gears, g = Math.min(gears - 1, Math.floor(gf));
+      const S = v.skin && VSKINS[v.skin], gears = v.type === 'moto' ? 5 : S && S.fire ? 6 : 4, gf = ratio * gears, g = Math.min(gears - 1, Math.floor(gf));   // v41.7 배기 불꽃 슈퍼카는 6단 (변속 불꽃 08_vehicle_eps.js fire)
       const rpm = Math.abs(v.f) < 0.5 ? 0.12 : clamp(0.3 + (gf - g) * 0.62 + g * 0.03, 0.2, 1);
-      Audio.engine(v.id, v.pos, (v.skin && VSKINS[v.skin] && VSKINS[v.skin].eng) || v.type, rpm, Math.abs(v.ctrl.throttle), v.driver.isPlayer, clamp((v.slip - 2.5) / 6, 0, 1) * (v.onGround ? 1 : 0));
+      Audio.engine(v.id, v.pos, (S && S.eng) || v.type, rpm, Math.abs(v.ctrl.throttle), v.driver.isPlayer, clamp((v.slip - 2.5) / 6, 0, 1) * (v.onGround ? 1 : 0));
       keep.add(v.id);
     }
     Audio.engineSweep(keep);
@@ -52929,6 +53020,45 @@ const VehFx = (() => {
         GunSkin.fx.emit(pool, p, st.vx * 0.82, 0.05, st.vz * 0.82, TR.cols[(Math.random() * TR.cols.length) | 0], 0.09 + Math.random() * 0.07, 0.3 + Math.random() * 0.25, { so: 0.55, grow: -0.6, drag: 1.5 });
       }
     }
+    st.acc = (st.acc || 0) + (-dec - (st.acc || 0)) * k(8);
+    const S = skinOf(P);
+    if (S && S.fire && drv && near && P.root.visible && typeof GunSkin !== 'undefined' && P.root.parent) fire(v, P, st, S.fire, dt);
+  }
+  // ---------- v41.7 배기 불꽃 (스킨의 fire — 슈퍼카) ----------
+  //  세게 밟아 속도를 올리는 동안 배기구 끝에서 깜빡이는 불꽃(안쪽 파랑 → 노랑 · 주황) · 기어가 올라갈 때마다 펑 하고 큰 불덩이 + 소리
+  //  가속 페달을 떼면 잠깐 타닥타닥 후연소 · 가까이(90 m)서 보일 때만 · 기어 = 엔진 소리와 같은 계산 (08_vehicle.js engineAudio — 불꽃 차는 6단)
+  //  fire: { at: [[x, y, z, 배기구 반지름]] (차 모양 좌표 · +z 앞), dir: 뿜는 쪽 (기본 뒤 [0, 0, -1]) }
+  const FIRE_C = [0x6f9cff, 0xffb347, 0xff7a1e, 0xff4a12], _fp = new THREE.Vector3(), _fd = new THREE.Vector3();
+  function flame(P, st, F, n, big) {
+    const pool = GunSkin.fx.pool(P.root.parent), d = F.dir || [0, 0, -1];
+    P.body.updateWorldMatrix(true, false);
+    _fd.set(d[0], d[1], d[2]).normalize().transformDirection(P.body.matrixWorld);
+    for (const a of F.at) {
+      _fp.set(a[0], a[1], a[2]); P.body.localToWorld(_fp); const r = a[3];
+      for (let i = 0; i < n; i++) {
+        const s = big ? 6 + Math.random() * 7 : 3.5 + Math.random() * 4, j = (big ? 1.6 : 0.9) * (Math.random() - 0.5);
+        const c = i === 0 && !big ? FIRE_C[0] : FIRE_C[1 + ((Math.random() * 3) | 0)];
+        GunSkin.fx.emit(pool, _fp, st.vx + _fd.x * s + j, _fd.y * s + 0.3 + Math.random() * 0.5, st.vz + _fd.z * s - j * _fd.x, c,
+          r * (big ? 3.4 : 2.3) * (0.7 + Math.random() * 0.6), (big ? 0.09 : 0.05) + Math.random() * (big ? 0.09 : 0.05), { so: 0.35, grow: big ? 1.8 : 1.1, drag: 3 });
+      }
+    }
+  }
+  function fire(v, P, st, F, dt) {
+    const thr = Math.abs(v.ctrl ? v.ctrl.throttle : 0), ratio = clamp(Math.abs(v.f || 0) / v.T.vmax, 0, 1.1), g = Math.min(5, Math.floor(ratio * 6)), own = !!(v.driver && v.driver.isPlayer);
+    const pop = (big) => { if (typeof Audio !== 'undefined' && Audio.backfire) Audio.backfire(v.pos, own, big); };
+    // 변속: 단이 오를 때 (밟고 있을 때만) — 펑
+    if (st.gear !== undefined && g > st.gear && thr > 0.4) { flame(P, st, F, 7, true); pop(true); }
+    st.gear = g;
+    // 가속 중 깜빡임: 0.05~0.14초마다 켜졌다 꺼졌다 (빠를수록 자주 켜짐)
+    if (thr > 0.55 && ratio > 0.04 && ratio < 0.97 && st.acc > 0.8) {
+      if ((st.flT = (st.flT || 0) - dt) <= 0) { st.flT = 0.05 + Math.random() * 0.09; st.flOn = Math.random() < 0.45 + 0.4 * ratio; }
+      if (st.flOn) { st.fl = (st.fl || 0) + dt * 40; for (; st.fl >= 1; st.fl--) flame(P, st, F, 1, false); }
+    } else st.flOn = false;
+    // 후연소: 빠르게 달리다 가속 페달을 떼면 0.5~0.9초 동안 타닥 (한 번 터지면 2.2초 쉼)
+    st.crkCd = Math.max(0, (st.crkCd || 0) - dt);
+    if ((st.thrP || 0) > 0.6 && thr < 0.15 && ratio > 0.3 && st.crkCd <= 0) { st.crk = 0.5 + Math.random() * 0.4; st.crkCd = 2.2; st.crkT = 0; }
+    if (st.crk > 0) { st.crk -= dt; if ((st.crkT -= dt) <= 0) { st.crkT = 0.07 + Math.random() * 0.13; flame(P, st, F, 3, false); pop(false); } }
+    st.thrP = thr;
   }
   // ---------- 컷신·진열장: 운전자가 막 시동을 건 것처럼 (t = 시동 뒤 시간) ----------
   function preview(P, t, o = {}) {
@@ -52949,7 +53079,8 @@ const VehFx = (() => {
     if (!P.efxA.serial) setSerial(P, typeof Eco !== 'undefined' && P.skin ? Eco.serialOf(P.skin) : '');
     preview(P, 6 + st.show, { still: 1.0 });
   }
-  return { attach, apply, update, preview, showroom, setSerial, mkL, hash5, SCRIPT, TRAIL, ACC, common, parked, pulseOf };   // common·parked·pulseOf: 새 차량 스크립트가 공통 연출(브레이크·빛줄기·정차)을 그대로 씀   // v41 ACC: 다른 파일이 차량 화면 강조색을 더함 (ARDENTE RS · FULMINE R)   // v31 SCRIPT·TRAIL: 다른 파일이 차량 연출을 더함 (08_vehicle_eps_brdm.js)
+  const flameNow = (P, big) => { const S = skinOf(P); if (S && S.fire && P && P.root.parent && typeof GunSkin !== 'undefined') flame(P, stOf(P), S.fire, big ? 7 : 3, big); };   // 진열장 · 시험용
+  return { attach, apply, update, preview, showroom, setSerial, mkL, hash5, SCRIPT, TRAIL, ACC, common, parked, pulseOf, flame: flameNow };   // common·parked·pulseOf: 새 차량 스크립트가 공통 연출(브레이크·빛줄기·정차)을 그대로 씀   // v41 ACC: 다른 파일이 차량 화면 강조색을 더함 (ARDENTE RS · FULMINE R)   // v31 SCRIPT·TRAIL: 다른 파일이 차량 연출을 더함 (08_vehicle_eps_brdm.js)
 })();
 
 // ---------- 08_vehicle_eps_ardente.js ----------
@@ -53093,9 +53224,10 @@ const VehFx = (() => {
 // 08_vehicle_eps_real.js — v41.6 실제 차 모델(05_models_vskin_real.js)의 빛 연출 (VehFx 스크립트 · 빠른 주행 잔상 · 화면 강조색) — 보이는 것만, 성능 · 충돌은 기본 세단 그대로
 //  · 765LT SPIDER (longtail): 시동하면 뒤 칼날 후미등이 먼저 차오르고(≈0.35초) → 헤드램프가 켜지고(≈0.8초) → 실내 · 계기판
 //    달리면 후미등을 낮춰 은은하게 · 브레이크 때 칼날 전체가 밝은 빨강으로 · 저녁엔 빛줄기 · 정차하면 바닥 조명
+//  · v41.7 나머지 실제 차 여섯(real): 같은 순서 (후미등 → 헤드램프 → 실내 · 계기판) · 잔상은 흰빛 · 화면 강조색은 은빛
 // ============================================================
 (() => {
-  Object.assign(VehFx.SCRIPT, {
+  const SC = {
     longtail(c) {
       if (!c.drv) return VehFx.parked(c, { under: 0.35 });
       const { st, L, t, k } = c; VehFx.common(c, { beamT: 0.9 });
@@ -53104,9 +53236,12 @@ const VehFx = (() => {
       L.amb = clamp((t - 0.7) / 0.4, 0, 1); L.dash = clamp((t - 0.8) / 0.3, 0, 1);
       st.under += ((c.moving ? 0.08 : 0.35) - st.under) * k(2); L.under = st.under;
     },
-  });
+  };
+  SC.real = SC.longtail;
+  Object.assign(VehFx.SCRIPT, SC);
   VehFx.TRAIL.longtail = { th: 0.5, rate: [26, 52], cols: [0xff8a2a, 0xffffff, 0xff3a2a] };
-  VehFx.ACC.longtail = '#ff7a1a';
+  VehFx.TRAIL.real = { th: 0.5, rate: [26, 52], cols: [0xffffff, 0xdfe8ff, 0xffe2b0] };
+  VehFx.ACC.longtail = '#ff7a1a'; VehFx.ACC.real = '#d9dee6';
 })();
 
 // ---------- 08_vehicle_horse.js ----------
@@ -59383,6 +59518,14 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v41.7', d: '2026-12-23', t: '중간 업데이트 — 실제 슈퍼카 여섯 · 배기 불꽃 · 슈퍼카 엔진 소리', items: [
+    '새 엡실론 차량 여섯 — 실제 차를 본뜬 3D 모델: CHIRON(부가티 시롱 · V008) · P1 GTR(맥라렌 · V009) · SESTO ELEMENTO(람보르기니 · V010) · CC850(쾨닉세그 · V011) · GEMERA(쾨닉세그 · V012) · REVUELTO(람보르기니 · V013) — 모두 세단 자리에 탐',
+    '값은 터무니없이: CHIRON 1,500,000 · GEMERA 1,700,000 · REVUELTO 1,015,000 · P1 GTR 1,000,000 · CC850 850,000 · SESTO ELEMENTO 666,666 코인 · 엡실론 금고에서도 각 0.1% (겹치면 코인 200개)',
+    '차마다 도색 여섯 가지와 무늬 · 시동하면 후미등 → 헤드램프 → 계기판 순으로 켜지고 브레이크 때 후미등이 밝아짐 · GEMERA 는 넷이 모두 진짜 좌석에 앉는 4인승',
+    '슈퍼카 배기 불꽃: 세게 밟아 속도를 올리면 배기구에서 파랑 · 주황 불꽃이 깜빡이고, 기어가 올라갈 때마다 펑 하고 큰 불덩이 · 빠르게 달리다 가속 페달을 떼면 타닥타닥 — 765LT · AURELION GT · FULMINE R 도 (GEMERA 는 지붕 뒤 배기에서 위로, SESTO 는 엔진 덮개 위로)',
+    '슈퍼카 엔진 소리가 차마다 다르게: 낮고 매끄러운 W16 과 터보 바람(CHIRON) · 거친 경주용 V8 + 전기 모터(P1 GTR) · 날카로운 V10(SESTO · FULMINE R) · 날 선 V8(CC850) · 둥둥거리는 3기통 + 전기 모터(GEMERA) · 울부짖는 V12(REVUELTO · AURELION GT) · 765LT 에 터보 휘파람 · 불꽃 슈퍼카는 6단 변속',
+    '모델은 ALIEEEN 님이 공개한 3D 모델(CC BY 4.0)을 게임용으로 줄이고 로고를 지운 것 — 설정 › 정보에 여섯 모델의 크레딧과 실제 브랜드(Bugatti · McLaren · Lamborghini · Koenigsegg) 안내를 더함 (회사들과 관계없음)',
+    '모델 파일은 로비가 뜬 뒤 하나씩 받습니다 (가진 차 먼저 · 차마다 약 0.6~0.7 MB · 한 번 받으면 저장 · 데이터 절약 모드면 상점 · 창고에서 볼 때만) — 받기 전 잠깐은 기본 세단 모습' ] },
   { v: 'v41.6', d: '2026-12-23', t: '중간 업데이트 — 실제 차 765LT SPIDER (엡실론 V007)', items: [
     '새 엡실론 차량 765LT SPIDER — 맥라렌(McLaren) 765LT 스파이더를 본뜬 실제 차 3D 모델입니다. 세단 자리에 타며, 길게 늘인 롱테일 차체 · 카본 앞 날개 · 거대한 디퓨저 · 가운데 네 개의 배기',
     '값은 일부러 터무니없이: 차량 교환소 765,000 코인 · 엡실론 금고에서도 0.1% 로 나오고, 겹쳐 나오면 코인 200개만 돌려받음',
@@ -65915,7 +66058,7 @@ const BOXES = {
   br: { name: '배틀로얄 상자', theme: '전장 테마 옷·헬멧·가방·근접 무기', cost: 100, accent: '#9db35e', hex: 0x6f8a3a },
   sp: { name: '스페셜 상자', theme: '스트리트 테마 옷·헬멧·가방·근접 무기', cost: 100, accent: '#ff6fb0', hex: 0xd0457f },
   sup: { name: '보급 상자', theme: '엘리트 테마 옷·헬멧·가방·근접 무기', cost: 100, accent: '#f0a43a', hex: 0xd07a1e },
-  eps: { name: '엡실론 금고', theme: 'EPSILON 총기 스킨 9종 · 엡실론 차량 7종 · 울트라레어 이하 총기 스킨', cost: 600, accent: '#c084fc', hex: 0x7a3cff, gun: true, isNew: true, eps: true },
+  eps: { name: '엡실론 금고', theme: 'EPSILON 총기 스킨 9종 · 엡실론 차량 13종 · 울트라레어 이하 총기 스킨', cost: 600, accent: '#c084fc', hex: 0x7a3cff, gun: true, isNew: true, eps: true },
   veh: { name: '차량 뽑기', theme: '교환 코인 · 차량 스킨', cost: 200, accent: '#46c8ff', hex: 0x2a8ac0 },
 };
 const BOX_TIER_P = [45, 25, 18, 8, 3.2, 0.8];                 // 옷 상자의 레어도별 확률(%) — 2번(레어)은 골드 탄피
@@ -65933,8 +66076,8 @@ const VEH_SKIN_P = { 3: 5.5, 4: 2, 5: 0.5 };                    // 차량 뽑기
 const GUN_COINS = [[3, 40], [5, 20], [10, 8], [20, 2]];         // 총기 상자 코인 [개수, %] (합 70%)
 const GBOX_TIER_P = { 1: 18, 3: 8, 4: 3.2, 5: 0.8 };            // 총기 상자 스킨 레어도별 합(%) (합 30%) — 같은 레어도 안에서 똑같이 나눔
 const GSKIN_PRICE = { 1: 10, 3: 25, 4: 50, 5: 120, 7: 1000 };   // 교환소 가격(총기 교환 코인) · 7 = 엡실론(1,000). 총기 상자에서 중복이면 절반을 코인으로 돌려받음
-const EPS_COINS = [[5, 39.7], [10, 20], [20, 8], [40, 2]];      // 엡실론 금고 코인 [개수, %] (합 69.7% — v41 엡실론 차량 2종을 더하며 0.2%, v41.6 765LT SPIDER 로 0.1% 덜어 냄 · 합이 100 을 넘으면 끝 항목이 안 나옴)
-const EPS_VEH_P = 0.1;                                          // 엡실론 금고: 엡실론 차량 한 종의 확률(%) — 7종(IMPERIAL X-01 · AURELION GT · TITAN VANGUARD · SOVEREIGN ECLIPSE · v41 ARDENTE RS · FULMINE R · v41.6 765LT SPIDER)
+const EPS_COINS = [[5, 39.1], [10, 20], [20, 8], [40, 2]];      // 엡실론 금고 코인 [개수, %] (합 69.1% — v41 엡실론 차량 2종을 더하며 0.2%, v41.6 765LT SPIDER 로 0.1%, v41.7 실제 차 여섯으로 0.6% 덜어 냄 · 합이 100 을 넘으면 끝 항목이 안 나옴)
+const EPS_VEH_P = 0.1;                                          // 엡실론 금고: 엡실론 차량 한 종의 확률(%) — 13종(IMPERIAL X-01 · AURELION GT · TITAN VANGUARD · SOVEREIGN ECLIPSE · v41 ARDENTE RS · FULMINE R · v41.6 765LT SPIDER · v41.7 CHIRON · P1 GTR · SESTO ELEMENTO · CC850 · GEMERA · REVUELTO)
 const EPS_TIER_P = { 3: 16.3, 4: 9, 5: 3.4, 7: 0.9 };              // 엡실론 금고 스킨 레어도별 합(%) — 엡실론 9종이 0.9% 를 똑같이 나눔(각 0.1% · v21 EVENT HORIZON 추가, 초희귀 16.4 → 16.3) · 나머지는 아스널·네온 상자 스킨
 // v28.9 공방 금고: UPGRADE 스킨 하나마다 upg% (3종 1.5%) + 재화·재료 [id, 개수, 표시 등급, %] (합 100%)
 //  · 보증: UPGRADE 스킨 없이 FORGE_PITY 번째가 되면 그 한 번은 반드시 UPGRADE 스킨(가지지 않은 것 먼저) — 횟수는 STATS.eco.fp (UPGRADE 스킨이 나오면 0)
@@ -66140,7 +66283,7 @@ const Eco = (() => {
     else if (x.k === 'evo') { if (typeof Evo !== 'undefined') Evo.add(x.id, x.n, true); }   // v28.9 공방 금고: 에보 코어·재료
     else if (x.k === 'coin') e.coin += x.n;
     else if (x.k === 'skin') { if (owns(x.id)) { o.dup = true; o.refund = DUP_GOLD[x.rar] || 10; e.gold += o.refund; } else { STATS.skins.push(x.id); o.isNew = true; } }
-    else if (x.k === 'vskin') { if (ownsVeh(x.id)) { o.dup = true; o.refundCoin = VSKINS[x.id].dupCoin || Math.ceil(VSKINS[x.id].price / 2);   // v41.6 값이 터무니없는 차(765LT)는 겹쳐도 dupCoin 만
+    else if (x.k === 'vskin') { if (ownsVeh(x.id)) { o.dup = true; o.refundCoin = VSKINS[x.id].dupCoin || Math.ceil(VSKINS[x.id].price / 2);   // v41.6 값이 터무니없는 차(실제 차 — 765LT 등)는 겹쳐도 dupCoin 만
       e.coin += o.refundCoin; } else { STATS.vskins.push(x.id); o.isNew = true; if (typeof Evo !== 'undefined') Evo.acquired(x.id); } }
     else if (x.k === 'gcoin') e.gcoin += x.n;
     else if (x.k === 'lobby') { if ((STATS.lobbies || []).includes(x.id) || (LOBBIES[x.id] && LOBBIES[x.id].free)) { o.dup = true; o.refund = LOBBY_DUP[x.rar] || 100; e.gold += o.refund; } else { STATS.lobbies.push(x.id); o.isNew = true; } }   // v30 로비 화면
@@ -78934,8 +79077,14 @@ const SetUI = (() => {
       { t: 'head', n: '정리하면', d: '게임 방식은 원작을 본떴지만, 원작의 자산을 쓰지 않고, 공식과 무관하며, 어떤 수익도 내지 않는 비영리 팬 프로젝트입니다. 원작 권리자가 문제를 알려 오면 바로 고치거나 내리겠습니다.' },
       // v41.6 크레딧: 내려받은 자료(제작자 · 출처 · 라이선스 · 고친 것)와 실제 차 브랜드 — 새 자료를 넣으면 여기에도 (assets/*/README.md 와 같은 내용)
       { t: 'head', n: '크레딧 · 765LT SPIDER 3D 모델', d: '엡실론 차량 765LT SPIDER(V007)의 모델은 zizian 님이 Sketchfab 에 공개한 「3d model Supercar McLaren 765LT VR Ready」를 썼습니다 (라이선스 CC BY 4.0). 게임에 맞게 고친 것: 삼각형을 약 22만 개에서 3만 2천 개로 줄임 · 로고와 일부 부품을 지움 · 브레이크 디스크와 캘리퍼를 새로 더함 · 색 · 빛 · 도색을 게임 방식으로 바꿈.', act: ['원본 보기', () => window.open('https://sketchfab.com/3d-models/3d-model-supercar-mclaren-765lt-vr-ready-70106c466d664a909b9920f292a64bbe', '_blank', 'noopener')] },
+      { t: 'head', n: '크레딧 · CHIRON 3D 모델', d: '엡실론 차량 CHIRON(V008)의 모델은 ALIEEEN 님(옛 이름 Desiccated_Lemon)이 Sketchfab 에 공개한 「Free Bugatti Chiron」를 썼습니다 (라이선스 CC BY 4.0). 게임에 맞게 고친 것: 삼각형 수를 줄임 · 로고를 지움 · 텍스처 대신 재질 색으로 · 색 · 빛 · 도색을 게임 방식으로 바꿈.', act: ['원본 보기', () => window.open('https://sketchfab.com/3d-models/free-bugatti-chiron-374890e62c5a44e9a739ca638b6e0a18', '_blank', 'noopener')] },
+      { t: 'head', n: '크레딧 · P1 GTR 3D 모델', d: '엡실론 차량 P1 GTR(V009)의 모델은 ALIEEEN 님(옛 이름 Desiccated_Lemon)이 Sketchfab 에 공개한 「Free McLaren P1 GTR」를 썼습니다 (라이선스 CC BY 4.0). 게임에 맞게 고친 것: 삼각형 수를 줄임 · 로고를 지움 · 텍스처 대신 재질 색으로 · 색 · 빛 · 도색을 게임 방식으로 바꿈.', act: ['원본 보기', () => window.open('https://sketchfab.com/3d-models/free-mclaren-p1-gtr-d805bec04cf5407fa7c036c20c726d39', '_blank', 'noopener')] },
+      { t: 'head', n: '크레딧 · SESTO ELEMENTO 3D 모델', d: '엡실론 차량 SESTO ELEMENTO(V010)의 모델은 ALIEEEN 님(옛 이름 Desiccated_Lemon)이 Sketchfab 에 공개한 「Free Lamborghini Sesto Elemento」를 썼습니다 (라이선스 CC BY 4.0). 게임에 맞게 고친 것: 삼각형 수를 줄임 · 로고를 지움 · 텍스처 대신 재질 색으로 · 색 · 빛 · 도색을 게임 방식으로 바꿈.', act: ['원본 보기', () => window.open('https://sketchfab.com/3d-models/free-lamborghini-sesto-elemento-d96a03102e744dccae648c381a734d1c', '_blank', 'noopener')] },
+      { t: 'head', n: '크레딧 · CC850 3D 모델', d: '엡실론 차량 CC850(V011)의 모델은 ALIEEEN 님(옛 이름 Desiccated_Lemon)이 Sketchfab 에 공개한 「Free Koenigsegg CC850」를 썼습니다 (라이선스 CC BY 4.0). 게임에 맞게 고친 것: 삼각형 수를 줄임 · 로고를 지움 · 텍스처 대신 재질 색으로 · 색 · 빛 · 도색을 게임 방식으로 바꿈.', act: ['원본 보기', () => window.open('https://sketchfab.com/3d-models/free-koenigsegg-cc850-a6a3561352084a0a9a32d57e4a75b478', '_blank', 'noopener')] },
+      { t: 'head', n: '크레딧 · GEMERA 3D 모델', d: '엡실론 차량 GEMERA(V012)의 모델은 ALIEEEN 님(옛 이름 Desiccated_Lemon)이 Sketchfab 에 공개한 「Free Koenigsegg Gemera」를 썼습니다 (라이선스 CC BY 4.0). 게임에 맞게 고친 것: 삼각형 수를 줄임 · 로고를 지움 · 텍스처 대신 재질 색으로 · 색 · 빛 · 도색을 게임 방식으로 바꿈.', act: ['원본 보기', () => window.open('https://sketchfab.com/3d-models/free-koenigsegg-gemera-8bae74bd359940508717afb5c1f212a3', '_blank', 'noopener')] },
+      { t: 'head', n: '크레딧 · REVUELTO 3D 모델', d: '엡실론 차량 REVUELTO(V013)의 모델은 ALIEEEN 님(옛 이름 Desiccated_Lemon)이 Sketchfab 에 공개한 「Free Lamborghini Revuelto」를 썼습니다 (라이선스 CC BY 4.0). 게임에 맞게 고친 것: 삼각형 수를 줄임 · 로고를 지움 · 텍스처 대신 재질 색으로 · 색 · 빛 · 도색을 게임 방식으로 바꿈.', act: ['원본 보기', () => window.open('https://sketchfab.com/3d-models/free-lamborghini-revuelto-cf52245eb68f48daa909c7ad2a8deaa3', '_blank', 'noopener')] },
       { t: 'head', n: '크레딧 · 라이선스', d: 'CC BY 4.0 — 제작자를 밝히면 누구나 고쳐 쓰고 나눌 수 있는 라이선스입니다. 사람 얼굴 · 몸의 바탕은 MakeHuman 프로젝트의 기본 자료(CC0 · 퍼블릭 도메인)입니다.', act: ['CC BY 4.0', () => window.open('https://creativecommons.org/licenses/by/4.0/deed.ko', '_blank', 'noopener')] },
-      { t: 'head', n: '실제 자동차 브랜드', d: 'McLaren · 765LT 는 McLaren Automotive 의 상표입니다. 이 게임은 McLaren 과 아무 관계가 없고 허락이나 후원을 받지 않았으며, 실제 차의 모습을 본뜬 팬 모델을 보여 줄 뿐입니다 (차 로고는 지움). 상표권자가 문제를 알려 오면 바로 고치거나 내리겠습니다.' },
+      { t: 'head', n: '실제 자동차 브랜드', d: 'McLaren · 765LT · P1 은 McLaren Automotive, Bugatti · Chiron 은 Bugatti Automobiles, Lamborghini · Sesto Elemento · Revuelto 는 Automobili Lamborghini, Koenigsegg · CC850 · Gemera 는 Koenigsegg Automotive 의 상표입니다. 이 게임은 이 회사들과 아무 관계가 없고 허락이나 후원을 받지 않았으며, 실제 차의 모습을 본뜬 팬 모델을 보여 줄 뿐입니다 (차 로고는 지움). 상표권자가 문제를 알려 오면 바로 고치거나 내리겠습니다.' },
     ] },
   ];
   const SENS_KEYS = ['sens_iron', 'sens_reddot', 'sens_holo', 'sens_x2', 'sens_x3', 'sens_x4', 'sens_x6', 'sens_x8'];
@@ -79506,7 +79655,8 @@ const Shop = (() => {
     return (THUMB[key] = u);
   }
   const crateThumb = (box) => thumb('crate:' + box, () => crate(box).root, 200, 160, [0.9, 0.75, 1.3]);
-  const vehThumb = (id) => { const V = VSKINS[id]; return thumb('veh:' + id, () => VehModels.instance(V.veh, id).root, 240, 140, V.veh === 'sedan' || V.veh === 'uaz' || V.veh === 'pickup' || V.veh === 'brdm' ? [1.2, 0.55, 1.0] : [1.3, 0.45, 0.6]); };
+  const vehThumb = (id) => { const V = VSKINS[id]; if (V.real && typeof RealCars !== 'undefined') RealCars.need(id);   // v41.7 실제 차: 아직 안 받았으면 바로 받기 (받으면 vehReady 가 다시 그림)
+    return thumb('veh:' + id, () => VehModels.instance(V.veh, id).root, 240, 140, V.veh === 'sedan' || V.veh === 'uaz' || V.veh === 'pickup' || V.veh === 'brdm' ? [1.2, 0.55, 1.0] : [1.3, 0.45, 0.6]); };
   const vehBaseThumb = (type) => thumb('vehb:' + type, () => VehModels.instance(type).root, 240, 140, type === 'sedan' || type === 'uaz' || type === 'pickup' || type === 'brdm' ? [1.2, 0.55, 1.0] : [1.3, 0.45, 0.6]);
   // 총기 스킨 썸네일 (id 없으면 기본 총). 목록은 한꺼번에 렌더하면 휴대폰에서 끊기므로
   //  아직 없는 그림은 빈 칸으로 두고 로비 프레임마다 하나씩 그려 넣는다(<img data-th>)
@@ -79584,7 +79734,7 @@ const Shop = (() => {
     if (o.k === 'gold' || o.k === 'coin' || o.k === 'gcoin') return '재화';
     if (o.k === 'evo') return Evo.isCur(o.id) ? '업그레이드 재화' : '업그레이드 재료';
     if (o.k === 'gskin') { const S = GSKINS[o.id], cls = ITEMS[S.gun].name.replace(GunSkin.short(S.gun), '').trim() || ITEMS[S.gun].name; if (S.rar === 9) return `UPGRADE 총기 스킨 · ${cls} · LEVEL 0 부터 공방소에서 LEVEL ${UPG_MAX} 까지`; return `총기 스킨 · ${cls}` + (S.xm ? ' · 대기·살펴보기·사격·처치 효과·킬 로그' : S.fx ? ' · 사격·교체 효과' + (S.parts ? ' · 부속품' : '') : S.lite ? ' · 약한 사격·맞힘 효과' : '') + (S.mo ? ' · 전용 꺼내기·살펴보기·재장전 동작' : S.insp ? ' · 살펴보기 효과' : '') + (S.gun === 'pzf' ? ' · 로켓·폭발 모양' : ''); }
-    if (o.k === 'vskin') { const V = VSKINS[o.id]; return `${VEH_SKIN_TYPES[V.veh]} 스킨 · ${VCLS_NAME[V.cls]}` + (V.brand ? ` · 실제 차 ${V.brand} ${V.name.split(' ')[0]}` : '') + (V.perk ? ' · ' + V.perk : V.rar === 8 ? ' · 움직이는 썰매·빛나는 코' : ''); }
+    if (o.k === 'vskin') { const V = VSKINS[o.id]; return `${VEH_SKIN_TYPES[V.veh]} 스킨 · ${VCLS_NAME[V.cls]}` + (V.brand ? ` · 실제 차 ${V.brand} ${V.car || V.name.split(' ')[0]}` : '') + (V.perk ? ' · ' + V.perk : V.rar === 8 ? ' · 움직이는 썰매·빛나는 코' : ''); }
     // v23 근접 무기: 울트라레어 = 처치 효과 · 킬 로그 · 슈퍼레어 = 약한 처치 효과 (05_models_mskinfx.js)
     const SK = Body.SKINS[o.id], mp = meleeOfSlot(SK.slot) && typeof MeleeFx !== 'undefined' ? MeleeFx.perk(o.id) : '' || (itemOfSlot(SK.slot) ? itemPerk(o.id) : '');
     return (SLOT_NAME[SK.slot] || '') + (mp ? ' · ' + mp : '') + (SK.fx ? (SK.slot === 'helmet' ? ' · 쓰면 몸 둘레 효과' : SK.slot === 'pack' ? ' · 메면 몸 둘레 효과' : ' · 입으면 몸 둘레 효과') : '');
@@ -79854,7 +80004,7 @@ const Shop = (() => {
         }
         sec.appendChild(grid); body.appendChild(sec);
       }
-      body.appendChild(more('차량 교환소 안내', `${COIN_NAME}은 차량 뽑기(높은 확률)와 출석 6일째 보상으로 얻습니다. 엡실론 차량 7종(IMPERIAL X-01 · AURELION GT · TITAN VANGUARD · SOVEREIGN ECLIPSE · ARDENTE RS · FULMINE R · 765LT SPIDER)은 엡실론 금고에서도 각 0.1% 확률로 나옵니다. 교환한 차량은 창고 › 차량에서 장착하면, 경기 중 그 차종의 운전석에 탈 때 내 스킨으로 바뀝니다. AURELION GT · ARDENTE RS · FULMINE R · 765LT SPIDER 는 창고 › 차량에서 도색도 고를 수 있습니다. 765LT SPIDER 는 실제 차(McLaren 765LT)를 본뜬 모델이라 값이 터무니없이 비싸고, 금고에서 겹쳐 나오면 코인 200개만 돌려받습니다 (모델 크레딧: 설정 › 정보).`));
+      body.appendChild(more('차량 교환소 안내', `${COIN_NAME}은 차량 뽑기(높은 확률)와 출석 6일째 보상으로 얻습니다. 엡실론 차량 13종(IMPERIAL X-01 · AURELION GT · TITAN VANGUARD · SOVEREIGN ECLIPSE · ARDENTE RS · FULMINE R · 765LT SPIDER · CHIRON · P1 GTR · SESTO ELEMENTO · CC850 · GEMERA · REVUELTO)은 엡실론 금고에서도 각 0.1% 확률로 나옵니다. 교환한 차량은 창고 › 차량에서 장착하면, 경기 중 그 차종의 운전석에 탈 때 내 스킨으로 바뀝니다. AURELION GT · ARDENTE RS · FULMINE R 와 실제 차 7종은 창고 › 차량에서 도색도 고를 수 있습니다. 실제 차(McLaren 765LT · P1 GTR, Bugatti Chiron, Lamborghini Sesto Elemento · Revuelto, Koenigsegg CC850 · Gemera)는 실제 차를 본뜬 모델이라 값이 터무니없이 비싸고, 금고에서 겹쳐 나오면 코인 200개만 돌려받습니다 (모델 크레딧: 설정 › 정보). 슈퍼카는 세게 밟아 속도를 올리면 배기구에서 불꽃이 튀고, 차마다 엔진 소리가 다릅니다.`));
       $('shopFoot').textContent = `${COIN_NAME} ${fmt(Eco.coin)}개 · 교환은 두 번 눌러 확인`;
     }
   }

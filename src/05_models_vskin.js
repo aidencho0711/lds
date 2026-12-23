@@ -23,6 +23,7 @@ const VSKINS = {
   sedan_aurelion: { veh: 'sedan', cls: 'aurelion', name: 'AURELION GT', rar: 9, eps: 1, no: 'V002', box: 'eps', price: 400, eng: 'aurelion', paint: 0xc9cdd3, gold: 0xd8c08a,
     pg: { nose: 2.535, tail: -2.40, sill: 0.25, shF: 0.63, shR: 0.66, split: 0.58, sY: 0.84, sT: 0.09, sZ0: 0.8, sZ1: -0.9, hood: [0.95, 2.535], deck: [-2.37, -2.07], aF: 1.33, aR: -1.33, aY: 0.33, aRr: 0.45 },
     colors: [['리퀴드 실버', 0xc9cdd3, { m: 0.92, r: 0.2 }], ['샴페인', 0xd8c08a, { m: 0.88, r: 0.24 }], ['로열 블루', 0x1d3f9a], ['보르도', 0x6a0f22], ['옵시디언', 0x15171b], ['아이보리', 0xece6d6]],
+    fire: { at: [[0.124, 0.40, -2.36, 0.065], [-0.124, 0.40, -2.36, 0.065]], dir: [0, 0, -1] },   // v41.7 배기 불꽃 (금 베젤 속 이중 배기)
     desc: '낮고 날렵한 오픈 하이퍼 GT 스파이더. 리퀴드 실버와 샴페인 골드, 금빛 받침 위에서 고속에 솟아오르는 액티브 리어 윙, 유리 아래 V12' },
   pickup_titan: { veh: 'pickup', cls: 'titan', name: 'TITAN VANGUARD', rar: 7, eps: 1, no: 'V003', box: 'eps', price: 400, eng: 'titan', paint: 0x464a50, ti: 0xa9adb3, accent: 0xc46a2a,
     desc: '묵직하고 웅장한 럭셔리 오프로드. 티타늄과 건메탈, 지붕 LED 바와 비드록 휠' },
@@ -44,6 +45,7 @@ const VSKINS = {
   sedan_fulmine: { veh: 'sedan', cls: 'fulmine', name: 'FULMINE R', rar: 7, eps: 1, no: 'V006', box: 'eps', price: 400, eng: 'fulmine', paint: 0x3fd16b, carbon: 0x141518, accent: 0xd21e2a,
     pg: { nose: 2.44, tail: -2.32, sill: 0.29, shF: 0.7, shR: 0.89, split: 0.79, sY: 0.5, sT: 0.14, sZ0: 0.9, sZ1: -0.4, hood: [0.86, 2.22], deck: [-2.32, -1.5], aF: 1.33, aR: -1.33, aY: 0.33, aRr: 0.44 },
     colors: [['애시드 그린', 0x3fd16b], ['일렉트릭 블루', 0x2f8fff], ['티타늄 실버', 0xa9b3bd, { m: 0.9, r: 0.24 }], ['라바 오렌지', 0xff6a1a], ['펄 화이트', 0xf2f4f6], ['스텔스 그레이', 0x4a4f57]],
+    fire: { at: [[0.095, 0.452, -2.29, 0.05], [-0.095, 0.452, -2.29, 0.05]], dir: [0, 0, -1] },   // v41.7 배기 불꽃 (가운데 칸 2구)
     desc: '번개처럼 날카로운 쐐기 차체의 오픈 슈퍼카. 롤 후프에서 이어지는 지느러미, 고정 카본 윙, 화살 세 개의 테일 램프' },
   // v41.6 실제 차: 내려받은 CC BY 모델을 구운 것 (05_models_vskin_real.js · assets/cars/765lt.bin — real: 차 데이터 id · 받기 전에는 기본 세단 모양)
   //  값은 일부러 터무니없이 (교환소 765,000 코인 — 엡실론 금고에서도 나옴) · 겹치면 돌려받는 코인은 값의 반이 아니라 dupCoin
@@ -53,7 +55,47 @@ const VSKINS = {
     pg: { nose: 2.42, tail: -2.15, sill: 0.24, shF: 0.66, shR: 0.86, split: 0.74, sY: 0.44, sT: 0.13, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.35], deck: [-2.12, -0.95], aF: 1.33, aR: -1.33, aY: 0.355, aRr: 0.43 },
     colors: [['파파야 스파크', 0xff6a00], ['볼케이노 옐로', 0xf2c200], ['실리카 화이트', 0xeef0ee], ['오닉스 블랙', 0x141517, { m: 0.55, r: 0.2 }], ['아마란스 레드', 0x8d1020], ['벨로시티 블루', 0x1f5fd6]],
     seats: [[0.3, 0.36, 0.02], [-0.3, 0.36, 0.02], [0.3, 0.86, -0.78], [-0.3, 0.86, -0.78]], wheel: [0.3, 0.8, 0.5, -0.4, 0.17], hb: [[-0.96, 0.12, -2.15, 0.96, 0.95, 2.42]],
+    fire: { at: [[0.11, 0.48, -2.14, 0.05], [-0.11, 0.48, -2.14, 0.05], [0.25, 0.48, -2.14, 0.05], [-0.25, 0.48, -2.14, 0.05]], dir: [0, 0, -1] },   // v41.7 배기 불꽃
     desc: '맥라렌(McLaren) 765LT 스파이더 — 실제 차를 본뜬 3D 모델 (제작 zizian · CC BY 4.0 · 설정 › 정보에 크레딧). 길게 늘인 롱테일 차체, 카본 앞 날개와 거대한 디퓨저, 가운데로 모인 네 개의 배기' },
+  // v41.7 실제 차 여섯 (ALIEEEN 의 무료 모델 · CC BY 4.0 — assets/cars/<real>.bin): 값은 마력이나 이름에서 딴 터무니없는 숫자 · 겹치면 dupCoin
+  //  car: 설명에 쓰는 실제 차 이름 · fire: 배기 불꽃 자리 { at: [[x, y, z, 반지름]], dir: 불꽃 방향 } (08_vehicle_eps_real.js — 가속 · 변속 · 가속 페달을 뗄 때)
+  //  좌석 · 핸들은 구운 모델의 지붕선에서 (운전석 +x 왼쪽) — 2인승은 뒤 둘이 엔진 덮개 위 · GEMERA 는 진짜 뒷좌석
+  sedan_chiron: { veh: 'sedan', cls: 'w16', name: 'CHIRON', brand: 'Bugatti', car: 'Chiron', real: 'chiron', rar: 7, eps: 1, no: 'V008', box: 'eps', price: 1500000, dupCoin: 200, eng: 'w16', paint: 0x1d4fc4,
+    pg: { nose: 2.26, tail: -2.16, sill: 0.24, shF: 0.65, shR: 0.85, split: 0.73, sY: 0.43, sT: 0.13, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.17], deck: [-2.13, -0.95], aF: 1.33, aR: -1.33, aY: 0.36, aRr: 0.43 },
+    colors: [['프렌치 레이싱 블루', 0x1d4fc4], ['느와르 카본', 0x15171a, { m: 0.55, r: 0.2 }], ['이탈리안 레드', 0xb3121c], ['아틀란틱 실버', 0xc8ccd2, { m: 0.7, r: 0.22 }], ['샹파뉴 골드', 0xc9a25a, { m: 0.6, r: 0.25 }], ['에메랄드 그린', 0x0f6a46]],
+    seats: [[0.32, 0.33, -0.18], [-0.32, 0.33, -0.18], [0.32, 0.92, -1.25], [-0.32, 0.92, -1.25]], wheel: [0.32, 0.77, 0.3, -0.4, 0.17], hb: [[-0.97, 0.12, -2.16, 0.97, 0.95, 2.26]],
+    fire: { at: [[0.17, 0.35, -2.13, 0.055], [0.06, 0.35, -2.13, 0.055], [-0.06, 0.35, -2.13, 0.055], [-0.17, 0.35, -2.13, 0.055]], dir: [0, 0, -1] },
+    desc: '부가티(Bugatti) 시롱 — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). 말굽 그릴과 C자 옆선, 투톤 차체, 가운데 네 구 배기 · 쿼드 터보 W16 소리' },
+  sedan_p1gtr: { veh: 'sedan', cls: 'gtr', name: 'P1 GTR', brand: 'McLaren', car: 'P1 GTR', real: 'p1gtr', rar: 7, eps: 1, no: 'V009', box: 'eps', price: 1000000, dupCoin: 200, eng: 'gtr', paint: 0xf2c200,
+    pg: { nose: 2.45, tail: -2.24, sill: 0.23, shF: 0.64, shR: 0.83, split: 0.71, sY: 0.43, sT: 0.13, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.36], deck: [-2.21, -0.95], aF: 1.33, aR: -1.33, aY: 0.33, aRr: 0.41 },
+    colors: [['볼케이노 옐로', 0xf2c200], ['파파야 오렌지', 0xff6a00], ['오닉스 블랙', 0x141517, { m: 0.55, r: 0.2 }], ['아이스 실버', 0xc9ced4, { m: 0.75, r: 0.22 }], ['레이싱 그린', 0x0e5a3a], ['마이애미 블루', 0x2aa7d8]],
+    seats: [[0.3, 0.31, -0.18], [-0.3, 0.31, -0.18], [0.3, 0.75, -1.2], [-0.3, 0.75, -1.2]], wheel: [0.3, 0.75, 0.3, -0.4, 0.17], hb: [[-0.9, 0.12, -2.24, 0.9, 0.92, 2.45]],
+    fire: { at: [[0.089, 0.487, -2.13, 0.08], [-0.089, 0.487, -2.13, 0.08]], dir: [0, 0, -1] },
+    desc: '맥라렌(McLaren) P1 GTR — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). 서킷 전용 하이퍼카: 거대한 고정 윙, 넓힌 펜더, 높이 솟은 쌍둥이 배기 · 트윈 터보 V8 하이브리드 소리' },
+  sedan_sesto: { veh: 'sedan', cls: 'sesto', name: 'SESTO ELEMENTO', brand: 'Lamborghini', car: 'Sesto Elemento', real: 'sesto', rar: 7, eps: 1, no: 'V010', box: 'eps', price: 666666, dupCoin: 200, eng: 'v10', paint: 0x1a1b1e,
+    pg: { nose: 2.46, tail: -2.06, sill: 0.24, shF: 0.66, shR: 0.85, split: 0.74, sY: 0.44, sT: 0.13, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.37], deck: [-2.03, -0.95], aF: 1.33, aR: -1.33, aY: 0.35, aRr: 0.43 },
+    colors: [['카본 블랙', 0x1a1b1e, { m: 0.35, r: 0.32 }], ['로소 마르스', 0xb0141c], ['지알로 오리온', 0xf0b400], ['비앙코 이카루스', 0xeeeeea], ['블루 세펙스', 0x1b5ad0], ['베르데 만티스', 0x6bc11f]],
+    seats: [[0.3, 0.34, 0.02], [-0.3, 0.34, 0.02], [0.3, 0.93, -1.2], [-0.3, 0.93, -1.2]], wheel: [0.3, 0.78, 0.5, -0.4, 0.17], hb: [[-0.9, 0.12, -2.06, 0.9, 0.95, 2.46]],
+    fire: { at: [[0.367, 0.878, -1.96, 0.065], [-0.367, 0.878, -1.96, 0.065]], dir: [0, 0.5, -1] },
+    desc: '람보르기니(Lamborghini) 세스토 엘레멘토 — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). 탄소(여섯 번째 원소)로 빚은 날 선 차체, 엔진 덮개 위로 뿜는 배기 · 자연흡기 V10 소리' },
+  sedan_cc850: { veh: 'sedan', cls: 'cc850', name: 'CC850', brand: 'Koenigsegg', car: 'CC850', real: 'cc850', rar: 7, eps: 1, no: 'V011', box: 'eps', price: 850000, dupCoin: 200, eng: 'kv8', paint: 0x8fb8e8,
+    pg: { nose: 2.26, tail: -2.01, sill: 0.23, shF: 0.62, shR: 0.8, split: 0.69, sY: 0.41, sT: 0.12, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.17], deck: [-1.98, -0.95], aF: 1.33, aR: -1.33, aY: 0.35, aRr: 0.42 },
+    colors: [['글레이셜 블루', 0x8fb8e8], ['아틱 화이트', 0xeef0ee], ['크라운 레드', 0xb0121c], ['스웨디시 옐로', 0xf2c200], ['그라파이트', 0x3b3f45, { m: 0.6, r: 0.25 }], ['카본 블랙', 0x15171a, { m: 0.35, r: 0.32 }]],
+    seats: [[0.28, 0.28, 0.2], [-0.28, 0.28, 0.2], [0.28, 0.82, -1.2], [-0.28, 0.82, -1.2]], wheel: [0.28, 0.72, 0.68, -0.4, 0.17], hb: [[-0.86, 0.12, -2.01, 0.86, 0.9, 2.26]],
+    fire: { at: [[0, 0.409, -2.015, 0.1]], dir: [0, 0, -1] },
+    desc: '쾨닉세그(Koenigsegg) CC850 — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). 매끈한 원조 CC 의 실루엣, 다이얼 휠, 가운데 큰 배기 하나 · 트윈 터보 V8 소리' },
+  sedan_gemera: { veh: 'sedan', cls: 'gemera', name: 'GEMERA', brand: 'Koenigsegg', car: 'Gemera', real: 'gemera', rar: 7, eps: 1, no: 'V012', box: 'eps', price: 1700000, dupCoin: 200, eng: 'tfg', paint: 0xe05a10,
+    pg: { nose: 2.21, tail: -2.15, sill: 0.22, shF: 0.6, shR: 0.77, split: 0.67, sY: 0.4, sT: 0.12, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.12], deck: [-2.12, -0.95], aF: 1.33, aR: -1.33, aY: 0.3, aRr: 0.38 },
+    colors: [['선라이즈 오렌지', 0xe05a10], ['아틱 화이트', 0xeef0ee], ['딥 블루', 0x123a8a], ['그라파이트', 0x3b3f45, { m: 0.6, r: 0.25 }], ['라임 그린', 0x7ac01f], ['카본 블랙', 0x15171a, { m: 0.35, r: 0.32 }]],
+    seats: [[0.28, 0.24, 0.1], [-0.28, 0.24, 0.1], [0.28, 0.26, -0.85], [-0.28, 0.26, -0.85]], wheel: [0.28, 0.68, 0.58, -0.4, 0.17], hb: [[-0.86, 0.12, -2.15, 0.86, 0.88, 2.21]],
+    fire: { at: [[0.348, 0.91, -1.39, 0.05], [-0.348, 0.91, -1.39, 0.05]], dir: [0, 1, -0.25] },
+    desc: '쾨닉세그(Koenigsegg) 제메라 — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). 네 사람이 진짜 좌석에 타는 메가 GT, 지붕 뒤로 하늘을 향한 배기 · 3기통 트윈 터보 + 전기 모터 소리' },
+  sedan_revuelto: { veh: 'sedan', cls: 'revuelto', name: 'REVUELTO', brand: 'Lamborghini', car: 'Revuelto', real: 'revuelto', rar: 7, eps: 1, no: 'V013', box: 'eps', price: 1015000, dupCoin: 200, eng: 'v12', paint: 0xff4d10,
+    pg: { nose: 2.39, tail: -2.15, sill: 0.23, shF: 0.62, shR: 0.81, split: 0.69, sY: 0.41, sT: 0.12, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.3], deck: [-2.12, -0.95], aF: 1.33, aR: -1.33, aY: 0.33, aRr: 0.41 },
+    colors: [['아란치오 아페이론', 0xff4d10], ['지알로 오리온', 0xf0b400], ['베르데 셀바지아', 0x3aa53a], ['블루 엘레오스', 0x1f5fd6], ['비앙코 모노케루스', 0xeef0ee], ['네로 아돈', 0x141517, { m: 0.55, r: 0.2 }]],
+    seats: [[0.3, 0.25, 0.02], [-0.3, 0.25, 0.02], [0.3, 0.9, -1.2], [-0.3, 0.9, -1.2]], wheel: [0.3, 0.69, 0.5, -0.4, 0.17], hb: [[-0.95, 0.12, -2.15, 0.95, 0.9, 2.39]],
+    fire: { at: [[0.179, 0.775, -2.125, 0.1], [-0.179, 0.775, -2.125, 0.1]], dir: [0, 0, -1] },
+    desc: '람보르기니(Lamborghini) 레부엘토 — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). Y자 램프와 날 선 쐐기 차체, 높이 앉은 육각 쌍둥이 배기 · 자연흡기 V12 하이브리드 소리' },
 };
 // v41.1 도색: 옛 차량 스킨(스트라이커 GT · 펄스 X9 · 엠버서더 L · SOVEREIGN · IMPERIAL · TITAN)에도 기본 색 6가지 — 첫째 = 원래 색 (정점 색으로 구운 차체를 05_models_veh.js splitPaint 가 body 로 옮김)
 //  같은 모델의 다른 스킨 색(레이싱 레드 ↔ 선셋 옐로 등)은 서로 넣지 않음 — 그 스킨을 따로 모으는 뜻이 남게 · pm = 원래 차체 재질 값(광택 · 도장) · pg = 무늬 자리
@@ -82,7 +124,7 @@ const VSKINS = {
   for (const [ids, k] of [[['sedan_gt_red', 'sedan_gt_yellow', 'sedan_gt_xmas'], 'gt'], [['sedan_hyper_green', 'sedan_hyper_white', 'sedan_hyper_xmas'], 'hyper'], [['sedan_lux_black', 'sedan_lux_gold'], 'lux'], [['sedan_sovereign'], 'sov'], [['uaz_imperial'], 'imp'], [['pickup_titan'], 'titan']]) for (const id of ids) VSKINS[id].pg = PGS[k];
 })();
 const VEH_SKIN_TYPES = { sedan: '승용차', uaz: 'SUV', pickup: '픽업트럭', moto: '오토바이', horse: '말', bike: '자전거', brdm: 'BRDM' };   // 초대규모 2부 자전거 (05_models_vskin_bike.js)   // v31 BRDM (플레어건 보급 장갑차)
-const VCLS_NAME = { longtail: '롱테일 슈퍼카', ardente: '슈퍼 SUV', fulmine: '오픈 슈퍼카', sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 SUV', aurelion: '하이퍼카', titan: '럭셔리 오프로드', sovereign: '초호화 세단', sport: '스포츠카', lux: '럭셔리카', hyper: '하이퍼카', racer: '오토바이', cruiser: '오토바이', white: '말', black: '말' };
+const VCLS_NAME = { longtail: '롱테일 슈퍼카', w16: '쿼드 터보 하이퍼카', gtr: '서킷 하이퍼카', sesto: '카본 슈퍼카', cc850: '그랜드 하이퍼카', gemera: '4인승 메가 GT', revuelto: 'V12 하이브리드 슈퍼카', ardente: '슈퍼 SUV', fulmine: '오픈 슈퍼카', sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 SUV', aurelion: '하이퍼카', titan: '럭셔리 오프로드', sovereign: '초호화 세단', sport: '스포츠카', lux: '럭셔리카', hyper: '하이퍼카', racer: '오토바이', cruiser: '오토바이', white: '말', black: '말' };
 (() => {
   const K = VehModels.kit, { VB, mtx, arch, side, tube, ball, wheelGeo, SEAT_C, TRIM } = K;
   // 크롬 휠 살(바퀴와 함께 돈다): 테 + 바퀴살 + 허브

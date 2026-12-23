@@ -47,7 +47,7 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 | 05_models_vskin_imperial.js | **v40.3** UAZ 자리 스킨 둘 새 모델 — IMPERIAL X-01 (플래그십 고급 SUV · 엡실론 효과 자리 그대로) · RUDOLPH EXPRESS (실제 비율 순록 · 정강이 `shin*` 가 접히는 달리기 · 옻칠 썰매 · 고삐 손잡이 = `WHEEL.uaz`) · 둘 다 간략 모양 |
 | 05_models_vskin_ardente.js · 08_vehicle_eps_ardente.js | **v41** 엡실론 ARDENTE RS(`uaz_ardente`) — UAZ 자리 슈퍼 SUV(단면 로프트 차체 · `body` 도색 묶음 · 거리 단계) · 시동 빛 연출 · 잔상 · 화면 강조색 |
 | 05_models_vskin_fulmine.js · 08_vehicle_eps_fulmine.js | **v41** 엡실론 FULMINE R(`sedan_fulmine`) — 세단 자리 오픈톱 슈퍼카(`body` 도색 묶음 · 고정 카본 윙 · 거리 단계) · 시동 연출 `VehFx.SCRIPT.fulmine` · TRAIL · ACC |
-| 05_models_vskin_real.js · 08_vehicle_eps_real.js | **v41.6** 실제 차 모델 `RealCars`: 내려받은 CC BY 모델을 구운 `assets/cars/<id>.bin`(tools/car_bake.js · 형식 LDV1)을 로비 뒤 늦게 받아(`/*LD_CARS*/` ← build.js) 파싱 → 그때 `VehModels.register` (받기 전엔 기본 세단) · 상점 썸네일 다시(`Shop.vehReady`) · 765LT SPIDER(`sedan_765lt` · VSKINS `real`/`brand`) · 빛 연출 `VehFx.SCRIPT.longtail` |
+| 05_models_vskin_real.js · 08_vehicle_eps_real.js | **v41.6** 실제 차 모델 `RealCars`: 내려받은 CC BY 모델을 구운 `assets/cars/<id>.bin`(tools/car_bake.js · 형식 LDV1)을 로비 뒤 늦게 받아(`/*LD_CARS*/` ← build.js) 파싱 → 그때 `VehModels.register` (받기 전엔 기본 세단) · 상점 썸네일 다시(`Shop.vehReady`) · 765LT SPIDER(`sedan_765lt` · VSKINS `real`/`brand`) · 빛 연출 `VehFx.SCRIPT.longtail` · **v41.7** 실제 차 여섯(V008~V013 · 연출 자리는 머리글 hl · box 와 스킨 wheel 에서 `efxOf` · 스크립트 `real`) · 하나씩 받기(`queue` — 가진 차 먼저) |
 | 05_models_vpaint.js | **v41** 차량 도색 — `VehPaint`: 셰이더 하나(`vpaint1`)로 기본 색 · 고급 도색 6(`FX` · 창고에서 골드 탄피로 삼) · 무늬 6(`PAT` · 무료)을 물체 좌표로 그림 · 스킨 `colors` 가 있으면 도색 가능 · 차체는 `body` 묶음 · 자리 값 `pg` · `set(P, 선택)` · `tick` · 엠버 `speed` |
 | 05_models_veh_moto.js | **초대규모 2부** 오토바이 `MotoKit`: 프레임 관 · 몸체 껍데기 · 바퀴 · 체인 · 쇼크 · 포크 · 엔진 부품, 기본 듀얼스포츠(`dual`) · 레이서 · 크루저, 기운 조향 축(`steer.rake`), 탄 사람 rig(손잡이 · 발판), 간략 모양 |
 | 05_models_vskin_moto.js | **초대규모 2부** 오토바이 레이서 · 크루저 모양과 울트라레어 3종(볼트-X 하이퍼바이크 · 인페르노 초퍼 · 듄 레이더) |
@@ -3437,3 +3437,22 @@ v40.2 에 이어 남은 차량 스킨 셋을 새 차들에 맞춰 다시 지음 
 - 삼각형 / 그리기: 정밀 35,830 / 14 · 거리 단계 4,020 / 10 (FULMINE R 35,984 / 21 · AURELION GT 40,084 / 31).
 - 확인: 굽기 렌더(네 방향 · 위) · 게임 안 운전(66 km/h · 조향 · 제동 · 스키드) · 넷 탑승(운전자 손 · 왼쪽 핸들) · 해 질 녘 헤드램프 · 빔 · 제동등(달릴 때 0.42 → 제동 1) · 거리 단계 ·
   봇 74 명 경기(칼덴 섬)에서 같은 자리 · 같은 카메라로 기본 세단 · 765LT · FULMINE R 을 번갈아 — 프레임 시간이 측정 흔들림 안 · 교환소 카드(765,000 · McLaren) · 콘솔 오류 없음.
+## v41.7 — 실제 슈퍼카 여섯 (V008~V013) · 배기 불꽃 · 슈퍼카 엔진 소리 (2026-12-23)
+
+- 사용자 요청: 「일단 편집하기 쉬운 새로운 슈퍼카 후보들은 전부 만들어줘, 그리고 슈퍼카들은 속도를 높일 때 배기구에서 불꽃이 나오고, 엔진 소리도 좀 달랐으면 좋겠어」.
+- 모델: ALIEEEN(옛 이름 Desiccated_Lemon)의 Sketchfab 무료 모델 여섯 (CC BY 4.0) — 재질 이름이 한 사람의 깔끔한 Blender 규칙이라 본인 작업으로 봄. Chiron · P1 GTR · Sesto Elemento · CC850 · Gemera · Revuelto.
+  뺀 후보: One:1(jkazulyblanco — 텍스처 하나에 구운 Maya 덩어리라 도색 불가) · Aventador SVJ(50만 삼각형 · 출처 불확실) · AMG One(다른 모델 부품).
+- 굽기 `tools/car_bake.js` 일반화: `rules`(재질 이름 정규식 → 묶음 · 색 · 색을 비우면 텍스처 평균 — sharp) · `rot`(앞이 +z 가 되게 y 축 회전) · `wheelAuto`(타이어 상자 가운데로 네 바퀴 나눔) ·
+  배기 재질 표시(`{ exh: 1 }` → 머리글 `exh` — 이어진 조각 상자) · 헤드램프 빛 가운데(`hl`) · `fx` 규칙에 `node`(노드 이름) · `LDBOX` 환경 변수(상자 안 삼각형을 노드 · 재질별로 세어 지울 조각 찾기).
+  지운 것: 차 로고 · 휠 캡 로고 · 타이어 글자 · CC850 문의 「CC850」 글자(문 카본 조각 Object_66 · 74). P1 GTR 창틀 · 휠 · 실내는 텍스처 평균이 분홍 · 보라 · 흰색이라 색을 정해 줌.
+  765lt.bin 은 다시 구워도 기하가 같음을 확인하고 원래 파일 그대로 둠 (해시 · 캐시 그대로).
+- 크기: 차마다 정밀 3.1~3.6만 삼각형 · 그리기 15 · 파일 0.57~0.70 MB (gzip 약 0.35 MB). 받기: 페이지가 뜨고 4초 뒤 `queue` — 가진 차 먼저, 나머지는 3초 쉬며 하나씩 (숨긴 탭이면 기다림 · saveData 면 가진 차만) · 상점 `vehThumb` 가 아직 안 받은 차를 바로 받게(`need`).
+- VSKINS `sedan_chiron` · `sedan_p1gtr` · `sedan_sesto` · `sedan_cc850` · `sedan_gemera` · `sedan_revuelto`: rar 7 · eps · `dupCoin: 200` · `brand` · `car`(설명 줄의 실제 차 이름) · 값 1,500,000 / 1,000,000 / 666,666 / 850,000 / 1,700,000 / 1,015,000 ·
+  좌석 · 핸들 · 총알 상자는 구운 지붕선에서 (2인승은 뒤 둘이 엔진 덮개 위 · Gemera 는 진짜 뒷좌석) · 무늬 자리(pg)는 차 높이 비례 · 연출 자리(`efxOf`)는 머리글에서. 엡실론 금고 코인 5개 39.7 → 39.1%(차 13종 · 합 100).
+- 배기 불꽃 (`08_vehicle_eps.js` `fire` · 스킨의 `fire: { at: [[x, y, z, r]], dir }`): 세게 밟아 가속하는 동안 깜빡임(0.05~0.14초마다 켜짐/꺼짐) · 단이 오를 때 큰 불덩이 + `Audio.backfire(big)` ·
+  가속 페달을 떼면 0.5~0.9초 타닥(2.2초 쉼) · 가까이(90 m) · 입자는 총 스킨 입자 못(`GunSkin.fx` — 그리기 1번). 불꽃 차는 엔진 소리 기어가 6단(`engineAudio`). AURELION GT · FULMINE R · 765LT 에도 자리 (ARDENTE 는 그대로).
+- 엔진 소리 (`01_audio.js` `ENG`): 고를 수 있는 칸 `ws` 포화 · `q` 공명 · `nz`/`nr` 잡음 · `x3` 배음 오실레이터 · `am` 점화 흔들림(LFO → 첫 오실레이터 크기) · `tb` 터보 휘파람 · `ev` 전기 모터 —
+  새 목소리 w16 · gtr · v10 · kv8 · tfg · v12, longtail(터보) · aurelion(V12 배음) · fulmine(V10 배음) 보강.
+- 확인: 굽기 렌더(앞 · 뒤 3/4) · 넷 탑승 · 해 질 녘 빔 · 제동등 · 아홉 대 배기 불꽃 사진 · 훈련장 전속 7초(변속 펑 3 · 뗄 때 타닥 7) · 엔진 목소리 열 가지와 터짐 소리 오류 없음 ·
+  봇 74 명 경기(칼덴 섬)에서 같은 자리 · 같은 카메라로 기본 세단과 아홉 대를 번갈아 — 평균 17.7~17.9 ms 로 같음 · 불꽃을 40 ms 마다 터뜨려도 17.80 ms(없을 때 17.79) · 교환소 카드(브랜드 · 값) · 콘솔 오류 없음.
+  ⚠ 공식 SNS 소개글(정보 탭과 같은 내용) — 차량 스킨 모델 크레딧(CC BY)이 늘었음을 사용자가 반영.

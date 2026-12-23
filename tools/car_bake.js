@@ -22,6 +22,7 @@ const [, , ID, SRC, MODS] = process.argv;
 const need = (m) => require(MODS ? path.join(MODS, m) : m);
 const { NodeIO } = need('@gltf-transform/core');
 const { MeshoptSimplifier: MS } = need('meshoptimizer');
+let sharp = null; try { sharp = need('sharp'); } catch (e) { /* 텍스처 평균 색을 못 구하면 재질 색만 */ }
 
 // ---------- 차마다 설정 ----------
 //  mats: 원본 재질 이름(앞머리 빼고) → [묶음, 정점 색] · 묶음 null = 버림
@@ -57,6 +58,98 @@ const CARS = {
     ],
     disc: { r0: 0.1, r1: 0.2, t: 0.028, col: 0x55585c }, caliper: { col: 0x17181a, acc: 0xd8d9db },
   },
+  // ---- v41.7 ALIEEEN(옛 이름 Desiccated_Lemon)의 무료 모델 여섯 (CC BY 4.0) — 재질 이름이 깔끔해 rules(정규식)로 나눔 · 색을 비우면 원본 색(텍스처 평균)
+  //  바퀴 노드가 모델마다 달라 wheelAuto(타이어 상자 가운데로 네 칸) · 캘리퍼는 원본 것을 차체(gloss)에 (안 돎) · 디스크는 휠과 같이 돎
+  chiron: {
+    title: 'Free Bugatti Chiron', author: 'ALIEEEN', license: 'CC-BY-4.0', src: 'https://sketchfab.com/3d-models/free-bugatti-chiron-374890e62c5a44e9a739ca638b6e0a18',
+    rot: -90, wb: 2.66, wheelAuto: true,
+    rules: [
+      [/^Body$/, 'body', 0xffffff], [/^Darker_Parts$/, 'gloss', 0x0c1424], [/^Carbon$/, 'gloss'], [/^(Plastic|Vents-texture)$/, 'matte', 0x0b0b0c],
+      [/^(Silver|Steel|Mirror|Tail-light_holder)$/, 'chrome', 0xc9cdd1], [/^exhaust$/, 'chrome', 0x8a8c90, { exh: 1 }],
+      [/^(Interior|seats|Speedo|Buttons)/, 'matte'],
+      [/^(Glass|Windshield)$/, 'sglass', 0x3a4450],
+      [/^(Headlights|Headlight-1)$/, 'gloss', 0x2a2d31], [/^Headlights-(light|Lights)$/, 'fx.hl0', 0xfff6e8], [/^Headlight_glass$/, null],
+      [/^(Tail-light-insides|Brake-lights|Tail-light-LIGHT)$/, 'fx.tail', 0xff1e28], [/^Tail-light-glass/, null], [/^Reverse-light/, 'matte', 0x302020],
+      [/^Turning_lights/, 'gloss', 0x5a3410], [/^Logo$/, null],
+      [/^Tire$/, 'tyre', 0x1e1e1f], [/^(Rims|Brake_rotor)$/, 'rim'], [/^Caliper$/, 'gloss'],
+    ],
+    keep: { body: [9000, 1150], gloss: [11000, 1100], matte: [5200, 0], chrome: [900, 0], sglass: [1400, 160], tyre: [640, 100], rim: [1150, 0], 'fx.tail': [1100, 160] },
+  },
+  p1gtr: {
+    title: 'Free McLaren P1 GTR', author: 'ALIEEEN', license: 'CC-BY-4.0', src: 'https://sketchfab.com/3d-models/free-mclaren-p1-gtr-d805bec04cf5407fa7c036c20c726d39',
+    rot: 0, wb: 2.66, wheelAuto: true,
+    rules: [
+      [/^main_body$/, 'body', 0xffffff], [/^(Carbon|wing|back_body_metal|back_extra_[1-6]|bck_extra_4|back_extra_3_lights|back_extra_5_nitro|side_mirrors)$/, 'gloss'],
+      [/^(Vents|exhaust_box)$/, 'matte'], [/^plastic$/, 'matte', 0x0d0d0e], [/^interior$/, 'matte', 0x34363a], [/^exhaust$/, 'chrome', 0x9a9ca0, { exh: 1 }],   // 창틀 · 실내는 텍스처 평균이 분홍 · 흰색이라 검정 · 짙은 회색으로
+      [/^windshieldwindows$/, 'sglass', 0x3a4450], [/^side_mirrors_glass$/, 'chrome', 0xc9cdd1],
+      [/^headlight_inside(_black|_strips|_glass)?$/, 'gloss'], [/^headlight_glass$/, null], [/^headlight_light$/, 'fx.hl0', 0xfff6e8],
+      [/^tail_light_light\d+$/, 'fx.tail', 0xff1e28], [/^tail_light_glass$/, null], [/^tail_light_(black|inside)$/, 'gloss', 0x0b0b0c],
+      [/^tires$/, 'tyre', 0x1e1e1f], [/^tire_logo$/, null], [/^rims$/, 'rim', 0x1c1d20], [/^(disk|disk_circles)$/, 'rim'], [/^brake$/, 'gloss'],
+    ],
+    keep: { body: [9000, 1150], gloss: [11000, 1100], matte: [5200, 0], chrome: [900, 0], sglass: [1400, 160], tyre: [640, 100], rim: [1150, 0], 'fx.tail': [1100, 160] },
+  },
+  sesto: {
+    title: 'Free Lamborghini Sesto Elemento', author: 'ALIEEEN', license: 'CC-BY-4.0', src: 'https://sketchfab.com/3d-models/free-lamborghini-sesto-elemento-d96a03102e744dccae648c381a734d1c',
+    rot: 90, wb: 2.66, wheelAuto: true,
+    rules: [
+      [/^Main_Body$/, 'body', 0xffffff], [/^Main_Body_red$/, 'gloss'], [/^backside-Engine/, 'gloss'], [/^(engine|vents|plasticbottomplates)$/, 'matte'],
+      [/^exhaust$/, 'chrome', 0x8a8c90, { exh: 1 }], [/^(interior_black|interior_red)$/, 'matte'], [/^Windows$/, 'sglass', 0x3a4450],
+      [/^Tail_Lights$/, 'fx.tail', 0xff1e28], [/^Tail_Lights_low$/, 'gloss', 0x0b0b0c], [/^HeadlightTaillights_glass$/, null], [/^Material\.002$/, 'gloss'],
+      [/^Headlights$/, 'fx.hl0', 0xfff6e8], [/^Headlight_glass$/, null], [/^headlight_metal$/, 'chrome', 0xb8bcc0], [/^Material(\.00[3-7])?$/, 'gloss'], [/^Material\.008$/, 'chrome', 0xc9cdd1],
+      [/^Material\.001$/, null], [/^Lamborghini_Logo$/, null],
+      [/^TIres$/, 'tyre', 0x1e1e1f], [/^(rims|rims_red_thing|Disk)$/, 'rim'], [/^Rims_logo_black$/, null], [/^brake$/, 'gloss'],
+    ],
+    keep: { body: [9000, 1150], gloss: [9000, 1100], matte: [5200, 0], chrome: [900, 0], sglass: [1400, 160], tyre: [640, 100], rim: [1150, 0], 'fx.tail': [1100, 160] },
+  },
+  cc850: {
+    title: 'Free Koenigsegg CC850', author: 'ALIEEEN', license: 'CC-BY-4.0', src: 'https://sketchfab.com/3d-models/free-koenigsegg-cc850-a6a3561352084a0a9a32d57e4a75b478',
+    rot: -90, wb: 2.66, wheelAuto: true,
+    rules: [
+      [/^Body$/, 'body', 0xffffff], [/^Carbon$/, 'gloss'], [/^Interior_Color$/, 'gloss'], [/^(bottom|Vents)$/, 'matte'],
+      [/^(Interior_Black_changeble|Interior_Black_not_changeble|Black_Plastics_Interior_and_others|Interior_light_[12])$/, 'matte'], [/^Logo_innterior$/, null],
+      [/^Metal$/, 'chrome', 0xc9cdd1], [/^Mirrors$/, 'chrome', 0xc9cdd1], [/^Windows$/, 'sglass', 0x3a4450],
+      [/^Headlight_image$/, 'gloss'], [/^Headlight_image_(light|strong_light)$/, 'fx.hl0', 0xfff6e8], [/^Material$/, null],
+      [/^Backlight_1$/, null], [/^Material\.002$/, 'fx.tail', 0xff1e28], [/^Material\.003$/, 'gloss', 0x1a1a1c],
+      [/^Exhaust$/, 'chrome', 0x8a8c90, { exh: 1 }], [/^Koenigsegg_Logo$/, null],
+      [/^Tire\.00[12]$/, 'tyre', 0x1e1e1f], [/^(material|Disk)$/, 'rim'], [/^Disk_Holes$/, 'rim', 0x0a0a0a], [/^Brake$/, 'gloss'],
+    ],
+    // 문 바깥의 「CC850」 글자 (문 카본 조각 Object_66 · 74 에 붙은 것 — LDBOX 로 찾음) 는 지움
+    fx: [{ k: null, mat: 'Carbon', node: /^Object_(66|74)$/, t: (c) => Math.abs(c[0]) > 0.78 && c[1] > 0.65 && c[1] < 0.92 && c[2] > 0.45 && c[2] < 0.75 }],
+    keep: { body: [9000, 1150], gloss: [11000, 1100], matte: [5200, 0], chrome: [900, 0], sglass: [1400, 160], tyre: [640, 100], rim: [1150, 0], 'fx.tail': [1100, 160] },
+  },
+  gemera: {
+    title: 'Free Koenigsegg Gemera', author: 'ALIEEEN', license: 'CC-BY-4.0', src: 'https://sketchfab.com/3d-models/free-koenigsegg-gemera-8bae74bd359940508717afb5c1f212a3',
+    rot: 180, wb: 2.66, wheelAuto: true,
+    rules: [
+      [/^Main_Body$/, 'body', 0xffffff], [/^(Main_Body_Line|Carbon|Back)$/, 'gloss'], [/^(Black_Plastics_Interior_and_others|Yellow_Plastics_Interior_and_others|Vents)$/, 'matte'],
+      [/^Material\.003$/, 'chrome', 0xc9cdd1], [/^Windows$/, 'sglass', 0x3a4450],
+      [/^(Engine_sides|engine_plastic|Engine|Engine_Lines|engine_Metals)$/, 'gloss'], [/^Exhaust$/, 'chrome', 0x9a9ca0, { exh: 1 }],
+      [/^HeadlightTail_light_metal$/, 'chrome', 0xb8bcc0], [/^HeadlightTail_light_Plastic$/, 'gloss'],
+      [/^Material(\.00[12])?$/, 'gloss', 0x0b0b0c],
+      [/^(Koenigsegg_Logo|Koenigsegg_transparent_logo|Koenigsegg_transparent_logo_Brake|Material\.004)$/, null],
+      [/^Tires$/, 'tyre', 0x1e1e1f], [/^(disk|disk_circles)$/, 'rim'],
+    ],
+    // 램프: 검은 렌즈 덩어리(Material.001 · .002 · Material) — 앞(+z)은 헤드램프 · 뒤는 후미등 빛으로
+    fx: [
+      { k: 'fx.hl0', mat: 'Material.001', col: 0xfff6e8, t: (c) => c[2] > 0 }, { k: 'fx.tail', mat: 'Material.001', col: 0xff1e28, t: (c) => c[2] < 0 },
+      { k: 'fx.tail', mat: 'Material.002', col: 0xff1e28, t: () => true }, { k: 'fx.hl0', mat: 'Material', col: 0xfff6e8, t: () => true },
+    ],
+    keep: { body: [9000, 1150], gloss: [11000, 1100], matte: [5200, 0], chrome: [900, 0], sglass: [1400, 160], tyre: [640, 100], rim: [1150, 0], 'fx.tail': [1100, 160] },
+  },
+  revuelto: {
+    title: 'Free Lamborghini Revuelto', author: 'ALIEEEN', license: 'CC-BY-4.0', src: 'https://sketchfab.com/3d-models/free-lamborghini-revuelto-cf52245eb68f48daa909c7ad2a8deaa3',
+    rot: 0, wb: 2.66, wheelAuto: true,
+    rules: [
+      [/^Body$/, 'body', 0xffffff], [/^(Carbon|Plastic)$/, 'gloss'], [/^Sphere$/, 'gloss', 0x14171b], [/^(Vents|Metal|Engine)$/, 'matte'],
+      [/^(Interior_black|Interior_Black|Interior_color|Steering_wheel|Start_button_lol|Cluster)$/, 'matte'], [/^Windows$/, 'sglass', 0x3a4450], [/^mirror$/, 'chrome', 0xc9cdd1],
+      [/^Exhaust$/, 'chrome', 0x9a9ca0, { exh: 1 }],
+      [/^(Headlight|Inside_Headlight)$/, 'gloss'], [/^(Headlight_light|Headlight_ligh_second|Light)$/, 'fx.hl0', 0xfff6e8], [/^Headlight_glass(\.001)?$/, null],
+      [/^(Taillight_glass|Tail_light|Tail_light_brake|Taillight_rear)$/, 'fx.tail', 0xff1e28], [/^Turning_light_glass$/, null], [/^Turning_light_(inside|right|Left)$/, 'gloss', 0x5a3410],
+      [/^Logo$/, null],
+      [/^Tire$/, 'tyre', 0x1e1e1f], [/^(material|Brake_rotor)$/, 'rim'], [/^Caliper$/, 'gloss'],
+    ],
+    keep: { body: [9000, 1150], gloss: [11000, 1100], matte: [5200, 0], chrome: [900, 0], sglass: [1400, 160], tyre: [640, 100], rim: [1150, 0], 'fx.tail': [1100, 160] },
+  },
 };
 const CAR = CARS[ID];
 if (!CAR || !SRC || !fs.existsSync(SRC)) { console.error('사용: node tools/car_bake.js <' + Object.keys(CARS).join('|') + '> <scene.gltf> [모듈 폴더]'); process.exit(1); }
@@ -74,6 +167,28 @@ const mulN = (m, p) => nrm([m[0] * p[0] + m[4] * p[1] + m[8] * p[2], m[1] * p[0]
   const doc = await new NodeIO().read(SRC);
   const parentOf = new Map(); for (const n of doc.getRoot().listNodes()) for (const c of n.listChildren()) parentOf.set(c, n);
   const anc = (n) => { const a = []; while (n) { a.push(n.getName()); n = parentOf.get(n); } return a; };
+  const strip = (n) => (CAR.strip ? n.replace(CAR.strip, '') : n);
+
+  // ---------- 0. 재질 → [묶음, 정점 색, 덧] ----------
+  //  mats(정확한 이름) 먼저 · 없으면 rules([정규식, 묶음, 색?, 덧?])를 차례로 · 묶음 null = 버림
+  //  색을 비우면 원본 색 = 재질 색 × 텍스처 평균 (선형으로 곱해 sRGB 16진으로) · 덧 { exh: 1 } 배기구 (불꽃 자리를 여기서 찾음)
+  const AUTO = {};
+  for (const m of doc.getRoot().listMaterials()) {
+    const bf = m.getBaseColorFactor(); let c = [bf[0], bf[1], bf[2]]; const tx = m.getBaseColorTexture();
+    if (tx && sharp) try { const px = await sharp(Buffer.from(tx.getImage())).resize(1, 1, { fit: 'fill' }).removeAlpha().raw().toBuffer(); c = c.map((v, i) => v * Math.pow(px[i] / 255, 2.2)); } catch (e) { /* 못 읽는 텍스처 */ }
+    const h = c.map((v) => Math.round(255 * Math.pow(Math.min(1, Math.max(0, v)), 1 / 2.2)));
+    AUTO[strip(m.getName())] = (h[0] << 16) | (h[1] << 8) | h[2];
+  }
+  const MAT = {};
+  const matOf = (mn) => {
+    if (mn in MAT) return MAT[mn];
+    let r = null;
+    if (CAR.mats && mn in CAR.mats) r = [CAR.mats[mn][0], CAR.mats[mn][1], CAR.mats[mn][2] || {}];
+    else for (const R of CAR.rules || []) if (R[0].test(mn)) { r = [R[1], R[2], R[3] || {}]; break; }
+    if (!r) throw new Error('설정에 없는 재질: ' + mn);
+    if (r[1] === undefined || r[1] === null) r[1] = AUTO[mn] === undefined ? 0x808080 : AUTO[mn];
+    return (MAT[mn] = r);
+  };
 
   // ---------- 1. 원본 삼각형 (원본 좌표) ----------
   //  T: { p: [a, b, c] (원본 좌표), n: 면 법선(원본 법선 쪽으로 감기 맞춤), m: 재질 이름, w: 바퀴 노드 이름 | null }
@@ -81,29 +196,39 @@ const mulN = (m, p) => nrm([m[0] * p[0] + m[4] * p[1] + m[8] * p[2], m[1] * p[0]
   for (const node of doc.getRoot().listNodes()) {
     const mesh = node.getMesh(); if (!mesh) continue;
     const A = anc(node), W = node.getWorldMatrix();
-    if (A.some((x) => CAR.drop.node.test(x))) { for (const pr of mesh.listPrimitives()) dropped += (pr.getIndices() ? pr.getIndices().getCount() : pr.getAttribute('POSITION').getCount()) / 3; continue; }
-    const wg = [CAR.wheelL.F, CAR.wheelL.R, ...CAR.wheelX].find((g) => A.includes(g)) || null;
+    if (CAR.drop && CAR.drop.node && A.some((x) => CAR.drop.node.test(x))) { for (const pr of mesh.listPrimitives()) dropped += (pr.getIndices() ? pr.getIndices().getCount() : pr.getAttribute('POSITION').getCount()) / 3; continue; }
+    const wg = CAR.wheelAuto ? null : [CAR.wheelL.F, CAR.wheelL.R, ...CAR.wheelX].find((g) => A.includes(g)) || null;
     for (const pr of mesh.listPrimitives()) {
-      const mn = (pr.getMaterial() ? pr.getMaterial().getName() : '').replace(CAR.strip, ''), pos = pr.getAttribute('POSITION'), nor = pr.getAttribute('NORMAL'), idx = pr.getIndices();
+      const mn = strip(pr.getMaterial() ? pr.getMaterial().getName() : ''), pos = pr.getAttribute('POSITION'), nor = pr.getAttribute('NORMAL'), idx = pr.getIndices();
       const cnt = idx ? idx.getCount() : pos.getCount();
-      if (CAR.drop.mat.test(mn)) { dropped += cnt / 3; continue; }
-      if (!(mn in CAR.mats)) throw new Error('설정에 없는 재질: ' + mn);
+      if (CAR.drop && CAR.drop.mat && CAR.drop.mat.test(mn)) { dropped += cnt / 3; continue; }
+      if (!matOf(mn)[0]) { dropped += cnt / 3; continue; }
       const P = [], N = [], e = [0, 0, 0];
       for (let i = 0; i < pos.getCount(); i++) { pos.getElement(i, e); P.push(mulP(W, e)); if (nor) { nor.getElement(i, e); N.push(mulN(W, e)); } }
       for (let i = 0; i < cnt; i += 3) {
         const ia = idx ? idx.getScalar(i) : i, ib = idx ? idx.getScalar(i + 1) : i + 1, ic = idx ? idx.getScalar(i + 2) : i + 2;
         let a = P[ia], b = P[ib], c = P[ic]; const fn = cross(sub(b, a), sub(c, a)); if (len(fn) < 1e-12) continue;
         if (nor) { const vn = [N[ia][0] + N[ib][0] + N[ic][0], N[ia][1] + N[ib][1] + N[ic][1], N[ia][2] + N[ib][2] + N[ic][2]]; if (dot(fn, vn) < 0) { const t = b; b = c; c = t; flipped++; } }
-        T.push({ p: [a, b, c], m: mn, w: wg });
+        T.push({ p: [a, b, c], m: mn, w: wg, nd: node.getName() });
       }
     }
   }
   if (CAR.mirror) for (const t of T) { for (const q of t.p) q[0] = -q[0]; const x = t.p[1]; t.p[1] = t.p[2]; t.p[2] = x; }
+  // 회전(세로축 · 도): 원본의 앞이 +z 가 아니면 — −90 = 앞이 +x 인 모델 · 90 = 앞이 −x · 180 = 앞이 −z
+  if (CAR.rot) { const a = CAR.rot * Math.PI / 180, cs = Math.round(Math.cos(a) * 1e6) / 1e6, sn = Math.round(Math.sin(a) * 1e6) / 1e6; for (const t of T) t.p = t.p.map((q) => [q[0] * cs + q[2] * sn, q[1], -q[0] * sn + q[2] * cs]); }
+  // 바퀴 자동(wheelAuto): 바퀴 노드가 따로 없는 모델 — 타이어 · 휠 묶음 삼각형을 타이어 상자의 가운데로 네 칸(앞 F · 뒤 R × 왼쪽 L(+x) · 오른쪽 X)에 나눔
+  if (CAR.wheelAuto) {
+    const kOf = (t) => matOf(t.m)[0], cc = (p) => [(p[0][0] + p[1][0] + p[2][0]) / 3, (p[0][1] + p[1][1] + p[2][1]) / 3, (p[0][2] + p[1][2] + p[2][2]) / 3];
+    const b = [1e9, -1e9, 1e9, -1e9]; for (const t of T) if (kOf(t) === 'tyre') for (const q of t.p) { b[0] = Math.min(b[0], q[0]); b[1] = Math.max(b[1], q[0]); b[2] = Math.min(b[2], q[2]); b[3] = Math.max(b[3], q[2]); }
+    const xm = (b[0] + b[1]) / 2, zm = (b[2] + b[3]) / 2;
+    for (const t of T) if (kOf(t) === 'tyre' || kOf(t) === 'rim') { const c = cc(t.p); t.w = (c[2] > zm ? 'F' : 'R') + (c[0] > xm ? 'L' : 'X'); }
+    CAR.wheelL = { F: 'FL', R: 'RL' }; CAR.wheelX = ['FX', 'RX'];
+  }
   console.log(`원본 삼각형 ${T.length} · 감기 뒤집음 ${flipped} · 버림 ${dropped}`);
 
   // ---------- 2. 게임 좌표 ----------
   //  바퀴 가운데: 타이어 삼각형의 상자 가운데 · 반지름 = 높이 / 2 · 폭 = x 폭
-  const wheelBox = (g) => { const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const t of T) if (t.w === g && CAR.mats[t.m][0] === 'tyre') for (const q of t.p) for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k], q[k]); b[k + 3] = Math.max(b[k + 3], q[k]); } return b; };
+  const wheelBox = (g) => { const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const t of T) if (t.w === g && matOf(t.m)[0] === 'tyre') for (const q of t.p) for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k], q[k]); b[k + 3] = Math.max(b[k + 3], q[k]); } return b; };
   const WB = {}; for (const g of [CAR.wheelL.F, CAR.wheelL.R, ...CAR.wheelX]) WB[g] = wheelBox(g);
   const ctr = (b) => [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2];
   const cF = ctr(WB[CAR.wheelL.F]), cR = ctr(WB[CAR.wheelL.R]), front = cF[2] > cR[2] ? 1 : -1;
@@ -124,17 +249,45 @@ const mulN = (m, p) => nrm([m[0] * p[0] + m[4] * p[1] + m[8] * p[2], m[1] * p[0]
   // ---------- 3. 묶음 나누기 ----------
   const groups = {}; const put = (k, p, col) => (groups[k] || (groups[k] = [])).push({ p, c: col });
   const face = (p) => nrm(cross(sub(p[1], p[0]), sub(p[2], p[0]))), cen = (p) => [(p[0][0] + p[1][0] + p[2][0]) / 3, (p[0][1] + p[1][1] + p[2][1]) / 3, (p[0][2] + p[1][2] + p[2][2]) / 3];
+  const EXH = [];
+  // 찾기 도움: LDBOX="x0,y0,z0,x1,y1,z1" (게임 좌표) 이면 가운데가 그 상자 안인 삼각형을 노드 · 재질별로 세어 보여 줌 (지울 조각 찾기)
+  if (process.env.LDBOX) { const b = process.env.LDBOX.split(',').map(Number), cnt = {}; for (const t of T) { const c = cen(t.p); if (c[0] > b[0] && c[1] > b[1] && c[2] > b[2] && c[0] < b[3] && c[1] < b[4] && c[2] < b[5]) cnt[t.nd + ' · ' + t.m] = (cnt[t.nd + ' · ' + t.m] || 0) + 1; } console.log('LDBOX', cnt); }
   for (const t of T) {
-    const [k, col] = CAR.mats[t.m];
+    const [k, col, opt] = matOf(t.m);
+    if (opt.exh) EXH.push(t);
     if (t.w) {   // 바퀴: 왼쪽 앞 · 뒤 하나씩만 (바퀴 가운데 기준)
       if (CAR.wheelX.includes(t.w)) continue;
       const W = t.w === CAR.wheelL.F ? WF : WR, tag = t.w === CAR.wheelL.F ? 'F' : 'R';
       put((k === 'tyre' ? 'wheel' : 'rim') + tag, t.p.map((q) => sub(q, W.c)), col); continue;
     }
-    const f = CAR.fx.find((F) => F.mat === t.m && F.t(cen(t.p), face(t.p), B));
+    const f = (CAR.fx || []).find((F) => (F.mat === undefined || F.mat === t.m) && (!F.node || F.node.test(t.nd)) && F.t(cen(t.p), face(t.p), B));
     if (f) { if (f.k) put(f.k, t.p, f.col); continue; }   // k 가 없으면 버림
     put(k, t.p, col);
   }
+
+  // ---------- 3b. 배기구 끝 (불꽃 자리) · 헤드램프 빛 가운데 (빛줄기 자리) ----------
+  //  배기 재질 삼각형을 이어진 조각으로 나눠 상자를 구하고, 맨 뒤(가장 작은 z)에서 25 cm 안의 조각만 — 같은 관의 안팎(가운데가 8 cm 안)은 하나로
+  //  CAR.exh 가 있으면 그것을 씀 ([x, y, z, 반지름] · 게임 좌표 m)
+  function boxes(list) {
+    const id = new Map(), par = [], fnd = (a) => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; };
+    const vi = (q) => { const k = Math.round(q[0] * 1e4) + ',' + Math.round(q[1] * 1e4) + ',' + Math.round(q[2] * 1e4); let v = id.get(k); if (v === undefined) { v = par.length; id.set(k, v); par.push(v); } return v; };
+    const tv = list.map((t) => t.p.map(vi)); for (const [a, b, c] of tv) { par[fnd(b)] = fnd(a); par[fnd(c)] = fnd(a); }
+    const bx = new Map(); list.forEach((t, i) => { const r = fnd(tv[i][0]); let b = bx.get(r); if (!b) bx.set(r, (b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9])); for (const q of t.p) for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k], q[k]); b[k + 3] = Math.max(b[k + 3], q[k]); } });
+    return [...bx.values()];
+  }
+  let exh = CAR.exh || [];
+  if (!CAR.exh && EXH.length) {
+    const bs = boxes(EXH).filter((b) => Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) > 0.03), z0 = Math.min(...bs.map((b) => b[2]));
+    for (const b of bs.filter((b) => b[2] < z0 + 0.25).sort((a, c) => Math.max(c[3] - c[0], c[4] - c[1]) - Math.max(a[3] - a[0], a[4] - a[1]))) {
+      const e = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, b[2], Math.max(b[3] - b[0], b[4] - b[1]) / 2];
+      if (!exh.some((o) => Math.abs(o[0] - e[0]) < 0.08 && Math.abs(o[1] - e[1]) < 0.08)) exh.push(e);
+    }
+    exh = exh.slice(0, 6).sort((a, c) => c[0] - a[0]);
+  }
+  exh = exh.map((e) => e.map((v) => Math.round(v * 1000) / 1000));
+  const hlL = (groups['fx.hl0'] || []).map((t) => t.p).filter((p) => p[0][0] + p[1][0] + p[2][0] > 0);
+  const hl = hlL.length ? [0, 1, 2].map((k) => Math.round(hlL.reduce((a, p) => a + (p[0][k] + p[1][k] + p[2][k]) / 3, 0) / hlL.length * 1000) / 1000) : null;
+  console.log('배기구 끝', JSON.stringify(exh), '· 헤드램프 빛(왼쪽)', JSON.stringify(hl));
 
   // ---------- 4. 코드로 만드는 부품: 브레이크 디스크(휠 안) · 캘리퍼(차체) ----------
   //  디스크: 바퀴 가운데 기준 · 안쪽(−x)으로 휠 폭의 0.22 · 구멍 대신 어두운 줄 · 가운데 허브
@@ -153,7 +306,7 @@ const mulN = (m, p) => nrm([m[0] * p[0] + m[4] * p[1] + m[8] * p[2], m[1] * p[0]
     for (const f of F) { put(k, [v[f[0]], v[f[1]], v[f[2]]], col); put(k, [v[f[0]], v[f[2]], v[f[3]]], col); }
   };
   const D = CAR.disc, Cc = CAR.caliper;
-  for (const [tag, W] of [['F', WF], ['R', WR]]) {
+  if (D) for (const [tag, W] of [['F', WF], ['R', WR]]) {
     const xd = -W.w * 0.22, sc = W.r / 0.36;
     ring('rim' + tag, xd, D.r0 * sc, D.r1 * sc, D.t, 28, D.col, (i) => (i % 4 === 0 ? 0x3a3c40 : D.col));
     ring('rim' + tag, xd, 0.035 * sc, D.r0 * sc, D.t + 0.03, 12, 0x2a2c2e);
@@ -228,7 +381,7 @@ const mulN = (m, p) => nrm([m[0] * p[0] + m[4] * p[1] + m[8] * p[2], m[1] * p[0]
   let q = 0; for (const p of Object.values(parts)) for (const v of p.p) q = Math.max(q, Math.abs(v)); q = q / 32767;
   const chunks = []; let off = 0; const H = { id: ID, title: CAR.title, author: CAR.author, license: CAR.license, src: CAR.src, q, g: {},
     wheels: [[WF.x, WF.c[1], WF.c[2], 1], [-WF.x, WF.c[1], WF.c[2], 1], [WR.x, WR.c[1], WR.c[2], 0], [-WR.x, WR.c[1], WR.c[2], 0]], wrF: WF.r, wrR: WR.r,
-    box: { x: [gb[0], gb[3]], y: [0, gb[4]], z: [gb[2], gb[5]] } };
+    box: { x: [gb[0], gb[3]], y: [0, gb[4]], z: [gb[2], gb[5]] }, exh, hl };
   const add = (buf) => { const pad = (4 - (buf.length % 4)) % 4, o = off; chunks.push(buf, Buffer.alloc(pad)); off += buf.length + pad; return [o, buf.length]; };
   let tri = 0, triLo = 0;
   for (const [name, p] of Object.entries(parts)) {

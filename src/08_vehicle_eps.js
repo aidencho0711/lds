@@ -259,6 +259,45 @@ const VehFx = (() => {
         GunSkin.fx.emit(pool, p, st.vx * 0.82, 0.05, st.vz * 0.82, TR.cols[(Math.random() * TR.cols.length) | 0], 0.09 + Math.random() * 0.07, 0.3 + Math.random() * 0.25, { so: 0.55, grow: -0.6, drag: 1.5 });
       }
     }
+    st.acc = (st.acc || 0) + (-dec - (st.acc || 0)) * k(8);
+    const S = skinOf(P);
+    if (S && S.fire && drv && near && P.root.visible && typeof GunSkin !== 'undefined' && P.root.parent) fire(v, P, st, S.fire, dt);
+  }
+  // ---------- v41.7 배기 불꽃 (스킨의 fire — 슈퍼카) ----------
+  //  세게 밟아 속도를 올리는 동안 배기구 끝에서 깜빡이는 불꽃(안쪽 파랑 → 노랑 · 주황) · 기어가 올라갈 때마다 펑 하고 큰 불덩이 + 소리
+  //  가속 페달을 떼면 잠깐 타닥타닥 후연소 · 가까이(90 m)서 보일 때만 · 기어 = 엔진 소리와 같은 계산 (08_vehicle.js engineAudio — 불꽃 차는 6단)
+  //  fire: { at: [[x, y, z, 배기구 반지름]] (차 모양 좌표 · +z 앞), dir: 뿜는 쪽 (기본 뒤 [0, 0, -1]) }
+  const FIRE_C = [0x6f9cff, 0xffb347, 0xff7a1e, 0xff4a12], _fp = new THREE.Vector3(), _fd = new THREE.Vector3();
+  function flame(P, st, F, n, big) {
+    const pool = GunSkin.fx.pool(P.root.parent), d = F.dir || [0, 0, -1];
+    P.body.updateWorldMatrix(true, false);
+    _fd.set(d[0], d[1], d[2]).normalize().transformDirection(P.body.matrixWorld);
+    for (const a of F.at) {
+      _fp.set(a[0], a[1], a[2]); P.body.localToWorld(_fp); const r = a[3];
+      for (let i = 0; i < n; i++) {
+        const s = big ? 6 + Math.random() * 7 : 3.5 + Math.random() * 4, j = (big ? 1.6 : 0.9) * (Math.random() - 0.5);
+        const c = i === 0 && !big ? FIRE_C[0] : FIRE_C[1 + ((Math.random() * 3) | 0)];
+        GunSkin.fx.emit(pool, _fp, st.vx + _fd.x * s + j, _fd.y * s + 0.3 + Math.random() * 0.5, st.vz + _fd.z * s - j * _fd.x, c,
+          r * (big ? 3.4 : 2.3) * (0.7 + Math.random() * 0.6), (big ? 0.09 : 0.05) + Math.random() * (big ? 0.09 : 0.05), { so: 0.35, grow: big ? 1.8 : 1.1, drag: 3 });
+      }
+    }
+  }
+  function fire(v, P, st, F, dt) {
+    const thr = Math.abs(v.ctrl ? v.ctrl.throttle : 0), ratio = clamp(Math.abs(v.f || 0) / v.T.vmax, 0, 1.1), g = Math.min(5, Math.floor(ratio * 6)), own = !!(v.driver && v.driver.isPlayer);
+    const pop = (big) => { if (typeof Audio !== 'undefined' && Audio.backfire) Audio.backfire(v.pos, own, big); };
+    // 변속: 단이 오를 때 (밟고 있을 때만) — 펑
+    if (st.gear !== undefined && g > st.gear && thr > 0.4) { flame(P, st, F, 7, true); pop(true); }
+    st.gear = g;
+    // 가속 중 깜빡임: 0.05~0.14초마다 켜졌다 꺼졌다 (빠를수록 자주 켜짐)
+    if (thr > 0.55 && ratio > 0.04 && ratio < 0.97 && st.acc > 0.8) {
+      if ((st.flT = (st.flT || 0) - dt) <= 0) { st.flT = 0.05 + Math.random() * 0.09; st.flOn = Math.random() < 0.45 + 0.4 * ratio; }
+      if (st.flOn) { st.fl = (st.fl || 0) + dt * 40; for (; st.fl >= 1; st.fl--) flame(P, st, F, 1, false); }
+    } else st.flOn = false;
+    // 후연소: 빠르게 달리다 가속 페달을 떼면 0.5~0.9초 동안 타닥 (한 번 터지면 2.2초 쉼)
+    st.crkCd = Math.max(0, (st.crkCd || 0) - dt);
+    if ((st.thrP || 0) > 0.6 && thr < 0.15 && ratio > 0.3 && st.crkCd <= 0) { st.crk = 0.5 + Math.random() * 0.4; st.crkCd = 2.2; st.crkT = 0; }
+    if (st.crk > 0) { st.crk -= dt; if ((st.crkT -= dt) <= 0) { st.crkT = 0.07 + Math.random() * 0.13; flame(P, st, F, 3, false); pop(false); } }
+    st.thrP = thr;
   }
   // ---------- 컷신·진열장: 운전자가 막 시동을 건 것처럼 (t = 시동 뒤 시간) ----------
   function preview(P, t, o = {}) {
@@ -279,5 +318,6 @@ const VehFx = (() => {
     if (!P.efxA.serial) setSerial(P, typeof Eco !== 'undefined' && P.skin ? Eco.serialOf(P.skin) : '');
     preview(P, 6 + st.show, { still: 1.0 });
   }
-  return { attach, apply, update, preview, showroom, setSerial, mkL, hash5, SCRIPT, TRAIL, ACC, common, parked, pulseOf };   // common·parked·pulseOf: 새 차량 스크립트가 공통 연출(브레이크·빛줄기·정차)을 그대로 씀   // v41 ACC: 다른 파일이 차량 화면 강조색을 더함 (ARDENTE RS · FULMINE R)   // v31 SCRIPT·TRAIL: 다른 파일이 차량 연출을 더함 (08_vehicle_eps_brdm.js)
+  const flameNow = (P, big) => { const S = skinOf(P); if (S && S.fire && P && P.root.parent && typeof GunSkin !== 'undefined') flame(P, stOf(P), S.fire, big ? 7 : 3, big); };   // 진열장 · 시험용
+  return { attach, apply, update, preview, showroom, setSerial, mkL, hash5, SCRIPT, TRAIL, ACC, common, parked, pulseOf, flame: flameNow };   // common·parked·pulseOf: 새 차량 스크립트가 공통 연출(브레이크·빛줄기·정차)을 그대로 씀   // v41 ACC: 다른 파일이 차량 화면 강조색을 더함 (ARDENTE RS · FULMINE R)   // v31 SCRIPT·TRAIL: 다른 파일이 차량 연출을 더함 (08_vehicle_eps_brdm.js)
 })();
