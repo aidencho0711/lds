@@ -5,7 +5,7 @@
 //  · 765LT SPIDER (V007): zizian 의 「3d model Supercar McLaren 765LT VR Ready」 (Sketchfab · CC BY 4.0) — 삼각형 22만 → 약 3.2만 · 로고와 다른 모델 이름이 붙은 부품은 지우고
 //    원본에 없는 브레이크 디스크 · 캘리퍼는 굽기 도구가 코드로 더함 (McLaren · 765LT 는 McLaren Automotive 의 상표 — 이 게임은 McLaren 과 관계없음)
 //  · 로비가 뜬 뒤(페이지가 다 뜨고 4초) 늦게 하나씩 받는다 (가진 차 먼저 · v41.7) — c/car-<id>.해시.bin (서비스 워커가 캐시) · 그 전에 상점 · 창고가 그 차를 그리려 하면 바로 받기 시작
-//    받기 전에는 스킨을 등록하지 않아(VehModels.has 거짓) 기본 세단 모양 · 받으면 등록하고 상점 썸네일을 다시 그림 (Shop.vehReady)
+//    받기 전에는 스킨을 등록하지 않아(VehModels.has 거짓) 그 차종의 기본 모양(v42.1 부터 2인승은 2인승 세단 · GEMERA 는 세단) · 받으면 등록하고 상점 썸네일을 다시 그림 (Shop.vehReady)
 //  · 묶음: body(도색 차체 — 정점 색 흰색) · gloss(카본 · 유광 검정 · 캘리퍼) · matte(실내 · 그릴) · sglass(유리) · 거리 단계(.lo — 없는 묶음은 멀리서 숨김)
 //    바퀴: 앞(wheelF · rimF)과 뒤(wheel · rim)의 왼쪽 것만 — 오른쪽은 x 를 뒤집어 씀 (05_models_veh.js wheelFlip) · 휠(rim)은 멀리서 숨김
 //    빛(엡실론 연출 · 08_vehicle_eps_real.js): hl0 헤드램프 속 · tail 후미등 칼날(렌즈 유리는 굽기에서 뺌) · brake = tail 모양을 법선 쪽으로 2 mm 띄워 더 밝은 빨강으로 (겹쳐 깜빡이지 않게)
@@ -65,7 +65,7 @@ const RealCars = (() => {
     if (D[id] || busy[id] || bad[id] || !ADDR || !ADDR[id] || typeof fetch !== 'function') return busy[id] || null;
     busy[id] = fetch(ADDR[id]).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
       .then((buf) => { D[id] = parse(buf); busy[id] = null; ready(id); })
-      .catch((e) => { bad[id] = true; busy[id] = null; console.warn('차 모델을 받지 못함 — 기본 세단 모양으로', id, e && e.message); });
+      .catch((e) => { bad[id] = true; busy[id] = null; console.warn('차 모델을 받지 못함 — 차종 기본 모양으로', id, e && e.message); });
     return busy[id];
   }
   const loadAll = () => { for (const id in SKIN) load(id); };   // 한꺼번에 (시험용)

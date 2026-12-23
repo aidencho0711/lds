@@ -560,6 +560,7 @@ const Audio = (() => {
   const ENG = {
     sedan: { f0: 34, f1: 92, lp: 950, g: 0.2, w2: 'square' },
     buggy: { f0: 40, f1: 138, lp: 1500, g: 0.23, w2: 'sawtooth' },     // v42 버기: 소음기가 짧은 가벼운 엔진 — 거칠고 높이 돎
+    coupe: { f0: 38, f1: 150, lp: 2100, g: 0.21, w2: 'sawtooth', ws: 2.6, q: 2.0, x3: { r: 1.5, w: 'sawtooth', g: 0.1 } },   // v42.1 2인승 세단: 앞 엔진 V8 쿠페 — 낮게 으르렁대다 높이 돎
     pickup: { f0: 28, f1: 78, lp: 820, g: 0.24, w2: 'square' },
     uaz: { f0: 24, f1: 66, lp: 700, g: 0.27, w2: 'sawtooth' },
     brdm: { f0: 19, f1: 54, lp: 560, g: 0.32, w2: 'sawtooth' },        // v31 BRDM: 낮고 무거운 장갑차 디젤

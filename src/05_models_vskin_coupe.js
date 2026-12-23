@@ -274,9 +274,9 @@ const CoupeKit = (() => {
     m.add(new THREE.BoxGeometry(0.012, 0.022, 0.008), L(0, 0.168, -0.004), c.accent);   // 12시 표시
     tube(m, [0.4, 0.955, 0.47], [0.4, 0.86, 0.6], 0.03, 0x1b1c1e, 8);
     for (const s of [1, -1]) tube(m, [0.4 + s * 0.06, 0.985, 0.47], [0.4 + s * 0.11, 0.99, 0.47], 0.006, 0x8a8e93, 4);   // 패들 시프트
-    // 앞좌석 둘 (버킷) · 뒷좌석 (작은 2인)
+    // 앞좌석 둘 (버킷) · 뒷좌석 (작은 2인 — v42.1 zr: null 이면 없음 · 2인승 세단 05_models_veh_coupe.js)
     for (const s of [1, -1]) bucket(m, s * 0.4, -0.3, c.seat, c.ins, fl, { h: c.seatH || 1.2 });
-    for (const s of [1, -1]) {
+    if (c.zr !== null) for (const s of [1, -1]) {
       const z = c.zr;
       m.add(aurShape([[z + 0.26, fl + 0.17], [z + 0.26, fl + 0.21], [z - 0.12, fl + 0.18], [z - 0.24, fl + 0.3], [z - 0.32, c.rearH], [z - 0.4, c.rearH], [z - 0.36, fl + 0.12], [z - 0.16, fl + 0.02], [z + 0.24, fl + 0.02]], 0.42, 'zy', 0.016), mtx(s * 0.4 - 0.21, 0, 0), c.seat);
     }

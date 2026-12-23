@@ -4331,7 +4331,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v42</div>
+    <div class="bs-ver">v42.1</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -6394,6 +6394,7 @@ const Audio = (() => {
   const ENG = {
     sedan: { f0: 34, f1: 92, lp: 950, g: 0.2, w2: 'square' },
     buggy: { f0: 40, f1: 138, lp: 1500, g: 0.23, w2: 'sawtooth' },     // v42 버기: 소음기가 짧은 가벼운 엔진 — 거칠고 높이 돎
+    coupe: { f0: 38, f1: 150, lp: 2100, g: 0.21, w2: 'sawtooth', ws: 2.6, q: 2.0, x3: { r: 1.5, w: 'sawtooth', g: 0.1 } },   // v42.1 2인승 세단: 앞 엔진 V8 쿠페 — 낮게 으르렁대다 높이 돎
     pickup: { f0: 28, f1: 78, lp: 820, g: 0.24, w2: 'square' },
     uaz: { f0: 24, f1: 66, lp: 700, g: 0.27, w2: 'sawtooth' },
     brdm: { f0: 19, f1: 54, lp: 560, g: 0.32, w2: 'sawtooth' },        // v31 BRDM: 낮고 무거운 장갑차 디젤
@@ -9287,8 +9288,8 @@ async function generateWorld(mapId, scene, progress) {
     }
     // 5) 차량: 모든 종류 (파괴되거나 오래 방치되면 제자리에 다시 생김)
     {
-      [['brdm', -99], ['uaz', -90], ['pickup', -83], ['sedan', -76], ['moto', -69.5], ['moto', -65], ['horse', -59], ['bike', -54.5], ['bike', -52], ['buggy', -46.5]].forEach(([type, x]) => T.park.push({ type, x, z: 160, yaw: Math.PI }));   // 초대규모 2부 자전거 둘 · v42 버기
-      const y = gy(-74, 172); sign(-74, y + 2.6, 171, Math.PI, '차량', '말·자전거·오토바이·세단·버기·픽업·UAZ — 서쪽 점프대 · 외곽 순환 트랙 · 서쪽 언덕', 5, 1.1);
+      [['brdm', -99], ['uaz', -90], ['pickup', -83], ['sedan', -77.5], ['coupe', -72.5], ['moto', -68], ['moto', -64.5], ['horse', -59], ['bike', -54.5], ['bike', -52], ['buggy', -46.5]].forEach(([type, x]) => T.park.push({ type, x, z: 160, yaw: Math.PI }));   // 초대규모 2부 자전거 둘 · v42 버기 · v42.1 2인승 세단(세단 옆 — 포장 마당 안)
+      const y = gy(-74, 172); sign(-74, y + 2.6, 171, Math.PI, '차량', '말·자전거·오토바이·세단·2인승 세단·버기·픽업·UAZ — 서쪽 점프대 · 외곽 순환 트랙 · 서쪽 언덕', 5, 1.1);
       addBox(-96, y, 171.6, -44, y + 0.9, 172.0, 0x5a5f55);
       poi('차량', -74, 160); poi('오프로드 언덕', -140, -60); poi('순환 트랙', 205, 0);
     }
@@ -17766,7 +17767,7 @@ function smoothstep01(t) { return t * t * (3 - 2 * t); }
 
 // ---------- 탑승 자세 (08_vehicle.js의 Veh.animateRider가 부름) ----------
 //  운전: 두 손을 핸들(차) / 손잡이(오토바이) / 고삐(말)에. 동승자: 총을 들고 조준 방향으로 상체를 돌림
-const WHEEL = { sedan: [0.4, 0.98, 0.42, -0.45, 0.17], buggy: [0.38, 0.97, 0.42, 0.25, 0.155], pickup: [0.42, 1.24, 0.72, -0.5, 0.18], uaz: [0.42, 1.27, 0.4, 0.4, 0.19], brdm: [0.45, 1.3, 1.02, -0.7, 0.2] };
+const WHEEL = { sedan: [0.4, 0.98, 0.42, -0.45, 0.17], buggy: [0.38, 0.97, 0.42, 0.25, 0.155], coupe: [0.4, 0.87, 0.12, -0.45, 0.17], pickup: [0.42, 1.24, 0.72, -0.5, 0.18], uaz: [0.42, 1.27, 0.4, 0.4, 0.19], brdm: [0.45, 1.3, 1.02, -0.7, 0.2] };
 // v41.5 스킨이 정하는 탑승 자리 (VSKINS[id].seats 좌석 · wheel 핸들 고리 · hb 피격 상자 — 예: 낮게 앉는 ARDENTE RS) · 없으면 차종 값 그대로
 const vRide = (v, k) => { const s = v && v.skin && VSKINS[v.skin]; return s ? s[k] : undefined; };
 const vSeats = (v) => vRide(v, 'seats') || v.T.seats;
@@ -34668,6 +34669,184 @@ const BuggyKit = (() => {
 })();
 VehModels.addType('buggy', () => BuggyKit.build());
 
+// ---------- 05_models_veh_coupe.js ----------
+// ============================================================
+// 05_models_veh_coupe.js — v42.1 새 차종 「2인승 세단」 기본 모델 · Coupe2Kit (자체 디자인 — 실제 회사 이름 · 배지 · 모양은 쓰지 않음)
+//  · 앞 엔진 2인승 스포츠 쿠페: 앞바퀴 뒤까지 긴 보닛(가운데 파워 돔 · 양옆 배출구) · 뒷바퀴 앞으로 물러앉은 실내 · 길게 누운 앞유리
+//    → 꼬리까지 한 번에 흘러내리는 패스트백 지붕과 짧게 치켜 올린 덕테일 · 뒷바퀴 위로 부푼 넓은 엉덩이 · 앞바퀴 뒤 옆 아가미(배출구 셋)
+//  · 앞: 펜더 끝을 감싸는 가는 칼날 헤드램프(프로젝터 둘 · LED 눈썹 · 투명 덮개) · 가운데 넓은 타원 입(도장 가로 날) · 양옆 작은 흡입구 · 검은 스플리터
+//  · 뒤: 덕테일 밑 전폭 빛 띠 + 양 끝 세로 후미등 · 번호판 · 검은 디퓨저(지느러미 넷) 속 가운데 배기 둘 · 짙은 청록 메탈릭 · 10 살 은색 휠
+//  · 실내(유리 너머로 보임): CoupeKit.cockpit 을 낮추고 뒤로 물려 씀 — 코냑 가죽 버킷 둘 · 대시 · 콘솔 · 핸들 (뒷좌석 없음)
+//  · 차체 · 그린하우스 · 바퀴 · 실내 도구는 CoupeKit(05_models_vskin_coupe.js) · 조형 도구는 VehModels.kit.vs — 둘 다 뒤 파일이라 지을 때(build) 찾음
+//  · 좌석 [±0.4, 0.35, −0.6] · 핸들 고리(04_motion.js WHEEL.coupe) · 바퀴 [±0.8, 0.34, ±1.33] · wr 0.34 — 물리 · 충돌은 08_vehicle.js VEH_TYPES.coupe · 08_vehicle_phys.js VPH.coupe
+//  · 재질 여섯(광택 · 무광 · 유리 · 전조등 · 후미등 · 크롬) + 바퀴 4 × (타이어 · 휠) · 거리 단계(LOD): 같은 로프트를 성기게 · 실내 생략 · 바퀴는 원기둥
+// ============================================================
+const Coupe2Kit = (() => {
+  const DY = -0.11, DZ = -0.3;   // CoupeKit.cockpit(세단 자리: 엉덩이 y 0.46 · z −0.3 · 핸들 [0.4, 0.98, 0.42]) 을 옮기는 양 → 엉덩이 y 0.35 · z −0.6 · 핸들 [0.4, 0.87, 0.12]
+  const WR = 0.34, WW = 0.27, WX = 0.8, ZF = 1.33, ZR = -1.33, ZW = 0.72;   // ZW: 앞유리 밑(카울) z
+  const SEAT = [0.4, 0.35, -0.6], WHL = [0.4, 0.98 + DY, 0.42 + DZ, -0.45, 0.17];
+  const nrm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  function build() {
+    const CK = CoupeKit, K = VehModels.kit, { VB, mtx, tube } = K, { curve, aurShape, aurProj, aurN, aurPatch, aurRim, aurFin, aurStrip, mixHex } = K.vs;
+    const P = 0x06282e, BK = 0x0d0e10, DK = 0x070708, TR = 0x16171a, CB = 0x141517, EB = 0x111214, GL = 0x7d909f;
+    const gloss = new VB(), matte = new VB(), sglass = new VB(), lamp = new VB(), tail = new VB(), chrome = new VB();
+    const lo = { gloss: new VB(), matte: new VB(), sglass: new VB(), lamp: new VB(), tail: new VB() };
+    const wheels = [[WX, WR, ZF, 1], [-WX, WR, ZF, 1], [WX, WR, ZR, 0], [-WX, WR, ZR, 0]];
+    const arch = (z) => ({ z, y: WR, R: WR + 0.05, inx: WX - WW / 2 - 0.04, lip: 0.12, flare: 0.012 });
+    const both = (fn) => { fn(1); fn(-1); };
+    // ---------- 차체: 긴 보닛 · 낮은 허리 · 넓은 뒤 엉덩이 · 덕테일 ----------
+    //  보닛 가운데 파워 돔 (윗면 높이에 더함 — 카울 앞에서 솟아 코 앞에서 잦아듦)
+    const dome = (z, ax) => { const t = clamp(1 - ax / 0.3, 0, 1), s = clamp((z - 0.85) / 0.3, 0, 1) * clamp((2.08 - z) / 0.3, 0, 1); return 0.03 * s * s * (3 - 2 * s) * t * t * (3 - 2 * t); };
+    const WB = [[-2.06, 0.56], [-1.75, 0.66], [-1.3, 0.72], [-0.9, 0.752], [-0.3, 0.765], [0.3, 0.763], [ZW, 0.74]];
+    const B = CK.Body({ z0: -2.22, z1: 2.28, dome,
+      hw: [[-2.22, 0.78], [-2.17, 0.86], [-2.05, 0.915], [-1.75, 0.948], [-1.33, 0.96], [-0.95, 0.935], [-0.5, 0.905], [0.2, 0.9], [0.8, 0.908], [1.33, 0.93], [1.75, 0.915], [2.0, 0.875], [2.17, 0.8], [2.28, 0.62]],
+      y0: [[-2.22, 0.3], [-2.14, 0.22], [-1.95, 0.165], [-1.6, 0.145], [1.7, 0.14], [2.05, 0.15], [2.2, 0.18], [2.28, 0.23]],
+      yr: [[-2.22, 0.36], [-2.1, 0.28], [-1.85, 0.24], [-1.5, 0.225], [1.6, 0.22], [2.0, 0.235], [2.2, 0.26], [2.28, 0.28]],
+      ri: [[-2.22, 0.03], [-2.0, 0.05], [-1.6, 0.065], [1.6, 0.065], [2.1, 0.05], [2.28, 0.03]],
+      yk: [[-2.22, 0.66], [-1.75, 0.67], [-1.33, 0.655], [-0.8, 0.6], [0, 0.575], [0.8, 0.585], [1.33, 0.605], [1.9, 0.59], [2.15, 0.54], [2.28, 0.48]],
+      yS: [[-2.22, 0.915], [-2.15, 0.935], [-2.0, 0.93], [-1.7, 0.915], [-1.4, 0.895], [-1.05, 0.862], [-0.6, 0.842], [0, 0.832], [0.6, 0.83], [1.0, 0.826], [1.33, 0.82], [1.7, 0.795], [1.95, 0.755], [2.12, 0.69], [2.22, 0.62], [2.28, 0.55]],
+      si: [[-2.22, 0.07], [-2.0, 0.11], [-1.6, 0.15], [-1.2, 0.14], [-0.7, 0.1], [0.4, 0.09], [1.0, 0.1], [1.33, 0.12], [1.9, 0.13], [2.28, 0.1]],
+      yT: [[-2.22, 0.93], [-2.15, 0.948], [-2.0, 0.935], [-1.7, 0.9], [-1.35, 0.865], [-1.0, 0.84], [0.85, 0.81], [1.1, 0.8], [1.5, 0.778], [1.85, 0.742], [2.05, 0.7], [2.2, 0.64], [2.28, 0.57]],
+      cr: [[-2.1, 0], [-1.7, 0.012], [-1.33, 0.016], [-0.95, 0], [0.9, 0], [1.33, 0.016], [1.85, 0.01], [2.2, 0]],
+      wheels: [arch(ZF), arch(ZR)], tub: { z0: -1.3, z1: ZW, fl: 0.16, wb: WB } });
+    const F = B.F, inSk = (z) => z < 0.7 && z > -0.86;
+    // 차체 색: 바닥 · 우물 = 검정 · 문 아래 스커트 = 카본 · 욕조(문 윗턱 = 도장, 도어 트림 · 바닥 = 실내색) · 패스트백 유리 아래 짐칸 = 어둡게
+    const bodyCol = (r0, r1, j, m) => {
+      if (j < 4) return DK;
+      if (r0.z === r1.z) return r0.tub !== r1.tub ? TR : DK;
+      if (j === 4 && inSk(m[2])) return CB;
+      if (j <= 5 && (m[2] > 2.12 || m[2] < -2.1)) return BK;
+      if (r0.tub && r1.tub && j >= 14) return j >= 18 ? 0x2a1d15 : 0x3a2a20;
+      if (j >= 13 && m[2] > -2.04 && m[2] < -1.3 && Math.abs(m[0]) < 0.6) return EB;
+      return P;
+    };
+    const pick = (V) => (r0, r1, j, m) => { const c = bodyCol(r0, r1, j, m); return c === P ? c : [V, c]; };
+    B.loft(gloss, 0.09, pick(matte), null, () => P);
+    B.loft(lo.gloss, 0.2, pick(lo.matte), [0, 1, 4, 6, 7, 9, 11, 12, 13, 14, 15, 17, 18, 19, 20], () => P);
+    // ---------- 그린하우스: 길게 누운 앞유리 → 헬멧 위 1~2 cm 지붕 → 꼬리까지 흘러내리는 패스트백 ----------
+    //  칸: 0 덕테일 윗면(도장) · 1 패스트백 유리(옆은 도장 세일) · 2 C 필러(도장) · 3 쿼터 유리 · 4 B 필러(검정) · 5 문 유리 · 6 앞유리 + 옆 유리 · 7 앞유리 + 미러 삼각(검정)
+    const Cb = CK.Cabin(B, { z0: -2.06, z1: ZW, ce: 0.05, bulge: 0.016, wb: WB,
+      R: [[-2.06, 0.955], [-1.9, 1.02], [-1.65, 1.11], [-1.4, 1.19], [-1.15, 1.26], [-0.9, 1.31], [-0.65, 1.334], [-0.4, 1.338], [-0.15, 1.324], [0.04, 1.296], [0.2, 1.215], [0.38, 1.1], [0.55, 0.98], [ZW, 0.85]],
+      xe: [[-2.06, 0.46], [-1.6, 0.54], [-1.1, 0.59], [-0.5, 0.61], [0.04, 0.6], [0.4, 0.63], [ZW, 0.69]],
+      keys: [{ zb: -2.06, ze: -2.06 }, { zb: -1.9, ze: -1.9, n: 2 }, { zb: -1.42, ze: -1.28, n: 6 }, { zb: -1.2, ze: -1.02, n: 2 }, { zb: -1.0, ze: -0.86, n: 2 }, { zb: -0.97, ze: -0.82, n: 1 },
+        { zb: 0.06, ze: 0.04, n: 8 }, { zb: 0.46, ze: 0.46, n: 5 }, { zb: ZW, ze: ZW, n: 3 }] });
+    const cabZone = (V) => (seg, j) => {
+      if (j < 6) { if (seg <= 2) return P; if (j === 0 || j === 5) return [V.matte, BK]; if (seg === 3 || seg === 5 || seg === 6) return [V.sglass, GL]; return [V.matte, BK]; }
+      if (j === 6) return P;
+      if (seg === 1 || seg >= 6) return [V.sglass, GL];
+      return P;
+    };
+    const cab = Cb.build(gloss, 1, false, cabZone({ matte, sglass })), cabL = Cb.build(lo.gloss, 0.4, true, cabZone({ matte: lo.matte, sglass: lo.sglass }));
+    // 패스트백 유리 아래 옆벽 (지붕 레일 안쪽 → 짐칸 바닥) · 덕테일 덮개 뒤 마개 (덮개 → 차체 윗면)
+    for (const [c, g, m2, j7] of [[cab, gloss, matte, 7], [cabL, lo.gloss, lo.matte, 5]]) {
+      const rows = c.RW.map((r, i) => [r, c.P[i]]).filter(([r], i) => r.seg === 1 || (c.RW[i + 1] && c.RW[i + 1].seg === 1));
+      CK.surf(m2, rows.map(([r, p]) => { const q = p[j7], yb = B.topY(r.ze, q[0] - 0.012); return [q, [q[0] - 0.012, Math.min(q[1], yb - 0.01), r.ze]]; }), () => EB, [], [], true);
+      const t = c.P[0]; CK.surf(g, t.map((q) => [q, [q[0], Math.min(q[1], B.topY(q[2], q[0]) - 0.004), q[2]]]), () => P, [], [], true);
+    }
+    // ---------- 표면 도구 · 투영면 ----------
+    const TP = (X, Y) => [X, B.topY(Y, X), Y]; TP.ax = [0, 1, 0]; TP.ey = [0, 0, 1];
+    const FR = aurProj(B, [0, 0, -1], [0, 1, 0], [0, 0, B.z1], 0.3, 0.9);
+    const HL = aurProj(B, nrm([0, -0.3, -0.95]), [0, 0.95, -0.3], [0, 0.62, 2.2], 0.5, 1.3);
+    const sideLine = (s, z0, z1, y0, y1, n) => Array.from({ length: n + 1 }, (_, k) => B.meshP(s, lerp(z0, z1, k / n), lerp(y0, y1, k / n), 0.0015));
+    // ---------- 패널 틈: 문 앞뒤 · 문 아래 · 긴 보닛(클램셸) · 앞뒤 범퍼 ----------
+    const ZD0 = 0.74, ZD1 = -0.88;
+    both((s) => {
+      CK.ribbon(matte, sideLine(s, ZD0, ZD0, F.yr(ZD0) + 0.02, F.yS(ZD0) - 0.012, 8), 0.004, DK);
+      CK.ribbon(matte, sideLine(s, ZD1, ZD1, F.yr(ZD1) + 0.02, F.yS(ZD1) - 0.012, 10), 0.004, DK);
+      CK.ribbon(matte, Array.from({ length: 13 }, (_, k) => { const z = lerp(ZD0, ZD1, k / 12); return B.meshP(s, z, F.yr(z) + 0.022, 0.0015); }), 0.004, DK);
+      CK.ribbon(matte, sideLine(s, 2.16, 2.04, F.yS(2.16) - 0.03, F.yr(2.04) + 0.012, 9), 0.004, DK);
+      CK.ribbon(matte, sideLine(s, -2.06, -1.97, F.yS(-2.06) - 0.06, F.yr(-1.97) + 0.012, 7), 0.004, DK);
+      CK.ribbon(matte, Array.from({ length: 14 }, (_, k) => { const z = lerp(ZW + 0.06, 2.14, k / 13), x = s * lerp(0.66, 0.5, (k / 13) ** 1.6); return B.topP(z, x, 0.0015); }), 0.004, DK);   // 보닛 옆 (펜더 능선 안쪽)
+    });
+    CK.ribbon(matte, Array.from({ length: 11 }, (_, k) => { const x = lerp(-0.5, 0.5, k / 10); return B.topP(2.14 + 0.015 * (1 - (x / 0.5) ** 2), x, 0.0015); }), 0.004, DK);
+    // ---------- 헤드램프: 펜더 끝을 감싸는 가는 칼날 — 어두운 하우징 · 프로젝터 둘 · LED 눈썹 · 투명 덮개 · 차체색 테 ----------
+    const pl = (Q) => { const L = [0]; for (let i = 1; i < Q.length; i++) L.push(L[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1])); return (u) => { const t = u * L[L.length - 1]; let i = 1; while (i < L.length - 1 && L[i] < t) i++; const k = (t - L[i - 1]) / ((L[i] - L[i - 1]) || 1); return [lerp(Q[i - 1][0], Q[i][0], k), lerp(Q[i - 1][1], Q[i][1], k)]; }; };
+    const HI = [[0.36, -0.03], [0.48, -0.035], [0.6, -0.03], [0.7, -0.005], [0.77, 0.05]], HO = [[0.36, 0.0], [0.48, 0.012], [0.6, 0.03], [0.7, 0.06], [0.76, 0.1]];
+    const HIe = pl(HI), HOe = pl(HO), HU = (u, v) => { const a = HIe(u), b = HOe(u); return [lerp(a[0], b[0], v), lerp(a[1], b[1], v)]; };
+    const lensU = (f, X, Y, r) => {
+      const p = f(X, Y); if (!p) return; const n = aurN(f, X, Y), a = nrm([n[0] * 0.5, n[1] * 0.6, n[2] + 0.8]), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...a)), P0 = new THREE.Vector3(...p);
+      const M = (dz) => new THREE.Matrix4().compose(P0.clone().add(new THREE.Vector3(0, 0, dz).applyQuaternion(q)), q, new THREE.Vector3(1, 1, 1));
+      matte.add(CK.cylZ(r * 1.15, r * 1.15, 0.022, 14, true), M(0.002), 0x0b0c0e);
+      chrome.add(new THREE.RingGeometry(r * 0.8, r * 1.15, 16, 1), M(0.0135), 0xc4cad1);
+      lamp.add(new THREE.CircleGeometry(r * 0.8, 16), M(0.011), 0);
+    };
+    both((s) => {
+      const Hs = (u, v) => { const [X, Y] = HU(u, v); return [s * X, Y]; }, M = (Q) => Q.map(([X, Y]) => [s * X, Y]);
+      aurPatch(gloss, HL, Hs, 16, 5, 0.002, 0x0b0d10);
+      aurPatch(matte, HL, (u, v) => Hs(u * 0.9 + 0.05, 0.15 + v * 0.45), 8, 2, 0.004, 0x1d2024);
+      lensU(HL, ...Hs(0.22, 0.45), 0.016); lensU(HL, ...Hs(0.5, 0.5), 0.016);
+      aurStrip(lamp, HL, [Hs(0.02, 0.86), Hs(0.35, 0.86), Hs(0.7, 0.84), Hs(0.98, 0.8)], 0.007, 0.012, 0);
+      aurPatch(sglass, HL, Hs, 16, 4, 0.014, 0xe6eef4);
+      aurRim(gloss, HL, M([...HO, ...HI.slice().reverse()]), [[-0.002, 0.014], [0.004, 0.012], [0.01, 0.005], [0.014, -0.004]], P, undefined, 0.03);
+      aurPatch(lo.lamp, HL, Hs, 3, 1, 0.01, 0);
+    });
+    // ---------- 앞: 넓은 타원 입(검은 그물 · 도장 가로 날) · 양옆 작은 흡입구 · 카본 스플리터 · 보닛 배출구 ----------
+    { const XW = 0.46, Y0 = 0.25, Y1 = 0.45, YM = (Y0 + Y1) / 2, dep = 0.02, ov = (u) => { const a = (u * 2 - 1) * Math.PI / 2; return [Math.sin(a) * XW, Math.cos(a)]; };
+      const Q = []; for (let i = 0; i <= 16; i++) { const a = -Math.PI / 2 + i / 16 * Math.PI; Q.push([Math.sin(a) * XW, YM + Math.pow(Math.abs(Math.cos(a)), 0.45) * (Y1 - YM)]); }
+      for (let i = 1; i < 16; i++) { const a = Math.PI / 2 - i / 16 * Math.PI; Q.push([Math.sin(a) * XW, YM - Math.pow(Math.abs(Math.cos(a)), 0.45) * (YM - Y0)]); }
+      aurPatch(matte, FR, (u, v) => { const [x, c] = ov(u), h = Math.pow(c, 0.45); return [x * 0.995, lerp(YM - h * (YM - Y0), YM + h * (Y1 - YM), v)]; }, 16, 3, 0.002, 0x0a0a0b);
+      aurRim(matte, FR, Q, [[-0.002, -0.004], [-0.002, dep], [0.006, dep + 0.004], [0.014, 0]], BK, undefined, 0.05);
+      aurFin(gloss, FR, [-XW * 0.86, YM + 0.012], [XW * 0.86, YM + 0.012], dep - 0.002, 0.022, P, 12);   // 도장 가로 날
+      for (const x of [-0.3, -0.15, 0, 0.15, 0.3]) aurFin(matte, FR, [x, Y0 + 0.02], [x, Y1 - 0.02], dep - 0.008, 0.004, 0x1a1b1e, 4);
+      both((s) => { const A = [[0.6, 0.36], [0.76, 0.38], [0.78, 0.27], [0.62, 0.255]].map(([x, y]) => [s * x, y]);
+        aurPatch(matte, FR, (u, v) => [s * lerp(0.62, 0.77, u), lerp(lerp(0.258, 0.272, u), lerp(0.358, 0.378, u), v)], 6, 3, 0.002, 0x0a0a0b);
+        aurRim(matte, FR, A, [[-0.002, -0.004], [-0.002, 0.014], [0.008, 0.016], [0.014, 0]], BK, undefined, 0.05); });
+      const R = []; for (let i = 0; i <= 6; i++) { const z = 1.95 + (B.z1 - 1.95) * i / 6; R.push([B.sideX(z, 0.22) * 0.985 + 0.012, z]); }
+      const xe = R[R.length - 1][0], Fr = []; for (let i = 1; i < 8; i++) { const x = xe - 2 * xe * i / 8; Fr.push([x, B.z1 + 0.03 - 0.022 * (x / xe) ** 2]); }
+      matte.add(aurShape([...R, ...Fr, ...R.slice().reverse().map(([x, z]) => [-x, z])], 0.016, 'xz', 0), mtx(0, 0.18, 0), CB);
+      lo.matte.add(new THREE.BoxGeometry(0.9, 0.17, 0.02), mtx(0, 0.35, B.endZ(1, 0, 0.35) + 0.005), 0x0a0a0b);
+      // 보닛 배출구 둘: 파워 돔 양옆 · 앞유리 쪽으로 좁아지는 사다리꼴 (안쪽 가로 날 넷)
+      both((s) => { const V = [[s * 0.33, 1.86], [s * 0.5, 1.82], [s * 0.47, 1.46], [s * 0.34, 1.5]], [va, vb2, vd, vc] = V;
+        aurPatch(matte, TP, (u, v) => [lerp(lerp(va[0], vb2[0], u), lerp(vc[0], vd[0], u), v), lerp(lerp(va[1], vb2[1], u), lerp(vc[1], vd[1], u), v)], 6, 6, 0.0015, 0x0b0b0c);
+        aurRim(gloss, TP, V, [[-0.003, -0.004], [-0.003, 0.006], [0.004, 0.009], [0.012, 0.004], [0.018, -0.004]], P, undefined, 0.05);
+        for (const v of [0.2, 0.4, 0.6, 0.8]) aurFin(gloss, TP, [lerp(va[0], vc[0], v) + s * 0.004, lerp(va[1], vc[1], v)], [lerp(vb2[0], vd[0], v) - s * 0.004, lerp(vb2[1], vd[1], v)], 0.008, 0.012, P, 5); }); }
+    // ---------- 옆: 앞바퀴 뒤 아가미 셋 · 문 손잡이 · 사이드미러 · 주유구 · 스커트 몰딩 ----------
+    both((s) => {
+      for (let k = 0; k < 3; k++) {
+        const z = 0.8 + k * 0.05, y = 0.5 + k * 0.012, hp = B.sideP(s, z, y, 0.001), ry = s * Math.atan2(-hp.n[2], Math.abs(hp.n[0]));
+        matte.add(new THREE.BoxGeometry(0.008, 0.11, 0.022), mtx(hp.p[0], hp.p[1], hp.p[2], -0.32, ry, 0), 0x0a0a0b);
+        gloss.add(new THREE.BoxGeometry(0.012, 0.11, 0.012), mtx(hp.p[0] + s * 0.003, hp.p[1] + 0.003, hp.p[2] - 0.019, -0.32, ry, 0), P);
+      }
+      const hp = B.meshP(s, -0.62, F.yk(-0.62) + 0.06, 0.002), ry = s * Math.atan2(-hp.n[2], Math.abs(hp.n[0]));
+      matte.add(new THREE.BoxGeometry(0.006, 0.028, 0.14), mtx(hp.p[0], hp.p[1], hp.p[2], 0, ry, 0), 0x0b0c0d);
+      chrome.add(new THREE.BoxGeometry(0.01, 0.012, 0.12), mtx(hp.p[0] + s * 0.004, hp.p[1], hp.p[2], 0, ry, 0), 0xc9ced3);
+      CK.mirrorGT(gloss, matte, chrome, B, s, 0.6, P);
+      curve(matte, [0.66, 0.3, -0.2, -0.82].map((z) => B.sideP(s, z, F.yr(z) - 0.012, 0.012).p), 0.01, CB);
+    });
+    { const zf = -1.7, yf = F.yS(zf) - 0.06, xf = B.sideX(zf, yf); matte.add(new THREE.RingGeometry(0.044, 0.05, 16, 1).rotateY(-Math.PI / 2), mtx(-xf - 0.003, yf, zf), DK); }
+    // ---------- 뒤: 덕테일 밑 전폭 빛 띠 · 양 끝 세로 후미등 · 번호판 · 검은 디퓨저와 지느러미 · 가운데 배기 둘 ----------
+    const zt = B.z0;
+    gloss.box(-0.72, 0.818, zt - 0.009, 0.72, 0.866, zt - 0.003, 0x0d0e11);
+    for (const V of [tail, lo.tail]) V.box(-0.64, 0.836, zt - 0.014, 0.64, 0.846, zt - 0.007, 0);
+    both((s) => {
+      gloss.box(s * 0.64, 0.66, zt - 0.01, s * 0.755, 0.866, zt - 0.003, 0x0d0e11);
+      for (const V of [tail, lo.tail]) V.box(s * 0.665, 0.69, zt - 0.015, s * 0.735, 0.85, zt - 0.007, 0);
+      chrome.box(s * 0.52, 0.78, zt - 0.008, s * 0.6, 0.798, zt - 0.002, 0xdfe3e7);   // 후진등
+    });
+    matte.box(-0.26, 0.56, zt - 0.006, 0.26, 0.675, zt, 0x101113); gloss.box(-0.245, 0.57, zt - 0.009, 0.245, 0.665, zt - 0.005, 0xe2dfd2);
+    matte.box(-0.78, F.y0(zt) - 0.005, zt - 0.012, 0.78, 0.5, zt - 0.004, 0x0d0e10);
+    for (const x of [-0.58, -0.36, 0.36, 0.58]) { const top = [], bot = []; for (let i = 0; i <= 4; i++) { const z = lerp(-1.9, zt - 0.01, i / 4), y = F.y0(z) - 0.002; top.push([z, y]); bot.unshift([z, Math.max(y - 0.03, Math.min(y - 0.008, 0.16 + 0.08 * i / 4))]); } matte.add(aurShape([...top, ...bot], 0.012, 'zy', 0), mtx(x - 0.006, 0, 0), CB); }   // 디퓨저 지느러미 (꼬리에서 치켜 오른 바닥 밑 · 3 cm 까지)
+    for (const x of [-0.13, 0.13]) {
+      chrome.add(CK.cylZ(0.05, 0.05, 0.06, 14, true), mtx(x, 0.4, zt - 0.025), 0xc8ccd1);
+      chrome.add(new THREE.RingGeometry(0.04, 0.05, 14, 1).rotateY(Math.PI), mtx(x, 0.4, zt - 0.055), 0xc8ccd1);
+      matte.add(new THREE.CircleGeometry(0.041, 12).rotateY(Math.PI), mtx(x, 0.4, zt - 0.035), 0x050505);
+    }
+    lo.matte.box(-0.78, 0.3, zt - 0.012, 0.78, 0.5, zt - 0.004, 0x0d0e10);
+    // ---------- 실내: CoupeKit.cockpit 을 낮추고 뒤로 물려 matte 에 (뒷좌석 없음 · 코냑 가죽) ----------
+    { const t = new VB(); CK.cockpit(t, { dash: 0x18191c, trim: 0x1d1e22, seat: 0x5a3a26, ins: 0x2e2019, accent: 0xc9ced3, fl: 0.26, dw: 0.7, zr: null, seatH: 1.18 });
+      for (let i = 0; i < t.p.length; i += 3) { matte.p.push(t.p[i], t.p[i + 1] + DY, t.p[i + 2] + DZ); matte.n.push(t.n[i], t.n[i + 1], t.n[i + 2]); matte.c.push(t.c[i], t.c[i + 1], t.c[i + 2]); } }
+    // ---------- 바퀴: 10 살 은색 휠 · 어두운 캘리퍼 ----------
+    const ri = WR * 0.72, RIMC = 0xc3c7cc;
+    const wheel = CK.tyre(WR, WW, ri), rim = CK.rimGeo(WR, WW, ri, { n: 10, c: RIMC, lip: 0xdfe3e7, hub: 0x8d9299, cap: 0x1a1b1d, dish: 0.035, wa: 0.024, wb: 0.016 });
+    wheel.userData.lo = CK.tyreLo(WR, WW, ri, 0x8a8e94); rim.userData.lo = 0;
+    CK.calipers(gloss, wheels, WW, WR, 0x3a3c40);
+    gloss.lo = lo.gloss; matte.lo = lo.matte; sglass.lo = lo.sglass; lamp.lo = lo.lamp; tail.lo = lo.tail; chrome.lo = false;
+    return { gloss, matte, sglass, lamp, tail, chrome, wheel, rim, rimMat: 'metal', wheels, wr: WR };
+  }
+  VehModels.addType('coupe', build);
+  return { build, SEAT, WHL };
+})();
+
 // ---------- 05_models_veh_horse.js ----------
 // ============================================================
 // 05_models_veh_horse.js — 초대규모 2부: 말 새 모델 (실제 말 해부 · 뼈대 하나에 묶인 스킨드 메시)
@@ -37464,41 +37643,42 @@ const VSKINS = {
     colors: [['애시드 그린', 0x3fd16b], ['일렉트릭 블루', 0x2f8fff], ['티타늄 실버', 0xa9b3bd, { m: 0.9, r: 0.24 }], ['라바 오렌지', 0xff6a1a], ['펄 화이트', 0xf2f4f6], ['스텔스 그레이', 0x4a4f57]],
     fire: { at: [[0.095, 0.452, -2.29, 0.05], [-0.095, 0.452, -2.29, 0.05]], dir: [0, 0, -1] },   // v41.7 배기 불꽃 (가운데 칸 2구)
     desc: '번개처럼 날카로운 쐐기 차체의 오픈 슈퍼카. 롤 후프에서 이어지는 지느러미, 고정 카본 윙, 화살 세 개의 테일 램프' },
-  // v41.6 실제 차: 내려받은 CC BY 모델을 구운 것 (05_models_vskin_real.js · assets/cars/765lt.bin — real: 차 데이터 id · 받기 전에는 기본 세단 모양)
+  // v41.6 실제 차: 내려받은 CC BY 모델을 구운 것 (05_models_vskin_real.js · assets/cars/765lt.bin — real: 차 데이터 id · 받기 전에는 그 차종의 기본 모양)
+  //  v42.1 2인승이라 세단(4인승)에서 새 차종 2인승 세단(coupe)으로 옮김 — id 는 sedan_765lt 그대로 (가진 기록 · 도색 · 진화가 id 로 남음 · 세단 칸에 끼워 둔 것은 Eco.vlook 이 2인승 세단 칸으로)
   //  값은 일부러 터무니없이 (교환소 765,000 코인 — 엡실론 금고에서도 나옴) · 겹치면 돌려받는 코인은 값의 반이 아니라 dupCoin
-  //  real: 구운 차 데이터 id (assets/cars/<real>.bin — 받기 전에는 기본 세단) · brand: 실제 브랜드(설명 · 크레딧용 표시)
-  //  좌석: 진짜 버킷 둘(낮게 · 다리를 앞으로) + 뒤 둘은 엔진 덮개 위 · 핸들은 왼쪽(운전석 +x)
-  sedan_765lt: { veh: 'sedan', cls: 'longtail', name: '765LT SPIDER', brand: 'McLaren', real: '765lt', rar: 7, eps: 1, no: 'V007', box: 'eps', price: 765000, dupCoin: 200, eng: 'longtail', paint: 0xff6a00,
+  //  real: 구운 차 데이터 id (assets/cars/<real>.bin — 받기 전에는 그 차종의 기본 모양) · brand: 실제 브랜드(설명 · 크레딧용 표시)
+  //  좌석: 진짜 버킷 둘(낮게 · 다리를 앞으로) · 핸들은 왼쪽(운전석 +x) · 바퀴 축 ±1.33 은 2인승 세단과 같음
+  sedan_765lt: { veh: 'coupe', cls: 'longtail', name: '765LT SPIDER', brand: 'McLaren', real: '765lt', rar: 7, eps: 1, no: 'V007', box: 'eps', price: 765000, dupCoin: 200, eng: 'longtail', paint: 0xff6a00,
     pg: { nose: 2.42, tail: -2.15, sill: 0.24, shF: 0.66, shR: 0.86, split: 0.74, sY: 0.44, sT: 0.13, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.35], deck: [-2.12, -0.95], aF: 1.33, aR: -1.33, aY: 0.355, aRr: 0.43 },
     colors: [['파파야 스파크', 0xff6a00], ['볼케이노 옐로', 0xf2c200], ['실리카 화이트', 0xeef0ee], ['오닉스 블랙', 0x141517, { m: 0.55, r: 0.2 }], ['아마란스 레드', 0x8d1020], ['벨로시티 블루', 0x1f5fd6]],
-    seats: [[0.3, 0.36, 0.02], [-0.3, 0.36, 0.02], [0.3, 0.86, -0.78], [-0.3, 0.86, -0.78]], wheel: [0.3, 0.8, 0.5, -0.4, 0.17], hb: [[-0.96, 0.12, -2.15, 0.96, 0.95, 2.42]],
+    seats: [[0.3, 0.36, 0.02], [-0.3, 0.36, 0.02]], wheel: [0.3, 0.8, 0.5, -0.4, 0.17], hb: [[-0.96, 0.12, -2.15, 0.96, 0.95, 2.42]],
     fire: { at: [[0.11, 0.48, -2.14, 0.05], [-0.11, 0.48, -2.14, 0.05], [0.25, 0.48, -2.14, 0.05], [-0.25, 0.48, -2.14, 0.05]], dir: [0, 0, -1] },   // v41.7 배기 불꽃
     desc: '맥라렌(McLaren) 765LT 스파이더 — 실제 차를 본뜬 3D 모델 (제작 zizian · CC BY 4.0 · 설정 › 정보에 크레딧). 길게 늘인 롱테일 차체, 카본 앞 날개와 거대한 디퓨저, 가운데로 모인 네 개의 배기' },
   // v41.7 실제 차 여섯 (ALIEEEN 의 무료 모델 · CC BY 4.0 — assets/cars/<real>.bin): 값은 마력이나 이름에서 딴 터무니없는 숫자 · 겹치면 dupCoin
   //  car: 설명에 쓰는 실제 차 이름 · fire: 배기 불꽃 자리 { at: [[x, y, z, 반지름]], dir: 불꽃 방향 } (08_vehicle_eps_real.js — 가속 · 변속 · 가속 페달을 뗄 때)
-  //  좌석 · 핸들은 구운 모델의 지붕선에서 (운전석 +x 왼쪽) — 2인승은 뒤 둘이 엔진 덮개 위 · GEMERA 는 진짜 뒷좌석
-  sedan_chiron: { veh: 'sedan', cls: 'w16', name: 'CHIRON', brand: 'Bugatti', car: 'Chiron', real: 'chiron', rar: 7, eps: 1, no: 'V008', box: 'eps', price: 1500000, dupCoin: 200, eng: 'w16', paint: 0x1d4fc4,
+  //  좌석 · 핸들은 구운 모델의 지붕선에서 (운전석 +x 왼쪽) — v42.1 2인승 다섯은 새 차종 2인승 세단(coupe · 진짜 버킷 둘) · 4인승 GEMERA 만 세단 (진짜 뒷좌석)
+  sedan_chiron: { veh: 'coupe', cls: 'w16', name: 'CHIRON', brand: 'Bugatti', car: 'Chiron', real: 'chiron', rar: 7, eps: 1, no: 'V008', box: 'eps', price: 1500000, dupCoin: 200, eng: 'w16', paint: 0x1d4fc4,
     pg: { nose: 2.26, tail: -2.16, sill: 0.24, shF: 0.65, shR: 0.85, split: 0.73, sY: 0.43, sT: 0.13, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.17], deck: [-2.13, -0.95], aF: 1.33, aR: -1.33, aY: 0.36, aRr: 0.43 },
     colors: [['프렌치 레이싱 블루', 0x1d4fc4], ['느와르 카본', 0x15171a, { m: 0.55, r: 0.2 }], ['이탈리안 레드', 0xb3121c], ['아틀란틱 실버', 0xc8ccd2, { m: 0.7, r: 0.22 }], ['샹파뉴 골드', 0xc9a25a, { m: 0.6, r: 0.25 }], ['에메랄드 그린', 0x0f6a46]],
-    seats: [[0.32, 0.33, -0.18], [-0.32, 0.33, -0.18], [0.32, 0.92, -1.25], [-0.32, 0.92, -1.25]], wheel: [0.32, 0.77, 0.3, -0.4, 0.17], hb: [[-0.97, 0.12, -2.16, 0.97, 0.95, 2.26]],
+    seats: [[0.32, 0.33, -0.18], [-0.32, 0.33, -0.18]], wheel: [0.32, 0.77, 0.3, -0.4, 0.17], hb: [[-0.97, 0.12, -2.16, 0.97, 0.95, 2.26]],
     fire: { at: [[0.17, 0.35, -2.13, 0.055], [0.06, 0.35, -2.13, 0.055], [-0.06, 0.35, -2.13, 0.055], [-0.17, 0.35, -2.13, 0.055]], dir: [0, 0, -1] },
     desc: '부가티(Bugatti) 시롱 — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). 말굽 그릴과 C자 옆선, 투톤 차체, 가운데 네 구 배기 · 쿼드 터보 W16 소리' },
-  sedan_p1gtr: { veh: 'sedan', cls: 'gtr', name: 'P1 GTR', brand: 'McLaren', car: 'P1 GTR', real: 'p1gtr', rar: 7, eps: 1, no: 'V009', box: 'eps', price: 1000000, dupCoin: 200, eng: 'gtr', paint: 0xf2c200,
+  sedan_p1gtr: { veh: 'coupe', cls: 'gtr', name: 'P1 GTR', brand: 'McLaren', car: 'P1 GTR', real: 'p1gtr', rar: 7, eps: 1, no: 'V009', box: 'eps', price: 1000000, dupCoin: 200, eng: 'gtr', paint: 0xf2c200,
     pg: { nose: 2.45, tail: -2.24, sill: 0.23, shF: 0.64, shR: 0.83, split: 0.71, sY: 0.43, sT: 0.13, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.36], deck: [-2.21, -0.95], aF: 1.33, aR: -1.33, aY: 0.33, aRr: 0.41 },
     colors: [['볼케이노 옐로', 0xf2c200], ['파파야 오렌지', 0xff6a00], ['오닉스 블랙', 0x141517, { m: 0.55, r: 0.2 }], ['아이스 실버', 0xc9ced4, { m: 0.75, r: 0.22 }], ['레이싱 그린', 0x0e5a3a], ['마이애미 블루', 0x2aa7d8]],
-    seats: [[0.3, 0.31, -0.18], [-0.3, 0.31, -0.18], [0.3, 0.75, -1.2], [-0.3, 0.75, -1.2]], wheel: [0.3, 0.75, 0.3, -0.4, 0.17], hb: [[-0.9, 0.12, -2.24, 0.9, 0.92, 2.45]],
+    seats: [[0.3, 0.31, -0.18], [-0.3, 0.31, -0.18]], wheel: [0.3, 0.75, 0.3, -0.4, 0.17], hb: [[-0.9, 0.12, -2.24, 0.9, 0.92, 2.45]],
     fire: { at: [[0.089, 0.487, -2.13, 0.08], [-0.089, 0.487, -2.13, 0.08]], dir: [0, 0, -1] },
     desc: '맥라렌(McLaren) P1 GTR — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). 서킷 전용 하이퍼카: 거대한 고정 윙, 넓힌 펜더, 높이 솟은 쌍둥이 배기 · 트윈 터보 V8 하이브리드 소리' },
-  sedan_sesto: { veh: 'sedan', cls: 'sesto', name: 'SESTO ELEMENTO', brand: 'Lamborghini', car: 'Sesto Elemento', real: 'sesto', rar: 7, eps: 1, no: 'V010', box: 'eps', price: 666666, dupCoin: 200, eng: 'v10', paint: 0x1a1b1e,
+  sedan_sesto: { veh: 'coupe', cls: 'sesto', name: 'SESTO ELEMENTO', brand: 'Lamborghini', car: 'Sesto Elemento', real: 'sesto', rar: 7, eps: 1, no: 'V010', box: 'eps', price: 666666, dupCoin: 200, eng: 'v10', paint: 0x1a1b1e,
     pg: { nose: 2.46, tail: -2.06, sill: 0.24, shF: 0.66, shR: 0.85, split: 0.74, sY: 0.44, sT: 0.13, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.37], deck: [-2.03, -0.95], aF: 1.33, aR: -1.33, aY: 0.35, aRr: 0.43 },
     colors: [['카본 블랙', 0x1a1b1e, { m: 0.35, r: 0.32 }], ['로소 마르스', 0xb0141c], ['지알로 오리온', 0xf0b400], ['비앙코 이카루스', 0xeeeeea], ['블루 세펙스', 0x1b5ad0], ['베르데 만티스', 0x6bc11f]],
-    seats: [[0.3, 0.34, 0.02], [-0.3, 0.34, 0.02], [0.3, 0.93, -1.2], [-0.3, 0.93, -1.2]], wheel: [0.3, 0.78, 0.5, -0.4, 0.17], hb: [[-0.9, 0.12, -2.06, 0.9, 0.95, 2.46]],
+    seats: [[0.3, 0.34, 0.02], [-0.3, 0.34, 0.02]], wheel: [0.3, 0.78, 0.5, -0.4, 0.17], hb: [[-0.9, 0.12, -2.06, 0.9, 0.95, 2.46]],
     fire: { at: [[0.367, 0.878, -1.96, 0.065], [-0.367, 0.878, -1.96, 0.065]], dir: [0, 0.5, -1] },
     desc: '람보르기니(Lamborghini) 세스토 엘레멘토 — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). 탄소(여섯 번째 원소)로 빚은 날 선 차체, 엔진 덮개 위로 뿜는 배기 · 자연흡기 V10 소리' },
-  sedan_cc850: { veh: 'sedan', cls: 'cc850', name: 'CC850', brand: 'Koenigsegg', car: 'CC850', real: 'cc850', rar: 7, eps: 1, no: 'V011', box: 'eps', price: 850000, dupCoin: 200, eng: 'kv8', paint: 0x8fb8e8,
+  sedan_cc850: { veh: 'coupe', cls: 'cc850', name: 'CC850', brand: 'Koenigsegg', car: 'CC850', real: 'cc850', rar: 7, eps: 1, no: 'V011', box: 'eps', price: 850000, dupCoin: 200, eng: 'kv8', paint: 0x8fb8e8,
     pg: { nose: 2.26, tail: -2.01, sill: 0.23, shF: 0.62, shR: 0.8, split: 0.69, sY: 0.41, sT: 0.12, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.17], deck: [-1.98, -0.95], aF: 1.33, aR: -1.33, aY: 0.35, aRr: 0.42 },
     colors: [['글레이셜 블루', 0x8fb8e8], ['아틱 화이트', 0xeef0ee], ['크라운 레드', 0xb0121c], ['스웨디시 옐로', 0xf2c200], ['그라파이트', 0x3b3f45, { m: 0.6, r: 0.25 }], ['카본 블랙', 0x15171a, { m: 0.35, r: 0.32 }]],
-    seats: [[0.28, 0.28, 0.2], [-0.28, 0.28, 0.2], [0.28, 0.82, -1.2], [-0.28, 0.82, -1.2]], wheel: [0.28, 0.72, 0.68, -0.4, 0.17], hb: [[-0.86, 0.12, -2.01, 0.86, 0.9, 2.26]],
+    seats: [[0.28, 0.28, 0.2], [-0.28, 0.28, 0.2]], wheel: [0.28, 0.72, 0.68, -0.4, 0.17], hb: [[-0.86, 0.12, -2.01, 0.86, 0.9, 2.26]],
     fire: { at: [[0, 0.409, -2.015, 0.1]], dir: [0, 0, -1] },
     desc: '쾨닉세그(Koenigsegg) CC850 — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). 매끈한 원조 CC 의 실루엣, 다이얼 휠, 가운데 큰 배기 하나 · 트윈 터보 V8 소리' },
   sedan_gemera: { veh: 'sedan', cls: 'gemera', name: 'GEMERA', brand: 'Koenigsegg', car: 'Gemera', real: 'gemera', rar: 7, eps: 1, no: 'V012', box: 'eps', price: 1700000, dupCoin: 200, eng: 'tfg', paint: 0xe05a10,
@@ -37507,10 +37687,10 @@ const VSKINS = {
     seats: [[0.28, 0.24, 0.1], [-0.28, 0.24, 0.1], [0.28, 0.26, -0.85], [-0.28, 0.26, -0.85]], wheel: [0.28, 0.68, 0.58, -0.4, 0.17], hb: [[-0.86, 0.12, -2.15, 0.86, 0.88, 2.21]],
     fire: { at: [[0.348, 0.91, -1.39, 0.05], [-0.348, 0.91, -1.39, 0.05]], dir: [0, 1, -0.25] },
     desc: '쾨닉세그(Koenigsegg) 제메라 — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). 네 사람이 진짜 좌석에 타는 메가 GT, 지붕 뒤로 하늘을 향한 배기 · 3기통 트윈 터보 + 전기 모터 소리' },
-  sedan_revuelto: { veh: 'sedan', cls: 'revuelto', name: 'REVUELTO', brand: 'Lamborghini', car: 'Revuelto', real: 'revuelto', rar: 7, eps: 1, no: 'V013', box: 'eps', price: 1015000, dupCoin: 200, eng: 'v12', paint: 0xff4d10,
+  sedan_revuelto: { veh: 'coupe', cls: 'revuelto', name: 'REVUELTO', brand: 'Lamborghini', car: 'Revuelto', real: 'revuelto', rar: 7, eps: 1, no: 'V013', box: 'eps', price: 1015000, dupCoin: 200, eng: 'v12', paint: 0xff4d10,
     pg: { nose: 2.39, tail: -2.15, sill: 0.23, shF: 0.62, shR: 0.81, split: 0.69, sY: 0.41, sT: 0.12, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.3], deck: [-2.12, -0.95], aF: 1.33, aR: -1.33, aY: 0.33, aRr: 0.41 },
     colors: [['아란치오 아페이론', 0xff4d10], ['지알로 오리온', 0xf0b400], ['베르데 셀바지아', 0x3aa53a], ['블루 엘레오스', 0x1f5fd6], ['비앙코 모노케루스', 0xeef0ee], ['네로 아돈', 0x141517, { m: 0.55, r: 0.2 }]],
-    seats: [[0.3, 0.25, 0.02], [-0.3, 0.25, 0.02], [0.3, 0.9, -1.2], [-0.3, 0.9, -1.2]], wheel: [0.3, 0.69, 0.5, -0.4, 0.17], hb: [[-0.95, 0.12, -2.15, 0.95, 0.9, 2.39]],
+    seats: [[0.3, 0.25, 0.02], [-0.3, 0.25, 0.02]], wheel: [0.3, 0.69, 0.5, -0.4, 0.17], hb: [[-0.95, 0.12, -2.15, 0.95, 0.9, 2.39]],
     fire: { at: [[0.179, 0.775, -2.125, 0.1], [-0.179, 0.775, -2.125, 0.1]], dir: [0, 0, -1] },
     desc: '람보르기니(Lamborghini) 레부엘토 — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). Y자 램프와 날 선 쐐기 차체, 높이 앉은 육각 쌍둥이 배기 · 자연흡기 V12 하이브리드 소리' },
 };
@@ -37540,7 +37720,7 @@ const VSKINS = {
   };
   for (const [ids, k] of [[['sedan_gt_red', 'sedan_gt_yellow', 'sedan_gt_xmas'], 'gt'], [['sedan_hyper_green', 'sedan_hyper_white', 'sedan_hyper_xmas'], 'hyper'], [['sedan_lux_black', 'sedan_lux_gold'], 'lux'], [['sedan_sovereign'], 'sov'], [['uaz_imperial'], 'imp'], [['pickup_titan'], 'titan']]) for (const id of ids) VSKINS[id].pg = PGS[k];
 })();
-const VEH_SKIN_TYPES = { sedan: '승용차', buggy: '버기', uaz: 'SUV', pickup: '픽업트럭', moto: '오토바이', horse: '말', bike: '자전거', brdm: 'BRDM' };   // 초대규모 2부 자전거 (05_models_vskin_bike.js)   // v31 BRDM (플레어건 보급 장갑차)   // v42 버기 (아직 스킨 없음 — 창고에 기본 버기만)
+const VEH_SKIN_TYPES = { sedan: '승용차', coupe: '2인승 세단', buggy: '버기', uaz: 'SUV', pickup: '픽업트럭', moto: '오토바이', horse: '말', bike: '자전거', brdm: 'BRDM' };   // 초대규모 2부 자전거 (05_models_vskin_bike.js)   // v31 BRDM (플레어건 보급 장갑차)   // v42 버기 (아직 스킨 없음 — 창고에 기본 버기만)
 const VCLS_NAME = { longtail: '롱테일 슈퍼카', w16: '쿼드 터보 하이퍼카', gtr: '서킷 하이퍼카', sesto: '카본 슈퍼카', cc850: '그랜드 하이퍼카', gemera: '4인승 메가 GT', revuelto: 'V12 하이브리드 슈퍼카', ardente: '슈퍼 SUV', fulmine: '오픈 슈퍼카', sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 SUV', aurelion: '하이퍼카', titan: '럭셔리 오프로드', sovereign: '초호화 세단', sport: '스포츠카', lux: '럭셔리카', hyper: '하이퍼카', racer: '오토바이', cruiser: '오토바이', white: '말', black: '말' };
 (() => {
   const K = VehModels.kit, { VB, mtx, arch, side, tube, ball, wheelGeo, SEAT_C, TRIM } = K;
@@ -40681,9 +40861,9 @@ const CoupeKit = (() => {
     m.add(new THREE.BoxGeometry(0.012, 0.022, 0.008), L(0, 0.168, -0.004), c.accent);   // 12시 표시
     tube(m, [0.4, 0.955, 0.47], [0.4, 0.86, 0.6], 0.03, 0x1b1c1e, 8);
     for (const s of [1, -1]) tube(m, [0.4 + s * 0.06, 0.985, 0.47], [0.4 + s * 0.11, 0.99, 0.47], 0.006, 0x8a8e93, 4);   // 패들 시프트
-    // 앞좌석 둘 (버킷) · 뒷좌석 (작은 2인)
+    // 앞좌석 둘 (버킷) · 뒷좌석 (작은 2인 — v42.1 zr: null 이면 없음 · 2인승 세단 05_models_veh_coupe.js)
     for (const s of [1, -1]) bucket(m, s * 0.4, -0.3, c.seat, c.ins, fl, { h: c.seatH || 1.2 });
-    for (const s of [1, -1]) {
+    if (c.zr !== null) for (const s of [1, -1]) {
       const z = c.zr;
       m.add(aurShape([[z + 0.26, fl + 0.17], [z + 0.26, fl + 0.21], [z - 0.12, fl + 0.18], [z - 0.24, fl + 0.3], [z - 0.32, c.rearH], [z - 0.4, c.rearH], [z - 0.36, fl + 0.12], [z - 0.16, fl + 0.02], [z + 0.24, fl + 0.02]], 0.42, 'zy', 0.016), mtx(s * 0.4 - 0.21, 0, 0), c.seat);
     }
@@ -44196,7 +44376,7 @@ Object.assign(VCLS_NAME, { pegasus: '천마', nightmare: '불꽃 군마', aurora
 //  · 765LT SPIDER (V007): zizian 의 「3d model Supercar McLaren 765LT VR Ready」 (Sketchfab · CC BY 4.0) — 삼각형 22만 → 약 3.2만 · 로고와 다른 모델 이름이 붙은 부품은 지우고
 //    원본에 없는 브레이크 디스크 · 캘리퍼는 굽기 도구가 코드로 더함 (McLaren · 765LT 는 McLaren Automotive 의 상표 — 이 게임은 McLaren 과 관계없음)
 //  · 로비가 뜬 뒤(페이지가 다 뜨고 4초) 늦게 하나씩 받는다 (가진 차 먼저 · v41.7) — c/car-<id>.해시.bin (서비스 워커가 캐시) · 그 전에 상점 · 창고가 그 차를 그리려 하면 바로 받기 시작
-//    받기 전에는 스킨을 등록하지 않아(VehModels.has 거짓) 기본 세단 모양 · 받으면 등록하고 상점 썸네일을 다시 그림 (Shop.vehReady)
+//    받기 전에는 스킨을 등록하지 않아(VehModels.has 거짓) 그 차종의 기본 모양(v42.1 부터 2인승은 2인승 세단 · GEMERA 는 세단) · 받으면 등록하고 상점 썸네일을 다시 그림 (Shop.vehReady)
 //  · 묶음: body(도색 차체 — 정점 색 흰색) · gloss(카본 · 유광 검정 · 캘리퍼) · matte(실내 · 그릴) · sglass(유리) · 거리 단계(.lo — 없는 묶음은 멀리서 숨김)
 //    바퀴: 앞(wheelF · rimF)과 뒤(wheel · rim)의 왼쪽 것만 — 오른쪽은 x 를 뒤집어 씀 (05_models_veh.js wheelFlip) · 휠(rim)은 멀리서 숨김
 //    빛(엡실론 연출 · 08_vehicle_eps_real.js): hl0 헤드램프 속 · tail 후미등 칼날(렌즈 유리는 굽기에서 뺌) · brake = tail 모양을 법선 쪽으로 2 mm 띄워 더 밝은 빨강으로 (겹쳐 깜빡이지 않게)
@@ -44256,7 +44436,7 @@ const RealCars = (() => {
     if (D[id] || busy[id] || bad[id] || !ADDR || !ADDR[id] || typeof fetch !== 'function') return busy[id] || null;
     busy[id] = fetch(ADDR[id]).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
       .then((buf) => { D[id] = parse(buf); busy[id] = null; ready(id); })
-      .catch((e) => { bad[id] = true; busy[id] = null; console.warn('차 모델을 받지 못함 — 기본 세단 모양으로', id, e && e.message); });
+      .catch((e) => { bad[id] = true; busy[id] = null; console.warn('차 모델을 받지 못함 — 차종 기본 모양으로', id, e && e.message); });
     return busy[id];
   }
   const loadAll = () => { for (const id in SKIN) load(id); };   // 한꺼번에 (시험용)
@@ -52191,6 +52371,14 @@ const VEH_TYPES = {
     hull: [[0.6, 0.34, 1.9], [-0.6, 0.34, 1.9], [0.6, 0.36, -1.85], [-0.6, 0.36, -1.85], [0.96, 0.86, 1.85], [-0.96, 0.86, 1.85], [0.96, 0.86, -1.85], [-0.96, 0.86, -1.85],
       [0.6, 1.66, 0.3], [-0.6, 1.66, 0.3], [0.6, 1.66, -0.6], [-0.6, 1.66, -0.6], [0, 1.68, -0.15]],
     hitBoxes: [[-0.95, 0.3, -2.1, 0.95, 0.85, 2.1]] },
+  // v42.1 2인승 세단: 앞 엔진 2인승 스포츠 쿠페 (모델 05_models_veh_coupe.js) — 길에서 가장 빠르고(152 km/h) 가속 · 제동 · 접지가 좋음 · 바닥이 낮아 험지에 약함(비포장 0.45) · 내구도는 세단보다 약함
+  //  실제 2인승 슈퍼카 스킨(765LT · CHIRON · P1 GTR · SESTO ELEMENTO · CC850 · REVUELTO)이 이 차종 · 바퀴 축 ±1.33 은 세단과 같음 (구운 스킨 바퀴가 그대로 맞음)
+  //  hull: 바닥 넷 · 범퍼 모서리 넷 · 지붕 다섯 (기본 계산은 지붕이 앞뒤로 길어 낮은 보닛 위 허공에 닿음 — 지붕은 실내 위로만)
+  coupe:  { name: '2인승 세단', kmh: 152, acc: 7.0, brake: 11, rev: 0.3, off: 0.45, grip: 6.8, steerMax: 0.58, steerFall: 11, steerRate: 2.8, wb: 2.66, hl: 2.25, hw: 0.93, zc: 0, H: 1.34, hp: 900, mass: 1.15, crash: 1.6, hit: 8, wade: 0.55,
+    seat: [0.4, 0.35, -0.6], pose: 'car', camDist: 7.0, camUp: 2.3, axF: 1.33, axR: -1.33, tw: 0.8, noise: 185,
+    hull: [[0.72, 0.2, 2.1], [-0.72, 0.2, 2.1], [0.72, 0.22, -2.05], [-0.72, 0.22, -2.05], [0.9, 0.62, 2.2], [-0.9, 0.62, 2.2], [0.92, 0.85, -2.15], [-0.92, 0.85, -2.15],
+      [0.58, 1.3, -0.2], [-0.58, 1.3, -0.2], [0.55, 1.26, -1.05], [-0.55, 1.26, -1.05], [0, 1.34, -0.55]],
+    hitBoxes: [[-0.93, 0.18, -2.22, 0.93, 0.86, 2.28]] },
   pickup: { name: '픽업트럭', kmh: 122, acc: 5.5, brake: 10, rev: 0.3, off: 0.74, grip: 6.2, steerMax: 0.58, steerFall: 11, steerRate: 2.5, wb: 3.22, hl: 2.7, hw: 0.98, zc: 0, H: 1.8, hp: 1400, mass: 1.6, crash: 1.5, hit: 10, wade: 0.9,
     seat: [0.42, 0.78, 0.22], pose: 'car', camDist: 8, camUp: 2.7, axF: 1.62, axR: -1.6, tw: 0.86, noise: 190, hitBoxes: [[-0.98, 0.42, -2.62, 0.98, 1.24, 2.64]] },
   uaz:    { name: 'UAZ', kmh: 110, acc: 5.0, brake: 10, rev: 0.3, off: 0.92, grip: 6.8, steerMax: 0.62, steerFall: 12, steerRate: 2.5, wb: 2.4, hl: 2.15, hw: 0.97, zc: 0, H: 1.97, hp: 1800, mass: 1.8, crash: 1.3, hit: 10, wade: 1.0,
@@ -52202,12 +52390,13 @@ const VEH_TYPES = {
     closed: true, armor: 0.3, rideK: 0.12, pzfK: 0.45,
     seat: [0.45, 0.95, 0.5], pose: 'car', camDist: 9.6, camUp: 3.5, axF: 1.55, axR: -1.55, tw: 1.0, noise: 230, hitBoxes: [[-1.2, 0.45, -2.9, 1.2, 1.97, 2.9], [-0.6, 1.97, -0.92, 0.6, 2.4, 0.28]] },   // 차체 + 포탑 (모델 05_models_veh_brdm.js 에 맞춤)
 };
-// 좌석: [0] 운전석 + 동승석 (차량 로컬 좌표, 엉덩이 높이). 말 1, 오토바이 2(뒷자리), 버기 2, 차 4(픽업은 뒤 2자리가 적재함)
+// 좌석: [0] 운전석 + 동승석 (차량 로컬 좌표, 엉덩이 높이). 말 1, 오토바이 2(뒷자리), 버기 2, 2인승 세단 2, 차 4(픽업은 뒤 2자리가 적재함)
 VEH_TYPES.horse.seats = [VEH_TYPES.horse.seat];
 VEH_TYPES.moto.seats = [VEH_TYPES.moto.seat, [0, 1.1, -0.8]];
 VEH_TYPES.bike.seats = [VEH_TYPES.bike.seat];
 VEH_TYPES.sedan.seats = [VEH_TYPES.sedan.seat, [-0.4, 0.46, -0.3], [0.4, 0.46, -1.22], [-0.4, 0.46, -1.22]];
 VEH_TYPES.buggy.seats = [VEH_TYPES.buggy.seat, [-0.38, 0.55, -0.15]];
+VEH_TYPES.coupe.seats = [VEH_TYPES.coupe.seat, [-0.4, 0.35, -0.6]];   // v42.1
 VEH_TYPES.pickup.seats = [VEH_TYPES.pickup.seat, [-0.42, 0.78, 0.22], [0.48, 1.0, -1.45], [-0.48, 1.0, -1.45]];
 VEH_TYPES.uaz.seats = [VEH_TYPES.uaz.seat, [-0.42, 0.95, -0.05], [0.42, 0.95, -1.0], [-0.42, 0.95, -1.0]];
 VEH_TYPES.brdm.seats = [VEH_TYPES.brdm.seat, [-0.45, 0.95, 0.5], [0.45, 0.95, -0.75], [-0.45, 0.95, -0.75]];
@@ -52247,7 +52436,7 @@ const Veh = (() => {
     list = []; grid.clear(); scene = null; Audio.engineStopAll && Audio.engineStopAll(); Skid.dispose();
   }
   // ---------- v34 바닥 타이어 자국 (08_skid.js) ----------
-  const TIRE_W = { bike: 0.05, moto: 0.13, sedan: 0.22, buggy: 0.3, pickup: 0.26, uaz: 0.27, brdm: 0.33 };
+  const TIRE_W = { bike: 0.05, moto: 0.13, sedan: 0.22, buggy: 0.3, coupe: 0.27, pickup: 0.26, uaz: 0.27, brdm: 0.33 };
   //  이 기기가 움직이는 차: 바퀴마다 VehPhys 가 잰 미끄럼 세기(st.sk)만큼 · 물속은 없음 · 흙·풀은 조금 옅게
   function tireMarks(v) {
     const ws = v.ws; if (!ws || v.T.animal) return;
@@ -52309,7 +52498,7 @@ const Veh = (() => {
   function spawnAll() {
     const big = !!W.big, MP = MAPS[W.mapId] || {}, total = MP.veh || (big ? 170 : 14);
     const rnd01 = Math.random;
-    const roadT = () => weightedPick([['sedan', 30], ['pickup', 25], ['uaz', 12], ['moto', 20], ['buggy', 10]]);   // v42 버기
+    const roadT = () => weightedPick([['sedan', 30], ['pickup', 25], ['uaz', 12], ['moto', 20], ['buggy', 10], ['coupe', 9]]);   // v42 버기 · v42.1 2인승 세단
     let placed = 0, tries = 0;
     const tryPut = (type, x, z, yaw) => { if (spotOk(type, x, z, yaw)) { make(type, x, z, yaw); placed++; return true; } return false; };
     // 1) 군사기지: UAZ
@@ -52325,7 +52514,7 @@ const Veh = (() => {
     const rough = W.pois.filter((p) => BUGGY_POI[p.type]), buggies = MP.buggies !== undefined ? MP.buggies : big ? 8 : 2;
     for (let k = 0, n = 0; k < buggies * 25 && n < buggies && rough.length; k++) { const p = pick(rough), a = rnd01() * TAU, d = p.r * (0.5 + rnd01() * 0.6); if (tryPut('buggy', p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, rnd01() * TAU)) n++; }
     // 3) 도시 주차장
-    for (const pk of W.parking) { if (rnd01() < 0.6) tryPut(rnd01() < 0.6 ? 'sedan' : 'pickup', pk[0] + rnd01() * 4 - 2, pk[1] + rnd01() * 4 - 2, rnd01() < 0.5 ? 0 : Math.PI / 2); }
+    let r; for (const pk of W.parking) { if (rnd01() < 0.6) tryPut((r = rnd01()) < 0.5 ? 'sedan' : r < 0.62 ? 'coupe' : 'pickup', pk[0] + rnd01() * 4 - 2, pk[1] + rnd01() * 4 - 2, rnd01() < 0.5 ? 0 : Math.PI / 2); }
     // 4) 나머지: 도로변 (길이 비례)
     const roads = W.roads.map((r) => [r, r.len]);
     while (placed < total && tries++ < total * 40) {
@@ -52994,7 +53183,7 @@ const Veh = (() => {
     const keep = new Set();
     for (let i = 0; i < Math.min(4, _eng.length); i++) {
       const v = _eng[i][1], T = v.T, ratio = clamp(Math.abs(v.f) / T.vmax, 0, 1.1);
-      const S = v.skin && VSKINS[v.skin], gears = v.type === 'moto' ? 5 : S && S.fire ? 6 : 4, gf = ratio * gears, g = Math.min(gears - 1, Math.floor(gf));   // v41.7 배기 불꽃 슈퍼카는 6단 (변속 불꽃 08_vehicle_eps.js fire)
+      const S = v.skin && VSKINS[v.skin], gears = v.type === 'moto' ? 5 : S && S.fire ? 6 : v.type === 'coupe' ? 5 : 4, gf = ratio * gears, g = Math.min(gears - 1, Math.floor(gf));   // v41.7 배기 불꽃 슈퍼카는 6단 (변속 불꽃 08_vehicle_eps.js fire)
       const rpm = Math.abs(v.f) < 0.5 ? 0.12 : clamp(0.3 + (gf - g) * 0.62 + g * 0.03, 0.2, 1);
       Audio.engine(v.id, v.pos, (S && S.eng) || v.type, rpm, Math.abs(v.ctrl.throttle), v.driver.isPlayer, clamp((v.slip - 2.5) / 6, 0, 1) * (v.onGround ? 1 : 0));
       keep.add(v.id);
@@ -53816,6 +54005,8 @@ const VPH = {
   sedan:  { cg: 0.52, hz: 1.75, zeta: 0.5, droop: 0.16, bump: 0.13, arb: 0.6, mu: 1.1, wr: 0.33, belly: 0.24 },
   // v42 버기: 네 바퀴 굴림 · 길고 무른 서스펜션(점프 착지를 받아 냄) · 스태빌라이저 약하게(험지에서 바퀴가 따로 놂) · 넓은 바퀴 간격이라 잘 안 넘어짐 (0.82 / 0.5 = 1.64)
   buggy:  { cg: 0.5, hz: 1.45, zeta: 0.55, droop: 0.24, bump: 0.22, arb: 0.35, mu: 1.12, wr: 0.38, belly: 0.34 },
+  // v42.1 2인승 세단: 낮은 무게 중심 · 단단하고 짧은 서스펜션 · 스태빌라이저 강하게(급회전에도 덜 기욺) · 접지 좋음 · 바닥이 낮음
+  coupe:  { cg: 0.45, hz: 1.95, zeta: 0.55, droop: 0.12, bump: 0.1, arb: 0.75, mu: 1.18, wr: 0.34, belly: 0.16 },
   // 초대규모 2부 자전거: 서스펜션이 거의 없음(타이어만) · 무게중심을 낮게 잡아 급제동에 앞으로 넘어지지 않게 (앞바퀴까지 0.51m ÷ 0.75m → 6.7m/s² 까지 버팀 · 제동은 4.5m/s²)
   bike:   { cg: 0.75, hz: 2.6, zeta: 0.7, droop: 0.06, bump: 0.07, arb: 0, mu: 1.2, rwd: true, wr: 0.345 },
   pickup: { cg: 0.72, hz: 1.6, zeta: 0.5, droop: 0.2, bump: 0.16, arb: 0.5, mu: 1.05, wr: 0.42, belly: 0.36 },
@@ -59870,6 +60061,14 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v42.1', d: '2026-12-24', t: '중간 업데이트 — 새 차종 2인승 세단 · 2인승 슈퍼카 여섯이 이리로', items: [
+    '새 차종 「2인승 세단」: 앞 엔진 2인승 스포츠 쿠페 — 긴 보닛과 가운데 파워 돔 · 뒤로 물러앉은 실내 · 꼬리까지 흘러내리는 패스트백 지붕과 덕테일 · 칼날 헤드램프 · 전폭 후미등 · 짙은 청록 · 운전석과 조수석 두 자리',
+    '길에서 가장 빠른 차 (최고 152 km/h · 0→100 km/h 약 4.5초 · 제동 · 접지가 좋고 급회전에도 덜 기욺) — 대신 바닥이 낮아 비포장에서는 많이 느려지고(55% 감속) 내구도는 세단보다 약함(900)',
+    '도로 · 도시 주차장에 가끔 나오고, 훈련장 차량 줄에도 한 대 · 엔진 소리는 낮게 으르렁대다 높이 도는 V8 (5단)',
+    '2인승 슈퍼카 여섯이 2인승 세단에 씌워집니다: 765LT SPIDER · CHIRON · P1 GTR · SESTO ELEMENTO · CC850 · REVUELTO — 뒤 두 사람이 엔진 덮개 위에 앉던 것을 없애고 진짜 버킷 둘만 · 4인승 GEMERA 와 AURELION GT · FULMINE R · 스트라이커 GT · 펄스 X9 는 세단 그대로',
+    '세단 칸에 끼워 두었던 2인승 슈퍼카는 2인승 세단 칸이 비어 있으면 자동으로 옮겨 갑니다 · 창고 › 차량 · 차량 교환소에 「2인승 세단」 칸이 생김',
+    '고침: 창고에서 실제 차를 고른 뒤 모델 파일이 늦게 오면 진열대에 기본 차 모습이 남아 있던 것 — 이제 받자마자 그 차로 바뀜',
+    '새 차종이 생겨 이번 버전부터는 같은 v42.1 끼리만 함께 경기합니다 (예전 버전과는 매칭 · 파티가 나뉨 — 게임을 새로 고치면 바로 v42.1)' ] },
   { v: 'v42', d: '2026-12-24', t: '중간 업데이트 — 새 차종 버기 (2인승)', items: [
     '새 차종 「버기」 — 드러난 롤 케이지 · 알루미늄 지붕 판 · 높이 띄운 펜더 · 긴 코일오버 서스펜션의 2인승 오픈 사막 버기입니다 (파랑 차체 · 주황 띠 · 범퍼 위 둥근 전조등 · 지붕 LED 바 · 뒤에 드러난 엔진 · 안전 깃발)',
     '가볍고 빠릅니다: 0→100 km/h 약 4.3초 · 최고 140 km/h · 네 바퀴 굴림이라 풀밭 · 흙길에서도 속도가 거의 줄지 않고, 바퀴 간격이 넓어 급회전에도 잘 넘어지지 않으며, 긴 서스펜션이 점프 착지를 받아 냅니다',
@@ -66929,7 +67128,7 @@ const Eco = (() => {
   function evClaimable() { const I = evInfo(); return I.rush || I.luckyIn <= 0 || I.weekReady > 0 || I.bountyReady > 0; }
   // ---------- 장착(차량) ----------
   function vlook() { const v = SETTINGS.vlook && typeof SETTINGS.vlook === 'object' ? SETTINGS.vlook : {}; const out = {}; for (const t in VEH_SKIN_TYPES) out[t] = v[t] && VSKINS[v[t]] && VSKINS[v[t]].veh === t && ownsVeh(v[t]) ? v[t] : null;
-    //  v42 차종을 옮긴 스킨: 옛 차종 칸에 끼워 둔 것은 새 차종(VSKINS veh) 칸이 비어 있으면 그리로 (서버에 남은 옛 설정도) — 장착을 한 번 바꾸면 옛 칸 값은 지워짐(equipVeh)
+    //  v42 · v42.1 차종을 옮긴 스킨(v42.1 2인승 슈퍼카: 세단 → 2인승 세단): 옛 차종 칸에 끼워 둔 것은 새 차종(VSKINS veh) 칸이 비어 있으면 그리로 (서버에 남은 옛 설정도) — 장착을 한 번 바꾸면 옛 칸 값은 지워짐(equipVeh)
     for (const t in v) { const id = v[t], V = id && VSKINS[id]; if (V && V.veh !== t && VEH_SKIN_TYPES[V.veh] && !out[V.veh] && !v[V.veh] && ownsVeh(id)) out[V.veh] = id; }
     return out; }
   // v31.3 수송기 스킨: 상점에서 골드 탄피로 바로 구매 · 장착은 하나 (SETTINGS.plook) — 경기 수송기는 그 경기 사람들 중 가장 비싼 스킨 (PlaneSkin.pick)
@@ -73083,7 +73282,7 @@ const MM = (() => {
 //  4 = v31 박격포·플레어건(rkt w·s) · 플레어 보급(fdq·fdrop) · 경기 중 생기는 차량(vadd — BRDM)
 //  5 = v32 새 칼덴 섬(아이언리지를 합침 — 월드가 다름) · 문·울타리 'dz' (welcome·rjs·rsy 의 dz 상태)
 //  8 = v37 차량 난투 경기장 3곳(cfg.arena) · 말 · 새 'dmx' 신호(불화살 ar · 최후의 돌격 ls · 관중 선물 gf)
-const NET_VER = 14 + (LD_DEMO ? 1000 : 0);   // 데모 빌드(00_channel.js)는 +1000 — 매칭 대기열 · 경기 설정이 운영 화면과 섞이지 않게 · v42: 14 — 새 차종 버기(옛 화면은 buggy 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v40: 13 — 새 차종 자전거(옛 화면은 bike 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v37.5: 12 — 같이 하기 경기의 개발자 치트('dv' 사건 · 자기장 멈춤 fz)로 옛 화면과 나눔 · v37.4: 11 — 세단 · UAZ · 픽업 강화(받는 피해 · 기절 · 불 — 기기마다 자기 차 피해)로 옛 화면과 나눔 · v37.3: 10 — 말 내구도 · 번개 질주(번개 자국 · 천둥 폭음 — 기기마다 자기 차 피해)가 달라져 옛 화면과 나눔 · v37.1: 9 — 말 천둥 창(새 사건 th) · 말 능력치가 달라져 옛 화면과 나눔 · v35: 6 — 새 게임 종류(난투전)를 옛 화면이 받으면 경기를 열지 못하므로 버전을 나눔
+const NET_VER = 15 + (LD_DEMO ? 1000 : 0);   // 데모 빌드(00_channel.js)는 +1000 — 매칭 대기열 · 경기 설정이 운영 화면과 섞이지 않게 · v42.1: 15 — 새 차종 2인승 세단(옛 화면은 coupe 를 몰라 차량 목록이 어긋남)으로 옛 화면과 나눔 · v42: 14 — 새 차종 버기(옛 화면은 buggy 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v40: 13 — 새 차종 자전거(옛 화면은 bike 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v37.5: 12 — 같이 하기 경기의 개발자 치트('dv' 사건 · 자기장 멈춤 fz)로 옛 화면과 나눔 · v37.4: 11 — 세단 · UAZ · 픽업 강화(받는 피해 · 기절 · 불 — 기기마다 자기 차 피해)로 옛 화면과 나눔 · v37.3: 10 — 말 내구도 · 번개 질주(번개 자국 · 천둥 폭음 — 기기마다 자기 차 피해)가 달라져 옛 화면과 나눔 · v37.1: 9 — 말 천둥 창(새 사건 th) · 말 능력치가 달라져 옛 화면과 나눔 · v35: 6 — 새 게임 종류(난투전)를 옛 화면이 받으면 경기를 열지 못하므로 버전을 나눔
 // 받은 피해('hit')의 상한 = 이 게임에서 한 번에 줄 수 있는 가장 큰 피해 — 불러올 때 표에서 계산 (판처파우스트 직격 ITEMS.pzf.dmg 가 가장 큼)
 //  보내는 값은 머리(×2.1)·기절 중 머리(×1.5)·방어구를 셈하기 전 피해(맞은 쪽 applyDamage 가 곱함)라 그 전 값끼리 견준다:
 //  총 ITEMS dmg(산탄은 한 알씩 · 거리 감쇠 ≤ 1 · pzf = 직격) · 근접 무기 ITEMS dmg(머리는 ×0.72 로 줄여 보냄) · 주먹 PUNCH · 폭발 BLAST_DMG ·
@@ -80017,7 +80216,9 @@ const Shop = (() => {
   // ---------- 썸네일(오프스크린 렌더 → 그림) ----------
   const THUMB = {};
   // v41.6 실제 차 모델(05_models_vskin_real.js)을 늦게 받으면: 받기 전 기본 세단으로 그린 썸네일을 지우고 상점이 열려 있으면 다시 그림
-  function vehReady(id) { delete THUMB['veh:' + id]; const b = $('shopBody'); if (b && b.offsetParent) render(); }
+  function vehReady(id) { delete THUMB['veh:' + id]; const b = $('shopBody'); if (b && b.offsetParent) render();
+    //  v42.1 로비 진열대(창고 · 진화)가 받기 전 모양(차종 기본)을 띄우고 있었으면 받은 모양으로 다시 — sc.vk 도 지움 (같은 차면 색만 바꾸는 지름길을 타지 않게)
+    try { const L = typeof Lobby !== 'undefined' && Lobby, k = L && L.scKey; if (k && k.includes('"skin":"' + id + '"')) { L.scKey = null; if (L.sc) L.sc.vk = null; L.show(JSON.parse(k)); } } catch (e) { console.warn(e); } }
   function thumb(key, make, W, H, dir) {
     if (THUMB[key] !== undefined) return THUMB[key];
     let u; try { u = Models._render(make(), W, H, dir); } catch (e) { console.warn('썸네일 실패', key, e); u = ''; }
@@ -80026,8 +80227,8 @@ const Shop = (() => {
   }
   const crateThumb = (box) => thumb('crate:' + box, () => crate(box).root, 200, 160, [0.9, 0.75, 1.3]);
   const vehThumb = (id) => { const V = VSKINS[id]; if (V.real && typeof RealCars !== 'undefined') RealCars.need(id);   // v41.7 실제 차: 아직 안 받았으면 바로 받기 (받으면 vehReady 가 다시 그림)
-    return thumb('veh:' + id, () => VehModels.instance(V.veh, id).root, 240, 140, V.veh === 'sedan' || V.veh === 'buggy' || V.veh === 'uaz' || V.veh === 'pickup' || V.veh === 'brdm' ? [1.2, 0.55, 1.0] : [1.3, 0.45, 0.6]); };
-  const vehBaseThumb = (type) => thumb('vehb:' + type, () => VehModels.instance(type).root, 240, 140, type === 'sedan' || type === 'buggy' || type === 'uaz' || type === 'pickup' || type === 'brdm' ? [1.2, 0.55, 1.0] : [1.3, 0.45, 0.6]);
+    return thumb('veh:' + id, () => VehModels.instance(V.veh, id).root, 240, 140, V.veh === 'sedan' || V.veh === 'buggy' || V.veh === 'coupe' || V.veh === 'uaz' || V.veh === 'pickup' || V.veh === 'brdm' ? [1.2, 0.55, 1.0] : [1.3, 0.45, 0.6]); };
+  const vehBaseThumb = (type) => thumb('vehb:' + type, () => VehModels.instance(type).root, 240, 140, type === 'sedan' || type === 'buggy' || type === 'coupe' || type === 'uaz' || type === 'pickup' || type === 'brdm' ? [1.2, 0.55, 1.0] : [1.3, 0.45, 0.6]);
   // 총기 스킨 썸네일 (id 없으면 기본 총). 목록은 한꺼번에 렌더하면 휴대폰에서 끊기므로
   //  아직 없는 그림은 빈 칸으로 두고 로비 프레임마다 하나씩 그려 넣는다(<img data-th>)
   const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', TQ = [];
@@ -80363,7 +80564,7 @@ const Shop = (() => {
     } else {
       for (const t of Object.keys(VEH_SKIN_TYPES)) {
         const ids = vIds.filter((id) => VSKINS[id].veh === t); if (!ids.length) continue;
-        const sec = h('section', 'ex-sec'); sec.appendChild(ghead(VEH_SKIN_TYPES[t], t === 'sedan' ? '세단에 적용' : t === 'uaz' ? 'UAZ에 적용' : t === 'pickup' ? '픽업트럭에 적용' : t === 'bike' ? '픽시는 브레이크 없이 스키딩으로 멈춤' : '', ids.filter((id) => Eco.ownsVeh(id)).length + '/' + ids.length));
+        const sec = h('section', 'ex-sec'); sec.appendChild(ghead(VEH_SKIN_TYPES[t], t === 'sedan' ? '세단에 적용' : t === 'coupe' ? '2인승 세단에 적용' : t === 'uaz' ? 'UAZ에 적용' : t === 'pickup' ? '픽업트럭에 적용' : t === 'bike' ? '픽시는 브레이크 없이 스키딩으로 멈춤' : '', ids.filter((id) => Eco.ownsVeh(id)).length + '/' + ids.length));
         const grid = h('div', 'ex-grid');
         for (const id of ids) {
           const V = VSKINS[id], R = rarOf(V.rar), own = Eco.ownsVeh(id);
@@ -80374,7 +80575,7 @@ const Shop = (() => {
         }
         sec.appendChild(grid); body.appendChild(sec);
       }
-      body.appendChild(more('차량 교환소 안내', `${COIN_NAME}은 차량 뽑기(높은 확률)와 출석 6일째 보상으로 얻습니다. 엡실론 차량 13종(IMPERIAL X-01 · AURELION GT · TITAN VANGUARD · SOVEREIGN ECLIPSE · ARDENTE RS · FULMINE R · 765LT SPIDER · CHIRON · P1 GTR · SESTO ELEMENTO · CC850 · GEMERA · REVUELTO)은 엡실론 금고에서도 각 0.1% 확률로 나옵니다. 교환한 차량은 창고 › 차량에서 장착하면, 경기 중 그 차종의 운전석에 탈 때 내 스킨으로 바뀝니다. AURELION GT · ARDENTE RS · FULMINE R 와 실제 차 7종은 창고 › 차량에서 도색도 고를 수 있습니다. 실제 차(McLaren 765LT · P1 GTR, Bugatti Chiron, Lamborghini Sesto Elemento · Revuelto, Koenigsegg CC850 · Gemera)는 실제 차를 본뜬 모델이라 값이 터무니없이 비싸고, 금고에서 겹쳐 나오면 코인 200개만 돌려받습니다 (모델 크레딧: 설정 › 정보). 슈퍼카는 세게 밟아 속도를 올리면 배기구에서 불꽃이 튀고, 차마다 엔진 소리가 다릅니다.`));
+      body.appendChild(more('차량 교환소 안내', `${COIN_NAME}은 차량 뽑기(높은 확률)와 출석 6일째 보상으로 얻습니다. 엡실론 차량 13종(IMPERIAL X-01 · AURELION GT · TITAN VANGUARD · SOVEREIGN ECLIPSE · ARDENTE RS · FULMINE R · 765LT SPIDER · CHIRON · P1 GTR · SESTO ELEMENTO · CC850 · GEMERA · REVUELTO)은 엡실론 금고에서도 각 0.1% 확률로 나옵니다. 교환한 차량은 창고 › 차량에서 장착하면, 경기 중 그 차종의 운전석에 탈 때 내 스킨으로 바뀝니다. AURELION GT · ARDENTE RS · FULMINE R 와 실제 차 7종은 창고 › 차량에서 도색도 고를 수 있습니다. 실제 차(McLaren 765LT · P1 GTR, Bugatti Chiron, Lamborghini Sesto Elemento · Revuelto, Koenigsegg CC850 · Gemera)는 실제 차를 본뜬 모델이라 값이 터무니없이 비싸고, 금고에서 겹쳐 나오면 코인 200개만 돌려받습니다 (모델 크레딧: 설정 › 정보). 2인승 슈퍼카(765LT · CHIRON · P1 GTR · SESTO ELEMENTO · CC850 · REVUELTO)는 새 차종 2인승 세단에, 4인승 GEMERA 는 세단에 씌워집니다. 슈퍼카는 세게 밟아 속도를 올리면 배기구에서 불꽃이 튀고, 차마다 엔진 소리가 다릅니다.`));
       $('shopFoot').textContent = `${COIN_NAME} ${fmt(Eco.coin)}개 · 교환은 두 번 눌러 확인`;
     }
   }
@@ -85931,7 +86132,7 @@ const Lobby = {
       const m = ItemSkin.model(spec.item, spec.skin || null), bb = new THREE.Box3().setFromObject(m), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
       m.position.sub(c); obj = new THREE.Group(); obj.add(m); obj.userData.iskin = { m, skin: spec.skin || null }; const k = 0.5 / Math.max(0.12, sz.x, sz.y, sz.z); obj.scale.setScalar(k * 2.6); size = 1.6;
     }
-    else { const VP = VehModels.instance(spec.type, spec.skin || null, spec.lv !== undefined ? spec.lv : spec.skin && typeof Evo !== 'undefined' ? Evo.lv(spec.skin) : 0); if (spec.paint) VehPaint.set(VP, spec.paint); obj = VP.root; size = spec.type === 'sedan' ? 5.5 : spec.type === 'buggy' ? 5.2 : spec.type === 'uaz' ? 6.2 : spec.type === 'pickup' ? 7.0 : spec.type === 'moto' ? 2.4 : spec.type === 'brdm' ? 7.2 : 2.9; if (VP.fx) { VehFx.attach(VP); obj.userData.efxP = VP; } obj.userData.vp = VP; }   // 엡실론 차량: 시동이 걸린 채 진열
+    else { const VP = VehModels.instance(spec.type, spec.skin || null, spec.lv !== undefined ? spec.lv : spec.skin && typeof Evo !== 'undefined' ? Evo.lv(spec.skin) : 0); if (spec.paint) VehPaint.set(VP, spec.paint); obj = VP.root; size = spec.type === 'sedan' ? 5.5 : spec.type === 'buggy' ? 5.2 : spec.type === 'coupe' ? 5.4 : spec.type === 'uaz' ? 6.2 : spec.type === 'pickup' ? 7.0 : spec.type === 'moto' ? 2.4 : spec.type === 'brdm' ? 7.2 : 2.9; if (VP.fx) { VehFx.attach(VP); obj.userData.efxP = VP; } obj.userData.vp = VP; }   // 엡실론 차량: 시동이 걸린 채 진열
     obj.position.set(0, spec.kind === 'gun' || spec.kind === 'melee' || spec.kind === 'item' ? 1.05 : spec.kind === 'plane' ? 1.25 : 0.2, 0); obj.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     this.scene.add(obj); this.sc = { obj, size, t0: this.t, kind: spec.kind };
     if (spec.kind === 'veh') { this.sc.vp = obj.userData.vp; this.sc.vk = JSON.stringify(Object.assign({}, spec, { paint: 0 })); }

@@ -35,6 +35,14 @@ const VEH_TYPES = {
     hull: [[0.6, 0.34, 1.9], [-0.6, 0.34, 1.9], [0.6, 0.36, -1.85], [-0.6, 0.36, -1.85], [0.96, 0.86, 1.85], [-0.96, 0.86, 1.85], [0.96, 0.86, -1.85], [-0.96, 0.86, -1.85],
       [0.6, 1.66, 0.3], [-0.6, 1.66, 0.3], [0.6, 1.66, -0.6], [-0.6, 1.66, -0.6], [0, 1.68, -0.15]],
     hitBoxes: [[-0.95, 0.3, -2.1, 0.95, 0.85, 2.1]] },
+  // v42.1 2인승 세단: 앞 엔진 2인승 스포츠 쿠페 (모델 05_models_veh_coupe.js) — 길에서 가장 빠르고(152 km/h) 가속 · 제동 · 접지가 좋음 · 바닥이 낮아 험지에 약함(비포장 0.45) · 내구도는 세단보다 약함
+  //  실제 2인승 슈퍼카 스킨(765LT · CHIRON · P1 GTR · SESTO ELEMENTO · CC850 · REVUELTO)이 이 차종 · 바퀴 축 ±1.33 은 세단과 같음 (구운 스킨 바퀴가 그대로 맞음)
+  //  hull: 바닥 넷 · 범퍼 모서리 넷 · 지붕 다섯 (기본 계산은 지붕이 앞뒤로 길어 낮은 보닛 위 허공에 닿음 — 지붕은 실내 위로만)
+  coupe:  { name: '2인승 세단', kmh: 152, acc: 7.0, brake: 11, rev: 0.3, off: 0.45, grip: 6.8, steerMax: 0.58, steerFall: 11, steerRate: 2.8, wb: 2.66, hl: 2.25, hw: 0.93, zc: 0, H: 1.34, hp: 900, mass: 1.15, crash: 1.6, hit: 8, wade: 0.55,
+    seat: [0.4, 0.35, -0.6], pose: 'car', camDist: 7.0, camUp: 2.3, axF: 1.33, axR: -1.33, tw: 0.8, noise: 185,
+    hull: [[0.72, 0.2, 2.1], [-0.72, 0.2, 2.1], [0.72, 0.22, -2.05], [-0.72, 0.22, -2.05], [0.9, 0.62, 2.2], [-0.9, 0.62, 2.2], [0.92, 0.85, -2.15], [-0.92, 0.85, -2.15],
+      [0.58, 1.3, -0.2], [-0.58, 1.3, -0.2], [0.55, 1.26, -1.05], [-0.55, 1.26, -1.05], [0, 1.34, -0.55]],
+    hitBoxes: [[-0.93, 0.18, -2.22, 0.93, 0.86, 2.28]] },
   pickup: { name: '픽업트럭', kmh: 122, acc: 5.5, brake: 10, rev: 0.3, off: 0.74, grip: 6.2, steerMax: 0.58, steerFall: 11, steerRate: 2.5, wb: 3.22, hl: 2.7, hw: 0.98, zc: 0, H: 1.8, hp: 1400, mass: 1.6, crash: 1.5, hit: 10, wade: 0.9,
     seat: [0.42, 0.78, 0.22], pose: 'car', camDist: 8, camUp: 2.7, axF: 1.62, axR: -1.6, tw: 0.86, noise: 190, hitBoxes: [[-0.98, 0.42, -2.62, 0.98, 1.24, 2.64]] },
   uaz:    { name: 'UAZ', kmh: 110, acc: 5.0, brake: 10, rev: 0.3, off: 0.92, grip: 6.8, steerMax: 0.62, steerFall: 12, steerRate: 2.5, wb: 2.4, hl: 2.15, hw: 0.97, zc: 0, H: 1.97, hp: 1800, mass: 1.8, crash: 1.3, hit: 10, wade: 1.0,
@@ -46,12 +54,13 @@ const VEH_TYPES = {
     closed: true, armor: 0.3, rideK: 0.12, pzfK: 0.45,
     seat: [0.45, 0.95, 0.5], pose: 'car', camDist: 9.6, camUp: 3.5, axF: 1.55, axR: -1.55, tw: 1.0, noise: 230, hitBoxes: [[-1.2, 0.45, -2.9, 1.2, 1.97, 2.9], [-0.6, 1.97, -0.92, 0.6, 2.4, 0.28]] },   // 차체 + 포탑 (모델 05_models_veh_brdm.js 에 맞춤)
 };
-// 좌석: [0] 운전석 + 동승석 (차량 로컬 좌표, 엉덩이 높이). 말 1, 오토바이 2(뒷자리), 버기 2, 차 4(픽업은 뒤 2자리가 적재함)
+// 좌석: [0] 운전석 + 동승석 (차량 로컬 좌표, 엉덩이 높이). 말 1, 오토바이 2(뒷자리), 버기 2, 2인승 세단 2, 차 4(픽업은 뒤 2자리가 적재함)
 VEH_TYPES.horse.seats = [VEH_TYPES.horse.seat];
 VEH_TYPES.moto.seats = [VEH_TYPES.moto.seat, [0, 1.1, -0.8]];
 VEH_TYPES.bike.seats = [VEH_TYPES.bike.seat];
 VEH_TYPES.sedan.seats = [VEH_TYPES.sedan.seat, [-0.4, 0.46, -0.3], [0.4, 0.46, -1.22], [-0.4, 0.46, -1.22]];
 VEH_TYPES.buggy.seats = [VEH_TYPES.buggy.seat, [-0.38, 0.55, -0.15]];
+VEH_TYPES.coupe.seats = [VEH_TYPES.coupe.seat, [-0.4, 0.35, -0.6]];   // v42.1
 VEH_TYPES.pickup.seats = [VEH_TYPES.pickup.seat, [-0.42, 0.78, 0.22], [0.48, 1.0, -1.45], [-0.48, 1.0, -1.45]];
 VEH_TYPES.uaz.seats = [VEH_TYPES.uaz.seat, [-0.42, 0.95, -0.05], [0.42, 0.95, -1.0], [-0.42, 0.95, -1.0]];
 VEH_TYPES.brdm.seats = [VEH_TYPES.brdm.seat, [-0.45, 0.95, 0.5], [0.45, 0.95, -0.75], [-0.45, 0.95, -0.75]];
@@ -91,7 +100,7 @@ const Veh = (() => {
     list = []; grid.clear(); scene = null; Audio.engineStopAll && Audio.engineStopAll(); Skid.dispose();
   }
   // ---------- v34 바닥 타이어 자국 (08_skid.js) ----------
-  const TIRE_W = { bike: 0.05, moto: 0.13, sedan: 0.22, buggy: 0.3, pickup: 0.26, uaz: 0.27, brdm: 0.33 };
+  const TIRE_W = { bike: 0.05, moto: 0.13, sedan: 0.22, buggy: 0.3, coupe: 0.27, pickup: 0.26, uaz: 0.27, brdm: 0.33 };
   //  이 기기가 움직이는 차: 바퀴마다 VehPhys 가 잰 미끄럼 세기(st.sk)만큼 · 물속은 없음 · 흙·풀은 조금 옅게
   function tireMarks(v) {
     const ws = v.ws; if (!ws || v.T.animal) return;
@@ -153,7 +162,7 @@ const Veh = (() => {
   function spawnAll() {
     const big = !!W.big, MP = MAPS[W.mapId] || {}, total = MP.veh || (big ? 170 : 14);
     const rnd01 = Math.random;
-    const roadT = () => weightedPick([['sedan', 30], ['pickup', 25], ['uaz', 12], ['moto', 20], ['buggy', 10]]);   // v42 버기
+    const roadT = () => weightedPick([['sedan', 30], ['pickup', 25], ['uaz', 12], ['moto', 20], ['buggy', 10], ['coupe', 9]]);   // v42 버기 · v42.1 2인승 세단
     let placed = 0, tries = 0;
     const tryPut = (type, x, z, yaw) => { if (spotOk(type, x, z, yaw)) { make(type, x, z, yaw); placed++; return true; } return false; };
     // 1) 군사기지: UAZ
@@ -169,7 +178,7 @@ const Veh = (() => {
     const rough = W.pois.filter((p) => BUGGY_POI[p.type]), buggies = MP.buggies !== undefined ? MP.buggies : big ? 8 : 2;
     for (let k = 0, n = 0; k < buggies * 25 && n < buggies && rough.length; k++) { const p = pick(rough), a = rnd01() * TAU, d = p.r * (0.5 + rnd01() * 0.6); if (tryPut('buggy', p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, rnd01() * TAU)) n++; }
     // 3) 도시 주차장
-    for (const pk of W.parking) { if (rnd01() < 0.6) tryPut(rnd01() < 0.6 ? 'sedan' : 'pickup', pk[0] + rnd01() * 4 - 2, pk[1] + rnd01() * 4 - 2, rnd01() < 0.5 ? 0 : Math.PI / 2); }
+    let r; for (const pk of W.parking) { if (rnd01() < 0.6) tryPut((r = rnd01()) < 0.5 ? 'sedan' : r < 0.62 ? 'coupe' : 'pickup', pk[0] + rnd01() * 4 - 2, pk[1] + rnd01() * 4 - 2, rnd01() < 0.5 ? 0 : Math.PI / 2); }
     // 4) 나머지: 도로변 (길이 비례)
     const roads = W.roads.map((r) => [r, r.len]);
     while (placed < total && tries++ < total * 40) {
@@ -838,7 +847,7 @@ const Veh = (() => {
     const keep = new Set();
     for (let i = 0; i < Math.min(4, _eng.length); i++) {
       const v = _eng[i][1], T = v.T, ratio = clamp(Math.abs(v.f) / T.vmax, 0, 1.1);
-      const S = v.skin && VSKINS[v.skin], gears = v.type === 'moto' ? 5 : S && S.fire ? 6 : 4, gf = ratio * gears, g = Math.min(gears - 1, Math.floor(gf));   // v41.7 배기 불꽃 슈퍼카는 6단 (변속 불꽃 08_vehicle_eps.js fire)
+      const S = v.skin && VSKINS[v.skin], gears = v.type === 'moto' ? 5 : S && S.fire ? 6 : v.type === 'coupe' ? 5 : 4, gf = ratio * gears, g = Math.min(gears - 1, Math.floor(gf));   // v41.7 배기 불꽃 슈퍼카는 6단 (변속 불꽃 08_vehicle_eps.js fire)
       const rpm = Math.abs(v.f) < 0.5 ? 0.12 : clamp(0.3 + (gf - g) * 0.62 + g * 0.03, 0.2, 1);
       Audio.engine(v.id, v.pos, (S && S.eng) || v.type, rpm, Math.abs(v.ctrl.throttle), v.driver.isPlayer, clamp((v.slip - 2.5) / 6, 0, 1) * (v.onGround ? 1 : 0));
       keep.add(v.id);

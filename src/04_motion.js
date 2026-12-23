@@ -865,7 +865,7 @@ function smoothstep01(t) { return t * t * (3 - 2 * t); }
 
 // ---------- 탑승 자세 (08_vehicle.js의 Veh.animateRider가 부름) ----------
 //  운전: 두 손을 핸들(차) / 손잡이(오토바이) / 고삐(말)에. 동승자: 총을 들고 조준 방향으로 상체를 돌림
-const WHEEL = { sedan: [0.4, 0.98, 0.42, -0.45, 0.17], buggy: [0.38, 0.97, 0.42, 0.25, 0.155], pickup: [0.42, 1.24, 0.72, -0.5, 0.18], uaz: [0.42, 1.27, 0.4, 0.4, 0.19], brdm: [0.45, 1.3, 1.02, -0.7, 0.2] };
+const WHEEL = { sedan: [0.4, 0.98, 0.42, -0.45, 0.17], buggy: [0.38, 0.97, 0.42, 0.25, 0.155], coupe: [0.4, 0.87, 0.12, -0.45, 0.17], pickup: [0.42, 1.24, 0.72, -0.5, 0.18], uaz: [0.42, 1.27, 0.4, 0.4, 0.19], brdm: [0.45, 1.3, 1.02, -0.7, 0.2] };
 // v41.5 스킨이 정하는 탑승 자리 (VSKINS[id].seats 좌석 · wheel 핸들 고리 · hb 피격 상자 — 예: 낮게 앉는 ARDENTE RS) · 없으면 차종 값 그대로
 const vRide = (v, k) => { const s = v && v.skin && VSKINS[v.skin]; return s ? s[k] : undefined; };
 const vSeats = (v) => vRide(v, 'seats') || v.T.seats;
