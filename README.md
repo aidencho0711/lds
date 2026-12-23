@@ -47,6 +47,7 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 | 05_models_vskin_imperial.js | **v40.3** UAZ 자리 스킨 둘 새 모델 — IMPERIAL X-01 (플래그십 고급 SUV · 엡실론 효과 자리 그대로) · RUDOLPH EXPRESS (실제 비율 순록 · 정강이 `shin*` 가 접히는 달리기 · 옻칠 썰매 · 고삐 손잡이 = `WHEEL.uaz`) · 둘 다 간략 모양 |
 | 05_models_vskin_ardente.js · 08_vehicle_eps_ardente.js | **v41** 엡실론 ARDENTE RS(`uaz_ardente`) — UAZ 자리 슈퍼 SUV(단면 로프트 차체 · `body` 도색 묶음 · 거리 단계) · 시동 빛 연출 · 잔상 · 화면 강조색 |
 | 05_models_vskin_fulmine.js · 08_vehicle_eps_fulmine.js | **v41** 엡실론 FULMINE R(`sedan_fulmine`) — 세단 자리 오픈톱 슈퍼카(`body` 도색 묶음 · 고정 카본 윙 · 거리 단계) · 시동 연출 `VehFx.SCRIPT.fulmine` · TRAIL · ACC |
+| 05_models_vskin_real.js · 08_vehicle_eps_real.js | **v41.6** 실제 차 모델 `RealCars`: 내려받은 CC BY 모델을 구운 `assets/cars/<id>.bin`(tools/car_bake.js · 형식 LDV1)을 로비 뒤 늦게 받아(`/*LD_CARS*/` ← build.js) 파싱 → 그때 `VehModels.register` (받기 전엔 기본 세단) · 상점 썸네일 다시(`Shop.vehReady`) · 765LT SPIDER(`sedan_765lt` · VSKINS `real`/`brand`) · 빛 연출 `VehFx.SCRIPT.longtail` |
 | 05_models_vpaint.js | **v41** 차량 도색 — `VehPaint`: 셰이더 하나(`vpaint1`)로 기본 색 · 고급 도색 6(`FX` · 창고에서 골드 탄피로 삼) · 무늬 6(`PAT` · 무료)을 물체 좌표로 그림 · 스킨 `colors` 가 있으면 도색 가능 · 차체는 `body` 묶음 · 자리 값 `pg` · `set(P, 선택)` · `tick` · 엠버 `speed` |
 | 05_models_veh_moto.js | **초대규모 2부** 오토바이 `MotoKit`: 프레임 관 · 몸체 껍데기 · 바퀴 · 체인 · 쇼크 · 포크 · 엔진 부품, 기본 듀얼스포츠(`dual`) · 레이서 · 크루저, 기운 조향 축(`steer.rake`), 탄 사람 rig(손잡이 · 발판), 간략 모양 |
 | 05_models_vskin_moto.js | **초대규모 2부** 오토바이 레이서 · 크루저 모양과 울트라레어 3종(볼트-X 하이퍼바이크 · 인페르노 초퍼 · 듄 레이더) |
@@ -3415,3 +3416,24 @@ v40.2 에 이어 남은 차량 스킨 셋을 새 차들에 맞춰 다시 지음 
 - 입: 가운데 그릴 · 바깥 흡입구 · 아래 그릴의 날이 3 cm 두께 차체 색 벽(`FB` — 예전 0.8 cm FOLD) · 육각 그물 4.5 cm 안으로. fx 열쇠(hl0~2 · bar0 · amber · emb · tail · brake · amb) · 무늬 자리(pg) 그대로.
 - 삼각형 / 그리기: hi 31,772/22 → 35,067/22 · lo 2,534/17 → 2,546/17.
 - 확인: 사진과 앞 · 3/4 비교 렌더 · 무늬 여섯(투톤 · 카본 V 부리 경계 깔끔) · 해 질 녘 시동 연출 · 빔 · 제동 · LOD · 훈련장 운전(74 km/h · 윙 · 넷 탑승) · 봇 75 명 경기(봇이 ARDENTE 를 몰고 · 콘솔 오류 없음 · 옆에 둬도 프레임 17.8 ms 그대로).
+
+## v41.6 — 실제 차 765LT SPIDER (엡실론 V007) · 내려받은 차 모델 · 크레딧 (2026-12-23)
+
+- 사용자 요청: 「코드 말고 제작자를 표시한 다운로드 파일을 넣어줘, 그리고 실제 브랜드가 있는 차들은 브랜드를 게임 설명란에 표시해놓고 쓰게 해줘 설정에 크레딧 칸처럼」 ·
+  「이 차들은 고급 차들 이므로 매우 비싸게 해줘, 거의 말이 안되는 수준으로」 · 765LT 는 원래 2인승이지만 「765LT 먼저, 차종은 다음에」(2인승 차종은 다음 작업).
+- 모델: zizian 「3d model Supercar McLaren 765LT VR Ready」(Sketchfab · CC BY 4.0) — 재질 이름이 한 사람의 규칙으로 통일되어 본인 작업으로 봄.
+  후보였던 같은 제작자의 Regera 는 몸체 재질 · 부품이 다른 모델 이름(짜깁기)이라, Senna GTR 은 올린 사람이 게임 추출 모델을 모아 올린 꼴이라 쓰지 않음. 출처 · 고친 것은 `assets/cars/README.md`.
+- 굽기 `tools/car_bake.js` (저장소 밖 모듈 @gltf-transform/core@4 · meshoptimizer@0.22): 노드 변환을 펴고 축거 2.66 m 에 맞춤(배율 0.0788) · 양면 원본의 감기를 법선 쪽으로 ·
+  재질 → body(흰색 — 도색) · gloss · matte · chrome · sglass · 로고(Logo · FrontColor)와 다른 모델 이름의 부품(Calliper 노드 · 가운데 빨간 띠) 지움 ·
+  바퀴는 왼쪽 앞 · 뒤 하나씩(게임이 `wheelFlip` 으로 거울) + 코드로 만든 디스크(휠 안) · 캘리퍼(차체) · 등화: 헤드램프 속(Metal → hl0) · 후미등(피아노 블랙 칼날 + 작은 램프 → tail · 렌즈 유리는 버림) ·
+  묶음마다 용접 → meshoptimizer → 35° 꺾임 법선 · 작은 조각 버림(정밀 1.2 cm · 거리 단계 30 cm) · 거리 단계는 색이 달라도 용접(loose).
+  파일 838 KB(gzip ≈ 0.48 MB) — 위치 int16×3 · 법선 int8×3 · 색 uint8×3.
+- 게임: `build.js` 가 `assets/cars/*.bin` → `dist/c/car-<id>.해시.bin` · 주소를 `05_models_vskin_real.js` 에 · 페이지가 다 뜨고 4초 뒤 받음(서비스 워커가 `/c/*.bin` 캐시) → 파싱 → `VehModels.register`.
+  받기 전 · 받지 못하면 기본 세단 모양. 제동등은 tail 모양을 법선 쪽 2 mm · 밝은 빨강으로 복제. `05_models_veh.js` 인스턴스에 앞바퀴 따로(`wheelF` · `rimF`) · `wheelFlip`.
+- VSKINS `sedan_765lt`: rar 7 · eps · V007 · `price: 765000` · `dupCoin: 200`(겹칠 때 값의 반 대신) · `brand: 'McLaren'` · `real: '765lt'` · 엔진 `longtail` · 도색 6 · 좌석 넷(앞 둘은 진짜 버킷 · 뒤 둘은 엔진 덮개 위) · 핸들 왼쪽.
+  엡실론 금고: 차량 7종 각 0.1% — 코인 5개 항목 39.8 → 39.7%(합 100). 교환 부족 안내의 큰 값은 천 단위 쉼표.
+- 브랜드 표시: 교환소 카드 부제(차종 이름 자리) · 창고 꼬리표 · 상점 설명 줄 · 설정 › 정보에 크레딧(원본 보기 · CC BY 4.0 버튼) · 실제 자동차 브랜드(상표 · 무관 · 로고 지움) · 「직접 만든 것」 문구를 맞춤.
+  ⚠ 공식 SNS 소개글(정보 탭과 같은 내용)에도 「차량 스킨에 CC BY 모델」을 더해야 함 — 사용자 친구 계정이라 사용자가 고침.
+- 삼각형 / 그리기: 정밀 35,830 / 14 · 거리 단계 4,020 / 10 (FULMINE R 35,984 / 21 · AURELION GT 40,084 / 31).
+- 확인: 굽기 렌더(네 방향 · 위) · 게임 안 운전(66 km/h · 조향 · 제동 · 스키드) · 넷 탑승(운전자 손 · 왼쪽 핸들) · 해 질 녘 헤드램프 · 빔 · 제동등(달릴 때 0.42 → 제동 1) · 거리 단계 ·
+  봇 74 명 경기(칼덴 섬)에서 같은 자리 · 같은 카메라로 기본 세단 · 765LT · FULMINE R 을 번갈아 — 프레임 시간이 측정 흔들림 안 · 교환소 카드(765,000 · McLaren) · 콘솔 오류 없음.

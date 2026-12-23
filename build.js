@@ -43,6 +43,17 @@ for (const [k, f] of [['head', 'assets/human/head.bin'], ['body', 'assets/human/
     piece[k] = piece[k].replace(M, () => '/*LD_ASSET*/' + JSON.stringify(Object.fromEntries(Object.entries(ASSET).map(([n, u]) => [n, at0(u)]))));
   }
 }
+// v41.6 실제 차 모델: 내려받은 CC BY 모델을 구운 것(assets/cars/<id>.bin — tools/car_bake.js · 출처는 assets/cars/README.md)도 c/car-<id>.해시.bin 으로
+//  주소는 05_models_vskin_real.js 의 /*LD_CARS*/null 자리에 { id: 주소 } (데모는 /demo/ 로 시작) — 게임은 로비가 뜬 뒤 늦게 받는다
+{
+  const CARS = {}, d = path.join(__dirname, 'assets', 'cars');
+  if (fs.existsSync(d)) for (const f of fs.readdirSync(d).filter((f) => f.endsWith('.bin')).sort()) {
+    const b = fs.readFileSync(path.join(d, f)), u = 'c/car-' + f.slice(0, -4) + '.' + require('crypto').createHash('sha256').update(b).digest('hex').slice(0, 10) + '.bin';
+    assetOut[u] = b; CARS[f.slice(0, -4)] = DEMO ? DEMO_BASE + u : u;
+  }
+  const k = '05_models_vskin_real.js', M = '/*LD_CARS*/null';
+  if (piece[k]) { if (piece[k].split(M).length !== 2) fail('src/05_models_vskin_real.js 에 /*LD_CARS*/null 자리가 한 곳 있어야 함'); piece[k] = piece[k].replace(M, () => '/*LD_CARS*/' + JSON.stringify(CARS)); }
+}
 const js = files.map(f => piece[f]).join('\n');
 const css = lf(fs.readFileSync(path.join(src, 'style.css'), 'utf8'));
 // 데모: 부팅 화면 블록(「낙하 고도계」 ~ 웹 글꼴 CSS 앞)을 src/demo/boot.html 로 · 제목 앞에 DEMO · 출입 확인에 쓸 서버 설정(00_config.js 의 CLOUD_CFG)과 빌드 정보를 넣음

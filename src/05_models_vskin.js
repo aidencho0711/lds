@@ -45,6 +45,15 @@ const VSKINS = {
     pg: { nose: 2.44, tail: -2.32, sill: 0.29, shF: 0.7, shR: 0.89, split: 0.79, sY: 0.5, sT: 0.14, sZ0: 0.9, sZ1: -0.4, hood: [0.86, 2.22], deck: [-2.32, -1.5], aF: 1.33, aR: -1.33, aY: 0.33, aRr: 0.44 },
     colors: [['애시드 그린', 0x3fd16b], ['일렉트릭 블루', 0x2f8fff], ['티타늄 실버', 0xa9b3bd, { m: 0.9, r: 0.24 }], ['라바 오렌지', 0xff6a1a], ['펄 화이트', 0xf2f4f6], ['스텔스 그레이', 0x4a4f57]],
     desc: '번개처럼 날카로운 쐐기 차체의 오픈 슈퍼카. 롤 후프에서 이어지는 지느러미, 고정 카본 윙, 화살 세 개의 테일 램프' },
+  // v41.6 실제 차: 내려받은 CC BY 모델을 구운 것 (05_models_vskin_real.js · assets/cars/765lt.bin — real: 차 데이터 id · 받기 전에는 기본 세단 모양)
+  //  값은 일부러 터무니없이 (교환소 765,000 코인 — 엡실론 금고에서도 나옴) · 겹치면 돌려받는 코인은 값의 반이 아니라 dupCoin
+  //  real: 구운 차 데이터 id (assets/cars/<real>.bin — 받기 전에는 기본 세단) · brand: 실제 브랜드(설명 · 크레딧용 표시)
+  //  좌석: 진짜 버킷 둘(낮게 · 다리를 앞으로) + 뒤 둘은 엔진 덮개 위 · 핸들은 왼쪽(운전석 +x)
+  sedan_765lt: { veh: 'sedan', cls: 'longtail', name: '765LT SPIDER', brand: 'McLaren', real: '765lt', rar: 7, eps: 1, no: 'V007', box: 'eps', price: 765000, dupCoin: 200, eng: 'longtail', paint: 0xff6a00,
+    pg: { nose: 2.42, tail: -2.15, sill: 0.24, shF: 0.66, shR: 0.86, split: 0.74, sY: 0.44, sT: 0.13, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.35], deck: [-2.12, -0.95], aF: 1.33, aR: -1.33, aY: 0.355, aRr: 0.43 },
+    colors: [['파파야 스파크', 0xff6a00], ['볼케이노 옐로', 0xf2c200], ['실리카 화이트', 0xeef0ee], ['오닉스 블랙', 0x141517, { m: 0.55, r: 0.2 }], ['아마란스 레드', 0x8d1020], ['벨로시티 블루', 0x1f5fd6]],
+    seats: [[0.3, 0.36, 0.02], [-0.3, 0.36, 0.02], [0.3, 0.86, -0.78], [-0.3, 0.86, -0.78]], wheel: [0.3, 0.8, 0.5, -0.4, 0.17], hb: [[-0.96, 0.12, -2.15, 0.96, 0.95, 2.42]],
+    desc: '맥라렌(McLaren) 765LT 스파이더 — 실제 차를 본뜬 3D 모델 (제작 zizian · CC BY 4.0 · 설정 › 정보에 크레딧). 길게 늘인 롱테일 차체, 카본 앞 날개와 거대한 디퓨저, 가운데로 모인 네 개의 배기' },
 };
 // v41.1 도색: 옛 차량 스킨(스트라이커 GT · 펄스 X9 · 엠버서더 L · SOVEREIGN · IMPERIAL · TITAN)에도 기본 색 6가지 — 첫째 = 원래 색 (정점 색으로 구운 차체를 05_models_veh.js splitPaint 가 body 로 옮김)
 //  같은 모델의 다른 스킨 색(레이싱 레드 ↔ 선셋 옐로 등)은 서로 넣지 않음 — 그 스킨을 따로 모으는 뜻이 남게 · pm = 원래 차체 재질 값(광택 · 도장) · pg = 무늬 자리
@@ -73,7 +82,7 @@ const VSKINS = {
   for (const [ids, k] of [[['sedan_gt_red', 'sedan_gt_yellow', 'sedan_gt_xmas'], 'gt'], [['sedan_hyper_green', 'sedan_hyper_white', 'sedan_hyper_xmas'], 'hyper'], [['sedan_lux_black', 'sedan_lux_gold'], 'lux'], [['sedan_sovereign'], 'sov'], [['uaz_imperial'], 'imp'], [['pickup_titan'], 'titan']]) for (const id of ids) VSKINS[id].pg = PGS[k];
 })();
 const VEH_SKIN_TYPES = { sedan: '승용차', uaz: 'SUV', pickup: '픽업트럭', moto: '오토바이', horse: '말', bike: '자전거', brdm: 'BRDM' };   // 초대규모 2부 자전거 (05_models_vskin_bike.js)   // v31 BRDM (플레어건 보급 장갑차)
-const VCLS_NAME = { ardente: '슈퍼 SUV', fulmine: '오픈 슈퍼카', sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 SUV', aurelion: '하이퍼카', titan: '럭셔리 오프로드', sovereign: '초호화 세단', sport: '스포츠카', lux: '럭셔리카', hyper: '하이퍼카', racer: '오토바이', cruiser: '오토바이', white: '말', black: '말' };
+const VCLS_NAME = { longtail: '롱테일 슈퍼카', ardente: '슈퍼 SUV', fulmine: '오픈 슈퍼카', sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 SUV', aurelion: '하이퍼카', titan: '럭셔리 오프로드', sovereign: '초호화 세단', sport: '스포츠카', lux: '럭셔리카', hyper: '하이퍼카', racer: '오토바이', cruiser: '오토바이', white: '말', black: '말' };
 (() => {
   const K = VehModels.kit, { VB, mtx, arch, side, tube, ball, wheelGeo, SEAT_C, TRIM } = K;
   // 크롬 휠 살(바퀴와 함께 돈다): 테 + 바퀴살 + 허브

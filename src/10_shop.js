@@ -364,6 +364,8 @@ const Shop = (() => {
   };
   // ---------- 썸네일(오프스크린 렌더 → 그림) ----------
   const THUMB = {};
+  // v41.6 실제 차 모델(05_models_vskin_real.js)을 늦게 받으면: 받기 전 기본 세단으로 그린 썸네일을 지우고 상점이 열려 있으면 다시 그림
+  function vehReady(id) { delete THUMB['veh:' + id]; const b = $('shopBody'); if (b && b.offsetParent) render(); }
   function thumb(key, make, W, H, dir) {
     if (THUMB[key] !== undefined) return THUMB[key];
     let u; try { u = Models._render(make(), W, H, dir); } catch (e) { console.warn('썸네일 실패', key, e); u = ''; }
@@ -449,7 +451,7 @@ const Shop = (() => {
     if (o.k === 'gold' || o.k === 'coin' || o.k === 'gcoin') return '재화';
     if (o.k === 'evo') return Evo.isCur(o.id) ? '업그레이드 재화' : '업그레이드 재료';
     if (o.k === 'gskin') { const S = GSKINS[o.id], cls = ITEMS[S.gun].name.replace(GunSkin.short(S.gun), '').trim() || ITEMS[S.gun].name; if (S.rar === 9) return `UPGRADE 총기 스킨 · ${cls} · LEVEL 0 부터 공방소에서 LEVEL ${UPG_MAX} 까지`; return `총기 스킨 · ${cls}` + (S.xm ? ' · 대기·살펴보기·사격·처치 효과·킬 로그' : S.fx ? ' · 사격·교체 효과' + (S.parts ? ' · 부속품' : '') : S.lite ? ' · 약한 사격·맞힘 효과' : '') + (S.mo ? ' · 전용 꺼내기·살펴보기·재장전 동작' : S.insp ? ' · 살펴보기 효과' : '') + (S.gun === 'pzf' ? ' · 로켓·폭발 모양' : ''); }
-    if (o.k === 'vskin') { const V = VSKINS[o.id]; return `${VEH_SKIN_TYPES[V.veh]} 스킨 · ${VCLS_NAME[V.cls]}` + (V.perk ? ' · ' + V.perk : V.rar === 8 ? ' · 움직이는 썰매·빛나는 코' : ''); }
+    if (o.k === 'vskin') { const V = VSKINS[o.id]; return `${VEH_SKIN_TYPES[V.veh]} 스킨 · ${VCLS_NAME[V.cls]}` + (V.brand ? ` · 실제 차 ${V.brand} ${V.name.split(' ')[0]}` : '') + (V.perk ? ' · ' + V.perk : V.rar === 8 ? ' · 움직이는 썰매·빛나는 코' : ''); }
     // v23 근접 무기: 울트라레어 = 처치 효과 · 킬 로그 · 슈퍼레어 = 약한 처치 효과 (05_models_mskinfx.js)
     const SK = Body.SKINS[o.id], mp = meleeOfSlot(SK.slot) && typeof MeleeFx !== 'undefined' ? MeleeFx.perk(o.id) : '' || (itemOfSlot(SK.slot) ? itemPerk(o.id) : '');
     return (SLOT_NAME[SK.slot] || '') + (mp ? ' · ' + mp : '') + (SK.fx ? (SK.slot === 'helmet' ? ' · 쓰면 몸 둘레 효과' : SK.slot === 'pack' ? ' · 메면 몸 둘레 효과' : ' · 입으면 몸 둘레 효과') : '');
@@ -712,13 +714,14 @@ const Shop = (() => {
         const grid = h('div', 'ex-grid');
         for (const id of ids) {
           const V = VSKINS[id], R = rarOf(V.rar), own = Eco.ownsVeh(id);
-          grid.appendChild(exCard({ R, on: id === selVeh, own, cls: (V.rar === 7 || V.eps ? ' epsilon' : '') + (V.rar === 9 ? ' upgrade' : ''), img: `<img src="${vehThumb(id)}" alt="">`, rar: `${R.name} · ${VCLS_NAME[V.cls]}`, name: V.name,
+          grid.appendChild(exCard({ R, on: id === selVeh, own, cls: (V.rar === 7 || V.eps ? ' epsilon' : '') + (V.rar === 9 ? ' upgrade' : ''), img: `<img src="${vehThumb(id)}" alt="">`, rar: `${R.name} · ${V.brand || VCLS_NAME[V.cls]}`, name: V.name,   // v41.6 실제 차는 브랜드를 보이게 (설명 툴팁은 휴대폰에서 안 보임)
+           
             badge: (V.rar === 7 || V.eps ? `<i class="eps-badge">ε${V.no}</i>` : '') + (V.rar === 9 && typeof Evo !== 'undefined' && Evo.has(id) ? `<i class="up-badge">LV${own ? Evo.lv(id) : 0}</i>` : ''),   // v27 업그레이드 스킨: 지금 레벨
             cur: 'coin', price: V.price, poor: Eco.coin < V.price, armed: armed === 'ex:' + id, buy: () => swap(id), pick: () => { selVeh = id; } }));
         }
         sec.appendChild(grid); body.appendChild(sec);
       }
-      body.appendChild(more('차량 교환소 안내', `${COIN_NAME}은 차량 뽑기(높은 확률)와 출석 6일째 보상으로 얻습니다. 엡실론 차량 6종(IMPERIAL X-01 · AURELION GT · TITAN VANGUARD · SOVEREIGN ECLIPSE · ARDENTE RS · FULMINE R)은 엡실론 금고에서도 각 0.1% 확률로 나옵니다. 교환한 차량은 창고 › 차량에서 장착하면, 경기 중 그 차종의 운전석에 탈 때 내 스킨으로 바뀝니다. AURELION GT · ARDENTE RS · FULMINE R 은 창고 › 차량에서 도색도 고를 수 있습니다.`));
+      body.appendChild(more('차량 교환소 안내', `${COIN_NAME}은 차량 뽑기(높은 확률)와 출석 6일째 보상으로 얻습니다. 엡실론 차량 7종(IMPERIAL X-01 · AURELION GT · TITAN VANGUARD · SOVEREIGN ECLIPSE · ARDENTE RS · FULMINE R · 765LT SPIDER)은 엡실론 금고에서도 각 0.1% 확률로 나옵니다. 교환한 차량은 창고 › 차량에서 장착하면, 경기 중 그 차종의 운전석에 탈 때 내 스킨으로 바뀝니다. AURELION GT · ARDENTE RS · FULMINE R · 765LT SPIDER 는 창고 › 차량에서 도색도 고를 수 있습니다. 765LT SPIDER 는 실제 차(McLaren 765LT)를 본뜬 모델이라 값이 터무니없이 비싸고, 금고에서 겹쳐 나오면 코인 200개만 돌려받습니다 (모델 크레딧: 설정 › 정보).`));
       $('shopFoot').textContent = `${COIN_NAME} ${fmt(Eco.coin)}개 · 교환은 두 번 눌러 확인`;
     }
   }
@@ -746,7 +749,7 @@ const Shop = (() => {
   function swap(id) {
     click();
     const V = VSKINS[id]; if (Eco.ownsVeh(id)) return;
-    if (Eco.coin < V.price) { HUD.lobbyNote(`${COIN_NAME}이 부족합니다 — 필요 ${V.price}, 보유 ${Eco.coin} (차량 뽑기·출석 보상으로 모을 수 있습니다)`); return; }
+    if (Eco.coin < V.price) { HUD.lobbyNote(`${COIN_NAME}이 부족합니다 — 필요 ${fmt(V.price)}, 보유 ${fmt(Eco.coin)} (차량 뽑기·출석 보상으로 모을 수 있습니다)`); return; }
     if (armed !== 'ex:' + id) { arm('ex:' + id); return; }
     armed = null; clearTimeout(armT);
     const r = Eco.exchange(id); if (r.err) { HUD.lobbyNote(r.err); render(); return; }
@@ -914,7 +917,7 @@ const Shop = (() => {
   // v29 배틀패스 보상 열기 (10_shop_pass.js): 결과 창이나 컷신이 떠 있으면 false
   const busy = () => Cutscene.active || !$('gachaRes').hidden;
   function passReveal(r, title, box) { if (busy()) return false; reveal(r, title, box, { pass: true }); return true; }
-  return { planeThumb, passReveal, busy, render, dsArt, showcase, renderMissions, setup, onTab, closeAll, crate, crateThumb, vehThumb, vehBaseThumb, gunThumb, gunImgEl, gearImgEl, gearImg, meleeThumb, meleeThumbCached, meleeImgEl, meleeImg, itemImgEl, itemImg, itemThumb, itemPerk, pump, itemIcon, itemName, skinSvg, wallet, openOdds, badge, goldIco, coinIco, gcoinIco, curHtml, get sel() { return { tab, box: selBox, veh: selVeh, gun: selGun, ex: exSub }; } };
+  return { vehReady, planeThumb, passReveal, busy, render, dsArt, showcase, renderMissions, setup, onTab, closeAll, crate, crateThumb, vehThumb, vehBaseThumb, gunThumb, gunImgEl, gearImgEl, gearImg, meleeThumb, meleeThumbCached, meleeImgEl, meleeImg, itemImgEl, itemImg, itemThumb, itemPerk, pump, itemIcon, itemName, skinSvg, wallet, openOdds, badge, goldIco, coinIco, gcoinIco, curHtml, get sel() { return { tab, box: selBox, veh: selVeh, gun: selGun, ex: exSub }; } };
 })();
 
 // ============================================================

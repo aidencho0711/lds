@@ -4314,7 +4314,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v41.51</div>
+    <div class="bs-ver">v41.6</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -6376,6 +6376,7 @@ const Audio = (() => {
     imperial: { f0: 30, f1: 98, lp: 1250, g: 0.22, w2: 'triangle' },   // 엡실론 IMPERIAL X-01: 더 높고 매끄러운 다기통 소리
     aurelion: { f0: 44, f1: 170, lp: 2400, g: 0.2, w2: 'square' },     // AURELION GT: 높이 도는 하이퍼카
     ardente: { f0: 32, f1: 128, lp: 1700, g: 0.22, w2: 'square' },     // v41 ARDENTE RS: 굵고 낮은 V8 슈퍼 SUV
+    longtail: { f0: 44, f1: 182, lp: 2500, g: 0.2, w2: 'sawtooth' },   // v41.6 765LT SPIDER: 트윈 터보 V8 — 낮게 으르렁대다 높이 도는 롱테일
     fulmine: { f0: 50, f1: 196, lp: 2900, g: 0.19, w2: 'sawtooth' },   // v41 FULMINE R: 날카롭게 높이 도는 V10 로드스터
     titan: { f0: 21, f1: 58, lp: 640, g: 0.29, w2: 'sawtooth' },        // TITAN VANGUARD: 낮고 굵은 터보 디젤
     sovereign: { f0: 27, f1: 74, lp: 860, g: 0.15, w2: 'sine' },        // SOVEREIGN ECLIPSE: 아주 조용하고 부드러운 대배기량
@@ -33934,8 +33935,11 @@ const VehModels = (() => {
       if (front && G.steer) continue; // 오토바이 앞바퀴는 핸들 뭉치에
       let parent = body;
       if (front) { const pv = new THREE.Group(); pv.position.set(x, y, z); body.add(pv); parts.steerPivots.push(pv); parent = pv; }
-      const w = mesh(B.wheel, wheelM, true); parts.meshes.push(w);
-      if (B.rim) { const r = mesh(B.rim, rimM, true); parts.meshes.push(r); w.add(r); }
+      // v41.6 실제 차(05_models_vskin_real.js): 앞뒤 바퀴 크기가 달라 앞은 wheelF · rimF · 왼쪽 바퀴만 지어 오른쪽(x < 0)은 x 를 뒤집어 씀(wheelFlip — 휠 바깥면이 늘 바깥으로)
+      const w = mesh(front && B.wheelF ? B.wheelF : B.wheel, wheelM, true); parts.meshes.push(w);
+      if (B.wheelFlip && x < 0) w.scale.x = -1;
+      const rg = front && B.rimF ? B.rimF : B.rim;
+      if (rg) { const r = mesh(rg, rimM, true); parts.meshes.push(r); w.add(r); }
       if (parent === body) w.position.set(x, y, z); parent.add(w); parts.wheels.push(w);
     }
     if (G.steer) {
@@ -37094,6 +37098,15 @@ const VSKINS = {
     pg: { nose: 2.44, tail: -2.32, sill: 0.29, shF: 0.7, shR: 0.89, split: 0.79, sY: 0.5, sT: 0.14, sZ0: 0.9, sZ1: -0.4, hood: [0.86, 2.22], deck: [-2.32, -1.5], aF: 1.33, aR: -1.33, aY: 0.33, aRr: 0.44 },
     colors: [['애시드 그린', 0x3fd16b], ['일렉트릭 블루', 0x2f8fff], ['티타늄 실버', 0xa9b3bd, { m: 0.9, r: 0.24 }], ['라바 오렌지', 0xff6a1a], ['펄 화이트', 0xf2f4f6], ['스텔스 그레이', 0x4a4f57]],
     desc: '번개처럼 날카로운 쐐기 차체의 오픈 슈퍼카. 롤 후프에서 이어지는 지느러미, 고정 카본 윙, 화살 세 개의 테일 램프' },
+  // v41.6 실제 차: 내려받은 CC BY 모델을 구운 것 (05_models_vskin_real.js · assets/cars/765lt.bin — real: 차 데이터 id · 받기 전에는 기본 세단 모양)
+  //  값은 일부러 터무니없이 (교환소 765,000 코인 — 엡실론 금고에서도 나옴) · 겹치면 돌려받는 코인은 값의 반이 아니라 dupCoin
+  //  real: 구운 차 데이터 id (assets/cars/<real>.bin — 받기 전에는 기본 세단) · brand: 실제 브랜드(설명 · 크레딧용 표시)
+  //  좌석: 진짜 버킷 둘(낮게 · 다리를 앞으로) + 뒤 둘은 엔진 덮개 위 · 핸들은 왼쪽(운전석 +x)
+  sedan_765lt: { veh: 'sedan', cls: 'longtail', name: '765LT SPIDER', brand: 'McLaren', real: '765lt', rar: 7, eps: 1, no: 'V007', box: 'eps', price: 765000, dupCoin: 200, eng: 'longtail', paint: 0xff6a00,
+    pg: { nose: 2.42, tail: -2.15, sill: 0.24, shF: 0.66, shR: 0.86, split: 0.74, sY: 0.44, sT: 0.13, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.35], deck: [-2.12, -0.95], aF: 1.33, aR: -1.33, aY: 0.355, aRr: 0.43 },
+    colors: [['파파야 스파크', 0xff6a00], ['볼케이노 옐로', 0xf2c200], ['실리카 화이트', 0xeef0ee], ['오닉스 블랙', 0x141517, { m: 0.55, r: 0.2 }], ['아마란스 레드', 0x8d1020], ['벨로시티 블루', 0x1f5fd6]],
+    seats: [[0.3, 0.36, 0.02], [-0.3, 0.36, 0.02], [0.3, 0.86, -0.78], [-0.3, 0.86, -0.78]], wheel: [0.3, 0.8, 0.5, -0.4, 0.17], hb: [[-0.96, 0.12, -2.15, 0.96, 0.95, 2.42]],
+    desc: '맥라렌(McLaren) 765LT 스파이더 — 실제 차를 본뜬 3D 모델 (제작 zizian · CC BY 4.0 · 설정 › 정보에 크레딧). 길게 늘인 롱테일 차체, 카본 앞 날개와 거대한 디퓨저, 가운데로 모인 네 개의 배기' },
 };
 // v41.1 도색: 옛 차량 스킨(스트라이커 GT · 펄스 X9 · 엠버서더 L · SOVEREIGN · IMPERIAL · TITAN)에도 기본 색 6가지 — 첫째 = 원래 색 (정점 색으로 구운 차체를 05_models_veh.js splitPaint 가 body 로 옮김)
 //  같은 모델의 다른 스킨 색(레이싱 레드 ↔ 선셋 옐로 등)은 서로 넣지 않음 — 그 스킨을 따로 모으는 뜻이 남게 · pm = 원래 차체 재질 값(광택 · 도장) · pg = 무늬 자리
@@ -37122,7 +37135,7 @@ const VSKINS = {
   for (const [ids, k] of [[['sedan_gt_red', 'sedan_gt_yellow', 'sedan_gt_xmas'], 'gt'], [['sedan_hyper_green', 'sedan_hyper_white', 'sedan_hyper_xmas'], 'hyper'], [['sedan_lux_black', 'sedan_lux_gold'], 'lux'], [['sedan_sovereign'], 'sov'], [['uaz_imperial'], 'imp'], [['pickup_titan'], 'titan']]) for (const id of ids) VSKINS[id].pg = PGS[k];
 })();
 const VEH_SKIN_TYPES = { sedan: '승용차', uaz: 'SUV', pickup: '픽업트럭', moto: '오토바이', horse: '말', bike: '자전거', brdm: 'BRDM' };   // 초대규모 2부 자전거 (05_models_vskin_bike.js)   // v31 BRDM (플레어건 보급 장갑차)
-const VCLS_NAME = { ardente: '슈퍼 SUV', fulmine: '오픈 슈퍼카', sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 SUV', aurelion: '하이퍼카', titan: '럭셔리 오프로드', sovereign: '초호화 세단', sport: '스포츠카', lux: '럭셔리카', hyper: '하이퍼카', racer: '오토바이', cruiser: '오토바이', white: '말', black: '말' };
+const VCLS_NAME = { longtail: '롱테일 슈퍼카', ardente: '슈퍼 SUV', fulmine: '오픈 슈퍼카', sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 SUV', aurelion: '하이퍼카', titan: '럭셔리 오프로드', sovereign: '초호화 세단', sport: '스포츠카', lux: '럭셔리카', hyper: '하이퍼카', racer: '오토바이', cruiser: '오토바이', white: '말', black: '말' };
 (() => {
   const K = VehModels.kit, { VB, mtx, arch, side, tube, ball, wheelGeo, SEAT_C, TRIM } = K;
   // 크롬 휠 살(바퀴와 함께 돈다): 테 + 바퀴살 + 허브
@@ -43767,6 +43780,74 @@ Object.assign(VCLS_NAME, { pegasus: '천마', nightmare: '불꽃 군마', aurora
   VehModels.register('moto_hyper_volt', () => hyper(VSKINS.moto_hyper_volt));
   VehModels.register('moto_chopper_inferno', () => chopper(VSKINS.moto_chopper_inferno));
   VehModels.register('moto_raid_dune', () => raid(VSKINS.moto_raid_dune));
+})();
+
+// ---------- 05_models_vskin_real.js ----------
+// ============================================================
+// 05_models_vskin_real.js — v41.6 실제 차 모델: 내려받은 CC BY 모델을 게임용으로 구운 것 (assets/cars/<id>.bin — tools/car_bake.js · 출처 assets/cars/README.md · 크레딧 설정 › 정보)
+//  · 765LT SPIDER (V007): zizian 의 「3d model Supercar McLaren 765LT VR Ready」 (Sketchfab · CC BY 4.0) — 삼각형 22만 → 약 3.2만 · 로고와 다른 모델 이름이 붙은 부품은 지우고
+//    원본에 없는 브레이크 디스크 · 캘리퍼는 굽기 도구가 코드로 더함 (McLaren · 765LT 는 McLaren Automotive 의 상표 — 이 게임은 McLaren 과 관계없음)
+//  · 로비가 뜬 뒤(페이지가 다 뜨고 4초) 늦게 받는다 — c/car-<id>.해시.bin (서비스 워커가 캐시) · 그 전에 상점 · 창고가 그 차를 그리려 하면 바로 받기 시작
+//    받기 전에는 스킨을 등록하지 않아(VehModels.has 거짓) 기본 세단 모양 · 받으면 등록하고 상점 썸네일을 다시 그림 (Shop.vehReady)
+//  · 묶음: body(도색 차체 — 정점 색 흰색) · gloss(카본 · 유광 검정 · 캘리퍼) · matte(실내 · 그릴) · sglass(유리) · 거리 단계(.lo — 없는 묶음은 멀리서 숨김)
+//    바퀴: 앞(wheelF · rimF)과 뒤(wheel · rim)의 왼쪽 것만 — 오른쪽은 x 를 뒤집어 씀 (05_models_veh.js wheelFlip) · 휠(rim)은 멀리서 숨김
+//    빛(엡실론 연출 · 08_vehicle_eps_real.js): hl0 헤드램프 속 · tail 후미등 칼날(렌즈 유리는 굽기에서 뺌) · brake = tail 모양을 법선 쪽으로 2 mm 띄워 더 밝은 빨강으로 (겹쳐 깜빡이지 않게)
+// ============================================================
+const RealCars = (() => {
+  const ADDR = /*LD_CARS*/{"765lt":"c/car-765lt.3adc34ab6a.bin"};   // build.js 가 { '765lt': 'c/car-765lt.해시.bin' } 로 채움
+  const SKIN = {}; for (const k in VSKINS) if (VSKINS[k].real) SKIN[VSKINS[k].real] = k;   // 차 데이터 id → 스킨 id (VSKINS 의 real)
+  // 엡실론 연출 자리 (08_vehicle_eps.js attach · 빛 연출은 08_vehicle_eps_real.js): 계기판 · 가운데 화면 · 바닥 조명 · 헤드램프 빛줄기 · 빠른 주행 잔상
+  const EFX = { '765lt': { kind: 'longtail', screens: [{ id: 'cluster', p: [0.3, 0.74, 0.62], w: 0.16, h: 0.06, rx: -0.5 }, { id: 'center', p: [0, 0.66, 0.66], w: 0.12, h: 0.09, rx: -0.3 }],
+    under: { w: 1.85, l: 4.2, z: 0.12 }, beams: [[0.75, 0.49, 1.95], [-0.75, 0.49, 1.95]], trail: { y: 0.62, z0: -2.05, z1: 1.9, x: 1.0 } } };
+  const D = {}, busy = {}, bad = {};
+  // 'LDV1' · u32 머리글 길이 · JSON 머리글 · 덩어리 (위치 int16×3 × q · 법선 int8×3 · 색 uint8×3 · 인덱스 uint16|uint32) — tools/car_bake.js
+  function parse(buf) {
+    const dv = new DataView(buf);
+    if (String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3)) !== 'LDV1') throw new Error('차 데이터 형식이 다름');
+    const n = dv.getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), base = 8 + n, G = {};
+    for (const k in H.g) {
+      const e = H.g[k], c3 = e.v * 3, P = new Int16Array(buf, base + e.p[0], c3), N = new Int8Array(buf, base + e.n[0], c3), C = new Uint8Array(buf, base + e.c[0], c3);
+      const p = new Float32Array(c3), nn = new Float32Array(c3), c = new Float32Array(c3);
+      for (let i = 0; i < c3; i++) { p[i] = P[i] * H.q; nn[i] = N[i] / 127; c[i] = C[i] / 255; }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+      g.setIndex(new THREE.BufferAttribute(e.x32 ? new Uint32Array(buf.slice(base + e.x[0], base + e.x[0] + e.x[1])) : new Uint16Array(buf.slice(base + e.x[0], base + e.x[0] + e.x[1])), 1));
+      g.computeBoundingSphere(); G[k] = g;
+    }
+    // 제동등: 후미등 모양을 법선 쪽으로 2 mm (같은 자리에 겹치면 깜빡임)
+    const lamp = (g) => { const b = g.clone(), P = b.attributes.position.array, N = b.attributes.normal.array, C = b.attributes.color.array; for (let i = 0; i < P.length; i++) P[i] += N[i] * 0.002; for (let i = 0; i < C.length; i += 3) { C[i] = 1; C[i + 1] = 0.36; C[i + 2] = 0.34; } return b; };
+    if (G['fx.tail']) G['fx.brake'] = lamp(G['fx.tail']);
+    if (G['fx.tail.lo']) G['fx.brake.lo'] = lamp(G['fx.tail.lo']);
+    return { H, G };
+  }
+  // 게임 모양 (05_models_veh.js geos 가 차종마다 한 번 부름): 묶음은 build() 가 지오메트리를 주는 꼴 · lo: 거리 단계 (false = 멀리서 숨김 · 없음 = 늘 정밀)
+  function build(id) {
+    const { H, G } = D[id];
+    const one = (k, far) => (G[k] ? { build: () => G[k], lo: G[k + '.lo'] ? { build: () => G[k + '.lo'] } : far } : null);
+    const tyre = (k) => { const g = G[k]; if (g) g.userData.lo = G[k + '.lo'] || 0; return g; }, rim = (k) => { const g = G[k]; if (g) g.userData.lo = 0; return g; };
+    return {
+      body: one('body', false), gloss: one('gloss', false), matte: one('matte', false), chrome: one('chrome', false), sglass: one('sglass', false),
+      fx: Object.fromEntries(['hl0', 'tail', 'brake'].map((k) => [k, one('fx.' + k)]).filter((e) => e[1])),
+      wheel: tyre('wheelR'), rim: rim('rimR'), wheelF: tyre('wheelF'), rimF: rim('rimF'), rimMat: 'gloss', wheelFlip: true, wheels: H.wheels, wr: (H.wrF + H.wrR) / 2,
+      efx: EFX[id] || null,
+    };
+  }
+  function ready(id) {
+    const s = SKIN[id]; VehModels.register(s, () => build(id));
+    if (typeof Shop !== 'undefined' && Shop.vehReady) try { Shop.vehReady(s); } catch (e) { console.warn(e); }
+  }
+  function load(id) {
+    if (D[id] || busy[id] || bad[id] || !ADDR || !ADDR[id] || typeof fetch !== 'function') return busy[id] || null;
+    busy[id] = fetch(ADDR[id]).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+      .then((buf) => { D[id] = parse(buf); busy[id] = null; ready(id); })
+      .catch((e) => { bad[id] = true; busy[id] = null; console.warn('차 모델을 받지 못함 — 기본 세단 모양으로', id, e && e.message); });
+    return busy[id];
+  }
+  const loadAll = () => { for (const id in SKIN) load(id); };
+  // 로비가 뜬 뒤 늦게 (첫 화면 · 게임 코드를 받는 동안에는 받지 않음)
+  if (typeof window !== 'undefined') { const go = () => setTimeout(loadAll, 4000); if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true }); }
+  const idOf = (skin) => Object.keys(SKIN).find((k) => SKIN[k] === skin);
+  return { load, loadAll, need: (skin) => { const id = idOf(skin); if (id) load(id); }, skins: SKIN, get ready() { return Object.keys(D); }, data: (id) => D[id] || null };
 })();
 
 // ---------- 05_models_vskin_titan.js ----------
@@ -53007,6 +53088,27 @@ const VehFx = (() => {
   VehFx.ACC.fulmine = '#ff3341';
 })();
 
+// ---------- 08_vehicle_eps_real.js ----------
+// ============================================================
+// 08_vehicle_eps_real.js — v41.6 실제 차 모델(05_models_vskin_real.js)의 빛 연출 (VehFx 스크립트 · 빠른 주행 잔상 · 화면 강조색) — 보이는 것만, 성능 · 충돌은 기본 세단 그대로
+//  · 765LT SPIDER (longtail): 시동하면 뒤 칼날 후미등이 먼저 차오르고(≈0.35초) → 헤드램프가 켜지고(≈0.8초) → 실내 · 계기판
+//    달리면 후미등을 낮춰 은은하게 · 브레이크 때 칼날 전체가 밝은 빨강으로 · 저녁엔 빛줄기 · 정차하면 바닥 조명
+// ============================================================
+(() => {
+  Object.assign(VehFx.SCRIPT, {
+    longtail(c) {
+      if (!c.drv) return VehFx.parked(c, { under: 0.35 });
+      const { st, L, t, k } = c; VehFx.common(c, { beamT: 0.9 });
+      L.tail = t < 0.1 ? 0 : t < 0.55 ? clamp((t - 0.1) / 0.25, 0, 1) : lerp(1, 0.42, clamp((t - 0.55) / 0.4, 0, 1));   // 달릴 땐 낮게 — 브레이크(1)가 또렷하게
+      L.hl[0] = Math.min(clamp((t - 0.45) / 0.35, 0, 1), Math.max(0.6, st.hl));
+      L.amb = clamp((t - 0.7) / 0.4, 0, 1); L.dash = clamp((t - 0.8) / 0.3, 0, 1);
+      st.under += ((c.moving ? 0.08 : 0.35) - st.under) * k(2); L.under = st.under;
+    },
+  });
+  VehFx.TRAIL.longtail = { th: 0.5, rate: [26, 52], cols: [0xff8a2a, 0xffffff, 0xff3a2a] };
+  VehFx.ACC.longtail = '#ff7a1a';
+})();
+
 // ---------- 08_vehicle_horse.js ----------
 // ---------- 말 걸음걸이 (초대규모 2부) ----------
 // 08_vehicle.js animateHorse 가 부른다. 05_models_veh_horse.js 의 뼈를 움직임:
@@ -59281,6 +59383,13 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v41.6', d: '2026-12-23', t: '중간 업데이트 — 실제 차 765LT SPIDER (엡실론 V007)', items: [
+    '새 엡실론 차량 765LT SPIDER — 맥라렌(McLaren) 765LT 스파이더를 본뜬 실제 차 3D 모델입니다. 세단 자리에 타며, 길게 늘인 롱테일 차체 · 카본 앞 날개 · 거대한 디퓨저 · 가운데 네 개의 배기',
+    '값은 일부러 터무니없이: 차량 교환소 765,000 코인 · 엡실론 금고에서도 0.1% 로 나오고, 겹쳐 나오면 코인 200개만 돌려받음',
+    '도색 여섯 가지(파파야 스파크 · 볼케이노 옐로 · 실리카 화이트 · 오닉스 블랙 · 아마란스 레드 · 벨로시티 블루)와 무늬 · 시동하면 칼날 후미등 → 헤드램프 → 계기판 순으로 켜지고, 브레이크 때 후미등 칼날 전체가 밝아짐 · 저녁 빛줄기 · 트윈 터보 V8 소리',
+    '모델은 zizian 님이 공개한 3D 모델(CC BY 4.0)을 게임용으로 줄여 쓴 것 — 설정 › 정보에 크레딧 · 라이선스 · 실제 브랜드 안내를 새로 넣음 (차 로고는 지움 · McLaren 과 관계없음)',
+    '모델 파일은 로비가 뜬 뒤 따로 받아 둡니다 (약 0.8 MB · 한 번 받으면 저장) — 받기 전 잠깐은 기본 세단 모습',
+    '교환소 카드 · 창고에 실제 차의 브랜드가 보이고, 엡실론 금고 안내가 7종으로' ] },
   { v: 'v41.51', d: '2026-12-22', t: '작은 수정 — ARDENTE RS 앞 얼굴', items: [
     'ARDENTE RS 헤드램프 위로 펜더가 솟아 눈썹처럼 램프를 덮습니다 — 램프는 그 아래 깊숙이 들어감',
     '헤드램프가 가는 줄 대신 각진 칼날 모양으로: 안쪽은 뾰족하고 바깥 끝은 높게 모서리를 감쌈 · 아랫선 주간등과 바깥에서 위로 꺾이는 빗금 둘 · 프로젝터 둘 · 은빛 반사판 · 호박 순차등',
@@ -65806,7 +65915,7 @@ const BOXES = {
   br: { name: '배틀로얄 상자', theme: '전장 테마 옷·헬멧·가방·근접 무기', cost: 100, accent: '#9db35e', hex: 0x6f8a3a },
   sp: { name: '스페셜 상자', theme: '스트리트 테마 옷·헬멧·가방·근접 무기', cost: 100, accent: '#ff6fb0', hex: 0xd0457f },
   sup: { name: '보급 상자', theme: '엘리트 테마 옷·헬멧·가방·근접 무기', cost: 100, accent: '#f0a43a', hex: 0xd07a1e },
-  eps: { name: '엡실론 금고', theme: 'EPSILON 총기 스킨 9종 · 엡실론 차량 6종 · 울트라레어 이하 총기 스킨', cost: 600, accent: '#c084fc', hex: 0x7a3cff, gun: true, isNew: true, eps: true },
+  eps: { name: '엡실론 금고', theme: 'EPSILON 총기 스킨 9종 · 엡실론 차량 7종 · 울트라레어 이하 총기 스킨', cost: 600, accent: '#c084fc', hex: 0x7a3cff, gun: true, isNew: true, eps: true },
   veh: { name: '차량 뽑기', theme: '교환 코인 · 차량 스킨', cost: 200, accent: '#46c8ff', hex: 0x2a8ac0 },
 };
 const BOX_TIER_P = [45, 25, 18, 8, 3.2, 0.8];                 // 옷 상자의 레어도별 확률(%) — 2번(레어)은 골드 탄피
@@ -65824,8 +65933,8 @@ const VEH_SKIN_P = { 3: 5.5, 4: 2, 5: 0.5 };                    // 차량 뽑기
 const GUN_COINS = [[3, 40], [5, 20], [10, 8], [20, 2]];         // 총기 상자 코인 [개수, %] (합 70%)
 const GBOX_TIER_P = { 1: 18, 3: 8, 4: 3.2, 5: 0.8 };            // 총기 상자 스킨 레어도별 합(%) (합 30%) — 같은 레어도 안에서 똑같이 나눔
 const GSKIN_PRICE = { 1: 10, 3: 25, 4: 50, 5: 120, 7: 1000 };   // 교환소 가격(총기 교환 코인) · 7 = 엡실론(1,000). 총기 상자에서 중복이면 절반을 코인으로 돌려받음
-const EPS_COINS = [[5, 39.8], [10, 20], [20, 8], [40, 2]];      // 엡실론 금고 코인 [개수, %] (합 69.8% — v41 엡실론 차량 2종을 더하며 0.2% 덜어 냄 · 합이 100 을 넘으면 끝 항목이 안 나옴)
-const EPS_VEH_P = 0.1;                                          // 엡실론 금고: 엡실론 차량 한 종의 확률(%) — 6종(IMPERIAL X-01 · AURELION GT · TITAN VANGUARD · SOVEREIGN ECLIPSE · v41 ARDENTE RS · FULMINE R)
+const EPS_COINS = [[5, 39.7], [10, 20], [20, 8], [40, 2]];      // 엡실론 금고 코인 [개수, %] (합 69.7% — v41 엡실론 차량 2종을 더하며 0.2%, v41.6 765LT SPIDER 로 0.1% 덜어 냄 · 합이 100 을 넘으면 끝 항목이 안 나옴)
+const EPS_VEH_P = 0.1;                                          // 엡실론 금고: 엡실론 차량 한 종의 확률(%) — 7종(IMPERIAL X-01 · AURELION GT · TITAN VANGUARD · SOVEREIGN ECLIPSE · v41 ARDENTE RS · FULMINE R · v41.6 765LT SPIDER)
 const EPS_TIER_P = { 3: 16.3, 4: 9, 5: 3.4, 7: 0.9 };              // 엡실론 금고 스킨 레어도별 합(%) — 엡실론 9종이 0.9% 를 똑같이 나눔(각 0.1% · v21 EVENT HORIZON 추가, 초희귀 16.4 → 16.3) · 나머지는 아스널·네온 상자 스킨
 // v28.9 공방 금고: UPGRADE 스킨 하나마다 upg% (3종 1.5%) + 재화·재료 [id, 개수, 표시 등급, %] (합 100%)
 //  · 보증: UPGRADE 스킨 없이 FORGE_PITY 번째가 되면 그 한 번은 반드시 UPGRADE 스킨(가지지 않은 것 먼저) — 횟수는 STATS.eco.fp (UPGRADE 스킨이 나오면 0)
@@ -66031,7 +66140,8 @@ const Eco = (() => {
     else if (x.k === 'evo') { if (typeof Evo !== 'undefined') Evo.add(x.id, x.n, true); }   // v28.9 공방 금고: 에보 코어·재료
     else if (x.k === 'coin') e.coin += x.n;
     else if (x.k === 'skin') { if (owns(x.id)) { o.dup = true; o.refund = DUP_GOLD[x.rar] || 10; e.gold += o.refund; } else { STATS.skins.push(x.id); o.isNew = true; } }
-    else if (x.k === 'vskin') { if (ownsVeh(x.id)) { o.dup = true; o.refundCoin = Math.ceil(VSKINS[x.id].price / 2); e.coin += o.refundCoin; } else { STATS.vskins.push(x.id); o.isNew = true; if (typeof Evo !== 'undefined') Evo.acquired(x.id); } }
+    else if (x.k === 'vskin') { if (ownsVeh(x.id)) { o.dup = true; o.refundCoin = VSKINS[x.id].dupCoin || Math.ceil(VSKINS[x.id].price / 2);   // v41.6 값이 터무니없는 차(765LT)는 겹쳐도 dupCoin 만
+      e.coin += o.refundCoin; } else { STATS.vskins.push(x.id); o.isNew = true; if (typeof Evo !== 'undefined') Evo.acquired(x.id); } }
     else if (x.k === 'gcoin') e.gcoin += x.n;
     else if (x.k === 'lobby') { if ((STATS.lobbies || []).includes(x.id) || (LOBBIES[x.id] && LOBBIES[x.id].free)) { o.dup = true; o.refund = LOBBY_DUP[x.rar] || 100; e.gold += o.refund; } else { STATS.lobbies.push(x.id); o.isNew = true; } }   // v30 로비 화면
     else if (x.k === 'gskin') {
@@ -66070,7 +66180,7 @@ const Eco = (() => {
     if (V.box === 'xmas') return { err: '크리스마스 상자에서만 나오는 차량입니다' };
     if (V.box === 'hv') return { err: '중화기 상자에서만 나오는 차량입니다' };
     if (ownsVeh(id)) return { err: '이미 가지고 있습니다' };
-    if (e.coin < V.price) return { err: `${COIN_NAME}이 부족합니다 (필요 ${V.price} · 보유 ${e.coin})` };
+    if (e.coin < V.price) return { err: `${COIN_NAME}이 부족합니다 (필요 ${V.price.toLocaleString('ko-KR')} · 보유 ${e.coin.toLocaleString('ko-KR')})` };
     e.coin -= V.price; const o = give({ k: 'vskin', id, rar: V.rar }); changed('exchange');
     return { res: [o], best: V.rar };
   }
@@ -69007,7 +69117,7 @@ ${S.lore || ''}`;
         const b = h('button', 'wh-item tile veh' + (on ? ' on' : '') + (V ? ' rar r' + (V.rar | 0) : '') + (V && (V.rar === 7 || V.eps) ? ' epsilon' : '') + (V && V.rar === 8 ? ' exclusive' : '')); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (R) b.style.setProperty('--rc', R.color);
         const ico = h('i', 'wh-ico'), src = V ? Shop.vehThumb(id) : Shop.vehBaseThumb(whVeh); if (src) { const im = h('img'); im.src = src; im.alt = ''; ico.appendChild(im); }
         b.appendChild(ico); b.appendChild(h('b', '', V ? V.name : `기본 ${VEH_SKIN_TYPES[whVeh]}`));
-        const meta = h('span', 'wh-meta'); if (on) meta.appendChild(eqPill()); meta.appendChild(h('em', '', R ? R.name : '기본 모습')); if (V && VCLS_NAME[V.cls]) meta.appendChild(h('em', 'wh-tag', VCLS_NAME[V.cls])); if (V && VehPaint.has(id)) meta.appendChild(h('em', 'wh-tag', '도색')); b.appendChild(meta);
+        const meta = h('span', 'wh-meta'); if (on) meta.appendChild(eqPill()); meta.appendChild(h('em', '', R ? R.name : '기본 모습')); if (V && V.brand) meta.appendChild(h('em', 'wh-tag', V.brand)); else if (V && VCLS_NAME[V.cls]) meta.appendChild(h('em', 'wh-tag', VCLS_NAME[V.cls]));   // v41.6 실제 차: 브랜드 if (V && VehPaint.has(id)) meta.appendChild(h('em', 'wh-tag', '도색')); b.appendChild(meta);
         if (V && V.rar === 8) { b.appendChild(h('i', 'xm-badge', '✦')); b.appendChild(h('em', 'excl xm', `EXCLUSIVE · ${V.box === 'hv' ? '중화기' : '크리스마스'} · 소유 #${Eco.serialOf(id)}`)); b.title = `${V.name} — ${V.desc || ''}`; }
         if (V && V.rar === 9 && typeof Evo !== 'undefined' && Evo.has(id)) { const L = Evo.lv(id); b.classList.add('upgrade'); b.appendChild(h('i', 'up-badge', 'LV' + L)); b.appendChild(h('em', 'excl up', `LEVEL ${L}/${Evo.maxLv(id)}` + (V.eps ? ` · EP-${V.no} · 소유 #${Eco.serialOf(id)}` : '') + (Evo.canUpgrade(id).ok ? ' · 업그레이드 가능' : ''))); b.title = `${V.name} — ${V.desc || ''} (창고 › 공방소에서 업그레이드)`; }   // v27 업그레이드 스킨
         if (V && V.rar === 7) { b.appendChild(h('i', 'eps-badge', 'ε' + V.no)); b.appendChild(h('em', 'excl eps', `EPSILON · EP-${V.no} · 소유 #${Eco.serialOf(id)}`)); b.title = `${V.name} — ${V.desc || ''}`; }   // 엡실론 차량
@@ -78819,9 +78929,13 @@ const SetUI = (() => {
     { id: 'info', n: '정보', ico: svg('<circle cx="12" cy="12" r="9"/><path d="M12 10.5v6.5M12 7v.6"/>'), items: [
       { t: 'head', n: '이 게임은', d: 'Last Drop Royale 은 배틀그라운드(PUBG: BATTLEGROUNDS)를 모방해 만든 비공식 팬 게임입니다. 하늘에서 뛰어내려 무기와 장비를 줍고, 좁아지는 자기장 안에서 마지막 한 명(한 팀)이 남을 때까지 싸우는 배틀로얄 방식을 그대로 따릅니다.' },
       { t: 'head', n: '공식 게임과의 관계', d: 'KRAFTON · PUBG STUDIOS 와 아무 관계가 없고, 그 회사들의 허락이나 후원을 받지 않았습니다. 「배틀그라운드」 · 「PUBG」 이름과 상표는 각 권리자의 것입니다.' },
-      { t: 'head', n: '직접 만든 것', d: '원작의 로고 · 그림 · 3D 모델 · 소리 · 지도는 하나도 가져오지 않았습니다. 섬과 지명 · 건물 · 총 · 차량 · 캐릭터 · 효과음은 이 게임에서 직접 만들었고(대부분 코드로 생성), 사람 얼굴 · 몸의 바탕에만 누구나 자유롭게 쓸 수 있는 공개 자료(CC0)를 썼습니다.' },
+      { t: 'head', n: '직접 만든 것', d: '원작의 로고 · 그림 · 3D 모델 · 소리 · 지도는 하나도 가져오지 않았습니다. 섬과 지명 · 건물 · 총 · 차량 · 캐릭터 · 효과음은 이 게임에서 직접 만들었고(대부분 코드로 생성), 사람 얼굴 · 몸의 바탕에는 누구나 자유롭게 쓸 수 있는 공개 자료(CC0)를, 실제 차를 본뜬 차량 스킨에는 제작자가 공개한 3D 모델(CC BY)을 썼습니다 — 아래 크레딧.' },
       { t: 'head', n: '수익 없음', d: '이 게임으로는 돈을 일절 벌지 않습니다. 누구나 무료로 하고, 광고 · 유료 아이템 · 결제 · 후원이 없습니다. 골드 탄피 같은 게임 안 재화는 경기 · 미션으로만 얻으며 현금으로 사거나 바꿀 수 없습니다.' },
       { t: 'head', n: '정리하면', d: '게임 방식은 원작을 본떴지만, 원작의 자산을 쓰지 않고, 공식과 무관하며, 어떤 수익도 내지 않는 비영리 팬 프로젝트입니다. 원작 권리자가 문제를 알려 오면 바로 고치거나 내리겠습니다.' },
+      // v41.6 크레딧: 내려받은 자료(제작자 · 출처 · 라이선스 · 고친 것)와 실제 차 브랜드 — 새 자료를 넣으면 여기에도 (assets/*/README.md 와 같은 내용)
+      { t: 'head', n: '크레딧 · 765LT SPIDER 3D 모델', d: '엡실론 차량 765LT SPIDER(V007)의 모델은 zizian 님이 Sketchfab 에 공개한 「3d model Supercar McLaren 765LT VR Ready」를 썼습니다 (라이선스 CC BY 4.0). 게임에 맞게 고친 것: 삼각형을 약 22만 개에서 3만 2천 개로 줄임 · 로고와 일부 부품을 지움 · 브레이크 디스크와 캘리퍼를 새로 더함 · 색 · 빛 · 도색을 게임 방식으로 바꿈.', act: ['원본 보기', () => window.open('https://sketchfab.com/3d-models/3d-model-supercar-mclaren-765lt-vr-ready-70106c466d664a909b9920f292a64bbe', '_blank', 'noopener')] },
+      { t: 'head', n: '크레딧 · 라이선스', d: 'CC BY 4.0 — 제작자를 밝히면 누구나 고쳐 쓰고 나눌 수 있는 라이선스입니다. 사람 얼굴 · 몸의 바탕은 MakeHuman 프로젝트의 기본 자료(CC0 · 퍼블릭 도메인)입니다.', act: ['CC BY 4.0', () => window.open('https://creativecommons.org/licenses/by/4.0/deed.ko', '_blank', 'noopener')] },
+      { t: 'head', n: '실제 자동차 브랜드', d: 'McLaren · 765LT 는 McLaren Automotive 의 상표입니다. 이 게임은 McLaren 과 아무 관계가 없고 허락이나 후원을 받지 않았으며, 실제 차의 모습을 본뜬 팬 모델을 보여 줄 뿐입니다 (차 로고는 지움). 상표권자가 문제를 알려 오면 바로 고치거나 내리겠습니다.' },
     ] },
   ];
   const SENS_KEYS = ['sens_iron', 'sens_reddot', 'sens_holo', 'sens_x2', 'sens_x3', 'sens_x4', 'sens_x6', 'sens_x8'];
@@ -79383,6 +79497,8 @@ const Shop = (() => {
   };
   // ---------- 썸네일(오프스크린 렌더 → 그림) ----------
   const THUMB = {};
+  // v41.6 실제 차 모델(05_models_vskin_real.js)을 늦게 받으면: 받기 전 기본 세단으로 그린 썸네일을 지우고 상점이 열려 있으면 다시 그림
+  function vehReady(id) { delete THUMB['veh:' + id]; const b = $('shopBody'); if (b && b.offsetParent) render(); }
   function thumb(key, make, W, H, dir) {
     if (THUMB[key] !== undefined) return THUMB[key];
     let u; try { u = Models._render(make(), W, H, dir); } catch (e) { console.warn('썸네일 실패', key, e); u = ''; }
@@ -79468,7 +79584,7 @@ const Shop = (() => {
     if (o.k === 'gold' || o.k === 'coin' || o.k === 'gcoin') return '재화';
     if (o.k === 'evo') return Evo.isCur(o.id) ? '업그레이드 재화' : '업그레이드 재료';
     if (o.k === 'gskin') { const S = GSKINS[o.id], cls = ITEMS[S.gun].name.replace(GunSkin.short(S.gun), '').trim() || ITEMS[S.gun].name; if (S.rar === 9) return `UPGRADE 총기 스킨 · ${cls} · LEVEL 0 부터 공방소에서 LEVEL ${UPG_MAX} 까지`; return `총기 스킨 · ${cls}` + (S.xm ? ' · 대기·살펴보기·사격·처치 효과·킬 로그' : S.fx ? ' · 사격·교체 효과' + (S.parts ? ' · 부속품' : '') : S.lite ? ' · 약한 사격·맞힘 효과' : '') + (S.mo ? ' · 전용 꺼내기·살펴보기·재장전 동작' : S.insp ? ' · 살펴보기 효과' : '') + (S.gun === 'pzf' ? ' · 로켓·폭발 모양' : ''); }
-    if (o.k === 'vskin') { const V = VSKINS[o.id]; return `${VEH_SKIN_TYPES[V.veh]} 스킨 · ${VCLS_NAME[V.cls]}` + (V.perk ? ' · ' + V.perk : V.rar === 8 ? ' · 움직이는 썰매·빛나는 코' : ''); }
+    if (o.k === 'vskin') { const V = VSKINS[o.id]; return `${VEH_SKIN_TYPES[V.veh]} 스킨 · ${VCLS_NAME[V.cls]}` + (V.brand ? ` · 실제 차 ${V.brand} ${V.name.split(' ')[0]}` : '') + (V.perk ? ' · ' + V.perk : V.rar === 8 ? ' · 움직이는 썰매·빛나는 코' : ''); }
     // v23 근접 무기: 울트라레어 = 처치 효과 · 킬 로그 · 슈퍼레어 = 약한 처치 효과 (05_models_mskinfx.js)
     const SK = Body.SKINS[o.id], mp = meleeOfSlot(SK.slot) && typeof MeleeFx !== 'undefined' ? MeleeFx.perk(o.id) : '' || (itemOfSlot(SK.slot) ? itemPerk(o.id) : '');
     return (SLOT_NAME[SK.slot] || '') + (mp ? ' · ' + mp : '') + (SK.fx ? (SK.slot === 'helmet' ? ' · 쓰면 몸 둘레 효과' : SK.slot === 'pack' ? ' · 메면 몸 둘레 효과' : ' · 입으면 몸 둘레 효과') : '');
@@ -79731,13 +79847,14 @@ const Shop = (() => {
         const grid = h('div', 'ex-grid');
         for (const id of ids) {
           const V = VSKINS[id], R = rarOf(V.rar), own = Eco.ownsVeh(id);
-          grid.appendChild(exCard({ R, on: id === selVeh, own, cls: (V.rar === 7 || V.eps ? ' epsilon' : '') + (V.rar === 9 ? ' upgrade' : ''), img: `<img src="${vehThumb(id)}" alt="">`, rar: `${R.name} · ${VCLS_NAME[V.cls]}`, name: V.name,
+          grid.appendChild(exCard({ R, on: id === selVeh, own, cls: (V.rar === 7 || V.eps ? ' epsilon' : '') + (V.rar === 9 ? ' upgrade' : ''), img: `<img src="${vehThumb(id)}" alt="">`, rar: `${R.name} · ${V.brand || VCLS_NAME[V.cls]}`, name: V.name,   // v41.6 실제 차는 브랜드를 보이게 (설명 툴팁은 휴대폰에서 안 보임)
+           
             badge: (V.rar === 7 || V.eps ? `<i class="eps-badge">ε${V.no}</i>` : '') + (V.rar === 9 && typeof Evo !== 'undefined' && Evo.has(id) ? `<i class="up-badge">LV${own ? Evo.lv(id) : 0}</i>` : ''),   // v27 업그레이드 스킨: 지금 레벨
             cur: 'coin', price: V.price, poor: Eco.coin < V.price, armed: armed === 'ex:' + id, buy: () => swap(id), pick: () => { selVeh = id; } }));
         }
         sec.appendChild(grid); body.appendChild(sec);
       }
-      body.appendChild(more('차량 교환소 안내', `${COIN_NAME}은 차량 뽑기(높은 확률)와 출석 6일째 보상으로 얻습니다. 엡실론 차량 6종(IMPERIAL X-01 · AURELION GT · TITAN VANGUARD · SOVEREIGN ECLIPSE · ARDENTE RS · FULMINE R)은 엡실론 금고에서도 각 0.1% 확률로 나옵니다. 교환한 차량은 창고 › 차량에서 장착하면, 경기 중 그 차종의 운전석에 탈 때 내 스킨으로 바뀝니다. AURELION GT · ARDENTE RS · FULMINE R 은 창고 › 차량에서 도색도 고를 수 있습니다.`));
+      body.appendChild(more('차량 교환소 안내', `${COIN_NAME}은 차량 뽑기(높은 확률)와 출석 6일째 보상으로 얻습니다. 엡실론 차량 7종(IMPERIAL X-01 · AURELION GT · TITAN VANGUARD · SOVEREIGN ECLIPSE · ARDENTE RS · FULMINE R · 765LT SPIDER)은 엡실론 금고에서도 각 0.1% 확률로 나옵니다. 교환한 차량은 창고 › 차량에서 장착하면, 경기 중 그 차종의 운전석에 탈 때 내 스킨으로 바뀝니다. AURELION GT · ARDENTE RS · FULMINE R · 765LT SPIDER 는 창고 › 차량에서 도색도 고를 수 있습니다. 765LT SPIDER 는 실제 차(McLaren 765LT)를 본뜬 모델이라 값이 터무니없이 비싸고, 금고에서 겹쳐 나오면 코인 200개만 돌려받습니다 (모델 크레딧: 설정 › 정보).`));
       $('shopFoot').textContent = `${COIN_NAME} ${fmt(Eco.coin)}개 · 교환은 두 번 눌러 확인`;
     }
   }
@@ -79765,7 +79882,7 @@ const Shop = (() => {
   function swap(id) {
     click();
     const V = VSKINS[id]; if (Eco.ownsVeh(id)) return;
-    if (Eco.coin < V.price) { HUD.lobbyNote(`${COIN_NAME}이 부족합니다 — 필요 ${V.price}, 보유 ${Eco.coin} (차량 뽑기·출석 보상으로 모을 수 있습니다)`); return; }
+    if (Eco.coin < V.price) { HUD.lobbyNote(`${COIN_NAME}이 부족합니다 — 필요 ${fmt(V.price)}, 보유 ${fmt(Eco.coin)} (차량 뽑기·출석 보상으로 모을 수 있습니다)`); return; }
     if (armed !== 'ex:' + id) { arm('ex:' + id); return; }
     armed = null; clearTimeout(armT);
     const r = Eco.exchange(id); if (r.err) { HUD.lobbyNote(r.err); render(); return; }
@@ -79933,7 +80050,7 @@ const Shop = (() => {
   // v29 배틀패스 보상 열기 (10_shop_pass.js): 결과 창이나 컷신이 떠 있으면 false
   const busy = () => Cutscene.active || !$('gachaRes').hidden;
   function passReveal(r, title, box) { if (busy()) return false; reveal(r, title, box, { pass: true }); return true; }
-  return { planeThumb, passReveal, busy, render, dsArt, showcase, renderMissions, setup, onTab, closeAll, crate, crateThumb, vehThumb, vehBaseThumb, gunThumb, gunImgEl, gearImgEl, gearImg, meleeThumb, meleeThumbCached, meleeImgEl, meleeImg, itemImgEl, itemImg, itemThumb, itemPerk, pump, itemIcon, itemName, skinSvg, wallet, openOdds, badge, goldIco, coinIco, gcoinIco, curHtml, get sel() { return { tab, box: selBox, veh: selVeh, gun: selGun, ex: exSub }; } };
+  return { vehReady, planeThumb, passReveal, busy, render, dsArt, showcase, renderMissions, setup, onTab, closeAll, crate, crateThumb, vehThumb, vehBaseThumb, gunThumb, gunImgEl, gearImgEl, gearImg, meleeThumb, meleeThumbCached, meleeImgEl, meleeImg, itemImgEl, itemImg, itemThumb, itemPerk, pump, itemIcon, itemName, skinSvg, wallet, openOdds, badge, goldIco, coinIco, gcoinIco, curHtml, get sel() { return { tab, box: selBox, veh: selVeh, gun: selGun, ex: exSub }; } };
 })();
 
 // ============================================================

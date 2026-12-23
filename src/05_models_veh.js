@@ -189,8 +189,11 @@ const VehModels = (() => {
       if (front && G.steer) continue; // 오토바이 앞바퀴는 핸들 뭉치에
       let parent = body;
       if (front) { const pv = new THREE.Group(); pv.position.set(x, y, z); body.add(pv); parts.steerPivots.push(pv); parent = pv; }
-      const w = mesh(B.wheel, wheelM, true); parts.meshes.push(w);
-      if (B.rim) { const r = mesh(B.rim, rimM, true); parts.meshes.push(r); w.add(r); }
+      // v41.6 실제 차(05_models_vskin_real.js): 앞뒤 바퀴 크기가 달라 앞은 wheelF · rimF · 왼쪽 바퀴만 지어 오른쪽(x < 0)은 x 를 뒤집어 씀(wheelFlip — 휠 바깥면이 늘 바깥으로)
+      const w = mesh(front && B.wheelF ? B.wheelF : B.wheel, wheelM, true); parts.meshes.push(w);
+      if (B.wheelFlip && x < 0) w.scale.x = -1;
+      const rg = front && B.rimF ? B.rimF : B.rim;
+      if (rg) { const r = mesh(rg, rimM, true); parts.meshes.push(r); w.add(r); }
       if (parent === body) w.position.set(x, y, z); parent.add(w); parts.wheels.push(w);
     }
     if (G.steer) {
