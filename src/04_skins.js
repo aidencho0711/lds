@@ -81,14 +81,14 @@ const RARITY = [
     bottom_xcandy: { slot: 'bottom', box: 'xmas', rar: 3, name: '캔디 케인 바지', desc: '빨강·흰 사선 줄무늬', kind: 'jeans', color: W, cell: 'xcandy', belt: 0x1b1b1b, buckle: 0xe8c45a, ico: 'pt-xcandy' },
     top_jk_xwhite: { slot: 'top', box: 'xmas', rar: 4, name: '스노우 파카', desc: '털 깃 흰 방한 파카', kind: 'jacket', color: 0xe8ecef, collar: 0xf4f2ee, collarCell: 'fleece', cuff: 0xd8dde2, deco: ['quilt', 'hemCord', 'zipPull'] },
     hat_santa: { slot: 'hat', box: 'xmas', rar: 4, name: '산타 모자', desc: '흰 털 테두리와 방울', kind: 'santa', color: 0xc41a24 },
-    shoes_xelf: { slot: 'shoes', box: 'xmas', rar: 4, name: '엘프 부츠', desc: '초록 가죽 부츠', kind: 'boots', color: 0x245a34, sole: 0x1a1410 },
+    shoes_xelf: { slot: 'shoes', box: 'xmas', rar: 4, name: '엘프 부츠', desc: '초록 가죽 부츠', kind: 'boots', color: 0x245a34, sole: 0x1a1410, bell: 0xf2c84a },
     top_jk_xlights: { slot: 'top', box: 'xmas', rar: 5, name: '트리 라이트 재킷', desc: '색색 전구가 빛나는 재킷', kind: 'jacket', color: W, cell: 'xlights', collar: 0x0e1a12, cuff: 0x0e1a12, zip: 0xffd65a, ico: 'pt-xlights', deco: ['bulbs', 'zipPull'], glow: 'gold' },
     bottom_xlights: { slot: 'bottom', box: 'xmas', rar: 5, name: '트리 라이트 바지', desc: '색색 전구가 빛나는 바지', kind: 'cargo', color: W, cell: 'xlights', belt: 0x0e1a12, buckle: 0xffd65a, ico: 'pt-xlights' },
     // EXCLUSIVE: 산타 클로스(금빛 반짝임 + 눈송이) · 겨울 여왕(빛나는 서리 결정 + 찬 기운)
-    top_x_santa: { slot: 'top', box: 'xmas', rar: 8, name: 'SANTA CLAUS 코트', desc: '흰 털 깃 붉은 벨벳 코트 · 입으면 금빛 반짝임과 눈송이가 몸 둘레를 돎', kind: 'jacket', color: 0xb8141e, collar: 0xf6f4ee, collarCell: 'fleece', cuff: 0xf6f4ee, zip: 0x1a1a1a, fx: 'santa', deco: ['furPlacket', 'furHem', 'belt'] },
+    top_x_santa: { slot: 'top', box: 'xmas', rar: 8, name: 'SANTA CLAUS 코트', desc: '흰 털 깃 붉은 벨벳 코트 · 입으면 금빛 반짝임과 눈송이가 몸 둘레를 돎', kind: 'jacket', color: 0xb8141e, collar: 0xf6f4ee, collarCell: 'fleece', cuff: 0xf6f4ee, zip: 0x1a1a1a, fx: 'santa', deco: ['furPlacket', 'furHem', 'belt', 'goldPipe', 'holly'] },
     bottom_x_santa: { slot: 'bottom', box: 'xmas', rar: 8, name: 'SANTA CLAUS 바지', desc: '금 버클 검정 벨트 붉은 바지 · 금빛 반짝임', kind: 'cargo', color: 0xb8141e, belt: 0x141414, buckle: 0xf2c84a, fx: 'santa' },
     hat_x_santa: { slot: 'hat', box: 'xmas', rar: 8, name: 'SANTA CLAUS 모자', desc: '금빛 방울 산타 모자 · 금빛 반짝임', kind: 'santa', color: 0xb8141e, pom: 0xf2c84a, fx: 'santa' },
-    top_x_frost: { slot: 'top', box: 'xmas', rar: 8, name: 'FROST QUEEN 코트', desc: '서리 결정이 빛나는 코트 · 입으면 빛나는 얼음 결정과 찬 기운이 몸 둘레에 맴돎', kind: 'jacket', color: W, cell: 'xfrost', collar: 0xf4f8fb, collarCell: 'fleece', cuff: 0x9fd8f0, zip: 0x9fe8ff, ico: 'pt-xfrost', fx: 'frost', deco: ['ice', 'brooch', 'zipGlow'], glow: 'ice' },
+    top_x_frost: { slot: 'top', box: 'xmas', rar: 8, name: 'FROST QUEEN 코트', desc: '서리 결정이 빛나는 코트 · 입으면 빛나는 얼음 결정과 찬 기운이 몸 둘레에 맴돎', kind: 'jacket', color: W, cell: 'xfrost', collar: 0xf4f8fb, collarCell: 'fleece', cuff: 0x9fd8f0, zip: 0x9fe8ff, ico: 'pt-xfrost', fx: 'frost', deco: ['ice', 'brooch', 'zipGlow', 'frostLace'], glow: 'ice' },
     bottom_x_frost: { slot: 'bottom', box: 'xmas', rar: 8, name: 'FROST QUEEN 바지', desc: '서리 결정이 빛나는 바지 · 얼음 결정', kind: 'jeans', color: W, cell: 'xfrost', belt: 0x1a2a3a, buckle: 0x9fe8ff, ico: 'pt-xfrost', fx: 'frost' },
 
     // ---------- v23 헬멧·가방 스킨 (slot 'helmet'·'pack') ----------
@@ -129,7 +129,7 @@ const RARITY = [
     helm_x_snowflake: { slot: 'helmet', box: 'xmas', rar: 1, name: '눈꽃 헬멧', desc: '흰 눈꽃 띠 빨간 니트 커버', cell: 'xknit', strap: 0xf2efe6, dark: 0x7a1018 },
     pack_x_gift: { slot: 'pack', box: 'xmas', rar: 1, name: '선물 포장 가방', desc: '금 리본을 두른 빨간 선물 상자', color: 0xc8202e, color2: 0xa8182a, strap: 0x2a7a3a, dark: 0x1a1a1a, deco: 'bow', ribbon: 0xe8c45a, roll: 0x2a7a3a },
     helm_x_rudolph: { slot: 'helmet', box: 'xmas', rar: 3, name: '루돌프 헬멧', desc: '뿔 달린 갈색 헬멧 · 빛나는 빨간 코', kind: 'cloth', color: 0x6a4428, color2: 0x523420, strap: 0xc8202e, dark: 0x2a1c12, deco: 'antlers' },
-    pack_x_candy: { slot: 'pack', box: 'xmas', rar: 3, name: '캔디 케인 가방', desc: '빨강·흰 사선 줄무늬 배낭', cell: 'xcandy', strap: 0xc8141e, dark: 0x1a1a1a, roll: 0xf4f0e8 },
+    pack_x_candy: { slot: 'pack', box: 'xmas', rar: 3, name: '캔디 케인 가방', desc: '빨강·흰 사선 줄무늬 배낭', cell: 'xcandy', strap: 0xc8141e, dark: 0x1a1a1a, roll: 0xf4f0e8, deco: 'cane' },
     helm_x_santa: { slot: 'helmet', box: 'xmas', rar: 4, name: '산타 헬멧', desc: '흰 털 테두리와 방울 꼬리', cell: 'knit', color: 0xc41a24, strap: 0xf4f2ee, dark: 0x2a1012, deco: 'santa' },
     pack_x_sack: { slot: 'pack', box: 'xmas', rar: 4, name: '산타 선물 자루', desc: '흰 털 테 · 금 버클 붉은 자루', color: 0xb8141e, color2: 0x9a1018, strap: 0x141414, dark: 0xf2c84a, darkKind: 'brass', deco: 'santa', roll: 0xf4f2ee },
     helm_x_lights: { slot: 'helmet', box: 'xmas', rar: 5, name: '트리 라이트 헬멧', desc: '색색 전구와 금빛 별이 빛나는 헬멧', cell: 'xlights', strap: 0x0e1a12, dark: 0x0e1a12, deco: 'lights' },

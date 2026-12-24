@@ -92,7 +92,7 @@ MSHAPE.warhammer = { melee: 'crowbar', tip: 0.45, build(g, K, S) {
 //  관은 직접 짠다: 중심선을 따라 8각 단면을 PITCH 마다 한 바퀴씩 비틀며 이으면 단면의 띠 j 하나하나가 나선이 된다
 //  → 띠마다 빨강/흰 메시에 나눠 담아 경계가 깔끔한 줄무늬 · 양 끝은 평평한 단면(줄무늬 색 그대로 부채꼴)
 MSHAPE.candy = { melee: 'crowbar', tip: 0.42, build(g, K, S) {
-  const { put, M, CY, PF, SPH, TOR } = K;
+  const { put, M, BX, CY, PF, SPH, TOR } = K;
   const NR = 8, PITCH = 0.12, CR = 0.016, Z0 = -0.24, ZH = 0.335, HR = 0.05, AE = Math.PI + 0.4, RED = [0, 1, 4];   // 빨간 띠: 굵은 줄(0·1) + 가는 줄(4)
   const L1 = ZH - Z0, L = L1 + HR * AE, NS = Math.ceil(L / (PITCH / NR));   // 한 마디에 띠 하나 폭까지만 비틀어 면이 꺾여 들어가지 않게
   // 중심선 s → [중심 x, y, z, 법선 N(y, z), 접선 T(y, z)] (종법선 B = +x) — 자루는 +z 로 곧게, 갈고리는 (0, -HR, ZH) 를 중심으로 돈다
@@ -103,7 +103,8 @@ MSHAPE.candy = { melee: 'crowbar', tip: 0.42, build(g, K, S) {
     for (let j = 0; j <= NR; j++) { const t = (j / NR + s / PITCH) * TAU, nx = Math.sin(t), ny = Math.cos(t) * f[3], nz = Math.cos(t) * f[4]; row.push([f[0] + CR * nx, f[1] + CR * ny, f[2] + CR * nz, nx, ny, nz]); }
     V.push(row);
   }
-  const pos = [[], []], nor = [[], []], col = (j) => (RED.includes(j) ? 0 : 1);
+  // 크리스마스 2: 띠 6 = 초록 가는 줄 (빨강·흰·초록 세 줄 사탕)
+  const pos = [[], [], []], nor = [[], [], []], col = (j) => (RED.includes(j) ? 0 : j === 6 ? 2 : 1);
   const push = (k, v, n) => { pos[k].push(v[0], v[1], v[2]); nor[k].push(n[0], n[1], n[2]); };
   // 옆면: 마디 i · 띠 j 의 사각형 = 삼각형 둘 (밖에서 보아 반시계)
   for (let i = 0; i < NS; i++) for (let j = 0; j < NR; j++) { const a = V[i][j], b = V[i][j + 1], c = V[i + 1][j], d = V[i + 1][j + 1], k = col(j); for (const v of [a, b, c, b, d, c]) push(k, v, [v[3], v[4], v[5]]); }
@@ -113,15 +114,22 @@ MSHAPE.candy = { melee: 'crowbar', tip: 0.42, build(g, K, S) {
     for (let j = 0; j < NR; j++) { const k = col(j), a = V[i][j], b = V[i][j + 1]; if (sg > 0) { push(k, o, tn); push(k, a, tn); push(k, b, tn); } else { push(k, o, tn); push(k, b, tn); push(k, a, tn); } }
   }
   const mk = (k) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos[k], 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor[k], 3)); return geo; };
-  put(g, mk(0), M('anod', 0xf01822)); put(g, mk(1), M('polymer', 0xf6f3ee));   // 빨강은 반광(사탕 윤기) · 흰색은 밝게
-  // 초록 리본: 자루를 감은 띠 + 옆(-x)의 매듭 · 위로 살짝 들린 고리 둘 · 끝이 V 로 파인 꼬리 둘 (리본 면은 y-z — 옆모습에서 잘 보이고 고리는 자루 밖으로 삐져나와 반대쪽에서도 보임)
-  const gr = M('polymer', 0x1f8f3e), ZB = 0.3, XB = -0.0195;
-  put(g, CY(0.0178, 0.0178, 0.012, 8, 'z'), gr, 0, 0, ZB);
-  put(g, SPH(0.0075, 6, 4).scale(0.7, 1, 1.1), gr, XB, 0, ZB);
+  put(g, mk(0), M('anod', 0xf01822)); put(g, mk(1), M('polymer', 0xf6f3ee)); put(g, mk(2), M('anod', 0x1f8f3e));   // 빨강·초록은 반광(사탕 윤기) · 흰색은 밝게
+  // 초록 공단 리본: 자루를 감은 띠(가장자리 금 테 둘) + 옆(-x)의 매듭 · 도톰하게 부푼 고리 둘(바깥쪽에 짙은 고리 구멍) · 끝이 V 로 파인 꼬리 둘
+  //  · 매듭 밑에 매달린 금 방울(가운데 홈 · 아래 틈) — 리본 면은 y-z (옆모습에서 잘 보이고 고리는 자루 밖으로 삐져나와 반대쪽에서도 보임)
+  const gr = M('polymer', 0x1f8f3e), dg = M('polymer', 0x0c4a20), au = M('metal', 0xe8c45a), dk = M('polymer', 0x2a1a0a), ZB = 0.3, XB = -0.0195;
+  put(g, CY(0.0178, 0.0178, 0.012, 10, 'z'), gr, 0, 0, ZB);
+  for (const dz of [-0.0062, 0.0062]) put(g, CY(0.0182, 0.0182, 0.0014, 10, 'z'), au, 0, 0, ZB + dz);
+  put(g, SPH(0.0078, 8, 6).scale(0.75, 1, 1.15), gr, XB, 0, ZB);
   for (const s of [-1, 1]) {
-    put(g, TOR(0.015, 0.0036, 4, 8).scale(0.8, 1.35, 0.7).rotateY(Math.PI / 2), gr, XB - 0.001, s * 0.0215, ZB + 0.004, s * 0.35);
+    put(g, SPH(0.0125, 10, 8).scale(0.42, 1.3, 0.85), gr, XB - 0.002, s * 0.0205, ZB + 0.004, s * 0.35);
+    put(g, SPH(0.0062, 8, 6).scale(0.3, 1.2, 0.7), dg, XB - 0.0062, s * 0.0215, ZB + 0.004, s * 0.35);
     put(g, PF([[0.2952, -0.0001], [0.2432, 0.0219], [0.2505, 0.0237], [0.2468, 0.0301], [0.2988, 0.0081]].map(([z, y]) => [z, y * s]), 0.0035, 0.0006), gr, XB);
   }
+  put(g, CY(0.0012, 0.0012, 0.012, 4), au, XB - 0.002, -0.012, ZB + 0.002);
+  put(g, SPH(0.0074, 10, 8), au, XB - 0.002, -0.024, ZB + 0.002);
+  put(g, CY(0.0076, 0.0076, 0.0012, 10), au, XB - 0.002, -0.024, ZB + 0.002);
+  put(g, BX(0.0016, 0.0042, 0.0094), dk, XB - 0.002, -0.0298, ZB + 0.002);
 } };
 
 // ---------- v26 ----------

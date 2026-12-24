@@ -301,7 +301,8 @@ const CoupeKit = (() => {
   //  가는 LED 후미등 두 줄 + 가운데 빛 띠 · 검은 디퓨저 지느러미와 가운데 4구 배기 · 5 쌍살 단조 휠 · 큰 디스크와 캘리퍼 · 보닛 · 지붕 · 엔진 덮개를 잇는 레이싱 줄(보조 색)
   //  패널 틈(문 · 앞 트렁크 · 범퍼) · 문 손잡이 · 주유구 · 사이드미러 · 실내(버킷 시트 · 대시 · 콘솔 · 핸들)
   // ============================================================
-  function buildGT(sk) {
+  // deco(R, 짓던 것들): 크리스마스 스킨처럼 같은 모델에 장식만 더하는 스킨 (05_models_vskin_xmas.js) — 없으면 그대로
+  function buildGT(sk, deco) {
     const P = sk.paint, AC = sk.accent !== undefined ? sk.accent : 0xffffff, BK = 0x0d0e10, DK = 0x070708, TR = 0x16171a, CB = 0x141517, EB = 0x101113;
     const gloss = new VB(), matte = new VB(), sglass = new VB(), lamp = new VB(), tail = new VB(), chrome = new VB();
     const lo = { gloss: new VB(), matte: new VB(), sglass: new VB(), lamp: new VB(), tail: new VB() };
@@ -465,7 +466,9 @@ const CoupeKit = (() => {
     wheel.userData.lo = tyreLo(WR, WW, ri, RIMC); rim.userData.lo = 0;
     calipers(gloss, wheels, WW, WR, CAL);
     gloss.lo = lo.gloss; matte.lo = lo.matte; sglass.lo = lo.sglass; lamp.lo = lo.lamp; tail.lo = lo.tail; chrome.lo = false;
-    return { gloss, matte, sglass, lamp, tail, chrome, wheel, rim, rimMat: 'metal', wheels, wr: WR };
+    const R = { gloss, matte, sglass, lamp, tail, chrome, wheel, rim, rimMat: 'metal', wheels, wr: WR };
+    if (deco) deco(R, { B, Cb, F, TP, FR, lo, P, AC, CAL, WR, WW, ri });
+    return R;
   }
   // ============================================================
   // 펄스 X9 (하이퍼카 · 유리 캐노피)
@@ -475,7 +478,7 @@ const CoupeKit = (() => {
   //  은은한 빛 띠(glow 색): 블레이드 윗날 · 스플리터 앞날 · 디퓨저 윗날 (+ 실내 계기판 화면)
   //  10 날 에어로 휠 · 센터락(빛 색) · 빛 색 캘리퍼
   // ============================================================
-  function buildHyper(sk) {
+  function buildHyper(sk, deco) {
     const P = sk.paint, GW = sk.glow !== undefined ? sk.glow : 0x46c8ff, CBN = sk.carbon !== undefined ? sk.carbon : 0x16181a, BK = 0x0d0e10, DK = 0x070708, TR = 0x16171a;
     const gloss = new VB(), matte = new VB(), sglass = new VB(), lamp = new VB(), tail = new VB(), glow = new VB();
     const lo = { gloss: new VB(), matte: new VB(), sglass: new VB(), lamp: new VB(), tail: new VB(), glow: new VB() };
@@ -614,7 +617,9 @@ const CoupeKit = (() => {
     wheel.userData.lo = tyreLo(WR, WW, ri, RIMC); rim.userData.lo = 0;
     calipers(gloss, wheels, WW, WR, mixHex(GW, 0x000000, 0.2));
     gloss.lo = lo.gloss; matte.lo = lo.matte; sglass.lo = lo.sglass; lamp.lo = lo.lamp; tail.lo = lo.tail; glow.lo = lo.glow;
-    return { gloss, matte, sglass, lamp, tail, glow, wheel, rim, rimMat: 'metal', wheels, wr: WR };
+    const R = { gloss, matte, sglass, lamp, tail, glow, wheel, rim, rimMat: 'metal', wheels, wr: WR };
+    if (deco) deco(R, { B, Cb, F, TP, FR, lo, P, GW, CBN, WR, WW, ri });
+    return R;
   }
   for (const [id, sk] of Object.entries(VSKINS)) { if (sk.cls === 'sport') VehModels.register(id, () => buildGT(sk)); else if (sk.cls === 'hyper') VehModels.register(id, () => buildHyper(sk)); }
   return { Body, Cabin, surf, ribbon, tyre, tyreLo, rimGeo, calipers, cockpit, bucket, mirrorGT, buildGT, buildHyper, tri3, quad3, hexa, latheX, cylZ };

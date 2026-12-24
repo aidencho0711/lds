@@ -109,6 +109,26 @@ const Gear = (() => {
     return A(g, geo, m, x, y, z, rx, ry, rz);
   }
   const FUR = { cell: 'fleece', color: 0xf4f2ee };
+  // v42 털 다발: 정점을 법선 쪽으로 울퉁불퉁 밀어냄 (자리마다 정해진 잡음 — 이음매 정점은 같은 값) → 산타 털 테 · 방울이 폭신하게
+  function fluff(geo, amp) {
+    const P = geo.attributes.position, N = geo.attributes.normal;
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i), n = Math.sin(x * 157 + y * 61 + 0.7) * Math.sin(y * 143 - z * 71 + 1.9) + 0.6 * Math.sin(z * 171 + x * 83 + 2.6) * Math.sin(x * 97 - y * 113), d = amp * (0.35 + 0.5 * n);
+      P.setXYZ(i, x + N.getX(i) * d, y + N.getY(i) * d, z + N.getZ(i) * d);
+    }
+    P.needsUpdate = true; return smooth(geo);
+  }
+  // v42 굵기가 줄어드는 매끈한 관 (산타 꼬리 · 사탕 지팡이): 곡선 pts · 반지름 rf(t) · uv u = 길이 방향
+  function taper(pts, rf, rad = 8, segs = 16) {
+    const cv = new THREE.CatmullRomCurve3(pts.map((p) => new V3(p[0], p[1], p[2]))), g = new THREE.TubeGeometry(cv, segs, 1, rad, false), P = g.attributes.position, c = new V3();
+    for (let i = 0; i <= segs; i++) { cv.getPointAt(i / segs, c); const r = rf(i / segs); for (let j = 0; j <= rad; j++) { const k = i * (rad + 1) + j; P.setXYZ(k, c.x + (P.getX(k) - c.x) * r, c.y + (P.getY(k) - c.y) * r, c.z + (P.getZ(k) - c.z) * r); } }
+    P.needsUpdate = true; return smooth(g);
+  }
+  // v42 전구 하나: 짙은 초록 소켓 + 길쭉한 유리알(빛남) — 위치 (x, y, z) 에서 아래로 매달림
+  function bulb(g, col, x, y, z, lo) {
+    if (!lo) put(g, CY(0.0042, 0.0046, 0.0065, 6, 'y'), M('polymer', 0x10261a), x, y - 0.002, z);
+    put(g, SPH(0.0062, lo ? 5 : 7, lo ? 4 : 6).scale(1, 1.45, 1), { glow: col }, x, y - (lo ? 0.006 : 0.0105), z);
+  }
 
   // ---------- 몸통 둘레 (가슴 뼈 로컬, 조끼·가방 끈) ----------
   //  단면 = 초타원: 중심 z = TZ, 반폭 TX, 반깊이 TZR, 지수 TE (재킷까지 덮는 크기). 각도 a: 0 = 정면(+z), +π/2 = 왼쪽(+x), ±π = 등
@@ -216,10 +236,22 @@ const Gear = (() => {
     const D = P.deco; if (!D) return;
     const ty = c[1] + r[1];
     if (D === 'santa') {
-      put(g, cord(rimPts(c, r, rim, 0.008, P.lo ? 20 : 40), 0.017, P.lo ? 5 : 8, true), FUR);
-      const T = [[0, ty + 0.006, -0.02, 0.05], [0.014, ty + 0.03, -0.058, 0.042], [0.032, ty + 0.034, -0.096, 0.034], [0.05, ty + 0.018, -0.13, 0.027], [0.064, ty - 0.008, -0.154, 0.021]];
-      for (const [x, y, z, rr] of T) put(g, SPH(rr, P.lo ? 8 : 12, P.lo ? 6 : 9), P.tail, x, y, z);
-      put(g, SPH(0.03, P.lo ? 8 : 12, P.lo ? 6 : 9), P.pom ? { cell: 'fleece', color: P.pom } : FUR, 0.074, ty - 0.03, -0.17);
+      // v42: 털 테는 털 다발이 울퉁불퉁한 두툼한 고리 · 꼬리는 공 다섯 개 대신 굵기가 줄며 처지는 매끈한 관 · 폭신한 방울
+      //  EXCLUSIVE(SANTA CLAUS): 털 테 위 금실 줄 · 방울 아래 금 종 · 뒤 금 별 휘장
+      const rimG = cord(rimPts(c, r, rim, 0.008, P.lo ? 20 : 40), 0.018, P.lo ? 5 : 8, true, P.lo ? 20 : 64);
+      put(g, P.lo ? rimG : fluff(rimG, 0.006), FUR);
+      put(g, taper([[0, ty - 0.012, -0.01], [0.006, ty + 0.03, -0.05], [0.03, ty + 0.038, -0.1], [0.056, ty + 0.012, -0.143], [0.07, ty - 0.022, -0.166]], (t) => lerp(0.056, 0.012, Math.pow(t, 0.85)), P.lo ? 6 : 12, P.lo ? 6 : 20), P.tail);
+      const pc = [0.074, ty - 0.036, -0.172], pom = SPH(0.03, P.lo ? 8 : 16, P.lo ? 6 : 12);
+      put(g, P.lo ? pom : fluff(pom, 0.009), P.pom ? { cell: 'fleece', color: P.pom } : FUR, pc[0], pc[1], pc[2]);
+      if (P.lux && !P.lo) {
+        const gold = M('brass', 0xf2c84a);
+        put(g, cord(rimPts(c, r, rim, 0.004, 48, 0.2), 0.0036, 5, true, 64), gold);
+        put(g, cord([[pc[0] + 0.004, pc[1] - 0.022, pc[2]], [pc[0] + 0.006, pc[1] - 0.04, pc[2] - 0.003]], 0.0018, 4), gold);
+        put(g, SPH(0.0135, 12, 9), gold, pc[0] + 0.006, pc[1] - 0.052, pc[2] - 0.004);
+        put(g, CY(0.0085, 0.0085, 0.004, 10, 'y'), M('polymer', 0x2a1a08), pc[0] + 0.006, pc[1] - 0.062, pc[2] - 0.004);
+        const q = sp(c, r, Math.PI, 0.5, 0.006), st = put(g, star(0.022, 0.005), gold, q[0], q[1], q[2]); orient(st, [q[3], q[4], q[5]]);
+        put(g, SPH(0.0065, 10, 8), M('metal', 0xc8141e), q[0] + q[3] * 0.005, q[1] + q[4] * 0.005, q[2] + q[5] * 0.005);
+      }
     } else if (D === 'antlers') {
       // 뿔: 굵기가 줄어드는 매끈한 가지 (마디마다 원뿔대 + 이음매 구) + 앞으로 뻗은 갈래 둘
       const ac = P.antler, seg = P.lo ? 5 : 8;
@@ -228,14 +260,19 @@ const Gear = (() => {
         const W = (L) => L.map(([x, y, z, rr]) => [bx + s * x, by + y, bz + z, rr]);
         limb(g, ac, W(beam), seg);
         for (const [k, dx, dy, dz] of [[1, 0.012, 0.062, 0.07], [3, 0.018, 0.066, 0.06]]) { const [x, y, z, rr] = beam[k]; limb(g, ac, W([[x, y, z, rr * 0.8], [x + dx * 0.5, y + dy * 0.55, z + dz * 0.45, rr * 0.6], [x + dx, y + dy, z + dz, 0.005]]), seg); }
+        // v42 펠트 귀 (뿔 옆 바깥 위로 · 안쪽 분홍)
+        if (!P.lo) { const q = sp(c, r, s * 1.15, 0.62, 0.006), e = new THREE.Group(); e.position.set(q[0], q[1], q[2]); e.rotation.set(0, s * 0.35, -s * 0.95); g.add(e); put(e, SPH(0.012, 10, 7).scale(1, 2.3, 0.5), P.antler); put(e, SPH(0.0075, 8, 6).scale(1, 2.3, 0.4), M('cloth', 0xe0b096), 0, 0.002, 0.0035); }
       }
       put(g, SPH(0.017, 12, 9), { glow: 0xff2a2a }, front[0], front[1], front[2]);   // 빛나는 빨간 코
+      if (!P.lo) put(g, SPH(0.005, 8, 6), { glow: 0xffd0d0 }, front[0] - 0.006, front[1] + 0.008, front[2] + 0.012);   // 코 위 하이라이트
     } else if (D === 'lights') {
+      // v42: 두 가닥 꼰 전선 · 전구마다 짙은 초록 소켓 + 길쭉한 유리알 · 꼭대기 별은 두 겹(엇갈린 금 별) + 가운데 빛나는 심
       const L = ringPts(c, r, (a) => 0.42 - 0.1 * Math.abs(Math.sin(a * 0.5)), 0.004, 36);
-      if (!P.lo) put(g, cord(L, 0.0016, 3, true), M('rubber', 0x101410));
+      if (!P.lo) { put(g, cord(L, 0.0016, 3, true), M('rubber', 0x101410)); put(g, cord(L.map((p, i) => [p[0], p[1] + (i % 2 ? 0.0022 : -0.0022), p[2]]), 0.0013, 3, true), M('rubber', 0x1c3a22)); }
       const cols = [0xff3a3a, 0xffc93a, 0x3aff7a, 0x3aa8ff, 0xfff2d8, 0xff5ad8];
-      for (let i = 0; i < L.length; i += 3) put(g, SPH(0.0075, 6, 5), { glow: cols[(i / 3) % cols.length] }, L[i][0], L[i][1] - 0.006, L[i][2]);
+      for (let i = 0; i < L.length; i += 3) bulb(g, cols[(i / 3) % cols.length], L[i][0], L[i][1], L[i][2], P.lo);
       put(g, star(0.03, 0.008), M('brass', 0xf2c84a), 0, ty + 0.03, -0.005);
+      if (!P.lo) { put(g, star(0.022, 0.006), M('brass', 0xffe08a), 0, ty + 0.03, -0.013, 0, 0, Math.PI / 5); put(g, SPH(0.0075, 10, 8), { glow: 0xfff2b0 }, 0, ty + 0.03, 0.0); }
     }
   }
   // 굵기가 줄어드는 가지(뿔): pts = [[x, y, z, r], ...] — 마디마다 원뿔대 + 이음매 구
@@ -520,20 +557,43 @@ const Gear = (() => {
   // 가방 장식 (스킨)
   function decoPack(g, P, B) {
     const D = P.deco; if (!D) return;
+    // v42 덮개 윗면 높이 (2레벨 · 3레벨 가방은 위에 덮개가 올라앉음 → 위 장식은 그 위에)
+    const lidY = B.top + (B.h >= 0.5 ? 0.1 : B.h >= 0.44 ? 0.026 : 0);
     if (D === 'bow') {
       // 리본 십자 + 위 나비 리본
       put(g, onRear(pillow(0.045, B.h * 0.96, 0.006, [0.2, 0.05, 0.5], 0, [2, 8, 1]), B, 0, B.cy), P.ribbon);
       put(g, onRear(pillow(B.w * 0.96, 0.045, 0.006, [0.05, 0.2, 0.5], 0, [8, 2, 1]), B, 0, B.cy - 0.02), P.ribbon);
       put(g, BX(0.045, 0.007, B.d * 0.9), P.ribbon, 0, B.top - 0.004, B.cz);
       for (const s of [1, -1]) put(g, BX(0.007, 0.045, B.d * 0.9), P.ribbon, s * (B.w / 2 + 0.004), B.cy - 0.02, B.cz);
-      const bz = B.cz - B.d * 0.2, by = B.top + 0.015;
-      for (const s of [1, -1]) put(g, TOR(0.032, 0.011, 6, P.lo ? 8 : 14), P.ribbon, s * 0.034, by + 0.014, bz, 0, 0, s * 0.5);
-      put(g, SPH(0.016, 10, 8), P.ribbon, 0, by + 0.006, bz);
-      if (!P.lo) for (const s of [1, -1]) put(g, BX(0.02, 0.06, 0.005), P.ribbon, s * 0.022, by - 0.02, bz - 0.03, 0.4, 0, s * 0.35);
+      const bz = B.cz - B.d * 0.2, by = lidY + 0.015;
+      // v42 나비 리본: 납작하게 눌린 고리 둘(속 그늘 겹) · 매듭 · 윗면을 타고 뒤로 늘어진 리본 꼬리 둘 · 옆에 매단 선물 꼬리표 (덮개 있는 가방은 덮개 위에)
+      for (const s of [1, -1]) { put(g, TOR(0.034, 0.011, 8, P.lo ? 8 : 18).scale(1, 1, 0.42), P.ribbon, s * 0.036, by + 0.016, bz, 0, 0, s * 0.45); if (!P.lo) put(g, TOR(0.024, 0.006, 6, 14).scale(1, 1, 0.5), M('brass', 0xb08a30), s * 0.036, by + 0.016, bz, 0, 0, s * 0.45); }
+      put(g, SPH(0.016, 10, 8).scale(1, 1.1, 0.8), P.ribbon, 0, by + 0.008, bz);
+      if (!P.lo) {
+        for (const s of [1, -1]) { const pts = [[s * 0.012, by - 0.002, bz], [s * 0.032, by - 0.007, bz - 0.028], [s * 0.05, by - 0.013, bz - 0.055], [s * 0.06, by - 0.03, bz - 0.074]]; put(g, ribbon(pts, () => [0, 1, -0.4], 0.024, 0.003, 12), P.ribbon); }
+        const tx = B.w * 0.36, ty2 = B.top - 0.05;
+        put(g, cord([[0.03, by, bz], [tx * 0.7, B.top + 0.004, bz - 0.02], [tx, ty2 + 0.02, rearZ(B, tx, ty2) - 0.006]], 0.0013, 3), M('cloth', 0xc8202e));
+        put(g, onRear(pillow(0.046, 0.03, 0.003, [0.15, 0.25, 0.5], 0, [2, 2, 1]).translate(0, 0, 0.008), B, tx, ty2), M('paper', 0xf4ecd8));
+        put(g, onRear(BX(0.03, 0.004, 0.002).translate(0, 0.004, 0.0115), B, tx, ty2), M('cloth', 0x2a7a3a));
+        put(g, onRear(BX(0.022, 0.003, 0.002).translate(0, -0.005, 0.0115), B, tx, ty2), M('cloth', 0xc8202e));
+      }
     } else if (D === 'santa') {
-      // 위 둘레 흰 털 + 가운데 검은 벨트와 금 버클
+      // 위 둘레 흰 털 + 가운데 검은 벨트와 금 버클 — v42: 털은 다발이 울퉁불퉁 · 자루 위로 삐죽 나온 선물 상자 둘(리본 십자 · 매듭) · 금 끈 매듭과 술
       const L = []; for (let k = 0; k < 24; k++) { const a = k / 24 * TAU, cs = Math.cos(a), sn = Math.sin(a); L.push([spow(sn, 0.6) * (B.w / 2 * (1 - B.tx * 0.64) + 0.006), B.top - 0.05, B.cz + spow(cs, 0.6) * (B.d / 2 * (1 - B.tz * 0.64) + 0.006)]); }
-      put(g, cord(L, 0.02, P.lo ? 5 : 8, true, P.lo ? 16 : 40), FUR);
+      const furG = cord(L, 0.02, P.lo ? 5 : 8, true, P.lo ? 16 : 56);
+      put(g, P.lo ? furG : fluff(furG, 0.007), FUR);
+      if (!P.lo) {
+        const base = B.h >= 0.5 || B.h >= 0.44 ? lidY : B.top - 0.012;
+        for (const [x, w, h, d, ry, bc, rc] of [[-0.05, 0.085, 0.066, 0.072, 0.3, 0x1f6a34, 0xf2c84a], [0.056, 0.066, 0.08, 0.06, -0.28, 0xf2efe6, 0xc8202e]]) {
+          const o = new THREE.Group(); o.position.set(x, base + h / 2, B.cz - 0.004); o.rotation.set(0.06, ry, x > 0 ? -0.08 : 0.07); g.add(o);
+          put(o, pillow(w, h, d, 0.12, 0, [2, 2, 2]), M('cloth', bc));
+          put(o, BX(0.013, h + 0.002, d + 0.002), M(rc === 0xf2c84a ? 'brass' : 'cloth', rc)); put(o, BX(w + 0.002, h + 0.002, 0.013), M(rc === 0xf2c84a ? 'brass' : 'cloth', rc));
+          for (const s of [1, -1]) put(o, TOR(0.012, 0.0042, 5, 10).scale(1, 1, 0.5), M(rc === 0xf2c84a ? 'brass' : 'cloth', rc), s * 0.011, h / 2 + 0.008, 0, 0, 0, s * 0.5);
+        }
+        const kx = -B.w * 0.3, ky = B.top - 0.05, kz = rearZ(B, kx, ky) - 0.02;
+        put(g, SPH(0.011, 10, 8), M('brass', 0xf2c84a), kx, ky, kz);
+        for (const s of [1, -1]) { put(g, cord([[kx, ky, kz], [kx + s * 0.008, ky - 0.03, kz - 0.004], [kx + s * 0.012, ky - 0.055, kz - 0.002]], 0.0022, 4), M('brass', 0xf2c84a)); put(g, CY(0.004, 0.007, 0.018, 8, 'y'), M('brass', 0xe0b040), kx + s * 0.012, ky - 0.064, kz - 0.002); }
+      }
       put(g, onRear(pillow(B.w * 0.98, 0.04, 0.008, [0.04, 0.2, 0.5], 0, [8, 2, 1]), B, 0, B.cy - 0.02), M('cloth', 0x141414));
       for (const s of [1, -1]) put(g, BX(0.008, 0.04, B.d * 0.92), M('cloth', 0x141414), s * (B.w / 2 + 0.004), B.cy - 0.02, B.cz);
       put(g, onRear(pillow(0.06, 0.05, 0.01, 0.2, 0, [2, 2, 1]), B, 0, B.cy - 0.02), M('brass', 0xf2c84a));
@@ -543,14 +603,36 @@ const Gear = (() => {
       const cols = [0xff3a3a, 0xffc93a, 0x3aff7a, 0x3aa8ff, 0xfff2d8, 0xff5ad8];
       for (const [y0, sag] of [[B.cy + B.h * 0.28, 0.06], [B.cy - B.h * 0.05, 0.05]]) {
         const pts = []; for (let k = 0; k <= 10; k++) { const u = k / 10, x = lerp(-B.w * 0.46, B.w * 0.46, u), y = y0 - sag * 4 * u * (1 - u); pts.push([x, y, rearZ(B, x, y) - 0.008]); }
-        if (!P.lo) put(g, cord(pts, 0.0016, 3), M('rubber', 0x101410));
-        for (let k = 1; k < 10; k++) { const p = pts[k]; put(g, SPH(0.0085, 6, 5), { glow: cols[(k + (y0 > B.cy ? 0 : 3)) % cols.length] }, p[0], p[1] - 0.008, p[2] - 0.002); }
+        if (!P.lo) { put(g, cord(pts, 0.0016, 3), M('rubber', 0x101410)); put(g, cord(pts.map((p, i) => [p[0], p[1] + (i % 2 ? 0.002 : -0.002), p[2]]), 0.0012, 3), M('rubber', 0x1c3a22)); }
+        for (let k = 1; k < 10; k++) { const p = pts[k]; bulb(g, cols[(k + (y0 > B.cy ? 0 : 3)) % cols.length], p[0], p[1] - 0.002, p[2] - 0.002, P.lo); }
       }
     } else if (D === 'frost') {
       // 위 가장자리에 매달린 고드름 + 등 쪽 면에 빛나는 얼음 결정
-      const ice = M('metal', 0xbfe9ff);
-      for (let k = 0; k < (P.lo ? 5 : 9); k++) { const u = (k + 0.5) / (P.lo ? 5 : 9), x = lerp(-B.w * 0.44, B.w * 0.44, u), L = 0.03 + 0.03 * Math.abs(Math.sin(k * 2.3)); put(g, new THREE.ConeGeometry(0.008, L, 6), ice, x, B.top - 0.06 - L / 2, rearZ(B, x, B.top - 0.06) - 0.004, Math.PI, 0, 0); }
-      for (const [x, y, s] of [[-0.06, B.cy + 0.06, 1], [0.07, B.cy - 0.04, 0.8], [-0.02, B.cy - 0.12, 0.65]]) for (let k = 0; k < 3; k++) put(g, BX(0.06 * s, 0.006, 0.004), { glow: 0x9fe8ff }, x, y, rearZ(B, x, y) - 0.012, 0, 0, k * Math.PI / 3);
+      //  v42: 고드름은 굵고 가는 것이 번갈아 · 결정은 여섯 가지 + 곁가지 + 끝 구슬 + 가운데 육각(진짜 눈꽃) · 위 모서리에 솟은 얼음 기둥 무리(하나는 빛남)
+      const ice = M('metal', 0xbfe9ff), gl = { glow: 0x9fe8ff }, n = P.lo ? 5 : 11;
+      for (let k = 0; k < n; k++) { const u = (k + 0.5) / n, x = lerp(-B.w * 0.45, B.w * 0.45, u), L = (0.03 + 0.035 * Math.abs(Math.sin(k * 2.3))) * (k % 2 ? 0.6 : 1), R = k % 2 ? 0.0055 : 0.0085; put(g, new THREE.ConeGeometry(R, L, 6), ice, x, B.top - 0.06 - L / 2, rearZ(B, x, B.top - 0.06) - 0.004, Math.PI, 0, 0); }
+      for (const [x, y, s] of [[-0.06, B.cy + 0.06, 1], [0.07, B.cy - 0.04, 0.8], [-0.02, B.cy - 0.12, 0.65]]) {
+        const z = rearZ(B, x, y) - 0.012, R = 0.032 * s;
+        for (let k = 0; k < 3; k++) put(g, BX(R * 2, 0.0055, 0.004), gl, x, y, z, 0, 0, k * Math.PI / 3);
+        if (P.lo) continue;
+        for (let k = 0; k < 6; k++) {
+          const a = k * Math.PI / 3, cx = x + Math.cos(a) * R * 0.58, cy = y + Math.sin(a) * R * 0.58;
+          for (const sd of [-1, 1]) { const b = a + sd * 0.95; put(g, BX(R * 0.42, 0.004, 0.004), gl, cx + Math.cos(b) * R * 0.19, cy + Math.sin(b) * R * 0.19, z, 0, 0, b); }
+          put(g, SPH(0.0042, 6, 4), gl, x + Math.cos(a) * R, y + Math.sin(a) * R, z);
+        }
+        put(g, CY(R * 0.24, R * 0.24, 0.006, 6, 'z'), gl, x, y, z - 0.001);
+      }
+      if (!P.lo) for (const [dx, h, rr, tilt, glow] of [[0, 0.07, 0.011, 0.1, 1], [0.022, 0.05, 0.008, -0.35, 0], [-0.02, 0.045, 0.0075, 0.45, 0], [0.01, 0.034, 0.006, -0.8, 0]]) {
+        const o = new THREE.Group(); o.position.set(B.w * 0.3 + dx, lidY - 0.012, B.cz - B.d * 0.18); o.rotation.set(-0.2, 0, tilt); g.add(o);
+        put(o, CY(rr, rr, h, 6, 'y'), glow ? gl : M('metal', 0xd8f6ff), 0, h / 2, 0); put(o, new THREE.ConeGeometry(rr, rr * 2.4, 6), glow ? gl : M('metal', 0xd8f6ff), 0, h + rr * 1.2, 0);
+      }
+    } else if (D === 'cane') {
+      // v42 사탕 지팡이 (캔디 케인 가방): 등 쪽 면에 비스듬히 꽂힌 빨강 · 흰 줄무늬 지팡이 + 고정 끈
+      const at = (x, y, d = 0.017) => [x, y, rearZ(B, x, y) - d];
+      const pts = [at(-0.075, B.cy - 0.0), at(-0.01, B.cy + 0.09), at(0.045, B.cy + 0.165), at(0.07, B.cy + 0.2, 0.019), at(0.095, B.cy + 0.19, 0.021), at(0.1, B.cy + 0.16, 0.021)];
+      put(g, taper(pts, () => 0.0125, P.lo ? 5 : 10, P.lo ? 10 : 28), { cell: 'xcandy', color: 0xffffff });
+      for (const p of [pts[0], pts[5]]) put(g, SPH(0.0125, 8, 6), { cell: 'xcandy', color: 0xffffff }, p[0], p[1], p[2]);
+      if (!P.lo) { const sx = -0.03, sy = B.cy + 0.06; put(g, onRear(pillow(0.016, 0.064, 0.004, [0.3, 0.1, 0.5], 0, [1, 3, 1]).translate(0, 0, 0.03), B, sx, sy), M('cloth', 0x1f7a3a)); put(g, onRear(BX(0.02, 0.012, 0.004).translate(0, 0, 0.034), B, sx, sy), M('brass', 0xe8c45a)); }
     }
   }
   const PACKS = {
@@ -654,7 +736,7 @@ const Gear = (() => {
     const sub = S && S.cell2 ? { cell: S.cell2, color: has('color2') ? S.color2 : 0xffffff } : has('color2') ? M(S.kind2 || 'cloth', S.color2) : S && S.cell ? { cell: S.cell, color: has('color') ? shade(S.color, 0.8) : 0xd2d2d2 } : S ? M('cloth', shade(mainHex, 0.78)) : M('cloth', b.sub);
     const strapHex = has('strap') ? S.strap : b.strap, darkHex = has('dark') ? S.dark : b.dark;
     return {
-      lo: !!lo, item: !!item, deco: S && S.deco || null,
+      lo: !!lo, item: !!item, deco: S && S.deco || null, lux: !!(S && S.rar >= 8),
       main, sub, strap: M('cloth', strapHex), web: M('cloth', shade(strapHex, 0.92)), dark: M(S && S.darkKind || 'polymer', darkHex),
       trim: M(S && S.trimKind || (kind === 'helmet' ? 'rubber' : 'cloth'), has('trim') ? S.trim : (S && !S.cell ? shade(mainHex, 0.7) : b.trim)),
       seam: M('cloth', S && S.cell ? 0x1d1d1a : shade(mainHex, 0.6)), hole: M('polymer', 0x0b0b0a),

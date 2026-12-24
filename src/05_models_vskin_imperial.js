@@ -580,6 +580,11 @@
     const orb = (vb, x, y, z, r, col, ws = 6, hs = 4, sy = 1) => vb.add(new THREE.SphereGeometry(1, ws, hs), mtx(x, y, z, 0, 0, 0, r, r * sy, r), col);
     const ring3 = (vb, r, t, m, col) => vb.add(new THREE.TorusGeometry(r, t, 3, 6), m, col);
     const oct = (vb, x, y, z, rx, ry, rz, col) => vb.add(new THREE.OctahedronGeometry(1, 0), mtx(x, y, z, 0, 0, 0, rx, ry, rz), col);
+    // v2 붉은 벨벳 리본 (고리 둘 · 늘어진 꼬리 둘 · 매듭): 가운데 (x, y, z) · 크기 k · ry 로 보는 쪽 (0 = +z)
+    const bow = (vb, x, y, z, k, ry) => { const M = mtx(x, y, z, 0, ry, 0), BR = 0xb3101c, BD = 0x7a0812;
+      for (const sd of [1, -1]) { vb.add(new THREE.TorusGeometry(0.042 * k, 0.015 * k, 3, 7), M.clone().multiply(mtx(sd * 0.044 * k, 0.012 * k, 0, 0, 0, sd * 0.35, 1, 0.75, 0.6)), BR);
+        vb.add(new THREE.BoxGeometry(0.024 * k, 0.1 * k, 0.006 * k), M.clone().multiply(mtx(sd * 0.026 * k, -0.055 * k, 0.004 * k, 0, 0, sd * 0.32)), BD); }
+      vb.add(new THREE.IcosahedronGeometry(0.019 * k, 0), M.clone().multiply(mtx(0, 0.006 * k, 0.006 * k)), BR); };
     // ============================================================
     function build() {
       const gl = new VB(), mt = new VB(), ch = new VB();
@@ -628,17 +633,24 @@
       const T0 = tub(gl, mt, ch, false); tub(L.gl, L.mt, L.ch, true);
       // 옆판 겉면 점 (s 쪽 · z · 높이 비율 v · 띄움)
       const outPt = (s, z, v, off = 0.002) => { const yb = YBK(z), yt = Math.max(TOPK(z), yb + 0.004), h = yt - yb, e = 0.01, dx = (xo(Math.min(1, v + e)) - xo(Math.max(0, v - e))) / (2 * e * Math.max(h, 0.05)), n = nrm([s, -dx, 0]); return { p: [s * xo(v) + n[0] * off, yb + h * v + n[1] * off, z], n }; };
-      const ribbonS = (vb, s, pts, w, col) => { const Q = pts.map(([z, v]) => outPt(s, z, v, 0.003)); for (let i = 0; i < Q.length - 1; i++) { const A = Q[i], B = Q[i + 1], t = nrm(sub(B.p, A.p)), sa = mul(nrm(cross(t, A.n)), w / 2), sb = mul(nrm(cross(t, B.n)), w / 2); quad(vb, sub(A.p, sa), add(A.p, sa), add(B.p, sb), sub(B.p, sb), col, A.n); } };
+      const ribbonS = (vb, s, pts, w, col, off = 0.003) => { const Q = pts.map(([z, v]) => outPt(s, z, v, off)); for (let i = 0; i < Q.length - 1; i++) { const A = Q[i], B = Q[i + 1], t = nrm(sub(B.p, A.p)), sa = mul(nrm(cross(t, A.n)), w / 2), sb = mul(nrm(cross(t, B.n)), w / 2); quad(vb, sub(A.p, sa), add(A.p, sa), add(B.p, sb), sub(B.p, sb), col, A.n); } };
       for (const s of [1, -1]) {
         // 옆판 금 줄무늬 둘 (윗테 아래 · 바닥 위) + 소용돌이 장식 (앞 · 뒤)
         const zz = []; for (let z = -1.98; z <= 0.98; z += 0.06) zz.push(z);
         ribbonS(ch, s, zz.map((z) => [z, 0.86]), 0.012, GD); ribbonS(ch, s, zz.filter((z) => z < 0.9).map((z) => [z, 0.17]), 0.01, GD);
-        for (const [zc, vc, dir, R0, tl] of [[0.5, 0.5, 1, 0.12, 0.36], [-1.72, 0.5, -1, 0.11, 0.3], [-0.6, 0.5, 1, 0.065, 0.12], [-0.98, 0.5, -1, 0.065, 0.12]]) {
+        for (const [zc, vc, dir, R0, tl] of [[0.5, 0.5, 1, 0.12, 0.36], [-1.72, 0.5, -1, 0.11, 0.3]]) {
           const yb = YBK(zc), h = Math.max(TOPK(zc), yb + 0.05) - yb, sp = [];
           for (let k = 0; k <= 18; k++) { const u = k / 18, th = u * Math.PI * 2.5, r = R0 * (1 - 0.8 * u); sp.push([zc - dir * Math.cos(th) * r, vc + Math.sin(th) * r / h]); }
           ribbonS(ch, s, sp, 0.009, GD);
           ribbonS(ch, s, [[zc - dir * R0, vc], [zc - dir * (R0 + tl * 0.5), vc - 0.035 / h], [zc - dir * (R0 + tl), vc - 0.01 / h]], 0.007, GD);
         }
+        // v2 옆판 가운데 메달: 짙은 초록 타원 바탕 · 굵은 금 테와 가는 안쪽 금 테 · 흰 눈꽃 (가운데 작은 소용돌이 둘 대신)
+        { const zc = -0.79, yb = YBK(zc), h = Math.max(TOPK(zc), yb + 0.05) - yb, vc = 0.5, rz = 0.28, ry = 0.175, N = 28, el = (k, sc) => { const a = k / N * TAU; return [zc + Math.cos(a) * rz * sc, vc + Math.sin(a) * ry * sc / h]; };
+          const C = outPt(s, zc, vc, 0.003); for (let k = 0; k < N; k++) tri(gl, C.p, outPt(s, ...el(k, 1.02), 0.003).p, outPt(s, ...el(k + 1, 1.02), 0.003).p, 0x0f3d24, C.n);
+          const ring = (sc) => Array.from({ length: N + 1 }, (_, k) => el(k, sc)); ribbonS(ch, s, ring(1.0), 0.024, GD, 0.0055); ribbonS(ch, s, ring(0.84), 0.006, GD, 0.0055);
+          const P = (a, r, o = [zc, vc]) => [o[0] + Math.cos(a) * r, o[1] + Math.sin(a) * r / h];
+          for (let k = 0; k < 6; k++) { const a = Math.PI / 2 + k * Math.PI / 3, m = P(a, 0.065); ribbonS(gl, s, [P(a, 0.012), P(a, 0.125)], 0.011, 0xf4f1e8, 0.0055); for (const d of [0.8, -0.8]) ribbonS(gl, s, [m, P(a + d, 0.04, m)], 0.009, 0xf4f1e8, 0.0055); }
+          for (const [dz, dv] of [[-0.24, 0.3], [0.24, 0.3], [-0.24, -0.3], [0.24, -0.3]]) orb(ch, ...outPt(s, zc + dz * rz / 0.28 * 0.86, vc + dv * ry / h * 1.15, 0.012).p, 0.014, GD, 5, 3); }
         // 앞 모서리 백조 목 소용돌이 (금)
         const sw = smooth([[s * 0.712, 1.225, 0.97], [s * 0.73, 1.31, 1.05], [s * 0.735, 1.33, 1.15], [s * 0.73, 1.27, 1.24], [s * 0.725, 1.17, 1.24], [s * 0.722, 1.12, 1.17], [s * 0.72, 1.15, 1.11], [s * 0.72, 1.2, 1.13], [s * 0.72, 1.19, 1.18]], 2);
         sweep(ch, sw, (t) => 0.034 * (1 - 0.62 * t), GD, 6);
@@ -647,6 +659,7 @@
         const RUN = [[-2.06, 0.31], [-2.13, 0.29], [-2.16, 0.21], [-2.12, 0.12], [-2.0, 0.05], [-1.8, 0.033], [-0.6, 0.03], [0.4, 0.03], [0.75, 0.05], [1.0, 0.12], [1.2, 0.26], [1.33, 0.46], [1.38, 0.68], [1.34, 0.86], [1.24, 0.96], [1.12, 0.96], [1.05, 0.88], [1.06, 0.79], [1.13, 0.755], [1.19, 0.8], [1.17, 0.865], [1.12, 0.86]];
         { const R3 = RUN.map(([z, y]) => [s * 0.66, y, z]); sweep(ch, R3.slice(0, 8).concat(smooth(R3.slice(8), 2).slice(1)), 0.022, GD, 5, { ell: [0.65, 1.15] }); }
         sweep(L.ch, RUN.filter((_, i) => i % 2 === 0 || i > 14).map(([z, y]) => [s * 0.66, y, z]), 0.022, GD, 4);
+        orb(ch, s * 0.66, 0.855, 1.115, 0.03, GD, 6, 4); orb(ch, s * 0.66, 0.315, -2.06, 0.028, GD, 6, 4);   // v2 날 끝 금 구슬
         // 받침 (날 → 몸통 아래 · S 자 금 쇠)
         for (const z of [-1.55, -0.55, 0.35]) sweep(ch, smooth([[s * 0.66, 0.035, z - 0.07], [s * 0.663, 0.14, z - 0.02], [s * 0.65, 0.26, z + 0.0], [s * 0.625, 0.35, z - 0.02], [s * 0.6, 0.41, z - 0.06]], 2), 0.016, GD, 4);
         sweep(ch, [[s * 0.66, 0.9, 1.12], [s * 0.63, 0.92, 1.06], [s * 0.6, 0.93, 1.0]], 0.014, GD, 4);   // 날 소용돌이 → 뱃머리 버팀
@@ -658,6 +671,7 @@
           fx.hl1.add(new THREE.CylinderGeometry(0.04, 0.04, 0.15, 6), mtx(lx, ly + 0.105, lz), 0xffd890);
           ch.add(new THREE.ConeGeometry(0.066, 0.075, 8), mtx(lx, ly + 0.22, lz), GD); orb(ch, lx, ly + 0.27, lz, 0.016, GD, 5, 3);
           L.ch.box(lx - 0.05, ly, lz - 0.05, lx + 0.05, ly + 0.03, lz + 0.05, GD); L.ch.box(lx - 0.05, ly + 0.18, lz - 0.05, lx + 0.05, ly + 0.23, lz + 0.05, GD);
+          bow(mt, lx, 1.2, lz + 0.035, 1.05, 0);   // v2 랜턴 아래 붉은 벨벳 리본
           fx.hl1.lo = fx.hl1.lo || new VB(); fx.hl1.lo.box(lx - 0.04, ly + 0.03, lz - 0.04, lx + 0.04, ly + 0.18, lz + 0.04, 0xffd890); }
         // 요정 전구: 윗테 바로 아래 (전선은 짙은 초록 · 전구 사이로 처짐) — hl3 · hl4 번갈아
         { const wire = [], cols = [0xff4a4a, 0x6aff8a, 0xffd86a, 0x6ab4ff];
@@ -679,14 +693,21 @@
       }
       // ---- 뒤 갑판 · 선물 자루 · 선물 · 금별 ----
       mt.box(-0.53, 0.44, -2.02, 0.53, 0.66, -1.42, WOOD);
-      ball(mt, 0.04, 1.08, -1.74, 0.45, 0.42, 0.27, 0x5a3e24, 12); ball(L.mt, 0.04, 1.08, -1.74, 0.45, 0.42, 0.27, 0x5a3e24, 6);
-      sweep(mt, [[0.02, 1.42, -1.74], [0.0, 1.52, -1.76], [-0.02, 1.61, -1.79]], (t) => 0.1 - 0.05 * t, 0x4e361f, 8);
-      ch.add(new THREE.TorusGeometry(0.062, 0.012, 3, 10), mtx(0.0, 1.51, -1.76, Math.PI / 2 - 0.2, 0, 0), GD);
+      { const SK = [[0.66, 0.3, 0.2], [0.76, 0.41, 0.25], [0.92, 0.46, 0.28], [1.1, 0.44, 0.27], [1.25, 0.37, 0.22], [1.34, 0.32, 0.195], [1.41, 0.355, 0.225], [1.44, 0.37, 0.235]];
+        const ax = SK.map(([y], i) => [0.04 - 0.02 * i / 7, y, -1.74 - 0.02 * i / 7]), VG = 0x1d5a32, VD = 0x0b2e17;
+        const R = tubeS(mt, ax, SK.map(([, w, d]) => [w, d, d, 2.4]), (p, i, j, a) => mixC(VG, VD, 0.55 * (0.5 + 0.5 * Math.sin(a * 5 + i * 0.5)) * Math.sin(Math.PI * Math.min(i, 6) / 6.5)), 16, [0, 0, 1], 1, (i, j) => (i > 0 && i < 6 ? 0.055 * Math.sin(j * 1.9 + i * 2.3) : 0));
+        const top = R[R.length - 1], mid = R[5]; fan(mt, top.map((p) => [p[0] * 0.96 + ax[7][0] * 0.04, p[1] - 0.02, p[2] * 0.96 + ax[7][2] * 0.04]), 0x07160b, [0, 1, 0]);
+        sweep(mt, top.concat([top[0]]).map((p) => [p[0], p[1] + 0.005, p[2]]), 0.036, 0xf1ebde, 5);   // 크림 털 테
+        sweep(ch, mid.concat([mid[0]]).map((p) => add(p, mul(nrm([p[0] - ax[5][0], 0, p[2] - ax[5][2]]), 0.008))), 0.011, GD, 4);   // 허리 금 끈
+        for (const x of [0.1, 0.17]) { const p = mid[0]; sweep(ch, [[p[0] + 0.01, p[1], p[2] + x - 0.13], [p[0] + 0.03, p[1] - 0.14, p[2] + x - 0.11]], 0.007, GD, 3); orb(ch, p[0] + 0.03, p[1] - 0.16, p[2] + x - 0.11, 0.02, GD, 6, 4); }
+        ball(L.mt, 0.04, 1.06, -1.74, 0.45, 0.4, 0.27, VG, 6); }
       for (const [x, y, z, w, h, d, c, ry] of [[-0.25, 1.55, -1.68, 0.17, 0.17, 0.17, 0x1f6e36, 0.3], [0.23, 1.57, -1.7, 0.15, 0.2, 0.15, 0x2a5ac8, -0.25], [0.02, 1.68, -1.8, 0.13, 0.13, 0.13, 0xd8c050, 0.6], [0.4, 0.78, -1.6, 0.2, 0.22, 0.2, 0xb01a2a, 0.15], [-0.38, 0.76, -1.88, 0.18, 0.18, 0.18, 0xe8e4dc, -0.4]]) {
         mt.add(new THREE.BoxGeometry(w, h, d), mtx(x, y, z, 0.12, ry, 0), c);
         const rb = new THREE.BoxGeometry(w + 0.006, h + 0.006, 0.028), rb2 = new THREE.BoxGeometry(0.028, h + 0.006, d + 0.006); ch.add(rb, mtx(x, y, z, 0.12, ry, 0), c === 0xd8c050 ? 0xb01a2a : GD); ch.add(rb2, mtx(x, y, z, 0.12, ry, 0), c === 0xd8c050 ? 0xb01a2a : GD);
+        if (y > 1) { const M = mtx(x, y, z, 0.12, ry, 0), k = w / 0.17, rc = c === 0xd8c050 ? 0xb01a2a : GD; for (const sd of [1, -1]) ch.add(new THREE.TorusGeometry(0.03 * k, 0.009 * k, 3, 6), M.clone().multiply(mtx(sd * 0.03 * k, h / 2 + 0.022 * k, 0, 0, Math.PI / 2, sd * 0.55)), rc); ch.add(new THREE.IcosahedronGeometry(0.016 * k, 0), M.clone().multiply(mtx(0, h / 2 + 0.012 * k, 0)), rc); }   // v2 나비 매듭
       }
       { const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.072 : 0.17; i ? st.lineTo(Math.cos(a) * r, Math.sin(a) * r) : st.moveTo(Math.cos(a) * r, Math.sin(a) * r); } st.closePath();
+        bow(mt, 0, T0.yt - 0.15, -2.075, 2.0, Math.PI);   // v2 뒤판 붉은 벨벳 리본
         const sy = T0.yt + 0.25, eg = new THREE.ExtrudeGeometry(st, { depth: 0.024, bevelEnabled: false }); ch.add(eg, mtx(0, sy, -2.045, 0, Math.PI, 0), GD); L.ch.add(new THREE.ShapeGeometry(st), mtx(0, sy, -2.07, 0, Math.PI, 0), GD);
         const s2 = new THREE.ShapeGeometry(st); s2.scale(0.62, 0.62, 1); fx.emb.add(s2, mtx(0, sy, -2.0715, 0, Math.PI, 0), 0xfff0c0);
         void 0; }
@@ -711,7 +732,14 @@
       // 배띠 (붉은 가죽 · 금 버클 · 방울) · 등 패드 · 고삐 고리(금) · 끌채 고리
       const girth = (z, off, seg) => { const t = BT(z), b = BB(z), cy = b + (t - b) * 0.54; return MK.sring(z, cy, BW(z) + off, t - cy + off, cy - b + off, 2.3, seg); };
       { const A = girth(2.17, 0.011, 18), B = girth(2.25, 0.011, 18), A2 = girth(2.17, 0.004, 18), B2 = girth(2.25, 0.004, 18); surf(mt, [A, B], LEA, true); surf(mt, [A2, A], LEA, true); surf(mt, [B, B2], LEA, true); }
-      loftZ(mt, [[2.05, 1.12, 0.1, 0.02, 0.02, 3], [2.08, 1.13, 0.15, 0.045, 0.03, 4], [2.32, 1.15, 0.15, 0.045, 0.03, 4], [2.35, 1.14, 0.1, 0.02, 0.02, 3]], (p) => (Math.abs(p[0]) > 0.13 ? GD : LEA), 12);
+      // v2 등 덮개: 짙은 초록 벨벳 (등을 덮고 옆구리로 늘어짐) · 앞뒤 · 아래 금 테 · 아래 모서리 금 술 · 옆 가운데 금방울
+      { const zs = [1.8, 1.87, 1.95, 2.03, 2.09, 2.14], NA = 14, A0 = -0.7, A1 = Math.PI + 0.7, e = 2 / 2.3;
+        const rows = zs.map((z) => { const t = BT(z), b = BB(z), cy = b + (t - b) * 0.54, hw = BW(z) + 0.016, hu = t - cy + 0.016, hd = cy - b + 0.016, o = []; for (let j = 0; j <= NA; j++) { const a = A0 + (A1 - A0) * j / NA, c = Math.cos(a), sn = Math.sin(a); o.push([hw * Math.sign(c) * Math.pow(Math.abs(c), e) * (sn < 0 ? 1.04 : 1), cy + (sn >= 0 ? hu : hd) * Math.sign(sn) * Math.pow(Math.abs(sn), e), z]); } return o; });
+        surf(mt, rows, (p) => mixC(0x1d5a32, 0x0f3a20, 0.4 + 0.4 * Math.sin(p[2] * 40)), false, (p) => [p[0], p[1] - 0.9, 0]);
+        sweep(ch, rows[0], 0.01, GD, 3); sweep(ch, rows[rows.length - 1], 0.01, GD, 3);
+        for (const j of [0, NA]) { sweep(ch, rows.map((r) => r[j]), 0.011, GD, 3); for (const r of [rows[0], rows[rows.length - 1]]) { orb(ch, r[j][0] * 1.02, r[j][1] - 0.03, r[j][2], 0.016, GD, 5, 3); ch.add(new THREE.ConeGeometry(0.016, 0.05, 5), mtx(r[j][0] * 1.02, r[j][1] - 0.065, r[j][2]), GD); }
+          const m = rows[2][j]; orb(ch, m[0] * 1.06, m[1] - 0.03, (rows[2][j][2] + rows[3][j][2]) / 2, 0.026, GD, 7, 4); }
+        L.mt.box(-0.27, 0.92, 1.8, 0.27, 1.17, 2.14, 0x1d5a32); }
       for (const s of [1, -1]) {
         ring3(ch, 0.03, 0.007, mtx(s * 0.07, 1.205, 2.2, 0, Math.PI / 2, 0), GD);
         for (let k = 0; k < 4; k++) { const y = 0.98 - k * 0.1, x = s * (BW(2.21) + 0.03) * (1 - 0.18 * k * k / 9); orb(ch, x, y, 2.21, 0.024, GD, 6, 4); }
@@ -747,7 +775,7 @@
       const headCol = (p, i, j, a) => { const s = Math.sin(a), t = HSk[Math.min(i, HSk.length - 1)][0]; let c = mixC(COAT, 0x52422f, sstep(0.3, 0.95, s) * sstep(0.85, 0.3, t)); c = mixC(c, 0x857764, sstep(-0.3, -0.85, s)); c = mixC(c, 0x3e3226, sstep(0.55, 0.8, t) * sstep(-0.2, 0.5, s)); c = mixC(c, 0xa89e8e, sstep(0.88, 0.96, t) * sstep(-0.1, -0.6, s)); return shade(c, fur(p)); };
       tubeS(H.matte, HSk.map((k) => hp(k[0])), HSk.map((k) => k.slice(1)), headCol, 14, [0, 1, 0]);
       tubeS(H.matte.lo, [0, 0.27, 0.62, 0.9, 1.0].map(hp), [HSk[0], HSk[2], HSk[4], HSk[6], HSk[8]].map((k) => k.slice(1)), headCol, 7);
-      ball(H.fx.hl0, HTp[0], HTp[1], HTp[2] + 0.008, 0.042, 0.04, 0.04, 0xff2a2a, 12); orb(H.fx.hl0.lo, HTp[0], HTp[1], HTp[2] + 0.008, 0.046, 0xff2a2a, 6, 4);
+      ball(H.fx.hl0, HTp[0], HTp[1], HTp[2] + 0.01, 0.05, 0.047, 0.047, 0xff2a2a, 12); orb(H.fx.hl0.lo, HTp[0], HTp[1], HTp[2] + 0.008, 0.046, 0xff2a2a, 6, 4);
       for (const s of [1, -1]) {
         const e = hp(0.3); orb(H.chrome, s * 0.08, e[1] + 0.022, e[2], 0.017, 0x0a0806, 8, 5);
         // 귀 (짧고 둥근 잎 — 옆으로)

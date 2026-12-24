@@ -130,13 +130,31 @@ const Body = (() => {
       for (const s of [1, -1]) { g.strokeStyle = 'rgba(110,75,65,0.07)'; g.lineWidth = 3; g.beginPath(); g.moveTo(X(s * 0.17, -0.12), Y(-0.12)); g.quadraticCurveTo(X(s * 0.27, -0.3), Y(-0.3), X(s * 0.24, -0.42), Y(-0.42)); g.stroke(); }
       g.strokeStyle = 'rgba(110,75,65,0.14)'; g.lineWidth = 3; g.beginPath(); g.moveTo(X(-0.1, -0.52), Y(-0.52)); g.quadraticCurveTo(X(0, -0.49), Y(-0.49), X(0.1, -0.52), Y(-0.52)); g.stroke();
     });
+    // v42 니트 코 한 땀(메리야스 V 코): 칸 (x, y) · 크기 w×h — 두 다리가 아래 가운데로 모이고 다리 사이 골로 바탕(어두운 실)이 비침 · hi: 실 윗면 빛
+    const stitch = (x, y, w, h, leg, hi) => {
+      for (const s of [-1, 1]) {
+        const cx = x + w * (0.5 + s * 0.235), cy = y + h * 0.5;
+        g.fillStyle = leg; g.beginPath(); g.ellipse(cx, cy, w * 0.3, h * 0.64, s * 0.5, 0, TAU); g.fill();
+        if (hi) { g.fillStyle = hi; g.beginPath(); g.ellipse(cx - s * w * 0.04, cy - h * 0.12, w * 0.12, h * 0.34, s * 0.5, 0, TAU); g.fill(); }
+      }
+    };
+    // 코 격자 (64코 × 48단 — 몸통 둘레 1m · 키 0.6m 에서 코 하나 약 1.6 × 1.25cm) · colAt(i, j) → [다리 색, 빛 색] (j: 위 0 → 아래)
+    const KNX = 64, KNY = 48;
+    const knitGrid = (W, H, base, colAt) => {
+      g.fillStyle = base; g.fillRect(0, 0, W, H);
+      const sw = W / KNX, sh = H / KNY;
+      for (let j = -1; j <= KNY; j++) for (let i = 0; i < KNX; i++) { const c = colAt(i, (j + KNY) % KNY); stitch(i * sw, j * sh, sw, sh, c[0], c[1]); }
+    };
     cellDo('knit', (W, H) => {
-      g.fillStyle = '#e4e4e4'; g.fillRect(0, 0, W, H);
-      for (let x = 0; x < W; x += 2) { g.fillStyle = x % 4 ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.06)'; g.fillRect(x, 0, 1, H); }
-      for (let y = 0; y < H; y += 3) { g.fillStyle = 'rgba(0,0,0,0.035)'; g.fillRect(0, y, W, 1); }
-      speck(W, H, 900, 1, 2.5); speck(W, H, 300, 1, 2, true);
-      // 큰 주름 음영(부드럽게)
-      for (let i = 0; i < 14; i++) { const y = R(0, H), gr = g.createLinearGradient(0, y - 10, 0, y + 10); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.05)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, y - 10, W, 20); }
+      // v42: 실 코가 보이는 메리야스 뜨개 (예전: 세로 줄 + 점) — 평균 밝기는 예전과 비슷하게(정점 색이 그대로 곱해짐)
+      const r = mulberry32(5150), RR = (a, b) => a + r() * (b - a), tone = [];
+      for (let i = 0; i < 24; i++) { const v = Math.round(RR(224, 244)); tone.push([`rgb(${v},${v},${v})`, 'rgba(255,255,255,0.32)']); }
+      knitGrid(W, H, '#b2b2b2', (i, j) => tone[(i * 7 + j * 13 + (i * j) % 5) % tone.length]);
+      // 보풀 · 큰 주름 음영(부드럽게)
+      for (let i = 0; i < 420; i++) { g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.08)'; g.fillRect(RR(0, W), RR(0, H), 1, 1); }
+      for (let i = 0; i < 10; i++) { const y = RR(0, H), gr = g.createLinearGradient(0, y - 12, 0, y + 12); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.05)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, y - 12, W, 24); }
+      // 예전 그림이 쓰던 만큼 공용 난수를 넘김 → 뒤에 그리는 셀(능직 · 가죽 · 위장 …)의 무늬가 한 점도 바뀌지 않음
+      for (let i = 0; i < 4814; i++) rng();
     });
     cellDo('twill', (W, H) => {
       g.fillStyle = '#e2e2e2'; g.fillRect(0, 0, W, H);
@@ -257,8 +275,22 @@ const Body = (() => {
     });
     // 플리스(털 깃): 짧고 굵은 털
     cellDo('fleece', (W, H) => {
-      g.fillStyle = '#d2d0cc'; g.fillRect(0, 0, W, H);
-      for (let i = 0; i < 3000; i++) { const x = R(0, W), y = R(0, H), v = Math.floor(R(150, 255)); g.fillStyle = `rgba(${v},${v},${v},${R(0.2, 0.5)})`; g.beginPath(); g.arc(x, y, R(1, 2.6), 0, TAU); g.fill(); }
+      // v42 털: 뭉친 털 다발(짧게 휜 털 획 · 끝은 밝고 뿌리는 그늘) — 산타 털 깃 · 털 단 · 방울이 폭신하게 (예전: 둥근 점)
+      const r = mulberry32(7331), RR = (a, b) => a + r() * (b - a);
+      g.fillStyle = '#d2d0cb'; g.fillRect(0, 0, W, H); g.lineCap = 'round';
+      for (let i = 0; i < 90; i++) { const x = RR(0, W), y = RR(0, H), gr = g.createRadialGradient(x, y, 0, x, y, RR(8, 16)); gr.addColorStop(0, 'rgba(0,0,0,0.09)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - 16, y - 16, 32, 32); }
+      for (let i = 0; i < 980; i++) {
+        // 다발 하나: 한 점에서 같은 쪽으로 휜 털 6~9 가닥
+        const cx = RR(0, W), cy = RR(0, H), a0 = RR(-Math.PI, Math.PI), n = 6 + Math.floor(r() * 4), L = RR(3, 6);
+        for (let k = 0; k < n; k++) {
+          const a = a0 + RR(-0.5, 0.5), x = cx + RR(-2.5, 2.5), y = cy + RR(-2.5, 2.5), l = L * RR(0.6, 1.1), bend = RR(-0.6, 0.6), v = Math.floor(RR(150, 255));
+          g.strokeStyle = `rgba(${v},${v},${v},${RR(0.22, 0.5)})`; g.lineWidth = RR(0.8, 1.5);
+          g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + bend) * l * 0.6, y + Math.sin(a + bend) * l * 0.6, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+        }
+      }
+      for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(255,255,255,${RR(0.3, 0.7)})`; g.fillRect(RR(0, W), RR(0, H), 1.2, 1.2); }
+      // 예전 그림만큼 공용 난수를 넘김 → 뒤 셀(빛나는 회로 · 육각 …) 무늬 그대로
+      for (let i = 0; i < 15000; i++) rng();
     });
     // 빛나는 셀: 어두운 바탕 + 선. 같은 선을 발광 지도에도 그린다 (셀마다 고정 시드)
     const ec = document.createElement('canvas'); ec.width = ATW / 2; ec.height = ATH / 2;
@@ -292,45 +324,129 @@ const Body = (() => {
     glowDo('glowO', '#2a2e33', '#4a5158', '#ff8a1e', hexes);
     glowDo('glowP', '#1b151a', '#43343f', '#ff4fd0', waves);
     // ---------- v20 크리스마스 셀 ----------
-    // 눈꽃 니트: 빨강 바탕 · 니트 결 · 흰 띠와 지그재그 · 초록 띠 · 눈꽃 줄
+    // 눈꽃 니트(v42 페어아일 배색 뜨개): 코 하나하나가 제 색을 가진 진짜 뜨개 무늬 — 빨강 바탕 · 흰 줄과 잔무늬 · 가슴의 큰 눈꽃 띠 · 초록 지그재그 띠
+    //  · 흰 바탕 트리 띠(금 별 꼭대기) · 아래 작은 눈꽃 띠 (16코마다 되풀이 → 앞 가운데(32코)와 등 가운데(0코)에 큰 눈꽃)
     cellDo('xknit', (W, H) => {
-      g.fillStyle = '#b3202c'; g.fillRect(0, 0, W, H);
-      for (let y = 0; y < H; y += 8) for (let x = 0; x < W; x += 8) { g.fillStyle = 'rgba(0,0,0,0.09)'; g.fillRect(x + 3, y, 2, 8); }
-      const band = (y0) => { g.fillStyle = '#f2efe6'; for (let x = 0; x < W; x += 16) { g.beginPath(); g.moveTo(x, y0); g.lineTo(x + 8, y0 - 8); g.lineTo(x + 16, y0); g.lineTo(x + 8, y0 + 8); g.closePath(); g.fill(); } };
-      g.fillStyle = '#f2efe6'; g.fillRect(0, 40, W, 6); g.fillRect(0, 74, W, 6); band(60);
-      g.fillStyle = '#2a7a3a'; g.fillRect(0, 128, W, 8);
-      g.strokeStyle = '#f2efe6'; g.lineWidth = 3; for (let x = 24; x < W; x += 52) for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; g.beginPath(); g.moveTo(x - Math.cos(a) * 13, 176 - Math.sin(a) * 13); g.lineTo(x + Math.cos(a) * 13, 176 + Math.sin(a) * 13); g.stroke(); }
-      g.fillStyle = '#f2efe6'; g.fillRect(0, 214, W, 6); band(234);
+      const r = mulberry32(2512), K = { R: ['#b3202c', '#c02834', '#a91d29'], W: ['#f4f1e8', '#e9e4d8'], G: ['#2a7a3a', '#22692f'], D: ['#5a3a22'], Y: ['#f0c850'] };
+      const STAR = ['....W....', '.W..W..W.', '..W.W.W..', '...WWW...', 'WWWW.WWWW', '...WWW...', '..W.W.W..', '.W..W..W.', '....W....'];
+      const FLAKE = ['...W...', '.W.W.W.', '..WWW..', 'WWW.WWW', '..WWW..', '.W.W.W.', '...W...'];
+      const TREE = ['...Y...', '...G...', '..GGG..', '.GGGGG.', '..GGG..', '.GGGGG.', 'GGGGGGG', '...D...'];
+      const DIA = ['..R..', '.R.R.', 'R.R.R', '.R.R.', '..R..'], DOT = ['.W.', 'WWW', '.W.'], ZIG = ['W......W', '.W....W.', '..W..W..', '...WW...'];
+      // 무늬 M 을 (ci, cj) 가운데로 P 코마다 되풀이 — 그 자리 글자(없으면 null)
+      const mot = (M, i, j, ci, cj, P) => { let d = ((i - ci) % P + P) % P; if (d >= P / 2) d -= P; const y = j - cj + (M.length >> 1), x = d + (M[0].length >> 1); return y >= 0 && y < M.length && x >= 0 && x < M[0].length && M[y][x] !== '.' ? M[y][x] : null; };
+      const pat = (i, j) => {
+        if (j === 2 || j === 4 || j === 16 || j === 21 || j === 41 || j === 43) return 'W';
+        if (j === 3) return i % 4 === 0 ? 'W' : 'R';
+        if (j === 42) return i % 4 === 2 ? 'W' : 'R';
+        if (j >= 6 && j <= 14) return mot(STAR, i, j, 0, 10, 16) || mot(DOT, i, j, 8, 10, 16) || 'R';
+        if (j >= 17 && j <= 20) return ZIG[j - 17][i % 8] === 'W' ? 'W' : 'G';
+        if (j >= 23 && j <= 30) return mot(TREE, i, j, 0, 27, 16) || mot(DIA, i, j, 8, 27, 16) || 'W';
+        if (j === 31) return 'G';
+        if (j >= 33 && j <= 39) return mot(FLAKE, i, j, 8, 36, 16) || mot(DOT, i, j, 0, 36, 16) || 'R';
+        return 'R';
+      };
+      knitGrid(W, H, '#5c0d15', (i, j) => { const k = pat(i, j), L = K[k]; return [L[(i * 3 + j * 5 + ((i * j) >> 2)) % L.length], k === 'W' || k === 'Y' ? 'rgba(255,255,255,0.4)' : 'rgba(255,220,210,0.22)']; });
+      // 털실 보풀 · 큰 주름 음영
+      for (let i = 0; i < 360; i++) { g.fillStyle = r() < 0.5 ? 'rgba(255,240,235,0.2)' : 'rgba(40,0,0,0.12)'; g.fillRect(r() * W, r() * H, 1, 1); }
+      for (let i = 0; i < 8; i++) { const y = r() * H, gr = g.createLinearGradient(0, y - 12, 0, y + 12); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.06)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, y - 12, W, 24); }
     });
     // 캔디케인: 흰 바탕에 빨강 사선 줄 + 광택
+    //  v42: 사탕처럼 — 흰 줄 가장자리 옅은 분홍 번짐 · 빨간 줄은 가장자리 짙고 가운데 윤기 줄 · 흰 줄 안에 가는 초록 줄과 가는 빨간 줄 · 설탕 반짝임
     cellDo('xcandy', (W, H) => {
-      g.fillStyle = '#f4f0e8'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#f6f1ea'; g.fillRect(0, 0, W, H);
       const sl = (x, w) => { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w, 0); g.lineTo(x + w - H, H); g.lineTo(x - H, H); g.closePath(); g.fill(); };
-      g.fillStyle = '#c8141e'; for (let k = -8; k < 16; k++) sl(k * 32, 16);
-      g.fillStyle = 'rgba(255,255,255,0.2)'; for (let k = -8; k < 16; k++) sl(k * 32 + 3, 4);
+      const each = (col, off, w) => { g.fillStyle = col; for (let k = -8; k < 16; k++) sl(k * 32 + off, w); };
+      each('rgba(236,176,176,0.45)', 15, 3); each('rgba(236,176,176,0.45)', 29, 3); each('rgba(255,255,255,0.7)', 21, 6);
+      each('#c8141e', 0, 15); each('#8f0b13', 0, 2.2); each('#8f0b13', 12.8, 2.2); each('#e0303a', 4, 5);
+      each('rgba(255,255,255,0.55)', 5.5, 1.8);
+      each('#1f7a3a', 19.5, 2.6); each('#d01822', 25, 1.8);
+      // 설탕 반짝임 · 아주 옅은 결
+      const r = mulberry32(2412);
+      for (let i = 0; i < 320; i++) { g.fillStyle = `rgba(255,255,255,${0.35 + r() * 0.55})`; g.fillRect(r() * W, r() * H, 1, 1); }
+      for (let i = 0; i < 200; i++) { g.fillStyle = 'rgba(120,40,40,0.06)'; g.fillRect(r() * W, r() * H, 2, 1); }
     });
     // 트리 전구: 짙은 초록 바탕에 물결 전선 + 색색 전구 (발광 지도에는 전구가 제 색으로 빛남)
+    //  v42: 바탕에 솔잎 결(트리 가지) · 두 가닥 꼰 전선 · 전구마다 소켓 + 유리알(속 심지 · 빛 반사) · 둘레 천을 물들이는 불빛 · 큰 전구 사이 작은 요정 전구
     const bulbsDo = (x, W, H, glow) => {
       const cols = ['#ff3a3a', '#ffc93a', '#3aff7a', '#3aa8ff', '#fff2d8', '#ff5ad8'];
+      const halo = (bx, by, c, R, a) => { const gr = x.createRadialGradient(bx, by, 0, bx, by, R); gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = a; x.fillStyle = gr; x.fillRect(bx - R, by - R, R * 2, R * 2); x.globalAlpha = 1; };
       for (let row = 0; row < 4; row++) {
         const y0 = 28 + row * 64, wy = (k) => y0 + Math.sin(k / W * TAU * 2 + row) * 10;
-        if (!glow) { x.strokeStyle = '#050805'; x.lineWidth = 2; x.beginPath(); for (let k = 0; k <= W; k += 4) x.lineTo(k, wy(k)); x.stroke(); }
+        if (!glow) for (const [ph, cw] of [[0, '#020402'], [Math.PI, '#21402a']]) { x.strokeStyle = cw; x.lineWidth = 1.5; x.beginPath(); for (let k = 0; k <= W; k += 2) x.lineTo(k, wy(k) + Math.sin(k * 0.8 + ph) * 1.1); x.stroke(); }
+        // 요정 전구 (큰 전구 사이 · 따뜻한 흰빛)
+        for (let i = 0; i < 8; i++) { const bx = i * 32 + (row % 2) * 8, by = wy(bx) + 1.5; if (glow) halo(bx, by, '#fff0c8', 6, 0.9); x.fillStyle = glow ? '#fff6dc' : '#fff2cc'; x.beginPath(); x.arc(bx, by, 1.6, 0, TAU); x.fill(); }
         for (let i = 0; i < 8; i++) {
-          const bx = i * 32 + 16 + (row % 2) * 8, by = wy(bx) + 6, c = cols[(i + row * 3) % cols.length];
-          if (glow) { const gr = x.createRadialGradient(bx, by, 0, bx, by, 13); gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(bx - 13, by - 13, 26, 26); }
-          x.fillStyle = c; x.beginPath(); x.ellipse(bx, by, 4, 6, 0, 0, TAU); x.fill();
+          const bx = i * 32 + 16 + (row % 2) * 8, by = wy(bx) + 7, c = cols[(i + row * 3) % cols.length];
+          if (glow) { halo(bx, by, c, 15, 1); x.fillStyle = c; x.beginPath(); x.ellipse(bx, by, 4.2, 6.2, 0, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,255,255,0.75)'; x.beginPath(); x.ellipse(bx, by + 0.5, 1.8, 3.2, 0, 0, TAU); x.fill(); continue; }
+          halo(bx, by, c, 15, 0.42);
+          // 소켓 (전선에 물린 짙은 초록 통 + 윗면 빛)
+          x.fillStyle = '#0a170d'; x.fillRect(bx - 2.6, by - 9.5, 5.2, 4.5); x.fillStyle = 'rgba(120,170,130,0.45)'; x.fillRect(bx - 2.6, by - 9.5, 1.2, 4.5);
+          // 유리알 · 속 심지 · 빛 반사 · 테두리
+          x.fillStyle = c; x.beginPath(); x.ellipse(bx, by, 4.2, 6.2, 0, 0, TAU); x.fill();
+          x.fillStyle = 'rgba(255,255,235,0.55)'; x.beginPath(); x.ellipse(bx + 0.4, by + 0.8, 1.7, 3.4, 0, 0, TAU); x.fill();
+          x.fillStyle = 'rgba(255,255,255,0.95)'; x.beginPath(); x.arc(bx - 1.6, by - 2, 1.1, 0, TAU); x.fill();
+          x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = 0.8; x.beginPath(); x.ellipse(bx, by, 4.2, 6.2, 0, 0, TAU); x.stroke();
         }
       }
     };
-    cellDo('xlights', (W, H) => { g.fillStyle = '#13281a'; g.fillRect(0, 0, W, H); speck(W, H, 300, 1, 2, true); bulbsDo(g, W, H, false); });
+    cellDo('xlights', (W, H) => {
+      g.fillStyle = '#12261a'; g.fillRect(0, 0, W, H);
+      // 솔잎 결: 짧은 바늘 획을 가지처럼 겹침 (밝은 · 어두운 초록)
+      const r = mulberry32(1225); g.lineCap = 'round';
+      for (let i = 0; i < 70; i++) {
+        const cx = r() * W, cy = r() * H, a = r() * TAU, L = 10 + r() * 14;
+        for (let k = 0; k < 12; k++) { const t = k / 11, px = cx + Math.cos(a) * L * t, py = cy + Math.sin(a) * L * t; for (const s of [-1, 1]) { const b = a + s * 0.85; g.strokeStyle = r() < 0.5 ? 'rgba(46,86,56,0.75)' : 'rgba(6,16,9,0.7)'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(b) * 4.5, py + Math.sin(b) * 4.5); g.stroke(); } }
+      }
+      for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${0.04 + r() * 0.12})`; g.fillRect(r() * W, r() * H, 1.5, 1.5); }
+      bulbsDo(g, W, H, false);
+    });
     { const c = CELL.xlights; eg.save(); eg.beginPath(); eg.rect(c[0] / 2, c[1] / 2, c[2] / 2, c[3] / 2); eg.clip(); eg.translate(c[0] / 2, c[1] / 2); eg.scale(0.5, 0.5); bulbsDo(eg, c[2], c[3], true); eg.restore(); }
-    // 서리 결정: 짙은 얼음 바탕 + 눈꽃 결정과 금 (빛남)
-    const crystals = (x, W, H, col, lw, rr) => {
-      x.strokeStyle = col; x.lineWidth = lw; x.lineCap = 'round';
-      for (let i = 0; i < 9; i++) { const cx = rr() * W, cy = rr() * H, r = 10 + rr() * 16; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); x.stroke(); const bx = cx + Math.cos(a) * r * 0.55, by = cy + Math.sin(a) * r * 0.55; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(bx, by); x.lineTo(bx + Math.cos(a + s * 0.8) * r * 0.3, by + Math.sin(a + s * 0.8) * r * 0.3); x.stroke(); } } }
-      for (let i = 0; i < 6; i++) { let px = rr() * W, py = rr() * H, a = rr() * TAU; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 8; k++) { px += Math.cos(a) * 9; py += Math.sin(a) * 9; a += (rr() - 0.5) * 1.2; x.lineTo(px, py); } x.stroke(); }
+    // 서리 결정(v42): 깊은 얼음빛 바탕(위는 맑고 아래로 짙어짐 · 서리 낀 얼룩) · 목선과 단에서 자라는 서리 고사리 · 큰 눈꽃 결정(가지 셋 · 끝 판 · 가운데 육각 판)
+    //  · 별빛 반짝임 — 결정 · 서리 · 별빛은 발광 지도에도 (앞 가운데 가슴과 등 가운데에 큰 결정)
+    const frostDo = (x, W, H, glow) => {
+      const rr = mulberry32(1903), line = glow ? '#9fe8ff' : '#c4ecfa', lw = glow ? 2.4 : 1.7;
+      x.lineCap = 'round'; x.lineJoin = 'round';
+      const fern = (px, py, a, L, d) => {
+        if (d > 3 || L < 2.5) return;
+        const ex = px + Math.cos(a) * L, ey = py + Math.sin(a) * L;
+        x.globalAlpha = glow ? 0.4 - d * 0.06 : 0.62 - d * 0.08; x.strokeStyle = line; x.lineWidth = Math.max(0.6, lw * (0.8 - d * 0.15));
+        x.beginPath(); x.moveTo(px, py); x.lineTo(ex, ey); x.stroke();
+        for (let k = 1; k <= 3; k++) { const t = k / 4, bx = px + (ex - px) * t, by = py + (ey - py) * t; for (const s of [-1, 1]) if (rr() < 0.8) fern(bx, by, a + s * (0.95 + rr() * 0.3), L * (0.45 - t * 0.12), d + 1); }
+        fern(ex, ey, a + (rr() - 0.5) * 0.5, L * 0.62, d + 1);
+      };
+      for (let k = 0; k < 8; k++) { fern(14 + k * 32 + rr() * 8, H + 2, -Math.PI / 2 + (rr() - 0.5) * 0.7, 26 + rr() * 16, 0); fern(30 + k * 32 + rr() * 8, -2, Math.PI / 2 + (rr() - 0.5) * 0.7, 18 + rr() * 12, 0); }
+      x.globalAlpha = 1;
+      const flake = (cx, cy, R) => {
+        x.strokeStyle = line; x.fillStyle = line; x.lineWidth = lw * (R > 18 ? 1.05 : 0.8);
+        for (let k = 0; k < 6; k++) {
+          const a = k / 6 * TAU - Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
+          x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + c * R, cy + s * R); x.stroke();
+          for (const [t, l] of [[0.36, 0.34], [0.6, 0.26], [0.8, 0.15]]) for (const sd of [-1, 1]) { const bx = cx + c * R * t, by = cy + s * R * t, b = a + sd * 1.0; x.beginPath(); x.moveTo(bx, by); x.lineTo(bx + Math.cos(b) * R * l, by + Math.sin(b) * R * l); x.stroke(); }
+          const tx = cx + c * R, ty = cy + s * R, q = Math.max(1.6, R * 0.1);
+          x.beginPath(); x.moveTo(tx + c * q * 1.4, ty + s * q * 1.4); x.lineTo(tx - s * q, ty + c * q); x.lineTo(tx - c * q, ty - s * q); x.lineTo(tx + s * q, ty - c * q); x.closePath(); x.fill();
+        }
+        x.beginPath(); for (let k = 0; k <= 6; k++) { const a = k / 6 * TAU; x.lineTo(cx + Math.cos(a) * R * 0.2, cy + Math.sin(a) * R * 0.2); } x.stroke();
+        if (glow || R > 18) { x.fillStyle = glow ? '#ffffff' : 'rgba(255,255,255,0.9)'; x.beginPath(); x.arc(cx, cy, Math.max(1.5, R * 0.08), 0, TAU); x.fill(); }
+      };
+      for (const [cx, cy, R] of [[128, 66, 30], [0, 70, 24], [256, 70, 24], [64, 132, 17], [192, 132, 17], [36, 26, 11], [220, 26, 11], [96, 196, 14], [168, 204, 15], [128, 150, 9], [226, 176, 10], [26, 182, 10], [64, 64, 8], [192, 62, 8]]) flake(cx, cy, R);
+      // 별빛 반짝임 (네 갈래 빛)
+      for (let i = 0; i < 46; i++) {
+        const gx = rr() * W, gy = rr() * H, L = 2 + rr() * (i < 10 ? 6 : 3);
+        x.strokeStyle = '#ffffff'; x.globalAlpha = glow ? 0.95 : 0.85; x.lineWidth = glow ? 1.6 : 1;
+        x.beginPath(); x.moveTo(gx - L, gy); x.lineTo(gx + L, gy); x.moveTo(gx, gy - L); x.lineTo(gx, gy + L); x.stroke();
+        x.fillStyle = '#ffffff'; x.beginPath(); x.arc(gx, gy, glow ? 1.4 : 0.9, 0, TAU); x.fill();
+      }
+      x.globalAlpha = 1;
     };
-    glowDo('xfrost', '#1e3d58', '#7fb8d8', '#9fe8ff', crystals);
+    cellDo('xfrost', (W, H) => {
+      const r = mulberry32(1906), gr = g.createLinearGradient(0, 0, 0, H);
+      gr.addColorStop(0, '#2a5c86'); gr.addColorStop(0.55, '#1a4066'); gr.addColorStop(1, '#0f2844'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      // 서리 낀 얼룩 · 고운 얼음 결
+      for (let i = 0; i < 40; i++) { const x = r() * W, y = r() * H, R = 10 + r() * 26, q = g.createRadialGradient(x, y, 0, x, y, R); q.addColorStop(0, 'rgba(170,220,245,0.11)'); q.addColorStop(1, 'rgba(170,220,245,0)'); g.fillStyle = q; g.fillRect(x - R, y - R, R * 2, R * 2); }
+      for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(210,240,255,${0.05 + r() * 0.2})`; g.fillRect(r() * W, r() * H, 1, 1); }
+      frostDo(g, W, H, false);
+    });
+    { const c = CELL.xfrost; eg.save(); eg.beginPath(); eg.rect(c[0] / 2, c[1] / 2, c[2] / 2, c[3] / 2); eg.clip(); eg.translate(c[0] / 2, c[1] / 2); eg.scale(0.5, 0.5); frostDo(eg, c[2], c[3], true); eg.restore(); }
     cellDo('lamp', (W, H) => LAMPK.forEach((k, i) => { g.fillStyle = LAMP[k]; g.fillRect(i * W / LAMPK.length, 0, W / LAMPK.length, H); }));
     { const c = CELL.lamp; LAMPK.forEach((k, i) => { eg.fillStyle = LAMP[k]; eg.fillRect((c[0] + i * c[2] / LAMPK.length) / 2, c[1] / 2, c[2] / LAMPK.length / 2, c[3] / 2); }); }
     const t = new THREE.CanvasTexture(cv); t.anisotropy = 4;
@@ -1078,22 +1194,57 @@ const Body = (() => {
       rbox(B, { mat, c: [0, 0, 0.0105], w: 0.04, h: 0.03, d: 0.004, ex: 5, col: col(0x141210), cell: 'leather', W, seg: 8 });
       rbox(B, { mat, c: [0.004, 0, 0.0135], w: 0.026, h: 0.005, d: 0.003, ex: 3, col: gold, cell: 'metal', W, seg: 6 });
     },
-    // 서리 결정: 어깨 위로 솟은 얼음 조각들 (빛남)
+    // 서리 결정: 어깨 위로 솟은 얼음 결정 무리 (빛남) — v42: 끝이 뾰족한 육각 기둥(진짜 결정 모양) · 한 쪽 7개 · 셋 중 하나는 맑은 얼음(빛나지 않는 은빛)
     ice(B, it, o) {
       if (o.arms) return;
-      const gl = lampC('ice'), rnd = mulberry32(7), zc = o.S.c(1.47)[1];
-      for (const s of [1, -1]) for (let i = 0; i < 5; i++) {
-        const p = o.S.top(s * (0.115 + i * 0.016 + rnd() * 0.006), zc - 0.02 + rnd() * 0.035), L = 0.02 + rnd() * 0.022;
-        ellipsoid(B, Object.assign({ c: [p[0], p[1] + L * 0.6, p[2]], r: [0.0055, L, 0.0055], rz: -s * (0.15 + i * 0.16 + rnd() * 0.1), rx: (rnd() - 0.5) * 0.6, ws: 6, hs: 4, W: p[6] }, gl));
+      const gl = lampC('ice'), clear = { col: col(0xd8f4ff), cell: 'metal' }, rnd = mulberry32(7), zc = o.S.c(1.47)[1];
+      for (const s of [1, -1]) for (let i = 0; i < 7; i++) {
+        const p = o.S.top(s * (0.105 + i * 0.012 + rnd() * 0.006), zc - 0.022 + rnd() * 0.04), L = (i % 3 === 1 ? 0.022 : 0.032) + rnd() * 0.024, r = 0.0045 + rnd() * 0.003;
+        const dx = s * (0.12 + i * 0.1 + rnd() * 0.12), dz = (rnd() - 0.5) * 0.6, dl = Math.hypot(dx, 1, dz), W = p[6];
+        const at = (f) => [p[0] + dx / dl * L * f, p[1] - 0.006 + L * f / dl, p[2] + dz / dl * L * f, W];
+        rod(B, [at(0).concat(1), at(0.7).concat(0.95), at(1).concat(0.06)], r, Object.assign({ seg: 6 }, i % 3 === 1 ? clear : gl));
       }
     },
-    // 깃 아래 결정 브로치: 은 테 + 빛나는 결정 + 작은 결정 넷
+    // 깃 아래 결정 브로치 — v42: 은 원판 위 빛나는 눈꽃(여섯 가지 · 곁가지 · 끝 구슬 · 가운데 결정)
     brooch(B, it, o) {
       if (o.arms) return;
-      const p = o.S.x(0, 1.452), mat = facing(p), W = p[6], gl = lampC('ice');
-      ellipsoid(B, { mat, c: [0, 0, 0.003], r: [0.02, 0.024, 0.006], ws: 16, hs: 6, col: col(0xd6dde6), cell: 'metal', W });
-      ellipsoid(B, Object.assign({ mat, c: [0, 0, 0.007], r: [0.011, 0.015, 0.007], ws: 6, hs: 4, W }, gl));
-      for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4; ellipsoid(B, Object.assign({ mat, c: [Math.sin(a) * 0.019, Math.cos(a) * 0.022, 0.006], r: [0.0035, 0.0075, 0.0035], rz: -a, ws: 5, hs: 3, W }, gl)); }
+      const p = o.S.x(0, 1.452), mat = facing(p), W = p[6], gl = lampC('ice'), R = 0.027;
+      ellipsoid(B, { mat, c: [0, 0, 0.003], r: [0.021, 0.021, 0.0045], ws: 16, hs: 5, col: col(0xd6dde6), cell: 'metal', W });
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * TAU, c = Math.sin(a), s = Math.cos(a);
+        rod(B, [[0, 0, 0.007, W], [c * R, s * R, 0.007, W]], 0.0018, Object.assign({ mat, seg: 4 }, gl));
+        for (const sd of [-1, 1]) { const bx = c * R * 0.55, by = s * R * 0.55, b = a + sd * 0.9; rod(B, [[bx, by, 0.007, W], [bx + Math.sin(b) * R * 0.32, by + Math.cos(b) * R * 0.32, 0.007, W]], 0.0013, Object.assign({ mat, seg: 4 }, gl)); }
+        ellipsoid(B, Object.assign({ mat, c: [c * R, s * R, 0.007], r: [0.0028, 0.0028, 0.0028], ws: 5, hs: 3, W }, gl));
+      }
+      ellipsoid(B, Object.assign({ mat, c: [0, 0, 0.0075], r: [0.0085, 0.0085, 0.006], ws: 6, hs: 3, W }, gl));
+    },
+    // v42 서리 레이스(FROST QUEEN): 어깨에서 가슴 가운데로 물결치며 내려오는 빛나는 선 둘 · 단 위 한 바퀴 · 소매 끝동 위 한 바퀴
+    frostLace(B, it, o) {
+      const gl = lampC('ice'), M = bindPose().M, S = o.S;
+      if (!o.arms) {
+        for (const s of [1, -1]) { const ps = []; for (let t = 0; t <= 1.0001; t += 0.06) ps.push(S.x(s * lerp(0.16, 0.03, t), lerp(1.45, 1.27, t) + 0.01 * Math.sin(t * Math.PI * 4))); rod(B, onLine(ps, 0.0025), 0.0022, Object.assign({ seg: 4 }, gl)); }
+        const ps = []; for (let k = 0; k <= 48; k++) ps.push(S.t(-Math.PI / 2 + k / 48 * TAU, 0.982)); rod(B, onLine(ps, 0.0025), 0.0022, Object.assign({ seg: 4 }, gl));
+      }
+      for (const [s, k] of SIDES) { const ps = []; for (let j = 0; j <= 20; j++) ps.push(S.arm(s, 0.475, -Math.PI / 2 + j / 20 * TAU)); rod(B, onLine(ps, 0.003), 0.0022, Object.assign({ mat: M['sh' + k], seg: 4 }, gl)); }
+    },
+    // v42 금실 테두리(SANTA CLAUS): 앞섶 털 띠 양옆 · 털 단 위 한 바퀴 · 소매 털 끝동 위 한 바퀴를 따라가는 금빛 줄
+    goldPipe(B, it, o) {
+      const S = o.S, gold = col(GOLD), M = bindPose().M;
+      if (!o.arms) {
+        for (const s of [1, -1]) for (const [a, b] of [[0.915, 0.99], [1.058, 1.455]]) { const ps = []; for (let k = 0; k <= 12; k++) ps.push(S.x(s * 0.034, lerp(a, b, k / 12))); rod(B, onLine(ps, 0.0042), 0.0032, { col: gold, cell: 'metal', seg: 5 }); }
+        const ps = []; for (let k = 0; k <= 48; k++) ps.push(S.t(-Math.PI / 2 + k / 48 * TAU, 0.979)); rod(B, onLine(ps, 0.0038), 0.0032, { col: gold, cell: 'metal', seg: 5 });
+      }
+      for (const [s, k] of SIDES) { const ps = []; for (let j = 0; j <= 20; j++) ps.push(S.arm(s, 0.478, -Math.PI / 2 + j / 20 * TAU)); rod(B, onLine(ps, 0.0042), 0.003, { mat: M['sh' + k], col: gold, cell: 'metal', seg: 5 }); }
+    },
+    // v42 호랑가시 브로치(SANTA CLAUS · 왼가슴): 잎 셋(가운데 금실 잎맥) + 붉은 열매 셋
+    holly(B, it, o) {
+      if (o.arms) return;
+      const p = o.S.x(0.092, 1.385), mat = facing(p), W = p[6], leaf = col(0x1f6b34), gold = col(GOLD);
+      for (const [a, x, y] of [[1.0, -0.011, 0.002], [-1.0, 0.011, 0.002], [0.05, 0.0, 0.012]]) {
+        ellipsoid(B, { mat, c: [x, y, 0.0035], r: [0.0085, 0.0175, 0.0026], rz: a, ws: 10, hs: 5, col: leaf, cell: 'leather', W });
+        ellipsoid(B, { mat, c: [x, y, 0.0062], r: [0.0012, 0.0145, 0.0012], rz: a, ws: 4, hs: 3, col: gold, cell: 'metal', W });
+      }
+      for (const [x, y] of [[-0.0045, -0.006], [0.0045, -0.006], [0, -0.0125]]) ellipsoid(B, { mat, c: [x, y, 0.0068], r: [0.0055, 0.0055, 0.0055], ws: 8, hs: 6, col: col(0xd0141e), cell: 'gloss', W });
     },
   };
   // 예전 몸에 장식 붙이기 (가까이 · lod 0): 사실 몸이 켜지면 숨김(B.cuts) · 사실 몸 옷은 B.spec.deco 를 보고 자기 껍질 위에 따로 붙임 (decoGeo)
@@ -1383,6 +1534,13 @@ const Body = (() => {
         // 밑창
         tube(B, FOOT.map((r) => [r[0], r[1] + 0.005, 0.0125, 0.0125, 0, -0.072]), { mat: Mf, dir: -1, seg: lo ? 8 : 14, step: lo ? 0.1 : 0.025, ex: 5, col: so, cell: 'sole', cap0: 0.01, cap1: 0.012,
           W: (q) => chainW(q, [[0, 'foot' + k], [0.11, 'toe' + k, 0.025]]) });
+        // v42 엘프 부츠(bell): 앞코 끝이 위로 말려 올라간 가죽 꼬리 + 끝에 매단 금 방울
+        if (it.bell !== undefined && !lo) {
+          const TW = [[BI['toe' + k], 1]];
+          rod(B, [[0, -0.196, -0.036, TW, 1], [0, -0.222, -0.034, TW, 0.85], [0, -0.238, -0.018, TW, 0.66], [0, -0.234, -0.002, TW, 0.5], [0, -0.222, 0.004, TW, 0.38]], 0.014, { mat: Mf, col: c, cell: 'leather', seg: 9 });
+          ellipsoid(B, { mat: Mf, c: [0, -0.214, 0.006], r: [0.0105, 0.0105, 0.0105], ws: 10, hs: 7, col: col(it.bell), cell: 'metal', W: TW });
+          ellipsoid(B, { mat: Mf, c: [0, -0.214, 0.0], r: [0.007, 0.007, 0.003], ws: 8, hs: 4, col: col(0x2a1a08), cell: 'matte', W: TW });
+        }
       }
     },
     // 운동화(낮은 목) / 하이탑(high): 천 갑피 + 끈 + 앞코·뒤축 다른 색 + 두꺼운 흰 중창 + 얇은 고무 밑창
@@ -1421,6 +1579,22 @@ const Body = (() => {
     for (let i = 0; i < RN; i++) for (let j = 0; j < AN; j++) { const a = hb + i * (AN + 1) + j, b2 = a + AN + 1; B.I.push(a, b2, a + 1, a + 1, b2, b2 + 1); }
     for (let i = 0; i <= RN; i++) B.seam.push([hb + i * (AN + 1), hb + i * (AN + 1) + AN]);
     return hb;
+  }
+  // v42 머리 덮개 위 한 점 (headShell 과 같은 계산 · shape 없음): line · t · 방위각 a · 띄움 off → out (+ 바깥 법선 _hn)
+  const _hn = new THREE.Vector3();
+  function shellAt(line, t, a, off, out) {
+    const uy = lerp(1, line(a), Math.pow(t, 0.85)), cb = Math.sqrt(Math.max(0, 1 - uy * uy));
+    headPoint(Math.sin(a) * cb, uy, Math.cos(a) * cb, out); _hn.set(out.x - HC[0], out.y - HC[1], out.z - HC[2]).normalize();
+    return out.addScaledVector(_hn, off);
+  }
+  // v42 폭신한 털 뭉치: 방금 만든 정점(i0 ~ B.n)을 가운데 c 에서 털 다발처럼 울퉁불퉁 밀어냄 (방향의 사인 잡음 — 같은 자리 정점은 같은 값이라 이음매가 벌어지지 않음)
+  function fluffy(B, i0, c, amp) {
+    const P = B.P;
+    for (let i = i0; i < B.n; i++) {
+      const dx = P[i * 3] - c[0], dy = P[i * 3 + 1] - c[1], dz = P[i * 3 + 2] - c[2], l = Math.hypot(dx, dy, dz) || 1, x = dx / l, y = dy / l, z = dz / l;
+      const n = Math.sin(x * 7.3 + y * 2.1 + 0.7) * Math.sin(y * 6.1 - z * 1.7 + 1.9) + 0.6 * Math.sin(z * 8.7 + x * 3.3 + 2.6) * Math.sin(x * 5.2 - y * 4.4), f = 1 + amp * (0.35 + 0.5 * n);
+      P[i * 3] = c[0] + dx * f; P[i * 3 + 1] = c[1] + dy * f; P[i * 3 + 2] = c[2] + dz * f;
+    }
   }
   // 경계 위의 점 (챙의 안쪽 가장자리)
   function shellEdge(o, a, out) {
@@ -1462,7 +1636,8 @@ const Body = (() => {
       const c = col(it.color), cell = it.cell || 'knit', o = { line: HAT_LINES.beanie, cell, col: (t) => (t > 0.76 ? col(it.color, 0.88) : c),
         off: (t) => 0.02 + 0.016 * Math.sin(Math.PI * Math.min(1, t * 1.25)) + (t > 0.76 ? 0.008 : 0), shape: (v, t) => { v.y -= 0.012 * Math.max(0, 1 - t / 0.35); } };
       headShell(B, o);
-      if (it.pom) ellipsoid(B, { c: [0, 0.226, -0.004], r: [0.03, 0.026, 0.03], ws: 10, hs: 8, cell: 'fleece', W: [[BI.head, 1]], col: col(it.pom) });
+      // v42 방울: 털 다발이 울퉁불퉁 솟은 폭신한 방울 (예전: 매끈한 공)
+      if (it.pom) { const pc = [0, 0.228, -0.004], i0 = B.n; ellipsoid(B, { c: pc, r: [0.029, 0.026, 0.029], ws: 14, hs: 10, cell: 'fleece', W: [[BI.head, 1]], col: col(it.pom) }); fluffy(B, i0, pc, 0.32); }
     },
     // 야구모자: 둥근 정수리(6쪽 박음질 = 캔버스 질감) + 앞챙 + 꼭지 단추
     cap(B, it) {
@@ -1489,25 +1664,50 @@ const Body = (() => {
       ellipsoid(B, { c: [_w.x + nx / nl * 0.029, _w.y + ny / nl * 0.029, _w.z + nz / nl * 0.029], r: [0.009, 0.011, 0.003], ry: a, ws: 10, hs: 6, cell: 'gold', W: [[BI.head, 1]], col: col(it.badge !== undefined ? it.badge : 0xffffff) });
     },
     // 산타 모자(v20 크리스마스): 붉은 니트 몸통 + 두툼한 흰 털 테 + 뒤로 처진 꼬리 + 방울
+    //  v42: 털 테는 둥글게 말린 두툼한 단에 털 다발 울퉁불퉁 · 꼬리는 공 여섯 개 대신 굵기가 줄며 꺾여 처지는 매끈한 니트 관 · 폭신한 방울
+    //   EXCLUSIVE(rar 8 · SANTA CLAUS): 털 테 위를 두른 금실 줄 · 앞 금 별 장식(가운데 붉은 보석) · 방울 아래 금 종
     santa(B, it) {
-      const c = col(it.color), fur = col(it.fur !== undefined ? it.fur : 0xf4f2ee), cell = it.cell || 'knit';
+      const c = col(it.color), fur = col(it.fur !== undefined ? it.fur : 0xf4f2ee), cell = it.cell || 'knit', HW = [[BI.head, 1]], gold = col(GOLD);
       headShell(B, { line: HAT_LINES.beanie, cell, col: c, off: (t) => 0.024 + 0.016 * Math.sin(Math.PI * Math.min(1, t * 1.25)), shape: (v, t) => { v.y -= 0.01 * Math.max(0, 1 - t / 0.35); } });
-      headShell(B, { line: (a) => HAT_LINES.beanie(a) - 0.015, cell: 'fleece', col: fur, off: () => 0.046, t0: 0.78, RN: 3 });
-      const P = [[0, 0.232, -0.02, 0.062], [0.012, 0.256, -0.06, 0.052], [0.03, 0.264, -0.1, 0.043], [0.05, 0.252, -0.138, 0.035], [0.066, 0.226, -0.166, 0.028], [0.078, 0.194, -0.182, 0.022]];
-      for (const [x, y, z, r] of P) ellipsoid(B, { c: [x, y, z], r: [r, r, r], ws: 10, hs: 8, cell, W: [[BI.head, 1]], col: c });
-      ellipsoid(B, { c: [0.084, 0.166, -0.19], r: [0.032, 0.032, 0.032], ws: 10, hs: 8, cell: 'fleece', W: [[BI.head, 1]], col: it.pom !== undefined ? col(it.pom) : fur });
+      const furL = (a) => HAT_LINES.beanie(a) - 0.015, roll = (t) => Math.sin(Math.PI * clamp((t - 0.74) / 0.26, 0, 1));
+      headShell(B, { line: furL, cell: 'fleece', col: (t) => fur.map((v) => v * (0.86 + 0.14 * roll(t))), off: (t, a) => 0.029 + 0.02 * roll(t) + 0.004 * roll(t) * Math.sin(a * 13 + t * 9) * Math.sin(a * 7 - 1.3), t0: 0.74, RN: 6, AN: 40 });
+      const bz = (t) => { const u = 1 - t, A = [0, 0.2, -0.008], Bq = [0.004, 0.292, -0.04], C = [0.064, 0.296, -0.15], D = [0.084, 0.19, -0.186]; return [0, 1, 2].map((k) => u * u * u * A[k] + 3 * u * u * t * Bq[k] + 3 * u * t * t * C[k] + t * t * t * D[k]); };
+      const TL = []; for (let i = 0; i <= 14; i++) { const t = i / 14, p = bz(t); TL.push([p[0], p[1], p[2], HW, lerp(1, 0.2, Math.pow(t, 0.9))]); }
+      rod(B, TL, 0.066, { col: c, cell, seg: 12 });
+      const pc = [0.087, 0.163, -0.193], i0 = B.n;
+      ellipsoid(B, { c: pc, r: [0.03, 0.03, 0.03], ws: 14, hs: 10, cell: 'fleece', W: HW, col: it.pom !== undefined ? col(it.pom) : fur }); fluffy(B, i0, pc, 0.32);
+      if (it.rar >= 8) {
+        const ring = []; for (let i = 0; i <= 48; i++) { shellAt(HAT_LINES.beanie, 0.69, -Math.PI + i / 48 * TAU, 0.0305, _w); ring.push([_w.x, _w.y, _w.z, HW]); }
+        rod(B, ring, 0.0034, { col: gold, cell: 'metal', seg: 5 });
+        shellAt(furL, 0.87, 0, 0.051, _w); const m = facing([_w.x, _w.y, _w.z, _hn.x, _hn.y, _hn.z]);
+        for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; ellipsoid(B, { mat: m, c: [Math.sin(a) * 0.0095, Math.cos(a) * 0.0095, 0.002], r: [0.0045, 0.0125, 0.003], rz: -a, ws: 6, hs: 4, col: gold, cell: 'metal', W: HW }); }
+        ellipsoid(B, { mat: m, c: [0, 0, 0.0045], r: [0.0062, 0.0062, 0.0042], ws: 8, hs: 5, col: col(0xc8141e), cell: 'gloss', W: HW });
+        const bc = [pc[0] + 0.004, pc[1] - 0.047, pc[2] - 0.004];
+        rod(B, [[pc[0] + 0.002, pc[1] - 0.02, pc[2], HW], [bc[0], bc[1] + 0.012, bc[2], HW]], 0.0018, { col: gold, cell: 'metal', seg: 4 });
+        ellipsoid(B, { c: bc, r: [0.0135, 0.0125, 0.0135], ws: 10, hs: 7, col: gold, cell: 'metal', W: HW });
+        ellipsoid(B, { c: [bc[0], bc[1] - 0.008, bc[2]], r: [0.009, 0.0035, 0.009], ws: 8, hs: 4, col: col(0x2a1a08), cell: 'matte', W: HW });
+      }
     },
     // 루돌프 머리띠(v20 크리스마스): 머리 위를 넘는 가는 띠 + 양쪽 갈래 뿔
+    //  v42: 띠 · 뿔을 공 사슬 대신 매끈한 관으로(정점 약 1/5) · 뿔은 조금 더 도톰한 펠트 · 뿔 옆에 펠트 귀(안쪽 분홍) · 오른쪽에 호랑가시 잎과 빨간 열매 · 작은 금 방울
     antlers(B, it) {
-      const bc = col(it.band !== undefined ? it.band : 0x1d1d20), ac = col(it.color);
-      for (let i = 0; i <= 14; i++) { const th = lerp(-1.25, 1.25, i / 14); ellipsoid(B, { c: [Math.sin(th) * 0.088, 0.072 + Math.cos(th) * 0.144, 0.01], r: [0.011, 0.011, 0.016], ws: 6, hs: 4, cell: 'leather', W: [[BI.head, 1]], col: bc }); }
+      const bc = col(it.band !== undefined ? it.band : 0x1d1d20), ac = col(it.color), HW = [[BI.head, 1]];
+      const band = []; for (let i = 0; i <= 20; i++) { const th = lerp(-1.25, 1.25, i / 20); band.push([Math.sin(th) * 0.088, 0.072 + Math.cos(th) * 0.144, 0.01, HW]); }
+      rod(B, band, 0.0115, { col: bc, cell: 'leather', seg: 7 });
       for (const s of [1, -1]) {
-        const bx = s * 0.05, by = 0.2, bz = 0.01, beam = [[0, 0, 0, 0.015], [0.012, 0.03, -0.004, 0.0135], [0.026, 0.058, -0.012, 0.012], [0.04, 0.084, -0.022, 0.0105], [0.05, 0.108, -0.034, 0.009], [0.056, 0.128, -0.046, 0.008]];
-        // 촘촘히 겹친 공으로 매끈한 가지 (사이마다 4개씩 보간)
-        const chain = (P) => { for (let i = 0; i < P.length - 1; i++) for (let j = 0; j < 4; j++) { const u = j / 4, [x0, y0, z0, r0] = P[i], [x1, y1, z1, r1] = P[i + 1], r = lerp(r0, r1, u); ellipsoid(B, { c: [bx + s * lerp(x0, x1, u), by + lerp(y0, y1, u), bz + lerp(z0, z1, u)], r: [r, r, r], ws: 7, hs: 5, cell: 'leather', W: [[BI.head, 1]], col: ac }); } const [x, y, z, r] = P[P.length - 1]; ellipsoid(B, { c: [bx + s * x, by + y, bz + z], r: [r, r, r], ws: 7, hs: 5, cell: 'leather', W: [[BI.head, 1]], col: ac }); };
-        chain(beam);
-        for (const [k, dx, dy, dz] of [[1, 0.012, 0.06, 0.07], [3, 0.018, 0.066, 0.06]]) { const [x, y, z, r] = beam[k]; chain([[x, y, z, r * 0.8], [x + dx, y + dy, z + dz, 0.006]]); }
+        const bx = s * 0.05, by = 0.2, bz = 0.01, P = (x, y, z, f) => [bx + s * x, by + y, bz + z, HW, f];
+        const beam = [[0, -0.004, 0, 1], [0.012, 0.03, -0.004, 0.92], [0.026, 0.058, -0.012, 0.82], [0.04, 0.084, -0.022, 0.72], [0.05, 0.108, -0.034, 0.62], [0.056, 0.128, -0.046, 0.5], [0.058, 0.14, -0.053, 0.3]];
+        rod(B, beam.map(([x, y, z, f]) => P(x, y, z, f)), 0.0165, { col: ac, cell: 'leather', seg: 9 });
+        for (const [k, dx, dy, dz] of [[1, 0.012, 0.06, 0.07], [3, 0.018, 0.066, 0.06]]) { const [x, y, z, f] = beam[k]; rod(B, [P(x, y, z, f * 0.8), P(x + dx * 0.45, y + dy * 0.5, z + dz * 0.42, f * 0.6), P(x + dx, y + dy, z + dz, 0.3)], 0.0165, { col: ac, cell: 'leather', seg: 8 }); }
+        // 펠트 귀: 띠 옆에서 바깥 위로 (안쪽 분홍)
+        ellipsoid(B, { c: [s * 0.083, 0.165, 0.0], r: [0.011, 0.028, 0.006], rz: -s * 0.95, ry: s * 0.3, ws: 10, hs: 6, col: col(it.color, 1.12), cell: 'fleece', W: HW });
+        ellipsoid(B, { c: [s * 0.084, 0.166, 0.0045], r: [0.0062, 0.018, 0.0028], rz: -s * 0.95, ry: s * 0.3, ws: 8, hs: 5, col: col(0xe0b096), cell: 'fleece', W: HW });
       }
+      // 호랑가시 장식 (오른쪽 띠 위): 잎 셋 + 빨간 열매 셋 + 작은 금 방울
+      const hx = -0.034, hy = 0.207, hz = 0.02, leaf = col(0x1f6b34);
+      for (const [a, dx] of [[0.95, 0.012], [-0.95, -0.012], [0.1, 0.0]]) ellipsoid(B, { c: [hx + dx, hy + 0.004 + (a ? 0 : 0.008), hz], r: [0.0062, 0.0165, 0.0022], rz: a, rx: -0.35, ws: 8, hs: 5, col: leaf, cell: 'leather', W: HW });
+      for (const [dx, dy] of [[-0.004, 0.0], [0.004, 0.001], [0, -0.006]]) ellipsoid(B, { c: [hx + dx, hy + dy, hz + 0.006], r: [0.0052, 0.0052, 0.0052], ws: 8, hs: 6, col: col(0xc8141e), cell: 'gloss', W: HW });
+      ellipsoid(B, { c: [hx + 0.006, hy - 0.016, hz + 0.004], r: [0.0075, 0.007, 0.0075], ws: 8, hs: 6, col: col(GOLD), cell: 'metal', W: HW });
     },
     // 두건: 머리를 감싸 뒤에서 묶음 + 매듭 꼬리 두 가닥
     bandana(B, it) {

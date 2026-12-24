@@ -641,6 +641,8 @@ const Veh = (() => {
     if (c.isPlayer) {
       HUD.toast(i === 0 ? `${v.T.name} 운전 · 최고 속도 ${v.T.kmh}km/h` + (v.T.closed ? ' · 장갑 차체: 총알이 안에 닿지 않음' : '') : v.T.closed ? `${v.T.name} ${i + 1}번 좌석 — 닫힌 장갑 차체 (총알이 닿지 않지만 사격할 수 없음)` : `${v.T.name} ${i + 1}번 좌석 — 조준하면 창밖으로 몸을 내밀어 사격`, 'ok');
       c.yaw = v.yaw; c.pitch = -0.12; Cam.vLookT = -9; Audio.vehDoor && Audio.vehDoor(v.T.animal);
+      // v42.3 로비 캐릭터 뒤에 세울 「마지막으로 건드린 차량」 (10_lobbies_garage.js)
+      if (SETTINGS.lveh !== v.type && VEH_SKIN_TYPES[v.type]) { SETTINGS.lveh = v.type; saveSettings(); }
     }
     return true;
   }

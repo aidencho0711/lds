@@ -558,7 +558,7 @@ const Eco = (() => {
     const n = VehPaint.norm(skin, ch); if (n && n.fx && !ownsPaint(n.fx)) return false;
     const v = SETTINGS.vpaint && typeof SETTINGS.vpaint === 'object' ? Object.assign({}, SETTINGS.vpaint) : {};
     if (n) v[skin] = VehPaint.pack(n); else delete v[skin];
-    SETTINGS.vpaint = v; saveSettings(); for (const f of listeners) try { f('vpaint'); } catch (err) { console.warn(err); }
+    SETTINGS.vpaint = v; if (VSKINS[skin] && VEH_SKIN_TYPES[VSKINS[skin].veh]) SETTINGS.lveh = VSKINS[skin].veh; saveSettings(); for (const f of listeners) try { f('vpaint'); } catch (err) { console.warn(err); }
     return true;
   }
   function buyPaint(fx) {
@@ -570,7 +570,7 @@ const Eco = (() => {
   }
   // 외형 묶음으로 보내는 도색: 장착한 스킨 중 도색을 고른 것만 { 스킨: [색, 효과, 무늬] }
   function vpLook() { const vl = vlook(), out = {}; let any = false; for (const t in vl) { const id = vl[t], n = id ? paintOf(id) : null; if (n) { out[id] = VehPaint.pack(n); any = true; } } return any ? out : null; }
-  function equipVeh(type, id) { const v = vlook(); v[type] = id && ownsVeh(id) ? id : null; SETTINGS.vlook = v; saveSettings(); for (const f of listeners) try { f('vequip'); } catch (err) { console.warn(err); } }
+  function equipVeh(type, id) { const v = vlook(); v[type] = id && ownsVeh(id) ? id : null; SETTINGS.vlook = v; if (v[type]) SETTINGS.lveh = type; saveSettings(); for (const f of listeners) try { f('vequip'); } catch (err) { console.warn(err); } }
   // ---------- 장착(총기): 총마다 스킨 하나. 경기에서 그 총을 들면 내 스킨 ----------
   //  glookRaw: 저장된 그대로(UPGRADE 는 기본 id) · glook: 경기·로비·같이 하기에 보내는 것(UPGRADE 는 고른 외형 단계의 id — 10_upg.js Upg.vis)
   function glookRaw() { const v = SETTINGS.glook && typeof SETTINGS.glook === 'object' ? SETTINGS.glook : {}, out = {}; for (const g in v) { const S = GSKINS[v[g]]; if (S && S.gun === g && !(S.upg && S.upg.lv) && ownsGun(v[g])) out[g] = v[g]; } return out; }

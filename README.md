@@ -119,7 +119,8 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 | 05_models_vskin_evo.js | **v27** 차량 진화 외형 모듈 (`VehEvo`): AURELION 단계별 파츠(같은 해석적 차체 표면에 붙임 · 좌우 대칭) · 휠 교체 · L5 도장 · L4/L5 빛 애니메이션 · **v41** L1~L5 스파이더 차체에 맞춤 · L5 는 `P.plat`(도색 모듈의 플래티넘) · 레벨 파츠 거리 단계 |
 | 10_changelog.js | **v20** 업데이트 로그 데이터·창 (로비 메뉴) — 바꿀 때마다 추가 |
 | 10_board.js | **v24.5** 건의 게시판 (`Board`): 로비 메뉴 ▾ → 건의 게시판 — 누구나 읽기 · 로그인하면 글쓰기(하루 3개) · **v24.52** 공감(추천 · 공감순) · 개발자·부개발자 수락·거절(답변)·되돌리기·삭제 · 글쓴이 삭제 · 빨간 점 · **v24.52** 공감(추천 · 공감순) — 서버 `supabase/board.sql` |
-| 10_winter.js | **v20** 겨울·크리스마스 로비 (눈 · 장식 트리 · 눈사람 · 전구 줄) |
+| 10_winter.js | **v20** 겨울·크리스마스 로비 · **v42.3** 새 단장 (성탄 저녁 하늘 · 큰 트리 · 전구 줄 · 통나무집 · 가로등 · 선물 · 눈 두 겹) |
+| 10_lobbies_garage.js | **v42.3** 로비 캐릭터(나 · 파티원) 뒤 「마지막으로 건드린 차량」 `LobbyGarage` |
 | 10_event.js | **v20** 로비 상단 '이벤트': THE BACKROOMS 콜라보 이벤트 · **v22** 계정마다 1번(서버 `br_state`·`br_claim` — `supabase/backrooms.sql`) · 탈출 1회 + 12가지 모두 탈출 2가지 · 계정 연결 코드를 백룸에 넘김 |
 | 10_mm.js | **v21** 온라인 매칭: 출격 옆 켬/끔(기본 켬) · 대기열 키(버전·게임·맵·모드·팀 크기·대기열) · 서버 함수(`supabase/matchmaking.sql`) 줄 서기·2초 확인·마감·방장 설정 올리기 · 매칭 카드(시간·모인 사람·취소·AI로 바로 시작) · 파티째 줄 서기 · 경기 전용 실시간 채널(`ld-mm-*`) |
 | 10_watch.js | **v22** 친구 관전: 경기 중인 친구 화면(캔버스 영상 + 소리)을 WebRTC 로 · 서버 관전표(`supabase/spectate.sql` spec_ask·spec_check — 친구·관리자만) · 연결 정보는 보는 기기의 1회용 키로 잠금(ECDH+AES-GCM) · 화면 위 '👁 관전 중' · 개발자 메뉴 '관전'(경기 중인 모든 계정) · 관전하며 문자 |
@@ -3553,3 +3554,19 @@ S1897 · DBS(펌프) · S686(중절식) 장전을 다시 짰다. **장전 시간
   `RlSnd` EV 목록 s1897 · dbs 에 더함(워커가 미리 만듦). 사격 사이 펌프는 예전 01_audio.js 소리 그대로
 - **스킨 장전 효과(05_models_gskinrl.js)**: 펌프 산탄총 · 중절식은 끝 털기(`flick`)를 하지 않음(끝 동작이 따로 있어 겹치면 어지러움) — 대신 T2+ 는 `rackFwd`(배출구) · `breakClose`(약실)에 불티. S686 탄 넣는 불티는 `breechHand` 자리
 - 1인칭만 손에 든 탄을 보임(`A.shellOff` · `A.shell2Off` · `A.shellRx` — 꺾인 총열 각도로 눕힘). 3인칭 손길은 같은 `AN` 을 씀
+
+## v42.3 — 크리스마스 업데이트 v2: 크리스마스 로비 · 스킨 새 단장 · 캐릭터 뒤 마지막 차량 (2026-12-25)
+- **크리스마스 로비** (`10_winter.js` WinterLobby.build): 성탄 저녁 하늘(`env` — 10_lobbies.js LOBBY_FX.xmas 가 넘김 · 받침대 색 pad 0x6e1820) · 눈밭 무늬(캔버스 256 · 22번 되풀이) · 큰 트리(캐릭터 뒤 가운데 (0.7, −12.5) · 0.88배 — PC 1280×720 · 폰 915×412 모두 별이 위 탭 아래에 오게)
+  · 전구 140 · 장식 공 46 · 리본 · 머리 위 전구는 InstancedMesh(묶음마다 그리기 1번) · 빛 번짐은 점 묶음(색만 매 프레임) · 점광원 2개 · 무작위는 고정 씨앗(mulberry32).
+- **마지막 차량** (`10_lobbies_garage.js` LobbyGarage): `SETTINGS.lveh`(차종) — 08_vehicle.js enter(사람이 탈 때) · 10_eco.js equipVeh(스킨 장착) · setPaint(도색)에서 씀. 설정이라 서버 설정과 함께 저장.
+  파티원에게는 `myLook().lvh` (00_core.js) — 그 사람 외형 묶음의 veh(스킨) · vp(도색) · ev(레벨)과 함께 그 차를 그림. 받은 값은 VEH_SKIN_TYPES · VSKINS 로 거름 · lvh 가 없으면(옛 빌드 · 탄 차 없음) 차 없음.
+  Lobby.update 가 매 프레임 `LobbyGarage.update(Lobby, dt, 숨김)` — 0.25초마다 자리(나 + 파티원 uid)마다 key(차종 · 스킨 · 받음 여부 · 도색 · 레벨)를 비교해 바뀐 것만 다시 지음.
+  자리: 카메라 기본 자리(0.2, 4.9)에서 캐릭터를 지나는 방향으로 차 크기만큼 뒤 · 나는 0.78, 파티원은 바깥쪽으로 0.6 돌려 앞모습이 보이게. 파티원 차는 그림자 없음. 차가 서면 base 의 오토바이 소품(Lobby.moto)을 숨김.
+  테스트용: `__LD.LobbyGarage.slots` (로컬 빌드만).
+- **배경 음악**: 이 업데이트는 소리를 바꾸지 않음 — 로비 음악은 v42.11 `01_audio_lobby.js` (`Audio.music(true)` → `Audio._lobby.start(ctx, musicBus)`).
+- **크리스마스 총 · 근접 스킨** (`05_models_gskin.js`): 새 무늬 xpine · xsnowy · xcocoa · xwrap · xholly · xbauble · xaurora, 다시 그린 knitx · xtree · xcandy · xwhite (크리스마스 스킨만 씀 — 다른 스킨 무늬는 그대로). 정점 · 그리기 수 그대로, 무늬 그리는 시간만 총 한 자루 빌드에 +50~130ms 정도.
+  근접: `05_models_mskin_crowbar.js` 사탕 지팡이 리본 · 방울, `05_models_mskin_pan.js` 진저브레드 아이싱 · 나비넥타이 (끝 · 손잡이 위치 그대로).
+- **크리스마스 차량 스킨** (새 `05_models_vskin_xmas.js`): sedan_gt_xmas · sedan_hyper_xmas · moto_cruiser_xmas 만 같은 id 로 다시 등록해 장식을 더함 — `CoupeKit.buildGT/buildHyper(sk, deco)` 의 deco 훅(05_models_vskin_coupe.js). 썰매(uaz_sleigh)는 05_models_vskin_imperial.js 에서 직접.
+  장식은 따로 놓인 다른 색 조각이라 도색(VehPaint)에도 남고, 먼 LOD 에는 넣지 않음. 삼각형: GT 20.0k→21.6k · 하이퍼 18.5k→20.5k · 크루저 8.2k→9.8k · 썰매 12.5k→14.5k, 그리기 수 그대로.
+- **크리스마스 옷 · 헬멧 · 가방** (`04_skins.js` · `04_body.js` · `05_models_gear.js`): 아틀라스 칸 knit · fleece · xknit · xcandy · xlights · xfrost 만 다시 그림(다른 칸은 픽셀까지 그대로 — 공유 난수 소모 순서 유지). knit · fleece 칸은 크리스마스가 아닌 옷(후드 · 비니 · 털 깃)도 같이 씀.
+  새 장식 frostLace · goldPipe · holly · 가방 deco 'cane' · 부츠 bell. 루돌프 머리띠는 정점 3501→1220, 캔디 가방 가까운 모델만 그리기 2→3.
