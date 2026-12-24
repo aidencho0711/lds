@@ -68,7 +68,7 @@ function releaseLock() { if (document.pointerLockElement) { G.suppressPause = tr
 // ---------- 카메라 ----------
 // ads: 0(허리 사격)~1(정조준). 정조준은 항상 눈 위치에서 조준경/가늠자를 통해 본다(3인칭이어도)
 const Cam = { dist: 3.3, ads: 0, zoom: 1, si: null, recoilP: 0, kick: 0, kickRot: 0, swayT: 0, swayX: 0, swayY: 0, breath: 1, wasAds: false };
-const VM = { scene: null, cam: null, root: null, pivot: null, tilt: null, gun: null, key: null, shellL: null, roundR: null, dir: null, hemi: null, flashLight: null, active: false, arms: null, armsKey: null,
+const VM = { scene: null, cam: null, root: null, pivot: null, tilt: null, gun: null, key: null, shellL: null, shellL2: null, roundR: null, dir: null, hemi: null, flashLight: null, active: false, arms: null, armsKey: null,
   // 장전 중 1인칭 총 위치·회전 보정: L = 왼손이 일하는 장전(탄창·탄띠·산탄), R = 오른손이 일하는 장전(볼트·클립·장전구)
   rp: { L: { x: 0.0, y: 0.02, z: 0.0, rx: -0.05, ry: -0.12, rz: 0.55 }, R: { x: 0.03, y: -0.04, z: 0.02, rx: 0.0, ry: 0.22, rz: 1.0 }, B: { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 } } };
 const _cv = new THREE.Vector3(), _cf = new THREE.Vector3(), _cp = new THREE.Vector3(), _tp = new THREE.Vector3(), _hw = new THREE.Vector3(), _ew = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
@@ -81,7 +81,7 @@ function buildViewModel() {
   VM.root = new THREE.Group(); VM.scene.add(VM.root);
   VM.pivot = new THREE.Group(); VM.pivot.rotation.y = Math.PI; VM.root.add(VM.pivot);
   VM.tilt = new THREE.Group(); VM.pivot.add(VM.tilt);
-  VM.shellL = Models.casing('hull'); VM.roundR = Models.casing('rnd762'); VM.roundKey = 'rnd762'; VM.tilt.add(VM.shellL); VM.tilt.add(VM.roundR);
+  VM.shellL = Models.casing('hull'); VM.shellL2 = Models.casing('hull'); VM.roundR = Models.casing('rnd762'); VM.roundKey = 'rnd762'; VM.tilt.add(VM.shellL); VM.tilt.add(VM.shellL2); VM.tilt.add(VM.roundR);
   VM.root.visible = false;
   KAnim.warmVM(VM.scene);   // v23 나비 나이프·카람빗 잔상 재질을 미리 (경기 시작 때 셰이더를 같이 만들어 둠)
 }
@@ -434,7 +434,9 @@ function updateViewModel(dt, p, adsE) {
     else if (epsI && epsI.d.eps) VM.tilt.rotation.z += smoothstep01(clamp((insU - 0.4) / 0.2, 0, 1)) * TAU; }
   // v26 울트라레어 전용 모션(뇌운 사수·용광 심장): 꺼내기·살펴보기 자세 (GunSkin.vmMo — 기본 살펴보기 기울이기는 되돌리고 전용 자세로)
   if (VM.gun.userData.skin && (VM.gun.userData.skin.d.mo || VM.gun.userData.skin.d.upg)) GunSkin.vmMo(VM.gun, VM.tilt, A, insU, insE); else if (VM.tilt.position.lengthSq()) VM.tilt.position.set(0, 0, 0);
-  VM.shellL.visible = A.shellL; if (A.shellL) { VM.shellL.position.copy(A.left).add(_hw.set(-0.01, 0.025, 0.02)); VM.shellL.rotation.set(0, 0, 0); }
+  VM.shellL.visible = A.shellL; if (A.shellL) { VM.shellL.position.copy(A.left).add(_hw.set(-0.01, 0.025, 0.02)).add(A.shellOff); VM.shellL.rotation.set(A.shellRx, 0, 0); }
+  // v41.91 중절식: 넣을 두 발을 한꺼번에 쥠 — 두 번째 탄은 첫 탄 뒤 손가락 사이 (첫 탄이 들어가면 굴러 와 shellL 로 이어짐)
+  VM.shellL2.visible = A.shellL2; if (A.shellL2) { VM.shellL2.position.copy(A.left).add(_hw.set(-0.01, 0.025, 0.02)).add(A.shell2Off); VM.shellL2.rotation.set(A.shellRx, 0, 0); }
   // 오른손에 든 탄: 무기 탄약에 맞는 모델(7.62 소총탄 · .45 권총탄 …)
   const ck = CASE_KIND[ITEMS[w.id].ammo] || '762', rk = 'rnd' + (ck === 'hull' ? '762' : ck);
   if (VM.roundKey !== rk) { if (VM.roundR) VM.tilt.remove(VM.roundR); VM.roundR = Models.casing(rk); VM.tilt.add(VM.roundR); VM.roundKey = rk; }

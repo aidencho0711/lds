@@ -543,6 +543,8 @@ RL_TL.beltEmpty = (() => {
     ev: [[0.055, 'chargeBack'], [0.095, 'chargeFwd']].concat(B.ev.map(([f, n]) => [sc(f), n])),
     out: B.out.map(sc), hide: B.hide.map(sc), inn: B.inn.map(sc), tilt: [0.02, sc(0.92)], cover: B.cover.map(sc), charge: [0.04, 0.07, 0.095] };
 })();
+// v41.91 장전 끝 펌프 '착착': 전술 장전은 끝 0.24초 앞에서 · 빈 상태는 닫는 시간의 55% 앞에서 · 뒤로 0.08초 → 0.035초 멈춤 → 앞으로 0.065초 (01_audio_rl.js rackBack · rackFwd 소리 길이와 같게)
+const RACK = { tac: 0.24, emp: 0.55, back: 0.08, hold: 0.035, fwd: 0.065 };
 const CYCLE = {
   pump: { total: 0.55, ev: [[0.2, 'pumpBack'], [0.47, 'pumpFwd']], eject: 0.3 },
   bolt: { total: 1.05, ev: [[0.18, 'boltUp'], [0.38, 'boltBack'], [0.6, 'boltFwd'], [0.75, 'boltDown']], eject: 0.42 },
@@ -563,16 +565,17 @@ function reloadPlan(c, wi, d) {
     const brk = d.rKind === 'break', gate = d.rKind === 'gate';
     // 장전구(Win94): 빈 상태였다면 끝에 레버를 한 번 (빈 탄피 배출 + 약실 장전)
     const open = d.rOpen, per = d.rShell, close = d.rClose + (empty && d.rKind === 'shell' ? d.rCloseEmpty : 0) + (empty && gate ? CYCLE.lever.total : 0);
-    const total = open + n * per + close, ev = [];
+    const total = open + n * per + close, ev = []; let rs = 0;
     if (d.rKind === 'bolt') ev.push([open * 0.3, 'boltUp'], [open * 0.62, 'boltBack']);
     if (brk) ev.push([open * 0.35, 'breakOpen'], [open * 0.8, 'shellEject']);
     for (let i = 0; i < n; i++) ev.push([open + per * (i + (brk ? 0.8 : 0.7)), d.rKind === 'bolt' ? 'roundIn' : gate ? 'gateIn' : 'shellIn']);
     if (d.rKind === 'bolt') ev.push([total - close * 0.62, 'boltFwd'], [total - close * 0.36, 'boltDown']);
     else if (brk) ev.push([total - close * 0.45, 'breakClose']);
     else if (gate) { if (empty) { const L = CYCLE.lever.total; ev.push([total - L * 0.84, 'leverDown'], [total - L * 0.3, 'leverUp']); } }
-    else if (empty && !d.noPump) ev.push([total - close * 0.62, 'pumpBack'], [total - close * 0.32, 'pumpFwd']);
+    // v41.91 펌프 산탄총(S1897 · DBS): 탄을 다 넣으면 늘 펌프를 '착착' (빈 상태였으면 이때 빈 탄피가 튐 · 시간은 그대로 — 닫는 시간 안에서)
+    else if (!d.noPump) { rs = total - (empty ? close * RACK.emp : RACK.tac); ev.push([rs, 'rackBack'], [rs + RACK.back + RACK.hold, 'rackFwd']); }
     // 중절식은 장전이 끝날 때까지 쏠 수 없다(총열이 열려 있음)
-    return { kind: d.rKind, empty, n, open, per, close, total, events: ev, t: 0, ev: 0, canCancel: !brk, fired: ms - wi.mag };
+    return { kind: d.rKind, empty, n, open, per, close, total, events: ev, t: 0, ev: 0, canCancel: !brk, fired: ms - wi.mag, pump: rs > 0, rs };
   }
   const style = d.rStyle || (d.cls === 'PISTOL' ? 'pistol' : 'ar'), pistol = style === 'pistol';
   const total = (empty ? d.reloadEmpty || d.reload * 1.25 : d.reload) * (wi.att.mag ? 1.12 : 1);
@@ -602,7 +605,7 @@ function reloadEvent(c, name) {
   const wi = c.weapon, d = ITEMS[wi.id], rl = c.rl;
   if (name === 'magIn' || name === 'magInAk' || name === 'boxIn' || name === 'drumIn' || name === 'panOn' || name === 'clipStrip') loadMag(c);
   else if (name === 'shellIn' || name === 'roundIn' || name === 'gateIn') { if (wi.mag < c.inv.magSize(wi) && c.inv.take(d.ammo, 1)) wi.mag++; }
-  if (name === 'pumpBack' || ((name === 'boltBack' || name === 'leverDown') && rl.empty)) ejectCase(c, d);
+  if (name === 'pumpBack' || ((name === 'boltBack' || name === 'leverDown' || name === 'rackBack') && rl.empty)) ejectCase(c, d);
   if (name === 'shellEject') for (let i = 0; i < Math.min(2, rl.fired || 0); i++) ejectCase(c, d, true);
   if (name === 'magFree') dropPartFx(c, 'mag', 'mag:' + wi.id + ':' + (wi.att.mag ? 1 : 0), false);
   if ((name === 'magFree' || name === 'magIn' || name === 'magInAk') && typeof GunSkin !== 'undefined') GunSkin.reload(c, 'mag', name);
@@ -715,11 +718,17 @@ function shellKf(rl, kind) {
     kf.push([T - c * (rl.empty ? 0.86 : 0.6), 'grip'], [T, 'grip']);
     return kf;
   }
+  // v41.91 중절식(S686): 떨어진 총열을 받쳤다가 주머니에서 넣을 탄을 한꺼번에 쥐고 와 약실 위에 머문 채 차례로 넣음(손은 weaponAnim 에서 약실마다 옮김)
+  //  → 총열 덮개로 돌아가 휙 올려 닫음 (예전: 탄마다 주머니를 오감)
   if (kind === 'break') {
-    const kf = [[0, 'fore'], [rl.open * 0.55, 'foreOpen'], [rl.open * 0.95, 'pouch']];
-    for (let i = 0; i < rl.n; i++) { const s = rl.open + i * rl.per; kf.push([s + rl.per * 0.45, 'pouch'], [s + rl.per * 0.78, 'breech'], [s + rl.per * 0.98, i === rl.n - 1 ? 'breech' : 'pouch']); }
-    const T = rl.total, c = rl.close;
-    kf.push([T - c * 0.8, 'foreOpen'], [T - c * 0.3, 'fore'], [T, 'fore']);
+    const o = rl.open, p = rl.per, T = rl.total, tc = T - rl.close * 0.45, lastIn = o + p * (rl.n - 1 + 0.8);
+    return [[0, 'fore'], [o * 0.5, 'foreOpen'], [o * 0.56, 'foreOpen'], [o * 0.96, 'pouch'], [o + p * 0.14, 'pouch'], [o + p * 0.55, 'breech'], [lastIn + 0.05, 'breech'], [tc - 0.105, 'foreOpen'], [tc + 0.06, 'fore'], [T, 'fore']];
+  }
+  // v41.91 펌프 산탄총(S1897 · DBS): 탄마다 주머니 → 장전구 아래 → 엄지로 밀어 넣음(미는 길은 weaponAnim) · 마지막 탄 뒤엔 곧장 펌프로 → '착착'
+  if (rl.pump) {
+    const o = rl.open, p = rl.per, kf = [[0, 'fore'], [o * 0.8, 'pouch']];
+    for (let i = 0; i < rl.n; i++) { const s = o + i * p; kf.push([s + p * 0.1, 'pouch'], [s + p * 0.46, 'port'], [s + p * 0.72, 'port']); if (i < rl.n - 1) kf.push([s + p * 0.98, 'pouch']); }
+    kf.push([rl.rs - 0.03, 'fore'], [rl.total, 'fore']);
     return kf;
   }
   const bolt = kind === 'bolt';
@@ -733,11 +742,77 @@ function shellKf(rl, kind) {
 }
 const CYC_BOLT_KF = [[0, 'grip'], [0.12, 'bolt'], [0.25, 'boltUp'], [0.42, 'boltBack'], [0.62, 'boltUp'], [0.78, 'bolt'], [1, 'grip']];
 const AN = { left: new THREE.Vector3(), right: new THREE.Vector3(), magOff: new THREE.Vector3(), magVis: true, magRot: 0, magRy: 0, mag2Off: new THREE.Vector3(), mag2Vis: false, mag2Rot: 0, mag2Ry: 0, clipOff: new THREE.Vector3(), clipVis: false, clipPush: 0,
-  tiltX: 0, tiltZ: 0, rw: 0, rk: 'L', charge: 0, fold: 0, pump: 0, boltUp: 0, boltBack: 0, slide: 0, cover: 0, breakOpen: 0, lever: 0, shellL: false, shellR: false, li: { a: 'fore', b: 'fore', k: 0, c: '', kc: 0 }, ri: { a: 'grip', b: 'grip', k: 0, c: '', kc: 0 } };   // c·kc: v30.9 세 번째 손 자세 (05_models_gskinrl.js)
+  tiltX: 0, tiltZ: 0, rw: 0, rk: 'L', charge: 0, fold: 0, pump: 0, boltUp: 0, boltBack: 0, slide: 0, cover: 0, breakOpen: 0, lever: 0, shellL: false, shellR: false, shellL2: false, shellOff: new THREE.Vector3(), shell2Off: new THREE.Vector3(), shellRx: 0, li: { a: 'fore', b: 'fore', k: 0, c: '', kc: 0 }, ri: { a: 'grip', b: 'grip', k: 0, c: '', kc: 0 } };   // c·kc: v30.9 세 번째 손 자세 (05_models_gskinrl.js)
 const ss = (t, a, b) => smoothstep01(clamp((t - a) / (b - a), 0, 1));
+// ---------- v41.91 산탄총 장전 모양 (시간 · 탄 넣는 때 · 소리 때는 reloadPlan 그대로 — 그 안에서 모양만) ----------
+const bump = (t, a, b) => (t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (b - a)));   // a~b 사이 한 번 솟았다 내려옴
+const jolt = (dt, tau) => (dt <= 0 ? 0 : (dt / tau) * Math.exp(1 - dt / tau));            // 부딪힌 뒤 tau 초에 가장 크고 사그라듦 (튐)
+const outBack = (x) => 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2);           // 지나쳤다(약 9%) 돌아옴
+const _pp = new THREE.Vector3();
+// 펌프 산탄총(S1897 · DBS):
+//  ① 총을 굴려 아래 장전구를 보임(살짝 지나쳤다 자리) ② 탄마다 주머니 → 장전구 아래 → 엄지로 위 · 앞으로 밀어 넣음(탄이 관 속으로 사라짐) · 밀 때 총이 살짝 들림
+//  ③ 마지막 탄을 넣자마자 손을 펌프로 옮기며 총을 바로 세움 → 짧고 세게 뒤로 '척'(뒤 멈춤에 총이 살짝 끌림) · 앞으로 '착'(잠기며 총구가 튐)
+function pumpRl(A, rl, t, meta, kf) {
+  track(kf, t, meta, A.left, A.li);
+  const o = rl.open, p = rl.per, rs = rl.rs, lastIn = o + (rl.n - 1) * p + p * 0.68;
+  const w = outBack(clamp(t / (o * 0.85), 0, 1)) * (1 - ss(t, lastIn + 0.02, rs + 0.05));
+  A.rw = clamp(w, 0, 1); A.tiltZ = 0.7 * w; A.tiltX = 0.15 * w;
+  if (t > o && t < o + rl.n * p) {
+    const ph = (t - o) / p - Math.floor((t - o) / p), push = ss(ph, 0.46, 0.66) * (1 - ss(ph, 0.72, 0.86)), jig = bump(ph, 0.54, 0.84);
+    A.left.x -= 0.015 * push; A.left.y += 0.026 * push; A.left.z += 0.03 * push;   // 장전구 속으로 엄지로 밀기 (위 → 앞 관 쪽)
+    A.shellL = ph > 0.1 && ph < 0.66;
+    A.tiltX += 0.04 * jig * w; A.tiltZ += 0.04 * jig * w;
+  }
+  // 착착: 뒤로 끝까지 가속해 '척' → 잠깐 → 앞으로 '착' (펌프를 쥔 왼손은 applyParts 뒤 pumpTravel 만큼 따라감)
+  const b1 = rs + RACK.back, f0 = b1 + RACK.hold, f1 = f0 + RACK.fwd;
+  if (t >= rs) {
+    if (t < b1) { const x = (t - rs) / RACK.back; A.pump = x * x; }
+    else if (t < f0) A.pump = 1 - 0.06 * bump(t, b1, f0);
+    else if (t < f1) { const x = (t - f0) / RACK.fwd; A.pump = 1 - x * x; }
+    else A.pump = 0.05 * bump(t, f1, f1 + 0.06);
+    A.tiltX += 0.035 * bump(t, rs, b1 + 0.02) + 0.03 * jolt(t - b1, 0.03) - 0.075 * jolt(t - f1, 0.035);
+    A.tiltZ -= 0.025 * jolt(t - f1, 0.04);
+  }
+}
+// 중절식(S686):
+//  ① 엄지로 위 레버 → 총열이 중력으로 떨어져 경첩 멈춤에서 살짝 되튐 ② 총구를 휙 들어 빈 탄피를 뒤로 던짐(shellEject)
+//  ③ 넣을 탄을 한꺼번에 쥐고 와 위 약실 · 아래 약실 차례로 밀어 넣음(두 번째 탄은 손가락 사이에서 굴러 제자리로) · 엄지로 꾹 눌러 앉힘
+//  ④ 총열 덮개를 받쳐 손목을 휙 올려 '철컥'(breakClose 때 딱 닫힘) — 총구가 튀고 레버가 돌아옴
+function breakRl(A, rl, t, meta, kf, b) {
+  track(kf, t, meta, A.left, A.li);
+  const o = rl.open, p = rl.per, T = rl.total, n = rl.n, tc = T - rl.close * 0.45, tc0 = tc - 0.085, ba = meta.breakAngle || 0.4, bp = meta.barrelPos || [0, 0, 0];
+  // 총열: 떨어짐(가속) → 멈춤에서 되튐 → … → 휙 올려 닫힘(가속) → 닫힌 뒤 아주 작게 되튐
+  const d0 = o * 0.2, d1 = o * 0.48;
+  let bo = t < d0 ? 0 : t < d1 ? Math.pow((t - d0) / (d1 - d0), 2) : 1 - 0.08 * Math.exp(-(t - d1) / 0.05) * Math.abs(Math.sin((t - d1) * Math.PI / 0.06));
+  if (t >= tc0) bo = t < tc ? 1 - Math.pow((t - tc0) / (tc - tc0), 2) : 0.035 * bump(t, tc, tc + 0.05);
+  A.breakOpen = bo;
+  // 총열 덮개를 쥔 왼손은 지금 각도의 덮개 위치를 따라감 (fore ↔ foreOpen 사이일 때)
+  if ((A.li.a === 'fore' || A.li.a === 'foreOpen') && (A.li.b === 'fore' || A.li.b === 'foreOpen')) { anchorPos(meta, 'fore', A.left); rotAboutX(A.left, bp, ba * bo); }
+  // 약실: 위(YU)에 먼저, 두 발이면 아래(YL — 총열이 꺾여 있어 아래 · 조금 뒤)에. 미는 길은 꺾인 총열 축(아래 · 앞)
+  const in1 = o + p * 0.8, i0 = in1 - 0.09, in2e = o + p * 1.8, in2 = in2e - 0.09, sh = n > 1 ? ss(t, in1 + 0.03, in1 + 0.2) : 0;
+  const cy = -0.025 * Math.cos(ba), cz = -0.025 * Math.sin(ba), ca = Math.cos(ba), sa = Math.sin(ba);
+  A.left.y += cy * sh; A.left.z += cz * sh;
+  const pu = ss(t, i0, in1) * (1 - ss(t, in1 + 0.02, in1 + 0.12)) + (n > 1 ? ss(t, in2, in2e) * (1 - ss(t, in2e + 0.02, in2e + 0.12)) : 0);
+  A.left.x -= 0.008 * pu; A.left.y -= 0.03 * sa * pu; A.left.z += 0.03 * ca * pu;   // 꺾인 약실 축(아래 · 앞)으로
+  // 쥔 탄은 손바닥 아래 손가락 사이 — 약실 입구에 반쯤 걸친 자리(밀면 꺾인 축을 따라 들어감)
+  const grab = o + p * 0.14;
+  A.shellRx = ba * bo;
+  if (t > grab && t < in1) { A.shellL = true; A.shellOff.set(-0.015, -0.045, -0.025); if (n > 1) { A.shellL2 = true; A.shell2Off.set(-0.015, -0.045 + cy, -0.025 + cz); } }
+  else if (n > 1 && t >= in1 && t < in2e) { A.shellL = true; A.shellOff.set(-0.015, -0.045 + cy * (1 - sh), -0.025 + cz * (1 - sh)); }   // 두 번째 탄은 아래 약실 앞에 그대로 — 손이 와서 밂
+  // 총 기울기(+ = 총구 위): 총열이 멈춤에 닿으면 총구가 툭 · 총구를 휙 들어 약실을 아래로(탄피가 쏟아짐) · 넣을 때마다 살짝 눌림 · 닫을 때 휙 들어 올려 철컥 → 닫힌 뒤 튐 · 끝에 바로 세움
+  //  1인칭: 탄을 넣는 동안 총을 왼쪽으로 기울여 열린 약실이 왼손 · 카메라 쪽을 봄(위에서 넣으면 팔뚝이 총몸을 다 가림) — 3인칭은 몸 쪽 기울임 그대로
+  const cant = ANIM_VM ? ss(t, o * 0.7, o + p * 0.3) * (1 - ss(t, (n > 1 ? in2e : in1) + 0.06, tc0 - 0.02)) : 0;
+  A.tiltZ = (0.4 - 0.95 * cant) * b; A.tiltX = 0.2 * b;
+  A.tiltX += 0.18 * bump(t, o * 0.58, o * 1.08) - 0.06 * bump(t, d1 - 0.02, d1 + 0.1);
+  A.tiltX -= 0.03 * (bump(t, i0 + 0.03, in1 + 0.1) + (n > 1 ? bump(t, in2 + 0.03, in2e + 0.1) : 0));
+  A.tiltX += 0.12 * bump(t, tc0 - 0.06, tc + 0.03) + 0.05 * jolt(t - tc, 0.035); A.tiltZ += 0.05 * jolt(t - tc, 0.04);
+  // 오른손 엄지로 위 레버를 민다 (닫히면 레버가 돌아옴)
+  const lv = win(t, 0.02, o * 0.22, o * 0.45, o * 0.7);
+  anchorPos(meta, 'lever', _pp); A.right.lerp(_pp, lv); if (lv > 0.5) { A.ri.a = A.ri.b = 'lever'; A.ri.k = 1; }
+}
 function weaponAnim(c, meta) {
   const A = AN, rl = c.rl, cy = c.cycle, wi = c.weapon;
-  A.magOff.set(0, 0, 0); A.magVis = true; A.magRot = 0; A.tiltX = A.tiltZ = A.rw = 0; A.rk = 'L'; A.charge = A.fold = A.pump = A.boltUp = A.boltBack = A.slide = A.cover = A.breakOpen = A.lever = 0; A.shellL = A.shellR = false;
+  A.magOff.set(0, 0, 0); A.magVis = true; A.magRot = 0; A.tiltX = A.tiltZ = A.rw = 0; A.rk = 'L'; A.charge = A.fold = A.pump = A.boltUp = A.boltBack = A.slide = A.cover = A.breakOpen = A.lever = 0; A.shellL = A.shellR = A.shellL2 = false; A.shellOff.set(0, 0, 0); A.shellRx = 0;
   A.mag2Off.set(0, 0, 0); A.mag2Vis = false; A.mag2Rot = 0; A.magRy = A.mag2Ry = 0; A.clipOff.set(0, 0, 0); A.clipVis = false; A.clipPush = 0; A.headVis = !(wi && wi.mag <= 0);
   anchorPos(meta, 'fore', A.left); anchorPos(meta, 'grip', A.right);
   A.li.a = A.li.b = 'fore'; A.li.k = 0; A.ri.a = A.ri.b = 'grip'; A.ri.k = 0; A.li.kc = A.ri.kc = 0;
@@ -802,17 +877,13 @@ function weaponAnim(c, meta) {
       track(kf, t, meta, A.right, A.ri); A.tiltZ = -0.4 * b; A.tiltX = 0.1 * b;
       if (rl.empty) { const L = CYCLE.lever.total, T = rl.total; A.lever = win(t, T - L * 0.95, T - L * 0.7, T - L * 0.42, T - L * 0.14); }
     } else if (kind === 'break') {
-      track(kf, t, meta, A.left, A.li); A.tiltZ = 0.4 * b; A.tiltX = 0.2 * b;
-      const T = rl.total, cl = rl.close;
-      A.breakOpen = win(t, rl.open * 0.2, rl.open * 0.55, T - cl * 0.62, T - cl * 0.3);
-      // 오른손 엄지로 상단 레버를 민다
-      const lv = win(t, 0.02, rl.open * 0.22, rl.open * 0.45, rl.open * 0.7);
-      anchorPos(meta, 'lever', _ap3); A.right.lerp(_ap3, lv); if (lv > 0.5) { A.ri.a = A.ri.b = 'lever'; A.ri.k = 1; }
-    } else {
+      breakRl(A, rl, t, meta, kf, b);
+    } else if (rl.pump) pumpRl(A, rl, t, meta, kf);
+    else {
       track(kf, t, meta, A.left, A.li); A.tiltZ = 0.7 * b; A.tiltX = 0.15 * b;
       if (rl.empty) A.pump = win(t, rl.total - rl.close * 0.78, rl.total - rl.close * 0.58, rl.total - rl.close * 0.42, rl.total - rl.close * 0.22);
     }
-    if (!rl.clip && t > rl.open && t < rl.open + rl.n * rl.per) {
+    if (!rl.clip && !rl.pump && kind !== 'break' && t > rl.open && t < rl.open + rl.n * rl.per) {
       const ph = ((t - rl.open) % rl.per) / rl.per, lo = kind === 'break' ? 0.3 : 0.15, hi = kind === 'break' ? 0.8 : 0.72;
       if (ph > lo && ph < hi) { if (kind === 'bolt' || kind === 'gate') A.shellR = true; else A.shellL = true; }
     }

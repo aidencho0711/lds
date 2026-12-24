@@ -230,6 +230,17 @@ function RL_CORE(SR) {
     //  S1897 = 덜컹거리는 옛 강철 + 나무, 당길 때 드러난 공이치기가 '딸깍' · DBS = 꽉 맞는 폴리머 하우징이라 둔하고 덜컹거림 없음
     pumpBack: (E, V) => { E.slide(0, 0.1, V.fore, 0.4, { rate: 600 * V.grit, fc: 1400 }); E.slide(0.01, 0.09, 'bolt', 0.32, { rate: 900 * V.grit, fc: 2200 }); if (V.hammer) E.hit(0.07, 'small', 0.5, { w: 0.00005, part2: 'recv', k2: 0.3, nb: 0 }); E.hit(0.105, 'bolt', 0.65, { w: 0.00012, part2: 'recv', k2: 0.6, thud: 0.4 * V.mass, tf: V.tf }); E.hit(0.106, V.fore, 0.4, { w: 0.0005, dry: 0, nb: 0 }); if (V.loose) E.rattle(0.11, 0.05, Math.round(4 * V.loose), 0.2 * V.loose, 'small'); },
     pumpFwd: (E, V) => { E.slide(0, 0.085, V.fore, 0.38, { rate: 650 * V.grit, fc: 1500 }); E.slide(0.005, 0.08, 'bolt', 0.28, { rate: 900 * V.grit, fc: 2400 }); E.hit(0.09, 'bolt', 1.15 * V.slam, { w: 0.0001, part2: 'recv', k2: 0.85, thud: 0.8 * V.mass, tf: V.tf, dry: 0.45 }); E.hit(0.091, V.fore, 0.5, { w: 0.0005, dry: 0, nb: 0 }); E.hit(0.093, 'small', 0.4, { w: 0.00005, nb: 0 }); if (V.loose) E.rattle(0.095, 0.05, Math.round(5 * V.loose), 0.22 * V.loose, 'small'); },
+    // v41.91 장전 끝 '착착' (06_combat.js RACK — 탄을 다 넣은 뒤 늘 한 번): 사격 사이 펌프 · pumpBack/Fwd 보다 짧고(뒤 0.08초 · 앞 0.065초) 세고 단단하게
+    //  척(rackBack): 손이 펌프를 낚아채는 스침 → 레일을 빠르게 긁음 → 공이치기가 젖혀지며 '딸깍' → 뒤 멈춤에 '척' (앞손잡이 노크 · 헐거운 부품 덜컹)
+    //  착(rackFwd): 되밀며 운반대가 탄을 약실로 들어 올려 '츽' → 노리쇠가 잠기며 크게 '착' + 잠금쇠 두 번 딸깍 + 짧은 스프링 울림
+    rackBack: (E, V) => { E.cloth(0, 0.03, 0.05, 1400); E.hit(0.004, V.fore, 0.3, { w: 0.0006, dry: 0.2, nb: 0 }); E.slide(0.006, 0.07, V.fore, 0.5, { rate: 780 * V.grit, ramp: 1, fc: 1600 }); E.slide(0.01, 0.066, 'bolt', 0.42, { rate: 1150 * V.grit, ramp: 1, fc: 2700 });
+      if (V.hammer) E.hit(0.046, 'small', 0.6, { w: 0.00005, part2: 'recv', k2: 0.35, nb: 0 }); E.hit(0.03, 'small', 0.22, { w: 0.00005, nb: 0 });
+      E.hit(0.078, 'bolt', 1.0, { w: 0.0001, part2: 'recv', k2: 0.8, thud: 0.7 * V.mass, tf: V.tf, dry: 0.45 }); E.hit(0.0785, V.fore, 0.55, { w: 0.0005, dry: 0, nb: 0 }); E.hit(0.081, 'small', 0.42, { w: 0.00005, nb: 0 });
+      E.rattle(0.082, 0.045, Math.round(3 + 4 * V.loose), 0.14 + 0.12 * V.loose, 'small'); },
+    rackFwd: (E, V) => { E.slide(0, 0.06, V.fore, 0.48, { rate: 820 * V.grit, ramp: 1, fc: 1700 }); E.slide(0.003, 0.057, 'bolt', 0.38, { rate: 1200 * V.grit, ramp: 1, fc: 2900 }); E.slide(0.022, 0.034, 'hull', 0.28, { rate: 700, ramp: 1, fc: 1400 });
+      E.hit(0.056, 'hull', 0.3, { w: 0.0004, nb: 0 }); E.hit(0.063, 'bolt', 1.5 * V.slam, { w: 0.00008, part2: 'recv', k2: 0.95, thud: 1.15 * V.mass, tf: V.tf, dry: 0.5 }); E.hit(0.0635, V.fore, 0.65, { w: 0.0005, dry: 0, nb: 0 });
+      E.hit(0.066, 'small', 0.6, { w: 0.00005, nb: 0 }); E.hit(0.073 + E.rnd() * 0.003, 'small', 0.38, { w: 0.00005, part2: 'recv', k2: 0.3, nb: 0 }); if (V.wood) E.hit(0.0635, 'wood', 0.55 * V.wood, { w: 0.0006, dry: 0, nb: 0 });
+      E.twang(0.065, 0.045 * (V.twA || 1), { D: 0.012, g: 0.84, M: 20, a: 0.6, dur: 0.16 }); E.rattle(0.067, 0.05, Math.round(3 + 5 * (V.loose || 0)), 0.15 + 0.12 * (V.loose || 0), 'small'); },
     // 한 발: 플라스틱 탄피가 긁히며 들어가 탄 멈치를 넘어 '딸깍' + 관 스프링이 눌림
     shellIn: (E, V) => { E.slide(0, 0.045, 'hull', 0.35, { rate: 700, ramp: 1, fc: 1400 }); E.hit(0.046, 'small', 0.55, { w: 0.00005, part2: 'recv', k2: 0.15 }); E.hit(0.047, 'hull', 0.45, { w: 0.0005, nb: 0 }); if (!V.noTube) E.grate(0.047, 0.03, 0.15, -1); E.thud(0.046, 0.4, 600, 0.003); },   // 끝의 thud: 관 탄창에 밀려 드는 짧은 '톡' 몸통(음정 없음 — v38.03)
     // ----- 중절식 (S686): 미끄러짐 없이 경첩으로 돎. 닫으면 긴 총열이 잠깐 울고 위 레버가 '탁' 돌아옴 -----
@@ -271,7 +282,7 @@ function RL_CORE(SR) {
   //  v38.03: 울림이 짧아져 작아진 만큼 다시 맞춤(경기관총 · 박격포가 쓰는 조리법은 그대로) — 조리법별 경기관총 빼고 평균이 옛 크기 ±0.25dB — 게임에서 재생되는 변형 기준 (chargeBack 만 -0.85: 경기관총과 같이 씀)
   const PEAK = {
     magRelease: 0.47, magReleaseFree: 0.36, magOut: 0.21, magIn: 0.73, magSeat: 1.03, magInAk: 0.54, magRock: 0.62, magKnock: 0.81, magDrop: 0.18, chargeBack: 0.6, chargeFwd: 1.14, chargeFwdOpen: 0.5, slideBack: 0.61,
-    slideRelease: 1.34, slideStop: 1.01, boltCatch: 1.32, boltUp: 0.41, boltBack: 0.62, boltFwd: 0.74, boltDown: 1.03, roundIn: 0.62, clipIn: 0.53, clipStrip: 0.75, clipEject: 0.48, clipLand: 0.4, pumpBack: 0.68, pumpFwd: 0.68,
+    slideRelease: 1.34, slideStop: 1.01, boltCatch: 1.32, boltUp: 0.41, boltBack: 0.62, boltFwd: 0.74, boltDown: 1.03, roundIn: 0.62, clipIn: 0.53, clipStrip: 0.75, clipEject: 0.48, clipLand: 0.4, pumpBack: 0.68, pumpFwd: 0.68, rackBack: 0.86, rackFwd: 1.18,
     shellIn: 0.72, breakOpen: 0.58, shellEject: 0.57, breakClose: 0.86, leverDown: 0.75, leverUp: 0.83, gateIn: 0.67, coverOpen: 0.36, coverClose: 0.57, boxOut: 0.33, boxIn: 0.44, boxSeat: 0.54, beltLay: 0.62, drumLatch: 0.43,
     drumOut: 0.38, drumIn: 0.45, drumSeat: 0.67, knobBack: 0.7, panLatch: 0.54, panOff: 0.22, panOn: 0.29, panSeat: 0.42, selector: 0.45, bombIn: 0.68 };
   // ---------- 총마다 목소리 ----------
@@ -376,7 +387,7 @@ const RlSnd = (() => {
   const made = {};   // 뱅크 이름 → 만든 변형 번호들
   // 내 총일 때 소리가 나는 쪽 (왼손 = 탄창 · 오른손 = 손잡이 · 볼트)
   const PAN = { magRelease: -0.2, magOut: -0.28, magIn: -0.18, magSeat: -0.12, magInAk: -0.18, magRock: -0.1, magKnock: -0.15, chargeBack: 0.12, chargeFwd: 0.05, boltUp: 0.22, boltBack: 0.25, boltFwd: 0.22, boltDown: 0.2,
-    roundIn: 0.12, clipIn: 0.15, clipStrip: 0.12, clipEject: 0.2, pumpBack: -0.12, pumpFwd: -0.1, shellIn: -0.12, breakOpen: 0.1, leverDown: 0.15, leverUp: 0.12, gateIn: 0.18, coverOpen: -0.08, boxOut: -0.28, boxIn: -0.22, boxSeat: -0.15,
+    roundIn: 0.12, clipIn: 0.15, clipStrip: 0.12, clipEject: 0.2, pumpBack: -0.12, pumpFwd: -0.1, rackBack: -0.12, rackFwd: -0.08, shellIn: -0.12, breakOpen: 0.1, leverDown: 0.15, leverUp: 0.12, gateIn: 0.18, coverOpen: -0.08, boxOut: -0.28, boxIn: -0.22, boxSeat: -0.15,
     drumLatch: -0.2, drumOut: -0.3, drumIn: -0.22, drumSeat: -0.18, panLatch: -0.1, panOff: -0.15, panOn: -0.12, selector: 0.2 };
   // 한 번 장전에 여러 번 나는 소리는 여러 가지 (같은 소리가 되풀이되지 않게) — 한 발씩 넣는 소리 3 · 조정간 2
   //  사격 사이 노리쇠 · 펌프 · 레버는 v38.03 부터 01_audio.js 옛 소리(총소리의 일부)라 여기 볼트 · 펌프 · 레버는 장전 때 한 번 — 변형 하나
@@ -389,7 +400,7 @@ const RlSnd = (() => {
     beryl: ['magKnock', 'magInAk', 'magRock', ...CH, 'selector', 'magDrop'], m16a4: ['magRelease', 'magIn', 'magSeat', 'boltCatch', 'selector', 'magDrop'],
     m249: BELT, mg3: [...BELT, 'selector'], dp28: ['panLatch', 'panOff', 'panOn', 'panSeat', ...CH], tommy: ['drumLatch', 'drumOut', 'drumIn', 'drumSeat', 'knobBack', 'selector'],
     m24: [...BOLT, 'roundIn'], kar98k: [...BOLT, 'roundIn', 'clipIn', 'clipStrip', 'clipEject', 'clipLand'], awm: [...MAG, ...BOLT], amr: [...MAG, ...BOLT], win94: ['gateIn', 'leverDown', 'leverUp'],
-    s686: ['breakOpen', 'shellEject', 'shellIn', 'breakClose'], s1897: ['shellIn', 'pumpBack', 'pumpFwd'], dbs: ['shellIn', 'pumpBack', 'pumpFwd'],
+    s686: ['breakOpen', 'shellEject', 'shellIn', 'breakClose'], s1897: ['shellIn', 'rackBack', 'rackFwd', 'pumpBack', 'pumpFwd'], dbs: ['shellIn', 'rackBack', 'rackFwd', 'pumpBack', 'pumpFwd'],
     p19: [...MAG, 'slideBack', 'slideRelease'], deagle: [...MAG, 'slideStop'], mortar: ['shellIn'],
   };
   const OPEN = { chargeFwd: 'chargeFwdOpen' };

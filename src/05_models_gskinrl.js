@@ -111,7 +111,8 @@ const RlFx = (() => {
     X.frm = FRM; ACT.add(g); X.hk = X.ck = 0;
     const meta = g.userData.meta, F = X.F, tot = rl.total;
     // 한 발씩 넣는 총: 끝 0.44초에 털기 — 노리쇠·레버(오른손이 끝까지 일함)는 몸 쪽으로 굴림 (바깥으로 굴리면 노리쇠를 쥔 오른팔이 화면을 가림)
-    if (rl.kind !== 'mag' && rl.kind !== 'belt') { if (F.flick) { const D = Math.min(0.44, tot * 0.3); flick(A, (rl.t - (tot * 0.98 - D)) / D, rl.kind === 'bolt' || rl.kind === 'gate' ? -0.7 : 0.85); } ovl(X, g); return; }
+    //  v41.91: 펌프 산탄총('착착') · 중절식(휙 올려 닫기)은 끝 동작이 따로 있어 털기 없음 — 그 순간에 불티만 (tick)
+    if (rl.kind !== 'mag' && rl.kind !== 'belt') { if (F.flick && !rl.pump && rl.kind !== 'break') { const D = Math.min(0.44, tot * 0.3); flick(A, (rl.t - (tot * 0.98 - D)) / D, rl.kind === 'bolt' || rl.kind === 'gate' ? -0.7 : 0.85); } ovl(X, g); return; }
     const T = rl.tl, K = T && keys(T), f = rl.t / tot;
     if (!K || F.recon) { const W = F.flick && endWin(X, rl, null, T); if (W) flick(A, (f - W.s0) * tot / W.D, 1); ovl(X, g); return; }
     X.part = K.part;
@@ -271,14 +272,16 @@ const RlFx = (() => {
     if (!vm && !c.isPlayer && G.camera && Math.hypot(c.pos.x - G.camera.position.x, c.pos.z - G.camera.position.z) > 32) return;
     const tot = rl.total, t1 = rl.t, t0 = t1 - dt, P = GunSkin.fx.pool(sc), k = vm ? 1 : 2.4, kv = vm ? 1 : 1.6, own = !!c.isPlayer, pos = own ? null : c.pos, F = X.F, m = g.userData.meta;
     if (rl.kind !== 'mag' && rl.kind !== 'belt') {
-      // 한 발씩 넣는 총: 넣을 때마다 작은 불티 · 끝에 털기 · (T3+) 끝나면 스캔
+      // 한 발씩 넣는 총: 넣을 때마다 작은 불티 · 끝에 털기(노리쇠 · 레버) 또는 착착 · 닫힘 불티 · (T3+) 끝나면 스캔
       for (let i = 0; i < rl.events.length; i++) {
         const e = rl.events[i]; if (!(t0 < e[0] && t1 >= e[0])) continue;
         if (X.tier >= 2 && (e[1] === 'shellIn' || e[1] === 'roundIn' || e[1] === 'gateIn' || e[1] === 'clipStrip')) {
-          const lp = m.loadPort || m.magPos || [0, 0, 0.1]; _p.fromArray(lp); g.localToWorld(_p); burst(X, P, _p, e[1] === 'clipStrip' ? 12 : 5, 0.25, k * 0.8, 0.3, k, kv);
+          const lp = m.loadPort || m.breechHand || m.magPos || [0, 0, 0.1]; _p.fromArray(lp); g.localToWorld(_p); burst(X, P, _p, e[1] === 'clipStrip' ? 12 : 5, 0.25, k * 0.8, 0.3, k, kv);
         }
+        // v41.91 끝 동작의 불티: 펌프 '착'(배출구) · 중절식 닫힘(약실)
+        if (X.tier >= 2 && (e[1] === 'rackFwd' || e[1] === 'breakClose')) { _p.fromArray(e[1] === 'rackFwd' ? m.ejectPos || [0, 0.04, 0] : m.breechHand || [0, 0.05, 0.08]); g.localToWorld(_p); burst(X, P, _p, X.tier >= 4 ? 14 : 9, 0.4, k, 0.35, k, kv); }
       }
-      { const D = Math.min(0.44, tot * 0.3), ft = tot * 0.98 - D + 0.04; if (F.flick && t0 < ft && t1 >= ft) snd('flick', X, pos, own); }
+      { const D = Math.min(0.44, tot * 0.3), ft = tot * 0.98 - D + 0.04; if (F.flick && !rl.pump && rl.kind !== 'break' && t0 < ft && t1 >= ft) snd('flick', X, pos, own); }
       if (X.tier >= 3 && t0 < tot - 0.05 && t1 >= tot - 0.05) GunSkin.scan(X.I, 0.32, X.c1);
       return;
     }
