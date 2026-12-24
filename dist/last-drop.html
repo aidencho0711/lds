@@ -280,6 +280,15 @@ button.wh-ghead:focus-visible { outline: 2px solid var(--amber); outline-offset:
 .wh-item.tile.rar::before { right: -1px; bottom: auto; width: auto; height: 3px; border-radius: 5px 5px 0 0; }
 .wh-item.tile .wh-ico { grid-row: 1; align-self: start; width: 100%; height: 56px; margin-bottom: 6px; background: radial-gradient(ellipse 70% 60% at 50% 88%, color-mix(in srgb, var(--rc) 38%, transparent), transparent 72%), linear-gradient(180deg, rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.42)); }
 .wh-item.tile.veh .wh-ico { height: 64px; }
+/* v42.4 랜덤 카드: 가진 스킨 넷까지 2×2 로 흐리게 + 가운데 「?」 · 「이번 경기」 표시 */
+.wh-item.tile.rnd .wh-ico { position: relative; background: radial-gradient(ellipse 70% 60% at 50% 88%, rgba(255, 196, 64, 0.32), transparent 72%), linear-gradient(180deg, rgba(40, 46, 50, 0.9), rgba(16, 19, 21, 0.9)); }
+.wh-rmz { position: absolute; inset: 2px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 1px; opacity: 0.5; filter: saturate(0.8); }
+.wh-rmz img { width: 100%; height: 100%; object-fit: contain; }
+.wh-rdice { position: relative; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 7px; font: 800 1.2rem/1 inherit; font-style: normal; color: #1a1406; background: linear-gradient(160deg, #ffe08a, #f0a92a); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), inset 0 -2px 0 rgba(0, 0, 0, 0.18); transform: rotate(-8deg); }
+.wh-item.tile.rnd.on .wh-rdice { animation: whRoll 2.4s ease-in-out infinite; }
+@keyframes whRoll { 0%, 70%, 100% { transform: rotate(-8deg); } 80% { transform: rotate(14deg) scale(1.08); } 90% { transform: rotate(-14deg); } }
+.wh-meta .wh-rnow { color: #ffd166; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .wh-item.tile.rnd.on .wh-rdice { animation: none; } }
 .wh-item.tile > b, .wh-item.tile .wh-meta, .wh-item.tile .wh-perk, .wh-item.tile > .excl, .wh-item.tile > .wh-foot { grid-column: 1; }
 .wh-item.tile > b { font-size: 0.84rem; } .wh-item.tile .wh-meta { font-size: 0.7rem; }
 .wh-foot { display: grid; gap: 4px; margin-top: 3px; } .wh-foot .excl { margin-top: 0; }
@@ -4331,7 +4340,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v42.3</div>
+    <div class="bs-ver">v42.4</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -5654,7 +5663,7 @@ const DEFAULT_SETTINGS = {
   sfx: 0.8, music: 0.35,
   view: 'tpp', difficulty: 'normal', bots: 24,
   btnScale: 1.0, hudOpacity: 0.95, hudScale: 1.0,
-  mode: 'classic', map: 'kalden', time: 'day', look: null, lobby: null, body: null, vlook: null, vpaint: null, dcar: 'sedan', plook: null, glook: null, gshow: null, lveh: null,
+  mode: 'classic', map: 'kalden', time: 'day', look: null, lobby: null, body: null, vlook: null, vrand: null, vpaint: null, dcar: 'sedan', plook: null, glook: null, gshow: null, lveh: null,
   sens_iron: 1, sens_reddot: 1, sens_holo: 1, sens_x2: 1, sens_x3: 1, sens_x4: 1, sens_x6: 1, sens_x8: 1,
   touchLayout: {}, stickFixed: false, tslot: 0, tslots: [null, null, null], queue: 'normal', squad: 'solo', game: 'br',
   fps: 0, showFps: false,   // v20: 프레임 제한(30·60·120, 0 = 제한 없음 — 화면 주사율까지) · FPS 표시
@@ -45117,7 +45126,7 @@ Object.assign(VCLS_NAME, { pegasus: '천마', nightmare: '불꽃 군마', aurora
 //    빛(엡실론 연출 · 08_vehicle_eps_real.js): hl0 헤드램프 속 · tail 후미등 칼날(렌즈 유리는 굽기에서 뺌) · brake = tail 모양을 법선 쪽으로 2 mm 띄워 더 밝은 빨강으로 (겹쳐 깜빡이지 않게)
 // ============================================================
 const RealCars = (() => {
-  const ADDR = /*LD_CARS*/{"765lt":"c/car-765lt.3adc34ab6a.bin","cc850":"c/car-cc850.1ecb910757.bin","chiron":"c/car-chiron.d6cf2004eb.bin","gemera":"c/car-gemera.d549eed360.bin","p1gtr":"c/car-p1gtr.b5e90fa444.bin","revuelto":"c/car-revuelto.0d19016286.bin","sesto":"c/car-sesto.9524c7fb7b.bin"};   // build.js 가 { '765lt': 'c/car-765lt.해시.bin', … } 로 채움 (assets/cars/*.bin 모두)
+  const ADDR = /*LD_CARS*/{"765lt":"c/car-765lt.009f64c71d.bin","cc850":"c/car-cc850.8f477e03b8.bin","chiron":"c/car-chiron.4304d4a386.bin","gemera":"c/car-gemera.3da0f66ef0.bin","p1gtr":"c/car-p1gtr.92c326183f.bin","revuelto":"c/car-revuelto.0c9fb1d890.bin","sesto":"c/car-sesto.fed69b3334.bin"};   // build.js 가 { '765lt': 'c/car-765lt.해시.bin', … } 로 채움 (assets/cars/*.bin 모두)
   const SKIN = {}; for (const k in VSKINS) if (VSKINS[k].real) SKIN[VSKINS[k].real] = k;   // 차 데이터 id → 스킨 id (VSKINS 의 real)
   // 엡실론 연출 자리 (08_vehicle_eps.js attach · 빛 연출은 08_vehicle_eps_real.js): 계기판 · 가운데 화면 · 바닥 조명 · 헤드램프 빛줄기 · 빠른 주행 잔상
   const EFX = { '765lt': { kind: 'longtail', screens: [{ id: 'cluster', p: [0.3, 0.74, 0.62], w: 0.16, h: 0.06, rx: -0.5 }, { id: 'center', p: [0, 0.66, 0.66], w: 0.12, h: 0.09, rx: -0.3 }],
@@ -61035,6 +61044,14 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v42.4', d: '2026-12-25', t: '중간 업데이트 — 차량 「랜덤」 · 실제 슈퍼카 휠 손질', items: [
+    '창고 › 차량에 「랜덤」 카드가 생겼습니다 — 고르면 그 차종에서 가진 스킨 가운데 하나가 경기마다(로비로 돌아올 때마다) 무작위로 바뀝니다 · 바로 전과 같은 스킨은 다시 나오지 않음 · 그 차종 스킨이 둘 이상일 때 보임',
+    '랜덤 카드를 한 번 더 누르면 지금 바로 다시 뽑기 · 이번에 뽑힌 스킨 카드에 금색 「이번 경기」 · 위 줄에 「랜덤 — 이번 경기 ○○」 · 스킨 카드를 고르면 랜덤이 꺼짐 · 랜덤 중에는 도색 판을 숨김(뽑힌 스킨은 그 스킨에 고른 도색 그대로) · 로비 뒤 차와 파티원 화면에도 뽑힌 차',
+    'GEMERA: 바퀴가 굴러도 카본 휠과 휠 캡이 멈춰 있던 것을 고침 — 이제 타이어와 함께 돕니다',
+    'REVUELTO: 휠 바깥 면이 뒤집혀 금 간 것처럼 보이던 것을 고침 — 육각 거미줄 스포크가 제대로 보이고 휠 색은 건메탈',
+    '실제 슈퍼카 일곱 대(765LT · CHIRON · P1 GTR · SESTO · CC850 · GEMERA · REVUELTO)를 덜 줄여 더 또렷하게 — 휠은 구멍 · 틈 없이(CC850 구멍 뚫린 디스크 · CHIRON 휠 너트) · 765LT 는 몸체 디테일도 더 남김 · 차 파일이 조금 커짐(일곱 대 합쳐 약 4.9 → 5.8 MB · 로비가 뜬 뒤 늦게 받음)',
+    '창고 차량 카드에 「장착 중」 · 등급 · 브랜드 · 도색 줄이 보이지 않던 것을 고침',
+  ] },
   { v: 'v42.3', d: '2026-12-25', t: '중간 업데이트 — 크리스마스 업데이트 v2: 크리스마스 로비 · 스킨 새 단장 · 캐릭터 뒤 마지막 차량', items: [
     '크리스마스 EXCLUSIVE 총 새 단장 — TREETOP STAR: 겹겹이 늘어진 전나무 가지 · 금 반짝이 줄 · 전선에 매달린 빛나는 색 전구 · 유리 장식 공 / CANDY CANE: 윤기 나는 사탕 줄(초록 줄 · 금실) · 셀로판 페퍼민트 · 호랑가시 / WHITE CHRISTMAS: 진주빛 흰 바탕에 은청색 눈꽃 레이스 · 총을 감는 빨간 벨벳 리본',
     '크리스마스 총 스킨 새 단장 — 전나무 바늘잎 · 스노우 눈 더미와 반짝임 · 핫 코코아 마블 · 스웨터는 진짜 뜨개코 도안(눈꽃 · 물결 · 트리 띠) · 선물 포장은 인쇄 무늬와 금 리본 열십자 · 홀리 베리 와인빛 나무에 금 덩굴과 반짝이는 열매 · 골드 오너먼트 금 띠와 소용돌이 · 오로라 서리 결정 위로 흐르는 오로라',
@@ -68125,7 +68142,9 @@ const Eco = (() => {
   }
   function evClaimable() { const I = evInfo(); return I.rush || I.luckyIn <= 0 || I.weekReady > 0 || I.bountyReady > 0; }
   // ---------- 장착(차량) ----------
-  function vlook() { const v = SETTINGS.vlook && typeof SETTINGS.vlook === 'object' ? SETTINGS.vlook : {}; const out = {}; for (const t in VEH_SKIN_TYPES) out[t] = v[t] && VSKINS[v[t]] && VSKINS[v[t]].veh === t && ownsVeh(v[t]) ? v[t] : null;
+  //  vlookFix: 고른 그대로(랜덤 칸은 랜덤을 켜기 전에 고른 것) · vlook: 경기 · 로비 · 같이 하기에 쓰는 것 (랜덤 칸은 이번에 뽑은 것 — 아래 v42.4 랜덤)
+  function vlook() { const out = vlookFix(); for (const t in VEH_SKIN_TYPES) if (vrandOn(t)) out[t] = vrollOk(t) ? ROLL[t] : vrollOne(t); return out; }
+  function vlookFix() { const v = SETTINGS.vlook && typeof SETTINGS.vlook === 'object' ? SETTINGS.vlook : {}; const out = {}; for (const t in VEH_SKIN_TYPES) out[t] = v[t] && VSKINS[v[t]] && VSKINS[v[t]].veh === t && ownsVeh(v[t]) ? v[t] : null;
     //  v42 · v42.1 차종을 옮긴 스킨(v42.1 2인승 슈퍼카: 세단 → 2인승 세단): 옛 차종 칸에 끼워 둔 것은 새 차종(VSKINS veh) 칸이 비어 있으면 그리로 (서버에 남은 옛 설정도) — 장착을 한 번 바꾸면 옛 칸 값은 지워짐(equipVeh)
     for (const t in v) { const id = v[t], V = id && VSKINS[id]; if (V && V.veh !== t && VEH_SKIN_TYPES[V.veh] && !out[V.veh] && !v[V.veh] && ownsVeh(id)) out[V.veh] = id; }
     return out; }
@@ -68165,7 +68184,33 @@ const Eco = (() => {
   }
   // 외형 묶음으로 보내는 도색: 장착한 스킨 중 도색을 고른 것만 { 스킨: [색, 효과, 무늬] }
   function vpLook() { const vl = vlook(), out = {}; let any = false; for (const t in vl) { const id = vl[t], n = id ? paintOf(id) : null; if (n) { out[id] = VehPaint.pack(n); any = true; } } return any ? out : null; }
-  function equipVeh(type, id) { const v = vlook(); v[type] = id && ownsVeh(id) ? id : null; SETTINGS.vlook = v; if (v[type]) SETTINGS.lveh = type; saveSettings(); for (const f of listeners) try { f('vequip'); } catch (err) { console.warn(err); } }
+  function equipVeh(type, id) { const v = vlookFix(); v[type] = id && ownsVeh(id) ? id : null; SETTINGS.vlook = v; vrandSet(type, false, true); if (v[type]) SETTINGS.lveh = type; saveSettings(); for (const f of listeners) try { f('vequip'); } catch (err) { console.warn(err); } }
+  // ---------- v42.4 랜덤 (창고 › 차량 › 차종마다 「랜덤」) ----------
+  //  켜면(SETTINGS.vrand[차종] = 1) 가진 그 차종 스킨 중 하나를 무작위로 — 로비로 돌아올 때마다 다시 뽑음(vroll · 11_game.js toLobby) → 경기마다 다른 차
+  //  뽑은 것은 이 기기 기억(ROLL)에만 · 로비 진열 · 파티원 · 경기가 모두 같은 것을 봄 (vlook 이 그 값) · 가진 것이 둘 이상이면 바로 전과 다른 것으로
+  //  창고에서 다른 스킨을 고르면 그 차종의 랜덤은 꺼짐 (equipVeh) · 랜덤을 다시 누르면 그 자리에서 다시 뽑기
+  const ROLL = {};
+  const vrandOn = (t) => !!(SETTINGS.vrand && typeof SETTINGS.vrand === 'object' && SETTINGS.vrand[t]);
+  const vpool = (t) => Object.keys(VSKINS).filter((k) => VSKINS[k].veh === t && ownsVeh(k));
+  const vrollOk = (t) => !!ROLL[t] && !!VSKINS[ROLL[t]] && VSKINS[ROLL[t]].veh === t && ownsVeh(ROLL[t]);
+  function vrollOne(t) {
+    const P = vpool(t); if (!P.length) return (ROLL[t] = null);
+    let i = Math.floor(Math.random() * P.length); if (P.length > 1 && P[i] === ROLL[t]) i = (i + 1 + Math.floor(Math.random() * (P.length - 1))) % P.length;
+    return (ROLL[t] = P[i]);
+  }
+  function vrandSet(t, on, quiet) {
+    const r = SETTINGS.vrand && typeof SETTINGS.vrand === 'object' ? Object.assign({}, SETTINGS.vrand) : {};
+    if (on) r[t] = 1; else delete r[t];
+    SETTINGS.vrand = Object.keys(r).length ? r : null;
+    if (on) { vrollOne(t); SETTINGS.lveh = t; }
+    if (quiet) return; saveSettings(); for (const f of listeners) try { f('vequip'); } catch (err) { console.warn(err); }
+  }
+  //  vroll(t): 그 차종만 다시 (창고에서 랜덤을 다시 누름) · vroll(): 랜덤인 차종 모두 (로비로 돌아올 때)
+  function vroll(t) {
+    const ts = t ? [t] : Object.keys(VEH_SKIN_TYPES).filter(vrandOn); if (!ts.length) return;
+    for (const k of ts) vrollOne(k);
+    for (const f of listeners) try { f('vequip'); } catch (err) { console.warn(err); }
+  }
   // ---------- 장착(총기): 총마다 스킨 하나. 경기에서 그 총을 들면 내 스킨 ----------
   //  glookRaw: 저장된 그대로(UPGRADE 는 기본 id) · glook: 경기·로비·같이 하기에 보내는 것(UPGRADE 는 고른 외형 단계의 id — 10_upg.js Upg.vis)
   function glookRaw() { const v = SETTINGS.glook && typeof SETTINGS.glook === 'object' ? SETTINGS.glook : {}, out = {}; for (const g in v) { const S = GSKINS[v[g]]; if (S && S.gun === g && !(S.upg && S.upg.lv) && ownsGun(v[g])) out[g] = v[g]; } return out; }
@@ -68333,7 +68378,7 @@ const Eco = (() => {
   function devAdd(kind, n) { const e = E(); if (kind === 'gold') e.gold += n; else if (kind === 'coin') e.coin += n; else if (kind === 'gcoin') e.gcoin += n; else if (kind === 'bp') bpAdd(n, true); changed('dev'); }
   function devAttend() { E().att.last = ''; changed('dev'); }
   function devQuests() { const e = E(), q = e.q; for (const id of q.ids) q.p[QUESTS[id].key] = QUESTS[id].goal; for (const id in WEEKLY) q.wp[WEEKLY[id].key] = WEEKLY[id].goal; changed('dev'); }
-  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, ownsPlane, plook, equipPlane, buyPlane, ownsPaint, paintOf, setPaint, buyPaint, vpLook, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, forgeInfo, exchange, exchangeGun, gunPrice, dsInfo, dsBuy, dsReroll, dsPrice, dsAll, dsCat, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpPeek, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, equipVeh, glook, glookRaw, equipGun, showGun, mergeStats, changed,
+  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, ownsPlane, plook, equipPlane, buyPlane, ownsPaint, paintOf, setPaint, buyPaint, vpLook, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, forgeInfo, exchange, exchangeGun, gunPrice, dsInfo, dsBuy, dsReroll, dsPrice, dsAll, dsCat, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpPeek, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, vlookFix, equipVeh, vrand: vrandOn, vrandSet, vroll, vpool, glook, glookRaw, equipGun, showGun, mergeStats, changed,
     on: (f) => listeners.push(f), get gold() { return E().gold; }, get coin() { return E().coin; }, get gcoin() { return E().gcoin; }, DEV };
 })();
 
@@ -70820,22 +70865,32 @@ ${S.lore || ''}`;
       // 차량: 차종 작은 탭 → 기본 + 가진 스킨. 장착하면 경기에서 그 차종 운전석에 탈 때 스킨으로 바뀜
       const vl = Eco.vlook(), vN = (t) => Object.keys(VSKINS).filter((k) => VSKINS[k].veh === t && Eco.ownsVeh(k));
       subBar(Object.entries(VEH_SKIN_TYPES).map(([t, nm]) => [t, nm, vN(t).length]).concat([['plane', '수송기', PLANE_SKIN_IDS.filter((k) => Eco.ownsPlane(k)).length]]), whVeh, (t) => { whVeh = t; });   // v31.3 끝에 수송기
-      const ids = vN(whVeh), cur = vl[whVeh] && VSKINS[vl[whVeh]];
-      ctx(`${VEH_SKIN_TYPES[whVeh]} ${ids.length}종 · 장착 중 `, cur ? cur.name : `기본 ${VEH_SKIN_TYPES[whVeh]}`, cur ? rarOf(cur.rar).color : null);
+      const ids = vN(whVeh), cur = vl[whVeh] && VSKINS[vl[whVeh]], rnd = Eco.vrand(whVeh);   // v42.4 랜덤: 가진 스킨 중 경기마다 무작위 (10_eco.js vrandSet)
+      ctx(`${VEH_SKIN_TYPES[whVeh]} ${ids.length}종 · 장착 중 `, rnd ? `랜덤 — 이번 경기 ${cur ? cur.name : '기본'}` : cur ? cur.name : `기본 ${VEH_SKIN_TYPES[whVeh]}`, cur ? rarOf(cur.rar).color : null);
       const vcard = (id) => {
-        const V = id ? VSKINS[id] : null, on = (vl[whVeh] || null) === (id || null), R = V ? rarOf(V.rar) : null;
+        const V = id ? VSKINS[id] : null, on = !rnd && (vl[whVeh] || null) === (id || null), R = V ? rarOf(V.rar) : null;
         const b = h('button', 'wh-item tile veh' + (on ? ' on' : '') + (V ? ' rar r' + (V.rar | 0) : '') + (V && (V.rar === 7 || V.eps) ? ' epsilon' : '') + (V && V.rar === 8 ? ' exclusive' : '')); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (R) b.style.setProperty('--rc', R.color);
         const ico = h('i', 'wh-ico'), src = V ? Shop.vehThumb(id) : Shop.vehBaseThumb(whVeh); if (src) { const im = h('img'); im.src = src; im.alt = ''; ico.appendChild(im); }
         b.appendChild(ico); b.appendChild(h('b', '', V ? V.name : `기본 ${VEH_SKIN_TYPES[whVeh]}`));
-        const meta = h('span', 'wh-meta'); if (on) meta.appendChild(eqPill()); meta.appendChild(h('em', '', R ? R.name : '기본 모습')); if (V && V.brand) meta.appendChild(h('em', 'wh-tag', V.brand)); else if (V && VCLS_NAME[V.cls]) meta.appendChild(h('em', 'wh-tag', VCLS_NAME[V.cls]));   // v41.6 실제 차: 브랜드 if (V && VehPaint.has(id)) meta.appendChild(h('em', 'wh-tag', '도색')); b.appendChild(meta);
+        const meta = h('span', 'wh-meta'); if (on) meta.appendChild(eqPill()); if (rnd && id && vl[whVeh] === id) meta.appendChild(h('em', 'wh-rnow', '이번 경기')); meta.appendChild(h('em', '', R ? R.name : '기본 모습')); if (V && V.brand) meta.appendChild(h('em', 'wh-tag', V.brand)); else if (V && VCLS_NAME[V.cls]) meta.appendChild(h('em', 'wh-tag', VCLS_NAME[V.cls])); if (V && VehPaint.has(id)) meta.appendChild(h('em', 'wh-tag', '도색')); b.appendChild(meta);   // v41.6 실제 차: 브랜드 · v42.4 주석이 줄 가운데 있어 뒤(도색 표시 · 카드에 붙이기)가 주석이 되어 차량 카드에 장착 중 · 레어도 · 브랜드가 안 보이던 것
         if (V && V.rar === 8) { b.appendChild(h('i', 'xm-badge', '✦')); b.appendChild(h('em', 'excl xm', `EXCLUSIVE · ${V.box === 'hv' ? '중화기' : '크리스마스'} · 소유 #${Eco.serialOf(id)}`)); b.title = `${V.name} — ${V.desc || ''}`; }
         if (V && V.rar === 9 && typeof Evo !== 'undefined' && Evo.has(id)) { const L = Evo.lv(id); b.classList.add('upgrade'); b.appendChild(h('i', 'up-badge', 'LV' + L)); b.appendChild(h('em', 'excl up', `LEVEL ${L}/${Evo.maxLv(id)}` + (V.eps ? ` · EP-${V.no} · 소유 #${Eco.serialOf(id)}` : '') + (Evo.canUpgrade(id).ok ? ' · 업그레이드 가능' : ''))); b.title = `${V.name} — ${V.desc || ''} (창고 › 공방소에서 업그레이드)`; }   // v27 업그레이드 스킨
         if (V && V.rar === 7) { b.appendChild(h('i', 'eps-badge', 'ε' + V.no)); b.appendChild(h('em', 'excl eps', `EPSILON · EP-${V.no} · 소유 #${Eco.serialOf(id)}`)); b.title = `${V.name} — ${V.desc || ''}`; }   // 엡실론 차량
         b.addEventListener('click', () => { if (!on) { Eco.equipVeh(whVeh, id); renderWarehouse(); showcase(); Audio.init(); Audio.ui(); } });
         return b;
       };
-      if (cur && VehPaint.has(vl[whVeh])) grid.appendChild(paintPanel(vl[whVeh]));   // v41 장착한 차가 도색을 고를 수 있으면 목록 위에 도색 패널
-      const l = list(); l.appendChild(vcard(null)); for (const id of ids) l.appendChild(vcard(id));
+      // v42.4 「랜덤」 카드: 가진 스킨이 둘 이상인 차종만 — 고르면 경기마다 그중 하나 · 켜 둔 채 다시 누르면 그 자리에서 다시 뽑기 · 그림은 가진 스킨 넷까지 모아서
+      const rcard = () => {
+        const b = h('button', 'wh-item tile veh rnd' + (rnd ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', rnd ? 'true' : 'false');
+        const ico = h('i', 'wh-ico'), mz = h('span', 'wh-rmz'); for (const id of ids.slice(0, 4)) { const src = Shop.vehThumb(id); if (src) { const im = h('img'); im.src = src; im.alt = ''; mz.appendChild(im); } }
+        ico.appendChild(mz); ico.appendChild(h('i', 'wh-rdice', '?')); b.appendChild(ico); b.appendChild(h('b', '', '랜덤'));
+        const meta = h('span', 'wh-meta'); if (rnd) meta.appendChild(eqPill()); meta.appendChild(h('em', '', `가진 ${ids.length}종 중 경기마다`)); b.appendChild(meta);
+        b.title = rnd ? `이번 경기: ${cur ? cur.name : '기본'} — 누르면 다시 뽑기` : `가진 ${VEH_SKIN_TYPES[whVeh]} 스킨 ${ids.length}종 중 하나가 경기마다 무작위로 나옵니다`;
+        b.addEventListener('click', () => { if (rnd) Eco.vroll(whVeh); else Eco.vrandSet(whVeh, true); renderWarehouse(); showcase(); Audio.init(); Audio.ui(); });
+        return b;
+      };
+      if (!rnd && cur && VehPaint.has(vl[whVeh])) grid.appendChild(paintPanel(vl[whVeh]));   // v41 장착한 차가 도색을 고를 수 있으면 목록 위에 도색 패널 (랜덤일 때는 숨김 — 스킨마다 고른 도색은 그대로 씀)
+      const l = list(); l.appendChild(vcard(null)); if (ids.length >= 2) l.appendChild(rcard()); for (const id of ids) l.appendChild(vcard(id));
       if (!ids.length) l.appendChild(empty(!Object.keys(VSKINS).some((k) => VSKINS[k].veh === whVeh) ? `${VEH_SKIN_TYPES[whVeh]} 스킨은 아직 없습니다 — 경기에서는 기본 ${VEH_SKIN_TYPES[whVeh]}로 달립니다.` : `아직 가진 ${VEH_SKIN_TYPES[whVeh]} 스킨이 없습니다. ` + (whVeh === 'brdm' ? '상점의 중화기 상자에서 얻을 수 있습니다.' : '상점의 차량 뽑기나 교환소에서 얻을 수 있습니다.')));
     } else if (whCat === 'melee' || whCat === 'throw' || whCat === 'heal') {
       // v23 근접 무기 · v26 투척 무기·회복 아이템: 무기·아이템별 작은 탭 → '기본' + 가진 스킨 (모양이 바뀜). 장착하면 경기에서 들 때·던질 때·허리에 찰 때 그 모양
@@ -88206,6 +88261,7 @@ function toLobby() {
   $('resultPanel').hidden = true; $('hud').hidden = true; $('mapPanel').hidden = true; $('invPanel').hidden = true; $('pausePanel').hidden = true; Loading.hideNow();
   disposeMatch(); G.state = 'lobby'; G.paused = false; G.spec = null; releaseLock();
   G.training = false; document.body.classList.remove('training'); Tutorial.stop();
+  if (typeof Eco !== 'undefined' && Eco.vroll) try { Eco.vroll(); } catch (e) { console.warn(e); }   // v42.4 랜덤 차량: 로비로 돌아올 때마다 다시 뽑기 (다음 경기의 차 — 로비 진열 · 파티원도 그것)
   $('lobby').hidden = false; HUD.renderLobby(); Audio.music(true);
   Push.lobby();   // v36.1 알림 안내 창 (저절로 한 번 · 10_push.js)
   Ver.lobby();   // 새 배포를 다시 물음 (10_ver.js · 60초에 한 번까지 · 이미 알았으면 닫아 둔 막대를 다시)

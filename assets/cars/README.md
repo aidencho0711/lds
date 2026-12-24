@@ -11,7 +11,7 @@ v41.6 부터. 게임이 쓰는 것은 여기 `.bin` 뿐이고, 원본 모델 파
   https://sketchfab.com/3d-models/3d-model-supercar-mclaren-765lt-vr-ready-70106c466d664a909b9920f292a64bbe (2026-12-23 에 glTF 로 받음)
 - **라이선스**: **CC BY 4.0** — https://creativecommons.org/licenses/by/4.0/ (제작자 · 출처 · 라이선스 · 고친 것을 밝히면 고쳐 쓰고 나눌 수 있음)
 - **고친 것** (`tools/car_bake.js`):
-  삼각형 약 22만 → 정밀 약 3만 2천 (meshoptimizer) · 거리 단계(.lo) 따로 · 차 로고(Logo · FrontColor 재질)와 다른 모델 이름이 붙은 부품(Calliper… 노드 · 가운데 빨간 띠)을 지움 ·
+  삼각형 약 22만 → 정밀 약 3만 2천 (meshoptimizer · v42.4 부터 약 4만 6천) · 거리 단계(.lo) 따로 · 차 로고(Logo · FrontColor 재질)와 다른 모델 이름이 붙은 부품(Calliper… 노드 · 가운데 빨간 띠)을 지움 ·
   원본에 없는 브레이크 디스크와 캘리퍼를 코드로 더함 · 후미등 렌즈 유리를 지우고 램프를 빛 연출 묶음으로 · 텍스처 없이 재질 색만 정점 색으로 · 도색(body)은 흰색으로 구워 게임 색을 받게 · 게임 좌표(앞 +z · 축거 2.66 m · 바닥 y 0)로 크기 맞춤
 - **출처 확인**: 재질 이름이 한 사람의 포르투갈어 규칙(Pintura · Vidros · Banco …)으로 통일되어 제작자 본인 작업으로 봄. 같은 제작자의 Regera 모델은 몸체 재질 · 부품이 다른 모델 이름이라(다른 사람 모델을 짜깁기) 쓰지 않음
 - **상표**: McLaren · 765LT 는 McLaren Automotive 의 상표 — 이 게임은 McLaren 과 관계없음 (차 로고는 지움 · 이름은 스킨 설명과 크레딧에만)
@@ -30,9 +30,19 @@ v41.6 부터. 게임이 쓰는 것은 여기 `.bin` 뿐이고, 원본 모델 파
 | gemera.bin | GEMERA (V012 · `sedan_gemera`) | 「Free Koenigsegg Gemera」 https://sketchfab.com/3d-models/free-koenigsegg-gemera-8bae74bd359940508717afb5c1f212a3 |
 | revuelto.bin | REVUELTO (V013 · `sedan_revuelto`) | 「Free Lamborghini Revuelto」 https://sketchfab.com/3d-models/free-lamborghini-revuelto-cf52245eb68f48daa909c7ad2a8deaa3 |
 
-- **고친 것** (`tools/car_bake.js` 의 각 설정): 삼각형 약 5~10만 → 정밀 약 2.8~3.3만 · 거리 단계 따로 · 차 로고 · 휠 캡 로고 · 타이어 글자 · CC850 문 글자를 지움 · 텍스처 없이 재질 색(비우면 텍스처 평균)만 정점 색으로 ·
+- **고친 것** (`tools/car_bake.js` 의 각 설정): 삼각형 약 5~10만 → 정밀 약 2.8~3.3만(v42.4 부터 약 3.5~4.7만) · 거리 단계 따로 · 차 로고 · 휠 캡 로고 · 타이어 글자 · CC850 문 글자를 지움 · 텍스처 없이 재질 색(비우면 텍스처 평균)만 정점 색으로 ·
   도색(body)은 흰색으로 · 헤드램프 · 후미등을 빛 연출 묶음으로(렌즈 유리는 뺌) · 게임 좌표(앞 +z · 축거 2.66 m · 바닥 y 0)로 크기 · 방향 맞춤 · 캘리퍼 · 디스크는 원본 것.
 - **상표**: Bugatti · Chiron(Bugatti Automobiles) · McLaren · P1(McLaren Automotive) · Lamborghini · Sesto Elemento · Revuelto(Automobili Lamborghini) · Koenigsegg · CC850 · Gemera(Koenigsegg Automotive) — 이 게임은 이 회사들과 관계없음.
+
+## v42.4 — 휠 · 디테일 손질 (일곱 대 다시 굽기)
+
+- 줄이는 몫을 차마다 `KEEP({ … })` 로 (기본 몸체 1.1만 · 광택 1.4만 · 휠 3,600 · 타이어 800 …) — 765LT 몸체 1.3만 · 광택 1.6만 · SESTO 광택 1.22만 · REVUELTO 휠 5,600.
+  정밀 단계 약 3.5~4.7만 삼각형 · 일곱 파일 합 약 5.8 MB (전 4.9 MB) · 경기 중 일곱 대만 한 장면에 두고 그리기 시간을 재면 전과 거의 같음 (삼각형 24만 → 35만 · 그리기 호출 104 그대로 · 중앙 약 3.2~3.9 → 3.7~3.8 ms)
+- 휠(rim) 묶음만 테두리를 잠그고(meshoptimizer `LockBorder`) 줄임 — 스포크 사이 구멍 · 틈이 생기지 않게. 몫의 1.3배를 넘으면 예전처럼 잠그지 않고 줄임.
+  몸체는 잠그지 않음 (잠그면 765LT 뒤 디퓨저 판이 하얗게 비침)
+- `rimIn` (GEMERA): 원본은 휠이 몸체 카본 묶음(Object_49 · 54 · 55 — 밑판 · 옆 스커트와 한 덩어리)에 들어 있어 돌지 않았음 → 타이어 원통 안에 온전히 든 삼각형만 휠로 옮김 (노란 캘리퍼 Object_36 은 몸체에 그대로)
+- `flipMat` (REVUELTO): 왼쪽 휠(재질 'material')의 법선이 77% 안쪽을 보아 굽기가 바깥 면을 뒤로 감았음 → 그 재질만 감김을 뒤집음 · 휠 색 건메탈 0x6a6f77
+- 찾기 도구: `LDWHEEL=1` 휠 원통 안의 휠 아닌 삼각형을 재질 · 노드별로 셈 · `LDOUT=<폴더>` 출력 폴더 · `LDKEEP=<배수>` 몫을 배수로 (원본에 가까운 비교용 굽기)
 
 ## 다시 굽기
 

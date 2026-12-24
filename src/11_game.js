@@ -1134,6 +1134,7 @@ function toLobby() {
   $('resultPanel').hidden = true; $('hud').hidden = true; $('mapPanel').hidden = true; $('invPanel').hidden = true; $('pausePanel').hidden = true; Loading.hideNow();
   disposeMatch(); G.state = 'lobby'; G.paused = false; G.spec = null; releaseLock();
   G.training = false; document.body.classList.remove('training'); Tutorial.stop();
+  if (typeof Eco !== 'undefined' && Eco.vroll) try { Eco.vroll(); } catch (e) { console.warn(e); }   // v42.4 랜덤 차량: 로비로 돌아올 때마다 다시 뽑기 (다음 경기의 차 — 로비 진열 · 파티원도 그것)
   $('lobby').hidden = false; HUD.renderLobby(); Audio.music(true);
   Push.lobby();   // v36.1 알림 안내 창 (저절로 한 번 · 10_push.js)
   Ver.lobby();   // 새 배포를 다시 물음 (10_ver.js · 60초에 한 번까지 · 이미 알았으면 닫아 둔 막대를 다시)

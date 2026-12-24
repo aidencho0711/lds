@@ -530,7 +530,9 @@ const Eco = (() => {
   }
   function evClaimable() { const I = evInfo(); return I.rush || I.luckyIn <= 0 || I.weekReady > 0 || I.bountyReady > 0; }
   // ---------- 장착(차량) ----------
-  function vlook() { const v = SETTINGS.vlook && typeof SETTINGS.vlook === 'object' ? SETTINGS.vlook : {}; const out = {}; for (const t in VEH_SKIN_TYPES) out[t] = v[t] && VSKINS[v[t]] && VSKINS[v[t]].veh === t && ownsVeh(v[t]) ? v[t] : null;
+  //  vlookFix: 고른 그대로(랜덤 칸은 랜덤을 켜기 전에 고른 것) · vlook: 경기 · 로비 · 같이 하기에 쓰는 것 (랜덤 칸은 이번에 뽑은 것 — 아래 v42.4 랜덤)
+  function vlook() { const out = vlookFix(); for (const t in VEH_SKIN_TYPES) if (vrandOn(t)) out[t] = vrollOk(t) ? ROLL[t] : vrollOne(t); return out; }
+  function vlookFix() { const v = SETTINGS.vlook && typeof SETTINGS.vlook === 'object' ? SETTINGS.vlook : {}; const out = {}; for (const t in VEH_SKIN_TYPES) out[t] = v[t] && VSKINS[v[t]] && VSKINS[v[t]].veh === t && ownsVeh(v[t]) ? v[t] : null;
     //  v42 · v42.1 차종을 옮긴 스킨(v42.1 2인승 슈퍼카: 세단 → 2인승 세단): 옛 차종 칸에 끼워 둔 것은 새 차종(VSKINS veh) 칸이 비어 있으면 그리로 (서버에 남은 옛 설정도) — 장착을 한 번 바꾸면 옛 칸 값은 지워짐(equipVeh)
     for (const t in v) { const id = v[t], V = id && VSKINS[id]; if (V && V.veh !== t && VEH_SKIN_TYPES[V.veh] && !out[V.veh] && !v[V.veh] && ownsVeh(id)) out[V.veh] = id; }
     return out; }
@@ -570,7 +572,33 @@ const Eco = (() => {
   }
   // 외형 묶음으로 보내는 도색: 장착한 스킨 중 도색을 고른 것만 { 스킨: [색, 효과, 무늬] }
   function vpLook() { const vl = vlook(), out = {}; let any = false; for (const t in vl) { const id = vl[t], n = id ? paintOf(id) : null; if (n) { out[id] = VehPaint.pack(n); any = true; } } return any ? out : null; }
-  function equipVeh(type, id) { const v = vlook(); v[type] = id && ownsVeh(id) ? id : null; SETTINGS.vlook = v; if (v[type]) SETTINGS.lveh = type; saveSettings(); for (const f of listeners) try { f('vequip'); } catch (err) { console.warn(err); } }
+  function equipVeh(type, id) { const v = vlookFix(); v[type] = id && ownsVeh(id) ? id : null; SETTINGS.vlook = v; vrandSet(type, false, true); if (v[type]) SETTINGS.lveh = type; saveSettings(); for (const f of listeners) try { f('vequip'); } catch (err) { console.warn(err); } }
+  // ---------- v42.4 랜덤 (창고 › 차량 › 차종마다 「랜덤」) ----------
+  //  켜면(SETTINGS.vrand[차종] = 1) 가진 그 차종 스킨 중 하나를 무작위로 — 로비로 돌아올 때마다 다시 뽑음(vroll · 11_game.js toLobby) → 경기마다 다른 차
+  //  뽑은 것은 이 기기 기억(ROLL)에만 · 로비 진열 · 파티원 · 경기가 모두 같은 것을 봄 (vlook 이 그 값) · 가진 것이 둘 이상이면 바로 전과 다른 것으로
+  //  창고에서 다른 스킨을 고르면 그 차종의 랜덤은 꺼짐 (equipVeh) · 랜덤을 다시 누르면 그 자리에서 다시 뽑기
+  const ROLL = {};
+  const vrandOn = (t) => !!(SETTINGS.vrand && typeof SETTINGS.vrand === 'object' && SETTINGS.vrand[t]);
+  const vpool = (t) => Object.keys(VSKINS).filter((k) => VSKINS[k].veh === t && ownsVeh(k));
+  const vrollOk = (t) => !!ROLL[t] && !!VSKINS[ROLL[t]] && VSKINS[ROLL[t]].veh === t && ownsVeh(ROLL[t]);
+  function vrollOne(t) {
+    const P = vpool(t); if (!P.length) return (ROLL[t] = null);
+    let i = Math.floor(Math.random() * P.length); if (P.length > 1 && P[i] === ROLL[t]) i = (i + 1 + Math.floor(Math.random() * (P.length - 1))) % P.length;
+    return (ROLL[t] = P[i]);
+  }
+  function vrandSet(t, on, quiet) {
+    const r = SETTINGS.vrand && typeof SETTINGS.vrand === 'object' ? Object.assign({}, SETTINGS.vrand) : {};
+    if (on) r[t] = 1; else delete r[t];
+    SETTINGS.vrand = Object.keys(r).length ? r : null;
+    if (on) { vrollOne(t); SETTINGS.lveh = t; }
+    if (quiet) return; saveSettings(); for (const f of listeners) try { f('vequip'); } catch (err) { console.warn(err); }
+  }
+  //  vroll(t): 그 차종만 다시 (창고에서 랜덤을 다시 누름) · vroll(): 랜덤인 차종 모두 (로비로 돌아올 때)
+  function vroll(t) {
+    const ts = t ? [t] : Object.keys(VEH_SKIN_TYPES).filter(vrandOn); if (!ts.length) return;
+    for (const k of ts) vrollOne(k);
+    for (const f of listeners) try { f('vequip'); } catch (err) { console.warn(err); }
+  }
   // ---------- 장착(총기): 총마다 스킨 하나. 경기에서 그 총을 들면 내 스킨 ----------
   //  glookRaw: 저장된 그대로(UPGRADE 는 기본 id) · glook: 경기·로비·같이 하기에 보내는 것(UPGRADE 는 고른 외형 단계의 id — 10_upg.js Upg.vis)
   function glookRaw() { const v = SETTINGS.glook && typeof SETTINGS.glook === 'object' ? SETTINGS.glook : {}, out = {}; for (const g in v) { const S = GSKINS[v[g]]; if (S && S.gun === g && !(S.upg && S.upg.lv) && ownsGun(v[g])) out[g] = v[g]; } return out; }
@@ -738,6 +766,6 @@ const Eco = (() => {
   function devAdd(kind, n) { const e = E(); if (kind === 'gold') e.gold += n; else if (kind === 'coin') e.coin += n; else if (kind === 'gcoin') e.gcoin += n; else if (kind === 'bp') bpAdd(n, true); changed('dev'); }
   function devAttend() { E().att.last = ''; changed('dev'); }
   function devQuests() { const e = E(), q = e.q; for (const id of q.ids) q.p[QUESTS[id].key] = QUESTS[id].goal; for (const id in WEEKLY) q.wp[WEEKLY[id].key] = WEEKLY[id].goal; changed('dev'); }
-  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, ownsPlane, plook, equipPlane, buyPlane, ownsPaint, paintOf, setPaint, buyPaint, vpLook, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, forgeInfo, exchange, exchangeGun, gunPrice, dsInfo, dsBuy, dsReroll, dsPrice, dsAll, dsCat, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpPeek, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, equipVeh, glook, glookRaw, equipGun, showGun, mergeStats, changed,
+  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, ownsPlane, plook, equipPlane, buyPlane, ownsPaint, paintOf, setPaint, buyPaint, vpLook, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, forgeInfo, exchange, exchangeGun, gunPrice, dsInfo, dsBuy, dsReroll, dsPrice, dsAll, dsCat, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpPeek, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, vlookFix, equipVeh, vrand: vrandOn, vrandSet, vroll, vpool, glook, glookRaw, equipGun, showGun, mergeStats, changed,
     on: (f) => listeners.push(f), get gold() { return E().gold; }, get coin() { return E().coin; }, get gcoin() { return E().gcoin; }, DEV };
 })();

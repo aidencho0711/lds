@@ -275,6 +275,15 @@ button.wh-ghead:focus-visible { outline: 2px solid var(--amber); outline-offset:
 .wh-item.tile.rar::before { right: -1px; bottom: auto; width: auto; height: 3px; border-radius: 5px 5px 0 0; }
 .wh-item.tile .wh-ico { grid-row: 1; align-self: start; width: 100%; height: 56px; margin-bottom: 6px; background: radial-gradient(ellipse 70% 60% at 50% 88%, color-mix(in srgb, var(--rc) 38%, transparent), transparent 72%), linear-gradient(180deg, rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.42)); }
 .wh-item.tile.veh .wh-ico { height: 64px; }
+/* v42.4 랜덤 카드: 가진 스킨 넷까지 2×2 로 흐리게 + 가운데 「?」 · 「이번 경기」 표시 */
+.wh-item.tile.rnd .wh-ico { position: relative; background: radial-gradient(ellipse 70% 60% at 50% 88%, rgba(255, 196, 64, 0.32), transparent 72%), linear-gradient(180deg, rgba(40, 46, 50, 0.9), rgba(16, 19, 21, 0.9)); }
+.wh-rmz { position: absolute; inset: 2px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 1px; opacity: 0.5; filter: saturate(0.8); }
+.wh-rmz img { width: 100%; height: 100%; object-fit: contain; }
+.wh-rdice { position: relative; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 7px; font: 800 1.2rem/1 inherit; font-style: normal; color: #1a1406; background: linear-gradient(160deg, #ffe08a, #f0a92a); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), inset 0 -2px 0 rgba(0, 0, 0, 0.18); transform: rotate(-8deg); }
+.wh-item.tile.rnd.on .wh-rdice { animation: whRoll 2.4s ease-in-out infinite; }
+@keyframes whRoll { 0%, 70%, 100% { transform: rotate(-8deg); } 80% { transform: rotate(14deg) scale(1.08); } 90% { transform: rotate(-14deg); } }
+.wh-meta .wh-rnow { color: #ffd166; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .wh-item.tile.rnd.on .wh-rdice { animation: none; } }
 .wh-item.tile > b, .wh-item.tile .wh-meta, .wh-item.tile .wh-perk, .wh-item.tile > .excl, .wh-item.tile > .wh-foot { grid-column: 1; }
 .wh-item.tile > b { font-size: 0.84rem; } .wh-item.tile .wh-meta { font-size: 0.7rem; }
 .wh-foot { display: grid; gap: 4px; margin-top: 3px; } .wh-foot .excl { margin-top: 0; }
