@@ -1698,22 +1698,11 @@ const Audio = (() => {
       dmus = D; return D.t0 - ctx.currentTime;
     },
     danceStop() { const D = dmus; if (!D) return; dmus = null; clearInterval(D.iv); D.out.gain.setTargetAtTime(0, ctx.currentTime, 0.06); setTimeout(() => { try { D.out.disconnect(); } catch (e) { /* 이미 끊김 */ } }, 900); },
+    // 로비 배경 음악 켜고 끄기 — v42.11 부터 곡 「첫눈 마을」(01_audio_lobby.js · 예전엔 A 장조 화음 하나를 길게 울리기만 함)
     music(on) {
-      if (!ctx) return;
-      if (on && !music) {
-        const g = ctx.createGain(); g.gain.value = 0; g.connect(musicBus);
-        const oscs = [110, 164.8, 220, 277.2].map((f, i) => {
-          const o = ctx.createOscillator(); o.type = i % 2 ? 'triangle' : 'sine'; o.frequency.value = f;
-          const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07 + i * 0.03;
-          const lg = ctx.createGain(); lg.gain.value = 1.5; lfo.connect(lg); lg.connect(o.detune); lfo.start();
-          const og = ctx.createGain(); og.gain.value = 0.06; o.connect(og); og.connect(g); o.start(); return [o, lfo];
-        });
-        g.gain.setTargetAtTime(0.6, ctx.currentTime, 1.5);
-        music = { g, oscs };
-      } else if (!on && music) {
-        const m = music; music = null; m.g.gain.setTargetAtTime(0, ctx.currentTime, 0.5);
-        setTimeout(() => m.oscs.forEach(([o, l]) => { o.stop(); l.stop(); }), 2500);
-      }
+      if (!ctx || !api._lobby) return;
+      if (on && !music) music = api._lobby.start(ctx, musicBus);
+      else if (!on && music) { const m = music; music = null; m.stop(); }
     },
   };
   // v30.6 고급 총기 스킨 전용 총성(01_audio_gskin.js)이 같은 합성 도구·뱅크·재생 길을 씀
