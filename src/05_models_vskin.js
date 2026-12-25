@@ -36,12 +36,14 @@ const VSKINS = {
   sedan_sovereign: { veh: 'sedan', cls: 'sovereign', name: 'SOVEREIGN ECLIPSE', rar: 7, eps: 1, no: 'V004', box: 'eps', price: 400, eng: 'sovereign', paint: 0x17141d, silver: 0xb9bec6,
     desc: '길고 우아한 초호화 의전 세단. 블랙 펄과 실버 투톤, 솟아오르는 보닛 장식과 이클립스 원형 등' },
   // v41 EPSILON 슈퍼카 2종 — 도색을 고를 수 있음(창고 › 차량 › 도색): colors = 기본 색 6가지(가진 사람은 무료) · 고급 도색 · 무늬는 05_models_vpaint.js
-  uaz_ardente: { veh: 'uaz', cls: 'ardente', name: 'ARDENTE RS', rar: 7, eps: 1, no: 'V005', box: 'eps', price: 400, eng: 'ardente', paint: 0xf2c000, carbon: 0x141518, accent: 0xd21e2a,
-    pg: { stX: 0.03, stW: 0.11, nose: 2.5, tail: -2.55, sill: 0.38, shF: 0.95, shR: 1.13, split: 1.16, sY: 0.72, sT: 0.36, sZ0: 0.9, sZ1: -0.95, hood: [0.86, 2.5], deck: [-2.56, -2.36], aF: 1.48, aR: -1.48, aY: 0.44, aRr: 0.56 },
-    // v41.5 낮게 앉는 슈퍼 SUV: 좌석 37 cm 아래(UAZ 0.95 → 0.58 · 다리를 앞으로 뻗는 자세) · 핸들 고리도 함께 · 피격 상자도 37 cm 내려 탄 사람이 차체 위로 드러나는 높이는 UAZ 와 같게 (04_motion.js vRide)
-    seats: [[0.42, 0.58, -0.05], [-0.42, 0.58, -0.05], [0.42, 0.58, -1.0], [-0.42, 0.58, -1.0]], wheel: [0.42, 1.1, 0.67, -0.45, 0.18], hb: [[-0.95, 0.13, -2.1, 0.95, 0.9, 2.1]],
+  // v42.5 ARDENTE RS → 실제 차 URUS (2026-12-25 사용자 지시 — 같은 스킨 id · 번호라 가진 사람은 그대로 · 실제 차 모델을 받기 전에는 예전 ARDENTE RS 코드 모양 05_models_vskin_ardente.js)
+  uaz_ardente: { veh: 'uaz', cls: 'ardente', name: 'URUS', brand: 'Lamborghini', car: 'Urus', real: 'urus', rar: 7, eps: 1, no: 'V005', box: 'eps', price: 900000, dupCoin: 200, eng: 'ardente', paint: 0xf2c000, carbon: 0x141518, accent: 0xd21e2a,
+    pg: { stX: 0.03, stW: 0.11, nose: 2.05, tail: -2.02, sill: 0.36, shF: 0.86, shR: 0.93, split: 0.92, sY: 0.61, sT: 0.3, sZ0: 0.9, sZ1: -0.95, hood: [0.95, 1.96], deck: [-1.99, -1.6], aF: 1.2, aR: -1.2, aY: 0.32, aRr: 0.38 },
+    // 실제 차는 UAZ 물리 축거(2.4 m)에 맞춰 줄여 낮은 쿠페 SUV (지붕 1.31) — 좌석 0.44 (다리를 앞으로 뻗는 자세 · 04_motion.js) · 피격 상자도 낮게
+    seats: [[0.38, 0.44, 0.05], [-0.38, 0.44, 0.05], [0.37, 0.38, -0.72], [-0.37, 0.38, -0.72]], wheel: [0.38, 0.88, 0.5, -0.45, 0.18], hb: [[-0.88, 0.13, -2.02, 0.88, 1.1, 2.05]],
     colors: [['볼트 옐로', 0xf2c000], ['블레이즈 오렌지', 0xff5a1f], ['애시드 라임', 0xb8d90a], ['코르사 레드', 0xc8101e], ['글레이셔 화이트', 0xeef2f5], ['미드나잇 블랙', 0x16181c]],
-    desc: '슈퍼카의 심장을 단 쿠페 SUV. 검은 지붕과 짧게 누운 뒷유리, 바퀴 위로 부푼 펜더와 넓은 엉덩이, 넓은 검은 입과 육각 그릴, 화살 테일램프, 달리면 솟는 지붕 스포일러, 단조 Y 스포크 휠' },
+    fire: { at: [[0.667, 0.3, -1.84, 0.045], [0.579, 0.3, -1.88, 0.045], [-0.579, 0.3, -1.88, 0.045], [-0.667, 0.3, -1.84, 0.045]], dir: [0, 0, -1] },
+    desc: '람보르기니(Lamborghini) 우루스 (2018) — 실제 차를 본뜬 3D 모델 (제작 Kai Xiang · kirikom9000 · CC BY 4.0 · 설정 › 정보에 크레딧). 슈퍼카의 얼굴을 한 SUV, 날 선 Y 램프와 노란 캘리퍼, 뒤 네 개 배기 · 트윈 터보 V8 소리 (v42.5 전에는 자체 디자인 ARDENTE RS 였던 스킨 — 가진 사람은 그대로)' },
   sedan_fulmine: { veh: 'sedan', cls: 'fulmine', name: 'FULMINE R', rar: 7, eps: 1, no: 'V006', box: 'eps', price: 400, eng: 'fulmine', paint: 0x3fd16b, carbon: 0x141518, accent: 0xd21e2a,
     pg: { nose: 2.44, tail: -2.32, sill: 0.29, shF: 0.7, shR: 0.89, split: 0.79, sY: 0.5, sT: 0.14, sZ0: 0.9, sZ1: -0.4, hood: [0.86, 2.22], deck: [-2.32, -1.5], aF: 1.33, aR: -1.33, aY: 0.33, aRr: 0.44 },
     colors: [['애시드 그린', 0x3fd16b], ['일렉트릭 블루', 0x2f8fff], ['티타늄 실버', 0xa9b3bd, { m: 0.9, r: 0.24 }], ['라바 오렌지', 0xff6a1a], ['펄 화이트', 0xf2f4f6], ['스텔스 그레이', 0x4a4f57]],
@@ -97,6 +99,54 @@ const VSKINS = {
     seats: [[0.3, 0.25, 0.02], [-0.3, 0.25, 0.02]], wheel: [0.3, 0.69, 0.5, -0.4, 0.17], hb: [[-0.95, 0.12, -2.15, 0.95, 0.9, 2.39]],
     fire: { at: [[0.179, 0.775, -2.125, 0.1], [-0.179, 0.775, -2.125, 0.1]], dir: [0, 0, -1] },
     desc: '람보르기니(Lamborghini) 레부엘토 — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). Y자 램프와 날 선 쐐기 차체, 높이 앉은 육각 쌍둥이 배기 · 자연흡기 V12 하이브리드 소리' },
+  // ---- v42.5 실제 차 여덟 (V014~V021 · 모두 CC BY 4.0 · 크레딧 설정 › 정보) — 2인승 다섯은 2인승 세단 · GHOST · 911 TURBO 는 세단(4인승) · CYBERTRUCK 은 픽업트럭
+  coupe_countach: { veh: 'coupe', cls: 'lpi', name: 'COUNTACH LPI 800-4', brand: 'Lamborghini', car: 'Countach LPI 800-4', real: 'countach', rar: 7, eps: 1, no: 'V014', box: 'eps', price: 1280000, dupCoin: 200, eng: 'lpi', paint: 0xeef0ee,
+    pg: { nose: 2.32, tail: -2.12, sill: 0.21, shF: 0.72, shR: 0.8, split: 0.65, sY: 0.46, sT: 0.12, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.23], deck: [-2.09, -0.95], aF: 1.33, aR: -1.33, aY: 0.3, aRr: 0.36 },
+    colors: [['비앙코 시데랄레', 0xeef0ee], ['블루 코스모스', 0x2a4fa8], ['지알로 오리온', 0xf0b400], ['로쏘 마르스', 0xb0101a], ['베르데 시칠리아', 0x2f7a3e], ['네로 마이아', 0x121315, { m: 0.55, r: 0.2 }]],
+    seats: [[0.29, 0.18, -0.02], [-0.29, 0.18, -0.02]], wheel: [0.29, 0.62, 0.44, -0.4, 0.16], hb: [[-0.92, 0.12, -2.12, 0.92, 0.82, 2.32]],
+    fire: { at: [[0.193, 0.39, -2.06, 0.045], [0.093, 0.39, -2.07, 0.045], [-0.093, 0.39, -2.07, 0.045], [-0.193, 0.39, -2.06, 0.045]], dir: [0, 0, -1] },
+    desc: '람보르기니(Lamborghini) 카운타크 LPI 800-4 — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). 1970년대 쐐기를 다시 그린 낮은 차체, 육각 테일램프와 가운데 네 개 배기 · 자연흡기 V12 하이브리드 소리' },
+  coupe_countachse: { veh: 'coupe', cls: 'lpise', name: 'COUNTACH SE', brand: 'Lamborghini', car: 'Countach', real: 'countachse', rar: 7, eps: 1, no: 'V015', box: 'eps', price: 1340000, dupCoin: 200, eng: 'lpi', paint: 0x86596a,
+    pg: { nose: 2.38, tail: -2.28, sill: 0.21, shF: 0.7, shR: 0.75, split: 0.65, sY: 0.45, sT: 0.12, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.29], deck: [-2.25, -0.95], aF: 1.33, aR: -1.33, aY: 0.3, aRr: 0.36 },
+    colors: [['로사 마우브', 0x86596a], ['일렉트릭 시안', 0x00b8c8], ['라벤더', 0xa878c0], ['피치 코랄', 0xf08a6a], ['미드나잇', 0x1a1d24], ['카본 블랙', 0x15171a, { m: 0.35, r: 0.32 }]],
+    seats: [[0.29, 0.18, -0.02], [-0.29, 0.18, -0.02]], wheel: [0.29, 0.62, 0.44, -0.4, 0.16], hb: [[-0.95, 0.12, -2.28, 0.95, 0.82, 2.38]],
+    fire: { at: [[0.05, 0.39, -2.06, 0.045], [-0.05, 0.39, -2.06, 0.045]], dir: [0, 0, -1] },
+    desc: '람보르기니(Lamborghini) 카운타크 — 실제 차를 본뜬 3D 모델에 제작자가 입힌 특별 리버리와 큰 날개 (원본 「Free Lamborghini countach SE」 · 제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). 청록 · 분홍 · 복숭아 조각과 금 장식, 가운데 쌍둥이 배기 · V12 하이브리드 소리' },
+  coupe_gallardo: { veh: 'coupe', cls: 'gallardo', name: 'GALLARDO', brand: 'Lamborghini', car: 'Gallardo', real: 'gallardo', rar: 7, eps: 1, no: 'V016', box: 'eps', price: 520000, dupCoin: 200, eng: 'v10', paint: 0xf2c200,
+    pg: { nose: 2.37, tail: -2.11, sill: 0.14, shF: 0.84, shR: 0.92, split: 0.81, sY: 0.49, sT: 0.12, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.28], deck: [-2.08, -0.95], aF: 1.33, aR: -1.33, aY: 0.34, aRr: 0.4 },
+    colors: [['지알로 미다스', 0xf2c200], ['아란치오 보레알리스', 0xff6a00], ['베르데 이타카', 0x2f8a3a], ['블루 칼레도니아', 0x1f4fb0], ['비앙코 카노푸스', 0xeef0ee], ['네로 노크티스', 0x121315, { m: 0.55, r: 0.2 }]],
+    seats: [[0.31, 0.32, -0.1], [-0.31, 0.32, -0.1]], wheel: [0.31, 0.76, 0.36, -0.4, 0.17], hb: [[-1.0, 0.12, -2.11, 1.0, 1.0, 2.37]],
+    fire: { at: [[0.607, 0.4, -2.07, 0.08], [-0.607, 0.4, -2.07, 0.08]], dir: [0, 0, -1] },
+    desc: '람보르기니(Lamborghini) 가야르도 (2004) — 실제 차를 본뜬 3D 모델 (제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). 각진 쐐기 차체와 유리 아래 엔진, 양쪽 굵은 배기 · 자연흡기 V10 소리' },
+  coupe_gdrift: { veh: 'coupe', cls: 'gdrift', name: 'GALLARDO DRIFT', brand: 'Lamborghini', car: 'Gallardo', real: 'tokyo', rar: 7, eps: 1, no: 'V017', box: 'eps', price: 610000, dupCoin: 200, eng: 'tv10', paint: 0x4a4d52,
+    pg: { nose: 2.43, tail: -2.26, sill: 0.11, shF: 0.79, shR: 0.87, split: 0.76, sY: 0.45, sT: 0.12, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.34], deck: [-2.23, -0.95], aF: 1.33, aR: -1.33, aY: 0.34, aRr: 0.4 },
+    colors: [['건메탈 그레이', 0x4a4d52, { m: 0.9, r: 0.24 }], ['캔디 레드', 0xd0102a], ['미드나잇 퍼플', 0x3a1a5a], ['펄 화이트', 0xf0f0ec], ['일렉트릭 블루', 0x1a5ad8], ['매트 블랙', 0x18191b, { m: 0.2, r: 0.7 }]],
+    seats: [[0.31, 0.31, -0.1], [-0.31, 0.31, -0.1]], wheel: [0.31, 0.75, 0.36, -0.4, 0.17], hb: [[-1.0, 0.12, -2.26, 1.0, 0.98, 2.43]],
+    fire: { at: [[0.637, 0.651, -2.075, 0.07], [-0.637, 0.651, -2.075, 0.07]], dir: [0, 0, -1] },
+    desc: '람보르기니(Lamborghini) 가야르도를 드리프트용으로 꾸민 3D 모델 (원본 「Free Lamborghini Gallardo Tokyo Drift」 · 제작 ALIEEEN · CC BY 4.0 · 설정 › 정보에 크레딧). 큰 뒷날개와 흰 앞 · 검은 뒤 휠, 금빛 앞 립 · 터보를 단 V10 소리' },
+  coupe_c8: { veh: 'coupe', cls: 'c8', name: 'CORVETTE C8', brand: 'Chevrolet', car: 'Corvette C8 Stingray', real: 'corvette', rar: 7, eps: 1, no: 'V018', box: 'eps', price: 380000, dupCoin: 200, eng: 'lt2', paint: 0xc1281a,
+    pg: { nose: 2.34, tail: -2.19, sill: 0.12, shF: 0.75, shR: 0.91, split: 0.76, sY: 0.44, sT: 0.12, sZ0: 0.95, sZ1: -0.75, hood: [0.95, 2.25], deck: [-2.16, -0.95], aF: 1.33, aR: -1.33, aY: 0.32, aRr: 0.38 },
+    colors: [['토치 레드', 0xc1281a], ['악셀레이트 옐로', 0xf2c000], ['래피드 블루', 0x1f6fd6], ['아크틱 화이트', 0xeef0ee], ['엘크하트 레이크 블루', 0x24427e], ['블랙', 0x121315, { m: 0.55, r: 0.2 }]],
+    seats: [[0.32, 0.29, -0.05], [-0.32, 0.29, -0.05]], wheel: [0.32, 0.73, 0.4, -0.4, 0.17], hb: [[-1.0, 0.12, -2.19, 1.0, 0.95, 2.34]],
+    fire: { at: [[0.773, 0.281, -2.0, 0.05], [0.663, 0.28, -2.04, 0.05], [-0.663, 0.28, -2.04, 0.05], [-0.773, 0.281, -2.0, 0.05]], dir: [0, 0, -1] },
+    desc: '쉐보레(Chevrolet) 콜벳 C8 스팅레이 (2019) — 실제 차를 본뜬 3D 모델 (제작 Haris3D · Hari Prasath R · CC BY 4.0 · 설정 › 정보에 크레딧). 처음으로 엔진을 운전석 뒤에 얹은 콜벳, 유리 아래 보이는 엔진과 네 개 배기 · 둥둥 울리는 V8 소리' },
+  sedan_ghost: { veh: 'sedan', cls: 'ghost', name: 'GHOST', brand: 'Rolls-Royce', car: 'Ghost', real: 'ghost', rar: 7, eps: 1, no: 'V019', box: 'eps', price: 1100000, dupCoin: 200, eng: 'ghost', paint: 0x0e1013,
+    pg: { nose: 2.07, tail: -2.3, sill: 0.18, shF: 0.81, shR: 0.83, split: 0.85, sY: 0.49, sT: 0.12, sZ0: 0.95, sZ1: -1.3, hood: [0.75, 1.98], deck: [-2.27, -1.75], aF: 1.33, aR: -1.33, aY: 0.3, aRr: 0.36 },
+    colors: [['다이아몬드 블랙', 0x0e1013, { m: 0.55, r: 0.2 }], ['잉글리시 화이트', 0xeeeee8], ['살라만카 블루', 0x14213d], ['쥬빌리 실버', 0xb8bcc2, { m: 0.9, r: 0.24 }], ['버건디', 0x4a0f18], ['다크 에메랄드', 0x0f3a2a]],
+    seats: [[0.33, 0.36, 0.1], [-0.33, 0.36, 0.1], [0.33, 0.3, -0.82], [-0.33, 0.3, -0.82]], wheel: [0.33, 0.8, 0.55, -0.45, 0.17], hb: [[-0.86, 0.12, -2.3, 0.86, 1.05, 2.07]],
+    desc: '롤스로이스(Rolls-Royce) 고스트 — 실제 차를 본뜬 3D 모델 (제작 kurojishi · CC BY 4.0 · 설정 › 정보에 크레딧). 네 사람이 타는 길고 조용한 플래그십 세단, 큰 판 그릴과 은빛 보닛 · 거의 들리지 않는 V12 소리 (배기 불꽃 없음)' },
+  sedan_930: { veh: 'sedan', cls: 'p930', name: '911 TURBO', brand: 'Porsche', car: '911 Turbo (930)', real: 'p911', rar: 7, eps: 1, no: 'V020', box: 'eps', price: 450000, dupCoin: 200, eng: 'flat6', paint: 0x585554,
+    pg: { nose: 2.39, tail: -2.61, sill: 0.24, shF: 0.9, shR: 0.9, split: 0.94, sY: 0.57, sT: 0.12, sZ0: 0.95, sZ1: -1.3, hood: [0.95, 2.3], deck: [-2.58, -1.6], aF: 1.33, aR: -1.33, aY: 0.37, aRr: 0.43 },
+    colors: [['슬레이트 그레이', 0x585554], ['그랑프리 화이트', 0xeeeee8], ['인디언 레드', 0xb0141a], ['미노 블루', 0x2a4f8a], ['플래티넘 실버', 0xb8bcc2, { m: 0.9, r: 0.24 }], ['블랙', 0x121315, { m: 0.55, r: 0.2 }]],
+    seats: [[0.36, 0.48, 0.0], [-0.36, 0.48, 0.0], [0.33, 0.5, -0.85], [-0.33, 0.5, -0.85]], wheel: [0.36, 0.92, 0.45, -0.45, 0.17], hb: [[-0.95, 0.12, -2.61, 0.95, 1.25, 2.39]],
+    fire: { at: [[0.59, 0.33, -2.49, 0.045]], dir: [0, 0, -1] },
+    desc: '포르쉐(Porsche) 911 터보 (930 · 1975) — 실제 차를 본뜬 3D 모델 (제작 Lionsharp Studios · CC BY 4.0 · 설정 › 정보에 크레딧). 넓은 뒤 펜더와 고래 꼬리 날개의 고전 터보, 뒤에 작은 좌석 둘 · 휘파람 부는 수평대향 6기통 터보 소리' },
+  pickup_cyber: { veh: 'pickup', cls: 'cyber', name: 'CYBERTRUCK', brand: 'Tesla', car: 'Cybertruck', real: 'cyber', rar: 7, eps: 1, no: 'V021', box: 'eps', price: 999999, dupCoin: 200, eng: 'cyber', ev: 1, paint: 0xc3c7c8,
+    pg: { nose: 2.35, tail: -2.59, sill: 0.47, shF: 1.21, shR: 1.28, split: 1.11, sY: 0.84, sT: 0.12, sZ0: 1.2, sZ1: -1.2, hood: [1.75, 2.26], deck: [-2.56, -0.95], aF: 1.61, aR: -1.61, aY: 0.38, aRr: 0.44 },
+    colors: [['스테인리스', 0xc3c7c8, { m: 0.95, r: 0.38 }], ['새틴 블랙', 0x1a1b1d, { m: 0.3, r: 0.5 }], ['아크틱 화이트', 0xeef0ee], ['매트 아미 그린', 0x4b5233, { m: 0.2, r: 0.7 }], ['레이싱 레드', 0xc4161c], ['블루 스틸', 0x3a5a7a, { m: 0.9, r: 0.24 }]],
+    // 네 자리 모두 실내 (뒷자리는 적재함이 아니라 2열 · 04_motion.js 픽업 2~3번 자리 자세) · 앞자리도 0.6 아래라 다리를 앞으로 뻗음 (바닥 밑으로 다리가 나오지 않게)
+    seats: [[0.42, 0.57, 0.45], [-0.42, 0.57, 0.45], [0.42, 0.56, -0.48], [-0.42, 0.56, -0.48]], wheel: [0.42, 1.01, 0.9, -0.5, 0.18], hb: [[-0.95, 0.14, -2.59, 0.95, 1.4, 2.35]],
+    desc: '테슬라(Tesla) 사이버트럭 — 실제 차를 본뜬 3D 모델 (제작 vasyl.yarmola · CC BY 4.0 · 설정 › 정보에 크레딧). 꺾인 스테인리스 판 차체와 앞뒤를 가로지르는 빛 띠, 덮인 적재함 · 기어 없이 차오르는 전기 모터 소리 (배기 불꽃 없음)' },
 };
 // v41.1 도색: 옛 차량 스킨(스트라이커 GT · 펄스 X9 · 엠버서더 L · SOVEREIGN · IMPERIAL · TITAN)에도 기본 색 6가지 — 첫째 = 원래 색 (정점 색으로 구운 차체를 05_models_veh.js splitPaint 가 body 로 옮김)
 //  같은 모델의 다른 스킨 색(레이싱 레드 ↔ 선셋 옐로 등)은 서로 넣지 않음 — 그 스킨을 따로 모으는 뜻이 남게 · pm = 원래 차체 재질 값(광택 · 도장) · pg = 무늬 자리
@@ -125,7 +175,7 @@ const VSKINS = {
   for (const [ids, k] of [[['sedan_gt_red', 'sedan_gt_yellow', 'sedan_gt_xmas'], 'gt'], [['sedan_hyper_green', 'sedan_hyper_white', 'sedan_hyper_xmas'], 'hyper'], [['sedan_lux_black', 'sedan_lux_gold'], 'lux'], [['sedan_sovereign'], 'sov'], [['uaz_imperial'], 'imp'], [['pickup_titan'], 'titan']]) for (const id of ids) VSKINS[id].pg = PGS[k];
 })();
 const VEH_SKIN_TYPES = { sedan: '승용차', coupe: '2인승 세단', buggy: '버기', uaz: 'SUV', pickup: '픽업트럭', moto: '오토바이', horse: '말', bike: '자전거', brdm: 'BRDM' };   // 초대규모 2부 자전거 (05_models_vskin_bike.js)   // v31 BRDM (플레어건 보급 장갑차)   // v42 버기 (아직 스킨 없음 — 창고에 기본 버기만)
-const VCLS_NAME = { longtail: '롱테일 슈퍼카', w16: '쿼드 터보 하이퍼카', gtr: '서킷 하이퍼카', sesto: '카본 슈퍼카', cc850: '그랜드 하이퍼카', gemera: '4인승 메가 GT', revuelto: 'V12 하이브리드 슈퍼카', ardente: '슈퍼 SUV', fulmine: '오픈 슈퍼카', sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 SUV', aurelion: '하이퍼카', titan: '럭셔리 오프로드', sovereign: '초호화 세단', sport: '스포츠카', lux: '럭셔리카', hyper: '하이퍼카', racer: '오토바이', cruiser: '오토바이', white: '말', black: '말' };
+const VCLS_NAME = { longtail: '롱테일 슈퍼카', w16: '쿼드 터보 하이퍼카', gtr: '서킷 하이퍼카', sesto: '카본 슈퍼카', cc850: '그랜드 하이퍼카', gemera: '4인승 메가 GT', revuelto: 'V12 하이브리드 슈퍼카', lpi: 'V12 하이브리드 쐐기', lpise: '리버리 슈퍼카', gallardo: 'V10 슈퍼카', gdrift: '드리프트 슈퍼카', c8: '미드십 스포츠카', ghost: '플래그십 리무진', p930: '클래식 터보', cyber: '전기 픽업트럭', ardente: '슈퍼 SUV', fulmine: '오픈 슈퍼카', sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 SUV', aurelion: '하이퍼카', titan: '럭셔리 오프로드', sovereign: '초호화 세단', sport: '스포츠카', lux: '럭셔리카', hyper: '하이퍼카', racer: '오토바이', cruiser: '오토바이', white: '말', black: '말' };
 (() => {
   const K = VehModels.kit, { VB, mtx, arch, side, tube, ball, wheelGeo, SEAT_C, TRIM } = K;
   // 크롬 휠 살(바퀴와 함께 돈다): 테 + 바퀴살 + 허브

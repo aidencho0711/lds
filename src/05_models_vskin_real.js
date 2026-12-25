@@ -2,6 +2,9 @@
 // 05_models_vskin_real.js — v41.6 실제 차 모델: 내려받은 CC BY 모델을 게임용으로 구운 것 (assets/cars/<id>.bin — tools/car_bake.js · 출처 assets/cars/README.md · 크레딧 설정 › 정보)
 //  · v41.7 실제 차 여섯 (V008~V013): ALIEEEN 의 무료 모델 (CC BY 4.0) — CHIRON(Bugatti) · P1 GTR(McLaren) · SESTO ELEMENTO · REVUELTO(Lamborghini) · CC850 · GEMERA(Koenigsegg)
 //    로고는 굽기에서 지우고, 캘리퍼 · 디스크는 원본 것 · 연출 자리(efxOf)는 구운 머리글(헤드램프 빛 가운데 hl · 상자 box)과 스킨의 핸들 자리에서
+//  · v42.5 실제 차 여덟 (V014~V021) + URUS (V005 — 자체 디자인 ARDENTE RS 였던 UAZ 스킨을 실제 차로 · 받기 전에는 ARDENTE RS 코드 모양):
+//    COUNTACH LPI 800-4 · COUNTACH SE · GALLARDO · GALLARDO DRIFT (ALIEEEN) · CORVETTE C8 (Haris3D) — 2인승 세단 · GHOST (kurojishi) · 911 TURBO (Lionsharp Studios) — 세단 ·
+//    URUS (Kai Xiang) — SUV · CYBERTRUCK (vasyl.yarmola) — 픽업트럭 (모두 CC BY 4.0) · URUS · CYBERTRUCK 은 텍스처 한 장에 모든 부품이 든 모델이라 굽기가 조각마다 텍스처 색을 뽑아 나눔 (car_bake.js tex)
 //  · 765LT SPIDER (V007): zizian 의 「3d model Supercar McLaren 765LT VR Ready」 (Sketchfab · CC BY 4.0) — 삼각형 22만 → 약 3.2만 · 로고와 다른 모델 이름이 붙은 부품은 지우고
 //    원본에 없는 브레이크 디스크 · 캘리퍼는 굽기 도구가 코드로 더함 (McLaren · 765LT 는 McLaren Automotive 의 상표 — 이 게임은 McLaren 과 관계없음)
 //  · 로비가 뜬 뒤(페이지가 다 뜨고 4초) 늦게 하나씩 받는다 (가진 차 먼저 · v41.7) — c/car-<id>.해시.bin (서비스 워커가 캐시) · 그 전에 상점 · 창고가 그 차를 그리려 하면 바로 받기 시작

@@ -156,6 +156,166 @@ const CARS = {
     keep: KEEP({ rim: [5600, 0] }),   // 얇은 육각 그물 살 — 줄이면 끊어짐 (원본 5442)
     flipMat: /^material$/,   // 왼쪽(+x · 게임이 쓰는 쪽) 휠은 원본 법선이 차 안쪽을 봄 (넓이 77 %) — 바깥면이 가려 살이 머리카락처럼 보이던 것 · 오른쪽 휠은 버리는 쪽
   },
+  // ---- v42.5 새 실제 차 아홉 (모두 CC BY 4.0) — ALIEEEN 넷 · Haris3D · kurojishi · Lionsharp Studios · Kai Xiang · vasyl.yarmola
+  countach: {
+    title: 'Free Lamborghini Countach 2021', author: 'ALIEEEN', license: 'CC-BY-4.0', src: 'https://sketchfab.com/3d-models/free-lamborghini-countach-2021-cf4e16b74ef7499abbdf591c665fc0ee',
+    rot: 0, wb: 2.66, wheelAuto: true,
+    rules: [
+      [/^Body$/, 'body', 0xffffff], [/^(Black_parts|Carbon|Extra_things|engine)$/, 'gloss'], [/^(Interior|Vents)$/, 'matte'], [/^Windows$/, 'sglass', 0x3a4450], [/^Mirror$/, 'chrome', 0xc9cdd1],
+      [/^Material\.005$/, 'fx.hl0', 0xfff6e8], [/^Material$/, null], [/^Material\.006$/, 'gloss', 0x0b0b0c],
+      [/^Material\.003$/, 'fx.tail', 0xff1e28], [/^Material\.002$/, null], [/^Material\.004$/, 'gloss', 0x2a2a2c],
+      [/^Turning_(right|left)_light$/, 'gloss', 0x5a3410], [/^(Lamborghini_Logo|Material\.001)$/, null],
+      [/^Tires$/, 'tyre', 0x1e1e1f], [/^(Carbon_Rims|Disk)$/, 'rim'], [/^Brake$/, 'gloss'],
+    ],
+    keep: KEEP(),
+  },
+  countachse: {
+    title: 'Free Lamborghini countach SE', author: 'ALIEEEN', license: 'CC-BY-4.0', src: 'https://sketchfab.com/3d-models/free-lamborghini-countach-se-1fba239e5e66456eb5cff55f96485f00',
+    rot: 0, wb: 2.66, wheelAuto: true,
+    rules: [
+      [/^Material\.00[478]$/, null],   // 진열 상자 (벽 · 바닥 · 테두리)
+      [/^Body$/, 'body', 0xffffff], [/^(Body\.002|Back_colors|Material\.00[23])$/, 'gloss'],   // 차체(원본 로사 마우브)만 도색 — 청록 · 분홍 · 복숭아 리버리 조각과 금 장식은 원본 색 그대로
+      [/^Gold$/, 'gloss', 0xb8862e], [/^(special_carbon|Carbon|Black_parts|Black_part2|Extra_things)$/, 'gloss'], [/^(Interior|Vents)$/, 'matte'], [/^Windows$/, 'sglass', 0x3a4450],
+      [/^Material\.005$/, 'fx.hl0', 0xfff6e8], [/^Material$/, null], [/^Material\.006$/, 'gloss', 0x0b0b0c], [/^Material\.009$/, 'fx.tail', 0xff1e28],
+      [/^Turning_(right|left)_light$/, 'gloss', 0x5a3410], [/^(Lamborghini_Logo|Material\.001)$/, null],
+      [/^Tires$/, 'tyre', 0x1e1e1f], [/^Disk$/, 'rim'], [/^Brake$/, 'gloss'],
+    ],
+    rimIn: [[/^Gold$/, null]],   // 금 휠은 금 장식과 한 재질 — 바퀴 원기둥 속 것만 휠로
+    keep: KEEP(),
+  },
+  gallardo: {
+    title: 'Free Lamborghini Gallardo 2004', author: 'ALIEEEN', license: 'CC-BY-4.0', src: 'https://sketchfab.com/3d-models/free-lamborghini-gallardo-2004-e6a7d7e98f4c46ca841eb930184b0f09',
+    rot: 180, wb: 2.66, wheelAuto: true,
+    rules: [
+      [/^Main_Body$/, 'body', 0xffffff], [/^(plasticbottomplates|Vents|interior|interior_plastics)$/, 'matte'], [/^WindshieldWindows$/, 'sglass', 0x3a4450], [/^Material$/, 'sglass', 0x3a4450],
+      [/^Headlights_Base$/, 'gloss'], [/^(Headlights|Material\.002)$/, 'fx.hl0', 0xfff6e8], [/^Headlights_Glass$/, null],
+      [/^Tail_lights_red$/, 'fx.tail', 0xff1e28], [/^Tail_lights_white$/, 'gloss', 0x2a2a2c], [/^Tail_lights_black$/, 'gloss', 0x0b0b0c], [/^Tail_lights_Glass(_white)?$/, null],
+      [/^Turn_signal_(left|right)$/, 'gloss', 0x5a3410], [/^Exhaust$/, 'chrome', 0x8a8c90, { exh: 1 }], [/^Material\.004$/, 'chrome', 0xc9cdd1],
+      [/^(Lamborghini_Logo|Material\.001)$/, null],
+      [/^Tires$/, 'tyre', 0x1e1e1f], [/^(Rims|disk)$/, 'rim'], [/^brake$/, 'gloss'],
+    ],
+    keep: KEEP(),
+  },
+  tokyo: {
+    title: 'Free Lamborghini Gallardo Tokyo Drift', author: 'ALIEEEN', license: 'CC-BY-4.0', src: 'https://sketchfab.com/3d-models/free-lamborghini-gallardo-tokyo-drift-4e52dc4049f54cecb0b0445379c9a5c3',
+    rot: 180, wb: 2.66, wheelAuto: true,
+    rules: [
+      [/^Main_Body\.001$/, 'body', 0xffffff], [/^(interior|interior_plastics|plastics|Vents)$/, 'matte'], [/^(Plastics|Wing_Holder|Wing|Side_Mirrors|engine|Headlights_Base|Top_Headlights|Headlight_Yellow)$/, 'gloss'],
+      [/^(WindshieldWindows|Engine_Window)$/, 'sglass', 0x3a4450], [/^Headlights$/, 'chrome', 0xb8bcc0], [/^Headlight_Light$/, 'fx.hl0', 0xfff6e8], [/^gold_chin_holderWindow_Golds$/, 'chrome'], [/^Mirros$/, 'chrome', 0xc9cdd1],
+      [/^Tail_lights_red$/, 'fx.tail', 0xff1e28], [/^Tail_lights_white$/, 'gloss', 0x2a2a2c], [/^Tail_lights_black$/, 'gloss', 0x0b0b0c], [/^Tail_lights_Glass(_white)?$/, null],
+      [/^exhaust$/, 'chrome', 0x8a8c90, { exh: 1 }],
+      [/^(White|Black)_Tires$/, 'tyre', 0x1e1e1f], [/^((White|Black)_Rims|disk)$/, 'rim'], [/^(Golden|Red)_brake$/, 'gloss'],
+    ],
+    keep: KEEP(),
+  },
+  corvette: {
+    title: '2019 Chevrolet Corvette C8 Stingray', author: 'Haris3D (Hari Prasath R)', license: 'CC-BY-4.0', src: 'https://sketchfab.com/3d-models/2019-chevrolet-corvette-c8-stingray-790c40ccff6843eab0b7b4bd18421ff8',
+    rot: 180, wb: 2.66, wheelAuto: true,
+    rules: [
+      [/^Body_Color$/, 'body', 0xffffff], [/^(Black|Plastic|Painted_Black|Engine_Cover)$/, 'gloss', 0x0b0b0c], [/^(Carbon_Fiber|Misc|Misc_2|Lights)$/, 'gloss'], [/^Invisible_Unimportant_Black$/, null],
+      [/^(Interior|Seats_.*|Carpet|Interior_.*|Gauges|Mat_supergt\.209|Bolt_2_Interior|Grill_4_Speakers|Engine_Decals)$/, 'matte'], [/^Grille_\d$/, 'matte', 0x111112],
+      [/^(Other_Glasses_than_Windshield|Windshield|Dark_Engine_View_Glass)$/, 'sglass', 0x3a4450], [/^Mirror$/, 'chrome', 0xc9cdd1], [/^Aluminium$/, 'chrome', 0xb0b4b8], [/^Chrome_Engine_Pipes.*$/, 'chrome', 0xb0b4b8],
+      [/^Chrome$/, 'chrome', 0x9a9ca0, { exh: 1 }],
+      [/^(Day_Lights|Headlights)$/, 'fx.hl0', 0xfff6e8], [/^(Taillights|Brake_Lights)$/, 'fx.tail', 0xff1e28], [/^Reverse_Lights$/, 'gloss', 0x2a2a2c], [/^(Right|Left)_Indicator$/, 'gloss', 0x5a3410],
+      [/^(Badges|License_Plate.*)$/, null],
+      [/^Tire_(Treads|Sidewall)$/, 'tyre', 0x1e1e1f], [/^(material|Brake_Disc)$/, 'rim'],
+    ],
+    // 램프 렌즈 유리(앞뒤 끝)는 버림 — 빛을 가림
+    fx: [{ k: null, mat: 'Other_Glasses_than_Windshield', t: (c, n, B) => c[2] > B.z1 - 0.75 || c[2] < B.z0 + 0.6 },
+      { k: null, mat: 'Black', t: (c) => Math.abs(c[0]) < 0.065 && c[1] > 0.725 && c[1] < 0.755 && c[2] > -2.155 && c[2] < -2.1 }],   // 번호판 자리 위 문장 (LDEXH · 4 cm)
+    keep: KEEP(),
+  },
+  ghost: {
+    title: 'Rolls Royce Ghost', author: 'kurojishi', license: 'CC-BY-4.0', src: 'https://sketchfab.com/3d-models/rolls-royce-ghost-1f614e803fc24946b83bdc2dd9926d62',
+    rot: 0, wb: 2.66, wheelAuto: true,
+    rules: [
+      [/^primary_paint_shad$/, 'body', 0xffffff], [/^secondary_paint_shad$/, 'gloss'], [/^ext_gloss_shad$/, 'gloss'], [/^(int_blocking_shad|ext_matte_shad)$/, 'matte'],
+      [/^(ext_chrome_shad|hdlight_inner_chrome_shad|tailight_int_chrome_shad|mirror_glass_shad)$/, 'chrome', 0xd0d4d8], [/^windshield_shad1$/, 'sglass', 0x3a4450],
+      [/^(small_light_shad|headlight_beam_shad)$/, 'fx.hl0', 0xfff6e8], [/^(ext_light_shad|tailight_red_strip_shad)$/, 'fx.tail', 0xff1e28],
+      [/^(extra_light_glass_shad|light_glass_shad|brake_light_glass_shad|hdlight_inner_glass_shad|tailinght_inner_glass_shad)$/, null],
+      [/^wheel_rubber_shad$/, 'tyre', 0x1e1e1f], [/^rim_shad$/, 'rim'], [/^brake_shad$/, 'gloss'],
+    ],
+    // 배지(LDEXH 로 찾음): 트렁크 가운데 · 그릴 위 가운데 크롬 조각 (7 cm · 4 cm) — 차 로고라 지움
+    fx: [{ k: null, mat: 'ext_chrome_shad', t: (c) => Math.abs(c[0]) < 0.045 && ((c[1] > 0.73 && c[1] < 0.84 && c[2] < -2.2) || (c[1] > 0.66 && c[1] < 0.74 && c[2] > 1.98)) }],
+    keep: KEEP(),
+  },
+  p911: {
+    title: 'FREE 1975 Porsche 911 (930) Turbo', author: 'Lionsharp Studios', license: 'CC-BY-4.0', src: 'https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e',
+    rot: 0, wb: 2.66, wheelAuto: true,
+    drop: { node: /^Object_49$/ },   // 앞 펜더에서 솟은 안테나 막대 (크롬 912 삼각형)
+    cut: { node: /^Object_76$/, t: (c) => c[1] > 1.53 },   // 안테나 끝 (원본 좌표)
+    rules: [
+      [/^paint$/, 'body', 0xffffff], [/^(coat|930_lights_refraction|plate|930_stickers|material_0)$/, null],   // 투명 코팅 껍질 · 렌즈 굴절 · 번호판 · 스티커 · 바닥판
+      [/^930_plastics$/, 'gloss'], [/^black$/, 'gloss', 0x0b0b0c], [/^930_chromes$/, 'chrome'], [/^glass$/, 'sglass', 0x3a4450], [/^930_wunderbaum$/, null],   // 거울에 걸린 방향제(상표 모양)는 뺌
+      [/^930_lights$/, 'gloss'],
+      [/^930_tire$/, 'tyre', 0x1e1e1f], [/^930_rim$/, 'rim'],
+    ],
+    // 램프: 앞 둥근 헤드램프 · 뒤 띠 램프 (한 재질) — 앞 끝 · 뒤 끝 것을 빛 연출로
+    fx: [
+      { k: 'fx.hl0', mat: '930_lights', col: 0xfff6e8, t: (c, n, B) => c[2] > B.z1 - 0.55 && c[1] > 0.45 },
+      { k: 'fx.tail', mat: '930_lights', col: 0xff1e28, t: (c, n, B) => c[2] < B.z0 + 0.35 && c[1] > 0.55 },
+      // 글자 · 문장 (LDEXH 로 찾음): 엔진 덮개의 「turbo」 글씨 (16 cm) · 보닛 앞 문장 (5 cm) — 지움
+      { k: null, mat: '930_plastics', t: (c) => (Math.abs(c[0]) < 0.1 && c[1] > 0.7 && c[1] < 0.76 && c[2] < -2.35 && c[2] > -2.42) || (Math.abs(c[0]) < 0.035 && c[1] > 0.6 && c[1] < 0.65 && c[2] > 2.06 && c[2] < 2.14) },
+    ],
+    keep: KEEP(),
+  },
+  // URUS (UAZ 스킨 ARDENTE RS 를 실제 차로 — 2026-12-25 사용자 지시): 재질이 넷뿐(바퀴 · 램프 한 장 · 차체 한 장 · 유리) — 텍스처 색으로 나눔 (tex)
+  //  원본 좌표: 앞이 −z · 바퀴 가운데 y 30.2 · z −63.9(앞) / 129.0(뒤) · 타이어 반지름 25.7 · 휠 반지름 약 20
+  urus: {
+    title: 'Lamborghini Urus 2018', author: 'Kai Xiang (kirikom9000)', license: 'CC-BY-4.0', src: 'https://sketchfab.com/3d-models/lamborghini-urus-2018-32964087f5d24c3e90482724ddfc2fef',
+    rot: 180, wb: 2.4, wheelAuto: true,
+    tex: {
+      mat: /^(wheellight|body)$/,
+      f: ({ m, col, uv, c }) => {
+        const lum = (col[0] + col[1] + col[2]) / 3, yellow = col[0] > 200 && col[1] > 160 && col[2] < 90;
+        if (m === 'body') {
+          if (col[3] < 128) return null;   // 투명 자리 (그릴 구멍)
+          if (uv[0] > 0.43 && uv[0] < 0.62 && uv[1] > 0.55 && uv[1] < 0.76) return null;   // 앞 방패 배지
+          return yellow ? 'paint' : lum > 200 ? 'lite' : lum > 90 ? 'grey' : 'dark';
+        }
+        const zc = Math.abs(c[2] + 63.9) < Math.abs(c[2] - 129.0) ? -63.9 : 129.0, d = Math.hypot(c[1] - 30.2, c[2] - zc);
+        if (d < 26.5 && Math.abs(c[0]) > 30) {   // 바퀴 원기둥 속
+          if (yellow) return 'cal';   // 노란 캘리퍼 (차체 · 안 돎)
+          if (uv[0] > 0.77 && uv[1] > 0.66 && uv[1] < 0.93) return 'cap';   // 가운데 캡 (원본 로고 — 민무늬로)
+          return lum < 60 && d > 19.8 ? 'tyre' : 'rim';
+        }
+        if (col[0] > 200 && col[1] < 80) return 'tail';
+        if (col[0] > 200 && col[1] < 170 && col[2] < 80) return 'amber';
+        if (lum > 190) return c[2] < -95 ? 'hl' : 'lite';
+        return lum > 90 ? 'grey' : 'dark';
+      },
+    },
+    rules: [
+      [/^body#paint$/, 'body', 0xffffff], [/#dark$/, 'gloss'], [/#grey$/, 'matte'], [/#lite$/, 'chrome', 0xc9cdd1], [/^glass$/, 'sglass', 0x3a4450],
+      [/^wheellight#hl$/, 'fx.hl0', 0xfff6e8], [/^wheellight#tail$/, 'fx.tail', 0xff1e28], [/^wheellight#amber$/, 'gloss', 0x5a3410], [/^wheellight#cal$/, 'gloss'],
+      [/^wheellight#tyre$/, 'tyre', 0x1e1e1f], [/^wheellight#rim$/, 'rim'], [/^wheellight#cap$/, 'rim', 0x222324],
+    ],
+    // 코 끝 방패 문장은 지우지 않음: 지우면 밑의 검은 문장 · 구멍이 드러남 — 텍스처 대신 차체 도색 한 색이라 무늬 없는 판으로 보임 (v42.5 확인)
+    keep: KEEP(),
+  },
+  // 사이버트럭 (픽업 스킨): 앞이 +z · 바퀴 가운데 y −2.495 · z 0.595(뒤) / 3.855(앞) · 반지름 0.385 · 전기차라 배기 없음
+  cyber: {
+    title: 'Tesla Cybertruck', author: 'vasyl.yarmola', license: 'CC-BY-4.0', src: 'https://sketchfab.com/3d-models/tesla-cybertruck-936a6e7c4e6f46e1a3b270c93c8ea2ee',
+    rot: 0, wb: 3.22, wheelAuto: true,
+    tex: {
+      mat: /^(wheel_mat|light_mat|body_mat)$/,
+      f: ({ m, col, em, uv, c }) => {
+        if (m === 'body_mat') return uv[0] > 0.72 && uv[1] < 0.09 ? null : 'trim';   // 뒤 번호판 글자
+        if (m === 'wheel_mat') { const zc = c[2] > 2.2 ? 3.855 : 0.595; return Math.hypot(c[1] + 2.495, c[2] - zc) > 0.385 * 0.7 ? 'tyre' : 'rim'; }
+        if (em[0] > 180 && em[1] < 70) return 'tail';
+        if (em[0] > 200 && em[1] >= 70 && em[1] < 190) return 'amber';
+        if (em[0] > 200 && em[1] > 200 && em[2] > 200) return c[2] > 4.0 ? 'hl' : 'lite';
+        return 'dark';
+      },
+    },
+    rules: [
+      [/^car_paint_mat$/, 'body', 0xffffff], [/^body_mat#trim$/, 'gloss'], [/^trunk_mat$/, 'gloss'], [/^interior_mat$/, 'matte'],
+      [/^glass_windows_mat$/, 'sglass', 0x3a4450], [/^glass_light_mat$/, null],
+      [/^light_mat#hl$/, 'fx.hl0', 0xfff6e8], [/^light_mat#tail$/, 'fx.tail', 0xff1e28], [/^light_mat#amber$/, 'gloss', 0x5a3410], [/^light_mat#lite$/, 'chrome', 0xd8dadc], [/^light_mat#dark$/, 'gloss', 0x0b0b0c],
+      [/^wheel_mat#tyre$/, 'tyre', 0x1e1e1f], [/^wheel_mat#rim$/, 'rim'],
+    ],
+    keep: KEEP({ tyre: [2400, 100] }),   // 굵은 오프로드 타이어 무늬
+  },
 };
 const CAR = CARS[ID];
 if (!CAR || !SRC || !fs.existsSync(SRC)) { console.error('사용: node tools/car_bake.js <' + Object.keys(CARS).join('|') + '> <scene.gltf> [모듈 폴더]'); process.exit(1); }
@@ -193,9 +353,14 @@ const mulN = (m, p) => nrm([m[0] * p[0] + m[4] * p[1] + m[8] * p[2], m[1] * p[0]
     if (CAR.mats && mn in CAR.mats) r = [CAR.mats[mn][0], CAR.mats[mn][1], CAR.mats[mn][2] || {}];
     else for (const R of CAR.rules || []) if (R[0].test(mn)) { r = [R[1], R[2], R[3] || {}]; break; }
     if (!r) throw new Error('설정에 없는 재질: ' + mn);
-    if (r[1] === undefined || r[1] === null) r[1] = AUTO[mn] === undefined ? 0x808080 : AUTO[mn];
+    if (r[1] === undefined || r[1] === null) { r[1] = AUTO[mn] === undefined ? 0x808080 : AUTO[mn]; r.auto = 1; }   // 색을 비운 묶음: 삼각형마다 뽑은 텍스처 색(tex)이 있으면 그것
     return (MAT[mn] = r);
   };
+
+  // 텍스처 픽셀 (tex 용) — 없으면 null · 색 뽑기는 UV 를 0~1 로 감아 가장 가까운 픽셀
+  const TXC = new Map();
+  const texPx = async (tx) => { if (!tx || !sharp) return null; if (TXC.has(tx)) return TXC.get(tx); const { data, info } = await sharp(Buffer.from(tx.getImage())).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); const r = { d: data, w: info.width, h: info.height }; TXC.set(tx, r); return r; };
+  const texAt = (I, uv) => { if (!I) return [0, 0, 0, 255]; const x = Math.min(I.w - 1, Math.floor((((uv[0] % 1) + 1) % 1) * I.w)), y = Math.min(I.h - 1, Math.floor((((uv[1] % 1) + 1) % 1) * I.h)), o = (y * I.w + x) * 4; return [I.d[o], I.d[o + 1], I.d[o + 2], I.d[o + 3]]; };   // [r, g, b, 알파]
 
   // ---------- 1. 원본 삼각형 (원본 좌표) ----------
   //  T: { p: [a, b, c] (원본 좌표), n: 면 법선(원본 법선 쪽으로 감기 맞춤), m: 재질 이름, w: 바퀴 노드 이름 | null }
@@ -209,7 +374,10 @@ const mulN = (m, p) => nrm([m[0] * p[0] + m[4] * p[1] + m[8] * p[2], m[1] * p[0]
       const mn = strip(pr.getMaterial() ? pr.getMaterial().getName() : ''), pos = pr.getAttribute('POSITION'), nor = pr.getAttribute('NORMAL'), idx = pr.getIndices();
       const cnt = idx ? idx.getCount() : pos.getCount();
       if (CAR.drop && CAR.drop.mat && CAR.drop.mat.test(mn)) { dropped += cnt / 3; continue; }
-      if (!matOf(mn)[0]) { dropped += cnt / 3; continue; }
+      // v42.5 tex: 텍스처 한 장(아틀라스)에 도색 · 장식 · 램프 · 바퀴가 같이 든 모델(URUS · 사이버트럭) — 삼각형 가운데 UV 의 텍스처 색(+ 발광 색)을 뽑아
+      //  CAR.tex.f({ m 재질, col [r,g,b,알파] 0~255 sRGB, em 발광 색, uv, c 원본 좌표 가운데 }) 가 돌려준 이름을 「재질#이름」으로 (null = 버림) · 색을 비운 규칙이면 뽑은 색을 정점 색으로
+      const TX = CAR.tex && CAR.tex.mat.test(mn) ? { b: await texPx(pr.getMaterial().getBaseColorTexture()), e: await texPx(pr.getMaterial().getEmissiveTexture()), uv: pr.getAttribute('TEXCOORD_0') } : null;
+      if (!TX && !matOf(mn)[0]) { dropped += cnt / 3; continue; }
       const P = [], N = [], e = [0, 0, 0];
       for (let i = 0; i < pos.getCount(); i++) { pos.getElement(i, e); P.push(mulP(W, e)); if (nor) { nor.getElement(i, e); N.push(mulN(W, e)); } }
       for (let i = 0; i < cnt; i += 3) {
@@ -217,6 +385,13 @@ const mulN = (m, p) => nrm([m[0] * p[0] + m[4] * p[1] + m[8] * p[2], m[1] * p[0]
         let a = P[ia], b = P[ib], c = P[ic]; const fn = cross(sub(b, a), sub(c, a)); if (len(fn) < 1e-12) continue;
         if (nor) { const vn = [N[ia][0] + N[ib][0] + N[ic][0], N[ia][1] + N[ib][1] + N[ic][1], N[ia][2] + N[ib][2] + N[ic][2]]; if (dot(fn, vn) < 0) { const t = b; b = c; c = t; flipped++; } }
         if (CAR.flipMat && CAR.flipMat.test(mn)) { const t = b; b = c; c = t; }   // v42.4 원본 법선이 거꾸로(안쪽)인 재질 — 앞면만 그리면 바깥면이 사라짐 (REVUELTO 왼쪽 휠)
+        if (CAR.cut && CAR.cut.node.test(node.getName()) && CAR.cut.t([(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3])) { dropped++; continue; }   // v42.5 cut: 노드의 일부만 버림 (원본 좌표 · 상자 · 길이 계산 전에)
+        if (TX) {
+          const u = [0, 0], uv = [0, 0]; for (const v of [ia, ib, ic]) { TX.uv.getElement(v, u); uv[0] += u[0] / 3; uv[1] += u[1] / 3; }
+          const col = texAt(TX.b, uv), em = texAt(TX.e, uv), cc = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3];
+          const nm = CAR.tex.f({ m: mn, col, em, uv, c: cc }); if (nm === null) { dropped++; continue; }
+          T.push({ p: [a, b, c], m: mn + '#' + nm, w: wg, nd: node.getName(), col: (col[0] << 16) | (col[1] << 8) | col[2] }); continue;
+        }
         T.push({ p: [a, b, c], m: mn, w: wg, nd: node.getName() });
       }
     }
@@ -272,7 +447,7 @@ const mulN = (m, p) => nrm([m[0] * p[0] + m[4] * p[1] + m[8] * p[2], m[1] * p[0]
   // 찾기 도움: LDBOX="x0,y0,z0,x1,y1,z1" (게임 좌표) 이면 가운데가 그 상자 안인 삼각형을 노드 · 재질별로 세어 보여 줌 (지울 조각 찾기)
   if (process.env.LDBOX) { const b = process.env.LDBOX.split(',').map(Number), cnt = {}; for (const t of T) { const c = cen(t.p); if (c[0] > b[0] && c[1] > b[1] && c[2] > b[2] && c[0] < b[3] && c[1] < b[4] && c[2] < b[5]) cnt[t.nd + ' · ' + t.m] = (cnt[t.nd + ' · ' + t.m] || 0) + 1; } console.log('LDBOX', cnt); }
   for (const t of T) {
-    const [k, col, opt] = matOf(t.m);
+    const [k, col0, opt] = matOf(t.m), col = MAT[t.m].auto && t.col !== undefined ? t.col : col0;
     if (opt.exh) EXH.push(t);
     if (t.w) {   // 바퀴: 왼쪽 앞 · 뒤 하나씩만 (바퀴 가운데 기준)
       if (CAR.wheelX.includes(t.w)) continue;
@@ -294,6 +469,9 @@ const mulN = (m, p) => nrm([m[0] * p[0] + m[4] * p[1] + m[8] * p[2], m[1] * p[0]
     const bx = new Map(); list.forEach((t, i) => { const r = fnd(tv[i][0]); let b = bx.get(r); if (!b) bx.set(r, (b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9])); for (const q of t.p) for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k], q[k]); b[k + 3] = Math.max(b[k + 3], q[k]); } });
     return [...bx.values()];
   }
+  // 찾기 도움: LDEXH="x0,y0,z0,x1,y1,z1" 면 그 상자 안 삼각형을 재질마다 이어진 조각으로 나눠 4~20 cm 조각의 상자를 보여 줌 (배기구 끝 찾기)
+  if (process.env.LDEXH) { const b = process.env.LDEXH.split(',').map(Number), by = {}; for (const t of T) { if (t.w) continue; const c = cen(t.p); if (c[0] > b[0] && c[1] > b[1] && c[2] > b[2] && c[0] < b[3] && c[1] < b[4] && c[2] < b[5]) (by[t.m] || (by[t.m] = [])).push(t); }
+    for (const m in by) for (const x of boxes(by[m])) { const w = x[3] - x[0], h = x[4] - x[1]; if (w > (+process.env.LDEXHMIN || 0.04) && h > (+process.env.LDEXHMIN || 0.04) && w < (+process.env.LDEXHMAX || 0.2) && h < (+process.env.LDEXHMAX || 0.2)) console.log('LDEXH', m, x.map((v) => v.toFixed(3)).join(',')); } }
   let exh = CAR.exh || [];
   if (!CAR.exh && EXH.length) {
     const bs = boxes(EXH).filter((b) => Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) > 0.03), z0 = Math.min(...bs.map((b) => b[2]));

@@ -645,7 +645,7 @@ const Shop = (() => {
     else if (B.hv) T = [[`박격포 ${n((x) => x.k === 'gskin' && GSKINS[x.id].gun === 'mortar')}종`], [`플레어건 ${n((x) => x.k === 'gskin' && GSKINS[x.id].gun === 'flare')}종`], [`BRDM ${n((x) => x.k === 'vskin')}종`], [`EXCLUSIVE ${+P.filter((x) => x.rar === 8).reduce((a, x) => a + x.p, 0).toFixed(1)}%`, 'hot']];   // v31 중화기 상자
     else if (B.forge) T = [[`UPGRADE 각 ${FORGE_P.upg}%`], [`보증까지 ${Eco.forgeInfo().left}번`, 'hot']];
     else if (k === 'veh') T = [['차량 교환 코인 · 높은 확률'], [`차량 스킨 ${Object.keys(VSKINS).filter((id) => !VSKINS[id].box).length}종`]];
-    else if (B.eps) T = [[`엡실론 총기 ${n((x) => x.k === 'gskin' && x.rar === 7)}종 · 각 0.1%`, 'hot'], [`엡실론 차량 ${n((x) => x.k === 'vskin')}종`], ['총기 교환 코인 69.8%']];
+    else if (B.eps) T = [[`엡실론 총기 ${n((x) => x.k === 'gskin' && x.rar === 7)}종 · 각 0.1%`, 'hot'], [`엡실론 차량 ${n((x) => x.k === 'vskin')}종`], ['총기 교환 코인 68.3%']];
     else if (B.gun) T = [[`총기 스킨 ${gs}종`], ['총기 교환 코인 70%']];
     else if (B.mix) T = [[`투척·회복 ${sk(/^[th]_/)}종`], [`근접 ${sk(/^m_/)}종`], [`총기 ${gs}종`], ['울트라레어 6%', 'hot']];
     else if (B.xmas) T = [[`옷·장비 ${n((x) => x.k === 'skin')}종`], [`총기 ${gs}종`], [`차량 ${n((x) => x.k === 'vskin')}종`], [`EXCLUSIVE ${n((x) => x.rar === 8)}종 · 2%`, 'hot']];
@@ -724,7 +724,7 @@ const Shop = (() => {
         }
         sec.appendChild(grid); body.appendChild(sec);
       }
-      body.appendChild(more('차량 교환소 안내', `${COIN_NAME}은 차량 뽑기(높은 확률)와 출석 6일째 보상으로 얻습니다. 엡실론 차량 13종(IMPERIAL X-01 · AURELION GT · TITAN VANGUARD · SOVEREIGN ECLIPSE · ARDENTE RS · FULMINE R · 765LT SPIDER · CHIRON · P1 GTR · SESTO ELEMENTO · CC850 · GEMERA · REVUELTO)은 엡실론 금고에서도 각 0.1% 확률로 나옵니다. 교환한 차량은 창고 › 차량에서 장착하면, 경기 중 그 차종의 운전석에 탈 때 내 스킨으로 바뀝니다. AURELION GT · ARDENTE RS · FULMINE R 와 실제 차 7종은 창고 › 차량에서 도색도 고를 수 있습니다. 실제 차(McLaren 765LT · P1 GTR, Bugatti Chiron, Lamborghini Sesto Elemento · Revuelto, Koenigsegg CC850 · Gemera)는 실제 차를 본뜬 모델이라 값이 터무니없이 비싸고, 금고에서 겹쳐 나오면 코인 200개만 돌려받습니다 (모델 크레딧: 설정 › 정보). 2인승 슈퍼카(765LT · CHIRON · P1 GTR · SESTO ELEMENTO · CC850 · REVUELTO)는 새 차종 2인승 세단에, 4인승 GEMERA 는 세단에 씌워집니다. 슈퍼카는 세게 밟아 속도를 올리면 배기구에서 불꽃이 튀고, 차마다 엔진 소리가 다릅니다.`));
+      body.appendChild(more('차량 교환소 안내', `${COIN_NAME}은 차량 뽑기(높은 확률)와 출석 6일째 보상으로 얻습니다. 엡실론 차량 21종(IMPERIAL X-01 · AURELION GT · TITAN VANGUARD · SOVEREIGN ECLIPSE · URUS · FULMINE R · 765LT SPIDER · CHIRON · P1 GTR · SESTO ELEMENTO · CC850 · GEMERA · REVUELTO · COUNTACH LPI 800-4 · COUNTACH SE · GALLARDO · GALLARDO DRIFT · CORVETTE C8 · GHOST · 911 TURBO · CYBERTRUCK)은 엡실론 금고에서도 각 0.1% 확률로 나옵니다. 교환한 차량은 창고 › 차량에서 장착하면, 경기 중 그 차종의 운전석에 탈 때 내 스킨으로 바뀝니다. AURELION GT · FULMINE R 와 실제 차 16종은 창고 › 차량에서 도색도 고를 수 있습니다. 실제 차(McLaren 765LT · P1 GTR, Bugatti Chiron, Lamborghini Sesto Elemento · Revuelto · Countach · Gallardo · Urus, Koenigsegg CC850 · Gemera, Chevrolet Corvette, Rolls-Royce Ghost, Porsche 911 Turbo, Tesla Cybertruck)는 실제 차를 본뜬 모델이라 값이 터무니없이 비싸고, 금고에서 겹쳐 나오면 코인 200개만 돌려받습니다 (모델 크레딧: 설정 › 정보). 2인승 슈퍼카(765LT · CHIRON · P1 GTR · SESTO ELEMENTO · CC850 · REVUELTO · COUNTACH · GALLARDO · CORVETTE)는 2인승 세단에, 4인승 GEMERA · GHOST · 911 TURBO 는 세단에, URUS 는 SUV 에, CYBERTRUCK 은 픽업트럭에 씌워집니다. 슈퍼카는 세게 밟아 속도를 올리면 배기구에서 불꽃이 튀고(GHOST · 전기차 CYBERTRUCK 은 없음), 차마다 엔진 소리가 다릅니다.`));
       $('shopFoot').textContent = `${COIN_NAME} ${fmt(Eco.coin)}개 · 교환은 두 번 눌러 확인`;
     }
   }

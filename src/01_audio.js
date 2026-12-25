@@ -566,7 +566,7 @@ const Audio = (() => {
     brdm: { f0: 19, f1: 54, lp: 560, g: 0.32, w2: 'sawtooth' },        // v31 BRDM: 낮고 무거운 장갑차 디젤
     imperial: { f0: 30, f1: 98, lp: 1250, g: 0.22, w2: 'triangle' },   // 엡실론 IMPERIAL X-01: 더 높고 매끄러운 다기통 소리
     aurelion: { f0: 44, f1: 170, lp: 2400, g: 0.2, w2: 'square', q: 2.4, x3: { r: 2, w: 'triangle', g: 0.16 } },     // AURELION GT: 높이 도는 하이퍼카 (v41.7 V12 배음)
-    ardente: { f0: 32, f1: 128, lp: 1700, g: 0.22, w2: 'square' },     // v41 ARDENTE RS: 굵고 낮은 V8 슈퍼 SUV
+    ardente: { f0: 32, f1: 128, lp: 1700, g: 0.22, w2: 'square', tb: { f0: 1800, f1: 3400, g: 0.1 } },     // v41 ARDENTE RS: 굵고 낮은 V8 슈퍼 SUV · v42.5 URUS (같은 스킨): 트윈 터보 휘파람
     longtail: { f0: 44, f1: 182, lp: 2500, g: 0.2, w2: 'sawtooth', ws: 2.8, tb: { f0: 2100, f1: 3600, g: 0.1 } },   // v41.6 765LT SPIDER: 트윈 터보 V8 — 낮게 으르렁대다 높이 도는 롱테일 (v41.7 터보 휘파람)
     // v41.7 실제 슈퍼카 여섯
     w16: { f0: 30, f1: 124, lp: 1700, g: 0.22, w2: 'sawtooth', ws: 1.8, q: 1.2, nz: 0.48, nr: 2.2, tb: { f0: 1700, f1: 3900, g: 0.14 } },   // CHIRON: 낮고 매끄러운 W16 + 쿼드 터보가 빨아들이는 바람
@@ -575,6 +575,13 @@ const Audio = (() => {
     kv8: { f0: 42, f1: 178, lp: 2700, g: 0.21, w2: 'square', ws: 2.8, x3: { r: 2, w: 'square', g: 0.08 }, am: { r: 0.5, d: 0.18 }, tb: { f0: 2000, f1: 3600, g: 0.11 } },   // CC850: 플랫 플레인 트윈 터보 V8 — 날 선 으르렁
     tfg: { f0: 26, f1: 122, lp: 1900, g: 0.22, w2: 'square', ws: 2.6, am: { r: 0.333, d: 0.42 }, tb: { f0: 1600, f1: 3400, g: 0.12 }, ev: { f0: 480, f1: 2600, g: 0.07 } },   // GEMERA: 둥둥거리는 3기통 트윈 터보 + 전기 모터 셋
     v12: { f0: 60, f1: 250, lp: 3800, g: 0.19, w2: 'triangle', ws: 2.6, q: 3.0, x3: { r: 2, w: 'sawtooth', g: 0.2 }, ev: { f0: 640, f1: 2100, g: 0.04 } },   // REVUELTO: 자연흡기 V12 의 울부짖음 + 하이브리드
+    // v42.5 실제 차 여덟 (URUS 는 ardente 에 터보 휘파람)
+    lpi: { f0: 52, f1: 228, lp: 3400, g: 0.2, w2: 'sawtooth', ws: 2.9, q: 2.6, x3: { r: 2, w: 'triangle', g: 0.17 }, ev: { f0: 560, f1: 1800, g: 0.03 } },   // COUNTACH LPI 800-4 · SE: 거친 자연흡기 V12 + 슈퍼커패시터 윙
+    tv10: { f0: 50, f1: 212, lp: 3200, g: 0.2, w2: 'sawtooth', ws: 3.1, q: 2.2, x3: { r: 1.5, w: 'sawtooth', g: 0.2 }, tb: { f0: 2000, f1: 4000, g: 0.13 } },   // GALLARDO DRIFT: 트윈 터보를 단 V10 — 비명 위로 휘파람
+    lt2: { f0: 30, f1: 142, lp: 2000, g: 0.22, w2: 'square', ws: 2.4, q: 1.5, am: { r: 0.5, d: 0.3 }, x3: { r: 1, w: 'square', g: 0.06 } },   // CORVETTE C8: 크로스 플레인 V8 의 둥둥 · 우르릉
+    ghost: { f0: 28, f1: 92, lp: 980, g: 0.15, w2: 'sine', ws: 1.4, q: 1.0, nz: 0.12, x3: { r: 2, w: 'sine', g: 0.05 } },   // GHOST: 거의 들리지 않는 트윈 터보 V12
+    flat6: { f0: 40, f1: 166, lp: 2300, g: 0.2, w2: 'sawtooth', ws: 2.4, q: 1.8, am: { r: 0.333, d: 0.16 }, tb: { f0: 1500, f1: 3600, g: 0.16 } },   // 911 TURBO (930): 공랭 수평대향 6기통 + 크게 차오르는 터보 휘파람
+    cyber: { f0: 60, f1: 180, lp: 420, g: 0.07, w2: 'sine', ws: 1.2, q: 0.8, nz: 0.1, ev: { f0: 300, f1: 3300, g: 0.12 } },   // CYBERTRUCK: 엔진 대신 낮은 웅 + 높이 차오르는 전기 모터 (변속 없음 — VSKINS ev)
     fulmine: { f0: 50, f1: 196, lp: 2900, g: 0.19, w2: 'sawtooth', ws: 3.0, x3: { r: 1.5, w: 'sawtooth', g: 0.18 } },   // v41 FULMINE R: 날카롭게 높이 도는 V10 로드스터 (v41.7 V10 배음)
     titan: { f0: 21, f1: 58, lp: 640, g: 0.29, w2: 'sawtooth' },        // TITAN VANGUARD: 낮고 굵은 터보 디젤
     sovereign: { f0: 27, f1: 74, lp: 860, g: 0.15, w2: 'sine' },        // SOVEREIGN ECLIPSE: 아주 조용하고 부드러운 대배기량
