@@ -7,6 +7,7 @@
 //   · 원본 노드 변환을 펴서 게임 좌표로 — 축거를 세단 물리(2.66 m)에 맞춘 배율 · +z 앞 · +x 왼쪽(운전석) · 바닥 y 0 · 앞뒤 축 가운데가 원점
 //   · 재질 → 게임 묶음(body 도색 차체 · gloss 카본 · 유광 검정 · matte 실내 · 그릴 · chrome · sglass 유리)과 정점 색 (텍스처는 평균 색)
 //   · 원본이 양면 재질이라 삼각형마다 감기 방향을 원본 법선 쪽으로 맞춤 (게임 재질은 앞면만 그림)
+//     CAR.orient (v42.51): 원본 법선이 곳곳에서 안쪽인 모델(COUNTACH 둘) — 삼각형마다 양쪽으로 광선을 쏴 밖이 더 보이는 쪽을 앞면으로 · 양쪽이 다 보이는 얇은 판은 뒷면을 더함
 //   · 지우는 것: 상표 로고 · 다른 모델에서 온 이름의 부품 (CARS[id].drop)
 //   · 바퀴: 왼쪽 앞 · 뒤 바퀴 하나씩을 바퀴 가운데 기준으로 (오른쪽은 게임이 x 를 뒤집어 씀 — wheelFlip) · 타이어(wheel) · 휠(rim) 따로
 //     원본에 없는 브레이크 디스크(휠 안 · 같이 돎)와 캘리퍼(차체 · 안 돎)는 여기서 코드로 만들어 넣음
@@ -159,29 +160,35 @@ const CARS = {
   // ---- v42.5 새 실제 차 아홉 (모두 CC BY 4.0) — ALIEEEN 넷 · Haris3D · kurojishi · Lionsharp Studios · Kai Xiang · vasyl.yarmola
   countach: {
     title: 'Free Lamborghini Countach 2021', author: 'ALIEEEN', license: 'CC-BY-4.0', src: 'https://sketchfab.com/3d-models/free-lamborghini-countach-2021-cf4e16b74ef7499abbdf591c665fc0ee',
-    rot: 0, wb: 2.66, wheelAuto: true,
+    rot: 0, wb: 2.66, wheelAuto: true, orient: 1,   // v42.51 원본 법선이 곳곳에서 안쪽 — 옆 흡기 · 문 뒤 루버 · 문턱에 구멍이 났음
     rules: [
-      [/^Body$/, 'body', 0xffffff], [/^(Black_parts|Carbon|Extra_things|engine)$/, 'gloss'], [/^(Interior|Vents)$/, 'matte'], [/^Windows$/, 'sglass', 0x3a4450], [/^Mirror$/, 'chrome', 0xc9cdd1],
+      // v42.51 Extra_things(배기 끝 · 디퓨저 · 엔진 덮개 틀)는 삼각형이 모두 텍스처의 짙은 회색 자리 — 텍스처 평균(보라 빈자리가 섞임)으로 칠해 보라 · 회색으로 보였음
+      //  엔진은 삼각형마다 텍스처 색 (tex) · 유리는 원본처럼 짙게
+      [/^Body$/, 'body', 0xffffff], [/^Black_parts$/, 'gloss'], [/^Carbon$/, 'gloss', 0x37373a], [/^Extra_things$/, 'gloss', 0x222224], [/^engine#x$/, 'gloss'], [/^(Interior|Vents)$/, 'matte'], [/^Windows$/, 'sglass', 0x22262a], [/^Mirror$/, 'chrome', 0xc9cdd1],
       [/^Material\.005$/, 'fx.hl0', 0xfff6e8], [/^Material$/, null], [/^Material\.006$/, 'gloss', 0x0b0b0c],
       [/^Material\.003$/, 'fx.tail', 0xff1e28], [/^Material\.002$/, null], [/^Material\.004$/, 'gloss', 0x2a2a2c],
       [/^Turning_(right|left)_light$/, 'gloss', 0x5a3410], [/^(Lamborghini_Logo|Material\.001)$/, null],
       [/^Tires$/, 'tyre', 0x1e1e1f], [/^(Carbon_Rims|Disk)$/, 'rim'], [/^Brake$/, 'gloss'],
     ],
-    keep: KEEP(),
+    tex: { mat: /^engine$/, f: () => 'x' },
+    // 지붕 · 엔진 덮개 유리(Object_13)는 원본에서 거의 검은 색유리(불투명도 70 %) — 게임 유리(36 %)로는 밑의 엔진이 하얗게 비쳐 짙은 유광 판으로
+    fx: [{ k: 'gloss', mat: 'Windows', node: /^Object_13$/, col: 0x141416, t: () => true }],
+    keep: KEEP({ body: [13000, 1150], gloss: [16000, 1100] }),   // v42.51 원본(차체 14177 · 유광 14720)에 가깝게
   },
   countachse: {
     title: 'Free Lamborghini countach SE', author: 'ALIEEEN', license: 'CC-BY-4.0', src: 'https://sketchfab.com/3d-models/free-lamborghini-countach-se-1fba239e5e66456eb5cff55f96485f00',
-    rot: 0, wb: 2.66, wheelAuto: true,
+    rot: 0, wb: 2.66, wheelAuto: true, orient: 1,
     rules: [
       [/^Material\.00[478]$/, null],   // 진열 상자 (벽 · 바닥 · 테두리)
       [/^Body$/, 'body', 0xffffff], [/^(Body\.002|Back_colors|Material\.00[23])$/, 'gloss'],   // 차체(원본 로사 마우브)만 도색 — 청록 · 분홍 · 복숭아 리버리 조각과 금 장식은 원본 색 그대로
-      [/^Gold$/, 'gloss', 0xb8862e], [/^(special_carbon|Carbon|Black_parts|Black_part2|Extra_things)$/, 'gloss'], [/^(Interior|Vents)$/, 'matte'], [/^Windows$/, 'sglass', 0x3a4450],
+      [/^Gold$/, 'gloss', 0xb8862e], [/^(special_carbon|Black_parts|Black_part2)$/, 'gloss'], [/^Carbon$/, 'gloss', 0x37373a], [/^Extra_things$/, 'gloss', 0x222224], [/^(Interior|Vents)$/, 'matte'], [/^Windows$/, 'sglass', 0x22262a],
       [/^Material\.005$/, 'fx.hl0', 0xfff6e8], [/^Material$/, null], [/^Material\.006$/, 'gloss', 0x0b0b0c], [/^Material\.009$/, 'fx.tail', 0xff1e28],
       [/^Turning_(right|left)_light$/, 'gloss', 0x5a3410], [/^(Lamborghini_Logo|Material\.001)$/, null],
       [/^Tires$/, 'tyre', 0x1e1e1f], [/^Disk$/, 'rim'], [/^Brake$/, 'gloss'],
     ],
     rimIn: [[/^Gold$/, null]],   // 금 휠은 금 장식과 한 재질 — 바퀴 원기둥 속 것만 휠로
-    keep: KEEP(),
+    fx: [{ k: 'gloss', mat: 'Windows', node: /^Object_28$/, col: 0x141416, t: () => true }],   // 지붕 · 엔진 덮개 유리 (LPI 와 같은 까닭)
+    keep: KEEP({ body: [13000, 1150], gloss: [20000, 1100] }),   // v42.51 유광이 원본 26724 → 14000 으로 반이 되던 것 (리버리 조각 · 날개 · 카본)
   },
   gallardo: {
     title: 'Free Lamborghini Gallardo 2004', author: 'ALIEEEN', license: 'CC-BY-4.0', src: 'https://sketchfab.com/3d-models/free-lamborghini-gallardo-2004-e6a7d7e98f4c46ca841eb930184b0f09',
@@ -440,8 +447,73 @@ const mulN = (m, p) => nrm([m[0] * p[0] + m[4] * p[1] + m[8] * p[2], m[1] * p[0]
   console.log(`앞바퀴 ${WF.c.map((v) => v.toFixed(3))} r ${WF.r.toFixed(3)} 폭 ${WF.w.toFixed(3)} · 뒷바퀴 ${WR.c.map((v) => v.toFixed(3))} r ${WR.r.toFixed(3)} 폭 ${WR.w.toFixed(3)}`);
   if (WF.x < 0 || WR.x < 0) throw new Error('wheelL 노드가 게임 왼쪽(+x)에 있지 않음');
 
+  // ---------- 2b. 면 방향을 보이는 쪽으로 (CAR.orient · v42.51) ----------
+  //  원본 법선이 안쪽을 보는 모델(COUNTACH 둘 — 양면 재질이라 원본에선 안 보임)은 법선 쪽으로 감기를 맞추면 바깥면이 빠져 구멍 · 그 뒤 판이 보였음
+  //  삼각형 가운데에서 양쪽 반구로 광선 48 개를 쏴(유리는 지나감) 밖으로 더 많이 빠지는 쪽을 앞면으로 · 양쪽 다 잘 보이는 얇은 판(날개 · 날 · 루버)은 뒷면을 하나 더
+  //  양쪽 다 막힌 속 부품은 원본 법선대로 둠
+  if (CAR.orient) {
+    const face = (p) => nrm(cross(sub(p[1], p[0]), sub(p[2], p[0]))), cen = (p) => [(p[0][0] + p[1][0] + p[2][0]) / 3, (p[0][1] + p[1][1] + p[2][1]) / 3, (p[0][2] + p[1][2] + p[2][2]) / 3];
+    const kOf = (t) => matOf(t.m)[0], occ = T.filter((t) => kOf(t) !== 'sglass'), nO = occ.length, TV = new Float32Array(nO * 9);
+    occ.forEach((t, i) => { for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) TV[i * 9 + j * 3 + k] = t.p[j][k]; });
+    // BVH (가운데 기준 가장 긴 축 중앙값으로 나눔 · 잎 4 개)
+    const ord = new Int32Array(nO).map((_, i) => i), CE = new Float32Array(nO * 3);
+    for (let i = 0; i < nO; i++) for (let k = 0; k < 3; k++) CE[i * 3 + k] = (TV[i * 9 + k] + TV[i * 9 + 3 + k] + TV[i * 9 + 6 + k]) / 3;
+    const NB = [], NL = [], NR = [], NS = [], NC = [];   // 상자 · 왼쪽 · 오른쪽 자식(잎이면 -1) · 시작 · 개수
+    const build = (s, e) => {
+      const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+      for (let i = s; i < e; i++) { const o = ord[i] * 9; for (let j = 0; j < 9; j++) { const k = j % 3, v = TV[o + j]; if (v < b[k]) b[k] = v; if (v > b[k + 3]) b[k + 3] = v; } }
+      const id = NC.length; NB.push(...b); NL.push(-1); NR.push(-1); NS.push(s); NC.push(e - s);
+      if (e - s <= 4) return id;
+      const ax = [0, 1, 2].sort((x, y) => (b[y + 3] - b[y]) - (b[x + 3] - b[x]))[0];
+      const sub_ = Array.from(ord.subarray(s, e)).sort((x, y) => CE[x * 3 + ax] - CE[y * 3 + ax]); ord.set(sub_, s);
+      const m = (s + e) >> 1; NL[id] = build(s, m); NR[id] = build(m, e); return id;
+    };
+    build(0, nO);
+    const BB = Float32Array.from(NB), stack = new Int32Array(256);
+    const hitTri = (o, ox, oy, oz, dx, dy, dz) => {
+      const ax = TV[o], ay = TV[o + 1], az = TV[o + 2], e1x = TV[o + 3] - ax, e1y = TV[o + 4] - ay, e1z = TV[o + 5] - az, e2x = TV[o + 6] - ax, e2y = TV[o + 7] - ay, e2z = TV[o + 8] - az;
+      const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz;
+      if (det > -1e-12 && det < 1e-12) return false;
+      const inv = 1 / det, tx = ox - ax, ty = oy - ay, tz = oz - az, u = (tx * px + ty * py + tz * pz) * inv; if (u < 0 || u > 1) return false;
+      const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, v = (dx * qx + dy * qy + dz * qz) * inv; if (v < 0 || u + v > 1) return false;
+      return (e2x * qx + e2y * qy + e2z * qz) * inv > 1e-5;
+    };
+    const blocked = (ox, oy, oz, dx, dy, dz) => {
+      const ix = 1 / dx, iy = 1 / dy, iz = 1 / dz; let sp = 0; stack[sp++] = 0;
+      while (sp) {
+        const nd = stack[--sp], b = nd * 6;
+        let t0 = ((ix >= 0 ? BB[b] : BB[b + 3]) - ox) * ix, t1 = ((ix >= 0 ? BB[b + 3] : BB[b]) - ox) * ix;
+        const ty0 = ((iy >= 0 ? BB[b + 1] : BB[b + 4]) - oy) * iy, ty1 = ((iy >= 0 ? BB[b + 4] : BB[b + 1]) - oy) * iy;
+        if (ty0 > t0) t0 = ty0; if (ty1 < t1) t1 = ty1;
+        const tz0 = ((iz >= 0 ? BB[b + 2] : BB[b + 5]) - oz) * iz, tz1 = ((iz >= 0 ? BB[b + 5] : BB[b + 2]) - oz) * iz;
+        if (tz0 > t0) t0 = tz0; if (tz1 < t1) t1 = tz1;
+        if (t1 < 0 || t0 > t1) continue;
+        if (NL[nd] < 0) { for (let i = NS[nd], e = i + NC[nd]; i < e; i++) if (hitTri(ord[i] * 9, ox, oy, oz, dx, dy, dz)) return true; continue; }
+        stack[sp++] = NL[nd]; stack[sp++] = NR[nd];
+      }
+      return false;
+    };
+    const K = 48, DIR = []; for (let i = 0; i < K; i++) { const y = 1 - (2 * i + 1) / K, r = Math.sqrt(1 - y * y), a = i * 2.39996323; DIR.push([Math.cos(a) * r, y, Math.sin(a) * r]); }
+    let nf = 0, nd2 = 0, nk = 0; const add = [];
+    for (const t of T) {
+      const p = t.p, n = face(p), c = cen(p); let ep = 0, cp = 0, em = 0, cm = 0;
+      for (const d of DIR) {
+        const s = dot(d, n); if (s > -0.15 && s < 0.15) continue; const sg = s > 0 ? 1 : -1;
+        const o = [c[0] + n[0] * sg * 0.0015, c[1] + n[1] * sg * 0.0015, c[2] + n[2] * sg * 0.0015];
+        const esc = !blocked(o[0], o[1], o[2], d[0] || 1e-9, d[1] || 1e-9, d[2] || 1e-9);
+        if (sg > 0) { cp++; ep += esc; } else { cm++; em += esc; }
+      }
+      const fp = cp ? ep / cp : 0, fm = cm ? em / cm : 0;
+      if (Math.max(fp, fm) < 0.04) { nk++; continue; }   // 양쪽 다 막힘 — 원본 법선대로
+      if (fm > fp + 0.04) { t.p = [p[0], p[2], p[1]]; nf++; }
+      if (Math.min(fp, fm) >= 0.2) { add.push(Object.assign({}, t, { p: [t.p[0], t.p[2], t.p[1]], bk: 1 })); nd2++; }
+    }
+    T.push(...add);
+    console.log(`면 방향(광선): 뒤집음 ${nf} · 양면 더함 ${nd2} · 막혀서 그대로 ${nk} (유리 빼고 가림 ${nO})`);
+  }
+
   // ---------- 3. 묶음 나누기 ----------
-  const groups = {}; const put = (k, p, col) => (groups[k] || (groups[k] = [])).push({ p, c: col });
+  const groups = {}; const put = (k, p, col, bk) => (groups[k] || (groups[k] = [])).push({ p, c: col, bk });
   const face = (p) => nrm(cross(sub(p[1], p[0]), sub(p[2], p[0]))), cen = (p) => [(p[0][0] + p[1][0] + p[2][0]) / 3, (p[0][1] + p[1][1] + p[2][1]) / 3, (p[0][2] + p[1][2] + p[2][2]) / 3];
   const EXH = [];
   // 찾기 도움: LDBOX="x0,y0,z0,x1,y1,z1" (게임 좌표) 이면 가운데가 그 상자 안인 삼각형을 노드 · 재질별로 세어 보여 줌 (지울 조각 찾기)
@@ -452,11 +524,11 @@ const mulN = (m, p) => nrm([m[0] * p[0] + m[4] * p[1] + m[8] * p[2], m[1] * p[0]
     if (t.w) {   // 바퀴: 왼쪽 앞 · 뒤 하나씩만 (바퀴 가운데 기준)
       if (CAR.wheelX.includes(t.w)) continue;
       const W = t.w === CAR.wheelL.F ? WF : WR, tag = t.w === CAR.wheelL.F ? 'F' : 'R';
-      put((k === 'tyre' ? 'wheel' : 'rim') + tag, t.p.map((q) => sub(q, W.c)), col); continue;
+      put((k === 'tyre' ? 'wheel' : 'rim') + tag, t.p.map((q) => sub(q, W.c)), col, t.bk); continue;
     }
     const f = (CAR.fx || []).find((F) => (F.mat === undefined || F.mat === t.m) && (!F.node || F.node.test(t.nd)) && F.t(cen(t.p), face(t.p), B));
-    if (f) { if (f.k) put(f.k, t.p, f.col); continue; }   // k 가 없으면 버림
-    put(k, t.p, col);
+    if (f) { if (f.k) put(f.k, t.p, f.col, t.bk); continue; }   // k 가 없으면 버림
+    put(k, t.p, col, t.bk);
   }
 
   // ---------- 3b. 배기구 끝 (불꽃 자리) · 헤드램프 빛 가운데 (빛줄기 자리) ----------
@@ -535,7 +607,7 @@ const mulN = (m, p) => nrm([m[0] * p[0] + m[4] * p[1] + m[8] * p[2], m[1] * p[0]
     // 용접: 위치(0.1 mm) + 색
     const key = new Map(), pos = [], col = [], idx = [];
     for (const t of list) for (const q of t.p) {
-      const k = Math.round(q[0] * 1e4) + ',' + Math.round(q[1] * 1e4) + ',' + Math.round(q[2] * 1e4) + (loose ? '' : ',' + t.c);
+      const k = Math.round(q[0] * 1e4) + ',' + Math.round(q[1] * 1e4) + ',' + Math.round(q[2] * 1e4) + (loose ? '' : ',' + t.c) + (t.bk ? 'b' : '');
       let v = key.get(k); if (v === undefined) { v = pos.length / 3; key.set(k, v); pos.push(q[0], q[1], q[2]); col.push(t.c); } idx.push(v);
     }
     let I = new Uint32Array(idx);
