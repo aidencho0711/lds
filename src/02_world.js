@@ -1214,6 +1214,8 @@ async function generateWorld(mapId, scene, progress) {
     const m = new THREE.Mesh(g, terrMat); m.receiveShadow = true;
     return m;
   }
+  // v42.6 지형 메시는 도로 다듬기(아래 roadRework — 식생 뒤)가 높이맵을 고친 다음에 만든다
+  function buildTerrain() {
   w.terrain = [];
   if (!big) { for (let cj = 0; cj < TCH; cj++) for (let ci = 0; ci < TCH; ci++) { const m = terrainChunk(ci, cj); w.objects.add(m); w.terrain.push(m); } }
   else {
@@ -1233,39 +1235,17 @@ async function generateWorld(mapId, scene, progress) {
     };
     w.terrainLive = live;
   }
+  }
   // 바다/강/호수 수면
   if (KD) w.kdU = { t: { value: 0 } };   // 칼덴: 물결·바람 시간 (W.kdUpdate 가 매 프레임 넣음)
   const water = new THREE.Mesh(new THREE.PlaneGeometry(SIZE * 3, SIZE * 3), KD ? kdWaterMat(w) : new THREE.MeshPhongMaterial({ color: XM ? 0x2a4c62 : 0x2c6474, transparent: true, opacity: 0.78, shininess: 80, specular: 0x88aabb }));
   water.rotation.x = -Math.PI / 2; water.position.y = WATER_Y; w.objects.add(water); w.water = water;
-  // 도로 리본
-  const roadMat = new THREE.MeshLambertMaterial({ color: XM ? 0x4a4d52 : 0x3b3c3d, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const lineMat = new THREE.MeshLambertMaterial({ color: 0xc9b25a, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-  const rp = [], ri = [], lp = [], li = [];
-  for (const r of w.roads) {
-    if (r.line) continue;   // v2 꺾은선 도로는 아래 v2Ribbons 가 이음매(마이터)까지 한 줄로 그린다
-    const nx = -r.dz, nz = r.dx, hw = r.width / 2, steps = Math.ceil(r.len / 3);
-    const base = rp.length / 3;
-    for (let s = 0; s <= steps; s++) {
-      const t = s / steps * r.len, x = r.ax + r.dx * t, z = r.az + r.dz * t;
-      for (const sd of [-1, 1]) { const px = x + nx * hw * sd, pz = z + nz * hw * sd; rp.push(px, Math.max(heightAt(px, pz), heightAt(x, z)) + 0.07, pz); }
-      if (s < steps && w.riverDist(x, z) > RV.w + 6) { const a = base + s * 2; ri.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-      if (r.kind === 'main' && s % 3 === 0 && s < steps) { // 중앙 점선
-        const t2 = Math.min(r.len, t + 2.2), x2 = r.ax + r.dx * t2, z2 = r.az + r.dz * t2, lb = lp.length / 3;
-        for (const [qx, qz] of [[x, z], [x2, z2]]) for (const sd of [-1, 1]) lp.push(qx + nx * 0.12 * sd, Math.max(heightAt(qx, qz), heightAt(qx + nx * 0.12 * sd, qz + nz * 0.12 * sd)) + 0.09, qz + nz * 0.12 * sd);
-        li.push(lb, lb + 1, lb + 2, lb + 1, lb + 3, lb + 2);
-      }
-    }
-  }
-  const dp_ = [], di_ = [], dirtMat = new THREE.MeshLambertMaterial({ color: 0x6b5539, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  if (V2) v2Ribbons(K, rp, ri, lp, li, dp_, di_);   // v2: 꺾은선 도로(마이터 이음매) · 정글 흙길
-  for (const [p, i, mat] of [[rp, ri, roadMat], [lp, li, lineMat], [dp_, di_, dirtMat]]) {
-    if (!i.length) continue;
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(i);
-    // 법선은 위쪽 고정 (뒤집힘 방지)
-    const nrm = new Float32Array(p.length); for (let k = 1; k < nrm.length; k += 3) nrm[k] = 1;
-    g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
-    const m = new THREE.Mesh(g, mat); m.receiveShadow = true; mat.side = THREE.DoubleSide; w.objects.add(m);
-  }
+  // 도로 리본 재질 (리본은 아래 roadRework 뒤 roadRibbons — 02_world_road.js)
+  const roadMats = {
+    road: new THREE.MeshLambertMaterial({ color: XM ? 0x4a4d52 : 0x3b3c3d, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide }),
+    line: new THREE.MeshLambertMaterial({ color: 0xc9b25a, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide }),
+    dirt: new THREE.MeshLambertMaterial({ color: 0x6b5539, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide }),
+  };
 
   await yieldUI(0.68, '숲과 바위 생성');
   // ----- 나무 / 바위 / 덤불 / 풀 -----
@@ -1357,10 +1337,16 @@ async function generateWorld(mapId, scene, progress) {
     const im = mk(gg, vegMat, grass, (g, d, c) => { d.position.set(g.x, g.y, g.z); const s = GR(0.7, 1.5); d.scale.set(s, s, s); d.rotation.set(0, gr() * 3, 0); c.setHSL(0.22 + gr() * 0.06, 0.45, 0.28 + gr() * 0.1); });
     if (im) im.castShadow = false;
   }
-  w.trees = trees; w.rocks = rocks;
+  w.trees = trees; w.rocks = rocks; w.deco = [bushes];   // v42.6 도로 다듬기(02_world_road.js)가 피해 가고 밑 지형을 건드리지 않을 장식
   if (V2) { Object.assign(K, { mk, vegMat, heightAt, surfaceAt, footprintFree, claim, addCollider, yieldUI }); await v2Vegetation(K); }
   // 리콜 타워 (08_recall.js): 별도 시드 난수 · 충돌 상자는 맨 뒤에 붙음 → 위에서 만든 지형·건물·전리품·나무는 그대로
   placeRecallTowers({ M, w, flat: FLAT, getBatch, addBox, addCollider, footprintFree, poisNear, riverDist, RV });
+  // v42.6 도로 다듬기 (02_world_road.js): 모든 물체를 놓은 뒤라 난수 · 배치는 그대로 — 모퉁이 원호 · 도로 바닥 · 표면 → 지형 메시 → 리본
+  await yieldUI(0.79, '도로 정리');
+  roadRework({ w, RV, footprintFree, surfFn: V2 ? (x, z, h, rd, carve, road) => v2Surf(K, x, z, h, mountW(x, z), rd, carve, road) : null });
+  delete w.deco;
+  buildTerrain();
+  roadRibbons(w, w.roadCurves, RV, roadMats);
 
   // ----- 병합 메시 확정 -----
   const solidMat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -1404,8 +1390,10 @@ function buildMinimapImage(w) {
   }
   g.putImageData(img, 0, 0);
   const toP = (v) => (v + HALF) / SIZE * S;
-  g.lineCap = 'round';
-  for (const r of w.roads) { g.strokeStyle = r.kind === 'street' ? '#5c5c5c' : r.kind === 'dirt' ? '#b89a6c' : '#d8cfb0'; g.lineWidth = r.width / SIZE * S * 0.9; g.beginPath(); g.moveTo(toP(r.ax), toP(r.az)); g.lineTo(toP(r.bx), toP(r.bz)); g.stroke(); }
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const rCol = (k) => k === 'street' ? '#5c5c5c' : k === 'dirt' ? '#b89a6c' : '#d8cfb0';
+  if (w.roadCurves) for (const c of w.roadCurves) { g.strokeStyle = rCol(c.kind); g.lineWidth = c.hw * 2 / SIZE * S * 0.9; g.beginPath(); g.moveTo(toP(c.x[0]), toP(c.z[0])); for (let k = 1; k < c.n; k++) g.lineTo(toP(c.x[k]), toP(c.z[k])); g.stroke(); }   // v42.6 다듬은 곡선
+  else for (const r of w.roads) { g.strokeStyle = r.kind === 'street' ? '#5c5c5c' : r.kind === 'dirt' ? '#b89a6c' : '#d8cfb0'; g.lineWidth = r.width / SIZE * S * 0.9; g.beginPath(); g.moveTo(toP(r.ax), toP(r.az)); g.lineTo(toP(r.bx), toP(r.bz)); g.stroke(); }
   g.fillStyle = '#3a3633';
   for (const b of w.buildings) { const r = b.rect; g.fillRect(toP(r[0] + 1.5), toP(r[1] + 1.5), (r[2] - r[0] - 3) / SIZE * S, (r[3] - r[1] - 3) / SIZE * S); }
   for (const r of w.mapRects || []) g.fillRect(toP(r[0]), toP(r[1]), Math.max(2, (r[2] - r[0]) / SIZE * S), Math.max(2, (r[3] - r[1]) / SIZE * S));

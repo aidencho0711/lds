@@ -180,7 +180,7 @@ const Veh = (() => {
     // 3) 도시 주차장
     let r; for (const pk of W.parking) { if (rnd01() < 0.6) tryPut((r = rnd01()) < 0.5 ? 'sedan' : r < 0.62 ? 'coupe' : 'pickup', pk[0] + rnd01() * 4 - 2, pk[1] + rnd01() * 4 - 2, rnd01() < 0.5 ? 0 : Math.PI / 2); }
     // 4) 나머지: 도로변 (길이 비례)
-    const roads = W.roads.map((r) => [r, r.len]);
+    const roads = (W.roadSegs || W.roads).map((r) => [r, r.len]);   // v42.6: 다듬은 도로 곡선의 6m 조각 (02_world_road.js)
     while (placed < total && tries++ < total * 40) {
       const r = weightedPick(roads), t = rnd01() * r.len, s = rnd01() < 0.5 ? -1 : 1, off = r.width / 2 + 1.4 + rnd01() * 1.6;
       const x = r.ax + r.dx * t - r.dz * off * s, z = r.az + r.dz * t + r.dx * off * s;

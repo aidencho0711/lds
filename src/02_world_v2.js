@@ -410,36 +410,7 @@ function v2Roads(K) {
     for (const c of path) used[c] = 1;
   }
 }
-// 도로 리본: 꺾은선 한 줄을 이어서 그리고 꼭짓점은 마이터(이음매가 벌어지지 않게)
-function v2Ribbons(K, rp, ri, lp, li, dp, di) {
-  const RW = K.RV.w;
-  for (const L of K.w.roadLines) {
-    const P = L.pts, n = P.length, hw = L.width / 2, dirt = L.kind === 'dirt', pos = dirt ? dp : rp, idx = dirt ? di : ri;
-    const sn = []; for (let i = 0; i < n - 1; i++) { const dx = P[i + 1][0] - P[i][0], dz = P[i + 1][1] - P[i][1], l = Math.hypot(dx, dz) || 1; sn.push([-dz / l, dx / l]); }
-    const vn = (i) => { if (i === 0) return sn[0]; if (i === n - 1) return sn[n - 2]; const a = sn[i - 1], b = sn[i]; let mx = a[0] + b[0], mz = a[1] + b[1]; const ml = Math.hypot(mx, mz) || 1; mx /= ml; mz /= ml; const c = Math.max(0.5, mx * a[0] + mz * a[1]); return [mx / c, mz / c]; };
-    const base = pos.length / 3; let k = 0, px = 0, pz = 0, dash = 0;
-    for (let i = 0; i < n - 1; i++) {
-      const [ax, az] = P[i], [bx, bz] = P[i + 1], len = Math.hypot(bx - ax, bz - az), steps = Math.max(1, Math.ceil(len / 3));
-      for (let s = i === 0 ? 0 : 1; s <= steps; s++) {
-        const t = s / steps, x = ax + (bx - ax) * t, z = az + (bz - az) * t, nr = s === 0 ? vn(i) : s === steps ? vn(i + 1) : sn[i];
-        for (const sd of [-1, 1]) { const qx = x + nr[0] * hw * sd, qz = z + nr[1] * hw * sd; pos.push(qx, Math.max(heightAt(qx, qz), heightAt(x, z)) + 0.07, qz); }
-        if (k > 0 && K.riverDist((x + px) / 2, (z + pz) / 2) > RW + 6) { const a = base + (k - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-        px = x; pz = z; k++;
-      }
-      if (L.kind === 'main' && len > 0.1) { // 중앙 점선 (6.6m 마다 2.2m)
-        let t = dash;
-        for (; t < len; t += 6.6) {
-          const t2 = Math.min(len, t + 2.2), q0x = ax + (bx - ax) * t / len, q0z = az + (bz - az) * t / len;
-          if (K.riverDist(q0x, q0z) < RW + 6) continue;
-          const lb = lp.length / 3;
-          for (const tt of [t, t2]) { const qx = ax + (bx - ax) * tt / len, qz = az + (bz - az) * tt / len; for (const sd of [-1, 1]) { const ox = qx + sn[i][0] * 0.12 * sd, oz = qz + sn[i][1] * 0.12 * sd; lp.push(ox, Math.max(heightAt(qx, qz), heightAt(ox, oz)) + 0.09, oz); } }
-          li.push(lb, lb + 1, lb + 2, lb + 1, lb + 3, lb + 2);
-        }
-        dash = t - len;
-      }
-    }
-  }
-}
+// 도로 리본은 v42.6 부터 02_world_road.js roadRibbons (다듬은 곡선 · 지형을 따라 촘촘히)
 
 // ---------- 길가 작은 마을 · 주유소 (노르덴) ----------
 function v2Roadside(K) {
@@ -976,5 +947,5 @@ async function v2Vegetation(K) {
   }
   mk(new THREE.DodecahedronGeometry(1, 0), vegMat, rocks, (r, d, c) => { d.position.set(r.x, r.y + r.sy * 0.25, r.z); d.scale.set(r.sx, r.sy, r.sz); d.rotation.set(rng() * 0.4, r.rot, rng() * 0.4); if (JG) c.setRGB(0.36 + rng() * 0.06, 0.42 + rng() * 0.06, 0.32); else { const g = 0.42 + rng() * 0.12; c.setRGB(g, g * 0.98, g * 0.93); } });
   mk(new THREE.IcosahedronGeometry(0.9, 0), vegMat, bushes, (b, d, c) => { d.position.set(b.x, b.y + 0.35 * b.sc, b.z); d.scale.set(b.sc, b.sc * 0.75, b.sc); d.rotation.set(0, rng() * 3, 0); c.setHSL(0.25 + rng() * 0.06, JG ? 0.5 : 0.4, (JG ? 0.18 : 0.22) + rng() * 0.06); });
-  w.trees = trees; w.rocks = rocks;
+  w.trees = trees; w.rocks = rocks; w.deco = [bushes, palms, bamboo, ferns];   // v42.6 도로 다듬기(02_world_road.js)가 피해 가고 밑 지형을 건드리지 않을 장식
 }

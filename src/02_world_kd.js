@@ -554,7 +554,7 @@ async function kdVegetation(K) {
     bushes.push({ x, z, y: h, sc: R(0.6, 1.35), rot: R(0, TAU), fl: s === 0 && rng() < 0.3 ? RI(1, 3) : 0 });
   }
   await tick(0.85);
-  w.trees = trees; w.rocks = rocks;
+  w.trees = trees; w.rocks = rocks; w.deco = [bushes, logs];   // v42.6 도로 다듬기(02_world_road.js)가 피해 가고 밑 지형을 건드리지 않을 장식
   kdMeshes(K, trees, rocks, bushes, logs);
 }
 
