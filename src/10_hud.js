@@ -1012,11 +1012,11 @@ const HUD = (() => {
       for (const id of VehPaint.FX_IDS) {
         const F = VehPaint.FX[id], own = Eco.ownsPaint(id);
         row.appendChild(chip(cur.fx === id || prev === id, VehPaint.fxCss(id), F.name, own ? F.live : `${GOLD_NAME} ${F.price.toLocaleString('ko-KR')}`,
-          () => { if (own) pick({ c: cur.c, fx: id, p: cur.p }); else { whPaintPrev = { skin, fx: id }; whPaintArm = null; redo(); } }, own ? ' fx' : ' fx lock'));
+          () => { if (own) pick({ c: cur.c, fx: id, p: cur.p }); else { whPaintPrev = { skin, fx: id }; whPaintArm = null; redo(); } }, own ? ' fx' : ' fx lock')).title = `${F.desc} · 달릴 때: ${F.run}`;
       }
       if (prev) {   // 사지 않은 고급 도색: 3D 로 미리 보고, 사면 바로 입힘 (구매는 두 번 누르기 — 상점과 같게)
         const F = VehPaint.FX[prev], bar = h('div', 'wh-pbuy'), armed = whPaintArm === prev;
-        const tx = h('span'); tx.appendChild(h('b', '', `미리 보는 중 · ${F.name}`)); tx.append(` — ${F.desc}. 한 번 사면 도색할 수 있는 모든 차에서 씁니다.`); bar.appendChild(tx);
+        const tx = h('span'); tx.appendChild(h('b', '', `미리 보는 중 · ${F.name}`)); tx.append(` — ${F.desc}. 달릴 때: ${F.run}. 한 번 사면 도색할 수 있는 모든 차에서 씁니다.`); bar.appendChild(tx);
         const by = h('button', 'wh-pbuyb' + (armed ? ' armed' : ''), armed ? `한 번 더 누르면 구매 · ${F.price.toLocaleString('ko-KR')}` : `구매 · ${GOLD_NAME} ${F.price.toLocaleString('ko-KR')}`); by.type = 'button';
         by.addEventListener('click', () => {
           Audio.init();
@@ -1029,7 +1029,10 @@ const HUD = (() => {
         });
         const cx = h('button', 'wh-pbuyx', '닫기'); cx.type = 'button'; cx.addEventListener('click', () => { whPaintPrev = null; whPaintArm = null; redo(); });
         bar.appendChild(by); bar.appendChild(cx); sec.appendChild(bar);
-      } else sec.appendChild(h('p', 'wh-pnote', '고급 도색은 창고에서만 살 수 있습니다 (상자에서 나오지 않음) · 사기 전에 눌러서 미리 볼 수 있습니다'));
+      } else {
+        if (cur.fx) sec.appendChild(h('p', 'wh-pnote', `「${VehPaint.FX[cur.fx].name}」 — 달릴 때: ${VehPaint.FX[cur.fx].run}`));
+        sec.appendChild(h('p', 'wh-pnote', '고급 도색마다 달릴 때 차 둘레에 다른 효과가 나고, 모두에게 보입니다 · 창고에서만 살 수 있습니다 (상자에서 나오지 않음) · 사기 전에 눌러서 효과까지 미리 볼 수 있습니다'));
+      }
     } else {
       row.appendChild(chip(!cur.p, base, '없음', '', () => pick({ c: cur.c, fx: cur.fx, p: null })));
       for (const id of VehPaint.PAT_IDS) { const P = VehPaint.PAT[id]; const b = chip(cur.p === id, PAT_CSS(id, base), P.name, '', () => pick({ c: cur.c, fx: cur.fx, p: id })); b.title = P.desc; row.appendChild(b); }
