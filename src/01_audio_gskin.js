@@ -198,11 +198,14 @@ const GunSnd = (() => {
   //  음색은 그 스킨의 다른 효과음(01_audio.js upgFx)과 같은 집안: ION = 디지털 차임·충전·이온 방전(밝은 장조) ·
   //  PRISM = 크리스털 종(비정수배 FM)·유리 파편·굴절 · NIGHTFALL = 일그러진 저음·금속 공명·단2도 불협
   //  총은 스킨마다 하나라(ion = M416 · prism = AUG · night = 기관단총 VK9) 꼬리 길이 L 도 그 총 것 (VK9 는 짧게)
-  const UP_GUN = { ion: 'm416', prism: 'aug', night: 'vk9' }, UP_NAME = { ion: 'ION SOVEREIGN', prism: 'PRISM VEIL', night: 'NIGHTFALL PROTOCOL' };
+  //  v42.7 저격 둘: TIDE(Win94) = 물방울 · 물기둥 · 칼날 울림 · 뜯는 현 / ROSE(AWM) = 심장 박동 · 낮은 현 · 조종 · 꽃잎 스침 — 꼬리가 긴 총이라 울림을 길게
+  const UP_GUN = { ion: 'm416', prism: 'aug', night: 'vk9', tide: 'win94', rose: 'awm' }, UP_NAME = { ion: 'ION SOVEREIGN', prism: 'PRISM VEIL', night: 'NIGHTFALL PROTOCOL', tide: 'ABYSS TIDE', rose: 'ROSE NOIR' };
   const UPN = {
     ion: ['잠든 코어 딸깍', '티타늄 울림', '코어 점등음', '이온 충전', '이온 방전', '완전 활성 화음', '특이점 방전', '소버린 레일 · 왕관의 화음'],
     prism: ['유리 결 딸깍', '크리스털 핑', '수정 종', '굴절 이중 종', '프리즘 화음', '빛 갈라짐', '유리 폭포', '프리즘 개화'],
     night: ['어두운 탄음', '그림자 쿵', '일그러진 저음', '금속 공명', '단2도 불협', '끊기는 신호', '어둠의 장막', '종말의 밤'],
+    tide: ['젖은 탄음', '물방울 튐', '접쇠 울림', '물기둥', '뜯는 현', '되밀리는 파도', '심해의 울림', '용오름'],
+    rose: ['벨벳 탄음', '가시 튕김', '심장 한 번', '낮은 현', '두 번 뛰는 심장', '장미의 화음', '한밤의 조종', '검은 정원'],
   };
   // 음높이 옮김: 크랙·폭압·스냅·킥 주파수를 함께 (초월부터 — 예전 재생 속도 바꾸기를 미리 렌더에 담음)
   const shift = (f, ex) => Object.assign({ hp: f, lo: f, body: f, tf: f, te: f, lp: f }, ex);
@@ -244,7 +247,33 @@ const GunSnd = (() => {
       }
     },
   };
+  // v42.7 저격 스킨 둘 (총 꼬리가 길어 L 이 1 을 넘음 — AWM ≈ 1.36 · Win94 ≈ 0.9)
+  const drop = (oc, o, t, f, g) => { os(oc, o, t, 0.05, 'sine', f, f * 2.5, g); os(oc, o, t + 0.028, 0.045, 'sine', f * 1.7, f * 3, g * 0.5); };
+  const pluckO = (oc, o, t, f, d, g) => { fmo(oc, o, t, d, f, 1, 2.4, g); fmo(oc, o, t, d * 0.45, f * 2.01, 1.5, 1, g * 0.35); };
+  UPL.tide = (oc, o, t, L, lv) => {
+    nz(oc, o, t + 0.002, 0.05, 'bandpass', 2600, 900, 1, 0.22 + lv * 0.015, 0.001);   // L0 젖은 '촤'
+    if (lv >= 1) for (let i = 0; i < 2 + lv; i++) drop(oc, o, t + 0.05 + Math.random() * 0.3 * L, rnd(420, 1100), 0.05);   // 물방울
+    if (lv >= 2) metal(oc, o, t + 0.004, [1180, 2140, 3310], 0.14 + lv * 0.012, 0.13);   // 접쇠 칼날 울림
+    if (lv >= 3) { nz(oc, o, t + 0.02, 0.42 * L, 'bandpass', 1900, 380, 0.8, 0.3, 0.02); os(oc, o, t + 0.004, 0.2, 'sine', 150, 52, 0.18); }   // 물기둥이 솟았다 떨어짐
+    if (lv >= 4) { pluckO(oc, o, t + 0.015, 587, 0.5 * L, 0.055); pluckO(oc, o, t + 0.05, 880, 0.5 * L, 0.04); }   // 뜯는 현 두 음
+    if (lv >= 5) { nz(oc, o, t + 0.18 * L, 0.6 * L, 'lowpass', 500, 1500, 0.8, 0.13, 0.25); comb(oc, o, t + 0.004, 147, 0.82, 0.5 * L, 0.2, 1500); }   // 되밀리는 파도 + 관 속 물울림
+    if (lv >= 6) { os(oc, o, t + 0.004, 0.75 * L, 'sine', 74, 30, 0.34); nz(oc, o, t + 0.01, 0.5 * L, 'lowpass', 420, 160, 0.9, 0.4, 0.008); fmo(oc, o, t + 0.012, 0.8 * L, 1175, 1.41, 1.2, 0.04); }   // 심해의 울림
+    if (lv >= 7) { [294, 440, 587, 880, 1175].forEach((f, i) => pluckO(oc, o, t + 0.05 + i * 0.045, f, 0.9, 0.036)); const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(o); os(oc, lp, t + 0.06, 0.9, 'sawtooth', 98, 58, 0.07, 0.08); for (let i = 0; i < 9; i++) drop(oc, o, t + 0.25 + Math.random() * 0.8, rnd(380, 1300), 0.04); }   // 용오름: 오르는 현 + 낮은 포효 + 쏟아지는 물
+  };
+  UPL.rose = (oc, o, t, L, lv) => {
+    const bt = (at, g) => { os(oc, o, at, 0.15, 'sine', 96, 44, g); nz(oc, o, at, 0.05, 'lowpass', 300, 160, 0.8, g * 0.8, 0.001); };
+    nz(oc, o, t + 0.002, 0.07, 'lowpass', 900, 380, 0.8, 0.2 + lv * 0.012, 0.001);   // L0 벨벳처럼 눌린 탄음
+    if (lv >= 1) fmo(oc, o, t + 0.004, 0.09, 1480, 2, 2.2, 0.06);   // 가시 튕김
+    if (lv >= 2) bt(t + 0.26, 0.22 + lv * 0.01);   // 심장 한 번
+    if (lv >= 3) pad(oc, o, t + 0.02, 0.7 * L, [147, 220], 'sawtooth', 0.05, 1500, 0.03);   // 낮은 현
+    if (lv >= 4) { bt(t + 0.43, 0.17); for (let i = 0; i < 5; i++) nz(oc, o, t + 0.08 + Math.random() * 0.4 * L, 0.05, 'highpass', rnd(4200, 7000), 0, 0.7, 0.07, 0.004); }   // 두 번째 박동 + 꽃잎 스침
+    if (lv >= 5) { pad(oc, o, t + 0.03, 0.8 * L, [294, 349, 440], 'triangle', 0.05, 3200, 0.02); fmo(oc, o, t + 0.01, 0.6 * L, 880, 2, 1.4, 0.035); }   // 단조 화음
+    if (lv >= 6) { bell(oc, o, t + 0.012, 147, 1.5 * L, 0.13); fmo(oc, o, t + 0.012, 1.1 * L, 294, 3.5, 1.8, 0.045); os(oc, o, t + 0.004, 0.6, 'sine', 62, 28, 0.3); }   // 한밤의 조종
+    if (lv >= 7) { pad(oc, o, t + 0.08, 1.2, [147, 220, 294, 349], 'sawtooth', 0.05, 1900, 0.12); bell(oc, o, t + 0.5, 220, 1.2, 0.07); [587, 698, 880].forEach((f, i) => fmo(oc, o, t + 0.06 + i * 0.05, 0.8, f, 2, 1.6, 0.03)); for (let i = 0; i < 9; i++) nz(oc, o, t + 0.2 + Math.random() * 0.9, 0.06, 'highpass', rnd(3800, 7000), 0, 0.7, 0.06, 0.006); }   // 검은 정원: 합창 같은 현 + 두 번째 종 + 흩날리는 꽃잎
+  };
   const UPTW = {
+    tide: (lv) => (lv >= 7 ? shift(0.94, { tail: 1.3, er: 1.2, boom: 1.12 }) : lv >= 6 ? shift(0.95, { tail: 1.2, boom: 1.08 }) : { tail: 1 + lv * 0.025, body: 1 + lv * 0.012, boom: 1 + lv * 0.012 }),
+    rose: (lv) => (lv >= 7 ? shift(0.9, { drv: 1.12, boom: 1.12, tail: 1.2 }) : lv >= 6 ? shift(0.92, { drv: 1.08, boom: 1.08, tail: 1.12 }) : { lp: 0.98 - lv * 0.01, boom: 1 + lv * 0.014, drv: 1 + lv * 0.012 }),
     ion: (lv) => (lv >= 7 ? shift(1.1, { crack: 1.2, boom: 1.08, drv: 1.08 }) : lv >= 6 ? shift(1.08, { crack: 1.12, tail: 0.95 }) : { hp: 1 + lv * 0.01, body: 1 + lv * 0.015, crack: 1 + lv * 0.02 }),
     prism: (lv) => (lv >= 7 ? shift(1.06, { tail: 1.15, er: 1.1 }) : lv >= 6 ? shift(1.05, { tail: 1.1 }) : { hp: 1 + lv * 0.012, body: 1 + lv * 0.02, lp: 1 + lv * 0.01 }),
     night: (lv) => (lv >= 7 ? shift(0.85, { drv: 1.2, boom: 1.12, tail: 1.15 }) : lv >= 6 ? shift(0.88, { drv: 1.15, tail: 1.1 }) : { lp: 0.95 - lv * 0.015, drv: 1 + lv * 0.02, boom: 1 + lv * 0.015 }),

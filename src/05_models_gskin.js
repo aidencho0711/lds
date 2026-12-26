@@ -1507,8 +1507,8 @@ const GunSkin = (() => {
   function toTex(c) { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }
   // 스킨 하나의 텍스처(무늬·빛) — 처음 쓸 때 한 번 만든다
   function texOf(id) {
-    if (TEX[id]) return TEX[id];
-    const d = GSKINS[id], S = d.texS || (d.rar >= 4 ? 512 : 256), seed = [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 17), out = { pat: null, glow: null };
+    const d = GSKINS[id], TK = d.texK || id; if (TEX[TK]) return TEX[TK];   // texK (v42.7): 무늬가 같은 단계끼리 한 장을 같이 씀
+    const S = d.texS || (d.rar >= 4 ? 512 : 256), seed = [...TK].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 17), out = { pat: null, glow: null };
     if (d.pat && PAT2[d.pat]) { const r = PAT2[d.pat](d.pat === 'lava' || d.pat === 'fracture' || d.pat === 'infernal' || d.pat === 'rift' || d.pat === 'forge' ? 256 : S, d.pal, mulberry32(seed)); out.pat = toTex(r.alb); if (d.glow && d.glow.pat === d.pat) out.glow = toTex(r.glow); }
     else if (d.pat && PAT[d.pat]) { const c = cv(S); PAT[d.pat](c.getContext('2d'), S, d.pal || [], mulberry32(seed)); out.pat = toTex(c); }
     if (d.glow && !out.glow) {
@@ -1517,7 +1517,7 @@ const GunSkin = (() => {
       out.glow = toTex(c);
     }
     if (d.head && d.head.pat && HEADPAT[d.head.pat]) out.head = toTex(HEADPAT[d.head.pat](S, d.head.pal || d.pal, mulberry32(seed ^ 0x2545f491)));   // v21 탄두 무늬
-    return (TEX[id] = out);
+    return (TEX[TK] = out);
   }
 
   // ---------- 셰이더 ----------
@@ -1617,6 +1617,11 @@ vec3 gsHue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) -
 		// v31 빛 45~49 (05_models_gskin_icbm.js 핵미사일 박격포 — 이 구역만): 빛 지도 R = 관을 따라 흐르는 초록 반응로 선(맥박 + 3초마다 치솟는 충전 빛) · G = 붉은 경고등 깜빡임
 		if (uGlowAnim > 44.5 && uGlowAnim < 49.5) { float gsS = vOP.y * 0.72 + vOP.z * 0.69, gsF = 0.5 + 0.5 * sin(uTime * 5.0 - gsS * 38.0), gsB = smoothstep(0.1, 0.0, abs(fract(uTime * 0.33) * 1.3 - 0.15 - gsS)), gsK = gsHash(vec3(floor(uTime * 14.0), 4.5, 0.0)), gsW = step(0.5, fract(uTime * 1.6));
 			gsGC = uGlowCol * (0.35 + 0.8 * gsF * gsF + 1.8 * gsB + 0.45 * step(0.92, gsK)) * gsG3.r + vec3(1.0, 0.16, 0.05) * (0.12 + 1.5 * gsW) * gsG3.g; gsG = 1.0; gsA = 1.0; }
+		// v42.7 빛 50~53 (05_models_gup_tide.js · 05_models_gup_rose.js 저격 업그레이드 스킨): 50·51 ABYSS TIDE = 물결 빛이 총구 쪽으로 밀려가며 물마루에서 흰 거품빛 · 52·53 ROSE NOIR = 심장 박동(두 번 뛰고 쉼)이 총몸 가운데서 양 끝으로 번짐
+		if (uGlowAnim > 49.5 && uGlowAnim < 53.5) {
+			if (uGlowAnim < 51.5) { float gsL = step(50.5, uGlowAnim), gsW = 0.5 + 0.5 * sin(uTime * (1.5 + 0.7 * gsL) - vOP.z * 15.0 + sin(vOP.z * 6.0 + vOP.y * 24.0 + uTime * 0.6) * 1.3); gsA = 0.16 + (0.7 + 0.45 * gsL) * gsW * gsW * gsW; gsGC = mix(uGlowCol, vec3(0.8, 0.95, 1.0), (0.35 + 0.3 * gsL) * pow(gsW, 6.0)); }
+			else { float gsL = step(52.5, uGlowAnim), gsD = abs(vOP.z - 0.02), gsB = fract(uTime * (0.5 + 0.12 * gsL) - gsD * 0.9), gsP = exp(-gsB * 9.0) + 0.7 * exp(-abs(gsB - 0.2) * 16.0); gsA = 0.24 + 0.95 * gsP; gsGC = mix(uGlowCol, vec3(1.0, 0.72, 0.74), 0.4 * gsP * gsL); }
+		}
 		totalEmissiveRadiance += gsGC * gsG * uGlowAmt * gsGM * (gsA + uFlash * 1.8);
 	}
 	// AFTERGLOW(v29): 해넘이·해돋이 앞머리 — uRise 높이에 가로로 지나가는 금빛 선 + 바로 아래 따뜻한 빛 (평소엔 uRise = 9 라 안 보임)
@@ -1738,16 +1743,17 @@ vec3 gsHue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) -
     for (let i = 0; i < 5; i++) { _r.set(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).normalize().multiplyScalar(0.3 + Math.random() * 0.5); emit(P, _p, _r.x, _r.y, _r.z, pick(fx), (0.008 + Math.random() * 0.008) * k, 0.2 + Math.random() * 0.2, { drag: 3, sq: fx.kind === 'glitch' || fx.kind === 'frost' }); }
   }
 
-  // ---------- 입자: 장면마다 점 구름 하나(그리기 1번) — 동그란 빛 / 네모 파편 ----------
+  // ---------- 입자: 장면마다 점 구름 하나(그리기 1번) — 동그란 빛 / 네모 파편 / 꽃잎 ----------
   //  solid(0~1): 0 = 더하기(빛), 1 = 덮어 그리기(밝은 하늘·땅 위에서도 색이 하얗게 날아가지 않음). 미리 곱한 알파 혼합 하나로 둘 다
   const PV = `attribute float size; attribute float alpha; attribute float shape; attribute float solid; attribute vec3 pcol;
 uniform float uVH; varying vec3 vC; varying float vA; varying float vS; varying float vO;
 void main() { vC = pcol; vA = alpha; vS = shape; vO = solid; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
   gl_PointSize = alpha > 0.0 ? clamp(size * projectionMatrix[1][1] * uVH * 0.5 / max(0.02, -mv.z), 1.0, 256.0) : 0.0; }`;
   const PF = `varying vec3 vC; varying float vA; varying float vS; varying float vO;
-void main() { vec2 q = gl_PointCoord - 0.5; float a;
-  if (vS > 0.5) { vec2 r = abs(q); a = step(max(r.x, r.y), 0.36); } else { float d = clamp(1.0 - length(q) * 2.0, 0.0, 1.0); a = d * d * (0.6 + 0.4 * d); }
-  if (a * vA < 0.004) discard; float k = vA * a; gl_FragColor = vec4(vC * k, k * vO); }`;
+void main() { vec2 q = gl_PointCoord - 0.5; float a, vB = 1.0;
+  if (vS > 1.5) { float t = fract(vS) * 6.2832; q = mat2(cos(t), sin(t), -sin(t), cos(t)) * q; q.x /= 0.3 + 0.7 * abs(cos(t * 2.0 + 0.6)); float y = q.y + 0.4, w = 0.33 * sin(3.1416 * pow(clamp(y / 0.8, 0.0, 1.0), 0.72)) , n = 0.36 - 0.1 * smoothstep(0.09, 0.0, abs(q.x)); a = smoothstep(w + 0.02, w - 0.03, abs(q.x)) * step(0.0, y) * smoothstep(n + 0.03, n - 0.02, q.y); vB = 0.72 + 0.5 * smoothstep(0.0, 0.75, y) - 0.35 * smoothstep(0.03, 0.0, abs(q.x)); }
+  else if (vS > 0.5) { vec2 r = abs(q); a = step(max(r.x, r.y), 0.36); } else { float d = clamp(1.0 - length(q) * 2.0, 0.0, 1.0); a = d * d * (0.6 + 0.4 * d); }
+  if (a * vA < 0.004) discard; float k = vA * a; gl_FragColor = vec4(vC * vB * k, k * vO); }`;
   const POOLS = new Map(), _vs = new THREE.Vector2(), _col = new THREE.Color();
   function pool(sc) {
     let P = POOLS.get(sc);
@@ -1769,7 +1775,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
   function emit(P, pos, vx, vy, vz, col, size, life, o = {}) {
     const q = P.list[P.i++ % P.list.length];
     q.p.copy(pos); q.v.set(vx, vy, vz); _col.setHex(col); q.c[0] = _col.r; q.c[1] = _col.g; q.c[2] = _col.b;
-    q.life = q.max = life; q.g = o.g || 0; q.drag = o.drag || 0; q.size = size; q.grow = o.grow || 0; q.a = o.a || 1; q.sq = o.sq ? 1 : 0; q.so = o.so || 0;
+    q.life = q.max = life; q.g = o.g || 0; q.drag = o.drag || 0; q.size = size; q.grow = o.grow || 0; q.a = o.a || 1; q.sq = o.sq === 2 ? 2 + Math.random() * 0.999 : o.sq ? 1 : 0; q.so = o.so || 0;   // sq 2 = 꽃잎 (소수 자리 = 도는 각도, v42.7)
   }
   function updateParticles(dt) {
     for (const [sc, P] of POOLS) {
@@ -1784,7 +1790,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
             q.v.y += q.g * dt; if (q.drag) q.v.multiplyScalar(Math.max(0, 1 - q.drag * dt));
             q.p.addScaledVector(q.v, dt);
             pos[i * 3] = q.p.x; pos[i * 3 + 1] = q.p.y; pos[i * 3 + 2] = q.p.z; col[i * 3] = q.c[0]; col[i * 3 + 1] = q.c[1]; col[i * 3 + 2] = q.c[2];
-            sz[i] = q.size * (1 + q.grow * (1 - k)); al[i] = q.a * Math.pow(k, 0.7); sh[i] = q.sq; so[i] = q.so; continue;
+            sz[i] = q.size * (1 + q.grow * (1 - k)); al[i] = q.a * Math.pow(k, 0.7); if (q.sq >= 2) q.sq = 2 + (q.sq - 2 + dt * (0.35 + (i & 3) * 0.12)) % 0.999; sh[i] = q.sq; so[i] = q.so; continue;
           }
         }
         al[i] = 0;
@@ -2633,5 +2639,5 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a;
   const short = (gun) => (ITEMS[gun] ? ITEMS[gun].name.replace(/(\s[가-힣]+)+$/, '') : gun);
   const name = (id) => { const d = GSKINS[id]; return d ? `${short(d.gun)} · ${d.name}` : ''; };
   const tracerCol = (g) => { const I = g && g.userData.skin; return I && I.d.fx ? I.d.fx.tr : 0; };
-  return { apply, dress, shot, draw, holster, update, reload, inspect, inspectStop, vmMo, rlMo, name, short, tracerCol, texOf, PRISM, fx: { pool, emit }, PAT2, GLOW, scan, sceneOf, shown, isVM, get time() { return TIME.value; }, _active: ACTIVE, _pools: POOLS, _idle: IDLE };
+  return { apply, dress, shot, draw, holster, update, reload, inspect, inspectStop, vmMo, rlMo, name, short, tracerCol, texOf, PRISM, fx: { pool, emit }, PAT2, GLOW, scan, sceneOf, shown, isVM, get time() { return TIME.value; }, _active: ACTIVE, _pools: POOLS, _idle: IDLE, _st: STATIC, _tx: TEX };
 })();

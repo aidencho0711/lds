@@ -1,17 +1,18 @@
 // ============================================================
 // 05_models_gupgx.js — UPGRADE 시체 상자: UPGRADE 스킨으로 잡으면 시체 상자가 그 총의 테마로 (v28)
-//  · 상자 key 끝에 '.i3' 처럼 테마(총 글자 i/p/n + 단계)를 붙인다 (05_items.js Crates · 06_combat.js killChar)
+//  · 상자 key 끝에 '.i3' 처럼 테마(총 글자 i/p/n/t/r + 단계)를 붙인다 (05_items.js Crates · 06_combat.js killChar)
 //    key 는 같이 하기 물건 알림(gadd)·스냅숏에 그대로 실려 가므로 다른 기기에서도 같은 테마 상자가 보인다 (옛 버전은 보통 상자)
 //  · 단계가 오를수록: 강화 = 테마 도장·엠블럼 · 각성 = 발광 + 등장 효과 · 승천 = 전용 모양 · 과부하 = 지속 입자 · 완성 = 최종 모양 + 전용 연출
 //    v28.6 초월(L6) = 떠 있는 상징 하나 더 · 피날레(L7) = 왕관·날개·기둥 (옛 버전은 i6·n7 같은 테마를 몰라 보통 상자)
 //      ION = 티타늄 육각 캡슐 · 시안 코어 → 완성: 떠도는 이온 고리 · 시안 빛기둥 · 홀로그램 엠블럼
 //      PRISM = 은테 크리스털 함 · 반투명 뚜껑 · 모서리 결정 → 완성: 도는 프리즘 · 무지개 빛기둥
 //      NIGHTFALL = 비대칭 장갑 상자 · 가시 · 붉은 코어 → 완성: 바닥 붉은 룬 고리 · 보라 연기 · 붉은 에너지
+//      v42.7 TIDE · ROSE 의 상자는 05_models_gup_tide.js · _rose.js 의 crate · crateTick · crateMote
 //  · 줍기·상자 안 물건은 그대로(모양만). 뚜껑(userData.lid)은 뒤 모서리 경첩 — 다 비우면 열림(Crates.update)
 // ============================================================
 const UpgCrate = (() => {
-  const SK = UPGM.SK, BY = { i: 'up_m416_ion', p: 'up_aug_prism', n: 'up_vk9_night' };
-  const parse = (th) => { const m = /^([ipn])([1-7])$/.exec(th || ''); return m ? { base: BY[m[1]], kind: SK[BY[m[1]]].kind, lv: +m[2], th } : null; };
+  const SK = UPGM.SK, BY = {}; for (const id of UPGM.IDS) BY[SK[id].code] = id;   // i 이온 · p 프리즘 · n 나이트폴 · v42.7 t 어비스 타이드 · r 로즈 누아르
+  const parse = (th) => { const m = /^([a-z])([1-7])$/.exec(th || ''); return m && BY[m[1]] ? { base: BY[m[1]], kind: SK[BY[m[1]]].kind, lv: +m[2], th } : null; };
   const themeOf = (key) => { const i = (key || '').indexOf('.'); return i < 0 ? '' : key.slice(i + 1); };
   const W = 0.84, H = 0.34, D = 0.46;
   const MATS = {}, TPL = {}, LIVE = new Set();
@@ -161,10 +162,11 @@ const UpgCrate = (() => {
       }
     }
   }
+  const KITX = { box, put, chamferBox, std, glowM, addM, mat, stripTex, emblem, W, H, D };   // v42.7 스킨 파일(05_models_gup_*.js crate)이 쓰는 도구
   function template(th) {
     if (TPL[th]) return TPL[th];
     const T = parse(th), out = new THREE.Group(); shadow(out);
-    if (T.kind === 'ion') buildIon(T, out); else if (T.kind === 'prism') buildPrism(T, out); else buildNight(T, out);
+    if (UPGX[T.kind]) UPGX[T.kind].crate(T, out, KITX); else if (T.kind === 'ion') buildIon(T, out); else if (T.kind === 'prism') buildPrism(T, out); else buildNight(T, out);
     out.traverse((o) => { if (o.isMesh) { o.castShadow = o.material && !o.material.transparent && o.material.type !== 'MeshBasicMaterial'; o.userData.noSkin = true; } });
     return (TPL[th] = out);
   }
@@ -180,16 +182,16 @@ const UpgCrate = (() => {
     if (m.position.distanceTo(G.camera.position) > 90) return;
     u.born = 1.2;
     if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('crate', 'upg' + u.T.kind, m.position, false, false, u.T.lv);
-    const P = GunSkin.fx.pool(G.scene), em = GunSkin.fx.emit, S = SK[u.T.base], c = m.position, q = new THREE.Vector3(), L = u.T.lv, n = 18 + L * 8;
+    const P = GunSkin.fx.pool(G.scene), em = GunSkin.fx.emit, S = SK[u.T.base], c = m.position, q = new THREE.Vector3(), L = u.T.lv, n = 18 + L * 8, XK = UPGX[u.T.kind], any = () => S.pal[(Math.random() * S.pal.length) | 0];
     for (let i = 0; i < n; i++) {
       const a = i / n * TAU, sp = 1.2 + Math.random() * (0.8 + L * 0.3);
       q.set(c.x + Math.cos(a) * 0.3, c.y + 0.2, c.z + Math.sin(a) * 0.3);
-      const col = u.T.kind === 'prism' ? GunSkin.PRISM[i % 6] : u.T.kind === 'night' ? (i % 3 ? 0xff1a2e : 0x8a2cff) : (i % 3 ? 0x3ff0ff : 0xffffff);
-      em(P, q, Math.cos(a) * sp, 0.6 + Math.random() * 1.6, Math.sin(a) * sp, col, 0.06 + Math.random() * 0.05, 0.5 + Math.random() * 0.4, { drag: 2.5, g: u.T.kind === 'night' ? -1 : -2.5, sq: u.T.kind !== 'night', so: 0.6 });
+      const col = XK ? any() : u.T.kind === 'prism' ? GunSkin.PRISM[i % 6] : u.T.kind === 'night' ? (i % 3 ? 0xff1a2e : 0x8a2cff) : (i % 3 ? 0x3ff0ff : 0xffffff);
+      em(P, q, Math.cos(a) * sp, 0.6 + Math.random() * 1.6, Math.sin(a) * sp, col, 0.06 + Math.random() * 0.05, 0.5 + Math.random() * 0.4, { drag: u.T.kind === 'tide' ? 1 : 2.5, g: u.T.kind === 'night' ? -1 : u.T.kind === 'tide' ? -5 : u.T.kind === 'rose' ? -1.4 : -2.5, sq: u.T.kind !== 'night' && u.T.kind !== 'tide', so: 0.6 });
     }
     if (L >= 5) for (let i = 0; i < 16; i++) { q.set(c.x, c.y + 0.4 + i * 0.35, c.z); em(P, q, 0, 1.5, 0, S.acc, 0.18, 0.6, { grow: 1, so: 0.3 }); }
-    if (L >= 6) for (let i = 0; i < 28; i++) { const a = i / 28 * TAU; q.set(c.x, c.y + 0.05, c.z); em(P, q, Math.cos(a) * 3.2, 0.2, Math.sin(a) * 3.2, u.T.kind === 'prism' ? GunSkin.PRISM[i % 6] : i % 2 ? 0xffffff : S.acc, 0.07, 0.6, { drag: 3, sq: u.T.kind !== 'night', so: 0.5 }); }   // 초월: 바닥을 훑는 고리
-    if (L >= 7) for (let i = 0; i < 20; i++) { q.set(c.x + (Math.random() - 0.5) * 0.6, c.y + 1.5 + Math.random() * 0.4, c.z + (Math.random() - 0.5) * 0.6); em(P, q, (Math.random() - 0.5) * 2.4, (Math.random() - 0.3) * 2, (Math.random() - 0.5) * 2.4, u.T.kind === 'prism' ? GunSkin.PRISM[i % 6] : u.T.kind === 'night' ? (i % 3 ? 0xff1a2e : 0x8a2cff) : (i % 3 ? 0x9fd8ff : 0xffffff), 0.08, 0.9, { drag: 2, g: -1, sq: u.T.kind !== 'night', so: 0.5 }); }   // 피날레: 상징에서 터지는 조각
+    if (L >= 6) for (let i = 0; i < 28; i++) { const a = i / 28 * TAU; q.set(c.x, c.y + 0.05, c.z); em(P, q, Math.cos(a) * 3.2, 0.2, Math.sin(a) * 3.2, u.T.kind === 'prism' ? GunSkin.PRISM[i % 6] : i % 2 ? (XK ? S.acc2 : 0xffffff) : S.acc, 0.07, 0.6, { drag: 3, sq: u.T.kind !== 'night' && u.T.kind !== 'tide', so: 0.5 }); }   // 초월: 바닥을 훑는 고리
+    if (L >= 7) for (let i = 0; i < 20; i++) { q.set(c.x + (Math.random() - 0.5) * 0.6, c.y + 1.5 + Math.random() * 0.4, c.z + (Math.random() - 0.5) * 0.6); em(P, q, (Math.random() - 0.5) * 2.4, (Math.random() - 0.3) * 2, (Math.random() - 0.5) * 2.4, XK ? any() : u.T.kind === 'prism' ? GunSkin.PRISM[i % 6] : u.T.kind === 'night' ? (i % 3 ? 0xff1a2e : 0x8a2cff) : (i % 3 ? 0x9fd8ff : 0xffffff), 0.08, 0.9, { drag: 2, g: -1, sq: u.T.kind !== 'night' && u.T.kind !== 'tide', so: 0.5 }); }   // 피날레: 상징에서 터지는 조각
   }
   // 초월·피날레 움직임: ION 구체 위아래 + 짐벌 회전 · 왕관 회전 / PRISM 베일 회전 + 오로라 색 · 날개 퍼덕 / NIGHTFALL 이클립스가 카메라를 보고 코로나 회전 · 날개 · 기둥 맥박
   const _qq = new THREE.Quaternion();
@@ -224,16 +226,18 @@ const UpgCrate = (() => {
       if (u.born > 0) u.born -= dt;
       if (u.fx) {
         const f = u.fx, k = u.t;
-        if (u.T.kind === 'ion') { const r0 = f.getObjectByName('ring0'), r1 = f.getObjectByName('ring1'), h = f.getObjectByName('holo'), b = f.getObjectByName('beam'); if (r0) { r0.position.y = 0.5 + 0.06 * Math.sin(k * 1.3); r0.rotation.y = k * 0.6; r0.rotation.x = Math.PI / 2 + 0.15 * Math.sin(k); } if (r1) { r1.position.y = 0.78 + 0.06 * Math.sin(k * 1.3 + 1.5); r1.rotation.y = -k * 0.4; r1.rotation.x = Math.PI / 2 - 0.15 * Math.sin(k * 0.8); } if (h) { h.rotation.y = k * 0.9; h.position.y = 1.25 + 0.04 * Math.sin(k * 2); } if (b) b.material.opacity = 0.22 + 0.08 * Math.sin(k * 3); }
+        if (UPGX[u.T.kind]) UPGX[u.T.kind].crateTick(f, k, u, MATS);
+        else if (u.T.kind === 'ion') { const r0 = f.getObjectByName('ring0'), r1 = f.getObjectByName('ring1'), h = f.getObjectByName('holo'), b = f.getObjectByName('beam'); if (r0) { r0.position.y = 0.5 + 0.06 * Math.sin(k * 1.3); r0.rotation.y = k * 0.6; r0.rotation.x = Math.PI / 2 + 0.15 * Math.sin(k); } if (r1) { r1.position.y = 0.78 + 0.06 * Math.sin(k * 1.3 + 1.5); r1.rotation.y = -k * 0.4; r1.rotation.x = Math.PI / 2 - 0.15 * Math.sin(k * 0.8); } if (h) { h.rotation.y = k * 0.9; h.position.y = 1.25 + 0.04 * Math.sin(k * 2); } if (b) b.material.opacity = 0.22 + 0.08 * Math.sin(k * 3); }
         else if (u.T.kind === 'prism') { for (let i = 0; i < 5; i++) { const o = f.getObjectByName('orb' + i); if (!o) continue; const a = k * 0.7 + i / 5 * TAU; o.position.set(Math.cos(a) * 0.62, 0.55 + 0.12 * Math.sin(k * 1.4 + i), Math.sin(a) * 0.62); o.rotation.y = k * 1.5 + i; } const r = f.getObjectByName('ring0'); if (r) r.rotation.z = k * 0.4; }
         else { const r = f.getObjectByName('rune'); if (r) { r.rotation.z = k * 0.25; r.material.opacity = 0.55 + 0.2 * Math.sin(k * 2.2); } const rg = f.getObjectByName('ring0'); if (rg) { rg.position.y = 0.6 + 0.1 * Math.sin(k * 1.1); rg.rotation.z = -k * 0.8; } }
-        if (L >= 6) beyond(m, u, f, k);
+        if (L >= 6 && !UPGX[u.T.kind]) beyond(m, u, f, k);
       }
       // 지속 입자 (과부하~) · 가까울 때만
       if (L >= 4 && P && cam && Math.random() < dt * (L >= 5 ? 9 : 5)) {
         if (m.position.distanceTo(cam.position) > 45) continue;
         const c = m.position;
-        if (u.T.kind === 'ion') { _v.set(c.x + (Math.random() - 0.5) * 0.7, c.y + 0.3 + Math.random() * 0.2, c.z + (Math.random() - 0.5) * 0.4); em(P, _v, 0, 0.35 + Math.random() * 0.3, 0, Math.random() < 0.3 ? 0xffffff : 0x3ff0ff, 0.035, 1.1, { sq: 1, so: 0.5 }); }
+        if (UPGX[u.T.kind]) UPGX[u.T.kind].crateMote(P, em, c, _v, L);
+        else if (u.T.kind === 'ion') { _v.set(c.x + (Math.random() - 0.5) * 0.7, c.y + 0.3 + Math.random() * 0.2, c.z + (Math.random() - 0.5) * 0.4); em(P, _v, 0, 0.35 + Math.random() * 0.3, 0, Math.random() < 0.3 ? 0xffffff : 0x3ff0ff, 0.035, 1.1, { sq: 1, so: 0.5 }); }
         else if (u.T.kind === 'prism') { const a = Math.random() * TAU, r = 0.3 + Math.random() * 0.5; _v.set(c.x + Math.cos(a) * r, c.y + 0.2 + Math.random() * 0.8, c.z + Math.sin(a) * r); em(P, _v, 0, 0.08, 0, GunSkin.PRISM[Math.floor(Math.random() * 6)], 0.05, 0.9, { grow: -0.5, so: 0.4 }); }
         else { _v.set(c.x + (Math.random() - 0.5) * 0.8, c.y + 0.25, c.z + (Math.random() - 0.5) * 0.5); if (L >= 5 && Math.random() < 0.4) em(P, _v, 0, 0.25, 0, 0x3a1060, 0.45 + Math.random() * 0.3, 1.8, { grow: 1.4, so: 0.65, a: 0.6 }); else em(P, _v, (Math.random() - 0.5) * 0.2, 0.5 + Math.random() * 0.4, (Math.random() - 0.5) * 0.2, Math.random() < 0.75 ? 0xff1a2e : 0xff6a3a, 0.035, 1.0, { g: 0.1, so: 0.5 }); }
       }

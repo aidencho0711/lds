@@ -1,7 +1,7 @@
 // ============================================================
 // 05_models_gupg.js — UPGRADE 등급 총기 스킨: 데이터 · 무늬 · 단계별 외장 모델 (v28)
 //  · UPGRADE 는 EPSILON 과 별개의 희귀도(RARITY[9]). 스킨 하나가 LEVEL 0~5 로 진화한다 — 희귀도(rar 9)와 단계(upg.lv)는 따로 둔다
-//  · 스킨 3종 (총마다 다른 디자인 · 겹치는 모양 없음):
+//  · 스킨 5종 (총마다 다른 디자인 · 겹치는 모양 없음) — 이 파일에 셋, v42.7 저격 둘(Win94 ABYSS TIDE · AWM ROSE NOIR)은 총 전체를 새로 빚어 05_models_gup_*.js 에(UPGX):
 //      M416 ION SOVEREIGN — 첨단 에너지 정밀 무기: 티타늄 화이트 · 매트 블랙 · 실버 · 일렉트릭 시안
 //      AUG  PRISM VEIL — 크리스털·프리즘 천상의 기계: 아이스 화이트 · 메탈릭 실버 · 페일 시안 · 오팔 반사 (불펍 구조 그대로)
 //      VK9  NIGHTFALL PROTOCOL — 가장 어둡고 공격적: 다크 그래파이트 · 건메탈 블랙 · 크림슨 · 딥 바이올렛 (비대칭 외장)
@@ -74,6 +74,8 @@ const UPGM = (() => {
       ],
     },
   };
+  // v42.7 저격 두 자루(05_models_gup_rose.js · 05_models_gup_tide.js): 스킨 하나 = 파일 하나 (총 전체를 새로 빚음)
+  for (const k in UPGX) SK[UPGX[k].id] = UPGX[k].sk;
   const IDS = Object.keys(SK);
   const vid = (base, lv) => (lv > 0 ? base + '_l' + lv : base);
   const baseOf = (id) => { if (!id) return null; const m = /^(up_[a-z0-9]+_[a-z]+)(?:_l([1-7]))?$/.exec(id); return m && SK[m[1]] ? m[1] : null; };
@@ -222,17 +224,18 @@ const UPGM = (() => {
     },
   };
   const PATS = { ion: ionPat, prism: prismPat, night: nightPat };
-  const patOf = (kind, lv) => { const base = PATS[kind](lv); return lv < 6 ? base : (S, pal, rng) => { const r = base(S, pal, rng); BEYOND[kind](r.alb.getContext('2d'), r.glow.getContext('2d'), S, rng, lv); return r; }; };
+  const patOf = (kind, lv) => { if (UPGX[kind]) return UPGX[kind].pat(lv); const base = PATS[kind](lv); return lv < 6 ? base : (S, pal, rng) => { const r = base(S, pal, rng); BEYOND[kind](r.alb.getContext('2d'), r.glow.getContext('2d'), S, rng, lv); return r; }; };
   for (const id of IDS) for (let lv = 0; lv <= UPG_MAX; lv++) GunSkin.PAT2['upg_' + SK[id].kind + lv] = patOf(SK[id].kind, lv);
 
   // v28.8 부속품·조준경 외장(승천부터) · 그 홈의 빛(완성부터) — LAB 오른쪽 설명 · 스킨 설명에도
-  for (const k in SK) { const a = SK[k].lv[UPG_ATT], b = SK[k].lv[UPG_ATT_LIT]; a.t += ' · 부속품(조준경·보정기·수직 손잡이·대용량 탄창)도 같은 도장 + 전용 외장'; a.fx.push('부속품·조준경 외장'); b.t += ' · 부속품 외장에 빛'; b.fx.push('부속품 발광'); }
+  for (const k in SK) { if (UPGX[SK[k].kind]) continue; const a = SK[k].lv[UPG_ATT], b = SK[k].lv[UPG_ATT_LIT]; a.t += ' · 부속품(조준경·보정기·수직 손잡이·대용량 탄창)도 같은 도장 + 전용 외장'; a.fx.push('부속품·조준경 외장'); b.t += ' · 부속품 외장에 빛'; b.fx.push('부속품 발광'); }
   // ---------- GSKINS 등록: 기본 id = LEVEL 0 · _l1~_l5 = 단계 외형 ----------
   //  box 'upg': 상자·교환소·봇 목록에 나오지 않음(rar 9 도 그 목록들에 없음). 성능은 일반 총과 같음
   const GLOWA = { ion: [17, 17, 20, 20, 20, 20], prism: [18, 18, 21, 21, 21, 21], night: [19, 19, 19, 22, 22, 22] };   // LEVEL 2~5 빛 움직임 (셰이더 05_models_gskin.js)
   const GLOWK = [0, 0, 0.9, 1.1, 1.3, 1.6, 1.85, 2.1];
   function entry(id, lv) {
     const S = SK[id], kind = S.kind, L5 = lv >= 5, base = { gun: S.gun, box: 'upg', rar: 9, upg: { base: id, lv, kind }, name: S.name, pat: 'upg_' + kind + lv, sc: 2.6, glowMask: [1, 0, 0] };
+    if (UPGX[kind]) return UPGX[kind].entry(base, lv, S);
     if (kind === 'ion') Object.assign(base, { pal: ['#121417', '#e8ecf0', '#c4ccd3', '#3ff0ff'], sc: lv >= 3 ? 2.4 : 2.7, env: 0.95 + lv * 0.04,
       body: { p: 1, mr: [0.12, 0.4 - lv * 0.03] }, furn: { c: 0xe6eaee, mr: [0.1, 0.36] }, steel: { c: lv >= 1 ? 0xd2d8de : 0x9aa2aa, mr: [1, lv >= 1 ? 0.14 : 0.3] } });
     else if (kind === 'prism') Object.assign(base, { pal: ['#eef4f7', '#c8d4dc', '#a8f4ff', '#ffd8f6'], sc: lv >= 3 ? 2.2 : 2.6, env: 0.8 + lv * 0.05,
@@ -265,8 +268,8 @@ const UPGM = (() => {
       // kd 0·2 몸체 무늬 · 1 손잡이 자리(외장 단색) · 3 강철(실버/건메탈) · 5 색 그대로(dark = 색) · 7 스킨 에너지 색 발광
       add(geo, k, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx, extra = null) {
         _e.set(rx, ry, rz); _q.setFromEuler(_e); _m.compose(_p.set(x, y, z), _q, _s.set(sx, sy, sz));
-        let g = geo.index ? geo.toNonIndexed() : geo.clone(); geo.dispose(); g.applyMatrix4(_m);
-        if (lit || (extra && extra.flat)) g.computeVertexNormals();
+        const keep = geo.userData && geo.userData.keepN; let g = geo.index ? geo.toNonIndexed() : geo.clone(); geo.dispose(); g.applyMatrix4(_m);
+        if ((lit && !keep) || (extra && extra.flat)) g.computeVertexNormals();   // keepN: 이미 매끈한 법선 (05_models_gup_*.js 물 · 꽃잎)
         L.push({ g, k, extra }); return B;
       },
       empty: () => !L.length,
@@ -274,16 +277,18 @@ const UPGM = (() => {
         if (!L.length) return null;
         let n = 0; for (const e of L) n += e.g.attributes.position.count;
         const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), kd = lit ? null : new Float32Array(n), lp = lit ? new Float32Array(n * 3) : null;
+        const gd = !lit && L.some((e) => e.extra && e.extra.gd) ? new Uint8Array(n * 3) : null;   // 표면 질감 [무늬, 닳음] (05_models_gun0.js GK.GD)
         let o = 0;
         for (const e of L) {
           const c = e.g.attributes.position.count; pos.set(e.g.attributes.position.array, o * 3); nor.set(e.g.attributes.normal.array, o * 3);
-          if (lit) { const a = e.k; for (let i = o; i < o + c; i++) { lp[i * 3] = a[0]; lp[i * 3 + 1] = a[1]; lp[i * 3 + 2] = a[2] !== undefined ? a[2] : Math.random(); } }
-          else { const dk = e.extra && e.extra.c !== undefined ? new THREE.Color(e.extra.c) : null, v = e.extra && e.extra.dark ? 0.07 : 1; for (let i = o; i < o + c; i++) { if (dk) { col[i * 3] = dk.r; col[i * 3 + 1] = dk.g; col[i * 3 + 2] = dk.b; } else col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = v; } kd.fill(e.k, o, o + c); }
+          if (lit && e.g.attributes.lp) lp.set(e.g.attributes.lp.array, o * 3);
+          else if (lit) { const a = e.k, sd = e.g.attributes.sd; for (let i = o; i < o + c; i++) { lp[i * 3] = a[0]; lp[i * 3 + 1] = a[1]; lp[i * 3 + 2] = sd ? sd.array[i - o] : a[2] !== undefined ? a[2] : Math.random(); } }
+          else { const dk = e.extra && e.extra.c !== undefined ? new THREE.Color(e.extra.c) : null, v = e.extra && e.extra.dark ? 0.07 : 1; for (let i = o; i < o + c; i++) { if (dk) { col[i * 3] = dk.r; col[i * 3 + 1] = dk.g; col[i * 3 + 2] = dk.b; } else col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = v; } kd.fill(e.k, o, o + c); if (gd && e.extra && e.extra.gd) for (let i = o; i < o + c; i++) { gd[i * 3] = e.extra.gd[0]; gd[i * 3 + 1] = Math.round((e.extra.gd[1] || 0) * 255); gd[i * 3 + 2] = e.extra.gd[2] ? Math.round(127.5 + e.extra.gd[2] * 255) : 0; } }
           o += c; e.g.dispose();
         }
         const out = new THREE.BufferGeometry();
         out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-        if (lit) out.setAttribute('lp', new THREE.BufferAttribute(lp, 3)); else { out.setAttribute('color', new THREE.BufferAttribute(col, 3)); out.setAttribute('kd', new THREE.BufferAttribute(kd, 1)); }
+        if (lit) out.setAttribute('lp', new THREE.BufferAttribute(lp, 3)); else { out.setAttribute('color', new THREE.BufferAttribute(col, 3)); out.setAttribute('kd', new THREE.BufferAttribute(kd, 1)); if (gd) out.setAttribute('gd', new THREE.BufferAttribute(gd, 3, true)); }
         out.computeBoundingSphere(); out.computeBoundingBox(); return out;
       },
     };
@@ -727,11 +732,23 @@ const UPGM = (() => {
   function attParts(base, lv, type, sub) {
     if (lv < UPG_ATT) return null;
     const kind = SK[base].kind, lit = lv >= UPG_ATT_LIT, k = kind + '|' + (lit ? 1 : 0) + '|' + type + '|' + (Array.isArray(sub) ? sub.map((v) => v.toFixed(3)).join(',') : sub || '');
-    return k in ACACHE ? ACACHE[k] : (ACACHE[k] = attBuild(kind, lit, type, sub));
+    return k in ACACHE ? ACACHE[k] : (ACACHE[k] = UPGX[kind] ? (UPGX[kind].att ? UPGX[kind].att(KIT, lit, type, sub, ASC) : null) : attBuild(kind, lit, type, sub));
   }
   // 만든 지오메트리는 (스킨 · 단계)마다 한 번 (총 인스턴스끼리 공유 — 재질만 인스턴스마다)
   const CACHE = {};
-  function parts(id, lv) { const k = id + '|' + lv; return CACHE[k] || (CACHE[k] = BUILD[SK[id].gun](lv)); }
+  const KIT = { Geo, BX, CY, CYX, CYZ, TOX, TOZ, TOY, OC, IC, CO, PL, HEXZ, SHARD, ARCG, rod, aim, chamf };
+  function parts(id, lv, lo) { const X = UPGX[SK[id].kind], k = id + '|' + lv + (X && lo ? '|lo' : ''); return CACHE[k] || (CACHE[k] = X ? X.build(lv, !!lo, KIT) : BUILD[SK[id].gun](lv)); }
+
+  // v42.7 총 전체를 새로 빚은 스킨은 모양 계산이 길어(0.1~0.3초) 경기 첫 프레임에 미리 만들어 둠 (05_models_gskinfx.js warmUp)
+  //  내 것 = 정밀 + 간략 바로 · 봇 · 다른 사람 것 = 간략만, 몇 프레임에 하나씩 (수송기에 타고 있는 동안)
+  const worn = (c, k) => { const id = c && c.skinOf ? c.skinOf(UPGX[k].sk.gun) : null; return id && baseOf(id) === UPGX[k].id ? id : null; };
+  function warm(me) {
+    const L = new Set(); let t = 700; const mk = (id, lo) => { try { parts(baseOf(id), lvOf(id), lo); GunSkin.texOf(id); } catch (e) { console.warn(e); } };
+    for (const k in UPGX) { const id = worn(me, k); if (id) { mk(id, false); mk(id, true); } if (typeof CHARS !== 'undefined') for (const c of CHARS) { const q = c === me ? null : worn(c, k); if (q) L.add(q); } }
+    for (const id of L) if (!CACHE[baseOf(id) + '|' + lvOf(id) + '|lo'] || !GunSkin._tx[GSKINS[id].texK || id]) { setTimeout(() => mk(id, true), t); t += 260; }
+  }
+  // 경기 중 다른 캐릭터의 손 · 모두의 등에 있는 총은 간략 모델로 (정밀 모양을 그 자리에서 계산하면 화면이 멈칫함) — 이미 만들어 둔 단계면 정밀 그대로
+  const cheap = (g, u, gun) => { const X = UPGX[u.kind], D = g.userData; if (!X) return false; if (D.lo) return true; if (!D.setLod || CACHE[u.base + '|' + u.lv]) return false; if (typeof G === 'undefined' || G.state !== 'play') return false; const me = G.player, id = me && me.skinOf ? me.skinOf(gun) : null; return !(id && baseOf(id) === u.base && lvOf(id) === u.lv); };
 
   // ---------- 엠블럼 (캔버스) ----------
   const FONT = (w, px) => `${w} ${px}px "Saira Condensed","Arial Narrow",Arial,sans-serif`;
@@ -740,7 +757,8 @@ const UPGM = (() => {
     const S = SK[id], key = id + (lv >= 2 ? 'lit' : 'dim') + (lv >= 5 ? Math.min(lv, UPG_MAX) : ''); if (ETEX[key]) return ETEX[key];
     const c = cv(256), g = c.getContext('2d'), cx = 128, cy = 128, A = S.css, lit = lv >= 2;
     g.clearRect(0, 0, 256, 256);
-    if (S.kind === 'ion') {   // 육각 이중 테 · 가운데 이온 원자(타원 궤도 셋) · 위 왕관 갈매기
+    if (UPGX[S.kind]) UPGX[S.kind].emblem(g, lit, lv);
+    else if (S.kind === 'ion') {   // 육각 이중 테 · 가운데 이온 원자(타원 궤도 셋) · 위 왕관 갈매기
       const hex = (r) => { g.beginPath(); for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i * Math.PI / 3; g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } g.closePath(); };
       hex(118); g.fillStyle = '#0d1114'; g.fill(); hex(118); g.lineWidth = 6; g.strokeStyle = '#d8dee4'; g.stroke(); hex(98); g.lineWidth = 3; g.strokeStyle = lit ? A : '#5a6670'; g.save(); if (lit) { g.shadowColor = A; g.shadowBlur = 16; } g.stroke();
       g.lineWidth = 4; for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(cx, cy + 6, 62, 22, i * Math.PI / 3, 0, TAU); g.stroke(); }
@@ -770,6 +788,7 @@ const UPGM = (() => {
   }
   // 엠블럼 자리 (총 공간 · 옆면 바깥을 보는 판)
   const EMB = { m416: { p: [0.0168, -0.014, 0.1], w: 0.028 }, aug: { p: [0.0326, 0.02, 0.03], w: 0.024 }, vk9: { p: [-0.0275, 0.028, 0.06], w: 0.026, side: -1 } };
+  for (const k in UPGX) EMB[UPGX[k].sk.gun] = UPGX[k].emb;
 
-  return { SK, IDS, vid, baseOf, lvOf, parts, attParts, ASC, emblemTex, EMB, FONT };
+  return { SK, IDS, vid, baseOf, lvOf, parts, attParts, ASC, emblemTex, EMB, FONT, warm, cheap, _c: CACHE, _a: ACACHE, _entry: entry };
 })();

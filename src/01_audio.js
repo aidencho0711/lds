@@ -442,13 +442,47 @@ const Audio = (() => {
   }
   // 단계별 겹: 기본·강화 = 짧은 한 겹 · 각성(L2)~ = 고유 음색 · 과부하(L4)~ = 화음 · 완성(L5) = 전체 · 초월(L6) = 총소리·한 겹 더 · 피날레(L7) = 가장 큼
   //  ION = 디지털 차임·전원 상승·이온 방전 (밝은 장조) · PRISM = 크리스털 종(비정수배 FM)·유리 파편 · NIGHTFALL = 일그러진 저음·금속 공명·단2도 불협
-  const UPGN = { ion: [523, 659, 784, 1047, 1319, 1568, 2093], prism: [1319, 1661, 1976, 2489, 2960, 3322], night: [110, 147, 165, 196, 220] };
+  //  v42.7 TIDE = 물방울 · 밀려오는 파도 · 낮은 물울림 · 뜯는 현(5음) · 칼날 울림 / ROSE = 두 번 뛰는 심장 · 낮은 현 · 조종(弔鐘) · 꽃잎 스치는 소리 (단조)
+  const UPGN = { ion: [523, 659, 784, 1047, 1319, 1568, 2093], prism: [1319, 1661, 1976, 2489, 2960, 3322], night: [110, 147, 165, 196, 220], tide: [294, 330, 440, 494, 587, 659, 880], rose: [147, 175, 220, 262, 294, 349, 440] };
+  const drip = (out, t, f, g) => { tone(out, t, 0.055, 'sine', f, f * 2.6, g); tone(out, t + 0.03, 0.05, 'sine', f * 1.8, f * 3.1, g * 0.5); };
+  const pluck = (out, t, f, g, d = 0.9) => { fm(out, t, d, f, 1, 2.4, g); fm(out, t, d * 0.45, f * 2.01, 1.5, 1, g * 0.35); noise(out, t, 0.012, 'highpass', 3500, 0.7, g * 1.6); };
+  const beat = (out, t, g) => { tone(out, t, 0.16, 'sine', 92, 46, g); noise(out, t, 0.05, 'lowpass', 260, 0.8, g * 0.7); tone(out, t + 0.17, 0.2, 'sine', 80, 40, g * 0.75); };
+  const toll = (out, t, f, g, d = 2) => { fm(out, t, d, f, 3.5, 2, g); fm(out, t, d * 0.7, f * 2.4, 1.41, 1.2, g * 0.35); };
+  function upgSr(ph, k, out, t, lv) {
+    const a = lv >= 2, o4 = lv >= 4, L5 = lv >= 5, B = lv >= 6, F = lv >= 7, gm = 0.75 + lv * 0.06, N = UPGN[k], big = ph === 'upgrade' ? 1.25 : 1, R = Math.random;
+    if (k === 'tide') {
+      if (ph === 'shot') { tone(out, t, 0.3, 'sine', 120, 36, 0.16 * gm); sweep(out, t, 0.22, 'bandpass', 2600, 420, 1.2, 0.09); if (F) fm(out, t, 0.4, 1320, 1.41, 2, 0.03); return; }
+      if (ph === 'hit') { drip(out, t, 520 + R() * 260, 0.045 * (a ? 1 : 0.6)); sweep(out, t, 0.09, 'bandpass', 3200, 900, 1, 0.06 * (a ? 1 : 0.6)); if (B) fm(out, t, 0.16, 2637, 1.41, 0.8, 0.014); return; }
+      if (ph === 'cycle') { sweep(out, t, 0.2, 'bandpass', 420, 1900, 1.4, 0.05 * gm, true); drip(out, t + 0.16, 640 + R() * 200, 0.03 * gm); if (B) pluck(out, t + 0.2, N[(R() * 5) | 0], 0.018, 0.5); return; }
+      if (ph === 'reload') { drip(out, t, 460 + R() * 240, 0.045); drip(out, t + 0.07, 700 + R() * 260, 0.03); if (o4) pluck(out, t + 0.03, N[(R() * N.length) | 0], 0.022, 0.6); if (B) sweep(out, t, 0.14, 'lowpass', 500, 2200, 1, 0.05, true); return; }
+      if (ph === 'draw') { sweep(out, t, 0.34, 'lowpass', 260, 2600, 1.2, 0.08 * gm, true); [0, 2, 4].forEach((q, i) => pluck(out, t + 0.2 + i * 0.07, N[q], 0.022 * gm)); if (a) fm(out, t + 0.34, 0.7, 2349, 1.41, 1.1, 0.02 * gm); if (B) for (let i = 0; i < 5; i++) drip(out, t + 0.1 + R() * 0.5, 420 + R() * 700, 0.018); if (F) { tone(out, t + 0.3, 1.1, 'sine', 110, 49, 0.14); sweep(out, t + 0.3, 0.9, 'bandpass', 2400, 380, 0.8, 0.09); [4, 5, 6].forEach((q, i) => pluck(out, t + 0.42 + i * 0.06, N[q], 0.026, 1.4)); } return; }
+      if (ph === 'holster') { sweep(out, t, 0.32, 'lowpass', 2600, 240, 1, 0.07 * gm); [4, 2, 0].forEach((q, i) => pluck(out, t + i * 0.055, N[q], 0.016 * gm, 0.4)); if (F) { sweep(out, t, 0.6, 'bandpass', 1900, 320, 0.8, 0.09); for (let i = 0; i < 8; i++) drip(out, t + 0.08 + R() * 0.45, 380 + R() * 900, 0.022); } return; }
+      if (ph === 'inspect') { [0, 1, 3, 2, 4, 5].forEach((q, i) => pluck(out, t + 0.15 + i * 0.2, N[q], 0.02 * gm, 1.1)); for (let i = 0; i < 7; i++) drip(out, t + 0.1 + R() * 1.7, 400 + R() * 800, 0.016); sweep(out, t, 1.6, 'lowpass', 300, 900, 0.8, 0.045, true); if (L5) { tone(out, t + 1.2, 0.8, 'sine', 130, 55, 0.09); fm(out, t + 1.2, 1.3, 1760, 1.41, 1.4, 0.025); } if (B) sup(out, t + 0.1, 2.0, 147, 3, 0.012, 1100); if (F) sweep(out, t + 0.8, 0.5, 'bandpass', 500, 3000, 1.5, 0.06, true); return; }
+      const d = B ? 0.26 : 0; if (B) { sweep(out, t, 0.28, 'bandpass', 300, 2600, 1.4, 0.1, true); for (let i = 0; i < 6; i++) drip(out, t + R() * 0.24, 500 + R() * 900, 0.02); }
+      tone(out, t + d, 0.9, 'sine', 105, 36, 0.3 * big); noise(out, t + d, 0.14, 'highpass', 2200, 0.8, 0.16); sweep(out, t + d, 1.0, 'bandpass', 2800, 360, 0.7, 0.13 * gm); [0, 2, 4, 6].forEach((q, i) => pluck(out, t + d + 0.12 + i * 0.07, N[q], 0.026 * gm, 1.2)); for (let i = 0; i < 6; i++) drip(out, t + d + 0.3 + R() * 0.8, 420 + R() * 900, 0.02);
+      if (L5) fm(out, t + d, 1.4, 1175, 1.41, 1.6, 0.025); if (F) { grit(out, t + d + 0.1, 1.3, 96, 44, 0.09); sweep(out, t + d + 0.5, 1.2, 'lowpass', 500, 2400, 1, 0.1, true); tone(out, t + d, 2.0, 'sine', 55, 27, 0.24 * big); }
+      if (ph === 'upgrade') [2, 4, 5, 6].forEach((q, i) => pluck(out, t + 0.55 + i * 0.1, N[q] * 2, 0.026 + lv * 0.003, 1.8)); return;
+    }
+    // ROSE NOIR
+    const rustle = (at, g, d = 0.16) => { for (let i = 0; i < 4; i++) noise(out, at + i * d / 4 + R() * 0.02, 0.05, 'highpass', 4200 + R() * 2600, 0.7, g); };
+    if (ph === 'shot') { beat(out, t, 0.14 * gm); fm(out, t, 0.35, 220, 3.5, 2, 0.04 * gm); if (F) toll(out, t, 147, 0.04, 0.8); return; }
+    if (ph === 'hit') { rustle(t, 0.035 * (a ? 1 : 0.6), 0.09); fm(out, t, 0.1, 880, 2, 2, 0.028 * (a ? 1 : 0.6)); if (B) toll(out, t, 440, 0.012, 0.3); return; }
+    if (ph === 'cycle') { beat(out, t, 0.09 * gm); rustle(t + 0.02, 0.022); if (B) toll(out, t + 0.02, 294, 0.014, 0.6); return; }
+    if (ph === 'reload') { rustle(t, 0.045); fm(out, t, 0.4, 587, 2, 1.8, 0.024); fm(out, t + 0.08, 0.4, 698, 2, 1.6, 0.018); if (B) { beat(out, t + 0.05, 0.08); toll(out, t + 0.05, 220, 0.018, 0.9); } return; }
+    if (ph === 'draw') { beat(out, t + 0.02, 0.12 * gm); swell(out, t, 0.36, 'sawtooth', 147, 147, 0.024 * gm, 1500); [0, 2, 4].forEach((q, i) => fm(out, t + 0.28 + i * 0.07, 0.8, N[q] * 2, 2, 1.8, 0.02 * gm)); rustle(t + 0.05, 0.025, 0.3); if (B) toll(out, t + 0.34, 294, 0.026, 1.4); if (F) { [0, 2, 5].forEach((q) => sup(out, t + 0.32, 1.5, N[q], 3, 0.013, 1900)); toll(out, t + 0.36, 147, 0.05, 2.2); rustle(t, 0.04, 0.5); } return; }
+    if (ph === 'holster') { swell(out, t, 0.24, 'sawtooth', 220, 147, 0.016 * gm, 900); rustle(t, 0.04, 0.3); fm(out, t, 0.5, 294, 2, 1.6, 0.02); if (F) { toll(out, t + 0.12, 147, 0.035, 1.2); rustle(t + 0.1, 0.05, 0.45); } return; }
+    if (ph === 'inspect') { for (let i = 0; i < 3; i++) beat(out, t + i * 0.72, 0.09 * gm); [4, 5, 6, 5, 3, 4].forEach((q, i) => fm(out, t + 0.2 + i * 0.22, 0.8, N[q] * 2, 2, 1.6, 0.018 * gm)); [0, 2].forEach((q) => sup(out, t + 0.1, 1.9, N[q], 3, 0.01, 900)); rustle(t + 0.6, 0.025, 0.8); if (L5) toll(out, t + 1.12, 294, 0.034, 1.6); if (F) toll(out, t + 1.12, 147, 0.04, 2.2); return; }
+    beat(out, t, 0.26 * big); toll(out, t + 0.02, 147, 0.055 * gm, 2.2); rustle(t, 0.06, 0.5); [0, 1, 2, 4].forEach((q, i) => fm(out, t + 0.12 + i * 0.06, 1.0, N[q] * 2, 2, 1.8, 0.024 * gm));
+    if (o4) [0, 2, 5].forEach((q) => sup(out, t + 0.05, 1.5, N[q], 3, 0.013 * big, 1700)); if (B) { swell(out, t, 0.4, 'sawtooth', 73, 147, 0.05, 1400); toll(out, t + 0.45, 220, 0.04, 1.8); rustle(t + 0.4, 0.05, 0.7); } if (F) { toll(out, t + 0.9, 147, 0.06 * big, 2.8); tone(out, t, 1.8, 'sine', 58, 28, 0.24 * big); [4, 5, 6].forEach((q) => sup(out, t + 0.9, 1.6, N[q], 3, 0.01, 2400)); }
+    if (ph === 'upgrade') [4, 5, 6].forEach((q, i) => toll(out, t + 0.55 + i * 0.12, N[q] * 2, 0.022 + lv * 0.003, 2));
+  }
   function upgFx(ph, k, out, t, lv) {
     const a = lv >= 2, o4 = lv >= 4, L5 = lv >= 5, B = lv >= 6, F = lv >= 7, gm = 0.75 + lv * 0.06, N = UPGN[k];
-    const vk = { shot: 0.15, hit: 0.2, reload: 0.5, draw: 0.8, holster: 0.6, kill: 1.8, inspect: 2.2, crate: 1.4, upgrade: 2.6 }[ph] || 0.5;
+    const vk = { shot: 0.15, hit: 0.2, reload: 0.5, draw: 0.8, holster: 0.6, kill: 1.8, inspect: 2.2, crate: 1.4, upgrade: 2.6, cycle: 0.35 }[ph] || 0.5;
     if (ph === 'shot') { if (!B || GunSnd.upOk(k, lv) || !throttle('upgsh', 0.05) || !voice(vk)) return; }   // v30.7 그 단계 전용 총성 버퍼가 있으면 Audio.gunshot 이 냄 (01_audio_gskin.js)
     else if (ph === 'hit') { if (!throttle('upghit', 0.06) || !voice(vk)) return; }
     else if (!throttle('upg' + ph, ph === 'kill' ? 0.15 : 0.25) || !voice(vk)) return;
+    if (k === 'tide' || k === 'rose') { upgSr(ph, k, out, t, lv); return; }   // v42.7 저격 스킨 둘
     // 초월부터 총소리: 기본 총성에 얹어 총마다 새 소리가 됨 (Audio.gunshot 이 음높이도 바꿈)
     if (ph === 'shot') {
       if (k === 'ion') { fm(out, t, 0.09, 2600, 2, 3, 0.05 * gm, 520); tone(out, t, 0.08, 'sine', 170, 60, 0.13); if (F) { tone(out, t + 0.01, 0.06, 'sine', 4400, 3000, 0.02); sweep(out, t, 0.07, 'bandpass', 7000, 2000, 2, 0.05); } }
@@ -1235,7 +1269,7 @@ const Audio = (() => {
         kind = MO_SND[kind];
       }
       // v28.6 UPGRADE: 전용 합성(upgFx) — 다른 스킨 소리를 빌리지 않고 단계(lv)마다 겹이 늘어남 · 초월(L6)부터 총소리 · 피날레(L7) 꺼내기·넣기·처치가 가장 큼
-      if (kind === 'upgion' || kind === 'upgprism' || kind === 'upgnight') { upgFx(ph, kind.slice(3), out, t, lv === undefined || lv === null ? 5 : lv); return; }
+      if (/^upg(ion|prism|night|tide|rose)$/.test(kind)) { upgFx(ph, kind.slice(3), out, t, lv === undefined || lv === null ? 5 : lv); return; }
       if (EPS_SND[kind]) {
         if ((ph === 'kill' || ph === 'draw' || ph === 'inspect') && throttle('epsch' + ph, 0.3)) [784, 1175, 1568, 2349].forEach((f, i) => tone(out, t + i * 0.045, ph === 'kill' ? 1.4 : 0.8, 'sine', f, f * 1.002, ph === 'kill' ? 0.05 : 0.035));
         kind = EPS_SND[kind];

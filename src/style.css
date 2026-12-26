@@ -2176,6 +2176,28 @@ body.touch.teammode .kf.eps:nth-child(n+3) { display: none; }
 #skinKill.eps u { position: relative; text-decoration: none; font: 700 0.56rem/1 var(--f-display); letter-spacing: 0.2em; color: #fff; opacity: 0.85; text-shadow: 0 0 6px var(--sk1); }
 @keyframes skIco { 0% { transform: scale(2.4) rotate(-40deg); opacity: 0; } 22% { transform: scale(1) rotate(0); opacity: 1; } }
 @media (max-height: 500px) { #skinKill.eps { width: 118px; height: 118px; margin-left: -59px; } #skinKill.eps::after { inset: 18px; } #skinKill.eps .sk-ico { font-size: 19px; } #skinKill.eps b { font-size: 1.1rem; } #skinKill.eps u { font-size: 0.5rem; } }
+/* v42.7 UPGRADE 저격 스킨 킬 로그 · 휘장: ABYSS TIDE = 물결이 줄을 따라 흐르고 소용돌이 문양이 돎 · ROSE NOIR = 가시 테 + 심장처럼 두 번 뛰는 장미 (LEVEL 0~1 은 수수하게 · 6~7 은 더 밝게) */
+.kf.ups .kf-tag { clip-path: polygon(50% 0, 100% 62%, 100% 100%, 50% 62%, 0 100%, 0 62%); font-size: 0; }
+.kf.ups.lo { box-shadow: 0 0 0 1px color-mix(in srgb, var(--sk1) 38%, transparent); } .kf.ups.lo::after { display: none; }
+.kf.ups.k-upgtide { border-left-color: #7fd0ff; background: repeating-radial-gradient(ellipse 34px 9px at 50% 120%, rgba(127, 208, 255, 0.16) 0 1px, transparent 1px 5px), linear-gradient(100deg, #0d3a6b 0%, #050c16 44%, #071524 72%, #0f3357 100%); background-size: 40px 100%, 100% 100%; animation: kfEpsIn 0.45s cubic-bezier(0.2, 1.4, 0.4, 1), kfTide 2.6s linear infinite; }
+.kf.ups.k-upgtide .kf-eps b { background: linear-gradient(90deg, #7fd0ff, #f2fbff 40%, #35a6ff 70%, #c4f1ff); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; animation: kfGold 3s linear infinite; }
+.kf.ups.k-upgtide .eps-ico { color: #c4f1ff; animation: pfSpin 2.2s linear infinite; }
+.kf.ups.k-upgrose { border-left-color: #c58474; background: linear-gradient(100deg, #4a0716 0%, #0c0508 42%, #0c0508 70%, #35060f 100%); box-shadow: 0 0 0 1px rgba(197, 132, 116, 0.75), inset 0 0 12px rgba(255, 47, 85, 0.22), 0 0 14px rgba(255, 47, 85, 0.4); }
+.kf.ups.k-upgrose .kf-eps b { color: #ffd6da; text-shadow: 0 0 6px #ff2f55, 0 0 12px #ff2f55; }
+.kf.ups.k-upgrose .eps-ico { color: #ff5a78; animation: kfHeart 1.6s ease-in-out infinite; }
+.kf.ups.hi { padding-top: 5px; padding-bottom: 5px; } .kf.ups.hi.k-upgtide { box-shadow: 0 0 0 1px #c4f1ff, 0 0 18px rgba(53, 166, 255, 0.75); } .kf.ups.hi.k-upgrose { box-shadow: 0 0 0 1px #e8b6a8, inset 0 0 16px rgba(255, 47, 85, 0.4), 0 0 20px rgba(255, 47, 85, 0.65); }
+@keyframes kfTide { to { background-position: 40px 0, 0 0; } }
+@keyframes kfHeart { 0%, 46%, 100% { transform: scale(1); } 10% { transform: scale(1.38); } 20% { transform: scale(1.05); } 30% { transform: scale(1.26); } }
+#skinKill.ups.k-upgtide::before { background: radial-gradient(circle, rgba(196, 241, 255, 0.5) 0%, rgba(53, 166, 255, 0.35) 34%, transparent 68%); }
+#skinKill.ups.k-upgtide::after { border-color: #c4f1ff; box-shadow: 0 0 18px #35a6ff, inset 0 0 14px #1c5fd8; }
+#skinKill.ups.k-upgtide .sk-ring { background: repeating-conic-gradient(from 0deg, transparent 0 10deg, #35a6ff 34deg, #c4f1ff 50deg, transparent 60deg 72deg); animation: pfSpin 1.1s linear infinite; }
+#skinKill.ups.k-upgtide .sk-ico { color: #eaf9ff; }
+#skinKill.ups.k-upgrose::before { background: radial-gradient(circle, rgba(255, 90, 120, 0.42) 0%, rgba(90, 6, 22, 0.55) 38%, transparent 68%); }
+#skinKill.ups.k-upgrose::after { border-color: #c58474; box-shadow: 0 0 16px #ff2f55, inset 0 0 16px rgba(120, 6, 28, 0.9); }
+#skinKill.ups.k-upgrose .sk-ring { inset: 0; background: repeating-conic-gradient(from 0deg, #e8b6a8 0 3deg, transparent 3deg 18deg); -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%, #000 69%, transparent 71%); mask: radial-gradient(circle, transparent 58%, #000 60%, #000 69%, transparent 71%); animation: pfSpin 6s linear infinite reverse; }
+#skinKill.ups.k-upgrose .sk-ico { color: #ff7a92; } #skinKill.ups.k-upgrose .sk-ico .eps-ico { animation: kfHeart 0.8s ease-in-out infinite; }
+#skinKill.ups.hi b { font-size: 1.6rem; letter-spacing: 0.14em; }
+@media (prefers-reduced-motion: reduce) { .kf.ups, .kf.ups .eps-ico, .kf.ups .kf-eps b, #skinKill.ups .sk-ring { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .kf.eps, .kf.eps::after, .kf.eps .eps-ico, .kf.eps .kf-eps b { animation: none; } }
 
 /* ---------- v23 근접 무기 스킨: 킬 로그 줄 · 처치 휘장 (05_models_mskinfx.js) ----------
@@ -3235,8 +3257,8 @@ body.upg-on #lobby { visibility: hidden; }
 .upg-lab .ul-title i { font-style: normal; color: #e6cf9a; font-weight: 900; }
 .upg-lab .ul-title b { font: 800 1.25rem 'Saira Condensed', sans-serif; letter-spacing: 0.22em; background: linear-gradient(90deg, #fff, #c8d2dc 60%, var(--acc)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .upg-lab .ul-title span { font-size: 0.66rem; color: #8d98a3; letter-spacing: 0.1em; }
-.upg-lab .ul-tabs { margin-left: auto; display: flex; gap: 6px; }
-.upg-lab .ul-tabs button { --tc: #fff; display: grid; text-align: left; min-width: 112px; padding: 5px 10px 5px 12px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.12); background: linear-gradient(135deg, rgba(20, 24, 30, 0.9), rgba(10, 12, 15, 0.9)); color: #cfd8e0; cursor: pointer; position: relative; overflow: hidden; }
+.upg-lab .ul-tabs { margin-left: auto; display: flex; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; } .upg-lab .ul-tabs::-webkit-scrollbar { display: none; } .upg-lab .ul-tabs button { flex: 0 0 auto; }
+.upg-lab .ul-tabs button { --tc: #fff; display: grid; text-align: left; min-width: 112px; padding: 4px 10px 4px 12px; line-height: 1.22; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.12); background: linear-gradient(135deg, rgba(20, 24, 30, 0.9), rgba(10, 12, 15, 0.9)); color: #cfd8e0; cursor: pointer; position: relative; overflow: hidden; }
 .upg-lab .ul-tabs button::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--tc); opacity: 0.5; }
 .upg-lab .ul-tabs button.on { border-color: var(--tc); box-shadow: 0 0 12px color-mix(in srgb, var(--tc) 35%, transparent); }
 .upg-lab .ul-tabs button.on::before { opacity: 1; }
@@ -3334,10 +3356,12 @@ body.upg-on #lobby { visibility: hidden; }
 @keyframes ulEmb { from { transform: scale(0.2) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes ulTitle { 0% { letter-spacing: 1.2em; opacity: 0; } 100% { letter-spacing: 0.32em; opacity: 1; } }
 .upg-lab[data-k="night"] .ul-left, .upg-lab[data-k="night"] .ul-right { background: linear-gradient(160deg, rgba(24, 14, 18, 0.9), rgba(8, 6, 8, 0.9)); }
+.upg-lab[data-k="tide"] .ul-left, .upg-lab[data-k="tide"] .ul-right { background: linear-gradient(160deg, rgba(10, 24, 42, 0.9), rgba(4, 9, 16, 0.9)); }
+.upg-lab[data-k="rose"] .ul-left, .upg-lab[data-k="rose"] .ul-right { background: linear-gradient(160deg, rgba(32, 10, 16, 0.92), rgba(10, 4, 7, 0.92)); }
 .upg-lab[data-k="prism"] .ul-left, .upg-lab[data-k="prism"] .ul-right { background: linear-gradient(160deg, rgba(22, 26, 34, 0.88), rgba(10, 12, 18, 0.88)); }
 @media (max-height: 480px) {
   .upg-lab .ul-top { height: 44px; }
-  .upg-lab .ul-tabs button { min-width: 90px; padding: 3px 8px; }
+  .upg-lab .ul-tabs button { min-width: 90px; padding: 3px 8px; } .upg-lab .ul-tabs small { display: none; }
   .upg-lab .ul-left, .upg-lab .ul-right { top: 50px; bottom: 70px; padding: 8px 10px; }
   .upg-lab .ul-stage { top: 44px; bottom: 64px; }
   .upg-lab .ul-bot { height: 56px; bottom: 6px; }

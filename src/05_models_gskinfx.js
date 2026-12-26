@@ -118,6 +118,7 @@ const SkinFx = (() => {
     warmGrp.position.copy(G.camera.position); scene.add(warmGrp); warmN = 2;
     const P = pool(); P.warm = 2;                         // 입자 구름도 한 프레임 보이게 (점 크기 0)
     if (typeof VM !== 'undefined' && VM.scene && VM.cam) { GunSkin.fx.pool(VM.scene); try { G.renderer.compile(VM.scene, VM.cam); } catch (e) { /* 처음 그릴 때 컴파일됨 */ } }
+    if (typeof UPGM !== 'undefined') UPGM.warm(G.player);
     const old = warm; warm = objs; if (old) for (const o of old) o.material.dispose();   // 새 재료가 같은 프로그램을 잡은 뒤에 헌 재료를 놓는다
   }
   // 시간 진행 효과: o(메시, 없어도 됨)를 장면에 두고 dur초 동안 upd(e, u 0→1, dt)
@@ -143,7 +144,7 @@ const SkinFx = (() => {
   }
   function ring(gp, color, r1, dur, tex, delay = 0) {
     const m = new THREE.Mesh(geo().plane, addMat(tex || ringTex(), color)); lay(m, gp, 0.06); m.renderOrder = 4; m.visible = false;
-    add(m, dur + delay, (e, u) => { const v = Math.max(0, e.t - delay) / dur; m.visible = e.t >= delay; const k = 1 - Math.pow(1 - Math.min(1, v), 2.4); m.scale.setScalar(Math.max(0.01, r1 * 2 * (0.1 + 0.9 * k))); m.material.opacity = 1 - Math.min(1, v); });
+    add(m, dur + delay, (e, u) => { const v = Math.max(0, e.t - delay) / dur; m.visible = e.t >= delay; const k = 1 - Math.pow(1 - Math.min(1, v), 2.4); m.scale.setScalar(Math.max(0.01, r1 * 2 * (0.1 + 0.9 * k))); m.material.opacity = 1 - Math.min(1, v); }); return m;
   }
   // 바닥 자국: 빛나다가 식으며(c0 → c1) 사라짐
   function decal(gp, tex, size, dur, c0, c1) {
@@ -564,7 +565,7 @@ const SkinFx = (() => {
   // 바닥에 누워 도는 문양 (rot = 초당 회전, grow = 끝날 때까지 커지는 비율)
   function spinDecal(gp, tex, size, dur, color, rot, grow = 0) {
     const m = new THREE.Mesh(geo().plane, addMat(tex, color)); lay(m, gp, 0.05); m.renderOrder = 3; const q0 = m.quaternion.clone();
-    add(m, dur, (e, u) => { m.quaternion.copy(q0); m.rotateY(e.t * rot); m.scale.setScalar(size * (1 + grow * u)); m.material.opacity = Math.min(1, u * 10) * (u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4); });
+    add(m, dur, (e, u) => { m.quaternion.copy(q0); m.rotateY(e.t * rot); m.scale.setScalar(size * (1 + grow * u)); m.material.opacity = Math.min(1, u * 10) * (u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4); }); return m;
   }
   // 공중에 누운 고리: 높이 y0 → y1, 반지름 r0 → r1
   function halo3(p, color, y0, y1, r0, r1, dur, delay = 0) {
@@ -1023,5 +1024,5 @@ const SkinFx = (() => {
   // v21: 폭발 효과(06_boom.js)가 같은 도구·그림을 쓴다
   const kit = { add, glow, ring, decal, pillar, dome, beam, card, spinDecal, halo3, light, ground, lay, delayed, geo, addMat, sprMat, vplane, pool, E, bolt, arc,   // v30.8 bolt · arc: 투척 스킨 효과(05_models_iskin_tfx.js)
     tex: { glow: glowTex, ring: ringTex, star4: star4Tex, star5: star5Tex, flake: flakeTex, lava: lavaTex, swirl: swirlTex, stripe: stripeTex, trefoil: trefoilTex, disk: diskTex, fire: fireTex, ice: iceTex } };
-  return { init, hit, kill, update, kit, KILL, HIT, _live: LIVE, _body: BODY };
+  return { init, hit, kill, update, kit, KILL, HIT, BODYFX, RATE, _live: LIVE, _body: BODY };
 })();

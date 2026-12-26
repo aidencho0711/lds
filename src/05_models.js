@@ -778,7 +778,7 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
     if (two) {
       const lb = cluster('gb:' + id + '~lo', loBuild(D.body), GO); lb.visible = false; lb.userData.lodLo = true; g.add(lb); LO.push(lb);
     }
-    g.userData = { id, meta, parts, att, lod: 0, setLod: two ? (l) => { if (g.userData.lod === l) return; g.userData.lod = l; for (const o of HI) o.visible = !l; for (const o of LO) o.visible = !!l; } : null };
+    g.userData = { id, meta, parts, att, lo: useLo, lod: 0, setLod: two ? (l) => { if (g.userData.lod === l) return; g.userData.lod = l; for (const o of HI) o.visible = !l; for (const o of LO) o.visible = !!l; } : null };
     if (skin && typeof GunSkin !== 'undefined') GunSkin.apply(g, skin);
     return g;
   }

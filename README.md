@@ -109,9 +109,12 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 | 10_evo.js | **v27** EPSILON EVOLUTION 공통 코어 (`Evo`): 재화 `EVO_CUR`(에보 코어 · 공방 토큰) · 재료 `EVO_MAT` 5종 · 얻는 곳 `EVO_EARN` · 진행(`STATS.evo`) · 비용 확인/지불 · 업그레이드 · 기기 사이 병합 · 종류 어댑터(`Evo.kind`) |
 | 10_evo_lab.js | **v27** EPSILON EVOLUTION LAB (`EvoLab`): 3D 전시 무대 · 단계/비용 패널 · 성공 연출 · L5 컷신 · 창고 › 공방소 탭(`renderTab`) |
 | 05_models_gupg.js | **v28** UPGRADE 총기 스킨 데이터(`UPGM`): ION SOVEREIGN(M416) · PRISM VEIL(AUG) · NIGHTFALL PROTOCOL(VK9) — 단계(L0~L7, v28.6 에 BEYOND · FINALE)별 GSKINS 항목(`<id>` · `<id>_l1`~`_l7`) · 초월 무늬 겹(`BEYOND`) · 무늬(`PAT2.upg_<kind><lv>`) · 엠블럼 · 단계별 외장 형상(`BUILD`) |
+| 05_models_gup_kit.js | **v42.7** UPGRADE 저격 스킨 공용 조형 도구(`UKit`: 벼린 몸통 `loft` · 칼날 판 `plate` · 관 `tube` · 빛 붓선 `ink` · 각진 법선 `crease` …)와 스킨 목록 `UPGX` — 스킨 하나 = 파일 하나(단계 설명 · 무늬 · 모델 정밀/간략 · 문장 · 연출 · 처치 효과 · 시체 상자) |
+| 05_models_gup_tide.js | **v42.7** Win94 「ABYSS TIDE」(`UPGX.tide` · id `up_win94_tide`): 접쇠 강철 · 소용돌이 눈 · 물 셰이더 · 물의 용(처치 L7 · 상자) |
+| 05_models_gup_rose.js | **v42.7** AWM 「ROSE NOIR」(`UPGX.rose` · id `up_awm_rose`): 검은 옻칠 · 가시덩굴 각인 · 장미 심장 · 꽃잎 입자(`sq: 2`) · 부속품 외장 · 가시덩굴과 큰 장미(처치 L7 · 상자) |
 | 05_models_gupgfx.js | **v28** UPGRADE 스킨 실행부(`GunUpg`): 외장 붙이기 · 빛 셰이더(`litMat`)·크리스털 셰이더(`crysMat`) · 대기/꺼내기/사격/재장전/살펴보기 연출 · 1인칭 자세(L4+, v28.6 자세 열쇠 `POSE`) · 처치 효과 · 시체 상자 테마 · v28.6 초월 입자(`beyondMote`) · 피날레 꺼내기/넣기(`finIn`/`finWake`/`finOut`/`holUpd`) · v28.7 단계별 장전(`rlUpd`/`rlFx` · 초월부터 손·탄창·기울기 `rlMo` · 1인칭 자세 `RLP`/`rlPose`) · v28.8 부속품 외장 붙이기(`attAtt` · 대용량 탄창 바닥 `magFloor`) |
 | 05_models_gupgx.js | **v28** UPGRADE 시체 상자(`UpgCrate`): 상자 key 끝 '.i3' 같은 테마로 ION 캡슐 · PRISM 크리스털 함 · NIGHTFALL 장갑 상자 — 단계별 모양 · 등장 효과 · 지속 입자 · 완성 연출 |
-| 10_evo_gun.js | **v28** 총기 3종을 공통 코어에 등록(`Evo.define` kind 'gun' · 단계 이름·설명 · v28.9 비용 `UPG_COST`) + 어댑터(보유·장착·썸네일 · 공방소 → UPGRADE LAB) |
+| 10_evo_gun.js | **v28** UPGRADE 총기(5종)를 공통 코어에 등록(`Evo.define` kind 'gun' · 단계 이름·설명 · v28.9 비용 `UPG_COST`) + 어댑터(보유·장착·썸네일 · 공방소 → UPGRADE LAB) |
 | 10_upg.js | **v28** UPGRADE 총기 진행(`Upg`): 단계는 `Evo.lv` · 고른 외형 `STATS.upg` · 외형 선택 · 비용 연결부(`cost()` → currencyId · amount · nextLevel · canUpgrade · upgradeCallback) · 서버 함수 `upg_level_up` |
 | 10_throwlab.js | **v30.8** 투척 무기 스킨 효과 미리보기(`ThrowLab`): 창고·상점 카드의 💥 → 평평한 무대에서 던지고 터뜨림 · 다시 던지기 · 기본과 비교. 열 때 `groundAt`·장면·`SMOKES` 를 잠시 바꾸고 닫거나 경기가 시작되면 되돌림 |
 | 10_upglab.js | **v28** UPGRADE LAB(`UpgLab`): 총마다 색이 다른 금속 실험실 · 회전/확대/각도/단계 비교 · 다음 단계 설계 · LOCKED 미리보기 · 업그레이드 연출 · L5 컷신 |
@@ -3570,3 +3573,19 @@ S1897 · DBS(펌프) · S686(중절식) 장전을 다시 짰다. **장전 시간
   장식은 따로 놓인 다른 색 조각이라 도색(VehPaint)에도 남고, 먼 LOD 에는 넣지 않음. 삼각형: GT 20.0k→21.6k · 하이퍼 18.5k→20.5k · 크루저 8.2k→9.8k · 썰매 12.5k→14.5k, 그리기 수 그대로.
 - **크리스마스 옷 · 헬멧 · 가방** (`04_skins.js` · `04_body.js` · `05_models_gear.js`): 아틀라스 칸 knit · fleece · xknit · xcandy · xlights · xfrost 만 다시 그림(다른 칸은 픽셀까지 그대로 — 공유 난수 소모 순서 유지). knit · fleece 칸은 크리스마스가 아닌 옷(후드 · 비니 · 털 깃)도 같이 씀.
   새 장식 frostLace · goldPipe · holly · 가방 deco 'cane' · 부츠 bell. 루돌프 머리띠는 정점 3501→1220, 캔디 가방 가까운 모델만 그리기 2→3.
+
+## v42.7 — UPGRADE 저격 스킨 둘: Win94 「ABYSS TIDE」 · AWM 「ROSE NOIR」 (2026-12-26)
+
+- **총 전체를 새로 빚음** — 앞선 세 스킨은 기본 총 위에 외장을 덧댔지만, 이 둘은 기본 몸체 · 움직이는 부품 메시를 숨기고 같은 축(parts.lever · bolt · mag)에 새 모양을 붙인다
+  (`05_models_gupgfx.js` `fullBody`). 손 자리 · 조준선 · 총구 · 부품 축은 기본 총 그대로라 장전 · 노리쇠 · 조준 · 판정은 바뀌지 않음.
+  조형 도구 `UKit`(05_models_gup_kit.js), 스킨 하나 = 파일 하나(`UPGX.tide` · `UPGX.rose`) — 새 UPGRADE 스킨은 이 꼴로 파일을 하나 더 만들고 `supabase/upgrade.sql` `upg_guns()` 에 id 를 더한다.
+- **빛** — `litMat` 모둠 4(둥근 칸 = 남은 탄 `uRnd`) · 6(둘째 색), 레버/노리쇠 뒤 빛이 훑음(`uSurge` · `actWatch`), 붓선은 폭 자리 `sd` 로 가운데가 뜨겁게.
+- **삼각형(정밀/간략)** — Win94 L0 25k/6k · L7 41.5k/8.3k, AWM L0 48k/8k · L7 68k/9.7k. 경기 중 다른 캐릭터 손 · 모두의 등은 **간략만**(`UPGM.cheap`) — 정밀 모양 계산(0.05~0.1초)이 경기 중에 끼지 않게.
+  내 것은 경기 첫 프레임에, 봇 · 다른 사람 것은 수송기에 있는 동안 하나씩 미리 만듦(`UPGM.warm`). 무늬가 같은 단계는 텍스처 한 장을 같이 씀(`texK`).
+  봇 75명 경기에서 24명이 이 두 총을 들고 40m 안에 있을 때 그리기 34.9ms(ION 24명 36.6 · 스킨 없음 31.8~35.2, 헤드리스 PC).
+- **입자** — `GunSkin.fx.emit` `sq: 2` = 도는 꽃잎. 바닥 문양은 풀밭에 더하면(additive) 주황 · 민트로 뜨므로 두 스킨은 덮어 그림(`dye`).
+- **처치 · 상자** — 물의 용(`dragon` · `dhead` · `ride` — 비늘 셰이더, 자라나는 끝에 머리)과 가시덩굴 + 큰 장미(`briar` · `bloomGeo`). 상자 테마 글자 t · r.
+- **킬 로그 · 처치 표시** — 두 스킨만의 문장과 색(`10_hud.js` `UPS_ICO` · style.css `.kf.ups` · `#skinKill.ups`). 앞선 세 UPGRADE 스킨은 예전 모양 그대로.
+- **총소리** — `UPL.tide` · `UPL.rose`(단계마다 전용 버퍼), 그 밖의 효과음 `upgSr`(새 단계 `cycle` = 레버 · 노리쇠).
+- **공방 금고** — 5종 각 0.5%, 에보 코어 60개 24 → 23% (합 100%). 서버 SQL 이 아직 옛 목록이면 단계는 기기 기록에 올라감(`10_upg.js`).
+- **디자인** — 사용자가 보내 준 그림에서는 분위기(각진 강철 레버액션 · 검은 바탕의 붉은 각인)만 참고했고 이름 · 문장 · 무늬 · 모양은 자체 디자인.

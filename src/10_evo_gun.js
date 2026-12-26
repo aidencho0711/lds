@@ -2,7 +2,7 @@
 // 10_evo_gun.js — v28 UPGRADE 총기 스킨을 EPSILON EVOLUTION 공통 코어(10_evo.js)에 등록
 //  · 단계(레벨)는 공통 코어 하나에 — STATS.evo.lv[기본 id] (차량 AURELION GT 와 같은 저장 · 같은 합치기)
 //  · 고른 외형 단계는 총기 쪽(10_upg.js STATS.upg[id].sel)에 따로 저장 · 외형·연출은 05_models_gupg*.js
-//  · 비용(v28.9): UPG_COST[L] = L-1 → L 로 올리는 재화·재료 (세 총 같음 · 차량 AURELION GT 의 5단계 비용을 7단계로 늘린 크기)
+//  · 비용(v28.9): UPG_COST[L] = L-1 → L 로 올리는 재화·재료 (다섯 총 같음 · 차량 AURELION GT 의 5단계 비용을 7단계로 늘린 크기)
 //    모두 합치면 에보 코어 10,650 · 엡실론 프리즘 13 · 플럭스 코일 80 · 리퀴드 합금 66 · 카본 위브 48 · 포톤 렌즈 62
 //    재화는 이 기기 지갑(STATS.evo.w)에서 냄 — 서버 upg_level_up 은 보유·한 단계씩만 확인 (supabase/upgrade.sql)
 //  · 얻는 곳(v28.9): 상점 › 공방 금고 (10_eco.js FORGE_P · 100번 보증 — v29.11 에서 40 → 100)

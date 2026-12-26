@@ -12,12 +12,12 @@
 const GOLD_NAME = '골드 탄피', COIN_NAME = '차량 교환 코인', GCOIN_NAME = '총기 교환 코인';
 // 상점 진열 순서 = 이 순서 (총기 상자 → 옷 상자 → 차량)
 const BOXES = {
-  // v28.9 공방 금고: UPGRADE 총기 스킨 3종(rar 9) + EPSILON EVOLUTION 재화·재료 (확률은 FORGE_P · 보증은 FORGE_PITY). gun 은 붙이지 않음(총기 교환 코인·교환소와 무관)
+  // v28.9 공방 금고: UPGRADE 총기 스킨 5종(rar 9 · v42.7 Win94 · AWM) + EPSILON EVOLUTION 재화·재료 (확률은 FORGE_P · 보증은 FORGE_PITY). gun 은 붙이지 않음(총기 교환 코인·교환소와 무관)
   // v30 로비 상자: 로비 화면 4종(꽃잎 정원 · 네온 옥상 · 오로라 빙원 · 용암 요새 — 10_lobbies.js) + 골드 탄피 (확률은 LOBBY_P). 이미 가진 로비는 골드 탄피로
   // v31 중화기 상자: 박격포·플레어건 총기 스킨 + BRDM 차량 스킨 (확률은 HV_P) · 이미 가진 총기 스킨은 골드 탄피, 차량 스킨은 차량 교환 코인으로 돌려받음
   hv: { name: '중화기 상자', theme: '박격포·플레어건 총기 스킨 · BRDM 장갑차 스킨', cost: 300, accent: '#ff7a2e', hex: 0x4f5a2a, isNew: true, hv: true },
   lobby: { name: '로비 상자', theme: '로비 화면 4종 · 골드 탄피', cost: 300, accent: '#7ad8ff', hex: 0x2a6f9a, isNew: true, lobby: true },
-  forge: { name: '공방 금고', theme: 'UPGRADE 총기 스킨 3종 · 에보 코어 · 업그레이드 재료', cost: 500, accent: '#e6cf9a', hex: 0x8a6d2e, isNew: true, forge: true },
+  forge: { name: '공방 금고', theme: 'UPGRADE 총기 스킨 5종 · 에보 코어 · 업그레이드 재료', cost: 500, accent: '#e6cf9a', hex: 0x8a6d2e, isNew: true, forge: true },
   // v26 폭풍과 불씨: 두 테마 라인(⚡ 폭풍선 · 🔥 불씨 공방) — 투척 무기·회복 아이템·총기·근접 무기 스킨을 섞음 (확률은 SS_P)
   ss: { name: '폭풍과 불씨 상자', theme: '폭풍선·불씨 공방 투척 무기·회복 아이템·총기·근접 무기 스킨', cost: 300, accent: '#ff9a4a', hex: 0x35507a, isNew: true, mix: true },
   // v20 크리스마스: 겨울 테마 옷·총기·차량 스킨 + EXCLUSIVE (확률은 XMAS_P)
@@ -48,10 +48,10 @@ const GSKIN_PRICE = { 1: 10, 3: 25, 4: 50, 5: 120, 7: 1000 };   // 교환소 가
 const EPS_COINS = [[5, 38.3], [10, 20], [20, 8], [40, 2]];      // 엡실론 금고 코인 [개수, %] (합 68.3% — v41 엡실론 차량 2종을 더하며 0.2%, v41.6 765LT SPIDER 로 0.1%, v41.7 실제 차 여섯으로 0.6%, v42.5 실제 차 여덟으로 0.8% 덜어 냄 · 합이 100 을 넘으면 끝 항목이 안 나옴)
 const EPS_VEH_P = 0.1;                                          // 엡실론 금고: 엡실론 차량 한 종의 확률(%) — 21종(IMPERIAL X-01 · AURELION GT · TITAN VANGUARD · SOVEREIGN ECLIPSE · v41 ARDENTE RS(v42.5 URUS) · FULMINE R · v41.6 765LT SPIDER · v41.7 CHIRON · P1 GTR · SESTO ELEMENTO · CC850 · GEMERA · REVUELTO · v42.5 COUNTACH LPI 800-4 · COUNTACH SE · GALLARDO · GALLARDO DRIFT · CORVETTE C8 · GHOST · 911 TURBO · CYBERTRUCK)
 const EPS_TIER_P = { 3: 16.3, 4: 9, 5: 3.4, 7: 0.9 };              // 엡실론 금고 스킨 레어도별 합(%) — 엡실론 9종이 0.9% 를 똑같이 나눔(각 0.1% · v21 EVENT HORIZON 추가, 초희귀 16.4 → 16.3) · 나머지는 아스널·네온 상자 스킨
-// v28.9 공방 금고: UPGRADE 스킨 하나마다 upg% (3종 1.5%) + 재화·재료 [id, 개수, 표시 등급, %] (합 100%)
+// v28.9 공방 금고: UPGRADE 스킨 하나마다 upg% (5종 2.5% — v42.7 저격 둘을 더하며 에보 코어 60 칸에서 1% 덜어 냄) + 재화·재료 [id, 개수, 표시 등급, %] (합 100%)
 //  · 보증: UPGRADE 스킨 없이 FORGE_PITY 번째가 되면 그 한 번은 반드시 UPGRADE 스킨(가지지 않은 것 먼저) — 횟수는 STATS.eco.fp (UPGRADE 스킨이 나오면 0)
 //  · 이미 가진 UPGRADE 스킨이 나오면 FORGE_DUP(재료)로 바꿔 줌. 나온 스킨은 LEVEL 0 부터 (공방소 › UPGRADE LAB 에서 재료로 올림 — 10_evo_gun.js 비용)
-const FORGE_P = { upg: 0.5, rows: [['prism', 1, 5, 4.5], ['prism', 2, 5, 1], ['flux', 2, 4, 11], ['flux', 4, 4, 4], ['evc', 150, 3, 14], ['evc', 400, 3, 4], ['evc', 60, 2, 24], ['alloy', 4, 2, 12], ['carbon', 4, 2, 12], ['photon', 4, 2, 12]] };
+const FORGE_P = { upg: 0.5, rows: [['prism', 1, 5, 4.5], ['prism', 2, 5, 1], ['flux', 2, 4, 11], ['flux', 4, 4, 4], ['evc', 150, 3, 14], ['evc', 400, 3, 4], ['evc', 60, 2, 23], ['alloy', 4, 2, 12], ['carbon', 4, 2, 12], ['photon', 4, 2, 12]] };
 const FORGE_PITY = 100, FORGE_DUP = [{ id: 'prism', n: 3 }, { id: 'evc', n: 300 }];
 // v30.1 오늘의 스킨 (상점 › 오늘의 스킨): 1시간마다 3칸 — 칸마다 레어도 확률(%) [낮은 칸 · 가운데 칸 · 높은 칸]. 가지지 않은 것 중에서, 칸마다 종류(옷 · 장비 · 근접 · 투척·회복 · 총기 · 차량)가 겹치지 않게
 //  · 값은 골드 탄피 또는 공방 재료 — 레어도별 값(DS_GOLD · DS_MAT) × 종류 배율(DS_KIND). 'c' = 그 종류의 일반 재료 (옷·장비 카본 위브 · 총기·근접·차량 리퀴드 합금 · 투척·회복 포톤 렌즈)
@@ -184,7 +184,7 @@ const Eco = (() => {
       for (const [n, p] of LOBBY_P.gold) out.push({ k: 'gold', n, rar: 2, p });
       for (const r of [3, 4, 5]) { const ids = Object.keys(LOBBIES).filter((id) => LOBBIES[id].box === 'lobby' && LOBBIES[id].rar === r && LOBBY_FX[id]); for (const id of ids) out.push({ k: 'lobby', id, rar: r, p: LOBBY_P[r] / ids.length }); }
     } else if (box === 'forge') {
-      // v28.9 공방 금고: UPGRADE 총기 스킨 3종(각 0.5%) + 에보 코어·재료 (k 'evo' = EPSILON EVOLUTION 지갑으로)
+      // v28.9 공방 금고: UPGRADE 총기 스킨 5종(각 0.5%) + 에보 코어·재료 (k 'evo' = EPSILON EVOLUTION 지갑으로)
       for (const id of UPGM.IDS) out.push({ k: 'gskin', id, rar: 9, p: FORGE_P.upg });
       for (const [id, n, rar, p] of FORGE_P.rows) out.push({ k: 'evo', id, n, rar, p });
     } else if (box === 'veh') {

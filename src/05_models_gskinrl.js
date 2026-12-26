@@ -27,8 +27,8 @@ const RlFx = (() => {
   // 스킨 결: 입자 움직임·소리 높이
   const STY = { ember: 'fire', flame: 'fire', molten: 'fire', infernal: 'fire', dusk: 'fire', apocalypse: 'fire', frost: 'ice', xsnow: 'ice', aurora: 'ice', lake: 'ice',
     spark: 'elec', storm: 'elec', divine: 'elec', omega: 'elec', upgion: 'elec', glitch: 'glitch', zero: 'glitch', chaos: 'glitch',
-    void: 'void', voidr: 'void', horizon: 'void', upgnight: 'void', frontier: 'star', celestial: 'star', seraph: 'star', dynasty: 'star', xstar: 'star', xgift: 'star', upgprism: 'star' };
-  const OPT = { fire: { g: 0.5, drag: 2, grow: -0.3 }, ice: { g: -0.4, drag: 2.5, sq: 1 }, elec: { drag: 7 }, glitch: { sq: 1, drag: 9 }, void: { grow: -0.7, drag: 1.5, so: 0.5 }, star: { drag: 2.2, grow: 0.5 } };
+    void: 'void', voidr: 'void', horizon: 'void', upgnight: 'void', upgtide: 'water', upgrose: 'petal', frontier: 'star', celestial: 'star', seraph: 'star', dynasty: 'star', xstar: 'star', xgift: 'star', upgprism: 'star' };
+  const OPT = { fire: { g: 0.5, drag: 2, grow: -0.3 }, ice: { g: -0.4, drag: 2.5, sq: 1 }, elec: { drag: 7 }, glitch: { sq: 1, drag: 9 }, void: { grow: -0.7, drag: 1.5, so: 0.5 }, star: { drag: 2.2, grow: 0.5 }, water: { g: -1.4, drag: 1 }, petal: { sq: 1, g: -0.5, drag: 1.8, so: 0.5 } };
   const O_TRAIL = { drag: 3, grow: -0.5 }, O_CHG = { grow: -0.6 }, O_FLASH = { grow: 1.5 };
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _r = new THREE.Vector3();
   const ACT = new Set(); let FRM = 0;

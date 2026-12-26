@@ -93,6 +93,8 @@ const UpgLab = (() => {
     const s = SK[st.base], P = GunSkin.fx.pool(S.sc), em = GunSkin.fx.emit, c = new THREE.Vector3(0, 1.0, 0), v = new THREE.Vector3(), q = new THREE.Vector3(), n = big ? 90 : 36;
     st.anim = { t: 0, dur: big ? 1.6 : 0.7, big, kind: s.kind };
     for (let i = 0; i < n; i++) {
+      if (UPGX[s.kind]) {   // v42.7 ABYSS TIDE: 물이 소용돌이치며 총으로 감겨 듦 · ROSE NOIR: 꽃잎이 휘돌며 모임
+        const a = i / n * TAU * 5, R = 0.75 + Math.random() * 0.75, y = 0.35 + Math.random() * 1.35, T = 0.45 + Math.random() * 0.35, rose = s.kind === 'rose'; q.set(Math.cos(a) * R, y, Math.sin(a) * R); em(P, q, (-Math.cos(a) - Math.sin(a) * 0.9) * R / T, (1.0 - y) / T, (-Math.sin(a) + Math.cos(a) * 0.9) * R / T, s.pal[i % s.pal.length], (rose ? 0.026 : 0.02) + Math.random() * 0.02, T, { sq: rose ? 1 : 0, so: rose ? 0.6 : 0 }); continue; }
       if (s.kind === 'ion') { v.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(); const R = 0.9 + Math.random() * 0.6, T = 0.35 + Math.random() * 0.3; q.copy(c).addScaledVector(v, R); em(P, q, -v.x * R / T, -v.y * R / T, -v.z * R / T, i % 3 ? s.acc : 0xffffff, 0.02 + Math.random() * 0.02, T, { sq: 1 }); }
       else if (s.kind === 'prism') { const a = Math.random() * TAU, R = 1 + Math.random() * 0.8, y = Math.random() * 1.6, T = 0.45 + Math.random() * 0.3; q.set(Math.cos(a) * R, 0.3 + y, Math.sin(a) * R); em(P, q, -Math.cos(a) * R / T, (1.0 - q.y) / T, -Math.sin(a) * R / T, GunSkin.PRISM[i % 6], 0.025 + Math.random() * 0.02, T, { sq: 1 }); }
       else { const a = Math.random() * TAU, R = Math.random() * 1.1; q.set(Math.cos(a) * R, 0.05, Math.sin(a) * R); em(P, q, 0, 0.4 + Math.random() * 1.2, 0, i % 4 ? 0xff1a2e : 0x8a2cff, 0.02 + Math.random() * 0.03, 0.7 + Math.random() * 0.5, { g: 0.2, drag: 0.5 }); if (i % 5 === 0) em(P, q, 0, 0.3, 0, 0x2a0a3a, 0.25 + Math.random() * 0.2, 1.2, { grow: 1.5, so: 0.7, a: 0.7 }); }
@@ -183,7 +185,7 @@ const UpgLab = (() => {
       const s = SK[id], b = h('button', id === st.base ? 'on' : ''); b.type = 'button'; b.style.setProperty('--tc', s.css);
       b.innerHTML = `<small>${GunSkin.short(s.gun)}</small><b>${s.name}</b><em>${Upg.owned(id) ? 'LV ' + Upg.level(id) : '미보유'}</em>`;
       b.addEventListener('click', () => { if (st.base === id) return; Audio.ui(); setBase(id, true); });
-      nav.appendChild(b);
+      nav.appendChild(b); if (id === st.base) requestAnimationFrame(() => { nav.scrollLeft = b.offsetLeft - nav.offsetLeft - 20; });   // 좁은 화면: 고른 총이 보이게
     }
   }
   function ui() {

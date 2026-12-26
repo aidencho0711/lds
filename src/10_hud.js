@@ -60,6 +60,12 @@ const HUD = (() => {
     horizon: '<ellipse cx="12" cy="12" rx="10.6" ry="3.8" fill="none" stroke="currentColor" stroke-width="2.2" transform="rotate(-18 12 12)"/><circle cx="12" cy="12" r="4.6"/>',
     xsanta: '<path d="M3.5 17.5c1-6.5 4.6-12 10.4-12.8 2.8-.4 4.7 1.2 5.6 3.4l-2.8 1c-.8-1.4-2-2-3.3-1.8C9.8 8 7.6 12 7 17.5z"/><rect x="2" y="16.6" width="12.4" height="4.4" rx="2.2"/><circle cx="19.8" cy="9.4" r="2.4"/>',
   };
+  // v42.7 UPGRADE 저격 스킨: 소용돌이 속 물칼(ABYSS TIDE) · 가시 고리 속 장미(ROSE NOIR) — 킬 로그 줄과 처치 휘장
+  const UPS_ICO = {
+    upgtide: '<path d="M12 1.2c1.5 4.6 1.9 13.6 0 21.6-1.9-8-1.5-17 0-21.6z"/><path d="M10.2 5.2C5.6 5.5 2.6 8.6 2.7 12.4c.1 3.4 2.6 5.8 5.6 5.7-2-.9-3.2-2.7-3.1-4.9.1-2.8 2-5 5-5.5zM13.8 18.8c4.6-.3 7.6-3.4 7.5-7.2-.1-3.4-2.6-5.8-5.6-5.7 2 .9 3.2 2.7 3.1 4.9-.1 2.8-2 5-5 5.5z"/>',
+    upgrose: '<path d="M12 5.4c2.2-1.9 5.4-1 6 1.7 2.3 1.4 2.2 4.8-.2 6.1-.5 2.7-3.6 3.9-5.8 2.3-2.2 1.6-5.3.4-5.8-2.3-2.4-1.3-2.5-4.7-.2-6.1.6-2.7 3.8-3.6 6-1.7z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7.6c1.8 0 3 1.3 3 2.9s-1.4 2.9-3 2.9-2.8-1.1-2.8-2.5 1-2.2 2.2-2.2 1.9.8 1.9 1.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12 16v7M12 19.4c-2.6-.2-4.4.6-5.6 2.4 2.6.6 4.6-.2 5.6-2.4zM12 18.2c2.6-.2 4.4.6 5.6 2.4-2.6.6-4.6-.2-5.6-2.4zM3.4 3.2l2.6 1.4M20.6 3.2L18 4.6M1.6 11.4l2.6-.4M22.4 11.4l-2.6-.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>',
+  };
+  const upsIco = (kind) => `<svg class="eps-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${UPS_ICO[kind]}</svg>`;
   const epsIco = (kind) => `<svg class="eps-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${EPS_ICO[kind] || EPS_ICO.celestial}</svg>`;
   // v23 울트라레어 근접 무기 스킨 문양 (05_models_mskinfx.js 주제): 나비 · 갈고리 날과 손가락 고리 · 회로 칼날 · 얼음 결정 · 프라이팬과 반짝임 — 처치 휘장과 킬 로그에 씀
   const MSK_ICO = {
@@ -79,10 +85,12 @@ const HUD = (() => {
   function skinKill(fx, name, eps, mel) {
     const e = $('skinKill'); if (!e || !fx) return;
     e.style.setProperty('--sk1', hex6(fx.c)); e.style.setProperty('--sk2', hex6(fx.c2));
-    e.className = 'k-' + fx.kind + (eps ? ' eps' : '') + (mel ? ' mel' : ''); e.innerHTML = '';
-    if (eps) { e.appendChild(h('i', 'sk-ring')); const ic = h('i', 'sk-ico'); ic.innerHTML = epsIco(fx.kind); e.appendChild(ic); }
+    const ups = !eps && !mel && UPS_ICO[fx.kind];
+    e.className = 'k-' + fx.kind + (eps ? ' eps' : '') + (mel ? ' mel' : '') + (ups ? ' eps ups' + (fx.lv >= 6 ? ' hi' : '') : ''); e.innerHTML = '';
+    if (eps || ups) { e.appendChild(h('i', 'sk-ring')); const ic = h('i', 'sk-ico'); ic.innerHTML = ups ? upsIco(fx.kind) : epsIco(fx.kind); e.appendChild(ic); }
     else if (mel) { e.appendChild(h('i', 'sk-ring')); const ic = h('i', 'sk-ico'); ic.innerHTML = mskIco(fx.kind); e.appendChild(ic); }
     e.appendChild(h('b', '', '처치')); e.appendChild(h('small', '', name || ''));
+    if (ups) e.appendChild(h('u', '', `UPGRADE · LEVEL ${fx.lv}`));
     if (eps) e.appendChild(h('u', '', eps.xm ? `EXCLUSIVE · ✦${eps.no}` : `EPSILON · Ε-${eps.no}`));
     if (eps && eps.xm) e.classList.add('xm');
     void e.offsetWidth; e.classList.add('on');
@@ -105,14 +113,14 @@ const HUD = (() => {
   const kfN = (name, c, cls) => { const s = h('span', cls || 'kfp', name); const d = dvEl(c); if (d) s.prepend(d); return s; };   // 킬 로그 이름 + 기기 표시
   // kc · vc: v36.32 처치한 · 당한 캐릭터 (기기 표시 — 없으면 이름만)
   function killfeed(killer, victim, weapon, byPlayer, playerDied, kind, mate, sk, ms, kc, vc) {
-    const sd = sk && typeof GSKINS !== 'undefined' ? GSKINS[sk] : null, eps = killer && sd && (sd.eps || sd.xm) && sd.fx ? sd : null;   // 엡실론·EXCLUSIVE: 그 스킨의 색·문양·이름으로 꾸민 킬 로그
+    const sd = sk && typeof GSKINS !== 'undefined' ? GSKINS[sk] : null, ups = killer && sd && sd.upg && sd.fx && UPS_ICO[sd.fx.kind] ? sd : null, eps = killer && sd && (sd.eps || sd.xm) && sd.fx ? sd : ups;   // 엡실론·EXCLUSIVE: 그 스킨의 색·문양·이름으로 꾸민 킬 로그
     // 근접 무기 스킨 정보 · 울트라레어 주제 (엡실론 총 줄이 먼저)
     const mi = !eps && killer && ms && typeof MeleeFx !== 'undefined' ? MeleeFx.info(ms) : null, mu = mi && mi.th;
-    const box = $('killfeed'), e = h('div', 'kf' + (byPlayer ? ' mine' : '') + (playerDied || mate ? ' dead' : '') + (kind === 'knock' ? ' knock' : '') + (eps ? ' eps k-' + eps.fx.kind + (eps.xm ? ' xm' : '') : '') + (mu ? ' mku k-' + mu.kind : ''));
+    const box = $('killfeed'), e = h('div', 'kf' + (byPlayer ? ' mine' : '') + (playerDied || mate ? ' dead' : '') + (kind === 'knock' ? ' knock' : '') + (eps ? ' eps k-' + eps.fx.kind + (eps.xm ? ' xm' : ups ? ' ups' + (ups.upg.lv >= 6 ? ' hi' : ups.upg.lv < 2 ? ' lo' : '') : '') : '') + (mu ? ' mku k-' + mu.kind : ''));
     if (eps) {
       e.style.setProperty('--sk1', hex6(eps.fx.c)); e.style.setProperty('--sk2', hex6(eps.fx.c2));
-      const w = h('em', 'kf-eps'); w.innerHTML = epsIco(eps.fx.kind); w.appendChild(h('b', '', `${weapon || ''} · ${eps.name}` + (kind === 'knock' ? ' · 기절' : '')));
-      e.append(h('i', 'kf-tag', eps.xm ? '✦' : 'Ε'), kfN(killer, kc, 'kf-n'), w, kfN(victim, vc, 'kf-n'));
+      const w = h('em', 'kf-eps'); w.innerHTML = ups ? upsIco(eps.fx.kind) : epsIco(eps.fx.kind); w.appendChild(h('b', '', `${weapon || ''} · ${eps.name}` + (ups && ups.upg.lv ? ` LV${ups.upg.lv}` : '') + (kind === 'knock' ? ' · 기절' : '')));
+      e.append(h('i', 'kf-tag', ups ? '⏶' : eps.xm ? '✦' : 'Ε'), kfN(killer, kc, 'kf-n'), w, kfN(victim, vc, 'kf-n'));
     } else if (mu) {
       e.style.setProperty('--sk1', hex6(mu.c)); e.style.setProperty('--sk2', hex6(mu.c2));
       const w = h('em', 'kf-mu'); w.innerHTML = mskIco(mu.kind); w.appendChild(h('b', '', mi.name + (kind === 'knock' ? ' · 기절' : '')));
@@ -1465,12 +1473,13 @@ ${S.lore || ''}`;
   // 소식 카드: 6초마다 바뀜, 누르면 해당 화면으로
   let newsI = 0, newsT = null, rankBanner = null;
   const NEWS = [
+    { tag: 'v42.7 저격 스킨', h: '새 UPGRADE 저격 스킨', title: 'UPGRADE 저격 스킨 둘 — Win94 「ABYSS TIDE」 접쇠 강철과 소용돌이 · AWM 「ROSE NOIR」 검은 장미와 가시덩굴 — LEVEL 7 까지 미리 보기 (UPGRADE LAB)', img: () => { try { return Shop.gunThumb('awm', 'up_awm_rose_l5') || Shop.gunThumb('win94', 'up_win94_tide_l5'); } catch (e) { return LOBBY_ART.vehicles; } }, act: () => UpgLab.open(Math.random() < 0.5 ? 'up_awm_rose' : 'up_win94_tide') },
     { tag: 'v36.1 알림', h: '휴대폰 · PC 알림 받기', s: '새 업데이트 · 공지 · 내 건의 글 답변, 가끔 보상 · 전투 소식을 알림으로 — 눌러서 켜기 (설정 › 기타)', img: () => Push.banner(), act: () => Push.openAsk() },
     { tag: 'v37.4 차량 난투', h: '세단 · UAZ · 픽업 강화', title: '차량 난투 — 세단 · UAZ · 픽업이 더 단단하고 세게: 니트로 박치기 · 수리 보호막 · 강철 범퍼 기절 · 11m 지면 강타 · 불바다 기름통 · 불붙은 고철 산탄 (내 차 고르기)', img: () => LOBBY_ART.quarry || LOBBY_ART.bowl, act: () => G.ui('mapPick') },
     { tag: 'v35 새 모드', h: '난투전 · 차량 난투', title: '난투전 — 총 없이 근접 무기와 투척 무기로 4 대 4 · 차량 난투 — 크래시 볼에서 차로 들이받아 부수기, 수리 렌치 (모드 고르기)', img: () => LOBBY_ART.bowl || LOBBY_ART.arena, act: () => G.ui('mapPick') },
     { tag: 'v30.5 튜토리얼', title: '튜토리얼 10가지 — 기본 조작 + 로비 · 경기 고르기 · 창고 · 상점 · 미션 · 랭크 · 친구 · 설정 · 경기 규칙 화면 안내 · 하나 끝낼 때마다 골드 탄피, 다 끝내면 칭호 「척척박사」', img: () => LOBBY_ART.training || LOBBY_ART.vehicles, act: () => TutTour.open() },
     { tag: 'v30.1 오늘의 스킨', title: '상점 개편 · 오늘의 스킨 — 1시간마다 새 스킨 3개(기본부터 엡실론·EXCLUSIVE·UPGRADE 까지), 골드 탄피나 공방 재료로 · 미리 바꾸는 재설정 (상점)', img: () => { try { return Shop.dsArt() || LOBBY_ART.vehicles; } catch (e) { return LOBBY_ART.vehicles; } }, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=daily]'); if (b && !b.classList.contains('on')) b.click(); } },
-    { tag: 'v28.9 공방 금고', h: 'UPGRADE 스킨 공방 금고', title: `UPGRADE 총기 스킨 3종(ION SOVEREIGN · PRISM VEIL · NIGHTFALL PROTOCOL)을 뽑는 공방 금고 — ${FORGE_PITY}번 안에 반드시 하나 · 얻은 스킨은 재료로 LEVEL ${UPG_MAX} 까지 (상점)`, img: () => { try { return Shop.crateThumb('forge'); } catch (e) { return LOBBY_ART.vehicles; } }, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=gacha]'); if (b) b.click(); } },
+    { tag: 'v28.9 공방 금고', h: 'UPGRADE 스킨 공방 금고', title: `UPGRADE 총기 스킨 5종(ION SOVEREIGN · PRISM VEIL · NIGHTFALL PROTOCOL · ABYSS TIDE · ROSE NOIR)을 뽑는 공방 금고 — ${FORGE_PITY}번 안에 반드시 하나 · 얻은 스킨은 재료로 LEVEL ${UPG_MAX} 까지 (상점)`, img: () => { try { return Shop.crateThumb('forge'); } catch (e) { return LOBBY_ART.vehicles; } }, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=gacha]'); if (b) b.click(); } },
     { tag: 'v23 랭크 개편', title: '이터널 위 상위 티어 4종 — 노바 · 셀레스티얼 · 이클립스 · 제니스 · 승급전 · 티어 승급 컷신 · 전용 칭호와 테두리 (티어표 보기)', img: () => rankBanner, act: () => G.ui('ranks') },
     { tag: '콜라보 이벤트', title: `LOW WATER 생존 이벤트 — 수력발전소 공포 게임 LOW WATER 에서 CHAPTER 01 을 끝내면 골드 탄피 ${LW_EVENT.gold.toLocaleString()} + 칭호 ‘${LW_EVENT.title}’ (계정마다 1번)`, img: () => EvLW.banner(), act: () => EvBR.open() },
     { tag: '새 이벤트', title: `백룸 완전 탈출 — THE BACKROOMS 를 12가지 방법으로 모두 탈출하면 골드 탄피 ${BR_EVENT.gold12.toLocaleString()} + 칭호·테두리 ‘${BR_EVENT.title12}’ + 사진 ‘Level 0’ (계정마다 1번)`, img: () => EvBR.banner('all'), act: () => EvBR.open() },

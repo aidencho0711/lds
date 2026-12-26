@@ -87,7 +87,8 @@ const Upg = (() => {
           // v30.31 서버는 이미 최대 단계(기기만 낮음 — 예전 개발자 도구 '레벨 0'은 기기 기록만 낮췄음) → 기기를 서버 값으로 맞춤
           if (!error && data === '최대 단계') { Evo.S().lv[b] = MAX; Evo.changed('sync'); return { ok: false, why: `서버에는 이미 LEVEL ${MAX} 입니다 — 기기 단계를 서버에 맞췄습니다` }; }
           if (!error && data === '보유하지 않은 스킨') return { ok: false, why: '서버에 아직 저장되지 않았습니다 — 잠시 뒤 다시 눌러 주세요' };
-          if (!error && data && data !== 'ok') return { ok: false, why: String(data) };
+          // v42.7 서버 목록(upg_guns)에 아직 없는 새 스킨: SQL 이 적용되기 전에는 예전 함수가 없을 때처럼 기기 기록으로 올림
+          if (!error && data && data !== 'ok' && data !== '업그레이드 총기 스킨이 아님') return { ok: false, why: String(data) };
         }
       }
       // 단계: 공통 코어에 (가격이 있으면 Evo 재화·재료를 내고, 개발 환경 무료는 바로 지정)
@@ -127,7 +128,7 @@ const Upg = (() => {
         if (r0 === TIMEOUT) return { ok: false, why: '서버 응답이 없습니다 — 다시 눌러 주세요' };
         const { data, error } = r0 || {};
         if (error) return { ok: false, why: /PGRST202|could not find|does not exist/i.test(String(error.code) + ' ' + String(error.message)) ? '서버에 upg_dev_set 함수가 없습니다 (supabase/upgrade.sql 다시 실행) — 서버 단계는 그대로' : '서버가 거절했습니다' + (error.message ? ` (${String(error.message).slice(0, 60)})` : '') };
-        if (data !== 'ok') return { ok: false, why: String(data) };
+        if (data !== 'ok' && data !== '업그레이드 총기 스킨이 아님') return { ok: false, why: String(data) };
       } finally { busy = false; }
     }
     late = null; Evo.devSet(b, lv); save(b, rec(b), 'gequip');

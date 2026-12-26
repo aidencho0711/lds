@@ -1,7 +1,7 @@
 -- ============================================================
 -- upgrade.sql — v28 UPGRADE 총기 스킨 단계 검증 (10_upg.js · 10_evo_gun.js)
 --  · 단계는 EPSILON EVOLUTION 공통 저장 player_data.stats.evo.lv = { "<스킨 id>": 단계 } 에 있다
---    (총기 3종 up_m416_ion · up_aug_prism · up_vk9_night. 고른 외형은 stats.upg[id].sel — 검증할 것 없음)
+--    (총기 5종 up_m416_ion · up_aug_prism · up_vk9_night · v42.7 up_win94_tide · up_awm_rose. 고른 외형은 stats.upg[id].sel — 검증할 것 없음)
 --  · 게임은 stats 를 통째로 저장하므로, 총기 3종의 단계를 바꾸는 쓰기는 upg_level_up() 함수 안에서만 통과시키고
 --    그 밖의 저장에서는 서버에 있던 단계를 그대로 둔다 → 다른 기기·옛 버전 게임이 낮은 값이나 evo 없는 stats 를 저장해도 내려가거나 지워지지 않음
 --  · 관리자 초기화(admin_reset — stats.reset 표식이 바뀜)일 때만 낮아질 수 있음 (새 값과 예전 값 중 작은 쪽, 없으면 지움)
@@ -14,7 +14,7 @@
 -- ============================================================
 
 create or replace function public.upg_guns() returns text[]
-language sql immutable set search_path = '' as $$ select array['up_m416_ion', 'up_aug_prism', 'up_vk9_night']; $$;
+language sql immutable set search_path = '' as $$ select array['up_m416_ion', 'up_aug_prism', 'up_vk9_night', 'up_win94_tide', 'up_awm_rose']; $$;
 
 create or replace function public.upg_guard() returns trigger
 language plpgsql set search_path = '' as $$
