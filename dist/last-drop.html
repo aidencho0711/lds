@@ -4364,7 +4364,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v42.7</div>
+    <div class="bs-ver">v42.71</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -6490,6 +6490,8 @@ const Audio = (() => {
     sleigh: { f0: 70, f1: 40, lp: 520, g: 0.05, w2: 'sine' },              // RUDOLPH EXPRESS: 엔진 대신 낮은 마법 울림 (방울 소리는 jingle)
   };
   const engines = new Map();
+  const skids = new Map();   // v42.71 픽시 스키딩 (bikeSkid)
+  function stopSkid(id, e) { skids.delete(id); if (!ctx) return; const t = ctx.currentTime; e.out.gain.cancelScheduledValues(t); e.out.gain.setTargetAtTime(0, t, 0.03); setTimeout(() => { for (const n of e.nodes) { try { n.stop(); } catch (_) { /* 이미 멈춤 */ } } try { (e.pn || e.lp).disconnect(); } catch (_) { /* */ } }, 350); }
   function stopEng(id, e) { engines.delete(id); if (!ctx) return; e.out.gain.setTargetAtTime(0, ctx.currentTime, 0.08); setTimeout(() => e.nodes.forEach((n) => { try { n.stop(); } catch (_) {} }), 600); }
 
   // ---------- v23 우승 축하 춤 음악 (120 BPM · 16분음표 = 0.125초) ----------
@@ -7428,7 +7430,7 @@ const Audio = (() => {
       if (big) { tone(out, t, 0.11, 'sine', 150, 42, 0.6); noise(out, t, 0.14, 'bandpass', 620, 0.7, 0.7); noise(out, t + 0.03, 0.09, 'bandpass', 1900, 1.2, 0.3); tone(out, t + 0.01, 0.05, 'square', 95, 60, 0.12); }
       else { const f = 1100 + Math.random() * 1400; noise(out, t, 0.035, 'bandpass', f, 1.6, 0.45); tone(out, t, 0.03, 'sine', 260, 110, 0.2); if (Math.random() < 0.5) noise(out, t + 0.045, 0.03, 'bandpass', f * 1.3, 1.8, 0.3); }
     },
-    engineStopAll() { for (const [id, e] of engines) stopEng(id, e); },
+    engineStopAll() { for (const [id, e] of engines) stopEng(id, e); for (const [id, e] of skids) stopSkid(id, e); },
     crash(pos, k, soft) {
       if (!ctx || !throttle('crash', 0.12) || !voice(0.5)) return;
       const out = spatial(pos, 0.25 + k * 0.7, 160); if (!out) return;
@@ -7454,15 +7456,50 @@ const Audio = (() => {
       const out = spatial(own ? null : pos, (own ? 0.22 : 0.4) * (0.7 + gal * 0.5), 60); if (!out) return;
       const t = ctx.currentTime; tone(out, t, 0.09, 'sine', 110, 55, 0.7); noise(out, t, 0.06, 'lowpass', 900, 0.8, 0.6);
     },
-    // 초대규모 2부 자전거: tick = 프리휠(밟지 않고 굴러갈 때 딸깍딸깍) · skid = 픽시 스키딩(잠긴 뒷바퀴가 끌리는 쉬익 + 고무 끽) · smash = 부서짐(금속 덜컹 · 바퀴살 튕김)
+    // 초대규모 2부 자전거: tick = 프리휠(밟지 않고 굴러갈 때 딸깍딸깍) · smash = 부서짐(금속 덜컹 · 바퀴살 튕김) · 픽시 스키딩은 bikeSkid
     bike(kind, pos, own, k = 0.6) {
       if (!ctx) return;
       if (kind === 'tick') { if (!voice(0.1)) return; const out = spatial(own ? null : pos, (own ? 0.09 : 0.14) * (0.6 + k * 0.5), 20); if (!out) return; const t = ctx.currentTime;
         for (let i = 0; i < 3; i++) noise(out, t + i * (0.034 - k * 0.012), 0.006, 'highpass', 4800 + Math.random() * 1600, 1.2, 0.5); return; }
-      if (kind === 'skid') { if (!voice(0.2)) return; const out = spatial(own ? null : pos, (own ? 0.2 : 0.34) * (0.5 + k * 0.6), 45); if (!out) return; const t = ctx.currentTime, j = 0.92 + Math.random() * 0.16;
-        noise(out, t, 0.19, 'bandpass', 2300 * j, 0.9, 0.55); noise(out, t, 0.17, 'highpass', 5200 * j, 0.7, 0.18); tone(out, t, 0.16, 'sawtooth', 820 * j, 700 * j, 0.012 * k); return; }
       if (kind === 'smash') { const out = spatial(own ? null : pos, own ? 0.5 : 0.7, 70); if (!out) return; const t = ctx.currentTime;
         noise(out, t, 0.12, 'bandpass', 1800, 1.4, 0.8); tone(out, t, 0.25, 'triangle', 620, 380, 0.08); for (let i = 0; i < 5; i++) { const d = 0.04 + i * 0.05 + Math.random() * 0.04; tone(out, t + d, 0.09, 'sine', 1800 + Math.random() * 2400, 1400, 0.03); noise(out, t + d, 0.03, 'highpass', 3000, 1, 0.25); } }
+    },
+    // v42.71 픽시 스키딩: 끌리는 동안 이어지는 소리 하나 (08_vehicle_bike.js 가 프레임마다 부름 — 부르지 않으면 저절로 꺼짐)
+    //  길: 고무가 붙었다 떨어지며 드르륵(잡음 × 톱니 떨림 — 빠를수록 촘촘) + 끽 우는 소리(두 톱니 · 꼬리가 옆으로 흐를수록 큼) + 높은 쉬익 · 흙: 낮게 긁히는 자갈 소리만
+    //  sp 속도(m/s) · side 옆으로 흐르는 정도 0~1 · road 포장길
+    bikeSkid(id, pos, own, sp, side, road) {
+      if (!ctx) return; const t = ctx.currentTime, RG = 55, r = own ? null : geom(pos);
+      let e = skids.get(id);
+      if (!e) {
+        for (const [i, o] of skids) if (t - o.t > 1) stopSkid(i, o);
+        if ((r && r.d > RG) || (skids.size >= 3 && !own)) return;
+        const G = (g) => { const n = ctx.createGain(); n.gain.value = g; return n; }, F = (ty, f, q) => { const n = ctx.createBiquadFilter(); n.type = ty; n.frequency.value = f; n.Q.value = q; return n; }, O = (w) => { const o = ctx.createOscillator(); o.type = w; return o; };
+        const nz = ctx.createBufferSource(); nz.buffer = noiseBuf; nz.loop = true;
+        const bp = F('bandpass', 1500, 1.1), am = G(0.55), lfo = O('sawtooth'), ld = G(0.45), hp = F('highpass', 4300, 0.7), hg = G(0.1);
+        const s1 = O('sawtooth'), s2 = O('sawtooth'), sf = F('bandpass', 1800, 3.5), sg = G(0), vb = O('sine'), vg = G(28), out = G(0), lp = F('lowpass', 5200, 0.5), pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+        nz.connect(bp); bp.connect(am); lfo.connect(ld); ld.connect(am.gain); am.connect(out); nz.connect(hp); hp.connect(hg); hg.connect(out);
+        vb.frequency.value = 6.3; vb.connect(vg); vg.connect(s1.detune); vg.connect(s2.detune); s1.connect(sf); s2.connect(sf); sf.connect(sg); sg.connect(out);
+        out.connect(lp); if (pn) { lp.connect(pn); pn.connect(sfxBus); } else lp.connect(sfxBus);
+        nz.start(t, Math.random()); for (const o of [lfo, s1, s2, vb]) o.start(t);
+        e = { out, bp, am, lfo, ld, hp, hg, s1, s2, sf, sg, lp, pn, j: 0.94 + Math.random() * 0.12, nodes: [nz, lfo, s1, s2, vb] }; skids.set(id, e);
+        // 잠기는 순간: 길이면 짧은 '끽', 흙이면 '컥'
+        const o = voice(0.2) && spatial(own ? null : pos, own ? 0.26 : 0.42, RG);
+        if (o) { const k = clamp(sp / 12, 0.3, 1); if (road) { tone(o, t, 0.12, 'sawtooth', 1420 * e.j, 860 * e.j, 0.07 * k); tone(o, t, 0.1, 'triangle', 2130 * e.j, 1290 * e.j, 0.08 * k); noise(o, t, 0.08, 'bandpass', 2700, 1.4, 0.45 * k); } else noise(o, t, 0.1, 'bandpass', 700, 0.9, 0.7 * k); tone(o, t, 0.05, 'sine', 210, 95, 0.35 * k); }
+      }
+      e.t = t; const k = clamp(sp / 14, 0, 1.1), set = (p, v, c = 0.04) => p.setTargetAtTime(v, t, c);
+      const f0 = (470 + sp * 38) * e.j;   // 끽: 최고 속도 약 1050Hz → 멈출 즈음 500Hz
+      set(e.bp.frequency, road ? 850 + sp * 95 : 430 + sp * 32); set(e.lfo.frequency, road ? 20 + sp * 4.6 : 11 + sp * 1.7); set(e.ld.gain, road ? 0.5 - k * 0.2 : 0.5);
+      set(e.hg.gain, road ? 0.03 + k * 0.06 : 0.02); set(e.s1.frequency, f0); set(e.s2.frequency, f0 * 1.017); set(e.sf.frequency, f0 * 2.05); set(e.sg.gain, road ? (0.05 + side * 0.13) * (0.35 + k * 0.65) : 0, 0.07);
+      let g = (own ? 0.36 : 0.6) * (0.35 + k * 0.65) * clamp(sp / 2.5, 0.3, 1);
+      if (r) { g *= Math.max(0, 1 - r.d / RG) / (1 + r.d / 14); set(e.lp.frequency, clamp(5200 / (1 + r.d / 30), 900, 5200)); if (e.pn) set(e.pn.pan, r.pan); }
+      e.out.gain.cancelScheduledValues(t); e.out.gain.setTargetAtTime(g, t, 0.025); e.out.gain.setTargetAtTime(0, t + 0.22, 0.05);
+    },
+    // 스키딩 끝: 굴러가는 중이면 체인이 다시 물리는 '철컥' + 고무가 붙는 '툭' · 다 멈췄으면 짧은 '끅'
+    bikeSkidEnd(id, pos, own, sp) {
+      const e = skids.get(id); if (!e) return; stopSkid(id, e);
+      if (!voice(0.15)) return; const o = spatial(own ? null : pos, own ? 0.22 : 0.36, 40); if (!o) return; const t = ctx.currentTime;
+      if (sp > 1.6) { tone(o, t, 0.07, 'sine', 190, 88, 0.4); for (let i = 0; i < 2; i++) { noise(o, t + 0.015 + i * 0.045, 0.02, 'bandpass', 3300 + Math.random() * 900, 2.2, 0.5 - i * 0.18); tone(o, t + 0.015 + i * 0.045, 0.04, 'triangle', 2350 - i * 350, 1900, 0.035); } }
+      else { tone(o, t, 0.06, 'sawtooth', 520, 400, 0.03); tone(o, t, 0.08, 'sine', 130, 70, 0.3); }
     },
     // 엡실론 차량 시동 (IMPERIAL X-01): 디지털 차임 두 음 → 시동 모터 → 점화 → 낮게 깔리며 올라가는 엔진 + 터빈 같은 높은 소리
     //  AURELION = 짧은 전자음 → 날카로운 회전 블립 두 번 · TITAN = 무거운 쿵 → 디젤 덜컥임 → 터보 휘파람 · SOVEREIGN = 우아한 세 음 차임 → 거의 들리지 않는 부드러운 시동
@@ -42378,7 +42415,7 @@ const BikeKit = (() => {
       stemL: 0.07, stemA: 22, spacer: 0.035, bar: 'swept', barW: 0.29, R: 0.343, tireW: 0.038, rim: 'box', rimD: 0.022, spokes: 32, crank: 0.17, ring: 0.088, cogs: 7, brake: 'rim', gear: 2.4,
       fender: 1, rack: 1, lamp: 1, bell: 1, guard: 1, saddle: 'comfort' },
     fixie: { axF: 0.49, axR: -0.48, bb: [-0.09, 0.285], stA: 74.5, htA: 74, htL: 0.13, a2c: 0.365, rake: 0.035, stL: 0.52, sH: 0.67, ssJ: 0.96, ttDrop: 0, tube: 'round',
-      stemL: 0.11, stemA: -10, spacer: 0.015, bar: 'drop', barW: 0.19, R: 0.336, tireW: 0.025, rim: 'deep', rimD: 0.045, spokes: 24, crank: 0.165, ring: 0.1, cogs: 1, brake: 'none', gear: 2.8, trackEnd: 1, saddle: 'race' },
+      stemL: 0.11, stemA: -10, spacer: 0.015, bar: 'drop', barW: 0.19, R: 0.336, tireW: 0.025, rim: 'deep', rimD: 0.045, spokes: 24, crank: 0.165, ring: 0.1, cogs: 1, brake: 'none', gear: 3.4, trackEnd: 1, saddle: 'race' },
     road: { axF: 0.5, axR: -0.5, bb: [-0.095, 0.275], stA: 73.5, htA: 73, htL: 0.15, a2c: 0.37, rake: 0.045, stL: 0.5, sH: 0.68, ssJ: 0.8, ttDrop: 0.06, tube: 'aero',
       stemL: 0.1, stemA: -8, spacer: 0.02, bar: 'drop', barW: 0.2, R: 0.336, tireW: 0.026, rim: 'deep', rimD: 0.05, spokes: 24, crank: 0.1725, ring: 0.105, ring2: 0.072, cogs: 11, brake: 'disc', rotor: 0.08, gear: 3.2, saddle: 'race' },
     mtb: { axF: 0.56, axR: -0.55, bb: [-0.115, 0.315], stA: 76, htA: 66, htL: 0.11, a2c: 0.54, rake: 0.044, stL: 0.43, sH: 0.68, ssJ: 0.86, ttDrop: 0.13, tube: 'mtb',
@@ -54332,6 +54369,8 @@ const Skid = (() => {
     if (q < lo) lo = q; if (q > hi) hi = q;
     head = (head + 1) % N; if (head === 0) wrap = true;
   }
+  // 바닥에서 띄우는 높이: 도로 그림(02_world_road.js RD.off 4cm · 차선 6.5cm)보다 위 — v42.71 예전엔 3.5cm 라 포장도로에서는 자국이 도로 밑에 숨어 안 보였음
+  const liftAt = (x, y, z) => { const s = surfaceAt(x, z); return (s === 4 || s === 5 || s === 11) && y < heightAt(x, z) + 0.12 ? 0.075 : 0.035; };
   // 바퀴 자국 줄: key 마다 마지막 끝을 기억해 이어 그림 (세기 0 이면 줄이 끊김)
   function wheel(key, x, y, z, nx, ny, nz, dx, dz, w, s) {
     if (!mesh) return;
@@ -54341,7 +54380,7 @@ const Skid = (() => {
     dx /= L; dz /= L;
     // 옆 방향 = 법선 × 진행 방향 (땅 기울기를 따라 눕힘)
     let sx = ny * dz, sy = nz * dx - nx * dz, sz = -ny * dx; const sl = Math.hypot(sx, sy, sz) || 1; sx *= w / 2 / sl; sy *= w / 2 / sl; sz *= w / 2 / sl;
-    const lift = 0.035, px = x + nx * lift, py = y + ny * lift, pz = z + nz * lift;
+    const lift = liftAt(x, y, z), px = x + nx * lift, py = y + ny * lift, pz = z + nz * lift;
     const t = G.time;
     if (!tr || t - tr.t > 0.15 || Math.hypot(x - tr.x, z - tr.z) > 3.5) { tracks.set(key, { x, z, t, s, l: [px + sx, py + sy, pz + sz], r: [px - sx, py - sy, pz - sz] }); return; }
     if (Math.hypot(x - tr.x, z - tr.z) < 0.22) { tr.t = t; return; }
@@ -54351,7 +54390,7 @@ const Skid = (() => {
   }
   // 땅 위 짧은 줄 하나 (충돌 자국)
   function streak(x0, z0, x1, z1, w, s, feet) {
-    const y0 = groundAt(x0, z0, feet) + 0.035, y1 = groundAt(x1, z1, feet) + 0.035;
+    let y0 = groundAt(x0, z0, feet), y1 = groundAt(x1, z1, feet); y0 += liftAt(x0, y0, z0); y1 += liftAt(x1, y1, z1);
     if (Math.abs(y1 - y0) > 0.6) return;
     const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1, sx = dz / L * w / 2, sz = -dx / L * w / 2;
     quad(x0 + sx, y0, z0 + sz, x0 - sx, y0, z0 - sz, x1 - sx, y1, z1 - sz, x1 + sx, y1, z1 + sz, s * 0.7, s);
@@ -54963,8 +55002,9 @@ const VEH_TYPES = {
     seat: [0, 1.02, -0.3], pose: 'moto', camDist: 4.8, camUp: 1.9, axF: 0.74, axR: -0.7, tw: 0.08, noise: 170, two: true, hitBoxes: [[-0.2, 0.28, -0.75, 0.2, 1.0, 0.78]] },
   // 초대규모 2부 자전거: 엔진 없이 페달 — 아주 조용함(봇이 듣는 거리 35m) · 가볍고 약함 · 1인승. two: 두 바퀴 물리(08_vehicle_phys.js 오토바이와 같은 균형 잡기)
   //  pedal: 페달·크랭크·발 딛기 연출 (08_vehicle_bike.js) · frail: 부서지면 불·폭발 없이 쓰러짐 · 픽시(스킨 fixie)는 브레이크 대신 뒷바퀴를 잠가 미끄러지는 스키딩
+  //  v42.71 최고 40 → 55 km/h (예전엔 바람 때문에 실제로 38 까지만 나왔음 — 이제 적힌 속도까지 나감 · 08_vehicle_phys.js)
   //  hull: 넘어질 때 땅에 닿는 점 (앞뒤 바퀴 · 핸들 끝 · 무릎 · 크랭크 축(6번 = 바닥) · 어깨)
-  bike:   { name: '자전거', kmh: 40, acc: 3.4, brake: 3.0, rev: 0.12, off: 0.7, grip: 7.5, steerMax: 0.6, steerFall: 7, steerRate: 4, wb: 1.02, hl: 0.88, hw: 0.28, zc: 0, H: 1.15, hp: 170, mass: 0.12, crash: 1.0, hit: 2.5, wade: 0.5,
+  bike:   { name: '자전거', kmh: 55, acc: 3.4, brake: 3.0, rev: 0.12, off: 0.7, grip: 7.5, steerMax: 0.6, steerFall: 7, steerRate: 4, wb: 1.02, hl: 0.88, hw: 0.28, zc: 0, H: 1.15, hp: 170, mass: 0.12, crash: 1.0, hit: 2.5, wade: 0.5,
     seat: [0, 0.95, -0.3], pose: 'bike', camDist: 4.3, camUp: 1.8, axF: 0.51, axR: -0.51, tw: 0.06, noise: 35, two: true, pedal: true, frail: true,
     hull: [[0, 0.55, 0.86], [0, 0.55, -0.86], [0.3, 0.98, 0.42], [-0.3, 0.98, 0.42], [0.2, 0.72, -0.15], [-0.2, 0.72, -0.15], [0, 0.2, -0.1], [0.17, 1.42, -0.05], [-0.17, 1.42, -0.05]],
     hitBoxes: [[-0.2, 0.25, -0.86, 0.2, 1.05, 0.86]] },
@@ -55726,7 +55766,7 @@ const Veh = (() => {
     if (!v.dead && !T.animal && !T.pedal && r < 0.35) { FX.puff(ex, ey, ez, r < 0.15 ? 0x2a2622 : 0x9a9894, 0.7, 1.2, 2, 1.3); v.fxT = r < 0.15 ? 0.12 : 0.28; return; }
     // 흙먼지 (비포장 고속·드리프트)
     const sp = Math.hypot(v.vx, v.vz), sfc = surfaceAt(v.pos.x, v.pos.z);
-    if (v.onGround && (sp > 9 && sfc !== 4 && sfc !== 5 || v.slip > 4)) { FX.puff(v.pos.x - fx * T.hl, v.pos.y + 0.3, v.pos.z - fz * T.hl, sfc === 3 ? 0xc8b58a : 0x9a8a68, 0.8, 0.9, 2.2, 0.5); v.fxT = 0.09; return; }
+    if (v.onGround && (sp > 9 && sfc !== 4 && sfc !== 5 || v.slip > 4) && !v.bkSkid) { FX.puff(v.pos.x - fx * T.hl, v.pos.y + 0.3, v.pos.z - fz * T.hl, sfc === 3 ? 0xc8b58a : 0x9a8a68, 0.8, 0.9, 2.2, 0.5); v.fxT = 0.09; return; }
     v.fxT = 0.2;
   }
   function update(dt) {
@@ -55841,8 +55881,10 @@ const Veh = (() => {
 // 08_vehicle_bike.js — 초대규모 2부 자전거 타기 연출 (08_vehicle.js Veh 가 부름: step · remote · sync)
 //  · 크랭크: 픽시(고정 기어)는 뒷바퀴와 늘 같이 돎(뒤로 가면 거꾸로) · 다른 자전거는 밟을 때만 — 밟지 않고 굴러가면 페달이 멈추고 프리휠 '딸깍' 소리
 //  · 픽시 스키딩: 브레이크가 없어 제동(S · Space · 모바일 브레이크) = 다리로 크랭크를 수평에서 버텨 뒷바퀴를 잠금
-//    → 뒷바퀴가 멈춘 채 미끄러지며 검은 자국(08_skid.js) · 쉬익 소리 · 흙길이면 먼지 · 꼬리가 살짝 흔들림(보이기만)
-//    멈추는 거리는 다른 자전거와 같음 (물리는 같고 연출만 다름 — 스킨은 겉모습만 바꾼다)
+//    → 뒷바퀴가 멈춘 채 미끄러지며 검은 자국(08_skid.js) · 고무가 끌리는 소리 · 길이면 옅은 연기, 흙이면 먼지
+//    v42.71 꼬리가 진짜로 흐름 (물리 08_vehicle_phys.js fxK): 핸들을 꺾은 쪽으로 최대 29° · 앞바퀴는 맞받아 꺾임 · 놓으면 접지가 돌아오며 그쪽으로 나아감(스키드 턴)
+//    멈추는 거리는 다른 자전거와 같음 (스킨으로 더 잘 서거나 못 서지 않게)
+//    소리: Audio.bikeSkid (01_audio.js) — 잠기는 순간 '끽' → 빠를 땐 높고 촘촘하게, 느려질수록 낮고 드르륵 → 다시 물릴 때 체인 '철컥'
 //  · 정지: 왼발을 땅에 딛고 자전거를 살짝 기울임 · 빈 자전거는 킥스탠드에 기대 섬 · 출발 · 오르막은 서서 페달 (04_motion_bike.js 가 이 값으로 자세)
 // ============================================================
 const BikeRide = (() => {
@@ -55851,8 +55893,11 @@ const BikeRide = (() => {
   const pedPitch = (an, sk) => 0.2 + 0.13 * Math.cos(an) + sk * 0.1;   // 발 · 페달 기울기 (앞이 내려가면 +) — 04_motion_bike.js 도 씀
   const level = (a) => HZ + Math.round((a - HZ) / Math.PI) * Math.PI;   // 가장 가까운 수평 크랭크
   function common(v, dt, sp, thr, brake) {
-    const P = v.P, rig = P.rig || {}, wr = P.wr || 0.345, fix = isFix(v), drv = !!(v.driver && !v.dead), g = rig.gear || 2.6;
-    v.bkSkid = fix && drv && brake && sp > 1.2 && v.onGround !== false;
+    const P = v.P, rig = P.rig || {}, wr = P.wr || 0.345, fix = isFix(v), drv = !!(v.driver && !v.dead);
+    const g = fix ? rig.gear || 3.4 : Math.max(rig.gear || 2.6, Math.abs(sp) / wr / 10.5);   // v42.71 변속: 빨라지면 무거운 기어로 (발이 1분에 100번 넘게 돌지 않게) · 픽시는 기어 하나라 빠를수록 발도 빨라짐
+    const was = v.bkSkid; v.bkSkid = fix && drv && brake && sp > 1.2 && v.onGround !== false;
+    if (v.bkSkid && !was) { v.skT = 0; v.skS = Math.abs(v.steer) > 0.1 ? Math.sign(v.steer) : Math.sin(v.crank || 0) > 0 ? 1 : -1; }   // 꼬리가 처음 흐르는 쪽: 꺾은 쪽 · 곧으면 앞에 있는 발 쪽
+    if (v.bkSkid) v.skT += dt;
     v.skidK = clamp((v.skidK || 0) + (v.bkSkid ? dt * 9 : -dt * 5), 0, 1);
     v.rearRot = (v.rearRot || 0) + (v.bkSkid ? 0 : sp * dt / wr);
     let a = v.crank === undefined ? HZ * 3 : v.crank;
@@ -55863,11 +55908,15 @@ const BikeRide = (() => {
     v.crank = a;
     // 프리휠 (밟지 않고 굴러갈 때) — 바퀴가 돈 만큼 딸깍
     if (!fix && drv && !(thr > 0.05) && sp > 1.5) { v.tickA = (v.tickA || 0) + sp * dt / wr; if (v.tickA > 0.7) { v.tickA = 0; Audio.bike && Audio.bike('tick', v.pos, v.driver.isPlayer, clamp(sp / 10, 0.2, 1)); } }
-    // 스키딩 소리 · 흙먼지
+    // 스키딩: 미끄럼 각(차 머리 ↔ 가는 쪽) · 소리 · 길 위 고무 연기 / 흙먼지
+    const vx = v.vx || 0, vz = v.vz || 0, hs = Math.hypot(vx, vz), slip = (v.skidK || 0) > 0 && sp > 1 ? Math.atan2(vx * Math.cos(v.yaw) - vz * Math.sin(v.yaw), sp) : 0;
+    v.bkSlip = slip;
     if (v.bkSkid) {
-      v.skidSnd = (v.skidSnd || 0) - dt; if (v.skidSnd <= 0) { v.skidSnd = 0.15; Audio.bike && Audio.bike('skid', v.pos, v.driver.isPlayer, clamp(sp / 9, 0.25, 1)); }
-      if (!v.road) { v.skidDust = (v.skidDust || 0) - dt; if (v.skidDust <= 0) { v.skidDust = 0.07; const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw); FX.puff(v.pos.x - fx * 0.5, v.pos.y + 0.12, v.pos.z - fz * 0.5, 0xa8987a, 0.5, 0.6, 1.4, 0.35); } }
-    } else v.skidSnd = 0;
+      Audio.bikeSkid && Audio.bikeSkid(v.id, v.pos, v.driver.isPlayer, hs, clamp(Math.abs(slip) / 0.5, 0, 1), !!v.road); v.skOn = true;
+      v.skidDust = (v.skidDust || 0) - dt;
+      if (v.skidDust <= 0 && (!v.road || hs > 4)) { const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), x = v.pos.x - fx * 0.55, z = v.pos.z - fz * 0.55; v.skidDust = v.road ? 0.08 : 0.07;
+        if (v.road) FX.puff(x, v.pos.y + 0.2, z, 0xb9b7b2, 0.22 + hs * 0.012, 0.6, 1.3, 0.35); else FX.puff(x, v.pos.y + 0.12, z, 0xa8987a, 0.5, 0.6, 1.4, 0.35); }
+    } else if (v.skOn) { v.skOn = false; Audio.bikeSkidEnd && Audio.bikeSkidEnd(v.id, v.pos, !!(v.driver && v.driver.isPlayer), hs); }
     // 멈추면 왼발 딛기 · 출발 · 오르막은 서서 페달 · 빈 자전거는 킥스탠드
     const still = drv && Math.abs(sp) < 0.35 && !(thr > 0.05);
     v.footK = clamp((v.footK || 0) + (still ? dt * 4 : -dt * 6), 0, 1);
@@ -55885,14 +55934,19 @@ const BikeRide = (() => {
   function remote(v, dt) {
     const sp = v.vx * Math.sin(v.yaw) + v.vz * Math.cos(v.yaw), dec = v._bsp !== undefined && dt > 0 ? (v._bsp - sp) / dt : 0;
     v._bsp = sp; v._bdec = lerp(v._bdec || 0, dec, clamp(dt * 8, 0, 1)); v.f = sp;
-    common(v, dt, sp, v._bdec < -0.3 || sp > 2 ? 1 : 0, v._bdec > 2.2 && sp > 0.3);
+    const sf = surfaceAt(v.pos.x, v.pos.z); v.road = sf === 4 || sf === 5 || sf === 11;
+    common(v, dt, sp, v._bdec < -0.3 || sp > 2 ? 1 : 0, (v._bdec > 2.2 || v.skidNet) && sp > 0.3);   // 픽시는 받은 '미끄러짐' 표시로 바로
     if (v.bkSkid) v.skidNet = true;
   }
   // 메시 (08_vehicle.js syncMesh 끝): 뒷바퀴(스키딩이면 멈춤) · 앞 뭉치는 헤드튜브 축 둘레로 · 크랭크 · 킥스탠드 · 정지 기울기 · 스키딩 흔들림
   const _ax = new THREE.Vector3();
   function sync(v, ang) {
     const P = v.P, rig = P.rig; if (!rig) return;
+    // 포장도로는 땅보다 4cm 위에 그려짐(02_world_road.js) — 가는 타이어 밑이 도로에 잠겨 잘려 보이지 않게 그만큼 올려 그림 (보이기만)
+    const sf = surfaceAt(v.pos.x, v.pos.z), up = (sf === 4 || sf === 5 || sf === 11) && v.pos.y < heightAt(v.pos.x, v.pos.z) + 0.12 ? RD.off - 0.005 : 0;
+    v.rdUp = lerp(v.rdUp || 0, up, 0.25); P.root.position.y += v.rdUp;
     if (P.wheels[1]) P.wheels[1].rotation.x = v.rearRot || 0;
+    if (v.skidK > 0 && v.bkSlip) ang = lerp(ang, clamp(ang * 0.35 - v.bkSlip, -0.8, 0.8), v.skidK);   // 스키딩: 앞바퀴는 가는 쪽을 봄 (맞받아 꺾기)
     _ax.set(rig.axis[0], rig.axis[1], rig.axis[2]); for (const s of P.steerPivots) s.quaternion.setFromAxisAngle(_ax, -ang);
     const kk = v.kickK || 0, fk = v.footK || 0, sk = v.skidK || 0, t = G.time || 0, cr = v.crank === undefined ? HZ * 3 : v.crank, M = P.mov;
     if (M) {
@@ -55901,7 +55955,8 @@ const BikeRide = (() => {
       for (const k of ['pedR', 'pedL']) { const g = M[k]; if (!g) continue; const an = k === 'pedR' ? cr : cr + Math.PI;
         g.position.set(g.userData.p0[0], rig.bb[1] - rig.crank * Math.cos(an), rig.bb[0] - rig.crank * Math.sin(an)); g.rotation.x = v.driver && !v.dead ? pedPitch(an, sk) : 0; }
     }
-    P.body.rotation.set(0, sk * Math.sin(t * 11) * 0.035, -(fk * 0.13 + kk * 0.16) + sk * Math.sin(t * 7.3) * 0.03);
+    const jt = sk * clamp(Math.abs(v.f || 0) / 8, 0, 1);   // 스키딩: 끌리는 뒷바퀴가 잘게 떨림 (꼬리 흐름은 물리가)
+    P.body.rotation.set(jt * Math.sin(t * 67) * 0.005, jt * Math.sin(t * 41) * 0.006, -(fk * 0.13 + kk * 0.16) + jt * Math.sin(t * 9.1) * 0.012);
   }
   return { step, remote, sync, isFix, pedPitch };
 })();
@@ -56604,6 +56659,7 @@ const HorseAnim = (() => {
 //  · 건물·나무·바위 = 수평 분리축(OBB) 충돌 + 회전까지 주는 충격량. 다른 모듈이 상자별로 끼어들 수 있음 (Veh.onBoxHit)
 //  · 뒤집힘: 많이 기운 채 바퀴가 땅에서 떨어져 멈추면 v.flip → 운전석 R(모바일 「세우기」) 또는 걸어서 F 로 다시 세움 (right)
 //  · 오토바이: 두 바퀴 + 균형(타는 사람이 기울여 버팀) — 크게 넘어지면 쓰러짐. 말은 예전 방식(다리로 땅을 따라감)
+//  · 자전거(v42.71): 픽시는 브레이크 대신 뒷바퀴를 잠가 꼬리를 흘리는 스키딩 (fxK · fxL)
 //  같이 하기: 자세는 예전처럼 yaw·pitch·roll(YXZ 오일러)로 보냄 — 받는 쪽은 사원수로 보간 (10_net.js)
 // ============================================================
 const VPH = {
@@ -56844,7 +56900,7 @@ const VehPhys = (() => {
     let Fd = 0, brake = 0;
     if (thr > 0.05) {
       if (vf < -0.3) brake = T.brake * 1.5 * thr;
-      else Fd = T.acc * thr * Math.max(0, 1 - Math.pow(Math.max(0, vf) / vmax, 3)) * (vf < 3 ? 1.25 : 1);
+      else Fd = T.acc * thr * Math.max(0, 1 - Math.pow(Math.max(0, vf) / (T.pedal ? vmax * 1.075 : vmax), 3)) * (vf < 3 ? 1.25 : 1);   // v42.71 자전거: 바람 저항과 비기는 속도가 적힌 최고 속도가 되게 (예전엔 40 이라 적고 38)
     } else if (thr < -0.05) {
       if (vf > 0.3) brake = T.brake * 1.5 * -thr;
       else { const rm = Math.max(2, vmax * T.rev); Fd = T.acc * 0.75 * thr * Math.max(0, 1 - (vf / rm) ** 2); }
@@ -56865,6 +56921,11 @@ const VehPhys = (() => {
     if (S.moto && fspd > 4) { const aL = Math.sqrt(Math.max(0, (P.mu * v.muK * g) ** 2 - brake * brake * 1.1)), am = Math.atan(0.8 * aL * S.wb / (fspd * fspd)); ang = clamp(ang, -am, am); }
     // v34 드리프트 중 앞바퀴는 저절로 맞받아 꺾임(카운터스티어): 진행 방향을 보게 + 핸들 쪽으로 조금 → 앞바퀴는 구르며 차를 돌리고, 미끄러지는 건 뒷바퀴만 (안 그러면 네 바퀴가 다 끌려 금방 멈춤)
     if (!S.moto && v.driftK > 0) { const vfw0 = V[0] * R[6] + V[2] * R[8], vlf0 = V[0] * R[0] + V[2] * R[2]; if (vfw0 > 2) ang = lerp(ang, clamp(-Math.atan2(vlf0, vfw0) + (drv ? v.steer : 0) * 0.3, -0.9, 0.9), v.driftK); }
+    // v42.71 픽시 스키딩 (08_vehicle_bike.js 의 bkSkid · skidK): 제동을 잠긴 뒷바퀴 하나가 끌리며 맡음 → 꼬리가 핸들 쪽으로 흘러 나감
+    //  · 멈추는 거리는 다른 자전거와 같음 (끌리는 힘 = 같은 제동력, 미끄러지는 방향의 반대로) · 놓으면 0.2초에 걸쳐 접지가 돌아와 차 머리 쪽으로 나아감(스키드 턴)
+    //  · 앞바퀴는 진행 방향을 보게 맞받아 꺾임(카운터스티어) · yrP = 핸들이 뜻하는 길의 회전 · bkB = 미끄럼 각(+ = 오른쪽으로 돌며 꼬리가 왼쪽으로)
+    const fxK = S.moto && T.pedal && drv ? v.skidK || 0 : 0, fxL = fxK > 0 && v.bkSkid && brake > 0, yrP = vf * Math.tan(ang) / S.wb; let bkB = 0;
+    if (fxK > 0) { const a0 = V[0] * R[6] + V[2] * R[8], b0 = V[0] * R[0] + V[2] * R[2]; if (a0 > 1) { bkB = Math.atan2(b0, a0); ang = lerp(ang, clamp(ang * 0.7 - bkB, -0.8, 0.8), fxK); } }
     let Nt = 0; for (let i = 0; i < Wd.length; i++) if (WS[i].c) Nt += WS[i].N;   // v34 제동은 바퀴가 받는 무게만큼 나눔 (앞으로 쏠리면 앞바퀴가 더 — 뒷바퀴가 잠겨 꼬리가 돌지 않게)
     const sa = Math.sin(-ang), ca = Math.cos(-ang);
     for (let i = 0; i < Wd.length; i++) {
@@ -56883,13 +56944,16 @@ const VehPhys = (() => {
       const vl = cvx * sx + cvy * sy + cvz * sz, vfw = cvx * tx + cvy * ty + cvz * tz;
       // 옆으로 미끄러지기 시작하면 접지력이 떨어진다 (8m/s 이상 옆미끄럼이면 0.72배)
       const dk = w.fr ? 0 : v.driftK || 0, lock = hand && !w.fr && dk < 0.05;
-      const avl = Math.abs(vl), mu = P.mu * v.muK * (lock ? 0.42 : 1 - dk * 0.3) * (avl > 2 ? Math.max(0.72, 1 - (avl - 2) * 0.05) : 1), Bud = mu * N * h;
+      const avl = Math.abs(vl), mu = P.mu * v.muK * (lock ? 0.42 : 1 - dk * 0.3) * (fxK > 0 && !w.fr && !fxL ? 1 - fxK * 0.7 : 1) * (avl > 2 ? Math.max(0.72, 1 - (avl - 2) * 0.05) : 1), Bud = mu * N * h;
       // 옆: 미끄러지는 속도를 거의 다 없앰 (마찰 한도 안에서)
       const Kl = kOf(S, rx, ry, rz, sx, sy, sz); let jl = -vl / Kl * 0.85;
       // 앞뒤
       const Kf = kOf(S, rx, ry, rz, tx, ty, tz); let jf = 0;
       const share = st.N / Math.max(1, Nd), Mw = S.M;
       if (hold || lock) jf = -vfw / Kf;   // 바퀴 잠금 (주차 · 핸드브레이크 뒷바퀴)
+      else if (fxL) {   // 픽시: 앞바퀴는 그냥 구르고, 잠긴 뒷바퀴는 미끄러지는 방향의 반대로만 끌림 (옆으로 버티지 못함)
+        if (!w.fr) { const sv = Math.hypot(vfw, vl) || 1e-4, F = Math.min((brake + drag) * Mw * h, Bud, sv / Math.max(Kf, Kl)); jf = -F * vfw / sv; jl = -F * vl / sv; }
+      }
       else {
         if (w.drive && Fd) jf += Fd * Mw * share * h;
         const stop = (brake * Mw * (Nt > 0 ? st.N / Nt : 1 / Wd.length) + drag * Mw * (w.drive ? share : 0)) * h;
@@ -56903,8 +56967,9 @@ const VehPhys = (() => {
       let sk = avl > 2.2 ? Math.min(1, (avl - 2.2) / 4) : 0;
       if ((hold || lock) && afw > 3) sk = Math.max(sk, Math.min(1, afw / 10 + 0.3));
       else if (sat && afw > 4 && (brake > 0 || (Fd && thr > 0.8))) sk = Math.max(sk, 0.55);
-      else if (brake >= T.brake && afw > 7) sk = Math.max(sk, 0.3);   // 세게 밟은 제동: 옅은 자국
+      else if (brake >= T.brake && afw > 7 && !fxL) sk = Math.max(sk, 0.3);   // 세게 밟은 제동: 옅은 자국
       if (dk > 0.3 && afw + avl > 6) sk = Math.max(sk, 0.75 * dk);
+      if (fxK > 0 && w.fr) sk = 0;   // 픽시 스키딩: 굴러가는 앞바퀴는 자국을 남기지 않음
       if (sk > st.sk) st.sk = sk;
       push(S, rx, ry, rz, tx * jf + sx * jl, ty * jf + sy * jl, tz * jf + sz * jl);
     }
@@ -56927,12 +56992,15 @@ const VehPhys = (() => {
     //  · 넘어짐 = 실제로 누웠을 때만 (69° 넘게, 또는 57° 넘게 누워 핸들·발판이 땅에 닿음)
     if (S.moto && !v.fallen && !v.dead) {
       const fwx = R[6], fwy = R[7], fwz = R[8], roll = Math.atan2(R[1], R[4]);   // 왼쪽(로컬 x)이 들린 만큼 +
-      const yrK = vf * Math.tan(ang) / S.wb, tgt = nC ? clamp(Math.atan(yrK * vf / g), -0.75, 0.75) : roll * 0.5;
+      const yrK = fxK > 0 ? yrP * (fxL ? 0.6 : 1) : vf * Math.tan(ang) / S.wb, tgt = nC ? clamp(Math.atan(yrK * vf / g) + (fxL ? bkB * 0.35 * fxK : 0), -0.75, 0.75) : roll * 0.5;   // 스키딩: 꼬리가 흐르는 만큼 안쪽으로 더 눕힘
       const err = tgt - roll, wr = Wv[0] * fwx + Wv[1] * fwy + Wv[2] * fwz;
       if ((nC || nH) && (Math.abs(roll) > 1.2 || (nH && Math.abs(roll) > 1))) v.fallen = true;
       else {
         // 두 바퀴가 다 닿아 있으면 타는 사람이 차체 회전(땅에 수직인 축)을 핸들 방향에 맞춤 — 착지·턱 뒤에 팽이처럼 돌지 않게
-        if (nC === 2 && fspd > 2) { const dy = (yrK + Wv[1]) * (1 - Math.exp(-h * (brake > 0 ? 25 : 5))); Wv[1] -= dy; }   // v34 제동 중엔 세게 (앞으로 쏠려 가벼워진 뒷바퀴가 밀려 팽이처럼 돌지 않게)
+        if (fxL && nC === 2 && fspd > 1) {   // 픽시 스키딩: 꼬리를 핸들만큼(최대 29°) 흘림 · 핸들이 가운데면 살짝 흘렀다가 좌우로 살랑임 (v.skT = 끌린 시간 · v.skS = 처음 흐르는 쪽)
+          const st0 = v.steer, tk = v.skT || 0, bT = (st0 * 0.5 + (1 - Math.min(1, Math.abs(st0) * 2)) * (v.skS || 1) * (0.2 * Math.exp(-tk * 2) + 0.1 * Math.cos(tk * 7))) * clamp(fspd / 5, 0, 1);
+          Wv[1] -= (yrP * 0.3 + clamp(9 * (bT - bkB), -3.4, 3.4) + Wv[1]) * (1 - Math.exp(-h * 16)) * fxK;
+        } else if (nC === 2 && fspd > 2) { const dy = (yrK + Wv[1]) * (1 - Math.exp(-h * (brake > 0 ? 25 : 5))); Wv[1] -= dy; }   // v34 제동 중엔 세게 (앞으로 쏠려 가벼워진 뒷바퀴가 밀려 팽이처럼 돌지 않게)
         const kp = nC ? 160 : 40, kd = nC ? 26 : 8, acc = (kp * err - kd * wr) * h;
         Wv[0] += fwx * acc; Wv[1] += fwy * acc; Wv[2] += fwz * acc;   // 앞 축 둘레로 (각가속 그대로)
       }
@@ -62672,6 +62740,14 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v42.71', d: '2026-12-26', t: '작은 수정 — 자전거 최고 55 km/h · 픽시 스키딩 새로', items: [
+    '자전거 최고 속도 40 → 55 km/h — 예전에는 바람 저항 때문에 실제로 38 km/h 까지만 나왔는데, 이제 적힌 속도까지 나갑니다 (0→50 km/h 약 6초) · 봇이 타는 자전거도 같음',
+    '픽시 스킨은 브레이크를 잡으면 뒷바퀴만 잠겨 꼬리가 진짜로 흐릅니다 — 곧게 잡으면 좌우로 살랑, 핸들을 꺾으면 그쪽으로 크게 미끄러지고, 앞바퀴는 저절로 맞받아 꺾임 · 놓으면 접지가 돌아오며 차 머리 쪽으로 나아가 스키드 턴이 됩니다 · 멈추는 거리는 다른 자전거와 같습니다',
+    '픽시 브레이크 소리를 새로 만들었습니다 — 잠기는 순간 「끽」, 끌리는 동안 이어지는 고무 소리(빠를 땐 높고 촘촘하게, 느려질수록 낮게 드르륵), 놓으면 체인이 다시 물리는 「철컥」 · 흙길에서는 낮게 긁히는 소리',
+    '픽시가 미끄러질 때 길에서는 옅은 타이어 연기, 흙에서는 먼지 · 친구 화면에서도 똑같이 보이고 들립니다',
+    '포장도로에서 타이어 자국이 보이지 않던 것을 고침 — 도로 그림 밑에 숨어 있었음 · 모든 차의 드리프트 · 급제동 자국이 길 위에 남습니다',
+    '빠른 속도에서 로드 · 산악 · 시티 자전거의 발이 너무 빨리 돌지 않게 (무거운 기어로 바뀜) · 자전거 타이어 밑이 도로에 잠겨 보이던 것도 고침',
+  ] },
   { v: 'v42.7', d: '2026-12-26', t: '중간 업데이트 — 새 UPGRADE 저격 스킨 둘: Win94 「ABYSS TIDE」 · AWM 「ROSE NOIR」', items: [
     'UPGRADE 총기 스킨이 5종이 되었습니다 — Win94 「ABYSS TIDE · 어비스 타이드」(접쇠 강철 칼날 · 소용돌이 눈 · 물막 개머리)와 AWM 「ROSE NOIR · 로즈 누아르」(검은 옻칠 · 빛나는 가시덩굴 각인 · 장미 심장 · 감은 손잡이)',
     '두 자루는 기본 총에 덧붙인 것이 아니라 총 전체를 새로 만들었습니다 — 조준경 · 몸통의 나사 · 눈금 손잡이 · 깎은 홈 · 각인까지 가까이서 봐도 또렷하게 · LEVEL 0 부터 7 까지 단계마다 모양과 빛이 바뀜',

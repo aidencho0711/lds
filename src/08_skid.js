@@ -45,6 +45,8 @@ const Skid = (() => {
     if (q < lo) lo = q; if (q > hi) hi = q;
     head = (head + 1) % N; if (head === 0) wrap = true;
   }
+  // 바닥에서 띄우는 높이: 도로 그림(02_world_road.js RD.off 4cm · 차선 6.5cm)보다 위 — v42.71 예전엔 3.5cm 라 포장도로에서는 자국이 도로 밑에 숨어 안 보였음
+  const liftAt = (x, y, z) => { const s = surfaceAt(x, z); return (s === 4 || s === 5 || s === 11) && y < heightAt(x, z) + 0.12 ? 0.075 : 0.035; };
   // 바퀴 자국 줄: key 마다 마지막 끝을 기억해 이어 그림 (세기 0 이면 줄이 끊김)
   function wheel(key, x, y, z, nx, ny, nz, dx, dz, w, s) {
     if (!mesh) return;
@@ -54,7 +56,7 @@ const Skid = (() => {
     dx /= L; dz /= L;
     // 옆 방향 = 법선 × 진행 방향 (땅 기울기를 따라 눕힘)
     let sx = ny * dz, sy = nz * dx - nx * dz, sz = -ny * dx; const sl = Math.hypot(sx, sy, sz) || 1; sx *= w / 2 / sl; sy *= w / 2 / sl; sz *= w / 2 / sl;
-    const lift = 0.035, px = x + nx * lift, py = y + ny * lift, pz = z + nz * lift;
+    const lift = liftAt(x, y, z), px = x + nx * lift, py = y + ny * lift, pz = z + nz * lift;
     const t = G.time;
     if (!tr || t - tr.t > 0.15 || Math.hypot(x - tr.x, z - tr.z) > 3.5) { tracks.set(key, { x, z, t, s, l: [px + sx, py + sy, pz + sz], r: [px - sx, py - sy, pz - sz] }); return; }
     if (Math.hypot(x - tr.x, z - tr.z) < 0.22) { tr.t = t; return; }
@@ -64,7 +66,7 @@ const Skid = (() => {
   }
   // 땅 위 짧은 줄 하나 (충돌 자국)
   function streak(x0, z0, x1, z1, w, s, feet) {
-    const y0 = groundAt(x0, z0, feet) + 0.035, y1 = groundAt(x1, z1, feet) + 0.035;
+    let y0 = groundAt(x0, z0, feet), y1 = groundAt(x1, z1, feet); y0 += liftAt(x0, y0, z0); y1 += liftAt(x1, y1, z1);
     if (Math.abs(y1 - y0) > 0.6) return;
     const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1, sx = dz / L * w / 2, sz = -dx / L * w / 2;
     quad(x0 + sx, y0, z0 + sz, x0 - sx, y0, z0 - sz, x1 - sx, y1, z1 - sz, x1 + sx, y1, z1 + sz, s * 0.7, s);

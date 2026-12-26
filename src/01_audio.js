@@ -623,6 +623,8 @@ const Audio = (() => {
     sleigh: { f0: 70, f1: 40, lp: 520, g: 0.05, w2: 'sine' },              // RUDOLPH EXPRESS: 엔진 대신 낮은 마법 울림 (방울 소리는 jingle)
   };
   const engines = new Map();
+  const skids = new Map();   // v42.71 픽시 스키딩 (bikeSkid)
+  function stopSkid(id, e) { skids.delete(id); if (!ctx) return; const t = ctx.currentTime; e.out.gain.cancelScheduledValues(t); e.out.gain.setTargetAtTime(0, t, 0.03); setTimeout(() => { for (const n of e.nodes) { try { n.stop(); } catch (_) { /* 이미 멈춤 */ } } try { (e.pn || e.lp).disconnect(); } catch (_) { /* */ } }, 350); }
   function stopEng(id, e) { engines.delete(id); if (!ctx) return; e.out.gain.setTargetAtTime(0, ctx.currentTime, 0.08); setTimeout(() => e.nodes.forEach((n) => { try { n.stop(); } catch (_) {} }), 600); }
 
   // ---------- v23 우승 축하 춤 음악 (120 BPM · 16분음표 = 0.125초) ----------
@@ -1561,7 +1563,7 @@ const Audio = (() => {
       if (big) { tone(out, t, 0.11, 'sine', 150, 42, 0.6); noise(out, t, 0.14, 'bandpass', 620, 0.7, 0.7); noise(out, t + 0.03, 0.09, 'bandpass', 1900, 1.2, 0.3); tone(out, t + 0.01, 0.05, 'square', 95, 60, 0.12); }
       else { const f = 1100 + Math.random() * 1400; noise(out, t, 0.035, 'bandpass', f, 1.6, 0.45); tone(out, t, 0.03, 'sine', 260, 110, 0.2); if (Math.random() < 0.5) noise(out, t + 0.045, 0.03, 'bandpass', f * 1.3, 1.8, 0.3); }
     },
-    engineStopAll() { for (const [id, e] of engines) stopEng(id, e); },
+    engineStopAll() { for (const [id, e] of engines) stopEng(id, e); for (const [id, e] of skids) stopSkid(id, e); },
     crash(pos, k, soft) {
       if (!ctx || !throttle('crash', 0.12) || !voice(0.5)) return;
       const out = spatial(pos, 0.25 + k * 0.7, 160); if (!out) return;
@@ -1587,15 +1589,50 @@ const Audio = (() => {
       const out = spatial(own ? null : pos, (own ? 0.22 : 0.4) * (0.7 + gal * 0.5), 60); if (!out) return;
       const t = ctx.currentTime; tone(out, t, 0.09, 'sine', 110, 55, 0.7); noise(out, t, 0.06, 'lowpass', 900, 0.8, 0.6);
     },
-    // 초대규모 2부 자전거: tick = 프리휠(밟지 않고 굴러갈 때 딸깍딸깍) · skid = 픽시 스키딩(잠긴 뒷바퀴가 끌리는 쉬익 + 고무 끽) · smash = 부서짐(금속 덜컹 · 바퀴살 튕김)
+    // 초대규모 2부 자전거: tick = 프리휠(밟지 않고 굴러갈 때 딸깍딸깍) · smash = 부서짐(금속 덜컹 · 바퀴살 튕김) · 픽시 스키딩은 bikeSkid
     bike(kind, pos, own, k = 0.6) {
       if (!ctx) return;
       if (kind === 'tick') { if (!voice(0.1)) return; const out = spatial(own ? null : pos, (own ? 0.09 : 0.14) * (0.6 + k * 0.5), 20); if (!out) return; const t = ctx.currentTime;
         for (let i = 0; i < 3; i++) noise(out, t + i * (0.034 - k * 0.012), 0.006, 'highpass', 4800 + Math.random() * 1600, 1.2, 0.5); return; }
-      if (kind === 'skid') { if (!voice(0.2)) return; const out = spatial(own ? null : pos, (own ? 0.2 : 0.34) * (0.5 + k * 0.6), 45); if (!out) return; const t = ctx.currentTime, j = 0.92 + Math.random() * 0.16;
-        noise(out, t, 0.19, 'bandpass', 2300 * j, 0.9, 0.55); noise(out, t, 0.17, 'highpass', 5200 * j, 0.7, 0.18); tone(out, t, 0.16, 'sawtooth', 820 * j, 700 * j, 0.012 * k); return; }
       if (kind === 'smash') { const out = spatial(own ? null : pos, own ? 0.5 : 0.7, 70); if (!out) return; const t = ctx.currentTime;
         noise(out, t, 0.12, 'bandpass', 1800, 1.4, 0.8); tone(out, t, 0.25, 'triangle', 620, 380, 0.08); for (let i = 0; i < 5; i++) { const d = 0.04 + i * 0.05 + Math.random() * 0.04; tone(out, t + d, 0.09, 'sine', 1800 + Math.random() * 2400, 1400, 0.03); noise(out, t + d, 0.03, 'highpass', 3000, 1, 0.25); } }
+    },
+    // v42.71 픽시 스키딩: 끌리는 동안 이어지는 소리 하나 (08_vehicle_bike.js 가 프레임마다 부름 — 부르지 않으면 저절로 꺼짐)
+    //  길: 고무가 붙었다 떨어지며 드르륵(잡음 × 톱니 떨림 — 빠를수록 촘촘) + 끽 우는 소리(두 톱니 · 꼬리가 옆으로 흐를수록 큼) + 높은 쉬익 · 흙: 낮게 긁히는 자갈 소리만
+    //  sp 속도(m/s) · side 옆으로 흐르는 정도 0~1 · road 포장길
+    bikeSkid(id, pos, own, sp, side, road) {
+      if (!ctx) return; const t = ctx.currentTime, RG = 55, r = own ? null : geom(pos);
+      let e = skids.get(id);
+      if (!e) {
+        for (const [i, o] of skids) if (t - o.t > 1) stopSkid(i, o);
+        if ((r && r.d > RG) || (skids.size >= 3 && !own)) return;
+        const G = (g) => { const n = ctx.createGain(); n.gain.value = g; return n; }, F = (ty, f, q) => { const n = ctx.createBiquadFilter(); n.type = ty; n.frequency.value = f; n.Q.value = q; return n; }, O = (w) => { const o = ctx.createOscillator(); o.type = w; return o; };
+        const nz = ctx.createBufferSource(); nz.buffer = noiseBuf; nz.loop = true;
+        const bp = F('bandpass', 1500, 1.1), am = G(0.55), lfo = O('sawtooth'), ld = G(0.45), hp = F('highpass', 4300, 0.7), hg = G(0.1);
+        const s1 = O('sawtooth'), s2 = O('sawtooth'), sf = F('bandpass', 1800, 3.5), sg = G(0), vb = O('sine'), vg = G(28), out = G(0), lp = F('lowpass', 5200, 0.5), pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+        nz.connect(bp); bp.connect(am); lfo.connect(ld); ld.connect(am.gain); am.connect(out); nz.connect(hp); hp.connect(hg); hg.connect(out);
+        vb.frequency.value = 6.3; vb.connect(vg); vg.connect(s1.detune); vg.connect(s2.detune); s1.connect(sf); s2.connect(sf); sf.connect(sg); sg.connect(out);
+        out.connect(lp); if (pn) { lp.connect(pn); pn.connect(sfxBus); } else lp.connect(sfxBus);
+        nz.start(t, Math.random()); for (const o of [lfo, s1, s2, vb]) o.start(t);
+        e = { out, bp, am, lfo, ld, hp, hg, s1, s2, sf, sg, lp, pn, j: 0.94 + Math.random() * 0.12, nodes: [nz, lfo, s1, s2, vb] }; skids.set(id, e);
+        // 잠기는 순간: 길이면 짧은 '끽', 흙이면 '컥'
+        const o = voice(0.2) && spatial(own ? null : pos, own ? 0.26 : 0.42, RG);
+        if (o) { const k = clamp(sp / 12, 0.3, 1); if (road) { tone(o, t, 0.12, 'sawtooth', 1420 * e.j, 860 * e.j, 0.07 * k); tone(o, t, 0.1, 'triangle', 2130 * e.j, 1290 * e.j, 0.08 * k); noise(o, t, 0.08, 'bandpass', 2700, 1.4, 0.45 * k); } else noise(o, t, 0.1, 'bandpass', 700, 0.9, 0.7 * k); tone(o, t, 0.05, 'sine', 210, 95, 0.35 * k); }
+      }
+      e.t = t; const k = clamp(sp / 14, 0, 1.1), set = (p, v, c = 0.04) => p.setTargetAtTime(v, t, c);
+      const f0 = (470 + sp * 38) * e.j;   // 끽: 최고 속도 약 1050Hz → 멈출 즈음 500Hz
+      set(e.bp.frequency, road ? 850 + sp * 95 : 430 + sp * 32); set(e.lfo.frequency, road ? 20 + sp * 4.6 : 11 + sp * 1.7); set(e.ld.gain, road ? 0.5 - k * 0.2 : 0.5);
+      set(e.hg.gain, road ? 0.03 + k * 0.06 : 0.02); set(e.s1.frequency, f0); set(e.s2.frequency, f0 * 1.017); set(e.sf.frequency, f0 * 2.05); set(e.sg.gain, road ? (0.05 + side * 0.13) * (0.35 + k * 0.65) : 0, 0.07);
+      let g = (own ? 0.36 : 0.6) * (0.35 + k * 0.65) * clamp(sp / 2.5, 0.3, 1);
+      if (r) { g *= Math.max(0, 1 - r.d / RG) / (1 + r.d / 14); set(e.lp.frequency, clamp(5200 / (1 + r.d / 30), 900, 5200)); if (e.pn) set(e.pn.pan, r.pan); }
+      e.out.gain.cancelScheduledValues(t); e.out.gain.setTargetAtTime(g, t, 0.025); e.out.gain.setTargetAtTime(0, t + 0.22, 0.05);
+    },
+    // 스키딩 끝: 굴러가는 중이면 체인이 다시 물리는 '철컥' + 고무가 붙는 '툭' · 다 멈췄으면 짧은 '끅'
+    bikeSkidEnd(id, pos, own, sp) {
+      const e = skids.get(id); if (!e) return; stopSkid(id, e);
+      if (!voice(0.15)) return; const o = spatial(own ? null : pos, own ? 0.22 : 0.36, 40); if (!o) return; const t = ctx.currentTime;
+      if (sp > 1.6) { tone(o, t, 0.07, 'sine', 190, 88, 0.4); for (let i = 0; i < 2; i++) { noise(o, t + 0.015 + i * 0.045, 0.02, 'bandpass', 3300 + Math.random() * 900, 2.2, 0.5 - i * 0.18); tone(o, t + 0.015 + i * 0.045, 0.04, 'triangle', 2350 - i * 350, 1900, 0.035); } }
+      else { tone(o, t, 0.06, 'sawtooth', 520, 400, 0.03); tone(o, t, 0.08, 'sine', 130, 70, 0.3); }
     },
     // 엡실론 차량 시동 (IMPERIAL X-01): 디지털 차임 두 음 → 시동 모터 → 점화 → 낮게 깔리며 올라가는 엔진 + 터빈 같은 높은 소리
     //  AURELION = 짧은 전자음 → 날카로운 회전 블립 두 번 · TITAN = 무거운 쿵 → 디젤 덜컥임 → 터보 휘파람 · SOVEREIGN = 우아한 세 음 차임 → 거의 들리지 않는 부드러운 시동

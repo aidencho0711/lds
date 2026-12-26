@@ -127,7 +127,7 @@ const BikeKit = (() => {
       stemL: 0.07, stemA: 22, spacer: 0.035, bar: 'swept', barW: 0.29, R: 0.343, tireW: 0.038, rim: 'box', rimD: 0.022, spokes: 32, crank: 0.17, ring: 0.088, cogs: 7, brake: 'rim', gear: 2.4,
       fender: 1, rack: 1, lamp: 1, bell: 1, guard: 1, saddle: 'comfort' },
     fixie: { axF: 0.49, axR: -0.48, bb: [-0.09, 0.285], stA: 74.5, htA: 74, htL: 0.13, a2c: 0.365, rake: 0.035, stL: 0.52, sH: 0.67, ssJ: 0.96, ttDrop: 0, tube: 'round',
-      stemL: 0.11, stemA: -10, spacer: 0.015, bar: 'drop', barW: 0.19, R: 0.336, tireW: 0.025, rim: 'deep', rimD: 0.045, spokes: 24, crank: 0.165, ring: 0.1, cogs: 1, brake: 'none', gear: 2.8, trackEnd: 1, saddle: 'race' },
+      stemL: 0.11, stemA: -10, spacer: 0.015, bar: 'drop', barW: 0.19, R: 0.336, tireW: 0.025, rim: 'deep', rimD: 0.045, spokes: 24, crank: 0.165, ring: 0.1, cogs: 1, brake: 'none', gear: 3.4, trackEnd: 1, saddle: 'race' },
     road: { axF: 0.5, axR: -0.5, bb: [-0.095, 0.275], stA: 73.5, htA: 73, htL: 0.15, a2c: 0.37, rake: 0.045, stL: 0.5, sH: 0.68, ssJ: 0.8, ttDrop: 0.06, tube: 'aero',
       stemL: 0.1, stemA: -8, spacer: 0.02, bar: 'drop', barW: 0.2, R: 0.336, tireW: 0.026, rim: 'deep', rimD: 0.05, spokes: 24, crank: 0.1725, ring: 0.105, ring2: 0.072, cogs: 11, brake: 'disc', rotor: 0.08, gear: 3.2, saddle: 'race' },
     mtb: { axF: 0.56, axR: -0.55, bb: [-0.115, 0.315], stA: 76, htA: 66, htL: 0.11, a2c: 0.54, rake: 0.044, stL: 0.43, sH: 0.68, ssJ: 0.86, ttDrop: 0.13, tube: 'mtb',

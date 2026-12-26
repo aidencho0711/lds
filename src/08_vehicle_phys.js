@@ -10,6 +10,7 @@
 //  · 건물·나무·바위 = 수평 분리축(OBB) 충돌 + 회전까지 주는 충격량. 다른 모듈이 상자별로 끼어들 수 있음 (Veh.onBoxHit)
 //  · 뒤집힘: 많이 기운 채 바퀴가 땅에서 떨어져 멈추면 v.flip → 운전석 R(모바일 「세우기」) 또는 걸어서 F 로 다시 세움 (right)
 //  · 오토바이: 두 바퀴 + 균형(타는 사람이 기울여 버팀) — 크게 넘어지면 쓰러짐. 말은 예전 방식(다리로 땅을 따라감)
+//  · 자전거(v42.71): 픽시는 브레이크 대신 뒷바퀴를 잠가 꼬리를 흘리는 스키딩 (fxK · fxL)
 //  같이 하기: 자세는 예전처럼 yaw·pitch·roll(YXZ 오일러)로 보냄 — 받는 쪽은 사원수로 보간 (10_net.js)
 // ============================================================
 const VPH = {
@@ -250,7 +251,7 @@ const VehPhys = (() => {
     let Fd = 0, brake = 0;
     if (thr > 0.05) {
       if (vf < -0.3) brake = T.brake * 1.5 * thr;
-      else Fd = T.acc * thr * Math.max(0, 1 - Math.pow(Math.max(0, vf) / vmax, 3)) * (vf < 3 ? 1.25 : 1);
+      else Fd = T.acc * thr * Math.max(0, 1 - Math.pow(Math.max(0, vf) / (T.pedal ? vmax * 1.075 : vmax), 3)) * (vf < 3 ? 1.25 : 1);   // v42.71 자전거: 바람 저항과 비기는 속도가 적힌 최고 속도가 되게 (예전엔 40 이라 적고 38)
     } else if (thr < -0.05) {
       if (vf > 0.3) brake = T.brake * 1.5 * -thr;
       else { const rm = Math.max(2, vmax * T.rev); Fd = T.acc * 0.75 * thr * Math.max(0, 1 - (vf / rm) ** 2); }
@@ -271,6 +272,11 @@ const VehPhys = (() => {
     if (S.moto && fspd > 4) { const aL = Math.sqrt(Math.max(0, (P.mu * v.muK * g) ** 2 - brake * brake * 1.1)), am = Math.atan(0.8 * aL * S.wb / (fspd * fspd)); ang = clamp(ang, -am, am); }
     // v34 드리프트 중 앞바퀴는 저절로 맞받아 꺾임(카운터스티어): 진행 방향을 보게 + 핸들 쪽으로 조금 → 앞바퀴는 구르며 차를 돌리고, 미끄러지는 건 뒷바퀴만 (안 그러면 네 바퀴가 다 끌려 금방 멈춤)
     if (!S.moto && v.driftK > 0) { const vfw0 = V[0] * R[6] + V[2] * R[8], vlf0 = V[0] * R[0] + V[2] * R[2]; if (vfw0 > 2) ang = lerp(ang, clamp(-Math.atan2(vlf0, vfw0) + (drv ? v.steer : 0) * 0.3, -0.9, 0.9), v.driftK); }
+    // v42.71 픽시 스키딩 (08_vehicle_bike.js 의 bkSkid · skidK): 제동을 잠긴 뒷바퀴 하나가 끌리며 맡음 → 꼬리가 핸들 쪽으로 흘러 나감
+    //  · 멈추는 거리는 다른 자전거와 같음 (끌리는 힘 = 같은 제동력, 미끄러지는 방향의 반대로) · 놓으면 0.2초에 걸쳐 접지가 돌아와 차 머리 쪽으로 나아감(스키드 턴)
+    //  · 앞바퀴는 진행 방향을 보게 맞받아 꺾임(카운터스티어) · yrP = 핸들이 뜻하는 길의 회전 · bkB = 미끄럼 각(+ = 오른쪽으로 돌며 꼬리가 왼쪽으로)
+    const fxK = S.moto && T.pedal && drv ? v.skidK || 0 : 0, fxL = fxK > 0 && v.bkSkid && brake > 0, yrP = vf * Math.tan(ang) / S.wb; let bkB = 0;
+    if (fxK > 0) { const a0 = V[0] * R[6] + V[2] * R[8], b0 = V[0] * R[0] + V[2] * R[2]; if (a0 > 1) { bkB = Math.atan2(b0, a0); ang = lerp(ang, clamp(ang * 0.7 - bkB, -0.8, 0.8), fxK); } }
     let Nt = 0; for (let i = 0; i < Wd.length; i++) if (WS[i].c) Nt += WS[i].N;   // v34 제동은 바퀴가 받는 무게만큼 나눔 (앞으로 쏠리면 앞바퀴가 더 — 뒷바퀴가 잠겨 꼬리가 돌지 않게)
     const sa = Math.sin(-ang), ca = Math.cos(-ang);
     for (let i = 0; i < Wd.length; i++) {
@@ -289,13 +295,16 @@ const VehPhys = (() => {
       const vl = cvx * sx + cvy * sy + cvz * sz, vfw = cvx * tx + cvy * ty + cvz * tz;
       // 옆으로 미끄러지기 시작하면 접지력이 떨어진다 (8m/s 이상 옆미끄럼이면 0.72배)
       const dk = w.fr ? 0 : v.driftK || 0, lock = hand && !w.fr && dk < 0.05;
-      const avl = Math.abs(vl), mu = P.mu * v.muK * (lock ? 0.42 : 1 - dk * 0.3) * (avl > 2 ? Math.max(0.72, 1 - (avl - 2) * 0.05) : 1), Bud = mu * N * h;
+      const avl = Math.abs(vl), mu = P.mu * v.muK * (lock ? 0.42 : 1 - dk * 0.3) * (fxK > 0 && !w.fr && !fxL ? 1 - fxK * 0.7 : 1) * (avl > 2 ? Math.max(0.72, 1 - (avl - 2) * 0.05) : 1), Bud = mu * N * h;
       // 옆: 미끄러지는 속도를 거의 다 없앰 (마찰 한도 안에서)
       const Kl = kOf(S, rx, ry, rz, sx, sy, sz); let jl = -vl / Kl * 0.85;
       // 앞뒤
       const Kf = kOf(S, rx, ry, rz, tx, ty, tz); let jf = 0;
       const share = st.N / Math.max(1, Nd), Mw = S.M;
       if (hold || lock) jf = -vfw / Kf;   // 바퀴 잠금 (주차 · 핸드브레이크 뒷바퀴)
+      else if (fxL) {   // 픽시: 앞바퀴는 그냥 구르고, 잠긴 뒷바퀴는 미끄러지는 방향의 반대로만 끌림 (옆으로 버티지 못함)
+        if (!w.fr) { const sv = Math.hypot(vfw, vl) || 1e-4, F = Math.min((brake + drag) * Mw * h, Bud, sv / Math.max(Kf, Kl)); jf = -F * vfw / sv; jl = -F * vl / sv; }
+      }
       else {
         if (w.drive && Fd) jf += Fd * Mw * share * h;
         const stop = (brake * Mw * (Nt > 0 ? st.N / Nt : 1 / Wd.length) + drag * Mw * (w.drive ? share : 0)) * h;
@@ -309,8 +318,9 @@ const VehPhys = (() => {
       let sk = avl > 2.2 ? Math.min(1, (avl - 2.2) / 4) : 0;
       if ((hold || lock) && afw > 3) sk = Math.max(sk, Math.min(1, afw / 10 + 0.3));
       else if (sat && afw > 4 && (brake > 0 || (Fd && thr > 0.8))) sk = Math.max(sk, 0.55);
-      else if (brake >= T.brake && afw > 7) sk = Math.max(sk, 0.3);   // 세게 밟은 제동: 옅은 자국
+      else if (brake >= T.brake && afw > 7 && !fxL) sk = Math.max(sk, 0.3);   // 세게 밟은 제동: 옅은 자국
       if (dk > 0.3 && afw + avl > 6) sk = Math.max(sk, 0.75 * dk);
+      if (fxK > 0 && w.fr) sk = 0;   // 픽시 스키딩: 굴러가는 앞바퀴는 자국을 남기지 않음
       if (sk > st.sk) st.sk = sk;
       push(S, rx, ry, rz, tx * jf + sx * jl, ty * jf + sy * jl, tz * jf + sz * jl);
     }
@@ -333,12 +343,15 @@ const VehPhys = (() => {
     //  · 넘어짐 = 실제로 누웠을 때만 (69° 넘게, 또는 57° 넘게 누워 핸들·발판이 땅에 닿음)
     if (S.moto && !v.fallen && !v.dead) {
       const fwx = R[6], fwy = R[7], fwz = R[8], roll = Math.atan2(R[1], R[4]);   // 왼쪽(로컬 x)이 들린 만큼 +
-      const yrK = vf * Math.tan(ang) / S.wb, tgt = nC ? clamp(Math.atan(yrK * vf / g), -0.75, 0.75) : roll * 0.5;
+      const yrK = fxK > 0 ? yrP * (fxL ? 0.6 : 1) : vf * Math.tan(ang) / S.wb, tgt = nC ? clamp(Math.atan(yrK * vf / g) + (fxL ? bkB * 0.35 * fxK : 0), -0.75, 0.75) : roll * 0.5;   // 스키딩: 꼬리가 흐르는 만큼 안쪽으로 더 눕힘
       const err = tgt - roll, wr = Wv[0] * fwx + Wv[1] * fwy + Wv[2] * fwz;
       if ((nC || nH) && (Math.abs(roll) > 1.2 || (nH && Math.abs(roll) > 1))) v.fallen = true;
       else {
         // 두 바퀴가 다 닿아 있으면 타는 사람이 차체 회전(땅에 수직인 축)을 핸들 방향에 맞춤 — 착지·턱 뒤에 팽이처럼 돌지 않게
-        if (nC === 2 && fspd > 2) { const dy = (yrK + Wv[1]) * (1 - Math.exp(-h * (brake > 0 ? 25 : 5))); Wv[1] -= dy; }   // v34 제동 중엔 세게 (앞으로 쏠려 가벼워진 뒷바퀴가 밀려 팽이처럼 돌지 않게)
+        if (fxL && nC === 2 && fspd > 1) {   // 픽시 스키딩: 꼬리를 핸들만큼(최대 29°) 흘림 · 핸들이 가운데면 살짝 흘렀다가 좌우로 살랑임 (v.skT = 끌린 시간 · v.skS = 처음 흐르는 쪽)
+          const st0 = v.steer, tk = v.skT || 0, bT = (st0 * 0.5 + (1 - Math.min(1, Math.abs(st0) * 2)) * (v.skS || 1) * (0.2 * Math.exp(-tk * 2) + 0.1 * Math.cos(tk * 7))) * clamp(fspd / 5, 0, 1);
+          Wv[1] -= (yrP * 0.3 + clamp(9 * (bT - bkB), -3.4, 3.4) + Wv[1]) * (1 - Math.exp(-h * 16)) * fxK;
+        } else if (nC === 2 && fspd > 2) { const dy = (yrK + Wv[1]) * (1 - Math.exp(-h * (brake > 0 ? 25 : 5))); Wv[1] -= dy; }   // v34 제동 중엔 세게 (앞으로 쏠려 가벼워진 뒷바퀴가 밀려 팽이처럼 돌지 않게)
         const kp = nC ? 160 : 40, kd = nC ? 26 : 8, acc = (kp * err - kd * wr) * h;
         Wv[0] += fwx * acc; Wv[1] += fwy * acc; Wv[2] += fwz * acc;   // 앞 축 둘레로 (각가속 그대로)
       }

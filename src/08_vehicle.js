@@ -20,8 +20,9 @@ const VEH_TYPES = {
     seat: [0, 1.02, -0.3], pose: 'moto', camDist: 4.8, camUp: 1.9, axF: 0.74, axR: -0.7, tw: 0.08, noise: 170, two: true, hitBoxes: [[-0.2, 0.28, -0.75, 0.2, 1.0, 0.78]] },
   // 초대규모 2부 자전거: 엔진 없이 페달 — 아주 조용함(봇이 듣는 거리 35m) · 가볍고 약함 · 1인승. two: 두 바퀴 물리(08_vehicle_phys.js 오토바이와 같은 균형 잡기)
   //  pedal: 페달·크랭크·발 딛기 연출 (08_vehicle_bike.js) · frail: 부서지면 불·폭발 없이 쓰러짐 · 픽시(스킨 fixie)는 브레이크 대신 뒷바퀴를 잠가 미끄러지는 스키딩
+  //  v42.71 최고 40 → 55 km/h (예전엔 바람 때문에 실제로 38 까지만 나왔음 — 이제 적힌 속도까지 나감 · 08_vehicle_phys.js)
   //  hull: 넘어질 때 땅에 닿는 점 (앞뒤 바퀴 · 핸들 끝 · 무릎 · 크랭크 축(6번 = 바닥) · 어깨)
-  bike:   { name: '자전거', kmh: 40, acc: 3.4, brake: 3.0, rev: 0.12, off: 0.7, grip: 7.5, steerMax: 0.6, steerFall: 7, steerRate: 4, wb: 1.02, hl: 0.88, hw: 0.28, zc: 0, H: 1.15, hp: 170, mass: 0.12, crash: 1.0, hit: 2.5, wade: 0.5,
+  bike:   { name: '자전거', kmh: 55, acc: 3.4, brake: 3.0, rev: 0.12, off: 0.7, grip: 7.5, steerMax: 0.6, steerFall: 7, steerRate: 4, wb: 1.02, hl: 0.88, hw: 0.28, zc: 0, H: 1.15, hp: 170, mass: 0.12, crash: 1.0, hit: 2.5, wade: 0.5,
     seat: [0, 0.95, -0.3], pose: 'bike', camDist: 4.3, camUp: 1.8, axF: 0.51, axR: -0.51, tw: 0.06, noise: 35, two: true, pedal: true, frail: true,
     hull: [[0, 0.55, 0.86], [0, 0.55, -0.86], [0.3, 0.98, 0.42], [-0.3, 0.98, 0.42], [0.2, 0.72, -0.15], [-0.2, 0.72, -0.15], [0, 0.2, -0.1], [0.17, 1.42, -0.05], [-0.17, 1.42, -0.05]],
     hitBoxes: [[-0.2, 0.25, -0.86, 0.2, 1.05, 0.86]] },
@@ -783,7 +784,7 @@ const Veh = (() => {
     if (!v.dead && !T.animal && !T.pedal && r < 0.35) { FX.puff(ex, ey, ez, r < 0.15 ? 0x2a2622 : 0x9a9894, 0.7, 1.2, 2, 1.3); v.fxT = r < 0.15 ? 0.12 : 0.28; return; }
     // 흙먼지 (비포장 고속·드리프트)
     const sp = Math.hypot(v.vx, v.vz), sfc = surfaceAt(v.pos.x, v.pos.z);
-    if (v.onGround && (sp > 9 && sfc !== 4 && sfc !== 5 || v.slip > 4)) { FX.puff(v.pos.x - fx * T.hl, v.pos.y + 0.3, v.pos.z - fz * T.hl, sfc === 3 ? 0xc8b58a : 0x9a8a68, 0.8, 0.9, 2.2, 0.5); v.fxT = 0.09; return; }
+    if (v.onGround && (sp > 9 && sfc !== 4 && sfc !== 5 || v.slip > 4) && !v.bkSkid) { FX.puff(v.pos.x - fx * T.hl, v.pos.y + 0.3, v.pos.z - fz * T.hl, sfc === 3 ? 0xc8b58a : 0x9a8a68, 0.8, 0.9, 2.2, 0.5); v.fxT = 0.09; return; }
     v.fxT = 0.2;
   }
   function update(dt) {
