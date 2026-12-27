@@ -1597,6 +1597,24 @@ const Audio = (() => {
       if (kind === 'smash') { const out = spatial(own ? null : pos, own ? 0.5 : 0.7, 70); if (!out) return; const t = ctx.currentTime;
         noise(out, t, 0.12, 'bandpass', 1800, 1.4, 0.8); tone(out, t, 0.25, 'triangle', 620, 380, 0.08); for (let i = 0; i < 5; i++) { const d = 0.04 + i * 0.05 + Math.random() * 0.04; tone(out, t + d, 0.09, 'sine', 1800 + Math.random() * 2400, 1400, 0.03); noise(out, t + d, 0.03, 'highpass', 3000, 1, 0.25); } }
     },
+    // v44 차량 난투 새 능력 · 발사대 · 얼음 구멍 (10_dm_modes.js)
+    //  bell 큰 종 · ghost 유령 · punct 바람 빠짐 · sand 모래바람 · hook 작살 발사 · donut 타이어 비명 · after 잔상 · launch 발사대 · splash 풍덩 · geyser 물기둥 · ice 얼음 깨짐
+    derby(kind, pos) {
+      if (!ctx) return;
+      const [g0, R, cost] = { bell: [0.9, 170, 1.2], ghost: [0.5, 80, 0.7], punct: [0.6, 90, 0.5], sand: [0.4, 80, 0.5], hook: [0.75, 120, 0.5], donut: [0.7, 120, 0.8], after: [0.8, 140, 0.8], launch: [0.95, 150, 0.7], splash: [0.9, 140, 0.8], geyser: [0.95, 160, 0.9], ice: [0.8, 110, 0.5] }[kind] || [0, 1, 0];
+      if (!g0 || !throttle('db_' + kind, kind === 'sand' ? 0.25 : 0.05)) return; const out = spatial(pos, g0, R); if (!out || !voice(cost)) return; const t = ctx.currentTime;
+      if (kind === 'bell') { for (let i = 0; i < 6; i++) fm(out, t + i * 0.055, 0.5, 2350 + (i % 2) * 260, 1.41, 1.6, 0.16); fm(out, t + 0.02, 1.9, 392, 2.76, 2.2, 0.5); fm(out, t + 0.02, 1.4, 784, 1.41, 1.4, 0.22); tone(out, t, 0.5, 'sine', 120, 48, 0.6); sweep(out, t, 0.5, 'bandpass', 3000, 500, 1.2, 0.35, false); }
+      else if (kind === 'ghost') { swell(out, t, 0.35, 'triangle', 220, 880, 0.18, 2600); fm(out, t + 0.05, 1.1, 660, 1.5, 1.1, 0.12, 990); fm(out, t + 0.15, 1.2, 990, 2.01, 0.8, 0.08, 1320); sweep(out, t, 0.9, 'bandpass', 400, 3600, 3, 0.22, true); }
+      else if (kind === 'punct') { noise(out, t, 0.03, 'highpass', 1200, 0.8, 0.9); tone(out, t, 0.08, 'square', 260, 90, 0.25); sweep(out, t + 0.02, 0.75, 'highpass', 5200, 1900, 0.8, 0.5, false); }
+      else if (kind === 'sand') { sweep(out, t, 0.7, 'bandpass', 500, 1500, 0.8, 0.5, true); noise(out, t, 0.6, 'lowpass', 420, 0.8, 0.5); }
+      else if (kind === 'hook') { noise(out, t, 0.06, 'bandpass', 900, 0.8, 1); tone(out, t, 0.14, 'sawtooth', 180, 60, 0.35); for (let i = 0; i < 9; i++) { noise(out, t + 0.05 + i * 0.032, 0.012, 'highpass', 3200, 1.4, 0.32); tone(out, t + 0.05 + i * 0.032, 0.02, 'square', 1500 - i * 60, 900, 0.03); } fm(out, t + 0.03, 0.4, 1320, 2.3, 1.2, 0.1); }
+      else if (kind === 'donut') { for (const f of [820, 1060]) { swell(out, t, 0.35, 'sawtooth', f * 0.7, f, 0.07, 2600); tone(out, t + 0.3, 0.55, 'sawtooth', f, f * 0.66, 0.07); } sweep(out, t, 0.9, 'bandpass', 1500, 2600, 2.4, 0.5, true); noise(out, t, 0.8, 'lowpass', 300, 0.8, 0.5); }
+      else if (kind === 'after') { swell(out, t, 0.22, 'sawtooth', 110, 880, 0.16, 4200); fm(out, t + 0.18, 0.7, 520, 1.01, 3, 0.18, 1040); fm(out, t + 0.2, 0.7, 780, 0.5, 2, 0.12, 1560); sweep(out, t + 0.15, 0.7, 'bandpass', 5200, 700, 1.4, 0.45, false); tone(out, t + 0.18, 0.4, 'sine', 95, 40, 0.5); }
+      else if (kind === 'launch') { noise(out, t, 0.05, 'bandpass', 700, 0.7, 1); tone(out, t, 0.28, 'sine', 70, 190, 0.8); tone(out, t, 0.5, 'triangle', 140, 720, 0.24); sweep(out, t, 0.8, 'bandpass', 380, 2900, 0.9, 0.7, true); fm(out, t, 0.3, 210, 1.4, 2, 0.24); }
+      else if (kind === 'splash') { noise(out, t, 0.45, 'lowpass', 900, 0.7, 1); sweep(out, t, 0.9, 'bandpass', 2600, 500, 0.8, 0.7, false); tone(out, t, 0.3, 'sine', 150, 45, 0.6); for (let i = 0; i < 7; i++) { const d = 0.25 + Math.random() * 0.5; tone(out, t + d, 0.07, 'sine', 320 + Math.random() * 380, 700 + Math.random() * 500, 0.07); } }
+      else if (kind === 'geyser') { sweep(out, t, 1.3, 'bandpass', 420, 2400, 0.7, 1, true); noise(out, t, 1.1, 'lowpass', 520, 0.7, 0.8); tone(out, t, 0.4, 'sine', 55, 120, 0.7); for (let i = 0; i < 6; i++) fm(out, t + 0.35 + i * 0.07, 0.35, 1900 + Math.random() * 1500, 2.4, 0.9, 0.05); }
+      else if (kind === 'ice') { for (let i = 0; i < 10; i++) { const d = i * 0.022 + Math.random() * 0.03; noise(out, t + d, 0.03, 'highpass', 3600 + Math.random() * 2600, 1, 0.5); fm(out, t + d, 0.22 + Math.random() * 0.2, 2200 + Math.random() * 2800, 2.7, 0.8, 0.06); } noise(out, t, 0.12, 'bandpass', 1300, 0.8, 0.8); }
+    },
     // v42.71 픽시 스키딩: 끌리는 동안 이어지는 소리 하나 (08_vehicle_bike.js 가 프레임마다 부름 — 부르지 않으면 저절로 꺼짐)
     //  길: 고무가 붙었다 떨어지며 드르륵(잡음 × 톱니 떨림 — 빠를수록 촘촘) + 끽 우는 소리(두 톱니 · 꼬리가 옆으로 흐를수록 큼) + 높은 쉬익 · 흙: 낮게 긁히는 자갈 소리만
     //  sp 속도(m/s) · side 옆으로 흐르는 정도 0~1 · road 포장길

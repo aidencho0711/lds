@@ -299,7 +299,7 @@ const Veh = (() => {
   }
   // 충돌 충격: 차량 피해 + 탑승자 피해 + 소리
   function impact(v, sp, what) {
-    if (sp < 3) return;
+    if (sp < 3 || (what && v.fly)) return;
     if (G.time - (v.impT || -9) < 0.25 && sp < (v.impS || 0) + 3) return;
     v.impT = G.time; v.impS = sp;
     const dmg = Math.max(0, sp - 4) ** 2 * v.T.crash * (what && G.dm && G.dm.wallK ? G.dm.wallK : 1);   // v35 차량 난투: 담·장애물에 박힌 피해는 줄임 (차끼리는 그대로)
@@ -314,9 +314,12 @@ const Veh = (() => {
     Audio.crash && Audio.crash(v.pos, clamp(sp / 25, 0.15, 1), v.T.animal);
     if (G.player && G.player.veh === v) G.shake = Math.max(G.shake, clamp(sp / 30, 0.1, 0.9));
   }
+  // v44 차량 난투 발사대로 날아가는 동안(내려앉을 때까지): 떨어지거나 부딪쳐도 다치지 않음 (v.fly — 10_dm_modes.js 가 켜고 끔)
+  const flying = (v) => !!v.fly;
   // 땅에 박힌 충격 (VehPhys 가 잰 법선 속도): 서스펜션이 끝까지 눌린 착지 hitG · 차체(지붕·옆구리·범퍼)가 박힘 hitGr
   //  정상 주행(요철·내리막)은 서스펜션이 받아 여기까지 오지 않음. 떨어지면 3m 0% · 6m 6% · 10m 26% 쯤 (세단, 중력 20 기준)
   function groundHit(v, dt) {
+    if (flying(v)) return;
     // 옆·지붕으로 누워 미끄러지면 긁히는 속도만큼 조금씩 (시속 90km 전복 뒤 수십 m 긁으면 내구도의 15~25%)
     if (v.scr > 0) {
       damage(v, v.scr * 9 * v.T.crash * dt, v.lastHitBy, 'crash');
@@ -337,7 +340,14 @@ const Veh = (() => {
     if (G.player && G.player.veh === v) G.shake = Math.max(G.shake, clamp(sp / 26, 0.1, 0.9));
   }
   const physCtx = { impact: (v, sp, b) => { if (!(b && b.fence)) impact(v, sp, b); }, hooks: null };
+  // v44 차량 난투: 꽁꽁 언 차(v.frzT)는 조종이 안 되고 미끄러지기만 · 따르릉 충격음(v.rvT)에 맞으면 핸들이 거꾸로 — 조종 값은 이 프레임에만 바꿨다 되돌림
   function physics(v, dt) {
+    const fz = v.frzT > G.time, rv = v.rvT > G.time; if (!fz && !rv) return physics0(v, dt);
+    const C = v.ctrl, s0 = C.steer, t0 = C.throttle, h0 = C.hand;
+    if (fz) { C.steer = 0; C.throttle = 0; C.hand = false; C.jump = false; } else C.steer = -s0;
+    physics0(v, dt); C.steer = s0; C.throttle = t0; C.hand = h0;
+  }
+  function physics0(v, dt) {
     if (!v.T.animal) {
       physCtx.hooks = boxHooks;
       VehPhys.step(v, dt, physCtx);
@@ -360,7 +370,7 @@ const Veh = (() => {
     if (v.pos.y <= v.gy) {
       // 착지 충격 = 비탈에 수직인 속도만 (내리막을 달리던 속도는 빼고) · 착지 뒤 수직 속도는 비탈을 따라 (0 으로 만들면 비탈에서 다시 떨어져 덜컹거림)
       const slopeVy = (v.gy - (v.gyPrev !== undefined ? v.gyPrev : v.gy)) / Math.max(dt, 1e-3), rel = vyBefore - clamp(slopeVy, -25, 12);
-      if (!wasGround && rel < -8) { const s = -rel; damage(v, (s - 8) ** 2 * 6 * v.T.crash, v.lastHitBy, 'crash'); if (s > 12) for (const r of riders(v)) applyDamage(r, (s - 12) * 6 * (v.T.rideK || 1), 'impact', null, 'fall'); Audio.crash && Audio.crash(v.pos, clamp(s / 20, 0.2, 1), v.T.animal); }
+      if (!wasGround && rel < -8 && !flying(v)) { const s = -rel; damage(v, (s - 8) ** 2 * 6 * v.T.crash, v.lastHitBy, 'crash'); if (s > 12) for (const r of riders(v)) applyDamage(r, (s - 12) * 6 * (v.T.rideK || 1), 'impact', null, 'fall'); Audio.crash && Audio.crash(v.pos, clamp(s / 20, 0.2, 1), v.T.animal); }
       v.pos.y = v.gy;
       v.vy = wasGround ? clamp((v.gy - prevY) / Math.max(dt, 1e-3), -25, 12) : clamp(slopeVy, -25, 0);
       v.onGround = true;
@@ -380,6 +390,7 @@ const Veh = (() => {
       // 같이 하기: 다른 기기가 움직이는 차(b)는 그쪽에서 vehVeh 를 돌리지 않으므로 번호 순서와 상관없이 여기서 맞부딪힘을 본다 (예전엔 기기마다 번호가 달라 양쪽 다 건너뛰기도)
       const bR = G.net && Net.vehRemote(b);
       if (b === a || (b.awake && b.id < a.id && !bR) || (b.dead && b.T.animal)) continue;
+      if (G.dm && G.dm.pass && G.dm.pass(a, b)) continue;   // v44 차량 난투 유령 페달: 서로 그대로 통과
       const Tb = b.T, dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z;
       if (dx * dx + dz * dz > (Ta.R + Tb.R) ** 2 || Math.abs(a.pos.y - b.pos.y) > 2.2) continue;
       const fa = [Math.sin(a.yaw), Math.cos(a.yaw)], ra = [Math.cos(a.yaw), -Math.sin(a.yaw)], fb = [Math.sin(b.yaw), Math.cos(b.yaw)], rb = [Math.cos(b.yaw), -Math.sin(b.yaw)];
@@ -518,7 +529,7 @@ const Veh = (() => {
     if (G.dm && G.dm.vehDmgK) dmg *= G.dm.vehDmgK(v, attacker, cause);   // v36 차량 난투: 차종 특징 · 능력(강철 범퍼)
     // v36 차량 난투: 같은 팀이 낸 피해(같은 편 차의 폭발 등)는 '마지막으로 친 사람'이 되지 않음 — 터지면 그 팀 점수가 되거나, 같은 편 피해라 운전자가 살아남아 차 밖에 서 있던 것
     v.hp -= dmg; if (attacker && !(G.dm && G.dm.vehLock && v.derbyTeam !== undefined && attacker.team === v.derbyTeam)) v.lastHitBy = attacker;
-    v.awake = true; v.sleepT = 0;
+    v.awake = true; v.sleepT = 0; if (dmg > 0) v.dmgT = G.time;   // v44 마지막으로 다친 때 (차량 난투 자전거 저절로 회복)
     if (attacker) for (const r of riders(v)) if (r.brain && attacker !== r && !sameTeam(attacker, r)) r.brain.onDamaged(attacker, cause);
     if (v.hp <= 0) {
       v.hp = 0;
@@ -539,8 +550,10 @@ const Veh = (() => {
   function smash(v, remote) {
     if (G.net && !remote) Net.ev({ k: 'vboom', n: v.nid });
     const own = !!(G.player && G.player.veh === v);
-    v.dead = true; v.burnT = 0; v.awake = true; v.sleepT = 0; v.deadT = 0; v.ctrl.throttle = 0;
-    for (const d of riders(v)) { if (remote && d.net && !d.net.mine) continue; exit(d, false, true); if (!remote) applyDamage(d, 6, 'impact', null, 'fall'); }
+    v.dead = true; v.burnT = 0; v.awake = true; v.sleepT = 0; v.deadT = 0; v.ctrl.throttle = 0; v.smashT = G.time;
+    // v44 차량 난투: 자전거가 곧 목숨 — 탄 사람도 탈락 (부순 사람의 킬 · 같은 편이면 누구의 킬도 아님)
+    const dk = G.dm && G.dm.vehLock && v.derbyTeam !== undefined, by = v.lastHitBy;
+    for (const d of riders(v)) { if (remote && d.net && !d.net.mine) continue; exit(d, false, true); if (!remote) { if (dk) applyDamage(d, 1e4, 'impact', by && by.team === d.team ? null : by, 'bikex'); else applyDamage(d, 6, 'impact', null, 'fall'); } }
     Audio.bike && Audio.bike('smash', v.pos, own);
     for (let i = 0; i < 4; i++) FX.puff(v.pos.x + rnd(-0.4, 0.4), v.pos.y + 0.5, v.pos.z + rnd(-0.6, 0.6), 0x6c6862, 0.35, 0.5, 1.2, 0.5);
   }
@@ -552,7 +565,7 @@ const Veh = (() => {
     G.noises.push({ x, y, z, t: G.time, r: 300, by, kind: 'blast' });
     // v36 차량 난투: 차가 곧 목숨 — 친 사람이 같은 팀(같은 편 피해는 0)이거나 없어도 탄 사람은 반드시 탈락 (그땐 누구의 킬도 아님)
     const dk = G.dm && G.dm.vehLock;
-    for (const d of riders(v)) { const k = dk && by && by.team === d.team ? null : by; applyDamage(d, dk ? 1e4 : BLAST_DMG.veh, 'impact', k, v.sinkT ? 'sink' : 'vexp'); if (d.veh) exit(d, false, true); }   // v37 sink: 빙판 호수 얼음 구멍
+    for (const d of riders(v)) { const k = dk && by && by.team === d.team ? null : by; applyDamage(d, dk ? 1e4 : BLAST_DMG.veh, 'impact', k, 'vexp'); if (d.veh) exit(d, false, true); }
     for (const c of CHARS) {
       if (!c.alive || c.mode !== 'ground' || sealed(c)) continue;   // v31 다른 BRDM 안은 안전 (이 차에 탄 사람은 위 riders 에서 이미)
       c.chest(_v); const d = Math.hypot(_v.x - x, _v.y - y, _v.z - z); if (d > 8) continue;
@@ -784,7 +797,7 @@ const Veh = (() => {
     if (!v.dead && !T.animal && !T.pedal && r < 0.35) { FX.puff(ex, ey, ez, r < 0.15 ? 0x2a2622 : 0x9a9894, 0.7, 1.2, 2, 1.3); v.fxT = r < 0.15 ? 0.12 : 0.28; return; }
     // 흙먼지 (비포장 고속·드리프트)
     const sp = Math.hypot(v.vx, v.vz), sfc = surfaceAt(v.pos.x, v.pos.z);
-    if (v.onGround && (sp > 9 && sfc !== 4 && sfc !== 5 || v.slip > 4) && !v.bkSkid) { FX.puff(v.pos.x - fx * T.hl, v.pos.y + 0.3, v.pos.z - fz * T.hl, sfc === 3 ? 0xc8b58a : 0x9a8a68, 0.8, 0.9, 2.2, 0.5); v.fxT = 0.09; return; }
+    if (v.onGround && (sp > 9 && sfc !== 4 && sfc !== 5 || v.slip > 4) && !v.bkSkid) { FX.puff(v.pos.x - fx * T.hl, v.pos.y + 0.3, v.pos.z - fz * T.hl, G.dm && G.dm.dust || (sfc === 3 ? 0xc8b58a : 0x9a8a68), 0.8, 0.9, 2.2, 0.5); v.fxT = 0.09; return; }
     v.fxT = 0.2;
   }
   function update(dt) {

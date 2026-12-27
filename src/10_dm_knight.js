@@ -351,5 +351,5 @@ const Knight = (() => {
   }
   // 경기 시작 때 미리 만들어 둠 (처음 쓸 때 멈칫하지 않게)
   function prewarm(cols) { for (const c of cols) { horseGeo(c); riderGeo(c); } }
-  return { horse, rider, riderOff, prewarm };
+  return { horse, rider, riderOff, prewarm, mats };
 })();

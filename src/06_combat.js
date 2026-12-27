@@ -986,7 +986,7 @@ function damageKnocked(t, dmg, part, attacker, cause) {
   if (t.hp <= 0) killChar(t, attacker && attacker !== t ? attacker : t.knockedBy, cause);
   return d;
 }
-const causeName = (cause) => cause && ITEMS[cause] ? ITEMS[cause].name : ({ zone: '자기장', fall: '낙하', frag: '수류탄', fist: '주먹', veh: '차량', vexp: '차량 폭발', crash: '충돌', horse: '낙마', sink: '얼음 구멍', arrow: '불화살', lava: '용암', bleed: '출혈', wipe: '팀 전멸', turret: '보안 포탑' }[cause] || '');
+const causeName = (cause) => cause && ITEMS[cause] ? ITEMS[cause].name : ({ zone: '자기장', fall: '낙하', frag: '수류탄', fist: '주먹', veh: '차량', vexp: '차량 폭발', crash: '충돌', horse: '낙마', bikex: '자전거 파손', arrow: '불화살', lava: '용암', bleed: '출혈', wipe: '팀 전멸', turret: '보안 포탑' }[cause] || '');
 function knockChar(t, attacker, cause) {
   const by = attacker && attacker !== t ? attacker : null;
   t.knocked = true; t.knockN++; t.knockedBy = by; t.hp = 100; t.knockT = G.time; t.knockCause = cause;   // knockCause: 출혈로 쓰러질 때 근접 처치인지 (countMeleeKill)
@@ -1488,7 +1488,9 @@ const FX = (() => {
     t.l.visible = true; t.life = 0.06; t.l.material.opacity = 0.75; t.l.material.color.setHex(col || 0xffe2a0);
   }
   function puff(x, y, z, color, size, life, grow, vy) {
-    if (!scene) return; const d = dots[di++ % dots.length];
+    if (!scene) return;
+    if (G.dm && G.dm.derby && DFX.on) return DFX.puff(x, y, z, color, size, life, grow, vy);   // v44 차량 난투: 입자 묶음으로 (16대여도 그리기 한 번)
+    const d = dots[di++ % dots.length];
     d.s.position.set(x, y, z); d.s.material.color.setHex(color); d.s.scale.setScalar(size); d.s.visible = true;
     d.life = d.max = life; d.grow = grow; d.vy = vy || 0; d.base = size; d.s.material.opacity = 1;
   }

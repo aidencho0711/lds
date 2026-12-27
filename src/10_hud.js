@@ -270,7 +270,7 @@ const HUD = (() => {
     panel.hidden = !on; tags.hidden = !on; if (!on) { TeamPing.hud(p); return; }   // 솔로: 내 지도 마커만
     const ms = G.teams[p.team].members;
     if (panel.dataset.k !== String(ms.length)) {
-      panel.dataset.k = String(ms.length); panel.innerHTML = ''; tags.innerHTML = '';
+      panel.dataset.k = String(ms.length); panel.classList.toggle('many', ms.length > 5); panel.innerHTML = ''; tags.innerHTML = '';
       const hd = h('div', 'tord'); hd.appendChild(h('span', 'tol', '따라오기'));
       const x = h('button', 'tox', '✕'); x.type = 'button'; x.title = '지시 취소 (모여)';
       x.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (G.teamOrder) setTeamOrder({ kind: 'follow' }); });
@@ -293,7 +293,8 @@ const HUD = (() => {
       const r = panel.children[i + 1], st = !m.alive ? 'dead' : m.knocked ? 'down' : m.revivedBy && m.revivedBy.revive ? 'down rev' : '';
       const cls = 'tm ' + st + (m === G.spec ? ' spec' : '');
       if (r.className !== cls) r.className = cls;
-      r.lastChild.firstChild.style.width = (m.alive ? clamp(m.hp, 0, 100) : 0) + '%';
+      const cv = G.dm && G.dm.vehLock && m.veh;   // 차량 난투: 사람 대신 차의 내구도
+      r.lastChild.firstChild.style.width = (m.alive ? clamp(cv ? cv.hp / cv.T.hp * 100 : m.hp, 0, 100) : 0) + '%';
       if (m.isPlayer) return;
       const t = tags.children[ti++];
       const show = m.alive && m.mode !== 'plane' && (p.alive || m !== G.spec);
@@ -1420,7 +1421,7 @@ ${S.lore || ''}`;
       im.appendChild(h('em', M && M.big && M.half >= 2000 ? 'big' : M && M.snow ? 'xmas' : '', !M ? `${MA.length}곳 중 하나` : M.wall ? `${M.wall * 2}×${M.wall * 2}m` : M.big && M.half >= 2000 ? `${mapSize(k)} · 렉 주의` : M.snow ? `${mapSize(k)} · 크리스마스` : M.arena ? '72×72m' : mapSize(k)));
       const tx = h('div', 'mo-txt'); tx.appendChild(h('b', '', M ? M.name.replace(/\s*\(.*\)$/, '') : '무작위'));
       tx.appendChild(h('span', '', M ? M.desc : `경기마다 ${MA.length}곳 중 한 곳 (같이 하기·온라인 매칭은 방장이 뽑음)`));
-      tx.appendChild(h('span', '', !M ? (SETTINGS.game === 'derby' ? '차량 난투' : '데스매치·대결') : M.derby ? (k === 'bowl' ? 'v37 넓어짐 · 차량 난투 전용' : 'v37 새 경기장 · 차량 난투 전용') : M.arena ? (k === 'arena' ? '데스매치·대결' : 'v22 새 아레나 · 데스매치·대결') : `봇 최대 ${mapMaxBots(k)}명`));
+      tx.appendChild(h('span', '', !M ? (SETTINGS.game === 'derby' ? '차량 난투' : '데스매치·대결') : M.derby ? 'v44 넓어짐 · 8 대 8 · 차량 난투 전용' : M.arena ? (k === 'arena' ? '데스매치·대결' : 'v22 새 아레나 · 데스매치·대결') : `봇 최대 ${mapMaxBots(k)}명`));
       b.appendChild(im); b.appendChild(tx);
       b.addEventListener('click', () => {
         if (lock && !lock.leader) { showLobbyNote('모드와 맵은 방장만 바꿀 수 있습니다'); return; }
@@ -1470,7 +1471,7 @@ ${S.lore || ''}`;
   const NEWS = [
     { tag: 'v42.7 저격 스킨', h: '새 UPGRADE 저격 스킨', title: 'UPGRADE 저격 스킨 둘 — Win94 「ABYSS TIDE」 접쇠 강철과 소용돌이 · AWM 「ROSE NOIR」 검은 장미와 가시덩굴 — LEVEL 7 까지 미리 보기 (UPGRADE LAB)', img: () => { try { return Shop.gunThumb('awm', 'up_awm_rose_l5') || Shop.gunThumb('win94', 'up_win94_tide_l5'); } catch (e) { return LOBBY_ART.vehicles; } }, act: () => UpgLab.open(Math.random() < 0.5 ? 'up_awm_rose' : 'up_win94_tide') },
     { tag: 'v36.1 알림', h: '휴대폰 · PC 알림 받기', s: '새 업데이트 · 공지 · 내 건의 글 답변, 가끔 보상 · 전투 소식을 알림으로 — 눌러서 켜기 (설정 › 기타)', img: () => Push.banner(), act: () => Push.openAsk() },
-    { tag: 'v37.4 차량 난투', h: '세단 · UAZ · 픽업 강화', title: '차량 난투 — 세단 · UAZ · 픽업이 더 단단하고 세게: 니트로 박치기 · 수리 보호막 · 강철 범퍼 기절 · 11m 지면 강타 · 불바다 기름통 · 불붙은 고철 산탄 (내 차 고르기)', img: () => LOBBY_ART.quarry || LOBBY_ART.bowl, act: () => G.ui('mapPick') },
+    { tag: 'v44 차량 난투', h: '8 대 8 · 새 차 셋', title: '차량 난투 8 대 8 — 넓어진 경기장 세 곳 · 새 차 자전거 · 버기 · 2인승 세단 · 차를 높이 쏘아 올리는 발사대 · 꽁꽁 얼어붙는 얼음 구멍 (모드 고르기)', img: () => LOBBY_ART.icelake || LOBBY_ART.bowl, act: () => G.ui('mapPick') },
     { tag: 'v35 새 모드', h: '난투전 · 차량 난투', title: '난투전 — 총 없이 근접 무기와 투척 무기로 4 대 4 · 차량 난투 — 크래시 볼에서 차로 들이받아 부수기, 수리 렌치 (모드 고르기)', img: () => LOBBY_ART.bowl || LOBBY_ART.arena, act: () => G.ui('mapPick') },
     { tag: 'v30.5 튜토리얼', title: '튜토리얼 10가지 — 기본 조작 + 로비 · 경기 고르기 · 창고 · 상점 · 미션 · 랭크 · 친구 · 설정 · 경기 규칙 화면 안내 · 하나 끝낼 때마다 골드 탄피, 다 끝내면 칭호 「척척박사」', img: () => LOBBY_ART.training || LOBBY_ART.vehicles, act: () => TutTour.open() },
     { tag: 'v30.1 오늘의 스킨', title: '상점 개편 · 오늘의 스킨 — 1시간마다 새 스킨 3개(기본부터 엡실론·EXCLUSIVE·UPGRADE 까지), 골드 탄피나 공방 재료로 · 미리 바꾸는 재설정 (상점)', img: () => { try { return Shop.dsArt() || LOBBY_ART.vehicles; } catch (e) { return LOBBY_ART.vehicles; } }, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=daily]'); if (b && !b.classList.contains('on')) b.click(); } },

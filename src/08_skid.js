@@ -52,6 +52,7 @@ const Skid = (() => {
     if (!mesh) return;
     if (!(s > 0.04) || !Number.isFinite(x + y + z)) { tracks.delete(key); return; }   // v34.13 위치가 없으면(숫자 아님) 그리지 않음 — 자국 때문에 게임이 멈추지 않게
     let tr = tracks.get(key);
+    if (tr) { const mx = x - tr.x, mz = z - tr.z; if (mx * mx + mz * mz > 0.04) { dx = mx; dz = mz; } }   // v44 바퀴가 실제로 간 쪽으로 (제자리에서 돌 때 — 도넛 스핀 — 자국이 나뭇가지처럼 갈라지던 것)
     let L = Math.hypot(dx, dz); if (L < 1e-3) { if (!tr) return; dx = x - tr.x; dz = z - tr.z; L = Math.hypot(dx, dz) || 1; }
     dx /= L; dz /= L;
     // 옆 방향 = 법선 × 진행 방향 (땅 기울기를 따라 눕힘)
@@ -96,5 +97,6 @@ const Skid = (() => {
     if (tracks.size > 64) { const t = G.time; for (const [k, tr] of tracks) if (t - tr.t > 1) tracks.delete(k); }
   }
   function count() { let c = 0; if (B) for (let q = 0; q < N; q++) if (G.time - B[q * 4] < LIFE) c++; return c; }
-  return { init, dispose, wheel, scuff, update, count, get mesh() { return mesh; } };
+  const tint = (c) => { if (mat) mat.uniforms.uC.value.setHex(c); };   // v44 얼음 위 자국은 검은 고무가 아니라 긁힌 푸른 줄 (10_dm_modes.js)
+  return { tint, init, dispose, wheel, scuff, update, count, get mesh() { return mesh; } };
 })();

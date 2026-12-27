@@ -182,11 +182,11 @@ const MAPS = {
   factory: { name: '녹슨 공장', seed: 7351, desc: '72×72m · 지붕 덮인 작업장 · 2층 사무동 · 저장 탱크 · 지게차', arena: true, half: 100, mountain: 0, layout: 'factory' },
   ruins:   { name: '모래 사원', seed: 7489, desc: '72×72m · 2단 제단(계단 4곳) · 기둥 회랑 · 폐허 집 · 야자나무', arena: true, half: 100, mountain: 0, layout: 'ruins' },
   town:    { name: '골목 마을', seed: 7607, desc: '72×72m · 분수 광장 · 발코니 2층집 · 시장 가판대 · 골목', arena: true, half: 100, mountain: 0, layout: 'town' },
-  // v35 차량 난투 전용 경기장 (02_world_arena.js bowl) — 96×96m 콘크리트 바닥 · 타이어 담 · 점프대 2 · 가운데 기둥 · 관중석 (ARENAS 에는 넣지 않음: 다른 모드의 무작위·맵 선택에 안 나옴)
+  // v35 차량 난투 전용 경기장 (02_world_arena.js bowl) — 타이어 담 · 가운데 기둥 · 관중석 (ARENAS 에는 넣지 않음: 다른 모드의 무작위·맵 선택에 안 나옴)
   //  v37 128×128m 로 넓힘 + 새 경기장 2곳 (모두 차량 난투 전용 — 경기장마다 효과: 관중 선물 · 용암 분화 · 빙판과 눈보라)
-  bowl:    { name: '크래시 볼', seed: 7741, desc: '128×128m 차량 경기장 · 가운데 콘크리트 기둥(박으면 튕김) · 효과: 관중이 선물 상자를 던짐', arena: true, half: 130, mountain: 0, layout: 'bowl', wall: 64, derby: true },
-  quarry:  { name: '용암 채석장', seed: 7853, desc: '120×120m · 가운데 용암 웅덩이(밀어 넣으면 불타 터짐) · 광산 크레인 · 효과: 용암 분화 — 불덩이가 떨어짐', arena: true, half: 130, mountain: 0, layout: 'quarry', wall: 60, derby: true },
-  icelake: { name: '빙판 호수', seed: 7919, desc: '120×120m · 얼음 바닥(미끄러움) · 가운데 얼음 구멍(빠지면 가라앉음) · 효과: 눈보라', arena: true, half: 130, mountain: 0, layout: 'icelake', wall: 60, derby: true },
+  bowl:    { name: '크래시 볼', seed: 7741, desc: '208×208m 흙바닥 경기장 · 관중으로 가득 찬 관중석 · 발사대 6 · 폐차 더미 · 효과: 관중이 선물 상자를 던짐', arena: true, half: 200, mountain: 0, layout: 'bowl', wall: 104, derby: true },   // v44 128 → 208m
+  quarry:  { name: '용암 채석장', seed: 7853, desc: '200×200m 노천 광산 · 용암 웅덩이 5곳(밀어 넣으면 불타 터짐) · 굴착기 · 광석 운반 띠 · 발사대 6 · 효과: 용암 분화 — 불덩이가 떨어짐', arena: true, half: 200, mountain: 0, layout: 'quarry', wall: 100, derby: true },
+  icelake: { name: '빙판 호수', seed: 7919, desc: '200×200m 얼어붙은 호수(미끄러움) · 얼음 구멍 5곳(빠지면 물기둥에 튕겨 나와 꽁꽁) · 등대 · 갇힌 배 · 발사대 6 · 효과: 눈보라', arena: true, half: 200, mountain: 0, layout: 'icelake', wall: 100, derby: true },
 };
 // 게임 종류: 배틀로얄 / 팀 데스매치 / 웨폰 데스매치
 const GAME_TYPES = {
@@ -198,7 +198,7 @@ const GAME_TYPES = {
   duel2: { name: '2대2 대결', short: '2:2 대결', desc: '친구와 2 대 2 · 먼저 4라운드 · 라운드 90초 · 빈자리는 봇', dm: true, duel: 2 },
   // v35 새 모드 (10_dm_modes.js DMX): 난투전 = 총 없이 근접 무기 + 투척 무기 · 차량 난투 = 모두 차를 타고 들이받기 (혼자만 — 같이 하기는 차량을 아직 맞추지 않음)
   brawl: { name: '난투전', short: '난투전', desc: '4 대 4 · 총 없음! 근접 무기와 투척 무기만 · 돌진 · 광폭화 · 강화 아이템 · 35킬 먼저 · 같이 하기', dm: true, brawl: true, nw: true, rules: { killTarget: 35, timeLimit: 480 } },
-  derby: { name: '차량 난투', short: '차량 난투', desc: '4 대 4 · 세단 · UAZ · 픽업 · 오토바이 · 말 중 골라 들이받기 · 능력 두 가지 · 경기장 3곳(용암 · 빙판) · 15킬 먼저 · 같이 하기', dm: true, derby: true, nw: true, arenas: ['bowl', 'quarry', 'icelake'], rules: { killTarget: 15, timeLimit: 480, respawn: 4 } },
+  derby: { name: '차량 난투', short: '차량 난투', desc: '8 대 8 · 세단 · 버기 · 2인승 세단 · 자전거 · 말 등 8종 중 골라 들이받기 · 능력 두 가지 · 발사대 · 넓은 경기장 3곳(용암 · 빙판) · 30킬 먼저 · 같이 하기', dm: true, derby: true, nw: true, arenas: ['bowl', 'quarry', 'icelake'], team: 8, rules: { killTarget: 30, timeLimit: 600, respawn: 4 } },
 };
 const DM_RULES = { killTarget: 40, timeLimit: 600, respawn: 3, protect: 2, teamSize: 4, regenDelay: 4, regenRate: 22 };
 // 모드별 규칙 (GAME_TYPES[g].rules 가 덮어씀): 난투전 30킬 · 차량 난투 20킬 등
@@ -206,7 +206,7 @@ const dmRules = (g) => Object.assign({}, DM_RULES, (GAME_TYPES[g] && GAME_TYPES[
 const isSoloGame = (g) => !!(GAME_TYPES[g] && GAME_TYPES[g].solo);   // 같이 하기·온라인 매칭 없이 봇과만
 // 대결: 먼저 이길 라운드 수 · 라운드 시간 · 시작 전 준비(움직일 수 없음) · 라운드 사이 쉬는 시간(초)
 const DUEL_RULES = { win: 4, round: 90, prep: 3, gap: 3.5 };
-const dmTeamSize = (g) => (GAME_TYPES[g] && GAME_TYPES[g].duel) || DM_RULES.teamSize;
+const dmTeamSize = (g) => (GAME_TYPES[g] && (GAME_TYPES[g].duel || GAME_TYPES[g].team)) || DM_RULES.teamSize;   // v44 차량 난투는 8 대 8
 const isDuel = (g) => !!(GAME_TYPES[g] && GAME_TYPES[g].duel);
 const isDmGame = (g) => !!(GAME_TYPES[g] && GAME_TYPES[g].dm);
 // 데스매치·대결 아레나 (맵 선택 창 순서) · SETTINGS.arena = 'random'(무작위) 또는 아레나 id

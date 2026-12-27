@@ -358,7 +358,7 @@ const Boom = (() => {
     if (!G.scene || !G.camera || typeof SkinFx === 'undefined' || !SkinFx.kit) return false;
     K = SkinFx.kit;
     const k = o.k || 1, c0 = new THREE.Vector3(x, y, z), d = c0.distanceTo(G.camera.position); if (d > 900) return true;
-    const lod = d > 320 ? 0 : d > 140 ? 1 : 2, gh = groundAt(x, z, y + 1), wet = y < WATER_Y + 0.8 && heightAt(x, z) < WATER_Y - 0.2, air = !wet && y - gh > 3.2 * k;
+    const lod = d > 320 ? 0 : d > (G.dm && G.dm.derby ? (SETTINGS.quality === 'low' ? 12 : 45) : 140) ? 1 : 2, gh = groundAt(x, z, y + 1), wet = y < WATER_Y + 0.8 && heightAt(x, z) < WATER_Y - 0.2, air = !wet && y - gh > 3.2 * k;
     const gp = wet ? { x, y: WATER_Y, z, n: UP } : K.ground(x, Math.min(y, gh + 0.5), z), st = o.style;
     const wa = rnd(0, TAU), wind = { x: Math.cos(wa) * 0.35, z: Math.sin(wa) * 0.35 };
     const pal = o.th && typeof ThrowFx !== 'undefined' ? ThrowFx.palette(o.th, DEF) : DEF;

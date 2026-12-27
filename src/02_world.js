@@ -1190,7 +1190,8 @@ async function generateWorld(mapId, scene, progress) {
   // 크리스마스 섬: 눈밭 · 숲 눈 · 녹은 흙 · 바위 · 언 모래 · 도로 · 포장 · 눈 덮인 밭 · 얼음
   if (XM) Object.assign(SC, { 0: [0.86, 0.89, 0.93], 1: [0.62, 0.6, 0.58], 2: [0.56, 0.58, 0.62], 3: [0.66, 0.67, 0.69], 4: [0.3, 0.31, 0.33], 5: [0.6, 0.61, 0.64], 6: [0.84, 0.87, 0.91], 7: [0.8, 0.84, 0.89], 8: [0.8, 0.84, 0.9], 9: [0.7, 0.82, 0.9] });
   if (w.snowy) Object.assign(SC, { 0: [0.86, 0.89, 0.93], 1: [0.78, 0.82, 0.87], 5: [0.6, 0.61, 0.64], 8: [0.82, 0.86, 0.91] });   // v37 빙판 호수: 눈밭
-  const terrMat = KD ? kdTerrainMat() : new THREE.MeshLambertMaterial({ vertexColors: true });   // 칼덴: 비탈 바위·눈·얼룩 셰이더 (02_world_kd.js)
+  if (M.layout === 'quarry') SC[2] = [0.31, 0.27, 0.24];   // v44 용암 채석장: 검은 갈색 절벽
+  const terrMat = KD ? kdTerrainMat() : M.derby ? derbyGroundMat(w) : new THREE.MeshLambertMaterial({ vertexColors: true });   // 칼덴: 비탈 바위·눈·얼룩 셰이더 (02_world_kd.js)
   const TCH = big ? (M.tch || 16) : KD ? 8 : 4, per = (HF_N - 1) / TCH;   // M.tch: 지형 청크 수 (높이맵 칸 수가 나누어떨어지게)
   function terrainChunk(ci, cj) {
     const pos = new Float32Array((per + 1) * (per + 1) * 3), col = new Float32Array((per + 1) * (per + 1) * 3), idx = [], i0 = ci * per, j0 = cj * per;
@@ -1253,7 +1254,7 @@ async function generateWorld(mapId, scene, progress) {
   //  → 같이 하기에서 기기마다 엄폐물·총알 막힘·차 충돌이 달랐음. 품질은 풀 수(아래, 갈라진 난수)만 바꾼다
   const Q = QUALITY[SETTINGS.quality] || QUALITY.medium;
   const trees = [], rocks = [], bushes = [];
-  const treeTarget = V2 ? 0 : big ? 42000 : 1500;   // v2 식생은 v2Vegetation
+  const treeTarget = V2 ? 0 : big ? 42000 : M.derby ? 420 : 1500;   // v2 식생은 v2Vegetation
   for (let t = 0; t < treeTarget * 6 && trees.length < treeTarget; t++) {
     if (big && t % 20000 === 0) await yieldUI(0.68 + 0.08 * trees.length / treeTarget, '숲과 바위 생성', { trees });
     const x = R(-HALF * 0.9, HALF * 0.9), z = R(-HALF * 0.9, HALF * 0.9);
@@ -1264,9 +1265,9 @@ async function generateWorld(mapId, scene, progress) {
     if (riverDist(x, z) < RV.w + 9 || w.roadDist(x, z) < 6.5) continue;
     if (poisNear(x, z).some(p => Math.hypot(p.x - x, p.z - z) < p.r + (p.type === 'village' ? -4 : 6))) continue;
     if (!footprintFree(x - 0.6, z - 0.6, x + 0.6, z + 0.6, 1.2)) continue;
-    if (AR && (M.layout === 'ruins' || M.layout === 'icelake')) continue;   // 모래 사원 · v37 빙판 호수: 담 밖도 나무 없음
+    if (AR && (M.layout === 'ruins' || M.layout === 'icelake' || M.layout === 'quarry')) continue;   // 모래 사원 · v37 빙판 호수 · v44 채석장 절벽: 담 밖도 나무 없음
     if (TR && Math.max(Math.abs(x), Math.abs(z)) < 222) continue;
-    if (AR && Math.max(Math.abs(x), Math.abs(z)) < (M.wall || 36) + 11) continue;
+    if (AR && Math.max(Math.abs(x), Math.abs(z)) < (M.wall || 36) + (M.derby ? 30 : 11)) continue;   // v44 차량 난투: 관중석 자리
     const pine = h > 14 || mountW(x, z) > 0.3 ? rng() < 0.85 : rng() < 0.3;
     const sc = R(0.8, 1.35);
     trees.push({ x, z, y: h, pine, sc, rot: R(0, TAU) });
@@ -1278,7 +1279,7 @@ async function generateWorld(mapId, scene, progress) {
     if (rng() > 0.25 + mountW(x, z) * 0.8 + (s === 2 ? 0.4 : 0)) continue;
     if (poisNear(x, z).some(p => Math.hypot(p.x - x, p.z - z) < p.r)) continue;
     if (TR && Math.max(Math.abs(x), Math.abs(z)) < 222) continue;
-    if (AR && Math.max(Math.abs(x), Math.abs(z)) < (M.wall || 36) + 11) continue;
+    if (AR && (M.derby ? M.layout !== 'bowl' || Math.max(Math.abs(x), Math.abs(z)) < M.wall + 30 : Math.max(Math.abs(x), Math.abs(z)) < (M.wall || 36) + 11)) continue;
     if (!footprintFree(x - 1.5, z - 1.5, x + 1.5, z + 1.5, 0.5)) continue;
     const sx = R(1.0, 2.6), sy = R(0.7, 1.9), sz = R(1.0, 2.6);
     rocks.push({ x, z, y: h, sx, sy, sz, rot: R(0, TAU) });
@@ -1288,9 +1289,9 @@ async function generateWorld(mapId, scene, progress) {
   for (let t = 0; t < (V2 ? 0 : big ? 60000 : 4000) && bushes.length < (big ? 14000 : 700); t++) {
     const x = R(-HALF * 0.88, HALF * 0.88), z = R(-HALF * 0.88, HALF * 0.88), h = heightAt(x, z), s = surfaceAt(x, z);
     if (h < 1.3 || s === 4 || s === 5 || s === 3 || w.roadDist(x, z) < 5) continue;
-    if (AR && (M.layout === 'ruins' || M.layout === 'icelake')) continue;
+    if (AR && (M.layout === 'ruins' || M.layout === 'icelake' || M.layout === 'quarry')) continue;
     if (TR && Math.max(Math.abs(x), Math.abs(z)) < 222) continue;
-    if (AR && Math.max(Math.abs(x), Math.abs(z)) < (M.wall || 36) + 11) continue;
+    if (AR && Math.max(Math.abs(x), Math.abs(z)) < (M.wall || 36) + (M.derby ? 30 : 11)) continue;
     if (!footprintFree(x - 0.8, z - 0.8, x + 0.8, z + 0.8, 0.3)) continue;
     bushes.push({ x, z, y: h, sc: R(0.6, 1.3) });
   }
@@ -1326,7 +1327,7 @@ async function generateWorld(mapId, scene, progress) {
   mk(leafG, vegMat, trees.filter(t => !t.pine), (t, d, c) => { d.position.set(t.x, t.y, t.z); d.scale.set(t.sc * R(0.9, 1.2), t.sc, t.sc * R(0.9, 1.2)); d.rotation.set(0, t.rot, 0); c.setHSL(0.22 + rng() * 0.07, 0.42, 0.26 + rng() * 0.08); });
   mk(new THREE.DodecahedronGeometry(1, 0), vegMat, rocks, (r, d, c) => { d.position.set(r.x, r.y + r.sy * 0.25, r.z); d.scale.set(r.sx, r.sy, r.sz); d.rotation.set(rng() * 0.4, r.rot, rng() * 0.4); const g = 0.42 + rng() * 0.12; c.setRGB(g, g * 0.98, g * 0.93); });
   mk(new THREE.IcosahedronGeometry(0.9, 0), vegMat, bushes, (b, d, c) => { d.position.set(b.x, b.y + 0.35 * b.sc, b.z); d.scale.set(b.sc, b.sc * 0.75, b.sc); d.rotation.set(0, rng() * 3, 0); c.setHSL(0.25 + rng() * 0.06, 0.4, 0.22 + rng() * 0.06); });
-  if (Q.grass > 0 && !big && !KD) {   // 칼덴은 카메라 주변 풀 (02_world_kd.js)
+  if (Q.grass > 0 && !big && !KD && !M.derby) {   // 칼덴은 카메라 주변 풀 (02_world_kd.js)
     // 풀(충돌 없음)은 품질마다 수가 달라 생성 난수를 쓰지 않는다: 지금 자리에서 갈라진 복제본(gr) — '중간'은 예전과 같은 자리·색
     const gr = rng.fork(), GR = (a, b) => a + gr() * (b - a), grass = [];
     for (let t = 0; t < Q.grass * 4 && grass.length < Q.grass; t++) {

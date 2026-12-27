@@ -57,7 +57,7 @@ const DM = (() => {
     if (typeof ThrowLab !== 'undefined') ThrowLab.close();   // v30.8 효과 미리보기가 열려 있으면 먼저 닫음 (땅 높이·효과 장면을 되돌린 뒤 월드를 만든다)
     const sc = new THREE.Scene(); G.scene = sc;
     const t = TIMES[SETTINGS.time], Q = QUALITY[SETTINGS.quality], far = Math.min(Q.far, 300);
-    G.sky = skyDome(t, far * 0.92); sc.add(G.sky); sc.fog = new THREE.Fog(t.fog, far * 0.35, far); G.fogK = [0.35, 1];
+    G.sky = skyDome(t, far * 0.92); sc.add(G.sky); G.fogK = [type === 'derby' ? 0.5 : 0.35, 1]; sc.fog = new THREE.Fog(t.fog, far * G.fogK[0], far);   // v44 차량 난투는 넓은 만큼 안개를 멀리서부터
     const L = addLights(sc, t, SHADOW_SIZE[SETTINGS.shadows]); G.sun = L.sun; G.hemi = L.hemi; G.sunDir = new THREE.Vector3(...t.dir).normalize();
     G.renderer.shadowMap.enabled = SHADOW_SIZE[SETTINGS.shadows] > 0;
     G.camera.far = far + 200; G.camera.updateProjectionMatrix(); sc.add(G.camera);
@@ -112,6 +112,7 @@ const DM = (() => {
     HUD.reset(); Input.reset(); Touch.resetToggles(); Touch.apply();
     document.body.classList.add('dm'); $('quitBtn').textContent = '경기 나가기 (로비로)';
     $('dmScore').hidden = false; $('dmGoal').textContent = duel ? `먼저 ${DUEL_RULES.win}라운드` : `먼저 ${R.killTarget}킬`;
+    if (MX && MX.ready) MX.ready();
     // 로딩 화면: 도장 뒤 사라짐 (경기는 바로 시작) — 빠른 마무리(대결 1라운드 준비 3초 · 데스매치 출현 보호 2초를 가리지 않게) · 같이 하기로 돌아온 사람은 방장 상태를 받을 때까지 가림막 (10_resume.js)
     if (G.rjHold) Loading.hold(); else Loading.finale({ stamp: '교전 준비 완료', sub: duel ? `먼저 ${DUEL_RULES.win}라운드` : `먼저 ${R.killTarget}킬`, quick: true });
     $('hud').hidden = false; $('touch').hidden = !IS_TOUCH;

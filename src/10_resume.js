@@ -160,7 +160,7 @@ const Resume = (() => {
   }
   function snapDm() {
     const S = G.dm, p = G.player;
-    return { kind: 'dm', t: r2(G.time), q: null,
+    return { kind: 'dm', dmv: 44, t: r2(G.time), q: null,
       dm: { type: S.type, seed: S.seed, arena: S.arena, loadout: S.loadout, myId: p.id, roster: CHARS.map((c) => ({ id: c.id, team: c.team, name: c.name, human: !!c.isPlayer, diff: c.diffKey || undefined, lo: c.dmLoad || undefined })) },
       sc: S.score.slice(), md: S.myDeaths || 0, lw: S.lastWin, rd: S.round ? S.round.n : 0, kd: CHARS.map((c) => [c.id, c.kills || 0, c.dmDeaths || 0]) };
   }
@@ -251,6 +251,8 @@ const Resume = (() => {
     if (net && s.cfg && s.cfg.v !== NET_VER) { clear(); const t = '게임 버전이 바뀌어 그 경기에 다시 들어갈 수 없습니다'; if (s.q) record(s.q, false, t + ' · 떠날 때의 순위로 기록' + (s.q.ranked || s.q.hc ? ' (탈주 아님)' : ''), 8000); else HUD.lobbyNote(t, 8000); return; }
     // v32 칼덴 섬을 새로 만들고 아이언리지를 합침: 그 전에 저장한 두 맵의 혼자 경기는 지형이 달라 이어 할 수 없다 → 떠날 때의 순위로 기록
     if (!net && s.kind === 'br' && s.s && (!MAPS[s.s.map] || (s.s.map === 'kalden' && s.wv !== 32))) { clear(); if (s.q) record(s.q, false, '맵이 새로 바뀌어 지난 경기를 이어 할 수 없습니다 · 떠날 때의 순위로 기록'); return; }
+    // v44 차량 난투가 8 대 8 · 새 경기장으로 바뀜: 그 전에 저장한 판은 자리 · 명단이 달라 이어 할 수 없다 (데스매치는 원래 기록 없음)
+    if (!net && s.kind === 'dm' && s.dm && s.dm.type === 'derby' && !(s.dmv >= 44)) { clear(); HUD.lobbyNote('차량 난투가 새로 바뀌어 지난 경기를 이어 할 수 없습니다', 6000); return; }
     if (G.state !== 'lobby') return;
     pend = s; show(s);
   }
