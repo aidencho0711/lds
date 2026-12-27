@@ -365,7 +365,9 @@ const Shop = (() => {
   // ---------- 썸네일(오프스크린 렌더 → 그림) ----------
   const THUMB = {};
   // v41.6 실제 차 모델(05_models_vskin_real.js)을 늦게 받으면: 받기 전 기본 세단으로 그린 썸네일을 지우고 상점이 열려 있으면 다시 그림
-  function vehReady(id) { delete THUMB['veh:' + id]; const b = $('shopBody'); if (b && b.offsetParent) render();
+  function vehReady(id) { delete THUMB['veh:' + id]; for (const k in THUMB) if (k.startsWith('vp:' + id + ':')) delete THUMB[k];
+    for (const im of document.querySelectorAll('#vpDock img[data-vpc]')) { const [s, ch] = JSON.parse(im.dataset.vpc); if (s === id) im.src = vehPaintSrc(s, ch); }   // 도색 바의 무늬 견본
+    const b = $('shopBody'); if (b && b.offsetParent) render();
     { const w = $('whGrid'); if (w && w.offsetParent) for (const im of w.querySelectorAll('img[data-vth]')) if (im.dataset.vth === id) { const u = vehThumb(id); if (u) im.src = u; } }   // v42.9 창고 차 목록: 그 차 카드 그림만 바꿈 (예전엔 기본 차 그림으로 남았음)
     //  v42.1 로비 진열대(창고 · 진화)가 받기 전 모양(차종 기본)을 띄우고 있었으면 받은 모양으로 다시 — sc.vk 도 지움 (같은 차면 색만 바꾸는 지름길을 타지 않게)
     try { const L = typeof Lobby !== 'undefined' && Lobby, k = L && L.scKey; if (k && k.includes('"skin":"' + id + '"')) { L.scKey = null; if (L.sc) L.sc.vk = null; L.show(JSON.parse(k)); } } catch (e) { console.warn(e); } }
@@ -378,6 +380,15 @@ const Shop = (() => {
   const crateThumb = (box) => thumb('crate:' + box, () => crate(box).root, 200, 160, [0.9, 0.75, 1.3]);
   const vehThumb = (id) => { const V = VSKINS[id]; if (V.real && typeof RealCars !== 'undefined') RealCars.need(id);   // v41.7 실제 차: 아직 안 받았으면 바로 받기 (받으면 vehReady 가 다시 그림)
     return thumb('veh:' + id, () => VehModels.instance(V.veh, id).root, 240, 140, V.veh === 'sedan' || V.veh === 'buggy' || V.veh === 'coupe' || V.veh === 'uaz' || V.veh === 'pickup' || V.veh === 'brdm' ? [1.2, 0.55, 1.0] : [1.3, 0.45, 0.6]); };
+  // v42.92 도색 바의 무늬 견본: 이 차에 그 도색 · 무늬를 입힌 작은 3D 그림 (ch = { c, fx, p } — 로비 프레임마다 하나씩 그려 넣음 · 그리는 동안은 같은 무늬의 앞 그림)
+  let vpHold = null; const VPL = {}, VPW = Math.round(clamp(48 * (window.devicePixelRatio || 1), 72, 144));   // vpHold: 마지막 견본의 재질은 다음 것을 그릴 때까지 쥐고 있음 — 바로 버리면 셰이더 프로그램도 지워져 견본마다 다시 컴파일 (PC 250 ms)
+  const vpKey = (id, ch) => 'vp:' + id + ':' + [ch.c || 0, ch.fx || '', ch.p || ''].join('|');
+  function vehPaintSrc(id, ch) {
+    const k = vpKey(id, ch), l = id + '|' + ch.p, V = VSKINS[id]; if (V.real && typeof RealCars !== 'undefined') RealCars.need(id);
+    const u = queued(k, () => { let P = null; const s = thumb(k, () => { P = VehModels.instance(V.veh, id); VehPaint.set(P, ch); return P.root; }, VPW, Math.round(VPW * 0.6), [1.25, 0.5, 0.62]); if (P && P.vpMat) { if (vpHold) vpHold.dispose(); vpHold = P.vpMat; } if (s) VPL[l] = s; return s; });
+    return u === BLANK ? VPL[l] || u : (VPL[l] = u);
+  }
+  function vehPaintImgEl(id, ch) { const im = document.createElement('img'); im.dataset.th = vpKey(id, ch); im.dataset.vpc = JSON.stringify([id, ch]); im.alt = ''; im.src = vehPaintSrc(id, ch); return im; }
   const vehBaseThumb = (type) => thumb('vehb:' + type, () => VehModels.instance(type).root, 240, 140, type === 'sedan' || type === 'buggy' || type === 'coupe' || type === 'uaz' || type === 'pickup' || type === 'brdm' ? [1.2, 0.55, 1.0] : [1.3, 0.45, 0.6]);
   // 총기 스킨 썸네일 (id 없으면 기본 총). 목록은 한꺼번에 렌더하면 휴대폰에서 끊기므로
   //  아직 없는 그림은 빈 칸으로 두고 로비 프레임마다 하나씩 그려 넣는다(<img data-th>)
@@ -921,7 +932,7 @@ const Shop = (() => {
   // v29 배틀패스 보상 열기 (10_shop_pass.js): 결과 창이나 컷신이 떠 있으면 false
   const busy = () => Cutscene.active || !$('gachaRes').hidden;
   function passReveal(r, title, box) { if (busy()) return false; reveal(r, title, box, { pass: true }); return true; }
-  return { vehReady, planeThumb, passReveal, busy, render, dsArt, showcase, renderMissions, setup, onTab, closeAll, crate, crateThumb, vehThumb, vehBaseThumb, gunThumb, gunImgEl, gearImgEl, gearImg, meleeThumb, meleeThumbCached, meleeImgEl, meleeImg, itemImgEl, itemImg, itemThumb, itemPerk, pump, itemIcon, itemName, skinSvg, wallet, openOdds, badge, goldIco, coinIco, gcoinIco, curHtml, get sel() { return { tab, box: selBox, veh: selVeh, gun: selGun, ex: exSub }; } };
+  return { vehReady, planeThumb, passReveal, busy, render, dsArt, showcase, renderMissions, setup, onTab, closeAll, crate, crateThumb, vehThumb, vehPaintImgEl, vehBaseThumb, gunThumb, gunImgEl, gearImgEl, gearImg, meleeThumb, meleeThumbCached, meleeImgEl, meleeImg, itemImgEl, itemImg, itemThumb, itemPerk, pump, itemIcon, itemName, skinSvg, wallet, openOdds, badge, goldIco, coinIco, gcoinIco, curHtml, get sel() { return { tab, box: selBox, veh: selVeh, gun: selGun, ex: exSub }; } };
 })();
 
 // ============================================================

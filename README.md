@@ -51,7 +51,8 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 | 05_models_vskin_ardente.js · 08_vehicle_eps_ardente.js | **v41** 엡실론 ARDENTE RS(`uaz_ardente`) — UAZ 자리 슈퍼 SUV(단면 로프트 차체 · `body` 도색 묶음 · 거리 단계) · 시동 빛 연출 · 잔상 · 화면 강조색 |
 | 05_models_vskin_fulmine.js · 08_vehicle_eps_fulmine.js | **v41** 엡실론 FULMINE R(`sedan_fulmine`) — 세단 자리 오픈톱 슈퍼카(`body` 도색 묶음 · 고정 카본 윙 · 거리 단계) · 시동 연출 `VehFx.SCRIPT.fulmine` · TRAIL · ACC |
 | 05_models_vskin_real.js · 08_vehicle_eps_real.js | **v41.6** 실제 차 모델 `RealCars`: 내려받은 CC BY 모델을 구운 `assets/cars/<id>.bin`(tools/car_bake.js · 형식 LDV1)을 로비 뒤 늦게 받아(`/*LD_CARS*/` ← build.js) 파싱 → 그때 `VehModels.register` (받기 전엔 기본 세단) · 상점 썸네일 다시(`Shop.vehReady`) · 765LT SPIDER(`sedan_765lt` · VSKINS `real`/`brand`) · 빛 연출 `VehFx.SCRIPT.longtail` · **v41.7** 실제 차 여섯(V008~V013 · 연출 자리는 머리글 hl · box 와 스킨 wheel 에서 `efxOf` · 스크립트 `real`) · 하나씩 받기(`queue` — 가진 차 먼저) |
-| 05_models_vpaint.js | **v41** 차량 도색 — `VehPaint`: 셰이더 하나(`vpaint2`)로 기본 색 · 고급 도색 14(`FX` · 창고에서 골드 탄피로 삼) · 무늬 6(`PAT` · 무료)을 물체 좌표로 그림 · 스킨 `colors` 가 있으면 도색 가능 · 차체는 `body` 묶음 · 자리 값 `pg` · `set(P, 선택)` · `tick` · 엠버 `speed` |
+| 05_models_vpaint.js | **v41** 차량 도색 — `VehPaint`: 셰이더 하나(`vpaint3`)로 기본 색 · 고급 도색 14(`FX` · 창고에서 골드 탄피로 삼) · 무늬 6(`PAT` · 무료 — 도안은 아래 `VehArt`)을 물체 좌표로 그림 · 스킨 `colors` 가 있으면 도색 가능 · 차체는 `body` 묶음 · 자리 값 `pg` · `set(P, 선택)` · `tick` · 엠버 `speed` |
+| 05_models_vpaint_art.js | **v42.92** 차량 무늬 도안 — `VehArt`: 차체 메시를 옆에서 재서(`fit` — 어깨선 · 문턱 · 휠 아치 · 보닛 폭) 차 · 무늬마다 도안 텍스처(1024² · 낮음 512² · RGB565)를 그림(`DRAW`) · 잉크 색은 차 색과의 대비로 고름(`inks`) · 경기 중에는 프레임마다 조금씩(`want` · `pump`) |
 | 05_models_veh_moto.js | **초대규모 2부** 오토바이 `MotoKit`: 프레임 관 · 몸체 껍데기 · 바퀴 · 체인 · 쇼크 · 포크 · 엔진 부품, 기본 듀얼스포츠(`dual`) · 레이서 · 크루저, 기운 조향 축(`steer.rake`), 탄 사람 rig(손잡이 · 발판), 간략 모양 |
 | 05_models_vskin_moto.js | **초대규모 2부** 오토바이 레이서 · 크루저 모양과 울트라레어 3종(볼트-X 하이퍼바이크 · 인페르노 초퍼 · 듄 레이더) |
 | 05_models_veh_horse.js | **초대규모 2부** 말 `HorseKit`: 실제 해부(근육 · 관절 · 갈기 · 꼬리 · 마구) · 뼈 30개 GPU 스키닝 메시(재질마다 하나) · 간략 모양 · 기사 모드 마갑용 `SHAPE` |
@@ -3616,3 +3617,12 @@ S1897 · DBS(펌프) · S686(중절식) 장전을 다시 짰다. **장전 시간
 ## v42.91 — 높은 난이도 봇의 차에 고급 도색을 더 자주 (2026-12-27)
 - `07_bot_skin.js` `forBot` 의 도색 뽑기: 고급 도색 확률을 난이도별로 — 쉬움 · 보통 `VFX0` 12% 그대로 · 어려움 `PREM.hard.vfx` 35% · 익스트림 `PREM.extreme.vfx` 60%. 어느 도색인지는 14가지 중 똑같은 확률.
 - 도색 뽑기는 맨 뒤라 옷 · 총 · 차량 스킨 결과는 전과 같음(쉬움 · 보통은 도색까지 같음). 보이는 것만 달라져 NET_VER 그대로.
+
+## v42.92 — 자동차 무늬 여섯 가지를 차마다 맞춰 새로 그림 (2026-12-27)
+- 어색했던 까닭: 무늬 여섯 가지가 셰이더 안의 평평한 모양 하나씩이고 자리만 스킨마다 손으로 적은 값(`pg`)이라 실제 차체 선과 어긋났음 · 검은 무늬가 검은 차에서 안 보임.
+- **차체 재기** `VehArt.fit(P)` (`05_models_vpaint_art.js`): 도색 메시를 옆에서 176×96 칸으로 훑어 |x| 최댓값 → 어깨선 `xs(z)` · `ys(z)`, 폭 `W`, 문턱 `sill`, 휠 아치 반지름, 앞유리 밑동 `zW` · 뒷유리 끝 `zB`, 보닛 반폭 `hood`. 사이드미러 · 전조등 유리는 걸러냄. 차체 지오메트리마다 한 번(WeakMap — 실제 차를 받기 전 · 후가 따로).
+- **도안** 한 장에 옆면 (z, d) · 윗면 (z, |x|) · 글자 칸. d = 어깨선에서 잰 거리라 무늬가 차의 선을 따라감. 채널 R 주 잉크 · G 강조 · B 셋째. `DRAW` 여섯 가지 × 갈래 `sport` · `lux` · `truck`. 카본 직조는 셰이더에서. 최근 16장만 GPU 에.
+- 무늬 번호 · 저장 · 통신 형식 그대로(NET_VER 그대로). 셰이더 열쇠 `vpaint3` — 프로그램은 여전히 하나. `pg` 의 줄무늬 자리 값(stX · sY · shF …)은 지움.
+- **멈칫 없음**: 경기 중 처음 보는 차 · 무늬는 색부터 입히고 도안은 약 10 프레임에 나눠 만듦(점 2 만 개 · 도안 1/8 줄마다 쉼 — PC 한 조각 2~7 ms, 경기 첫 도안의 그리기만 12~17 ms). 봇 74명 경기에서 차 9대를 화면에 세워 무늬 켬 · 끔 프레임 시간 차이는 오차 안, 그리기 수 같음.
+- 창고 도색 바 무늬 견본 = `Shop.vehPaintImgEl`: 그 차에 입힌 작은 3D 그림(로비 프레임마다 하나씩). 마지막 견본의 재질을 다음 것까지 쥐고 있어야 함(`vpHold`) — 바로 버리면 셰이더 프로그램이 지워져 견본마다 250 ms 다시 컴파일.
+- 새 도색 가능 차를 더하면 `fit` 이 알아서 재므로 무늬 값을 적을 필요 없음. 디버그: `__LD.VehArt.fit(P)`.

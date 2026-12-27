@@ -980,14 +980,6 @@ const HUD = (() => {
   // v42.9 차량 도색 바 (#vpDock): 창고 › 차량에서 진열한 차 바로 아래 — 첫 줄 색상 · 무늬, 둘째 줄 고급 도색, 견본을 누르면 바로 적용 (예전엔 차 목록 위 판이라 차를 고를 자리를 가렸음)
   //  이름은 위 한 줄에만 (고른 것 · 마우스를 올리면 그것) · 사지 않은 고급 도색(자물쇠)은 누르면 차에서 미리 보고 그 줄에서 구매 — 미리 보기 { skin, fx } · 구매 단추 두 번 누르기(arm)
   let whPaintPrev = null, whPaintArm = null, whPaintArmT = 0;
-  const PAT_CSS = (id, b) => ({
-    stripes: `linear-gradient(90deg, ${b} 0 27%, #b3121a 27% 30%, #0d0e10 30% 44%, ${b} 44% 56%, #0d0e10 56% 70%, #b3121a 70% 73%, ${b} 73%)`,
-    strike: `linear-gradient(165deg, ${b} 0 42%, #b3121a 42% 46%, #0d0e10 46% 72%, ${b} 72%)`,
-    two: `linear-gradient(180deg, #0d0e10 0 44%, #d8b86c 44% 49%, ${b} 49%)`,
-    fade: `linear-gradient(90deg, ${b} 0 25%, #050506)`,
-    carbon: `repeating-linear-gradient(45deg, #15171b 0 3px, #2f333a 3px 6px)`,
-    pin: `linear-gradient(180deg, ${b} 0 47%, #e2c27a 47% 53%, ${b} 53%)`,
-  }[id] || b);
   const paintSkin = () => { const id = lobbyTab === 'custom' && whCat === 'veh' && whVeh !== 'plane' && !Eco.vrand(whVeh) ? Eco.vlook()[whVeh] : null; return id && VehPaint.has(id) ? id : null; };   // 랜덤 · 수송기 · 도색 없는 차는 바를 숨김
   function paintDock() {
     const D = $('vpDock'); if (!D) return;
@@ -997,7 +989,7 @@ const HUD = (() => {
     if (!skin) { D.innerHTML = ''; return; }
     const fk = D.contains(document.activeElement) ? document.activeElement.dataset.k : null, sx = [...D.querySelectorAll('.vp-dots')].map((e) => e.scrollLeft);   // 다시 그려도 키보드 자리 · 옆으로 민 자리 그대로
     const V = VSKINS[skin], C = VehPaint.colorsOf(skin), cur = Eco.paintOf(skin) || { c: 0, fx: null, p: null }, prev = whPaintPrev ? whPaintPrev.fx : null, fx = prev || cur.fx;
-    const won = (n) => Math.floor(n).toLocaleString('ko-KR'), base = VehPaint.swatch(fx ? VehPaint.FX[fx].col : C[cur.c][1]);
+    const won = (n) => Math.floor(n).toLocaleString('ko-KR');
     const redo = () => { paintDock(); showcase(); Audio.init(); Audio.ui(); };
     D.innerHTML = ''; const box = h('div', 'vp-box' + (prev ? ' buy' : '')), top = h('div', 'vp-top'), nm = h('b'), sm = h('small'), tx = h('span', 'vp-nm'); tx.append(nm, sm); top.appendChild(tx); box.appendChild(top); D.appendChild(box);
     const say = (n, s) => { nm.textContent = n; sm.textContent = s || ''; };
@@ -1022,7 +1014,8 @@ const HUD = (() => {
     const grp = (r, label, cls) => { const d = h('div', 'vp-dots ' + cls); d.setAttribute('role', 'group'); d.setAttribute('aria-label', label); r.append(h('span', 'vp-k', label), d); return d; };
     const dot = (to, k, on, sw, name, sub, fn, cls = '', tip = sub) => {
       const b = h('button', 'vp-dot' + (on ? ' on' : '') + cls), i = h('i'); b.type = 'button'; b.dataset.k = k; b.title = tip ? `${name} — ${tip}` : name; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      if (sw) i.style.background = sw; b.appendChild(i); b.addEventListener('click', fn); to.appendChild(b);
+      if (typeof sw !== 'string') i.appendChild(sw); else if (sw) i.style.background = sw; b.appendChild(i);   // sw: 견본 색(CSS) 또는 그림 (무늬 — 이 차에 입힌 3D 그림)
+      b.addEventListener('click', fn); to.appendChild(b);
       b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !prev) say(name, sub); }); b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') now(); });
     };
     const met = (hex) => { const c = VehPaint.swatch(hex); return `linear-gradient(135deg, #fff 0%, ${c} 38%, #3a3d42 62%, ${c} 82%, #fff 100%)`; };   // 금속 색(실버 · 샴페인): 반사 띠
@@ -1030,7 +1023,7 @@ const HUD = (() => {
     C.forEach(([n, hex, mo], i) => dot(rc, 'c' + i, !fx && cur.c === i, mo ? met(hex) : VehPaint.swatch(hex), n, i === 0 ? '기본 색' : mo ? '메탈릭' : '', () => { whPaintPrev = null; whPaintArm = null; Eco.setPaint(skin, { c: i, fx: null, p: cur.p }); redo(); }));
     const pat = (p) => () => { Eco.setPaint(skin, { c: cur.c, fx: cur.fx, p }); redo(); };   // 고급 도색을 미리 보는 중에도 무늬를 바꿔 볼 수 있음
     dot(rp, 'p0', !cur.p, '', '무늬 없음', '', pat(null), ' pat none');
-    for (const id of VehPaint.PAT_IDS) dot(rp, id, cur.p === id, PAT_CSS(id, base), VehPaint.PAT[id].name, VehPaint.PAT[id].desc, pat(id), ' pat');
+    for (const id of VehPaint.PAT_IDS) dot(rp, id, cur.p === id, Shop.vehPaintImgEl(skin, { c: cur.c, fx, p: id }), VehPaint.PAT[id].name, VehPaint.PAT[id].desc, pat(id), ' pat');
     for (const id of VehPaint.FX_IDS) {
       const F = VehPaint.FX[id], own = Eco.ownsPaint(id), cost = `${GOLD_NAME} ${won(F.price)}`;
       dot(rf, id, fx === id, VehPaint.fxCss(id), F.name, own ? F.live : `${F.live} · ${cost}`, () => { whPaintArm = null; if (own) { whPaintPrev = null; Eco.setPaint(skin, { c: cur.c, fx: id, p: cur.p }); } else whPaintPrev = { skin, fx: id }; redo(); }, own ? ' fx' : ' fx lock', `${F.desc} · 달릴 때: ${F.run}${own ? '' : ` · ${cost}`}`);
