@@ -120,8 +120,9 @@ function saveSettings() { store.set('settings', SETTINGS); dataSaved('settings')
 const DEVICE_SETTINGS = ['quality', 'shadows', 'hudScale', 'hudOpacity', 'touchSens', 'fps', 'showFps', 'resScale', 'fov', 'autoPerf'];
 // 렌더링 해상도 = 품질 단계의 배율 × 설정의 렌더링 해상도 (화면 화소 밀도를 넘지 않게)
 //  v34.1 경기 중에는 자동 성능 조절(10_perf.js)의 배율 PERF.rs 도 곱한다 (rs 해상도 · vf 안개 끝 · on 경기 화면에 적용 중)
-const PERF = { on: false, lv: 0, rs: 1, vf: 1 };
-const renderPR = () => clamp(QUALITY[SETTINGS.quality].pr * (SETTINGS.resScale || 1) * (PERF.on ? PERF.rs : 1), 0.3, Math.max(1, window.devicePixelRatio || 1));
+//  v44.1 로비에서는 lrs (로비 배율) · half = 로비 3D 를 한 프레임 걸러 그림
+const PERF = { on: false, lv: 0, rs: 1, vf: 1, lrs: 1, half: false };
+const renderPR = () => clamp(QUALITY[SETTINGS.quality].pr * (SETTINGS.resScale || 1) * (PERF.on ? PERF.rs : PERF.lrs), 0.3, Math.max(1, window.devicePixelRatio || 1));
 
 let STATS = Object.assign({ matches: 0, wins: 0, kills: 0, xp: 0, best: 99, recent: [] }, store.get('stats', {}));
 // 데스매치 전적은 배틀로얄 전적(경기·우승·처치)과 따로 센다 — 경험치만 공유
@@ -138,11 +139,11 @@ function levelFromXp(xp) {
 //  자리까지 달라졌다 (같이 하기에서 폰(낮음)과 PC(중간)의 엄폐물이 달랐음). 맵은 모든 품질에서 예전 '중간'과 같고, 품질은 풀(충돌 없음·갈라진 난수)·시야·해상도만 바꾼다 (02_world.js)
 // botDraw: 캐릭터를 그리는 거리 — v23 모든 품질에서 봇이 보고 쏘는 거리(익스트림 200m) + 10% 이상 (낮음 160 → 220m · 11_game.js charView 가 BOT_SEE 로 한 번 더 지킴, 배율 조준경으로 볼 때는 더 멀리)
 const QUALITY = {
-  low:    { pr: 0.8, grass: 0,    far: 260, near: 60,  botDraw: 220 },
-  medium: { pr: 1.0, grass: 1600, far: 380, near: 90,  botDraw: 230 },
-  high:   { pr: Math.min(window.devicePixelRatio || 1, 1.75), grass: 4000, far: 520, near: 120, botDraw: 320 },
+  low:    { pr: 0.8, grass: 0,    far: 260, near: 60,  botDraw: 220, fine: 85 },
+  medium: { pr: 1.0, grass: 1600, far: 380, near: 90,  botDraw: 230, fine: 125 },
+  high:   { pr: Math.min(window.devicePixelRatio || 1, 1.75), grass: 4000, far: 520, near: 120, botDraw: 320, fine: 190 },
   // v20 엑스트라: '높음'보다 선명(해상도 배율 최대 2)·멀리(시야 640m, 봇 420m)·풀 많이, 정밀 캐릭터·캐릭터 그림자를 더 멀리(lod·shadow)
-  extra:  { pr: Math.min(window.devicePixelRatio || 1, 2), grass: 6500, far: 640, near: 150, botDraw: 420, lod: 70, shadow: 90 },
+  extra:  { pr: Math.min(window.devicePixelRatio || 1, 2), grass: 6500, far: 640, near: 150, botDraw: 420, fine: 260, lod: 70, shadow: 90 },
 };
 // 그림자 지도 해상도 · 'ultra'(최고 4096)는 그림자 범위도 넓힌다(SHADOW_HALF)
 const SHADOW_SIZE = { off: 0, low: 1024, high: 2048, ultra: 4096 };

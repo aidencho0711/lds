@@ -9,15 +9,25 @@
 // ============================================================
 const Audio = (() => {
   let ctx = null, master, comp, sfxBus, musicBus, outIn, roomIn, noiseBuf, limNode = null, tapDest = null;   // tapDest: 친구 관전으로 보내는 소리 (10_watch.js)
-  let active = 0, ambient = null, music = null, bankReady = false;
-  const MAX_VOICES = 48, bank = {}, lastPlay = {};
+  let ambient = null, music = null, bankReady = false;
+  const bank = {}, lastPlay = {};
+  // v44.1 소리 단계 (끊김 막기): 소리 계산이 실시간보다 느려지면 기기가 소리를 통째로 끊어 버린다 — 저사양 기기에서 총소리가 몰릴 때 끊기던 원인.
+  //  실측(PC): 동시 48개 = 실시간의 28% · 야외 잔향(2.6초 스테레오) 10% · 실내 잔향 4% → 5배 느린 휴대폰이면 넘침
+  //  단계마다 [동시에 내는 수, 야외 잔향 초, 실내 잔향 초(0 = 잔향 없음), 잔향 채널, 차량 엔진 수] · 약한 기기는 1 에서 시작 · 실제로 밀리면(watch) 한 단계 낮추고 이 기기에 기억
+  const TIER = [[IS_TOUCH ? 32 : 48, 2.6, 0.8, 2, 5], [22, 1.2, 0.5, 1, 3], [12, 0, 0, 1, 2]];
+  let tier = 0, verbs = [], V = [], W0 = null;
+  const weak = () => (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
+  function firstTier() { const s = store.get('audTier', null), base = weak() ? 1 : 0; return s && s.t > base ? Math.min(2, Date.now() - s.at > 3 * 864e5 ? s.t - 1 : s.t) : base; }   // 사흘 지나면 한 단계 위에서 다시
   const listener = { x: 0, y: 0, z: 0, yaw: 0, indoor: 0 };
 
   function init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    ctx = new AC();
+    tier = firstTier();
+    // 버퍼 여유: 기본(가장 짧은 지연)은 프레임이 밀리는 휴대폰에서 바로 바닥난다 — 터치 기기는 조금, 약한 기기는 더 길게 (총소리가 0.03~0.08초 늦는 대신 끊기지 않음)
+    const lat = tier ? 0.08 : IS_TOUCH || SETTINGS.quality === 'low' ? 0.04 : 0;
+    try { ctx = lat ? new AC({ latencyHint: lat }) : new AC(); } catch (e) { ctx = new AC(); }
     // 버스 압축(가벼운 글루) → 마스터 → 리미터(클리핑 방지). 예전엔 압축이 2ms 만에 걸려 총성의 '몸통'을 깎아 먹었다
     master = ctx.createGain(); master.gain.value = 1.0;
     comp = ctx.createDynamicsCompressor();
@@ -27,10 +37,9 @@ const Audio = (() => {
     comp.connect(master); master.connect(lim); lim.connect(ctx.destination); limNode = lim;
     sfxBus = ctx.createGain(); sfxBus.connect(comp);
     musicBus = ctx.createGain(); musicBus.connect(master);
-    const outVerb = ctx.createConvolver(); outVerb.buffer = impulse(2.6, 'out');
-    const roomVerb = ctx.createConvolver(); roomVerb.buffer = impulse(0.8, 'room');
-    outIn = ctx.createGain(); outIn.gain.value = 0.55; outIn.connect(outVerb); outVerb.connect(sfxBus);
-    roomIn = ctx.createGain(); roomIn.gain.value = 0.7; roomIn.connect(roomVerb); roomVerb.connect(sfxBus);
+    outIn = ctx.createGain(); outIn.gain.value = 0.55;
+    roomIn = ctx.createGain(); roomIn.gain.value = 0.7;
+    reverb(); setInterval(watch, 4000);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     applyVolumes();
@@ -38,6 +47,24 @@ const Audio = (() => {
     renderBank().catch((e) => console.warn('사운드 뱅크 렌더 실패, 실시간 합성으로 대체', e))
       .then(() => { if (api._rl) api._rl.pump(); });   // 총성 뱅크가 끝나면(실패해도) 장전 소리 차례 — 워커가 없으면 여기서부터 쉬는 틈에
   }
+  // 잔향 두 벌을 지금 단계에 맞게 (다시) 만듦
+  function reverb() {
+    for (const v of verbs) v.disconnect(); outIn.disconnect(); roomIn.disconnect(); verbs = [];
+    const T = TIER[tier]; if (!T[1]) return;
+    for (const [inp, sec, kind] of [[outIn, T[1], 'out'], [roomIn, T[2], 'room']]) {
+      inp.channelCount = T[3]; inp.channelCountMode = T[3] === 1 ? 'explicit' : 'max';   // 모노면 계산이 절반
+      const v = ctx.createConvolver(); v.buffer = impulse(sec, kind); inp.connect(v); v.connect(sfxBus); verbs.push(v);
+    }
+  }
+  // 소리 시계가 실제 시간보다 뒤처졌는지 4초마다 봄 (밀린 만큼이 곧 끊긴 소리) — 5% 넘게 두 번 이어지면 한 단계 낮춤
+  //  화면이 숨었거나 소리가 멈춘 동안 · 탭이 얼었던 구간은 세지 않음
+  function watch() {
+    const c = ctx.currentTime, p = performance.now(), ok = ctx.state === 'running' && document.visibilityState === 'visible', w = W0;
+    W0 = ok ? { c, p, bad: w ? w.bad : 0 } : null; if (!ok || !w) return;
+    const dp = (p - w.p) / 1000; if (dp > 9) return;
+    if (dp - (c - w.c) > dp * 0.05) { if (++W0.bad >= 2 && tier < 2) setTier(tier + 1); } else W0.bad = 0;
+  }
+  function setTier(n) { tier = n; if (W0) W0.bad = 0; store.set('audTier', { t: n, at: Date.now() }); reverb(); }
   // 잔향 임펄스: 야외는 띄엄띄엄한 초기 반사 + 긴 저역 꼬리, 실내는 촘촘하고 밝다
   function impulse(sec, kind) {
     const sr = ctx.sampleRate, len = Math.floor(sr * sec), b = ctx.createBuffer(2, len, sr);
@@ -55,7 +82,13 @@ const Audio = (() => {
     listener.x = x; listener.y = y; listener.z = z; listener.yaw = yaw;
     listener.indoor = lerp(listener.indoor, indoor ? 1 : 0, 0.1);
   }
-  function voice(dur) { if (active >= MAX_VOICES) return false; active++; setTimeout(() => active--, dur * 1000 + 60); return true; }
+  // 목소리 자리: 끝나는 시각을 소리 시계로 셈 (예전 setTimeout 은 화면이 밀리면 늦게 불려, 이미 끝난 소리가 자리를 붙잡고 새 소리를 막았다)
+  //  pri = 중요도(내 소리 9 · 다른 소리는 들리는 크기) — 자리가 없으면 가장 덜 중요한 소리를 짧게 줄여 끄고 들어감. 예전엔 먼저 온 순서라 난전에서 내 총소리가 빠졌다
+  function voice(dur, pri = 0.6, kill = null) {
+    const t = ctx.currentTime; let n = 0, lo = null; for (const v of V) if (v.end > t) { V[n++] = v; if (v.kill && (!lo || v.pri < lo.pri)) lo = v; } V.length = n;
+    if (n >= TIER[tier][0]) { if (!lo || lo.pri > pri || (lo.pri === pri && pri < 9)) return false; lo.kill(); V.splice(V.indexOf(lo), 1); }
+    V.push({ end: t + dur + 0.06, pri, kill }); return true;
+  }
   function throttle(key, gap) { const t = now(); if (lastPlay[key] && t - lastPlay[key] < gap) return false; lastPlay[key] = t; return true; }
   function geom(pos) {
     const dx = pos.x - listener.x, dz = pos.z - listener.z, dy = (pos.y || 0) - listener.y;
@@ -67,9 +100,10 @@ const Audio = (() => {
   function chain(gain, pan, cutoff, send, room, when) {
     const g = ctx.createGain(); g.gain.value = gain;
     let tail = g;
-    if (ctx.createStereoPanner && pan) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); tail = p; }
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = cutoff; tail.connect(lp); lp.connect(sfxBus);
-    if (send > 0) { const s = ctx.createGain(); s.gain.value = send; lp.connect(s); s.connect(room ? roomIn : outIn); }
+    if (ctx.createStereoPanner && Math.abs(pan) > 0.02) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); tail = p; }
+    let lp = tail; if (cutoff < 17500) { lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = cutoff; tail.connect(lp); }   // v44.1 들리지 않는 높이의 거르개는 만들지 않음
+    lp.connect(sfxBus);
+    if (send > 0 && verbs.length && (!tier || send * gain > 0.03)) { const s = ctx.createGain(); s.gain.value = send; lp.connect(s); s.connect(room ? roomIn : outIn); }
     return g;
   }
   // 미리 렌더한 버퍼 재생
@@ -88,10 +122,14 @@ const Audio = (() => {
     if (o.mono && pan && ctx.createStereoPanner) g *= Math.SQRT2;   // 모노 버퍼는 패너(등전력)를 지나면 -3dB → 가운데 패너 없이 낼 때와 같은 크기로
     if (g < 0.002) return false;
     const rate = (o.rate || 1) * (1 + (Math.random() - 0.5) * (o.jitter !== undefined ? o.jitter : 0.06));
-    if (!voice(Math.min(buf.duration, o.vdur || 9) / rate + delay)) return false;
-    const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
-    src.connect(chain(g, pan, cutoff, o.send || 0, o.room, delay));
-    src.start(ctx.currentTime + delay + (o.at || 0));
+    let out = null, src = null; const at = delay + (o.at || 0), cut = Math.min(buf.duration, o.vdur || 9) / rate;
+    const kill = () => { if (!src) return; const t = ctx.currentTime; try { out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0, t, 0.012); src.stop(t + 0.07); } catch (e) { /* 이미 끝남 */ } };
+    if (!voice(cut + at, o.own ? 9 : g, kill)) return false;
+    src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
+    src.connect(out = chain(g, pan, cutoff, o.send || 0, o.room, delay));
+    const t0 = ctx.currentTime + at; src.start(t0);
+    // 소리가 몰렸을 때(약한 기기는 늘): 총성의 긴 꼬리는 잔향에 맡기고 일찍 마침 — 예전엔 자리는 0.6초 만에 비우고 꼬리는 끝까지 계산해, 48개 제한인데 실제로는 130개가 겹쳤다. 한산할 때는 끝까지 그대로
+    if (o.vdur && (tier || V.length > 14) && buf.duration / rate > cut + 0.35) { out.gain.setTargetAtTime(0, t0 + cut, 0.08); src.stop(t0 + cut + 0.35); }
     return true;
   }
 
@@ -718,6 +756,7 @@ const Audio = (() => {
 
   const api = {
     init, applyVolumes, setListener,
+    get lite() { return tier > 0; }, get tier() { return tier; }, setTier, get voices() { return ctx ? V.filter((v) => v.end > ctx.currentTime).length : 0; }, get ctx() { return ctx; },
     get ready() { return !!ctx; }, get bankReady() { return bankReady; }, get _bank() { return bank; },
     // 친구 관전(10_watch.js): 내가 듣는 소리(리미터 뒤)를 갈래로 떼어 영상과 함께 보낸다 — 관전자가 있을 때만 붙인다
     stream() { if (!ctx || !limNode || !ctx.createMediaStreamDestination) return null; if (!tapDest) { tapDest = ctx.createMediaStreamDestination(); limNode.connect(tapDest); } return tapDest.stream; },
@@ -1518,7 +1557,9 @@ const Audio = (() => {
       const P = ENG[type]; if (!P) return;
       let e = engines.get(id);
       if (!e) {
-        if (engines.size >= 5) return;
+        if (engines.size >= TIER[tier][4]) {   // 내 차 소리는 늘 — 자리가 없으면 다른 차 하나를 끔
+          if (!own) return; const o = engines.keys().next().value; stopEng(o, engines.get(o));
+        }
         const o1 = ctx.createOscillator(); o1.type = 'sawtooth';
         const o2 = ctx.createOscillator(); o2.type = P.w2;
         const g1 = ctx.createGain(); g1.gain.value = 0.55; const g2 = ctx.createGain(); g2.gain.value = 0.38;

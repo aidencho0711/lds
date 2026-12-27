@@ -4236,6 +4236,10 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
 .lk-foot small { color: var(--dim); font-size: 0.72rem; }
 .lk-wait { padding: 8px 10px; border: 1px dashed rgba(240, 164, 58, 0.5); color: var(--sand); font-size: 0.8rem; }
 @media (pointer: coarse) { .lk-chip { padding: 7px 11px; } .lk-sw { width: 30px; height: 30px; } .lk-s { grid-template-columns: 5.6em 1fr 2.4em; } }
+
+/* v44.1 화면 품질 「낮음」: 창 뒤 흐림을 끄고 바탕을 조금 더 짙게 (움직이는 3D 위의 흐림은 매 프레임 다시 계산돼 휴대폰 GPU 에 큰 짐) */
+body.lite, body.lite * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body.lite .panel-pane, body.lite .op-card, body.lite .rank-card { background-color: rgba(13, 17, 19, 0.88); }
 </style>
 <div id="app">
   <!-- v23 게임 로고 — 기호(symbol)만 여기 한 곳에 정의하고 첫 화면·로딩·로비·앱 아이콘이 <svg><use href="#ldr-…"/></svg> 로 쓴다 (글자도 패스라 웹 글꼴 없이 똑같이 그려짐)
@@ -4391,7 +4395,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v44</div>
+    <div class="bs-ver">v44.1</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -5744,8 +5748,9 @@ function saveSettings() { store.set('settings', SETTINGS); dataSaved('settings')
 const DEVICE_SETTINGS = ['quality', 'shadows', 'hudScale', 'hudOpacity', 'touchSens', 'fps', 'showFps', 'resScale', 'fov', 'autoPerf'];
 // 렌더링 해상도 = 품질 단계의 배율 × 설정의 렌더링 해상도 (화면 화소 밀도를 넘지 않게)
 //  v34.1 경기 중에는 자동 성능 조절(10_perf.js)의 배율 PERF.rs 도 곱한다 (rs 해상도 · vf 안개 끝 · on 경기 화면에 적용 중)
-const PERF = { on: false, lv: 0, rs: 1, vf: 1 };
-const renderPR = () => clamp(QUALITY[SETTINGS.quality].pr * (SETTINGS.resScale || 1) * (PERF.on ? PERF.rs : 1), 0.3, Math.max(1, window.devicePixelRatio || 1));
+//  v44.1 로비에서는 lrs (로비 배율) · half = 로비 3D 를 한 프레임 걸러 그림
+const PERF = { on: false, lv: 0, rs: 1, vf: 1, lrs: 1, half: false };
+const renderPR = () => clamp(QUALITY[SETTINGS.quality].pr * (SETTINGS.resScale || 1) * (PERF.on ? PERF.rs : PERF.lrs), 0.3, Math.max(1, window.devicePixelRatio || 1));
 
 let STATS = Object.assign({ matches: 0, wins: 0, kills: 0, xp: 0, best: 99, recent: [] }, store.get('stats', {}));
 // 데스매치 전적은 배틀로얄 전적(경기·우승·처치)과 따로 센다 — 경험치만 공유
@@ -5762,11 +5767,11 @@ function levelFromXp(xp) {
 //  자리까지 달라졌다 (같이 하기에서 폰(낮음)과 PC(중간)의 엄폐물이 달랐음). 맵은 모든 품질에서 예전 '중간'과 같고, 품질은 풀(충돌 없음·갈라진 난수)·시야·해상도만 바꾼다 (02_world.js)
 // botDraw: 캐릭터를 그리는 거리 — v23 모든 품질에서 봇이 보고 쏘는 거리(익스트림 200m) + 10% 이상 (낮음 160 → 220m · 11_game.js charView 가 BOT_SEE 로 한 번 더 지킴, 배율 조준경으로 볼 때는 더 멀리)
 const QUALITY = {
-  low:    { pr: 0.8, grass: 0,    far: 260, near: 60,  botDraw: 220 },
-  medium: { pr: 1.0, grass: 1600, far: 380, near: 90,  botDraw: 230 },
-  high:   { pr: Math.min(window.devicePixelRatio || 1, 1.75), grass: 4000, far: 520, near: 120, botDraw: 320 },
+  low:    { pr: 0.8, grass: 0,    far: 260, near: 60,  botDraw: 220, fine: 85 },
+  medium: { pr: 1.0, grass: 1600, far: 380, near: 90,  botDraw: 230, fine: 125 },
+  high:   { pr: Math.min(window.devicePixelRatio || 1, 1.75), grass: 4000, far: 520, near: 120, botDraw: 320, fine: 190 },
   // v20 엑스트라: '높음'보다 선명(해상도 배율 최대 2)·멀리(시야 640m, 봇 420m)·풀 많이, 정밀 캐릭터·캐릭터 그림자를 더 멀리(lod·shadow)
-  extra:  { pr: Math.min(window.devicePixelRatio || 1, 2), grass: 6500, far: 640, near: 150, botDraw: 420, lod: 70, shadow: 90 },
+  extra:  { pr: Math.min(window.devicePixelRatio || 1, 2), grass: 6500, far: 640, near: 150, botDraw: 420, fine: 260, lod: 70, shadow: 90 },
 };
 // 그림자 지도 해상도 · 'ultra'(최고 4096)는 그림자 범위도 넓힌다(SHADOW_HALF)
 const SHADOW_SIZE = { off: 0, low: 1024, high: 2048, ultra: 4096 };
@@ -5905,15 +5910,25 @@ const myLook = () => ({ eq: SETTINGS.look || null, body: SETTINGS.body || null, 
 // ============================================================
 const Audio = (() => {
   let ctx = null, master, comp, sfxBus, musicBus, outIn, roomIn, noiseBuf, limNode = null, tapDest = null;   // tapDest: 친구 관전으로 보내는 소리 (10_watch.js)
-  let active = 0, ambient = null, music = null, bankReady = false;
-  const MAX_VOICES = 48, bank = {}, lastPlay = {};
+  let ambient = null, music = null, bankReady = false;
+  const bank = {}, lastPlay = {};
+  // v44.1 소리 단계 (끊김 막기): 소리 계산이 실시간보다 느려지면 기기가 소리를 통째로 끊어 버린다 — 저사양 기기에서 총소리가 몰릴 때 끊기던 원인.
+  //  실측(PC): 동시 48개 = 실시간의 28% · 야외 잔향(2.6초 스테레오) 10% · 실내 잔향 4% → 5배 느린 휴대폰이면 넘침
+  //  단계마다 [동시에 내는 수, 야외 잔향 초, 실내 잔향 초(0 = 잔향 없음), 잔향 채널, 차량 엔진 수] · 약한 기기는 1 에서 시작 · 실제로 밀리면(watch) 한 단계 낮추고 이 기기에 기억
+  const TIER = [[IS_TOUCH ? 32 : 48, 2.6, 0.8, 2, 5], [22, 1.2, 0.5, 1, 3], [12, 0, 0, 1, 2]];
+  let tier = 0, verbs = [], V = [], W0 = null;
+  const weak = () => (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
+  function firstTier() { const s = store.get('audTier', null), base = weak() ? 1 : 0; return s && s.t > base ? Math.min(2, Date.now() - s.at > 3 * 864e5 ? s.t - 1 : s.t) : base; }   // 사흘 지나면 한 단계 위에서 다시
   const listener = { x: 0, y: 0, z: 0, yaw: 0, indoor: 0 };
 
   function init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    ctx = new AC();
+    tier = firstTier();
+    // 버퍼 여유: 기본(가장 짧은 지연)은 프레임이 밀리는 휴대폰에서 바로 바닥난다 — 터치 기기는 조금, 약한 기기는 더 길게 (총소리가 0.03~0.08초 늦는 대신 끊기지 않음)
+    const lat = tier ? 0.08 : IS_TOUCH || SETTINGS.quality === 'low' ? 0.04 : 0;
+    try { ctx = lat ? new AC({ latencyHint: lat }) : new AC(); } catch (e) { ctx = new AC(); }
     // 버스 압축(가벼운 글루) → 마스터 → 리미터(클리핑 방지). 예전엔 압축이 2ms 만에 걸려 총성의 '몸통'을 깎아 먹었다
     master = ctx.createGain(); master.gain.value = 1.0;
     comp = ctx.createDynamicsCompressor();
@@ -5923,10 +5938,9 @@ const Audio = (() => {
     comp.connect(master); master.connect(lim); lim.connect(ctx.destination); limNode = lim;
     sfxBus = ctx.createGain(); sfxBus.connect(comp);
     musicBus = ctx.createGain(); musicBus.connect(master);
-    const outVerb = ctx.createConvolver(); outVerb.buffer = impulse(2.6, 'out');
-    const roomVerb = ctx.createConvolver(); roomVerb.buffer = impulse(0.8, 'room');
-    outIn = ctx.createGain(); outIn.gain.value = 0.55; outIn.connect(outVerb); outVerb.connect(sfxBus);
-    roomIn = ctx.createGain(); roomIn.gain.value = 0.7; roomIn.connect(roomVerb); roomVerb.connect(sfxBus);
+    outIn = ctx.createGain(); outIn.gain.value = 0.55;
+    roomIn = ctx.createGain(); roomIn.gain.value = 0.7;
+    reverb(); setInterval(watch, 4000);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     applyVolumes();
@@ -5934,6 +5948,24 @@ const Audio = (() => {
     renderBank().catch((e) => console.warn('사운드 뱅크 렌더 실패, 실시간 합성으로 대체', e))
       .then(() => { if (api._rl) api._rl.pump(); });   // 총성 뱅크가 끝나면(실패해도) 장전 소리 차례 — 워커가 없으면 여기서부터 쉬는 틈에
   }
+  // 잔향 두 벌을 지금 단계에 맞게 (다시) 만듦
+  function reverb() {
+    for (const v of verbs) v.disconnect(); outIn.disconnect(); roomIn.disconnect(); verbs = [];
+    const T = TIER[tier]; if (!T[1]) return;
+    for (const [inp, sec, kind] of [[outIn, T[1], 'out'], [roomIn, T[2], 'room']]) {
+      inp.channelCount = T[3]; inp.channelCountMode = T[3] === 1 ? 'explicit' : 'max';   // 모노면 계산이 절반
+      const v = ctx.createConvolver(); v.buffer = impulse(sec, kind); inp.connect(v); v.connect(sfxBus); verbs.push(v);
+    }
+  }
+  // 소리 시계가 실제 시간보다 뒤처졌는지 4초마다 봄 (밀린 만큼이 곧 끊긴 소리) — 5% 넘게 두 번 이어지면 한 단계 낮춤
+  //  화면이 숨었거나 소리가 멈춘 동안 · 탭이 얼었던 구간은 세지 않음
+  function watch() {
+    const c = ctx.currentTime, p = performance.now(), ok = ctx.state === 'running' && document.visibilityState === 'visible', w = W0;
+    W0 = ok ? { c, p, bad: w ? w.bad : 0 } : null; if (!ok || !w) return;
+    const dp = (p - w.p) / 1000; if (dp > 9) return;
+    if (dp - (c - w.c) > dp * 0.05) { if (++W0.bad >= 2 && tier < 2) setTier(tier + 1); } else W0.bad = 0;
+  }
+  function setTier(n) { tier = n; if (W0) W0.bad = 0; store.set('audTier', { t: n, at: Date.now() }); reverb(); }
   // 잔향 임펄스: 야외는 띄엄띄엄한 초기 반사 + 긴 저역 꼬리, 실내는 촘촘하고 밝다
   function impulse(sec, kind) {
     const sr = ctx.sampleRate, len = Math.floor(sr * sec), b = ctx.createBuffer(2, len, sr);
@@ -5951,7 +5983,13 @@ const Audio = (() => {
     listener.x = x; listener.y = y; listener.z = z; listener.yaw = yaw;
     listener.indoor = lerp(listener.indoor, indoor ? 1 : 0, 0.1);
   }
-  function voice(dur) { if (active >= MAX_VOICES) return false; active++; setTimeout(() => active--, dur * 1000 + 60); return true; }
+  // 목소리 자리: 끝나는 시각을 소리 시계로 셈 (예전 setTimeout 은 화면이 밀리면 늦게 불려, 이미 끝난 소리가 자리를 붙잡고 새 소리를 막았다)
+  //  pri = 중요도(내 소리 9 · 다른 소리는 들리는 크기) — 자리가 없으면 가장 덜 중요한 소리를 짧게 줄여 끄고 들어감. 예전엔 먼저 온 순서라 난전에서 내 총소리가 빠졌다
+  function voice(dur, pri = 0.6, kill = null) {
+    const t = ctx.currentTime; let n = 0, lo = null; for (const v of V) if (v.end > t) { V[n++] = v; if (v.kill && (!lo || v.pri < lo.pri)) lo = v; } V.length = n;
+    if (n >= TIER[tier][0]) { if (!lo || lo.pri > pri || (lo.pri === pri && pri < 9)) return false; lo.kill(); V.splice(V.indexOf(lo), 1); }
+    V.push({ end: t + dur + 0.06, pri, kill }); return true;
+  }
   function throttle(key, gap) { const t = now(); if (lastPlay[key] && t - lastPlay[key] < gap) return false; lastPlay[key] = t; return true; }
   function geom(pos) {
     const dx = pos.x - listener.x, dz = pos.z - listener.z, dy = (pos.y || 0) - listener.y;
@@ -5963,9 +6001,10 @@ const Audio = (() => {
   function chain(gain, pan, cutoff, send, room, when) {
     const g = ctx.createGain(); g.gain.value = gain;
     let tail = g;
-    if (ctx.createStereoPanner && pan) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); tail = p; }
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = cutoff; tail.connect(lp); lp.connect(sfxBus);
-    if (send > 0) { const s = ctx.createGain(); s.gain.value = send; lp.connect(s); s.connect(room ? roomIn : outIn); }
+    if (ctx.createStereoPanner && Math.abs(pan) > 0.02) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); tail = p; }
+    let lp = tail; if (cutoff < 17500) { lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = cutoff; tail.connect(lp); }   // v44.1 들리지 않는 높이의 거르개는 만들지 않음
+    lp.connect(sfxBus);
+    if (send > 0 && verbs.length && (!tier || send * gain > 0.03)) { const s = ctx.createGain(); s.gain.value = send; lp.connect(s); s.connect(room ? roomIn : outIn); }
     return g;
   }
   // 미리 렌더한 버퍼 재생
@@ -5984,10 +6023,14 @@ const Audio = (() => {
     if (o.mono && pan && ctx.createStereoPanner) g *= Math.SQRT2;   // 모노 버퍼는 패너(등전력)를 지나면 -3dB → 가운데 패너 없이 낼 때와 같은 크기로
     if (g < 0.002) return false;
     const rate = (o.rate || 1) * (1 + (Math.random() - 0.5) * (o.jitter !== undefined ? o.jitter : 0.06));
-    if (!voice(Math.min(buf.duration, o.vdur || 9) / rate + delay)) return false;
-    const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
-    src.connect(chain(g, pan, cutoff, o.send || 0, o.room, delay));
-    src.start(ctx.currentTime + delay + (o.at || 0));
+    let out = null, src = null; const at = delay + (o.at || 0), cut = Math.min(buf.duration, o.vdur || 9) / rate;
+    const kill = () => { if (!src) return; const t = ctx.currentTime; try { out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0, t, 0.012); src.stop(t + 0.07); } catch (e) { /* 이미 끝남 */ } };
+    if (!voice(cut + at, o.own ? 9 : g, kill)) return false;
+    src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
+    src.connect(out = chain(g, pan, cutoff, o.send || 0, o.room, delay));
+    const t0 = ctx.currentTime + at; src.start(t0);
+    // 소리가 몰렸을 때(약한 기기는 늘): 총성의 긴 꼬리는 잔향에 맡기고 일찍 마침 — 예전엔 자리는 0.6초 만에 비우고 꼬리는 끝까지 계산해, 48개 제한인데 실제로는 130개가 겹쳤다. 한산할 때는 끝까지 그대로
+    if (o.vdur && (tier || V.length > 14) && buf.duration / rate > cut + 0.35) { out.gain.setTargetAtTime(0, t0 + cut, 0.08); src.stop(t0 + cut + 0.35); }
     return true;
   }
 
@@ -6614,6 +6657,7 @@ const Audio = (() => {
 
   const api = {
     init, applyVolumes, setListener,
+    get lite() { return tier > 0; }, get tier() { return tier; }, setTier, get voices() { return ctx ? V.filter((v) => v.end > ctx.currentTime).length : 0; }, get ctx() { return ctx; },
     get ready() { return !!ctx; }, get bankReady() { return bankReady; }, get _bank() { return bank; },
     // 친구 관전(10_watch.js): 내가 듣는 소리(리미터 뒤)를 갈래로 떼어 영상과 함께 보낸다 — 관전자가 있을 때만 붙인다
     stream() { if (!ctx || !limNode || !ctx.createMediaStreamDestination) return null; if (!tapDest) { tapDest = ctx.createMediaStreamDestination(); limNode.connect(tapDest); } return tapDest.stream; },
@@ -7414,7 +7458,9 @@ const Audio = (() => {
       const P = ENG[type]; if (!P) return;
       let e = engines.get(id);
       if (!e) {
-        if (engines.size >= 5) return;
+        if (engines.size >= TIER[tier][4]) {   // 내 차 소리는 늘 — 자리가 없으면 다른 차 하나를 끔
+          if (!own) return; const o = engines.keys().next().value; stopEng(o, engines.get(o));
+        }
         const o1 = ctx.createOscillator(); o1.type = 'sawtooth';
         const o2 = ctx.createOscillator(); o2.type = P.w2;
         const g1 = ctx.createGain(); g1.gain.value = 0.55; const g2 = ctx.createGain(); g2.gain.value = 0.38;
@@ -8124,9 +8170,9 @@ const LobbyMus = (() => {
   // 악기 묶음 (오디오 컨텍스트 하나에 한 벌): 악기마다 버스 → (좌우 자리) → 출력 + 잔향 보내기
   function rig(ctx, dest) {
     const sr = ctx.sampleRate, out = ctx.createGain(); out.connect(dest);
-    const ir = ctx.createBuffer(2, Math.floor(sr * 2.0), sr);   // 잔향: 부드럽게 퍼지는 2초 꼬리 (좌우 따로)
-    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { lp = lp * 0.7 + (Math.random() * 2 - 1) * 0.3; d[i] = lp * Math.exp(-i / sr * 2.6) * Math.min(1, i / (sr * 0.012)); } }
-    const verb = ctx.createConvolver(); verb.buffer = ir; const wet = ctx.createGain(); wet.gain.value = 0.5; verb.connect(wet); wet.connect(out);
+    const lite = Audio.lite, nc = lite ? 1 : 2, ir = ctx.createBuffer(nc, Math.floor(sr * (lite ? 1.1 : 2.0)), sr);   // 잔향: 부드럽게 퍼지는 2초 꼬리 (좌우 따로)
+    for (let c = 0; c < nc; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { lp = lp * 0.7 + (Math.random() * 2 - 1) * 0.3; d[i] = lp * Math.exp(-i / sr * 2.6) * Math.min(1, i / (sr * 0.012)); } }
+    const verb = ctx.createConvolver(); verb.buffer = ir; if (lite) { verb.channelCount = 1; verb.channelCountMode = 'explicit'; } const wet = ctx.createGain(); wet.gain.value = 0.5; verb.connect(wet); wet.connect(out);
     const nz = ctx.createBuffer(1, sr, sr); { const d = nz.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     const bus = (rv, pan) => {
       const b = ctx.createGain(); let n = b;
@@ -8812,10 +8858,10 @@ function queryBoxes(x0, z0, x1, z1, out) {
 // v22: key 'tex' = 무늬 재질(uv + 아틀라스 칸 trect) · 'lit' = 크리스마스 전구(반짝임 위상 tph)
 const _bc = new THREE.Color();
 class Batch {
-  constructor(key) { this.pos = []; this.nor = []; this.col = []; this.idx = []; this.tex = key === 'tex' || key === 'texo'; this.lit = key === 'lit'; if (this.tex) { this.uv = []; this.rc = []; } if (this.lit) this.ph = []; }
+  constructor(key) { this.pos = []; this.nor = []; this.col = []; this.idx = []; this.tex = key === 'tex' || key === 'texo'; this.lit = key === 'lit'; if (this.tex) { this.uv = []; this.rc = []; } if (this.lit) this.ph = []; this.pr = []; }   // pr: 조각(상자 · 면 · 모형)마다 [정점 시작, 색인 시작] — 아래 parts 가 조각째로 나눈다
   get vcount() { return this.pos.length / 3; }
   box(x0, y0, z0, x1, y1, z1, color, pat, uo) {
-    const c = new THREE.Color(color), b = this.vcount;
+    const c = new THREE.Color(color), b = this.vcount; this.pr.push(b, this.idx.length);
     const P = this.pos, N = this.nor, C = this.col, I = this.idx;
     if (this.tex) { // 면마다 세계 좌표 기준 uv (uo = 집 기준점 → 숫자가 작아 휴대폰 GPU 정밀도에서도 무늬가 깨지지 않음)
       const R = (pat || HTX.P.plain).r, sx = (pat || HTX.P.plain).sx, sy = (pat || HTX.P.plain).sy, ox = uo ? uo[0] : 0, oy = uo ? uo[1] : 0, oz = uo ? uo[2] : 0;
@@ -8842,7 +8888,7 @@ class Batch {
     const c = new THREE.Color(color);
     g = g.index ? g.toNonIndexed() : g.clone();
     g.applyMatrix4(matrix); g.computeVertexNormals();
-    const p = g.attributes.position.array, n = g.attributes.normal.array, b = this.vcount;
+    const p = g.attributes.position.array, n = g.attributes.normal.array, b = this.vcount; this.pr.push(b, this.idx.length);
     for (let i = 0; i < p.length; i += 3) {
       this.pos.push(p[i], p[i + 1], p[i + 2]); this.nor.push(n[i], n[i + 1], n[i + 2]);
       const shade = 0.85 + 0.15 * Math.max(0, n[i + 1]);
@@ -8855,7 +8901,7 @@ class Batch {
   }
   // 볼록 다각형(점 3~4개, 세계 좌표, 반시계) · pat: 무늬 · uv: [[u,v],…] (무늬 칸 단위)
   poly(W, color, pat, uv) {
-    const c = _bc.setHex(color), b = this.vcount, a = W[0], p = W[1], q = W[2];
+    const c = _bc.setHex(color), b = this.vcount, a = W[0], p = W[1], q = W[2]; this.pr.push(b, this.idx.length);
     let nx = (p[1] - a[1]) * (q[2] - a[2]) - (p[2] - a[2]) * (q[1] - a[1]), ny = (p[2] - a[2]) * (q[0] - a[0]) - (p[0] - a[0]) * (q[2] - a[2]), nz = (p[0] - a[0]) * (q[1] - a[1]) - (p[1] - a[1]) * (q[0] - a[0]);
     const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
     const sh = ny > 0.25 ? 0.9 + 0.12 * ny : ny < -0.25 ? 0.62 : 0.84 + 0.08 * Math.abs(nx);
@@ -8868,9 +8914,28 @@ class Batch {
   }
   // 전구: 팔면체 (빛을 받지 않는 재질이라 법선은 위로 고정)
   oct(x, y, z, s, color, ph) {
-    const c = _bc.setHex(color), b = this.vcount, V = [[x + s, y, z], [x - s, y, z], [x, y + s, z], [x, y - s, z], [x, y, z + s], [x, y, z - s]];
+    const c = _bc.setHex(color), b = this.vcount, V = [[x + s, y, z], [x - s, y, z], [x, y + s, z], [x, y - s, z], [x, y, z + s], [x, y, z - s]]; this.pr.push(b, this.idx.length);
     for (const v of V) { this.pos.push(v[0], v[1], v[2]); this.nor.push(0, 1, 0); this.col.push(c.r, c.g, c.b); if (this.lit) this.ph.push(ph); if (this.tex) { this.uv.push(0, 0); this.rc.push(0, 0, 0, 0); } }
     for (const [i, j, k] of [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [4, 3, 0], [1, 3, 4], [5, 3, 1], [0, 3, 5]]) this.idx.push(b + i, b + j, b + k);
+  }
+  // v44.1 묶음을 작은 칸으로 나눔 (조각은 자르지 않고 가운데가 있는 칸으로 통째로): cell = 큰 조각 칸 크기 · fcell = 잔부품 칸 크기(0 = 잔부품을 가르지 않음)
+  //  잔부품 = 가장 긴 변 0.7m 미만이거나, 둘째로 긴 변이 0.16m 미만인 가는 것(창살 · 몰딩 · 손잡이 …) — 멀리서는 1~2화소도 안 됨 (cullParts 가 가까울 때만 그림)
+  parts(cell, fcell) {
+    const P = this.pos, I = this.idx, pr = this.pr, out = new Map(), nv = this.vcount;
+    for (let q = 0; q < pr.length; q += 2) {
+      const v0 = pr[q], i0 = pr[q + 1], v1 = q + 2 < pr.length ? pr[q + 2] : nv, i1 = q + 3 < pr.length ? pr[q + 3] : I.length;
+      let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+      for (let v = v0; v < v1; v++) { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+      const a = x1 - x0, b = y1 - y0, c = z1 - z0, mx = Math.max(a, b, c), md = a + b + c - mx - Math.min(a, b, c), fine = fcell > 0 && (mx < 0.7 || md < 0.16), cs = fine ? fcell : cell;
+      const k = (fine ? 'f' : 'c') + Math.floor((x0 + x1) / 2 / cs) + ',' + Math.floor((z0 + z1) / 2 / cs);
+      let B = out.get(k); if (!B) { out.set(k, B = new Batch()); B.fine = fine; B.tex = this.tex; B.lit = this.lit; if (this.tex) { B.uv = []; B.rc = []; } if (this.lit) B.ph = []; }
+      const d = B.vcount - v0;
+      for (let v = v0 * 3; v < v1 * 3; v++) { B.pos.push(P[v]); B.nor.push(this.nor[v]); B.col.push(this.col[v]); }
+      if (this.tex) { for (let v = v0 * 2; v < v1 * 2; v++) B.uv.push(this.uv[v]); for (let v = v0 * 4; v < v1 * 4; v++) B.rc.push(this.rc[v]); }
+      if (this.lit) for (let v = v0; v < v1; v++) B.ph.push(this.ph[v]);
+      for (let i = i0; i < i1; i++) B.idx.push(I[i] + d);
+    }
+    return [...out.values()];
   }
   build(mat) {
     if (!this.pos.length) return null;
@@ -9937,10 +10002,17 @@ async function generateWorld(mapId, scene, progress) {
     const m = new THREE.Mesh(g, terrMat); m.receiveShadow = true;
     return m;
   }
+  // v44.1 안개에 다 묻힌 먼 지형: 정점은 같이 쓰고 색인만 성긴 것으로 (칸의 산등성이 윤곽만 남으면 되므로 · cullParts 가 바꿈)
+  function farTerrain(m) {
+    let st = 0; for (const q of [5, 6, 4, 8, 3, 2]) if (per % q === 0) { st = q; break; } if (!st || per < 12) return;
+    const g = m.geometry, f = new THREE.BufferGeometry(), idx = [], N = per + 1; for (const n in g.attributes) f.setAttribute(n, g.attributes[n]);
+    for (let j = 0; j < per; j += st) for (let i = 0; i < per; i += st) { const a = j * N + i, b = a + st, c = a + N * st, d = c + st; idx.push(a, c, b, b, c, d); }
+    f.setIndex(idx); f.boundingSphere = g.boundingSphere; m.userData.tl = [g, f];
+  }
   // v42.6 지형 메시는 도로 다듬기(아래 roadRework — 식생 뒤)가 높이맵을 고친 다음에 만든다
   function buildTerrain() {
   w.terrain = [];
-  if (!big) { for (let cj = 0; cj < TCH; cj++) for (let ci = 0; ci < TCH; ci++) { const m = terrainChunk(ci, cj); w.objects.add(m); w.terrain.push(m); } }
+  if (!big) { for (let cj = 0; cj < TCH; cj++) for (let ci = 0; ci < TCH; ci++) { const m = terrainChunk(ci, cj); w.objects.add(m); w.terrain.push(m); farTerrain(m); } }
   else {
     const live = new Map(), cs = SIZE / TCH;
     // 카메라 주변 청크 유지: 반경 안은 생성(한 번에 최대 maxNew개), 멀어진 것은 해제
@@ -9950,10 +10022,10 @@ async function generateWorld(mapId, scene, progress) {
       for (let cj = 0; cj < TCH; cj++) for (let ci = 0; ci < TCH; ci++) {
         const x = -HALF + (ci + 0.5) * cs, z = -HALF + (cj + 0.5) * cs, d = Math.max(0, Math.hypot(x - cx, z - cz) - cs * 0.71), k = cj * TCH + ci;
         if (d < keep && !live.has(k)) want.push([d, ci, cj, k]);
-        else if (d > keep + 600 && live.has(k)) { const m = live.get(k); w.objects.remove(m); m.geometry.dispose(); live.delete(k); }
+        else if (d > keep + 600 && live.has(k)) { const m = live.get(k); w.objects.remove(m); if (m.userData.tl) for (const g of m.userData.tl) g.dispose(); else m.geometry.dispose(); live.delete(k); }
       }
       want.sort((a, b) => a[0] - b[0]);
-      for (const [, ci, cj, k] of want) { if (made >= maxNew) break; const m = terrainChunk(ci, cj); w.objects.add(m); live.set(k, m); made++; }
+      for (const [, ci, cj, k] of want) { if (made >= maxNew) break; const m = terrainChunk(ci, cj); farTerrain(m); w.objects.add(m); live.set(k, m); made++; }
       return want.length - made;
     };
     w.terrainLive = live;
@@ -10074,11 +10146,20 @@ async function generateWorld(mapId, scene, progress) {
   // ----- 병합 메시 확정 -----
   const solidMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const fenceMat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.45, depthWrite: false });
-  for (const [, v] of batches) { const m = v.b.build(v.key === 'fence' ? fenceMat : v.key === 'tex' ? HTX.mat() : v.key === 'texo' ? HTX.matOff() : v.key === 'lit' ? HTX.lit() : solidMat); if (m) { if (v.key === 'fence' || v.key === 'lit') m.castShadow = false; if (v.key === 'lit') m.receiveShadow = false; w.objects.add(m); regChunk(v.c, m); } }
+  //  v44.1 묶음은 작은 칸으로 다시 나눠 시야 · 거리로 거른다 — 예전엔 작은 섬도 250m 칸이 통째로 늘 그려졌다 (칼덴 「낮음」 한 화면 50만~80만 삼각형)
+  //   모든 정점이 세계 좌표라 행렬은 늘 단위 행렬 → stat 묶음은 행렬 갱신도 쉼
+  const stat = new THREE.Group(), PT = w.parts = []; stat.updateMatrixWorld = () => {}; w.objects.add(stat);
+  for (const [, v] of batches) for (const pb of v.b.parts(125, v.key === 'fence' || v.key === 'lit' ? 0 : 62.5)) { const m = pb.build(v.key === 'fence' ? fenceMat : v.key === 'tex' ? HTX.mat() : v.key === 'texo' ? HTX.matOff() : v.key === 'lit' ? HTX.lit() : solidMat); if (m) { if (v.key === 'fence' || v.key === 'lit') m.castShadow = false; if (v.key === 'lit') m.receiveShadow = false; m.matrixAutoUpdate = false; stat.add(m); const s = m.geometry.boundingSphere; PT.push({ m, x: s.center.x, z: s.center.z, r: s.radius, fine: pb.fine }); } }
   // 생성용 임시 자료 해제 (스트리밍 클로저가 이 함수 범위를 붙잡고 있어 직접 비워야 GC된다)
   batches.clear(); fpGrid.length = 0; w.footprints.length = 0;
   // 대형 맵 구역 숨김 (카메라 거리 기준)
   w.cullChunks = (cx, cz, far) => { if (!big) return; for (const e of w.chunkObjs.values()) { const vis = Math.hypot(e.x - cx, e.z - cz) < far + SIZE / CH * 0.75; for (const o of e.objs) o.visible = vis; } };
+
+  // v44.1 칸 숨김: far = 안개 끝(조준경으로 캐릭터를 그리는 거리가 더 멀면 그만큼) · fine = 잔부품 거리 (둘 다 칸의 가까운 쪽 끝 기준)
+  w.cullParts = (cx, cz, far, fine) => {
+    for (const p of PT) p.m.visible = Math.hypot(p.x - cx, p.z - cz) - p.r < (p.fine ? Math.min(far, fine) : far);
+    for (const m of w.terrainLive ? w.terrainLive.values() : w.terrain || []) { const tl = m.userData.tl; if (!tl) continue; const s = tl[0].boundingSphere, g = Math.hypot(s.center.x - cx, s.center.z - cz) - s.radius > far ? tl[1] : tl[0]; if (m.geometry !== g) m.geometry = g; }
+  };
 
   await yieldUI(0.8, '미니맵 렌더링');
   buildMinimapImage(w);
@@ -63758,6 +63839,14 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v44.1', d: '2026-12-27', t: '중간 업데이트 — 렉 줄이기: 경기 · 로비를 가볍게, 총소리 끊김 고침', items: [
+    '소리 — 총소리가 몰릴 때 소리가 끊기던 것을 고침: 한꺼번에 겹치는 소리를 줄이고, 내 총소리는 자리가 없어도 늘 나도록 바꿨습니다 (예전엔 난전에서 내 총소리가 빠지는 일이 잦았어요)',
+    '소리가 자꾸 밀리는 기기에서는 울림과 겹치는 수를 스스로 낮춥니다 — 사흘 뒤 다시 한 단계 올려 봅니다',
+    '경기 — 건물을 더 잘게 나눠 안개 너머 건물과 멀리 있는 작은 부품은 그리지 않고, 안개에 묻힌 먼 땅은 성기게 그립니다. 건물이 많은 곳에서 그리는 양이 약 20~45% 줄었습니다 · 맵 모양과 엄폐물은 그대로',
+    '로비 — 움직이지 않는 배경을 한 덩어리로 묶어 그리는 횟수를 4분의 1로 줄였습니다 (모습은 그대로) · 로비에 들어온 직후 아이콘을 그리느라 끊기던 것도 나눠서 합니다',
+    '로비에도 자동 성능 조절 — 느린 기기에서는 로비 3D 해상도를 스스로 낮추고, 그래도 느리면 3D 만 한 프레임 걸러 그립니다 (설정의 자동 성능 조절을 끄면 하지 않음)',
+    '화면 품질 「낮음」 — 창 뒤 흐림 효과를 끕니다',
+  ] },
   { v: 'v44', d: '2026-12-27', t: '대규모 업데이트 — 차량 난투 8 대 8: 넓어진 경기장 · 새 차 셋 · 발사대', items: [
     '차량 난투가 4 대 4 에서 8 대 8 (16명)이 되었습니다 — 30킬 먼저 · 최대 10분 (예전 15킬 · 8분)',
     '경기장 세 곳을 크게 넓히고 새로 꾸몄습니다 — 크래시 볼: 관중석과 전광판이 있는 흙바닥 경기장 · 용암 채석장: 깎인 절벽과 화산, 흘러내리는 용암 · 빙판 호수: 얼어붙은 어선과 등대, 눈 덮인 산',
@@ -75465,7 +75554,7 @@ const LobbyArt = {
 // 보급 기지: 기본 소품만 (11_game.js Lobby.init 이 만든 그대로)
 LOBBY_FX.base = () => ({ root: new THREE.Group() });
 // 크리스마스 기지: 눈 덮인 기지 (10_winter.js) — 차갑고 뿌연 공기
-LOBBY_FX.xmas = (sc, o) => { const W = WinterLobby.build(sc, o); sc.remove(W.root); return { root: W.root, update: W.update, ground: 0xe1e9ef, env: W.env || { tint: [WINTER.fog, 0.45] }, pad: 0x6e1820, pale: true }; };
+LOBBY_FX.xmas = (sc, o) => { const W = WinterLobby.build(sc, o); sc.remove(W.root); return { root: W.root, bake: W.keep, update: W.update, ground: 0xe1e9ef, env: W.env || { tint: [WINTER.fog, 0.45] }, pad: 0x6e1820, pale: true }; };
 LOBBY_PIC.base = (c, w, h) => {
   const A = LobbyArt; A.sky(c, w, h, ['#4f86c6', '#a9c3d6', '#cfdde4']); A.hill(c, w, h, h * 0.55, 6, '#3a5236', 5);
   c.fillStyle = '#a8452f'; c.fillRect(w * 0.7, h * 0.5, w * 0.22, h * 0.17); c.fillStyle = '#2f6a8a'; c.fillRect(w * 0.06, h * 0.52, w * 0.2, h * 0.16);
@@ -76040,6 +76129,61 @@ void main(){
     const Rs = mulberry32(17); c.fillStyle = '#eef6ff'; for (let i = 0; i < 40; i++) { c.globalAlpha = 0.3 + Rs() * 0.5; c.fillRect(Rs() * w, h * (0.62 + Rs() * 0.36), 1.6 + Rs() * 2, 0.8); } c.globalAlpha = 1;
     A.figure(c, w, h, 'rgba(8,14,24,0.88)');
   };
+})();
+
+// ---------- 10_lobbies_bake.js ----------
+// ============================================================
+// 10_lobbies_bake.js — v44.1 로비 배경 묶기 (저사양 기기 렉 줄이기)
+//  로비 배경(나무 · 통나무집 · 선물 · 눈사람 · 상자 …)은 작은 물체 300여 개를 하나씩 그렸다 — 그리기 한 번마다 CPU 가 드는데 거의 다 움직이지 않는 것
+//  → 움직이지 않는 물체를 재질끼리 한 덩어리로 (모양 · 색 · 그림자는 그대로). 그림 없는 보통 재질은 색을 정점에 옮겨 색이 달라도 함께 묶는다
+//  · bake(root, keep): root 아래 보통 메시만 (뼈대 · 인스턴스 · 스프라이트 · 투명 · 자식 있는 것은 그대로) · keep = 매 프레임 움직이는 물체 (그 아래까지 건드리지 않음)
+//  · 재질의 밝기 · 색을 매 프레임 바꾸는 것(가로등 불빛 = MeshBasic)은 색을 옮기지 않고 같은 재질끼리만 묶어 그대로 바뀐다
+// ============================================================
+const LobbyBake = (() => {
+  const own = (m, k) => Object.prototype.hasOwnProperty.call(m, k);
+  // 색을 정점으로 옮겨도 되는 재질: 그림 · 정점 색 · 셰이더 손질이 없는 Lambert / Standard
+  const plain = (m) => (m.isMeshLambertMaterial || m.isMeshStandardMaterial) && !m.map && !m.alphaMap && !m.emissiveMap && !m.envMap && !m.normalMap && !m.vertexColors && !own(m, 'onBeforeCompile') && !m.transparent && !m.wireframe;
+  const flags = (o) => (o.castShadow ? 1 : 0) + (o.receiveShadow ? 2 : 0) + '|' + o.renderOrder;
+  function bake(root, keep) {
+    const K = new Set(keep || []), B = new Map(), inv = new THREE.Matrix4(), M = new THREE.Matrix4(); root.updateMatrixWorld(true); inv.copy(root.matrixWorld).invert();
+    const walk = (o) => {
+      if (K.has(o) || !o.visible) return;
+      for (const c of o.children) walk(c);
+      if (o === root || !o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.children.length || Array.isArray(o.material) || o.material.transparent || own(o, 'onBeforeRender') || !o.geometry.attributes.normal || Object.keys(o.geometry.morphAttributes).length) return;
+      const m = o.material, p = plain(m);
+      const key = flags(o) + '|' + (p ? [m.type, m.side, m.flatShading, m.fog, m.depthWrite, m.emissive.getHex(), m.emissive.getHex() ? m.emissiveIntensity : 0, m.metalness, m.roughness].join(',') : m.uuid + Object.keys(o.geometry.attributes).sort().map((n) => n + o.geometry.attributes[n].itemSize + o.geometry.attributes[n].normalized).join());
+      let b = B.get(key); if (!b) B.set(key, b = { p, L: [] }); b.L.push(o);
+    };
+    walk(root);
+    const nm = new THREE.Matrix3(), v = new THREE.Vector3(); let n0 = 0, n1 = 0;
+    for (const { p, L } of B.values()) {
+      if (L.length < 2) continue; n0 += L.length; n1++;
+      const names = p ? ['position', 'normal', 'color'] : Object.keys(L[0].geometry.attributes); let nv = 0, ni = 0;
+      for (const o of L) { const g = o.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+      const A = {}; for (const n of names) { const s = p && n === 'color' ? null : L[0].geometry.attributes[n]; A[n] = { size: s ? s.itemSize : 3, norm: s ? s.normalized : false, a: new (s && s.array ? s.array.constructor : Float32Array)(nv * (s ? s.itemSize : 3)) }; }
+      const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let vo = 0, io = 0;
+      for (const o of L) {
+        const g = o.geometry, c = g.attributes.position.count; M.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(M);
+        for (const n of names) {
+          const D = A[n], s = g.attributes[n];
+          if (n === 'position') for (let i = 0; i < c; i++) { v.fromBufferAttribute(s, i).applyMatrix4(M); D.a[(vo + i) * 3] = v.x; D.a[(vo + i) * 3 + 1] = v.y; D.a[(vo + i) * 3 + 2] = v.z; }
+          else if (n === 'normal') { const q = D.norm ? 127 : 1; for (let i = 0; i < c; i++) { v.fromBufferAttribute(s, i).applyMatrix3(nm).normalize(); D.a[(vo + i) * 3] = v.x * q; D.a[(vo + i) * 3 + 1] = v.y * q; D.a[(vo + i) * 3 + 2] = v.z * q; } }
+          else if (p) { const k = o.material.color; for (let i = 0; i < c; i++) { D.a[(vo + i) * 3] = k.r; D.a[(vo + i) * 3 + 1] = k.g; D.a[(vo + i) * 3 + 2] = k.b; } }
+          else D.a.set(s.array.subarray(0, c * s.itemSize), vo * D.size);
+        }
+        const fl = M.determinant() < 0, ct = g.index ? g.index.count : c;
+        for (let i = 0; i < ct; i += 3) for (let k = 0; k < 3; k++) { const q = i + (fl ? 2 - k : k); idx[io++] = vo + (g.index ? g.index.getX(q) : q); }
+        vo += c;
+      }
+      const G2 = new THREE.BufferGeometry(); for (const n of names) G2.setAttribute(n, new THREE.BufferAttribute(A[n].a, A[n].size, A[n].norm)); G2.setIndex(new THREE.BufferAttribute(idx, 1)); G2.computeBoundingSphere();
+      let mat = L[0].material; if (p) { mat = mat.clone(); mat.color.setRGB(1, 1, 1); mat.vertexColors = true; }
+      const m = new THREE.Mesh(G2, mat); m.castShadow = L[0].castShadow; m.receiveShadow = L[0].receiveShadow; m.renderOrder = L[0].renderOrder; m.matrixAutoUpdate = false; m.userData.baked = L.length;
+      for (const o of L) o.parent.remove(o);
+      root.add(m);
+    }
+    return [n0, n1];
+  }
+  return { bake };
 })();
 
 // ---------- 10_lobbies_dev.js ----------
@@ -81458,7 +81602,7 @@ const PartyFx = (() => {
 //    시야 = 안개 끝(fog.far) — 칼덴 나무·덤불 고르기와 대형 맵 구역 숨김이 이것을 따른다. 캐릭터를 그리는 거리는 그대로(공정)
 //  · 낮춰도 프레임이 오르지 않으면(브라우저 절전 30fps 묶임 · CPU 가 버거움) 두 단계 만에 되돌리고 90초 동안 더 낮추지 않음
 //  · 되돌린 직후 다시 떨어지면 되돌리기를 점점 늦게(15 → 45 → 120초) — 오르락내리락 깜박임 방지
-//  · 경기(play · result)에만 적용 — 로비 해상도는 그대로 · 고른 단계는 이 기기에 기억해 다음 경기는 한 단계 위에서 시작
+//  · 경기(play · result)와 로비를 따로 잼 (로비는 v44.1 — 아래 lobby) · 고른 단계는 이 기기에 기억해 다음 경기는 한 단계 위에서 시작
 // ============================================================
 const Perf = (() => {
   const STEPS = [[1, 1], [0.85, 1], [0.85, 0.85], [0.72, 0.85], [0.72, 0.72], [0.6, 0.72], [0.5, 0.72]];
@@ -81506,12 +81650,35 @@ const Perf = (() => {
       if (++S.up >= 3 && t >= S.hold) { S.up = 0; S.tries.length = 0; setLv(lv - 1, 'up'); S.upT = t; }
     } else S.up = 0;
   }
+  // ---------- v44.1 로비 ----------
+  //  로비는 경기와 따로 잼: 2초 평균 FPS 가 목표의 80% 아래면 해상도 85 → 72 → 60%, 그래도(또는 해상도가 소용없으면) 로비 3D 만 한 프레임 걸러 그림 — 메뉴 · 글자 · 누르기는 그대로
+  //  95% 를 12초 넘게 지키면 한 단계 되돌리고, 되돌린 뒤 또 떨어지면 다음은 훨씬 늦게
+  const LS = [1, 0.85, 0.72, 0.6], L = { lv: 0, t0: 0, n: 0, last: 0, warm: 0, good: 0, need: 6, upT: 0, b4: 0, acc: 0, flip: false, inL: false };
+  function lobbySet(lv, rs) { L.lv = lv; PERF.half = lv > 3; PERF.lrs = rs !== undefined ? rs : LS[Math.min(lv, 3)]; L.flip = true; if (!PERF.on) applyPR(); }   // flip: 해상도를 바꾸면 화면이 지워지므로 이번 프레임은 꼭 그림
+  function lobby(t) {
+    const on = G.state === 'lobby' && SETTINGS.autoPerf !== false && document.visibilityState === 'visible';
+    if (!on) { L.inL = false; if (SETTINGS.autoPerf === false && (L.lv || PERF.lrs !== 1)) lobbySet(0); return; }
+    if (!L.inL) { L.inL = true; L.warm = t + 5000; L.t0 = 0; L.good = 0; L.b4 = 0; }
+    if (t < L.warm || (L.last && t - L.last > 400)) { L.last = t; L.t0 = 0; return; }   // 들어온 직후 · 크게 한 번 멈춘 곳(창 열기)은 재지 않음
+    L.last = t; if (!L.t0) { L.t0 = t; L.n = 0; return; }
+    L.n++; if (t - L.t0 < 2000) return;
+    const fps = L.n * 1000 / (t - L.t0), cap = Math.min(SETTINGS.fps || 60, 60); L.t0 = 0; L.fps = fps;
+    if (fps < cap * 0.8) {
+      L.good = 0; if (L.upT && t - L.upT < 9000) L.need = Math.min(150, L.need * 4); L.upT = 0;
+      if (L.lv < 4) { const no = L.b4 && fps < L.b4 * 1.05; L.b4 = fps; const slow = fps < cap * 0.6;   // 걸러 그리기는 36fps 아래에서만 (45fps 쯤 나오는 기기를 30 으로 끌어내리지 않게)
+        if (no) { if (slow) lobbySet(4, L.lv < 3 ? 1 : 0.72); else L.b4 = 0; } else if (L.lv < 3 || slow) lobbySet(L.lv + 1, L.lv === 3 ? 0.6 : undefined); }   // 해상도를 낮춰도 그대로 = CPU 가 버거움 → 해상도는 되돌리고 걸러 그리기
+    } else { L.b4 = 0; if (fps >= cap * 0.95 && L.lv > 0 && ++L.good >= L.need) { L.good = 0; L.upT = t; lobbySet(L.lv - 1); } }
+  }
+  // 이번 프레임에 로비 3D 를 그릴 차례인가 · 거른 만큼 쌓인 시간
+  function lobbyTurn(dt) { L.acc += dt; if (PERF.half && (L.flip = !L.flip)) return false; return true; }
+  function lobbyDt() { const d = Math.min(L.acc, 0.1); L.acc = 0; return d; }
   // loop() 가 그린 프레임마다 부름 (t = performance.now()) · 여기서 난 오류가 그리기 루프를 멈추지 않게 감쌈
   function frame(t) { try { frame0(t); } catch (e) { if (!S.err) { S.err = 1; console.error(e); } } }
   function frame0(t) {
     const inM = (G.state === 'play' || G.state === 'result') && !!G.scene;
     if (inM !== S.inM) { if (inM) enter(); else leave(); }
-    if (!inM) return;
+    if (!inM) { lobby(t); return; }
+    L.inL = false;
     const fg = G.scene.fog; if (fg && (fg !== S.fog || Math.abs(fg.far - S.fset) > 0.01)) applyFar();   // 같은 경기 안에서 안개를 새로 만들거나(데스매치 라운드) 품질을 바꿔 안개 거리가 바뀐 경우
     if (!PERF.on || G.state !== 'play' || G.paused || document.visibilityState !== 'visible') { S.last = 0; S.t0 = 0; S.iv.length = 0; return; }
     if (!S.warm) S.warm = t + 4000;   // 경기 시작·재개 직후 4초는 재지 않음 (셰이더 준비 · 지형 스트리밍)
@@ -81532,7 +81699,7 @@ const Perf = (() => {
     applyPR(); applyFar();
   }
   const info = () => { if (SETTINGS.autoPerf === false) return ''; if (!lv) return S.inM ? '지금은 원래 화면 그대로입니다' : ''; return `지금 해상도 ${Math.round(PERF.rs * 100)}% · 먼 경치 ${Math.round(PERF.vf * 100)}%`; };
-  return { frame, setting, info, steps: STEPS, get lv() { return lv; }, set: (n) => setLv(n, 'dev'), state: () => Object.assign({ lv }, PERF, { freeze: S.freeze > performance.now(), hold: S.hold, inM: S.inM }) };
+  return { lobbyTurn, lobbyDt, lobbyState: () => Object.assign({}, L, { half: PERF.half, lrs: PERF.lrs }), frame, setting, info, steps: STEPS, get lv() { return lv; }, set: (n) => setLv(n, 'dev'), state: () => Object.assign({ lv }, PERF, { freeze: S.freeze > performance.now(), hold: S.hold, inM: S.inM }) };
 })();
 
 // ---------- 10_push.js ----------
@@ -90563,7 +90730,7 @@ const WinterLobby = (() => {
     const bC = T.bulbs.instanceColor, base = [], gC = T.glow.geometry.attributes.color; for (let i = 0; i < T.n; i++) base.push(new THREE.Color(BULB[i % BULB.length]));
     const fC = F.glow.geometry.attributes.color;
     return {
-      root,
+      root, keep: [T.star],   // keep: 매 프레임 움직이는 메시 — 나머지는 한 덩어리로 묶음 (10_lobbies_bake.js)
       env: { top: 0x1c2f63, hor: 0xf2c2ac, fog: 0xc6cce0, near: 24, far: 120, sun: 0xffd6b0, sunI: 1.0, hemiS: 0xcad8f2, hemiG: 0x6a5c5c, hemiI: 0.7, dir: [0.5, 0.66, 0.56], tint: [0xd6dcf0, 0.25] },
       update(dt, t) {
         for (let i = 0; i < T.n; i++) { const u = i / T.n, k = 0.35 + 0.65 * Math.max(0, Math.sin(t * 2.4 - u * 18 + (i % 6))) ** 2, c = _c.copy(base[i]).multiplyScalar(0.3 + 0.9 * k); bC.setXYZ(i, c.r, c.g, c.b); gC.setXYZ(i, c.r * 0.8, c.g * 0.8, c.b * 0.8); }
@@ -90751,6 +90918,7 @@ const Lobby = {
     } catch (e) { console.warn('로비 차량 생략', e); }
     const posts = []; for (let i = 0; i < 11; i++) { add(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 6), 0x777777, -15 + i * 3, 1.2, -11); posts.push([-15 + i * 3, 2.38, -11]); }
     const tg = new THREE.ConeGeometry(1.6, 5, 7), trees = []; for (let i = 0; i < 22; i++) { const a = -Math.PI * 0.95 + i / 21 * Math.PI * 0.9, r = 24 + Math.random() * 12; add(tg, 0x2e4a2a, Math.cos(a) * r, 2.5, Math.sin(a) * r); trees.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    try { LobbyBake.bake(base, [this.moto && this.moto.root]); } catch (e) { console.warn('로비 소품 묶기 생략', e); }   // v44.1 (10_lobbies_bake.js) 오토바이는 스킨 따라 바뀌므로 그대로
     // v30 로비 화면 (10_lobbies.js): 크리스마스 기지·보급 기지·뽑기/패스 로비·개발자 실험실 — 고른 것(파티원은 방장의 것)을 붙임
     this.ctx = { ground, base, pad, trees, posts, mesh: (geo, mat, x, y, z, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; return m; }, glowTex: () => LobbyArt.glowTex() };
     this.syncTheme();
@@ -90794,7 +90962,7 @@ const Lobby = {
     if (this.theme && this.theme.root) this.scene.remove(this.theme.root);
     this.themes = this.themes || Object.create(null);
     let T = this.themes[id];
-    if (!T) { const n0 = this.scene.children.length; try { T = LOBBY_FX[id](this.scene, this.ctx) || {}; } catch (e) { console.warn('로비 화면 생략', id, e); T = {}; while (this.scene.children.length > n0) this.scene.remove(this.scene.children[this.scene.children.length - 1]); } this.themes[id] = T; }   // 만들다 실패하면 그 사이 붙은 것을 떼어 냄
+    if (!T) { const n0 = this.scene.children.length; try { T = LOBBY_FX[id](this.scene, this.ctx) || {}; } catch (e) { console.warn('로비 화면 생략', id, e); T = {}; while (this.scene.children.length > n0) this.scene.remove(this.scene.children[this.scene.children.length - 1]); } this.themes[id] = T; if (T.root && T.bake) try { LobbyBake.bake(T.root, T.bake); } catch (e) { console.warn('로비 배경 묶기 생략', id, e); } }   // 만들다 실패하면 그 사이 붙은 것을 떼어 냄
     if (T.root) this.scene.add(T.root);
     const C = this.ctx; C.ground.material.color.setHex(T.ground !== undefined ? T.ground : 0x5b5a48); C.ground.visible = !T.hideGround;
     C.base.visible = !T.hideBase; C.pad.visible = !T.hidePad; C.pad.material.color.setHex(T.pad !== undefined ? T.pad : 0x3c3f3a);
@@ -91391,7 +91559,7 @@ const _sp = new THREE.Vector3();
 //  · farD: 120m 밖이면서 화면에서 키 5화소 미만(해상도·조준경 배율 반영) — 관절 자세는 네 프레임에 한 번, 그림자 없음, 안티에일리어싱이 없으면 가슴에 점(FarDots)
 //  · loD: farD 와 capD 중 가까운 쪽 — 그 밖은 총을 상자 하나로, 장비는 숨김 (rig.setFar · 상한이 걸린 몸 위에 장비만 옅게 묻히는 구간이 없게)
 const CHAR_FOG = 0.6, CAP_T = 0.5665, FAR_MIN = 120;
-const CV = { R: 220, Rs: 220, want: 220, objR: 0, zs: 0, fx: 0, fy: 0, fz: 1, cosA: 1, farD: FAR_MIN, loD: FAR_MIN, capD: Infinity, dots: null };
+const CV = { R: 220, Rs: 220, want: 220, objR: 0, zs: 0, fx: 0, fy: 0, fz: 1, cosA: 1, farD: FAR_MIN, loD: FAR_MIN, capD: Infinity, dots: null, zk: 0, pf: 0 };
 function charView(Q) {
   const p = G.player, cam = G.camera, fog = G.scene.fog;
   CV.R = Math.max(Q.botDraw, Math.round(BOT_SEE * 1.1));
@@ -91615,6 +91783,9 @@ G.update = function (dt) {
   //  v23 조준을 풀어 그리는 거리가 줄면 먼 구역도 바로 숨김 — 0.25초를 기다리면 다시 넓어진 시야에 안개색 건물·나무가 잔뜩 그려졌다
   const objR = Math.max(Q.far * (G.fogK ? G.fogK[1] : 1) * (PERF.on ? PERF.vf : 1), CV.want);   // v34.1 자동 성능 조절로 안개가 가까워지면 먼 구역도 그만큼 숨김
   if (W.streamTerrain && CV.objR > objR + 20) W.cullChunks(cam.x, cam.z, CV.objR = objR);
+  // v44.1 건물 묶음 칸 · 먼 지형 (02_world.js cullParts): 0.25초마다 · 조준경으로 당기거나 시야가 넓어지면 바로. 잔부품 거리는 배율만큼 멀어진다
+  const zk = Math.max(1, Math.tan(36 * DEG) / Math.tan(G.camera.fov * DEG / 2)), pf = G.scene.fog ? Math.max(G.scene.fog.far, CV.want) + 10 : 1e9;
+  if (W.cullParts && (lootCullT <= dt || zk > CV.zk * 1.08 || pf > CV.pf + 8)) W.cullParts(cam.x, cam.z, CV.pf = pf, (Q.fine || 90) * (CV.zk = zk));
   lootCullT -= dt;
   if (lootCullT <= 0) {
     lootCullT = 0.25;
@@ -91749,6 +91920,7 @@ G.applySettings = function (key) {
   applyCssVars();
 };
 function applyCssVars() {
+  document.body.classList.toggle('lite', SETTINGS.quality === 'low');   // v44.1 「낮음」: 창 뒤 흐림(backdrop-filter) 끔 — 움직이는 3D 위에서 매 프레임 다시 흐리게 하느라 GPU 를 많이 씀 (style.css)
   const s = document.documentElement.style;
   s.setProperty('--bs', SETTINGS.btnScale); s.setProperty('--hud-s', SETTINGS.hudScale); s.setProperty('--hud-o', SETTINGS.hudOpacity);
   // 조준점 색 · 크기는 v36.2 부터 10_hud_xhair.js 가 캔버스에 직접 그림 (CSS 변수 쓰지 않음)
@@ -91796,7 +91968,7 @@ const FpsBox = { n: 0, t0: 0, el: null, last: 0,
     if (el) { el.hidden = !show; if (show) el.textContent = this.last + ' FPS' + (SETTINGS.fps ? ' / ' + SETTINGS.fps : '') + (PERF.on && PERF.lv ? ' · 해상도 ' + Math.round(PERF.rs * 100) + '%' : ''); }
     this.n = 0; this.t0 = t;
   } };
-let _last = performance.now();
+let _last = performance.now(), pumpAt = 0, resCullAt = 0;
 function loop(ts) {
   requestAnimationFrame(loop);
   const t = performance.now();
@@ -91815,8 +91987,9 @@ function loop(ts) {
       else if (EvoLab.active) { EvoLab.update(dt); EvoLab.render(G.renderer); }   // v27 EPSILON EVOLUTION LAB (10_evo_lab.js)
       else if (UpgLab.active) { UpgLab.update(dt); UpgLab.render(G.renderer); }   // v28 UPGRADE LAB (10_upglab.js) — 열려 있는 동안 로비 3D 대신
       else if (ThrowLab.active) { ThrowLab.update(dt); ThrowLab.render(G.renderer); }   // v30.8 투척 스킨 효과 미리보기 (10_throwlab.js)
-      else if (!Watch.viewing()) { Lobby.update(dt); G.renderer.render(Lobby.scene, Lobby.cam); }   // 친구 관전 화면이 덮고 있으면 로비 3D 는 그리지 않음
-      Models.pump(5); Shop.pump();
+      else if (!Watch.viewing()) { if (Perf.lobbyTurn(dt)) { Lobby.update(Perf.lobbyDt()); G.renderer.render(Lobby.scene, Lobby.cam); } }   // 친구 관전 화면이 덮고 있으면 로비 3D 는 그리지 않음
+      // 아이콘 · 썸네일 미리 그리기: 오래 걸리는(약한) 기기에서는 쓴 시간의 4배를 쉬고 다음 것 — 예전엔 매 프레임 그려 로비에 들어온 뒤 한동안 끊겼다
+      { const p0 = performance.now(); if (p0 >= pumpAt) { Models.pump(5); Shop.pump(); const c = performance.now() - p0; pumpAt = c > 7 ? p0 + c * 5 : 0; } }
     }
     else if (G.scene) {
       if ((!G.paused || G.net) && (!off || G.net) && G.state === 'play') { GunSkin.update(dt * G.timeScale); G.update(dt * G.timeScale); } // 같이 하기는 메뉴를 열어도·화면이 끊겨도 멈추지 않는다
@@ -91824,6 +91997,7 @@ function loop(ts) {
         // 방장이 진 뒤에도 다른 팀 사람이 남아 있으면 경기를 계속 돌린다 (승부가 나거나 모두 나가면 멈춤)
         if (G.bgSim) { if (G.net && Net.isHost() && Net.othersPlaying() && aliveTeamCount() > 1) G.update(dt * G.timeScale); else G.bgSim = false; }
         VM.active = false; const a = performance.now() / 4000; G.camera.position.set(G.player.pos.x + Math.sin(a) * 10, G.player.pos.y + 6, G.player.pos.z + Math.cos(a) * 10); G.camera.lookAt(G.player.pos);
+        if (!G.bgSim && t >= resCullAt && W) { resCullAt = t + 300; const f = G.scene.fog ? G.scene.fog.far + 10 : 1e9; if (W.cullParts) W.cullParts(G.camera.position.x, G.camera.position.z, f, 90); if (W.streamTerrain) W.cullChunks(G.camera.position.x, G.camera.position.z, CV.objR = f); }   // v44.1 멀리 관전하다 끝나면 카메라가 내 자리로 돌아온다 — 경기 갱신이 멈춘 뒤라 여기서 칸을 다시 켬
         if (!G.bgSim && !G.training && !G.dm) ZoneFx.update(dt, true);   // v31.2 결산 화면: 자기장 벽 흐름만 (떠 있던 번개가 멈춘 채 남지 않게)
       }
       if (off) return;

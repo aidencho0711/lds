@@ -90,10 +90,10 @@ function queryBoxes(x0, z0, x1, z1, out) {
 // v22: key 'tex' = 무늬 재질(uv + 아틀라스 칸 trect) · 'lit' = 크리스마스 전구(반짝임 위상 tph)
 const _bc = new THREE.Color();
 class Batch {
-  constructor(key) { this.pos = []; this.nor = []; this.col = []; this.idx = []; this.tex = key === 'tex' || key === 'texo'; this.lit = key === 'lit'; if (this.tex) { this.uv = []; this.rc = []; } if (this.lit) this.ph = []; }
+  constructor(key) { this.pos = []; this.nor = []; this.col = []; this.idx = []; this.tex = key === 'tex' || key === 'texo'; this.lit = key === 'lit'; if (this.tex) { this.uv = []; this.rc = []; } if (this.lit) this.ph = []; this.pr = []; }   // pr: 조각(상자 · 면 · 모형)마다 [정점 시작, 색인 시작] — 아래 parts 가 조각째로 나눈다
   get vcount() { return this.pos.length / 3; }
   box(x0, y0, z0, x1, y1, z1, color, pat, uo) {
-    const c = new THREE.Color(color), b = this.vcount;
+    const c = new THREE.Color(color), b = this.vcount; this.pr.push(b, this.idx.length);
     const P = this.pos, N = this.nor, C = this.col, I = this.idx;
     if (this.tex) { // 면마다 세계 좌표 기준 uv (uo = 집 기준점 → 숫자가 작아 휴대폰 GPU 정밀도에서도 무늬가 깨지지 않음)
       const R = (pat || HTX.P.plain).r, sx = (pat || HTX.P.plain).sx, sy = (pat || HTX.P.plain).sy, ox = uo ? uo[0] : 0, oy = uo ? uo[1] : 0, oz = uo ? uo[2] : 0;
@@ -120,7 +120,7 @@ class Batch {
     const c = new THREE.Color(color);
     g = g.index ? g.toNonIndexed() : g.clone();
     g.applyMatrix4(matrix); g.computeVertexNormals();
-    const p = g.attributes.position.array, n = g.attributes.normal.array, b = this.vcount;
+    const p = g.attributes.position.array, n = g.attributes.normal.array, b = this.vcount; this.pr.push(b, this.idx.length);
     for (let i = 0; i < p.length; i += 3) {
       this.pos.push(p[i], p[i + 1], p[i + 2]); this.nor.push(n[i], n[i + 1], n[i + 2]);
       const shade = 0.85 + 0.15 * Math.max(0, n[i + 1]);
@@ -133,7 +133,7 @@ class Batch {
   }
   // 볼록 다각형(점 3~4개, 세계 좌표, 반시계) · pat: 무늬 · uv: [[u,v],…] (무늬 칸 단위)
   poly(W, color, pat, uv) {
-    const c = _bc.setHex(color), b = this.vcount, a = W[0], p = W[1], q = W[2];
+    const c = _bc.setHex(color), b = this.vcount, a = W[0], p = W[1], q = W[2]; this.pr.push(b, this.idx.length);
     let nx = (p[1] - a[1]) * (q[2] - a[2]) - (p[2] - a[2]) * (q[1] - a[1]), ny = (p[2] - a[2]) * (q[0] - a[0]) - (p[0] - a[0]) * (q[2] - a[2]), nz = (p[0] - a[0]) * (q[1] - a[1]) - (p[1] - a[1]) * (q[0] - a[0]);
     const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
     const sh = ny > 0.25 ? 0.9 + 0.12 * ny : ny < -0.25 ? 0.62 : 0.84 + 0.08 * Math.abs(nx);
@@ -146,9 +146,28 @@ class Batch {
   }
   // 전구: 팔면체 (빛을 받지 않는 재질이라 법선은 위로 고정)
   oct(x, y, z, s, color, ph) {
-    const c = _bc.setHex(color), b = this.vcount, V = [[x + s, y, z], [x - s, y, z], [x, y + s, z], [x, y - s, z], [x, y, z + s], [x, y, z - s]];
+    const c = _bc.setHex(color), b = this.vcount, V = [[x + s, y, z], [x - s, y, z], [x, y + s, z], [x, y - s, z], [x, y, z + s], [x, y, z - s]]; this.pr.push(b, this.idx.length);
     for (const v of V) { this.pos.push(v[0], v[1], v[2]); this.nor.push(0, 1, 0); this.col.push(c.r, c.g, c.b); if (this.lit) this.ph.push(ph); if (this.tex) { this.uv.push(0, 0); this.rc.push(0, 0, 0, 0); } }
     for (const [i, j, k] of [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [4, 3, 0], [1, 3, 4], [5, 3, 1], [0, 3, 5]]) this.idx.push(b + i, b + j, b + k);
+  }
+  // v44.1 묶음을 작은 칸으로 나눔 (조각은 자르지 않고 가운데가 있는 칸으로 통째로): cell = 큰 조각 칸 크기 · fcell = 잔부품 칸 크기(0 = 잔부품을 가르지 않음)
+  //  잔부품 = 가장 긴 변 0.7m 미만이거나, 둘째로 긴 변이 0.16m 미만인 가는 것(창살 · 몰딩 · 손잡이 …) — 멀리서는 1~2화소도 안 됨 (cullParts 가 가까울 때만 그림)
+  parts(cell, fcell) {
+    const P = this.pos, I = this.idx, pr = this.pr, out = new Map(), nv = this.vcount;
+    for (let q = 0; q < pr.length; q += 2) {
+      const v0 = pr[q], i0 = pr[q + 1], v1 = q + 2 < pr.length ? pr[q + 2] : nv, i1 = q + 3 < pr.length ? pr[q + 3] : I.length;
+      let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+      for (let v = v0; v < v1; v++) { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+      const a = x1 - x0, b = y1 - y0, c = z1 - z0, mx = Math.max(a, b, c), md = a + b + c - mx - Math.min(a, b, c), fine = fcell > 0 && (mx < 0.7 || md < 0.16), cs = fine ? fcell : cell;
+      const k = (fine ? 'f' : 'c') + Math.floor((x0 + x1) / 2 / cs) + ',' + Math.floor((z0 + z1) / 2 / cs);
+      let B = out.get(k); if (!B) { out.set(k, B = new Batch()); B.fine = fine; B.tex = this.tex; B.lit = this.lit; if (this.tex) { B.uv = []; B.rc = []; } if (this.lit) B.ph = []; }
+      const d = B.vcount - v0;
+      for (let v = v0 * 3; v < v1 * 3; v++) { B.pos.push(P[v]); B.nor.push(this.nor[v]); B.col.push(this.col[v]); }
+      if (this.tex) { for (let v = v0 * 2; v < v1 * 2; v++) B.uv.push(this.uv[v]); for (let v = v0 * 4; v < v1 * 4; v++) B.rc.push(this.rc[v]); }
+      if (this.lit) for (let v = v0; v < v1; v++) B.ph.push(this.ph[v]);
+      for (let i = i0; i < i1; i++) B.idx.push(I[i] + d);
+    }
+    return [...out.values()];
   }
   build(mat) {
     if (!this.pos.length) return null;
@@ -1215,10 +1234,17 @@ async function generateWorld(mapId, scene, progress) {
     const m = new THREE.Mesh(g, terrMat); m.receiveShadow = true;
     return m;
   }
+  // v44.1 안개에 다 묻힌 먼 지형: 정점은 같이 쓰고 색인만 성긴 것으로 (칸의 산등성이 윤곽만 남으면 되므로 · cullParts 가 바꿈)
+  function farTerrain(m) {
+    let st = 0; for (const q of [5, 6, 4, 8, 3, 2]) if (per % q === 0) { st = q; break; } if (!st || per < 12) return;
+    const g = m.geometry, f = new THREE.BufferGeometry(), idx = [], N = per + 1; for (const n in g.attributes) f.setAttribute(n, g.attributes[n]);
+    for (let j = 0; j < per; j += st) for (let i = 0; i < per; i += st) { const a = j * N + i, b = a + st, c = a + N * st, d = c + st; idx.push(a, c, b, b, c, d); }
+    f.setIndex(idx); f.boundingSphere = g.boundingSphere; m.userData.tl = [g, f];
+  }
   // v42.6 지형 메시는 도로 다듬기(아래 roadRework — 식생 뒤)가 높이맵을 고친 다음에 만든다
   function buildTerrain() {
   w.terrain = [];
-  if (!big) { for (let cj = 0; cj < TCH; cj++) for (let ci = 0; ci < TCH; ci++) { const m = terrainChunk(ci, cj); w.objects.add(m); w.terrain.push(m); } }
+  if (!big) { for (let cj = 0; cj < TCH; cj++) for (let ci = 0; ci < TCH; ci++) { const m = terrainChunk(ci, cj); w.objects.add(m); w.terrain.push(m); farTerrain(m); } }
   else {
     const live = new Map(), cs = SIZE / TCH;
     // 카메라 주변 청크 유지: 반경 안은 생성(한 번에 최대 maxNew개), 멀어진 것은 해제
@@ -1228,10 +1254,10 @@ async function generateWorld(mapId, scene, progress) {
       for (let cj = 0; cj < TCH; cj++) for (let ci = 0; ci < TCH; ci++) {
         const x = -HALF + (ci + 0.5) * cs, z = -HALF + (cj + 0.5) * cs, d = Math.max(0, Math.hypot(x - cx, z - cz) - cs * 0.71), k = cj * TCH + ci;
         if (d < keep && !live.has(k)) want.push([d, ci, cj, k]);
-        else if (d > keep + 600 && live.has(k)) { const m = live.get(k); w.objects.remove(m); m.geometry.dispose(); live.delete(k); }
+        else if (d > keep + 600 && live.has(k)) { const m = live.get(k); w.objects.remove(m); if (m.userData.tl) for (const g of m.userData.tl) g.dispose(); else m.geometry.dispose(); live.delete(k); }
       }
       want.sort((a, b) => a[0] - b[0]);
-      for (const [, ci, cj, k] of want) { if (made >= maxNew) break; const m = terrainChunk(ci, cj); w.objects.add(m); live.set(k, m); made++; }
+      for (const [, ci, cj, k] of want) { if (made >= maxNew) break; const m = terrainChunk(ci, cj); farTerrain(m); w.objects.add(m); live.set(k, m); made++; }
       return want.length - made;
     };
     w.terrainLive = live;
@@ -1352,11 +1378,20 @@ async function generateWorld(mapId, scene, progress) {
   // ----- 병합 메시 확정 -----
   const solidMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const fenceMat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.45, depthWrite: false });
-  for (const [, v] of batches) { const m = v.b.build(v.key === 'fence' ? fenceMat : v.key === 'tex' ? HTX.mat() : v.key === 'texo' ? HTX.matOff() : v.key === 'lit' ? HTX.lit() : solidMat); if (m) { if (v.key === 'fence' || v.key === 'lit') m.castShadow = false; if (v.key === 'lit') m.receiveShadow = false; w.objects.add(m); regChunk(v.c, m); } }
+  //  v44.1 묶음은 작은 칸으로 다시 나눠 시야 · 거리로 거른다 — 예전엔 작은 섬도 250m 칸이 통째로 늘 그려졌다 (칼덴 「낮음」 한 화면 50만~80만 삼각형)
+  //   모든 정점이 세계 좌표라 행렬은 늘 단위 행렬 → stat 묶음은 행렬 갱신도 쉼
+  const stat = new THREE.Group(), PT = w.parts = []; stat.updateMatrixWorld = () => {}; w.objects.add(stat);
+  for (const [, v] of batches) for (const pb of v.b.parts(125, v.key === 'fence' || v.key === 'lit' ? 0 : 62.5)) { const m = pb.build(v.key === 'fence' ? fenceMat : v.key === 'tex' ? HTX.mat() : v.key === 'texo' ? HTX.matOff() : v.key === 'lit' ? HTX.lit() : solidMat); if (m) { if (v.key === 'fence' || v.key === 'lit') m.castShadow = false; if (v.key === 'lit') m.receiveShadow = false; m.matrixAutoUpdate = false; stat.add(m); const s = m.geometry.boundingSphere; PT.push({ m, x: s.center.x, z: s.center.z, r: s.radius, fine: pb.fine }); } }
   // 생성용 임시 자료 해제 (스트리밍 클로저가 이 함수 범위를 붙잡고 있어 직접 비워야 GC된다)
   batches.clear(); fpGrid.length = 0; w.footprints.length = 0;
   // 대형 맵 구역 숨김 (카메라 거리 기준)
   w.cullChunks = (cx, cz, far) => { if (!big) return; for (const e of w.chunkObjs.values()) { const vis = Math.hypot(e.x - cx, e.z - cz) < far + SIZE / CH * 0.75; for (const o of e.objs) o.visible = vis; } };
+
+  // v44.1 칸 숨김: far = 안개 끝(조준경으로 캐릭터를 그리는 거리가 더 멀면 그만큼) · fine = 잔부품 거리 (둘 다 칸의 가까운 쪽 끝 기준)
+  w.cullParts = (cx, cz, far, fine) => {
+    for (const p of PT) p.m.visible = Math.hypot(p.x - cx, p.z - cz) - p.r < (p.fine ? Math.min(far, fine) : far);
+    for (const m of w.terrainLive ? w.terrainLive.values() : w.terrain || []) { const tl = m.userData.tl; if (!tl) continue; const s = tl[0].boundingSphere, g = Math.hypot(s.center.x - cx, s.center.z - cz) - s.radius > far ? tl[1] : tl[0]; if (m.geometry !== g) m.geometry = g; }
+  };
 
   await yieldUI(0.8, '미니맵 렌더링');
   buildMinimapImage(w);

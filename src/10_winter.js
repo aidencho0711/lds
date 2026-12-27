@@ -234,7 +234,7 @@ const WinterLobby = (() => {
     const bC = T.bulbs.instanceColor, base = [], gC = T.glow.geometry.attributes.color; for (let i = 0; i < T.n; i++) base.push(new THREE.Color(BULB[i % BULB.length]));
     const fC = F.glow.geometry.attributes.color;
     return {
-      root,
+      root, keep: [T.star],   // keep: 매 프레임 움직이는 메시 — 나머지는 한 덩어리로 묶음 (10_lobbies_bake.js)
       env: { top: 0x1c2f63, hor: 0xf2c2ac, fog: 0xc6cce0, near: 24, far: 120, sun: 0xffd6b0, sunI: 1.0, hemiS: 0xcad8f2, hemiG: 0x6a5c5c, hemiI: 0.7, dir: [0.5, 0.66, 0.56], tint: [0xd6dcf0, 0.25] },
       update(dt, t) {
         for (let i = 0; i < T.n; i++) { const u = i / T.n, k = 0.35 + 0.65 * Math.max(0, Math.sin(t * 2.4 - u * 18 + (i % 6))) ** 2, c = _c.copy(base[i]).multiplyScalar(0.3 + 0.9 * k); bC.setXYZ(i, c.r, c.g, c.b); gC.setXYZ(i, c.r * 0.8, c.g * 0.8, c.b * 0.8); }

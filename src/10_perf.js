@@ -7,7 +7,7 @@
 //    시야 = 안개 끝(fog.far) — 칼덴 나무·덤불 고르기와 대형 맵 구역 숨김이 이것을 따른다. 캐릭터를 그리는 거리는 그대로(공정)
 //  · 낮춰도 프레임이 오르지 않으면(브라우저 절전 30fps 묶임 · CPU 가 버거움) 두 단계 만에 되돌리고 90초 동안 더 낮추지 않음
 //  · 되돌린 직후 다시 떨어지면 되돌리기를 점점 늦게(15 → 45 → 120초) — 오르락내리락 깜박임 방지
-//  · 경기(play · result)에만 적용 — 로비 해상도는 그대로 · 고른 단계는 이 기기에 기억해 다음 경기는 한 단계 위에서 시작
+//  · 경기(play · result)와 로비를 따로 잼 (로비는 v44.1 — 아래 lobby) · 고른 단계는 이 기기에 기억해 다음 경기는 한 단계 위에서 시작
 // ============================================================
 const Perf = (() => {
   const STEPS = [[1, 1], [0.85, 1], [0.85, 0.85], [0.72, 0.85], [0.72, 0.72], [0.6, 0.72], [0.5, 0.72]];
@@ -55,12 +55,35 @@ const Perf = (() => {
       if (++S.up >= 3 && t >= S.hold) { S.up = 0; S.tries.length = 0; setLv(lv - 1, 'up'); S.upT = t; }
     } else S.up = 0;
   }
+  // ---------- v44.1 로비 ----------
+  //  로비는 경기와 따로 잼: 2초 평균 FPS 가 목표의 80% 아래면 해상도 85 → 72 → 60%, 그래도(또는 해상도가 소용없으면) 로비 3D 만 한 프레임 걸러 그림 — 메뉴 · 글자 · 누르기는 그대로
+  //  95% 를 12초 넘게 지키면 한 단계 되돌리고, 되돌린 뒤 또 떨어지면 다음은 훨씬 늦게
+  const LS = [1, 0.85, 0.72, 0.6], L = { lv: 0, t0: 0, n: 0, last: 0, warm: 0, good: 0, need: 6, upT: 0, b4: 0, acc: 0, flip: false, inL: false };
+  function lobbySet(lv, rs) { L.lv = lv; PERF.half = lv > 3; PERF.lrs = rs !== undefined ? rs : LS[Math.min(lv, 3)]; L.flip = true; if (!PERF.on) applyPR(); }   // flip: 해상도를 바꾸면 화면이 지워지므로 이번 프레임은 꼭 그림
+  function lobby(t) {
+    const on = G.state === 'lobby' && SETTINGS.autoPerf !== false && document.visibilityState === 'visible';
+    if (!on) { L.inL = false; if (SETTINGS.autoPerf === false && (L.lv || PERF.lrs !== 1)) lobbySet(0); return; }
+    if (!L.inL) { L.inL = true; L.warm = t + 5000; L.t0 = 0; L.good = 0; L.b4 = 0; }
+    if (t < L.warm || (L.last && t - L.last > 400)) { L.last = t; L.t0 = 0; return; }   // 들어온 직후 · 크게 한 번 멈춘 곳(창 열기)은 재지 않음
+    L.last = t; if (!L.t0) { L.t0 = t; L.n = 0; return; }
+    L.n++; if (t - L.t0 < 2000) return;
+    const fps = L.n * 1000 / (t - L.t0), cap = Math.min(SETTINGS.fps || 60, 60); L.t0 = 0; L.fps = fps;
+    if (fps < cap * 0.8) {
+      L.good = 0; if (L.upT && t - L.upT < 9000) L.need = Math.min(150, L.need * 4); L.upT = 0;
+      if (L.lv < 4) { const no = L.b4 && fps < L.b4 * 1.05; L.b4 = fps; const slow = fps < cap * 0.6;   // 걸러 그리기는 36fps 아래에서만 (45fps 쯤 나오는 기기를 30 으로 끌어내리지 않게)
+        if (no) { if (slow) lobbySet(4, L.lv < 3 ? 1 : 0.72); else L.b4 = 0; } else if (L.lv < 3 || slow) lobbySet(L.lv + 1, L.lv === 3 ? 0.6 : undefined); }   // 해상도를 낮춰도 그대로 = CPU 가 버거움 → 해상도는 되돌리고 걸러 그리기
+    } else { L.b4 = 0; if (fps >= cap * 0.95 && L.lv > 0 && ++L.good >= L.need) { L.good = 0; L.upT = t; lobbySet(L.lv - 1); } }
+  }
+  // 이번 프레임에 로비 3D 를 그릴 차례인가 · 거른 만큼 쌓인 시간
+  function lobbyTurn(dt) { L.acc += dt; if (PERF.half && (L.flip = !L.flip)) return false; return true; }
+  function lobbyDt() { const d = Math.min(L.acc, 0.1); L.acc = 0; return d; }
   // loop() 가 그린 프레임마다 부름 (t = performance.now()) · 여기서 난 오류가 그리기 루프를 멈추지 않게 감쌈
   function frame(t) { try { frame0(t); } catch (e) { if (!S.err) { S.err = 1; console.error(e); } } }
   function frame0(t) {
     const inM = (G.state === 'play' || G.state === 'result') && !!G.scene;
     if (inM !== S.inM) { if (inM) enter(); else leave(); }
-    if (!inM) return;
+    if (!inM) { lobby(t); return; }
+    L.inL = false;
     const fg = G.scene.fog; if (fg && (fg !== S.fog || Math.abs(fg.far - S.fset) > 0.01)) applyFar();   // 같은 경기 안에서 안개를 새로 만들거나(데스매치 라운드) 품질을 바꿔 안개 거리가 바뀐 경우
     if (!PERF.on || G.state !== 'play' || G.paused || document.visibilityState !== 'visible') { S.last = 0; S.t0 = 0; S.iv.length = 0; return; }
     if (!S.warm) S.warm = t + 4000;   // 경기 시작·재개 직후 4초는 재지 않음 (셰이더 준비 · 지형 스트리밍)
@@ -81,5 +104,5 @@ const Perf = (() => {
     applyPR(); applyFar();
   }
   const info = () => { if (SETTINGS.autoPerf === false) return ''; if (!lv) return S.inM ? '지금은 원래 화면 그대로입니다' : ''; return `지금 해상도 ${Math.round(PERF.rs * 100)}% · 먼 경치 ${Math.round(PERF.vf * 100)}%`; };
-  return { frame, setting, info, steps: STEPS, get lv() { return lv; }, set: (n) => setLv(n, 'dev'), state: () => Object.assign({ lv }, PERF, { freeze: S.freeze > performance.now(), hold: S.hold, inM: S.inM }) };
+  return { lobbyTurn, lobbyDt, lobbyState: () => Object.assign({}, L, { half: PERF.half, lrs: PERF.lrs }), frame, setting, info, steps: STEPS, get lv() { return lv; }, set: (n) => setLv(n, 'dev'), state: () => Object.assign({ lv }, PERF, { freeze: S.freeze > performance.now(), hold: S.hold, inM: S.inM }) };
 })();

@@ -68,7 +68,7 @@ const LobbyArt = {
 // 보급 기지: 기본 소품만 (11_game.js Lobby.init 이 만든 그대로)
 LOBBY_FX.base = () => ({ root: new THREE.Group() });
 // 크리스마스 기지: 눈 덮인 기지 (10_winter.js) — 차갑고 뿌연 공기
-LOBBY_FX.xmas = (sc, o) => { const W = WinterLobby.build(sc, o); sc.remove(W.root); return { root: W.root, update: W.update, ground: 0xe1e9ef, env: W.env || { tint: [WINTER.fog, 0.45] }, pad: 0x6e1820, pale: true }; };
+LOBBY_FX.xmas = (sc, o) => { const W = WinterLobby.build(sc, o); sc.remove(W.root); return { root: W.root, bake: W.keep, update: W.update, ground: 0xe1e9ef, env: W.env || { tint: [WINTER.fog, 0.45] }, pad: 0x6e1820, pale: true }; };
 LOBBY_PIC.base = (c, w, h) => {
   const A = LobbyArt; A.sky(c, w, h, ['#4f86c6', '#a9c3d6', '#cfdde4']); A.hill(c, w, h, h * 0.55, 6, '#3a5236', 5);
   c.fillStyle = '#a8452f'; c.fillRect(w * 0.7, h * 0.5, w * 0.22, h * 0.17); c.fillStyle = '#2f6a8a'; c.fillRect(w * 0.06, h * 0.52, w * 0.2, h * 0.16);

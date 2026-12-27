@@ -32,9 +32,9 @@ const LobbyMus = (() => {
   // 악기 묶음 (오디오 컨텍스트 하나에 한 벌): 악기마다 버스 → (좌우 자리) → 출력 + 잔향 보내기
   function rig(ctx, dest) {
     const sr = ctx.sampleRate, out = ctx.createGain(); out.connect(dest);
-    const ir = ctx.createBuffer(2, Math.floor(sr * 2.0), sr);   // 잔향: 부드럽게 퍼지는 2초 꼬리 (좌우 따로)
-    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { lp = lp * 0.7 + (Math.random() * 2 - 1) * 0.3; d[i] = lp * Math.exp(-i / sr * 2.6) * Math.min(1, i / (sr * 0.012)); } }
-    const verb = ctx.createConvolver(); verb.buffer = ir; const wet = ctx.createGain(); wet.gain.value = 0.5; verb.connect(wet); wet.connect(out);
+    const lite = Audio.lite, nc = lite ? 1 : 2, ir = ctx.createBuffer(nc, Math.floor(sr * (lite ? 1.1 : 2.0)), sr);   // 잔향: 부드럽게 퍼지는 2초 꼬리 (좌우 따로)
+    for (let c = 0; c < nc; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { lp = lp * 0.7 + (Math.random() * 2 - 1) * 0.3; d[i] = lp * Math.exp(-i / sr * 2.6) * Math.min(1, i / (sr * 0.012)); } }
+    const verb = ctx.createConvolver(); verb.buffer = ir; if (lite) { verb.channelCount = 1; verb.channelCountMode = 'explicit'; } const wet = ctx.createGain(); wet.gain.value = 0.5; verb.connect(wet); wet.connect(out);
     const nz = ctx.createBuffer(1, sr, sr); { const d = nz.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     const bus = (rv, pan) => {
       const b = ctx.createGain(); let n = b;

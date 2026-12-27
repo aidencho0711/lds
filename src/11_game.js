@@ -167,6 +167,7 @@ const Lobby = {
     } catch (e) { console.warn('로비 차량 생략', e); }
     const posts = []; for (let i = 0; i < 11; i++) { add(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 6), 0x777777, -15 + i * 3, 1.2, -11); posts.push([-15 + i * 3, 2.38, -11]); }
     const tg = new THREE.ConeGeometry(1.6, 5, 7), trees = []; for (let i = 0; i < 22; i++) { const a = -Math.PI * 0.95 + i / 21 * Math.PI * 0.9, r = 24 + Math.random() * 12; add(tg, 0x2e4a2a, Math.cos(a) * r, 2.5, Math.sin(a) * r); trees.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    try { LobbyBake.bake(base, [this.moto && this.moto.root]); } catch (e) { console.warn('로비 소품 묶기 생략', e); }   // v44.1 (10_lobbies_bake.js) 오토바이는 스킨 따라 바뀌므로 그대로
     // v30 로비 화면 (10_lobbies.js): 크리스마스 기지·보급 기지·뽑기/패스 로비·개발자 실험실 — 고른 것(파티원은 방장의 것)을 붙임
     this.ctx = { ground, base, pad, trees, posts, mesh: (geo, mat, x, y, z, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; return m; }, glowTex: () => LobbyArt.glowTex() };
     this.syncTheme();
@@ -210,7 +211,7 @@ const Lobby = {
     if (this.theme && this.theme.root) this.scene.remove(this.theme.root);
     this.themes = this.themes || Object.create(null);
     let T = this.themes[id];
-    if (!T) { const n0 = this.scene.children.length; try { T = LOBBY_FX[id](this.scene, this.ctx) || {}; } catch (e) { console.warn('로비 화면 생략', id, e); T = {}; while (this.scene.children.length > n0) this.scene.remove(this.scene.children[this.scene.children.length - 1]); } this.themes[id] = T; }   // 만들다 실패하면 그 사이 붙은 것을 떼어 냄
+    if (!T) { const n0 = this.scene.children.length; try { T = LOBBY_FX[id](this.scene, this.ctx) || {}; } catch (e) { console.warn('로비 화면 생략', id, e); T = {}; while (this.scene.children.length > n0) this.scene.remove(this.scene.children[this.scene.children.length - 1]); } this.themes[id] = T; if (T.root && T.bake) try { LobbyBake.bake(T.root, T.bake); } catch (e) { console.warn('로비 배경 묶기 생략', id, e); } }   // 만들다 실패하면 그 사이 붙은 것을 떼어 냄
     if (T.root) this.scene.add(T.root);
     const C = this.ctx; C.ground.material.color.setHex(T.ground !== undefined ? T.ground : 0x5b5a48); C.ground.visible = !T.hideGround;
     C.base.visible = !T.hideBase; C.pad.visible = !T.hidePad; C.pad.material.color.setHex(T.pad !== undefined ? T.pad : 0x3c3f3a);
@@ -807,7 +808,7 @@ const _sp = new THREE.Vector3();
 //  · farD: 120m 밖이면서 화면에서 키 5화소 미만(해상도·조준경 배율 반영) — 관절 자세는 네 프레임에 한 번, 그림자 없음, 안티에일리어싱이 없으면 가슴에 점(FarDots)
 //  · loD: farD 와 capD 중 가까운 쪽 — 그 밖은 총을 상자 하나로, 장비는 숨김 (rig.setFar · 상한이 걸린 몸 위에 장비만 옅게 묻히는 구간이 없게)
 const CHAR_FOG = 0.6, CAP_T = 0.5665, FAR_MIN = 120;
-const CV = { R: 220, Rs: 220, want: 220, objR: 0, zs: 0, fx: 0, fy: 0, fz: 1, cosA: 1, farD: FAR_MIN, loD: FAR_MIN, capD: Infinity, dots: null };
+const CV = { R: 220, Rs: 220, want: 220, objR: 0, zs: 0, fx: 0, fy: 0, fz: 1, cosA: 1, farD: FAR_MIN, loD: FAR_MIN, capD: Infinity, dots: null, zk: 0, pf: 0 };
 function charView(Q) {
   const p = G.player, cam = G.camera, fog = G.scene.fog;
   CV.R = Math.max(Q.botDraw, Math.round(BOT_SEE * 1.1));
@@ -1031,6 +1032,9 @@ G.update = function (dt) {
   //  v23 조준을 풀어 그리는 거리가 줄면 먼 구역도 바로 숨김 — 0.25초를 기다리면 다시 넓어진 시야에 안개색 건물·나무가 잔뜩 그려졌다
   const objR = Math.max(Q.far * (G.fogK ? G.fogK[1] : 1) * (PERF.on ? PERF.vf : 1), CV.want);   // v34.1 자동 성능 조절로 안개가 가까워지면 먼 구역도 그만큼 숨김
   if (W.streamTerrain && CV.objR > objR + 20) W.cullChunks(cam.x, cam.z, CV.objR = objR);
+  // v44.1 건물 묶음 칸 · 먼 지형 (02_world.js cullParts): 0.25초마다 · 조준경으로 당기거나 시야가 넓어지면 바로. 잔부품 거리는 배율만큼 멀어진다
+  const zk = Math.max(1, Math.tan(36 * DEG) / Math.tan(G.camera.fov * DEG / 2)), pf = G.scene.fog ? Math.max(G.scene.fog.far, CV.want) + 10 : 1e9;
+  if (W.cullParts && (lootCullT <= dt || zk > CV.zk * 1.08 || pf > CV.pf + 8)) W.cullParts(cam.x, cam.z, CV.pf = pf, (Q.fine || 90) * (CV.zk = zk));
   lootCullT -= dt;
   if (lootCullT <= 0) {
     lootCullT = 0.25;
@@ -1165,6 +1169,7 @@ G.applySettings = function (key) {
   applyCssVars();
 };
 function applyCssVars() {
+  document.body.classList.toggle('lite', SETTINGS.quality === 'low');   // v44.1 「낮음」: 창 뒤 흐림(backdrop-filter) 끔 — 움직이는 3D 위에서 매 프레임 다시 흐리게 하느라 GPU 를 많이 씀 (style.css)
   const s = document.documentElement.style;
   s.setProperty('--bs', SETTINGS.btnScale); s.setProperty('--hud-s', SETTINGS.hudScale); s.setProperty('--hud-o', SETTINGS.hudOpacity);
   // 조준점 색 · 크기는 v36.2 부터 10_hud_xhair.js 가 캔버스에 직접 그림 (CSS 변수 쓰지 않음)
@@ -1212,7 +1217,7 @@ const FpsBox = { n: 0, t0: 0, el: null, last: 0,
     if (el) { el.hidden = !show; if (show) el.textContent = this.last + ' FPS' + (SETTINGS.fps ? ' / ' + SETTINGS.fps : '') + (PERF.on && PERF.lv ? ' · 해상도 ' + Math.round(PERF.rs * 100) + '%' : ''); }
     this.n = 0; this.t0 = t;
   } };
-let _last = performance.now();
+let _last = performance.now(), pumpAt = 0, resCullAt = 0;
 function loop(ts) {
   requestAnimationFrame(loop);
   const t = performance.now();
@@ -1231,8 +1236,9 @@ function loop(ts) {
       else if (EvoLab.active) { EvoLab.update(dt); EvoLab.render(G.renderer); }   // v27 EPSILON EVOLUTION LAB (10_evo_lab.js)
       else if (UpgLab.active) { UpgLab.update(dt); UpgLab.render(G.renderer); }   // v28 UPGRADE LAB (10_upglab.js) — 열려 있는 동안 로비 3D 대신
       else if (ThrowLab.active) { ThrowLab.update(dt); ThrowLab.render(G.renderer); }   // v30.8 투척 스킨 효과 미리보기 (10_throwlab.js)
-      else if (!Watch.viewing()) { Lobby.update(dt); G.renderer.render(Lobby.scene, Lobby.cam); }   // 친구 관전 화면이 덮고 있으면 로비 3D 는 그리지 않음
-      Models.pump(5); Shop.pump();
+      else if (!Watch.viewing()) { if (Perf.lobbyTurn(dt)) { Lobby.update(Perf.lobbyDt()); G.renderer.render(Lobby.scene, Lobby.cam); } }   // 친구 관전 화면이 덮고 있으면 로비 3D 는 그리지 않음
+      // 아이콘 · 썸네일 미리 그리기: 오래 걸리는(약한) 기기에서는 쓴 시간의 4배를 쉬고 다음 것 — 예전엔 매 프레임 그려 로비에 들어온 뒤 한동안 끊겼다
+      { const p0 = performance.now(); if (p0 >= pumpAt) { Models.pump(5); Shop.pump(); const c = performance.now() - p0; pumpAt = c > 7 ? p0 + c * 5 : 0; } }
     }
     else if (G.scene) {
       if ((!G.paused || G.net) && (!off || G.net) && G.state === 'play') { GunSkin.update(dt * G.timeScale); G.update(dt * G.timeScale); } // 같이 하기는 메뉴를 열어도·화면이 끊겨도 멈추지 않는다
@@ -1240,6 +1246,7 @@ function loop(ts) {
         // 방장이 진 뒤에도 다른 팀 사람이 남아 있으면 경기를 계속 돌린다 (승부가 나거나 모두 나가면 멈춤)
         if (G.bgSim) { if (G.net && Net.isHost() && Net.othersPlaying() && aliveTeamCount() > 1) G.update(dt * G.timeScale); else G.bgSim = false; }
         VM.active = false; const a = performance.now() / 4000; G.camera.position.set(G.player.pos.x + Math.sin(a) * 10, G.player.pos.y + 6, G.player.pos.z + Math.cos(a) * 10); G.camera.lookAt(G.player.pos);
+        if (!G.bgSim && t >= resCullAt && W) { resCullAt = t + 300; const f = G.scene.fog ? G.scene.fog.far + 10 : 1e9; if (W.cullParts) W.cullParts(G.camera.position.x, G.camera.position.z, f, 90); if (W.streamTerrain) W.cullChunks(G.camera.position.x, G.camera.position.z, CV.objR = f); }   // v44.1 멀리 관전하다 끝나면 카메라가 내 자리로 돌아온다 — 경기 갱신이 멈춘 뒤라 여기서 칸을 다시 켬
         if (!G.bgSim && !G.training && !G.dm) ZoneFx.update(dt, true);   // v31.2 결산 화면: 자기장 벽 흐름만 (떠 있던 번개가 멈춘 채 남지 않게)
       }
       if (off) return;
