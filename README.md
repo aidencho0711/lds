@@ -22,6 +22,8 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 | 02_world_arena.js | **v22** 데스매치·대결 아레나 3곳(`MAPS.factory·ruins·town`, `layout` 이 짓는 함수): 녹슨 공장 · 모래 사원 · 골목 마을 — 컨테이너 야드와 같은 72×72m 틀(반쪽을 짓고 180° 회전 · 출발 구역 가림벽 · 출발 지점 16곳씩 · 미니맵 사각형). 무작위·선택은 `ARENAS`·`SETTINGS.arena`(00_core.js), 같이 하기·매칭은 방장이 `cfg.arena` |
 | 02_world_derby.js | **v44** 차량 난투 경기장 3곳(`MAPS.bowl·quarry·icelake`, `derbyLayouts(H)` — 02_world_arena.js 가 부름): 크래시 볼 208m · 용암 채석장 200m · 빙판 호수 200m. 바닥 그림(`FL.draw`) · 관중 · 전광판 · 용암 폭포 · 등대, 위험 자리 `A.hazards`, 발사대 `A.jpads`, 부스트 `A.dpads`, 렌치 `A.dpicks` |
 | 02_world_house.js | **v22** 집 외형: buildHouse 가 바닥·벽·문·층·계단·전리품·충돌 상자를 예전 그대로 만든 뒤 겉모습만 덧붙임(충돌 없음). 집마다 위치 시드 난수로 양식(시골집·농가·벽돌·돌·통나무·도시 상가·현대식·막사·정글·열대·진저브레드) → 지붕(박공·앞박공·모임)·처마·창틀·덧창·꽃상자·현관 차양·문짝·굴뚝·난간 살·간판·차양막·실외기. 무늬 아틀라스(`HTX`, 캔버스 1024², 판자·벽돌·돌·통나무·회벽·기와·너와·슬레이트·함석·초가·눈·간판) + `fract`·`textureGrad` 셰이더, 크리스마스 섬 장식(눈·고드름·전구·화환·선물·트리) |
+| 02_sky.js | **v44.3** 하늘 `Sky` · `SKIES`: Poly Haven CC0 하늘 사진(`assets/sky/*.webp` — `tools/sky_bake.py`)을 늦게 받아 입힘 · 사진의 해를 `TIMES.dir` 에 맞춰 돌림 · 지평선은 `scene.fog.color` 로 녹임 · 받기 전 · 자기 색을 정한 로비는 예전 색 띠(`skyDome`) · `LOOK`(방향 → 하늘 색)은 물웅덩이 반사도 씀 |
+| 02_world_photo.js | **v44.3** 벽 · 땅 사진 재질 `Photo`(텍스처 배열 13층 · 색 + 법선 · 거칠기 · 높이 · `assets/photo/*.webp` — `tools/photo_bake.py`)와 훈련장 「사진 무늬 구역」 `photoCorner` — 무늬 묶음 키 `'pho'` · 집은 `setPho(true)` 로 감싸 `buildHouse` 그대로 · 바닥은 판 하나(`Photo.ground`) |
 | 02_world_xmas.js | **v22** 크리스마스 섬(1.5km, `MAPS.xmas.v2 = 'xmas'`): v2 생성기 단계마다 끼어듦 — 지형·얼어붙은 호수(`xmLayout`) · 지역(`xmPlacePois`) · 눈 표면(`xmSurf`) · 북극성 광장·산타 공방·은빛 호수·눈꽃 산장(`xmBuild`) · 눈 쌓인 숲(`xmVegetation`) · 내리는 눈·전구 반짝임(`XmasFx`) |
 | 03_nav.js | 64m 타일 지연 생성 1m 격자(LRU 2400타일) + 거친 격자(작은 맵 6m 정확 / 8km 16m 근사) 2단계 A*, 160m 창 세부 탐색, 실패 캐시. 막힌 칸에서 출발/도착 시 벽 너머 칸으로 붙지 않도록 광선 검사 |
 | 04_body.js | 사람 몸: 뼈대 33개, 절차적 스킨드 메시(관절에서 끊기지 않고 휨, 손가락·얼굴·머리카락), 옷 슬롯 생성기와 스킨 표(`Body.SKINS`), 질감 아틀라스, 가까이/멀리 메시 |
@@ -3688,3 +3690,15 @@ S1897 · DBS(펌프) · S686(중절식) 장전을 다시 짰다. **장전 시간
 - 수치는 모두 `10_dm_modes.js` 의 `DCAR`(dk · atk · cd) · `GH` · `BELL` · `THL` · `KN` · `LS` · `HORSE_ATK`. 오토바이 받는 피해도 이제 `DCAR.moto.dk` 하나만 봄(예전엔 `vehDmgK` 에 따로 적혀 있었음).
 - 펑크 연계(`BELL.pun`): 펑크(`v.punT`) 상태는 모든 기기가 알고 있으니 추가 피해는 그 차를 움직이는 기기만 줌 — 새 메시지 없음 · NET_VER 그대로.
 - 자전거 봇: 두 능력이 모두 식는 동안에만 적 둘레를 돎 · 능력 쓰는 확률 2배.
+
+## v44.3 — 현실적인 하늘 · 훈련장 「사진 무늬 구역」 (2026-12-28)
+
+- **하늘** `02_sky.js` — 예전 하늘은 위아래 두 색을 섞은 띠였음. Poly Haven CC0 HDRI 두 장(낮 · 해 질 녘)을 `tools/sky_bake.py` 가 지평선 위만 4096×1024 WebP(약 0.2MB)로 구움. `TIMES[..].sky` 가 사진 이름.
+  - 사진의 해는 가로 가운데(u = 0.5) → `TIMES.dir` 의 방위로 돌리고, 해 높이는 사진과 게임의 차이를 −5~+8° 안에서만 당겨 맞춤(더 당기면 구름이 늘어짐).
+  - `renderOrder 1000` + 깊이 맨 뒤(`xyww`) — 건물 · 땅에 가린 하늘은 픽셀 계산을 하지 않음. 받기 전 · 실패하면 색 띠, 오면 0.9초에 걸쳐 나타남(다섯 번까지 다시 받음).
+  - 로비 화면(`LOBBY_FX`)이 `env.top` · `hor` 를 바꾸면 사진을 쓰지 않음(`applyTime`) — `env.sky` 를 적으면 사진. 로비 카메라는 해를 등지므로 `skyAz`(크리스마스 0.7) · `TIMES.dusk.lobbyAz` 로 노을 쪽을 보이게 돌림.
+- **사진 재질** `02_world_photo.js` — 13가지를 `DataTexture2DArray` 두 장(색 · 법선/거칠기/높이)에 층으로 넣어 재질 하나로 그림. 색 해상도 1024(PC 높음 이상) · 512(보통 · 모바일) · 256(낮음 — 법선 없이 Lambert). 훈련장에서만 받고 나갈 때 버림(`Photo.dispose` ← `disposeMatch`).
+  - 벽: `buildHouse` · `houseDeco` 를 고치지 않고 `getBatch` 가 `'tex'` → `'pho'` 로 바꿔 줌 · `Photo.of(HTX 무늬)` 가 짝이 되는 사진. `trect = [층, 색 섞기, 0, 0]`(층 −2 = 사진 없음).
+  - 바닥: 판 한 장 + 마스크 두 장(0.11 m 칸). 자리마다 가장 진한 두 재질만 높이로 섞고, 길의 칠 · 젖은 자리 · 고인 물(하늘 사진 반사) · 벽 그늘을 셰이더에서.
+  - 구역은 x 29~74 · z 129~200. 견주는 두 집은 `houseLook` 씨앗을 `o.look` 으로 같게 맞춤. 다른 맵의 난수는 건드리지 않음.
+- 자료의 출처 · 만든 사람은 `assets/sky/README.md` · `assets/photo/README.md`.

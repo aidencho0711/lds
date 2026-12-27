@@ -87,16 +87,16 @@ function queryBoxes(x0, z0, x1, z1, out) {
 }
 
 // ---------- 지오메트리 병합 배치 (드로우콜 절감) ----------
-// v22: key 'tex' = 무늬 재질(uv + 아틀라스 칸 trect) · 'lit' = 크리스마스 전구(반짝임 위상 tph)
+// v22: key 'tex' = 무늬 재질(uv + 아틀라스 칸 trect) · v44.3 'pho' = 사진 재질(02_world_photo.js — trect = 층 · 색 섞기) · 'lit' = 크리스마스 전구(반짝임 위상 tph)
 const _bc = new THREE.Color();
 class Batch {
-  constructor(key) { this.pos = []; this.nor = []; this.col = []; this.idx = []; this.tex = key === 'tex' || key === 'texo'; this.lit = key === 'lit'; if (this.tex) { this.uv = []; this.rc = []; } if (this.lit) this.ph = []; this.pr = []; }   // pr: 조각(상자 · 면 · 모형)마다 [정점 시작, 색인 시작] — 아래 parts 가 조각째로 나눈다
+  constructor(key) { this.pos = []; this.nor = []; this.col = []; this.idx = []; this.pho = key === 'pho'; this.tex = key === 'tex' || key === 'texo' || this.pho; this.lit = key === 'lit'; if (this.tex) { this.uv = []; this.rc = []; } if (this.lit) this.ph = []; this.pr = []; }   // pr: 조각(상자 · 면 · 모형)마다 [정점 시작, 색인 시작] — 아래 parts 가 조각째로 나눈다
   get vcount() { return this.pos.length / 3; }
   box(x0, y0, z0, x1, y1, z1, color, pat, uo) {
     const c = new THREE.Color(color), b = this.vcount; this.pr.push(b, this.idx.length);
     const P = this.pos, N = this.nor, C = this.col, I = this.idx;
     if (this.tex) { // 면마다 세계 좌표 기준 uv (uo = 집 기준점 → 숫자가 작아 휴대폰 GPU 정밀도에서도 무늬가 깨지지 않음)
-      const R = (pat || HTX.P.plain).r, sx = (pat || HTX.P.plain).sx, sy = (pat || HTX.P.plain).sy, ox = uo ? uo[0] : 0, oy = uo ? uo[1] : 0, oz = uo ? uo[2] : 0;
+      if (this.pho) pat = Photo.of(pat); const R = (pat || HTX.P.plain).r, sx = (pat || HTX.P.plain).sx, sy = (pat || HTX.P.plain).sy, ox = uo ? uo[0] : 0, oy = uo ? uo[1] : 0, oz = uo ? uo[2] : 0;
       const U = this.uv, RC = this.rc, f = (x, y, z, k) => { if (k < 2) U.push((z - oz) / sx, -(y - oy) / sy); else if (k < 4) U.push((x - ox) / sx, (z - oz) / sy); else U.push((x - ox) / sx, -(y - oy) / sy); RC.push(R[0], R[1], R[2], R[3]); };
       const V = [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y0, z1], [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0]];
       for (let i = 0; i < 24; i++) f(V[i][0], V[i][1], V[i][2], Math.floor(i / 4));
@@ -125,7 +125,7 @@ class Batch {
       this.pos.push(p[i], p[i + 1], p[i + 2]); this.nor.push(n[i], n[i + 1], n[i + 2]);
       const shade = 0.85 + 0.15 * Math.max(0, n[i + 1]);
       this.col.push(c.r * shade, c.g * shade, c.b * shade);
-      if (this.tex) { this.uv.push(0, 0); this.rc.push(HTX.P.plain.r[0], HTX.P.plain.r[1], HTX.P.plain.r[2], HTX.P.plain.r[3]); }
+      if (this.tex) { const R = (this.pho ? Photo.of(null) : HTX.P.plain).r; this.uv.push(0, 0); this.rc.push(R[0], R[1], R[2], R[3]); }
       if (this.lit) this.ph.push(0);
     }
     for (let i = 0; i < p.length / 3; i++) this.idx.push(b + i);
@@ -139,7 +139,7 @@ class Batch {
     const sh = ny > 0.25 ? 0.9 + 0.12 * ny : ny < -0.25 ? 0.62 : 0.84 + 0.08 * Math.abs(nx);
     for (let i = 0; i < W.length; i++) {
       this.pos.push(W[i][0], W[i][1], W[i][2]); this.nor.push(nx, ny, nz); this.col.push(c.r * sh, c.g * sh, c.b * sh);
-      if (this.tex) { const R = (pat || HTX.P.plain).r; this.uv.push(uv ? uv[i][0] : 0, uv ? uv[i][1] : 0); this.rc.push(R[0], R[1], R[2], R[3]); }
+      if (this.tex) { const p0 = pat || HTX.P.plain, q = this.pho ? Photo.of(pat) : p0, R = q.r; this.uv.push(uv ? uv[i][0] * p0.sx / q.sx : 0, uv ? uv[i][1] * p0.sy / q.sy : 0); this.rc.push(R[0], R[1], R[2], R[3]); }
       if (this.lit) this.ph.push(pat || 0);
     }
     this.idx.push(b, b + 1, b + 2); if (W.length > 3) this.idx.push(b, b + 2, b + 3);
@@ -405,8 +405,10 @@ async function generateWorld(mapId, scene, progress) {
       }
       if (TR) {
         const inR = (x0, x1, z0, z1) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
-        if (rdist < 4.6) s = 4;
+        if (rdist < 4.6 || inR(49, 57, 134, 202)) s = 4;   // v44.3 inR(49…): 사진 무늬 구역의 길
         else if (h < 1.1) s = 3;
+        else if (inR(47, 59, 139, 201)) s = 5;
+        else if (inR(59, 71, 141, 176) || inR(33, 46, 142, 155)) s = 1;
         else if (inR(-30, 30, 147, 175) || inR(-98, -46, 136, 178) || inR(-82, 66, 116, 126) || inR(-200, -98, 147, 190)) s = 5;   // v34 inR(-200…): 점프대 마당 (포장 — 풀밭이면 세단이 81km/h 까지만)
         else if (inR(24, 68, -190, 116) || inR(-76, -34, 30, 116) || inR(78, 172, 50, 172)) s = 1;
         else if (TR_HILLS.some(([hx, hz, r]) => Math.hypot(x - hx, z - hz) < r * 0.8)) s = 1;
@@ -443,7 +445,8 @@ async function generateWorld(mapId, scene, progress) {
   // 대형 맵: 구역(500m)별 물체 목록 → 카메라에서 먼 구역은 숨김
   w.chunkObjs = new Map();
   const regChunk = (k, obj) => { if (!big) return; let e = w.chunkObjs.get(k); if (!e) { const ci = k % CH, cj = Math.floor(k / CH); e = { x: -HALF + (ci + 0.5) * SIZE / CH, z: -HALF + (cj + 0.5) * SIZE / CH, objs: [] }; w.chunkObjs.set(k, e); } e.objs.push(obj); };
-  const getBatch = (x, z, key = 'solid') => { const c = chunk(x, z), k = key + c; if (!batches.has(k)) batches.set(k, { key, b: new Batch(key), c }); return batches.get(k).b; };
+  let pho = false;   // v44.3 켜면 무늬 묶음을 사진 재질로 (훈련장 「사진 무늬 구역」의 집 — 02_world_photo.js)
+  const getBatch = (x, z, key = 'solid') => { if (pho && key === 'tex') key = 'pho'; const c = chunk(x, z), k = key + c; if (!batches.has(k)) batches.set(k, { key, b: new Batch(key), c }); return batches.get(k).b; };
   function addCollider(x0, y0, z0, x1, y1, z1, o = {}) {
     const b = { x0, y0, z0, x1, y1, z1, soft: !!o.soft, nav: !!o.nav, _q: 0, kind: o.kind || 'solid' };
     w.boxes.push(b);
@@ -968,6 +971,8 @@ async function generateWorld(mapId, scene, progress) {
       if (F) buildHouse(F, 10, 9, 2, PAL.house[0], { balcony: true, tier: 'low' });
       w.mapRects.push([92, 118, 115, 128]); poi('장애물 코스', 112, 125);
     }
+    // 7) v44.3 사진 무늬 구역 (무기고 동쪽 · 02_world_photo.js)
+    photoCorner({ w, y: gy(53, 165), addBox, frame, placeLot, buildHouse, getBatch, setPho: (v) => { pho = v; }, PAL, sign, poi });
   }
 
   // ----- 데스매치 아레나: 72×72m 컨테이너 야드 -----
@@ -1380,8 +1385,9 @@ async function generateWorld(mapId, scene, progress) {
   const fenceMat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.45, depthWrite: false });
   //  v44.1 묶음은 작은 칸으로 다시 나눠 시야 · 거리로 거른다 — 예전엔 작은 섬도 250m 칸이 통째로 늘 그려졌다 (칼덴 「낮음」 한 화면 50만~80만 삼각형)
   //   모든 정점이 세계 좌표라 행렬은 늘 단위 행렬 → stat 묶음은 행렬 갱신도 쉼
-  const stat = new THREE.Group(), PT = w.parts = []; stat.updateMatrixWorld = () => {}; w.objects.add(stat);
-  for (const [, v] of batches) for (const pb of v.b.parts(125, v.key === 'fence' || v.key === 'lit' ? 0 : 62.5)) { const m = pb.build(v.key === 'fence' ? fenceMat : v.key === 'tex' ? HTX.mat() : v.key === 'texo' ? HTX.matOff() : v.key === 'lit' ? HTX.lit() : solidMat); if (m) { if (v.key === 'fence' || v.key === 'lit') m.castShadow = false; if (v.key === 'lit') m.receiveShadow = false; m.matrixAutoUpdate = false; stat.add(m); const s = m.geometry.boundingSphere; PT.push({ m, x: s.center.x, z: s.center.z, r: s.radius, fine: pb.fine }); } }
+  let phoMat = null; const stat = new THREE.Group(), PT = w.parts = []; stat.updateMatrixWorld = () => {}; w.objects.add(stat);
+  for (const [, v] of batches) for (const pb of v.b.parts(125, v.key === 'fence' || v.key === 'lit' ? 0 : 62.5)) { const m = pb.build(v.key === 'fence' ? fenceMat : v.key === 'tex' ? HTX.mat() : v.key === 'texo' ? HTX.matOff() : v.key === 'pho' ? (phoMat = phoMat || Photo.wall(w.photo.y)) : v.key === 'lit' ? HTX.lit() : solidMat); if (m) { if (v.key === 'fence' || v.key === 'lit') m.castShadow = false; if (v.key === 'lit') m.receiveShadow = false; m.matrixAutoUpdate = false; stat.add(m); const s = m.geometry.boundingSphere; PT.push({ m, x: s.center.x, z: s.center.z, r: s.radius, fine: pb.fine }); } }
+  if (w.photo) w.objects.add(Photo.ground(w.photo.spec, w.photo.y, TIMES[SETTINGS.time] || TIMES.day));   // v44.3 사진 무늬 구역의 바닥
   // 생성용 임시 자료 해제 (스트리밍 클로저가 이 함수 범위를 붙잡고 있어 직접 비워야 GC된다)
   batches.clear(); fpGrid.length = 0; w.footprints.length = 0;
   // 대형 맵 구역 숨김 (카메라 거리 기준)

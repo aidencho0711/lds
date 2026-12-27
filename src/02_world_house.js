@@ -178,7 +178,8 @@ const hdMul = (c, k) => { const r = clamp(((c >> 16) & 255) * k, 0, 255), g = cl
 
 // 집 한 채의 겉모습 정하기 — buildHouse 맨 앞에서 부른다 (월드 난수를 쓰지 않는다)
 function houseLook(DX, F, wd, dp, floors, pal, o) {
-  const seed = (Math.imul(Math.round(F.cx * 8) | 0, 73856093) ^ Math.imul(Math.round(F.cz * 8) | 0, 19349663) ^ Math.imul(Math.round(wd * 64 + dp * 7) | 0, 83492791) ^ 0x5bd1e995) >>> 0;
+  const at = o.look || [F.cx, F.cz];   // v44.3 o.look: 다른 자리의 모습 그대로 (훈련장의 같은 집 둘)
+  const seed = (Math.imul(Math.round(at[0] * 8) | 0, 73856093) ^ Math.imul(Math.round(at[1] * 8) | 0, 19349663) ^ Math.imul(Math.round(wd * 64 + dp * 7) | 0, 83492791) ^ 0x5bd1e995) >>> 0;
   const r = mulberry32(seed), pk = (a) => a[Math.floor(r() * a.length)];
   const flat = !!(o.flatRoof || floors > 1), PL = DX.PAL;
   let key;

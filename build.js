@@ -55,6 +55,17 @@ const CARS = {};
   const k = '05_models_vskin_real.js', M = '/*LD_CARS*/null';
   if (piece[k]) { if (piece[k].split(M).length !== 2) fail('src/05_models_vskin_real.js 에 /*LD_CARS*/null 자리가 한 곳 있어야 함'); piece[k] = piece[k].replace(M, () => '/*LD_CARS*/' + JSON.stringify(CARS)); }
 }
+// v44.3 하늘 사진(assets/sky — tools/sky_bake.py) · 벽·땅 사진 재질(assets/photo — tools/photo_bake.py): CC0 원본을 구운 .webp 를 c/<sky|photo>-<이름>.해시.webp 로
+//  주소는 02_sky.js 의 /*LD_SKY*/null · 02_world_photo.js 의 /*LD_PHOTO*/null 자리에 { 이름: 주소 } — 게임은 필요할 때 늦게 받는다
+const PICS = [];
+for (const [dir, k, M] of [['sky', '02_sky.js', '/*LD_SKY*/null'], ['photo', '02_world_photo.js', '/*LD_PHOTO*/null']]) {
+  const d = path.join(__dirname, 'assets', dir), A = {};
+  if (fs.existsSync(d)) for (const f of fs.readdirSync(d).filter((f) => f.endsWith('.webp')).sort()) {
+    const b = fs.readFileSync(path.join(d, f)), u = 'c/' + dir + '-' + f.slice(0, -5) + '.' + require('crypto').createHash('sha256').update(b).digest('hex').slice(0, 10) + '.webp';
+    assetOut[u] = b; A[f.slice(0, -5)] = DEMO ? DEMO_BASE + u : u; PICS.push(A[f.slice(0, -5)]);
+  }
+  if (piece[k]) { if (piece[k].split(M).length !== 2) fail('src/' + k + ' 에 ' + M + ' 자리가 한 곳 있어야 함'); piece[k] = piece[k].replace(M, () => M.slice(0, -4) + JSON.stringify(A)); }
+}
 const js = files.map(f => piece[f]).join('\n');
 const css = lf(fs.readFileSync(path.join(src, 'style.css'), 'utf8'));
 // 데모: 부팅 화면 블록(「낙하 고도계」 ~ 웹 글꼴 CSS 앞)을 src/demo/boot.html 로 · 제목 앞에 DEMO · 출입 확인에 쓸 서버 설정(00_config.js 의 CLOUD_CFG)과 빌드 정보를 넣음
@@ -94,7 +105,7 @@ const RUN = /\(function \(THREE\) \{\r?\n\/\*SCRIPT\*\/\r?\n\}\)/;
 if (!RUN.test(tpl) || tpl.indexOf('/*PARTS*/null') < 0 || tpl.indexOf('<style>/*STYLE*/</style>') < 0) { console.error('빌드 실패 — src/index.html 에 /*SCRIPT*/ · /*PARTS*/null · <style>/*STYLE*/</style> 자리가 없음'); process.exit(1); }
 // 데모는 묶음 주소를 /demo/ 로 시작 (/demo 처럼 끝 / 없이 열어도 운영 묶음을 받지 않게)
 const at = (u) => (DEMO ? DEMO_BASE + u : u);
-const splitHtml = tpl.replace('<style>/*STYLE*/</style>', '').replace(RUN, 'null').replace('/*PARTS*/null', () => '/*PARTS*/' + JSON.stringify({ files, src: partSrc.map(at), css: [at(cssUrl)], as: Object.values(ASSET).map(at).concat(Object.values(CARS)) }));
+const splitHtml = tpl.replace('<style>/*STYLE*/</style>', '').replace(RUN, 'null').replace('/*PARTS*/null', () => '/*PARTS*/' + JSON.stringify({ files, src: partSrc.map(at), css: [at(cssUrl)], as: Object.values(ASSET).map(at).concat(Object.values(CARS), PICS) }));
 const splitHead = '<link rel="stylesheet" href="' + at(cssUrl) + '">' + partSrc.map((u) => '<link rel="preload" href="' + at(u) + '" as="script">').join('');
 // 문법 검사: 페이지의 인라인 <script> 를 모두 파싱만 한다(실행 안 함). 오류 줄은 '// ---------- 파일 ----------' 머리로 원래 파일·줄로 되돌린다
 const syntaxErrors = (doc) => {

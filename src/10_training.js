@@ -44,9 +44,10 @@ const Training = (() => {
     VM.hemi.color.setHex(t.hemiS); VM.hemi.groundColor.setHex(t.hemiG); VM.dir.color.setHex(t.sun); VM.dir.intensity = t.sunI * 0.8; VM.hemi.intensity = t.hemiI * 0.9;
     G.focusRing = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.36, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf0c060, transparent: true, opacity: 0.6, depthWrite: false }));
     G.focusRing.visible = false; sc.add(G.focusRing);
-    setMapSize('training');
+    setMapSize('training'); if (Photo.on()) Photo.start();   // v44.3 사진 무늬 구역의 무늬를 월드를 만드는 동안 받음
     try { await generateWorld('training', sc, prog); }
     catch (e) { console.error(e); Loading.hideNow(); fatal('훈련장 생성 중 오류: ' + e.message); return; }
+    if (!G.tut) await Photo.wait(5000);
     prog(0.97, '무기고 정리');
     Veh.init(sc); FX.init(sc); ThrowViz.init(sc); PROJ = []; SMOKES = []; ROCKETS = []; PathQ.clear(); G.myNade = null;
     Zone.cur = Zone.next = null; Zone.state = 'wait'; Airdrop.init(sc); FlareDrop.init(sc); G.plane = null;

@@ -4395,7 +4395,7 @@ body.lite .panel-pane, body.lite .op-card, body.lite .rank-card { background-col
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v44.2</div>
+    <div class="bs-ver">v44.3</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -8765,6 +8765,102 @@ const RlSnd = (() => {
 })();
 Audio._rl = RlSnd;
 
+// ---------- 02_sky.js ----------
+// ============================================================
+// 02_sky.js — 하늘 (v44.3 현실적인 하늘)
+//  · 진짜 하늘 사진(Poly Haven CC0 「pure sky」 HDRI — assets/sky/README.md)을 tools/sky_bake.py 로 구운 4096×1024 WebP 한 장(약 0.2 MB)을 둥근 하늘에 입힌다
+//    사진의 해가 가로 가운데 있어, 게임의 햇빛 방향(TIMES.dir)에 맞춰 돌리고 해 높이도 조금 당겨 맞춤 → 그림자와 해의 방향이 같다
+//  · 지평선 가까이는 그 경기의 안개 색으로 녹아들어 먼 땅 · 바다와 이어짐 · 해 둘레 눈부심
+//  · 사진은 로비가 뜬 뒤 · 경기를 만드는 동안 받고(서비스 워커가 캐시), 받기 전 · 받지 못했을 때는 예전 색 띠 → 오면 스르르 바뀜
+//  · 품질 「낮음」 · 데이터 절약: 반 크기(2048×512) 사진
+//  · 그리기: 불투명 물체를 모두 그린 뒤 맨 뒤 깊이에 (renderOrder) — 건물 · 땅에 가린 하늘은 계산하지 않음
+//  · 로비 화면(LOBBY_FX)이 자기 하늘 색(env.top)을 정했으면 예전 색 띠 그대로 (11_game.js applyTime) — env.sky 를 적으면 사진 (크리스마스 로비)
+//    skyAz: 사진의 해를 둘 방위(라디안) — 로비 카메라는 해를 등지고 서서, 노을 구름이 보이는 쪽으로 돌림 · skyTint: 곱하는 색
+// ============================================================
+// el: 사진 속 해 높이(도) · hz: 안개로 녹이는 높이(지평선 위, sin) · tint: 곱하는 색 · sun: 해 둘레에 더하는 빛 [색, 가운데 세기, 넓은 빛 세기]
+const SKIES = {
+  day: { el: 47.9, hz: 0.13, tint: [0.94, 1.03, 1.03], sun: [0xfff6e0, 0.55, 0.1] },
+  dusk: { el: 7.1, hz: 0.1, tint: [1, 1, 1], sun: [0xffc27a, 0.6, 0.16] },
+};
+const Sky = (() => {
+  const ADDR = /*LD_SKY*/{"day":"c/sky-day.d85cf08fa4.webp","day_s":"c/sky-day_s.7f2371fd82.webp","dusk":"c/sky-dusk.9496972028.webp","dusk_s":"c/sky-dusk_s.04dd0d6bb5.webp"};   // build.js 가 { day: 'c/sky-day.해시.webp', day_s: …, dusk: …, dusk_s: … } 로 채움 (assets/sky/*.webp 모두)
+  const D = {}, busy = {}, bad = {};   // D[id] = 텍스처 · bad[id] = 받지 못한 횟수
+  const lite = () => SETTINGS.quality === 'low' || !!(typeof navigator !== 'undefined' && navigator.connection && navigator.connection.saveData);
+  function load(id) {
+    if (D[id] || !ADDR || typeof Image === 'undefined' || location.protocol === 'file:') return Promise.resolve(D[id] || null);
+    if (busy[id]) return busy[id];
+    const url = (lite() && ADDR[id + '_s']) || ADDR[id]; if (!url) return Promise.resolve(null);
+    const im = new Image(); im.decoding = 'async'; im.src = url;
+    const got = im.decode ? im.decode() : new Promise((ok, no) => { im.onload = ok; im.onerror = no; });
+    return (busy[id] = got.then(() => {
+      const t = new THREE.Texture(im); t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.format = THREE.RGBFormat; t.needsUpdate = true;
+      if (G.renderer && !GLX.lost) G.renderer.initTexture(t);   // 도착하자마자 올려 둠 (경기 중에 와도 그리는 순간 멈칫하지 않게)
+      D[id] = t; busy[id] = null; bad[id] = 0; return t;
+    }).catch((e) => { busy[id] = null; const n = bad[id] = (bad[id] || 0) + 1; if (n < 6) setTimeout(() => load(id), 2000 * 2 ** n); console.warn('하늘 사진을 받지 못함 — 색 띠로', id, e && e.message); return null; }));
+  }
+  const V = `varying vec3 vD;
+void main() { vD = position; gl_Position = (projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0)).xyww; }`;
+  // 방향 → 사진 색 (물웅덩이 반사도 같은 식을 씀 — 02_world_photo.js) · uEl = [게임에서 해가 보일 높이, 사진 속 해 높이] · uAz = 해의 방위
+  const LOOK = `
+uniform sampler2D uSky; uniform vec2 uEl; uniform float uAz; uniform float uMix; uniform vec3 uTint; uniform vec3 uTop; uniform vec3 uHor;
+vec3 skyLook(vec3 d) {
+  float y = clamp(d.y, 0.0, 1.0), el = asin(y);
+  vec3 g = mix(uHor, uTop, clamp(y * 1.6, 0.0, 1.0));
+  if (uMix <= 0.0) return g;
+  float e = el < uEl.x ? el * uEl.y / uEl.x : uEl.y + (el - uEl.x) * (1.5707963 - uEl.y) / (1.5707963 - uEl.x);
+  return mix(g, texture2D(uSky, vec2(0.5 + (atan(d.x, -d.z) - uAz) * 0.15915494, 1.0 - e * 0.63661977)).rgb * uTint, uMix);
+}`;
+  const F = LOOK + `
+uniform vec3 color; uniform vec3 uFog; uniform vec3 uSun; uniform vec3 uSunC; uniform vec2 uGl; uniform float uHz;
+varying vec3 vD;
+void main() {
+  vec3 d = normalize(vD), c = skyLook(d);
+  float s = max(dot(d, uSun), 0.0);
+  c += uSunC * (pow(s, 700.0) * uGl.x + pow(s, 24.0) * uGl.y) * uMix;
+  c = mix(uFog, min(c, vec3(1.0)), smoothstep(0.0, uHz, d.y));
+  c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 200.0;
+  gl_FragColor = vec4(c * color, 1.0);
+}`;
+  // 하늘 유니폼 한 벌 (t = TIMES 칸) — 하늘 메시와 물웅덩이가 함께 씀
+  function uniforms(t) {
+    const S = SKIES[t.sky], L = Math.hypot(t.dir[0], t.dir[1], t.dir[2]) || 1, le = Math.asin(t.dir[1] / L) * 180 / Math.PI, r = Math.PI / 180;
+    const el = clamp(le, S.el - 5, S.el + 8), az = t.skyAz !== undefined ? t.skyAz : Math.atan2(t.dir[0], -t.dir[2]), ce = Math.cos(el * r), k = t.skyTint || S.tint;
+    return {
+      uSky: { value: D[t.sky] || null }, uMix: { value: D[t.sky] ? 1 : 0 }, uEl: { value: new THREE.Vector2(el * r, S.el * r) }, uAz: { value: az }, uTint: { value: new THREE.Vector3(k[0], k[1], k[2]) },
+      uTop: { value: new THREE.Color(t.top) }, uHor: { value: new THREE.Color(t.hor) },
+      uSun: { value: new THREE.Vector3(Math.sin(az) * ce, Math.sin(el * r), -Math.cos(az) * ce) },
+    };
+  }
+  // 사진이 도착하면 0.9초에 걸쳐 나타남
+  function tick(U, st, id) {
+    if (st.on) return; if (!U.uSky.value) { if (!D[id]) return; U.uSky.value = D[id]; st.t = performance.now(); }
+    const k = Math.min(1, (performance.now() - st.t) / 900); U.uMix.value = k * k * (3 - 2 * k); st.on = k >= 1;
+  }
+  function dome(t, R) {
+    const id = t.sky, S = SKIES[id]; for (const k in D) if (k !== id && D[k]) D[k].dispose();   // 다른 시간대 사진은 그래픽 메모리에서 내림 (다시 쓰면 저절로 올라감)
+    load(id);
+    const U = Object.assign(uniforms(t), { color: { value: new THREE.Color(1, 1, 1) }, uFog: { value: new THREE.Color(t.fog) }, uSunC: { value: new THREE.Color(S.sun[0]) }, uGl: { value: new THREE.Vector2(S.sun[1], S.sun[2]) }, uHz: { value: t.skyHz || S.hz } });
+    const m = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 16), new THREE.ShaderMaterial({ uniforms: U, vertexShader: V, fragmentShader: F, side: THREE.BackSide, depthWrite: false, fog: false }));
+    m.material.color = U.color.value;   // 로비 연출이 하늘 밝기를 바꿀 때 (10_partyfx.js · 재질의 color)
+    m.renderOrder = 1000; m.frustumCulled = false; const st = { on: !!D[id], t: 0 };
+    m.onBeforeRender = (r, sc) => { tick(U, st, id); if (sc.fog) U.uFog.value.copy(sc.fog.color); };
+    m.userData.sky = id;
+    return m;
+  }
+  return { load, dome, uniforms, tick, LOOK, get ready() { return Object.keys(D); }, tex: (id) => D[id] || null };
+})();
+// 하늘 메시: t.sky 가 있으면 사진 하늘, 없으면 예전 색 띠 (자기 하늘 색을 정한 로비 화면)
+function skyDome(t, R = 1500) {
+  if (t.sky && SKIES[t.sky]) return Sky.dome(t, R);
+  const g = new THREE.SphereGeometry(R, 24, 12), col = [], top = new THREE.Color(t.top), hor = new THREE.Color(t.hor), c = new THREE.Color();
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / R; c.copy(hor).lerp(top, clamp(y * 1.6, 0, 1)); if (y < 0) c.copy(hor).multiplyScalar(0.8); col.push(c.r, c.g, c.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+  m.renderOrder = -1;
+  return m;
+}
+
 // ---------- 02_world.js ----------
 // ============================================================
 // 02_world.js — 절차적 섬 맵 생성
@@ -8855,16 +8951,16 @@ function queryBoxes(x0, z0, x1, z1, out) {
 }
 
 // ---------- 지오메트리 병합 배치 (드로우콜 절감) ----------
-// v22: key 'tex' = 무늬 재질(uv + 아틀라스 칸 trect) · 'lit' = 크리스마스 전구(반짝임 위상 tph)
+// v22: key 'tex' = 무늬 재질(uv + 아틀라스 칸 trect) · v44.3 'pho' = 사진 재질(02_world_photo.js — trect = 층 · 색 섞기) · 'lit' = 크리스마스 전구(반짝임 위상 tph)
 const _bc = new THREE.Color();
 class Batch {
-  constructor(key) { this.pos = []; this.nor = []; this.col = []; this.idx = []; this.tex = key === 'tex' || key === 'texo'; this.lit = key === 'lit'; if (this.tex) { this.uv = []; this.rc = []; } if (this.lit) this.ph = []; this.pr = []; }   // pr: 조각(상자 · 면 · 모형)마다 [정점 시작, 색인 시작] — 아래 parts 가 조각째로 나눈다
+  constructor(key) { this.pos = []; this.nor = []; this.col = []; this.idx = []; this.pho = key === 'pho'; this.tex = key === 'tex' || key === 'texo' || this.pho; this.lit = key === 'lit'; if (this.tex) { this.uv = []; this.rc = []; } if (this.lit) this.ph = []; this.pr = []; }   // pr: 조각(상자 · 면 · 모형)마다 [정점 시작, 색인 시작] — 아래 parts 가 조각째로 나눈다
   get vcount() { return this.pos.length / 3; }
   box(x0, y0, z0, x1, y1, z1, color, pat, uo) {
     const c = new THREE.Color(color), b = this.vcount; this.pr.push(b, this.idx.length);
     const P = this.pos, N = this.nor, C = this.col, I = this.idx;
     if (this.tex) { // 면마다 세계 좌표 기준 uv (uo = 집 기준점 → 숫자가 작아 휴대폰 GPU 정밀도에서도 무늬가 깨지지 않음)
-      const R = (pat || HTX.P.plain).r, sx = (pat || HTX.P.plain).sx, sy = (pat || HTX.P.plain).sy, ox = uo ? uo[0] : 0, oy = uo ? uo[1] : 0, oz = uo ? uo[2] : 0;
+      if (this.pho) pat = Photo.of(pat); const R = (pat || HTX.P.plain).r, sx = (pat || HTX.P.plain).sx, sy = (pat || HTX.P.plain).sy, ox = uo ? uo[0] : 0, oy = uo ? uo[1] : 0, oz = uo ? uo[2] : 0;
       const U = this.uv, RC = this.rc, f = (x, y, z, k) => { if (k < 2) U.push((z - oz) / sx, -(y - oy) / sy); else if (k < 4) U.push((x - ox) / sx, (z - oz) / sy); else U.push((x - ox) / sx, -(y - oy) / sy); RC.push(R[0], R[1], R[2], R[3]); };
       const V = [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y0, z1], [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0]];
       for (let i = 0; i < 24; i++) f(V[i][0], V[i][1], V[i][2], Math.floor(i / 4));
@@ -8893,7 +8989,7 @@ class Batch {
       this.pos.push(p[i], p[i + 1], p[i + 2]); this.nor.push(n[i], n[i + 1], n[i + 2]);
       const shade = 0.85 + 0.15 * Math.max(0, n[i + 1]);
       this.col.push(c.r * shade, c.g * shade, c.b * shade);
-      if (this.tex) { this.uv.push(0, 0); this.rc.push(HTX.P.plain.r[0], HTX.P.plain.r[1], HTX.P.plain.r[2], HTX.P.plain.r[3]); }
+      if (this.tex) { const R = (this.pho ? Photo.of(null) : HTX.P.plain).r; this.uv.push(0, 0); this.rc.push(R[0], R[1], R[2], R[3]); }
       if (this.lit) this.ph.push(0);
     }
     for (let i = 0; i < p.length / 3; i++) this.idx.push(b + i);
@@ -8907,7 +9003,7 @@ class Batch {
     const sh = ny > 0.25 ? 0.9 + 0.12 * ny : ny < -0.25 ? 0.62 : 0.84 + 0.08 * Math.abs(nx);
     for (let i = 0; i < W.length; i++) {
       this.pos.push(W[i][0], W[i][1], W[i][2]); this.nor.push(nx, ny, nz); this.col.push(c.r * sh, c.g * sh, c.b * sh);
-      if (this.tex) { const R = (pat || HTX.P.plain).r; this.uv.push(uv ? uv[i][0] : 0, uv ? uv[i][1] : 0); this.rc.push(R[0], R[1], R[2], R[3]); }
+      if (this.tex) { const p0 = pat || HTX.P.plain, q = this.pho ? Photo.of(pat) : p0, R = q.r; this.uv.push(uv ? uv[i][0] * p0.sx / q.sx : 0, uv ? uv[i][1] * p0.sy / q.sy : 0); this.rc.push(R[0], R[1], R[2], R[3]); }
       if (this.lit) this.ph.push(pat || 0);
     }
     this.idx.push(b, b + 1, b + 2); if (W.length > 3) this.idx.push(b, b + 2, b + 3);
@@ -9173,8 +9269,10 @@ async function generateWorld(mapId, scene, progress) {
       }
       if (TR) {
         const inR = (x0, x1, z0, z1) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
-        if (rdist < 4.6) s = 4;
+        if (rdist < 4.6 || inR(49, 57, 134, 202)) s = 4;   // v44.3 inR(49…): 사진 무늬 구역의 길
         else if (h < 1.1) s = 3;
+        else if (inR(47, 59, 139, 201)) s = 5;
+        else if (inR(59, 71, 141, 176) || inR(33, 46, 142, 155)) s = 1;
         else if (inR(-30, 30, 147, 175) || inR(-98, -46, 136, 178) || inR(-82, 66, 116, 126) || inR(-200, -98, 147, 190)) s = 5;   // v34 inR(-200…): 점프대 마당 (포장 — 풀밭이면 세단이 81km/h 까지만)
         else if (inR(24, 68, -190, 116) || inR(-76, -34, 30, 116) || inR(78, 172, 50, 172)) s = 1;
         else if (TR_HILLS.some(([hx, hz, r]) => Math.hypot(x - hx, z - hz) < r * 0.8)) s = 1;
@@ -9211,7 +9309,8 @@ async function generateWorld(mapId, scene, progress) {
   // 대형 맵: 구역(500m)별 물체 목록 → 카메라에서 먼 구역은 숨김
   w.chunkObjs = new Map();
   const regChunk = (k, obj) => { if (!big) return; let e = w.chunkObjs.get(k); if (!e) { const ci = k % CH, cj = Math.floor(k / CH); e = { x: -HALF + (ci + 0.5) * SIZE / CH, z: -HALF + (cj + 0.5) * SIZE / CH, objs: [] }; w.chunkObjs.set(k, e); } e.objs.push(obj); };
-  const getBatch = (x, z, key = 'solid') => { const c = chunk(x, z), k = key + c; if (!batches.has(k)) batches.set(k, { key, b: new Batch(key), c }); return batches.get(k).b; };
+  let pho = false;   // v44.3 켜면 무늬 묶음을 사진 재질로 (훈련장 「사진 무늬 구역」의 집 — 02_world_photo.js)
+  const getBatch = (x, z, key = 'solid') => { if (pho && key === 'tex') key = 'pho'; const c = chunk(x, z), k = key + c; if (!batches.has(k)) batches.set(k, { key, b: new Batch(key), c }); return batches.get(k).b; };
   function addCollider(x0, y0, z0, x1, y1, z1, o = {}) {
     const b = { x0, y0, z0, x1, y1, z1, soft: !!o.soft, nav: !!o.nav, _q: 0, kind: o.kind || 'solid' };
     w.boxes.push(b);
@@ -9736,6 +9835,8 @@ async function generateWorld(mapId, scene, progress) {
       if (F) buildHouse(F, 10, 9, 2, PAL.house[0], { balcony: true, tier: 'low' });
       w.mapRects.push([92, 118, 115, 128]); poi('장애물 코스', 112, 125);
     }
+    // 7) v44.3 사진 무늬 구역 (무기고 동쪽 · 02_world_photo.js)
+    photoCorner({ w, y: gy(53, 165), addBox, frame, placeLot, buildHouse, getBatch, setPho: (v) => { pho = v; }, PAL, sign, poi });
   }
 
   // ----- 데스매치 아레나: 72×72m 컨테이너 야드 -----
@@ -10148,8 +10249,9 @@ async function generateWorld(mapId, scene, progress) {
   const fenceMat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.45, depthWrite: false });
   //  v44.1 묶음은 작은 칸으로 다시 나눠 시야 · 거리로 거른다 — 예전엔 작은 섬도 250m 칸이 통째로 늘 그려졌다 (칼덴 「낮음」 한 화면 50만~80만 삼각형)
   //   모든 정점이 세계 좌표라 행렬은 늘 단위 행렬 → stat 묶음은 행렬 갱신도 쉼
-  const stat = new THREE.Group(), PT = w.parts = []; stat.updateMatrixWorld = () => {}; w.objects.add(stat);
-  for (const [, v] of batches) for (const pb of v.b.parts(125, v.key === 'fence' || v.key === 'lit' ? 0 : 62.5)) { const m = pb.build(v.key === 'fence' ? fenceMat : v.key === 'tex' ? HTX.mat() : v.key === 'texo' ? HTX.matOff() : v.key === 'lit' ? HTX.lit() : solidMat); if (m) { if (v.key === 'fence' || v.key === 'lit') m.castShadow = false; if (v.key === 'lit') m.receiveShadow = false; m.matrixAutoUpdate = false; stat.add(m); const s = m.geometry.boundingSphere; PT.push({ m, x: s.center.x, z: s.center.z, r: s.radius, fine: pb.fine }); } }
+  let phoMat = null; const stat = new THREE.Group(), PT = w.parts = []; stat.updateMatrixWorld = () => {}; w.objects.add(stat);
+  for (const [, v] of batches) for (const pb of v.b.parts(125, v.key === 'fence' || v.key === 'lit' ? 0 : 62.5)) { const m = pb.build(v.key === 'fence' ? fenceMat : v.key === 'tex' ? HTX.mat() : v.key === 'texo' ? HTX.matOff() : v.key === 'pho' ? (phoMat = phoMat || Photo.wall(w.photo.y)) : v.key === 'lit' ? HTX.lit() : solidMat); if (m) { if (v.key === 'fence' || v.key === 'lit') m.castShadow = false; if (v.key === 'lit') m.receiveShadow = false; m.matrixAutoUpdate = false; stat.add(m); const s = m.geometry.boundingSphere; PT.push({ m, x: s.center.x, z: s.center.z, r: s.radius, fine: pb.fine }); } }
+  if (w.photo) w.objects.add(Photo.ground(w.photo.spec, w.photo.y, TIMES[SETTINGS.time] || TIMES.day));   // v44.3 사진 무늬 구역의 바닥
   // 생성용 임시 자료 해제 (스트리밍 클로저가 이 함수 범위를 붙잡고 있어 직접 비워야 GC된다)
   batches.clear(); fpGrid.length = 0; w.footprints.length = 0;
   // 대형 맵 구역 숨김 (카메라 거리 기준)
@@ -10970,7 +11072,8 @@ const hdMul = (c, k) => { const r = clamp(((c >> 16) & 255) * k, 0, 255), g = cl
 
 // 집 한 채의 겉모습 정하기 — buildHouse 맨 앞에서 부른다 (월드 난수를 쓰지 않는다)
 function houseLook(DX, F, wd, dp, floors, pal, o) {
-  const seed = (Math.imul(Math.round(F.cx * 8) | 0, 73856093) ^ Math.imul(Math.round(F.cz * 8) | 0, 19349663) ^ Math.imul(Math.round(wd * 64 + dp * 7) | 0, 83492791) ^ 0x5bd1e995) >>> 0;
+  const at = o.look || [F.cx, F.cz];   // v44.3 o.look: 다른 자리의 모습 그대로 (훈련장의 같은 집 둘)
+  const seed = (Math.imul(Math.round(at[0] * 8) | 0, 73856093) ^ Math.imul(Math.round(at[1] * 8) | 0, 19349663) ^ Math.imul(Math.round(wd * 64 + dp * 7) | 0, 83492791) ^ 0x5bd1e995) >>> 0;
   const r = mulberry32(seed), pk = (a) => a[Math.floor(r() * a.length)];
   const flat = !!(o.flatRoof || floors > 1), PL = DX.PAL;
   let key;
@@ -12141,6 +12244,249 @@ function kdFences(K, H) {
       }
     });
   }
+}
+
+// ---------- 02_world_photo.js ----------
+// ============================================================
+// 02_world_photo.js — 벽 · 땅 사진 재질 (v44.3 훈련장 「사진 무늬 구역」)
+//  · 진짜 벽돌 · 회벽 · 돌 · 나무 · 풀 · 진흙 · 아스팔트 … 사진 13가지 (Poly Haven CC0 — assets/photo/README.md) 를 tools/photo_bake.py 로 구운 WebP (모두 약 3.7 MB · 훈련장에 들어갈 때만 받음)
+//    색(틈의 그늘 포함) + 법선 · 거칠기 · 높이 → 텍스처 배열(WebGL2) 두 장에 층으로 — 재질 하나로 온 구역을 그려 그리기 횟수가 늘지 않음
+//  · 벽: 집 짓기 코드(buildHouse · houseDeco)는 그대로 두고, 무늬 묶음 'tex' 를 'pho' 로 바꿔 받는다 → 무늬(HTX) 이름마다 짝이 되는 사진 (of)
+//    정점 trect = [층, 색 섞기, 0, 0] — 층 -2 는 사진 없이 정점 색만 · 색 섞기 0 = 사진 색 그대로 · 1 = 정점 색에 사진의 결만
+//  · 땅: 한 장의 바닥 판 — 자리마다 풀 · 진흙 · 자갈 · 돌바닥 · 아스팔트를 높이로 섞고(높은 돌 사이에 낮은 흙이 끼도록), 고인 물은 하늘 사진(02_sky.js)을 비춤 · 벽 가까이는 어둡게
+//  · 품질 「낮음」: 색 사진만 (법선 · 반사 없이) · WebGL1 · 데이터 절약 · 파일로 연 한 파일판: 예전 무늬 그대로 (on() 거짓)
+// ============================================================
+const Photo = (() => {
+  const ADDR = /*LD_PHOTO*/{"asphalt_c":"c/photo-asphalt_c.6382505694.webp","asphalt_n":"c/photo-asphalt_n.2af02331dd.webp","brick_c":"c/photo-brick_c.d068956a16.webp","brick_n":"c/photo-brick_n.a43b10f6f5.webp","concrete_c":"c/photo-concrete_c.1979dc72b9.webp","concrete_n":"c/photo-concrete_n.8c642d37ed.webp","floor_c":"c/photo-floor_c.6b04ae7782.webp","floor_n":"c/photo-floor_n.54620514c8.webp","grass_c":"c/photo-grass_c.a30f20b3b0.webp","grass_n":"c/photo-grass_n.e4a9f1c02a.webp","gravel_c":"c/photo-gravel_c.473270a86a.webp","gravel_n":"c/photo-gravel_n.de79248ab9.webp","metal_c":"c/photo-metal_c.82ca90be65.webp","metal_n":"c/photo-metal_n.58d3acd3a4.webp","mud_c":"c/photo-mud_c.662d72c29a.webp","mud_n":"c/photo-mud_n.73bf5ed151.webp","pave_c":"c/photo-pave_c.ce11ff5451.webp","pave_n":"c/photo-pave_n.01309ab483.webp","plank_c":"c/photo-plank_c.043d990870.webp","plank_n":"c/photo-plank_n.26f4fe5496.webp","plaster_c":"c/photo-plaster_c.d7135c9ddf.webp","plaster_n":"c/photo-plaster_n.61976d4358.webp","stone_c":"c/photo-stone_c.95797003d2.webp","stone_n":"c/photo-stone_n.fdc8539a62.webp","tile_c":"c/photo-tile_c.5a8cae575a.webp","tile_n":"c/photo-tile_n.cacb67d645.webp"};   // build.js 가 { brick_c: 'c/photo-brick_c.해시.webp', … } 로 채움 (assets/photo/*.webp 모두)
+  // 층 순서 · 한 장의 실제 크기(m) · 사진의 평균 색(tools/photo_bake.py 출력 — 도착하기 전에도 이 색으로 보임) · 집 무늬로 쓸 때 색 섞기
+  const L = [
+    ['brick', 1.4, [135, 97, 76], 0.3], ['plaster', 3.2, [141, 138, 135], 1], ['stone', 2.0, [146, 131, 110], 0.5], ['plank', 1.8, [93, 73, 56], 0.5], ['concrete', 2.7, [139, 131, 110], 0.8],
+    ['floor', 1.7, [122, 92, 63], 0.3], ['tile', 3.5, [84, 70, 49], 0.75], ['metal', 2.7, [83, 82, 76], 0.9], ['grass', 2.0, [124, 108, 73], 0], ['mud', 1.3, [86, 72, 44], 0],
+    ['asphalt', 3.0, [78, 77, 73], 0], ['gravel', 2.0, [133, 130, 122], 0], ['pave', 2.0, [122, 117, 107], 0],
+  ];
+  const N = L.length, ID = {}, P = {}; L.forEach(([n, s, , k], i) => { ID[n] = i; P[n] = { pho: 1, r: [i, k, 0, 0], sx: s, sy: s }; });
+  const own = (n, k = 0) => ({ pho: 1, r: [ID[n], k, 0, 0], sx: P[n].sx, sy: P[n].sy });   // 색 섞기를 직접 정한 무늬
+  const PLAIN = { pho: 1, r: [-2, 1, 0, 0], sx: 1, sy: 1 };
+  // 집 무늬 → 사진
+  let MAPOF = null;
+  const of = (pat) => {
+    if (!pat) return PLAIN; if (pat.pho) return pat;
+    if (!MAPOF) { MAPOF = new Map(); const A = { brick: 'brick', stucco: 'plaster', stone: 'stone', log: 'plank', plank: 'plank', siding: 'plank', concrete: 'concrete', tile: 'tile', shingle: 'tile', slate: 'tile', thatch: 'tile', metal: 'metal', floor: 'floor' }; for (const k in A) MAPOF.set(HTX.P[k], P[A[k]]); }
+    return MAPOF.get(pat) || PLAIN;
+  };
+  const on = () => !!ADDR && !!G.renderer && G.renderer.capabilities.isWebGL2 && location.protocol !== 'file:' && !(navigator.connection && navigator.connection.saveData);
+  const low = () => SETTINGS.quality === 'low', fineC = () => !IS_TOUCH && (SETTINGS.quality === 'high' || SETTINGS.quality === 'ultra');
+
+  // ---------- 텍스처 배열 ----------
+  let T = null, gen = 0, done = null;   // T = { c: 색 배열, n: 법선 배열(낮음이면 없음), done }
+  function arr(data, s) {
+    const t = new THREE.DataTexture2DArray(data, s, s, N); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = low() ? 1 : Math.min(fineC() ? 8 : 4, G.renderer.capabilities.getMaxAnisotropy()); t.onUpdate = () => { if (s > 4) t.image.data = null; };   // 올린 뒤 메인 메모리의 사본은 버림 (화면이 끊기면 restore 가 다시 받음)
+    t.needsUpdate = true; return t;
+  }
+  function flat(rgb) { const d = new Uint8Array(4 * 4 * 4 * N); for (let i = 0; i < N; i++) for (let k = 0; k < 16; k++) { const o = (i * 16 + k) * 4, c = rgb(i); d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = c[3]; } return d; }
+  const uC = { value: null }, uN = { value: null };
+  // 받기 시작 — 다 오면 배열을 통째로 바꿈 (그 전에는 평균 색 판)
+  function start() {
+    if (T) return; const my = ++gen; T = { c: arr(flat((i) => L[i][2].concat(255)), 4), n: low() ? null : arr(flat(() => [128, 128, 200, 128]), 4), done: false }; uC.value = T.c; uN.value = T.n;
+    const sc = low() ? 256 : fineC() ? 1024 : 512, sn = 512, names = L.map((e) => e[0]);
+    const img = (u, n = 0) => { const im = new Image(); im.decoding = 'async'; im.src = u; return im.decode().then(() => im, (e) => { if (n >= 4 || my !== gen) throw e; return new Promise((r) => setTimeout(r, 600 * 2 ** n)).then(() => img(u, n + 1)); }); };   // 받지 못하면 조금 쉬었다 다시 (네 번까지)
+    const cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true });
+    const px = (im, w, h) => { cv.width = w; cv.height = h; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h); return g.getImageData(0, 0, w, h).data; };
+    done = (async () => {
+      const C = new Uint8Array(sc * sc * 4 * N), M = T.n ? new Uint8Array(sn * sn * 4 * N) : null;
+      const ims = names.map((n) => [img(ADDR[n + '_c']), M ? img(ADDR[n + '_n']) : null]); for (const a of ims) for (const q of a) if (q) q.catch(() => 0);
+      for (let i = 0; i < N; i++) {
+        const c = await ims[i][0]; if (my !== gen) return; C.set(px(c, sc, sc), i * sc * sc * 4);
+        if (!M) continue;
+        const d = px(await ims[i][1], sn * 2, sn * 2), W = sn * 2; if (my !== gen) return;
+        for (let y = 0, o = i * sn * sn * 4; y < sn; y++) for (let x = 0; x < sn; x++, o += 4) { const a = (y * W + x) * 4, b = a + sn * W * 4; M[o] = d[a]; M[o + 1] = d[a + sn * 4]; M[o + 2] = d[b]; M[o + 3] = d[b + sn * 4]; }   // 법선 x · y · 거칠기 · 높이
+        await new Promise((r) => setTimeout(r, 0));   // 한 장마다 숨 돌림 (경기 중에 와도 끊기지 않게)
+      }
+      if (my !== gen) return;
+      const old = [T.c, T.n]; T.c = arr(C, sc); if (M) T.n = arr(M, sn); uC.value = T.c; uN.value = T.n; T.done = true; for (const t of old) if (t && t !== T.n) t.dispose();
+    })().catch((e) => { console.warn('사진 무늬를 받지 못함 — 평균 색으로', e && e.message); });
+  }
+  // 화면(WebGL)이 끊겼다 돌아옴 (11_game.js GLX.up): 버린 사본 대신 다시 받아 올림
+  function restore() { if (!T || !T.done) return; T = null; start(); }
+  function dispose() { gen++; if (!T) return; for (const t of [T.c, T.n]) if (t) t.dispose(); for (const m of mats) m.dispose(); mats.length = 0; if (MASK) { for (const t of MASK) t.dispose(); MASK = null; } T = null; uC.value = uN.value = null; }
+
+  // ---------- 셰이더 ----------
+  const mats = [];
+  const HEAD = `precision highp sampler2DArray;
+uniform sampler2DArray uPC; uniform sampler2DArray uPN; uniform vec3 uPM[${N}]; varying vec3 vPW;
+float phH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float phV(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(phH(i), phH(i + vec2(1.0, 0.0)), f.x), mix(phH(i + vec2(0.0, 1.0)), phH(i + vec2(1.0)), f.x), f.y); }
+`;
+  const vert = (sh, extra, body) => { sh.vertexShader = 'varying vec3 vPW;\n' + extra + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vPW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n' + body); };
+  const means = () => L.map((e) => new THREE.Vector3(e[2][0] / 255, e[2][1] / 255, e[2][2] / 255));
+  function base(o) { const m = low() ? new THREE.MeshLambertMaterial(o) : new THREE.MeshStandardMaterial(Object.assign({ roughness: 1, metalness: 0 }, o)); mats.push(m); return m; }
+  // 벽 (묶음 'pho')
+  function wall(gy) {
+    const lo = low(), m = base({ vertexColors: true });
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, { uPC: uC, uPN: uN, uPM: { value: means() }, uPG: { value: gy } });
+      vert(sh, 'attribute vec4 trect; varying vec2 vPh; varying vec2 vPu;\n', '  vPh = trect.xy; vPu = uv;');
+      let f = HEAD + 'varying vec2 vPh; varying vec2 vPu; uniform float uPG; float phR; vec2 phNr;\n' + sh.fragmentShader;
+      f = f.replace('#include <map_fragment>', `
+  float phL = floor(vPh.x + 0.5); vec2 phDx = dFdx(vPu), phDy = dFdy(vPu); phR = 0.8; phNr = vec2(0.0); vec3 phA = vColor;
+  if (phL >= 0.0) {
+    vec3 mn = uPM[int(phL)]; phA = textureGrad(uPC, vec3(vPu, phL), phDx, phDy).rgb; phA *= mix(vec3(1.0), vColor / mn, vPh.y);
+    ${lo ? '' : 'vec4 n = textureGrad(uPN, vec3(vPu, phL), phDx, phDy); phNr = (n.xy * 2.0 - 1.0) * (1.0 - smoothstep(30.0, 110.0, length(vViewPosition))); phR = n.z;'}
+  }
+  float phD = 1.0 - smoothstep(0.0, 1.5, vPW.y - uPG - phV(vPW.xz * 1.7 + vPW.y) * 0.9);   // 벽 아래쪽 흙때
+  phA *= mix(vec3(1.0), vec3(0.72, 0.68, 0.6), phD * 0.75) * (0.93 + 0.14 * phV(vec2(vPW.x + vPW.z, vPW.y) * 0.55));
+  diffuseColor.rgb *= phA;`).replace('#include <color_fragment>', '');
+      if (!lo) f = f.replace('#include <roughnessmap_fragment>', '  float roughnessFactor = clamp(phR, 0.25, 1.0);').replace('#include <normal_fragment_maps>', `
+  { vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition), a = cross(q1, normal), b = cross(normal, q0), t = a * phDx.x + b * phDy.x, u = a * phDx.y + b * phDy.y;
+    float d = max(dot(t, t), dot(u, u)); if (d > 0.0) { float k = inversesqrt(d); normal = normalize(t * (phNr.x * k * 1.25) - u * (phNr.y * k * 1.25) + normal * sqrt(max(0.05, 1.0 - dot(phNr, phNr)))); } }`);
+      sh.fragmentShader = f;
+    };
+    return m;
+  }
+
+  // ---------- 바닥 판 ----------
+  let MASK = null;
+  // spec: { x0, z0, x1, z1, at(x, z) → { a 아스팔트, p 돌바닥, m 진흙, g 자갈, w 물, e 판의 진하기, s 벽 그늘(1 = 없음) }, road: { x, hw, z0, z1, walk: [z, z], stop } } · y = 땅 높이
+  function ground(spec, y, t) {
+    const lo = low(), RS = 0.11, W = Math.round((spec.x1 - spec.x0) / RS), H = Math.round((spec.z1 - spec.z0) / RS), A = new Uint8Array(W * H * 4), B = new Uint8Array(W * H * 4), b8 = (v) => Math.round(clamp(v, 0, 1) * 255);
+    for (let j = 0, o = 0; j < H; j++) for (let i = 0; i < W; i++, o += 4) {
+      const q = spec.at(spec.x0 + (i + 0.5) / W * (spec.x1 - spec.x0), spec.z0 + (j + 0.5) / H * (spec.z1 - spec.z0));
+      A[o] = b8(q.a); A[o + 1] = b8(q.p); A[o + 2] = b8(q.m); A[o + 3] = b8(q.g); B[o] = b8(q.w); B[o + 1] = b8(q.e); B[o + 2] = b8(q.s); B[o + 3] = 255;
+    }
+    MASK = [A, B].map((d) => { const x = new THREE.DataTexture(d, W, H, THREE.RGBAFormat); x.minFilter = x.magFilter = THREE.LinearFilter; x.needsUpdate = true; return x; });
+    const g = new THREE.PlaneGeometry(spec.x1 - spec.x0, spec.z1 - spec.z0, 1, 1).rotateX(-Math.PI / 2); g.translate((spec.x0 + spec.x1) / 2, y + 0.012, (spec.z0 + spec.z1) / 2);
+    const m = base({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), R = spec.road, sky = !lo && t.sky && SKIES[t.sky], SU = sky ? Sky.uniforms(t) : {}, st = { on: !!(sky && Sky.tex(t.sky)), t: 0 };
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, SU, { uPC: uC, uPN: uN, uPM: { value: means() }, uMA: { value: MASK[0] }, uMB: { value: MASK[1] }, uRc: { value: new THREE.Vector4(spec.x0, spec.z0, 1 / (spec.x1 - spec.x0), 1 / (spec.z1 - spec.z0)) }, uRd: { value: new THREE.Vector4(R.x, R.hw, R.z0, R.z1) }, uRw: { value: new THREE.Vector3(R.walk[0], R.walk[1], R.stop) } });
+      vert(sh, '', '');
+      const S = (n) => (1 / P[n].sx).toFixed(4);
+      let f = HEAD + (sky ? Sky.LOOK : '') + `
+uniform sampler2D uMA; uniform sampler2D uMB; uniform vec4 uRc; uniform vec4 uRd; uniform vec3 uRw; float phR; vec3 phNw; float phWet; float phPud;
+const float GS[5] = float[5](${S('grass')}, ${S('asphalt')}, ${S('pave')}, ${S('mud')}, ${S('gravel')});
+const float GL[5] = float[5](${ID.grass}.0, ${ID.asphalt}.0, ${ID.pave}.0, ${ID.mud}.0, ${ID.gravel}.0);
+` + sh.fragmentShader;
+      f = f.replace('#include <map_fragment>', `
+  vec2 pw = vPW.xz, mu = (pw - uRc.xy) * uRc.zw, pdx = dFdx(pw), pdy = dFdy(pw); vec4 ma = texture2D(uMA, mu), mb = texture2D(uMB, mu);
+  float w[5]; w[1] = ma.r; w[2] = ma.g; w[3] = ma.b; w[4] = ma.a; w[0] = max(0.0, 1.0 - ma.r - ma.g - ma.b - ma.a);
+  int i0 = 0, i1 = 1; if (w[1] > w[0]) { i0 = 1; i1 = 0; }   // 가장 진한 두 가지만 읽음
+  for (int i = 2; i < 5; i++) { if (w[i] > w[i0]) { i1 = i0; i0 = i; } else if (w[i] > w[i1]) i1 = i; }
+  float s0 = GS[i0], s1 = GS[i1]; bool two = w[i1] > 0.004; vec3 c0 = textureGrad(uPC, vec3(pw * s0, GL[i0]), pdx * s0, pdy * s0).rgb, c1 = c0; if (two) c1 = textureGrad(uPC, vec3(pw * s1, GL[i1]), pdx * s1, pdy * s1).rgb;   // 한 가지뿐인 자리(대부분)는 한 번만 읽음
+  if (i0 == 0) c0 *= vec3(0.62, 0.92, 0.55); if (i1 == 0 && two) c1 *= vec3(0.62, 0.92, 0.55);   // 낙엽 섞인 풀밭: 조금 더 푸르게
+  ${lo ? 'float k = smoothstep(-0.25, 0.25, w[i0] - w[i1]); float hh = dot(c0, vec3(0.6)); vec2 nn = vec2(0.0); phR = 0.95;'
+    : `vec4 n0 = textureGrad(uPN, vec3(pw * s0, GL[i0]), pdx * s0, pdy * s0), n1 = n0; if (two) n1 = textureGrad(uPN, vec3(pw * s1, GL[i1]), pdx * s1, pdy * s1);
+  float k = smoothstep(-0.16, 0.16, (w[i0] + n0.w * 0.55) - (w[i1] + n1.w * 0.55)); vec4 nm = mix(n1, n0, k); float hh = nm.w; phR = nm.z; vec2 nn = (nm.xy * 2.0 - 1.0) * (1.0 - smoothstep(25.0, 90.0, length(vViewPosition)));`}
+  if (!two) k = 1.0; vec3 c = mix(c1, c0, k);
+  c *= 0.86 + 0.28 * phV(pw * 0.21) * (0.6 + 0.8 * phV(pw * 0.83 + 7.0));   // 넓은 얼룩 (같은 무늬가 되풀이되어 보이지 않게)
+  // 길의 칠: 가운데 점선 · 가장자리 선 · 횡단보도 · 정지선 — 닳은 만큼 바랜 흰색
+  float rx = pw.x - uRd.x, fw = max(0.012, fwidth(pw.x) + fwidth(pw.y)), ln = 0.0;
+  #define BAND(v, h) (1.0 - smoothstep((h) - fw * 0.5, (h) + fw * 0.5, abs(v)))
+  if (ma.r > 0.55) {
+  float wk = BAND(pw.y - (uRw.x + uRw.y) * 0.5, (uRw.y - uRw.x) * 0.5);
+  ln = max(ln, BAND(rx, 0.06) * BAND(mod(pw.y, 6.0) - 3.0, 1.5) * (1.0 - BAND(pw.y - (uRw.x + uRw.y) * 0.5, (uRw.y - uRw.x) * 0.5 + 1.8)));
+  ln = max(ln, BAND(abs(rx) - (uRd.y - 0.32), 0.055) * (1.0 - wk));
+  ln = max(ln, wk * BAND(mod(rx + 10.0, 1.0) - 0.5, 0.26) * BAND(rx, uRd.y - 0.55));
+  ln = max(ln, BAND(pw.y - uRw.z, 0.2) * BAND(rx - uRd.y * 0.5, uRd.y * 0.5 - 0.35));
+  ln *= smoothstep(0.55, 0.85, ma.r) * smoothstep(0.12, 0.55, phV(pw * 3.1) * 0.55 + phV(pw * 11.0) * 0.25 + hh * 0.5);
+  c = mix(c, vec3(0.8, 0.79, 0.74) * (0.8 + 0.35 * hh), ln * 0.85);
+  }
+  // 젖은 자리 · 고인 물 (높은 돌은 물 위로)
+  phWet = smoothstep(0.12, 0.5, mb.r); phPud = smoothstep(0.42, 0.62, mb.r - hh * 0.22);
+  c *= mix(1.0, 0.55, phWet); c = mix(c, c * vec3(0.5, 0.48, 0.44), phPud); phR = mix(phR, 0.38, phWet * 0.7); phR = mix(phR, 0.05, phPud); nn *= 1.0 - phPud;
+  ${lo ? 'c = mix(c, vec3(0.5, 0.56, 0.62), phPud * 0.55);' : ''}
+  c *= mb.b; phNw = normalize(vec3(nn.x * 1.2, sqrt(max(0.05, 1.0 - dot(nn, nn))), -nn.y * 1.2));
+  diffuseColor = vec4(c, smoothstep(0.25, 0.6, mb.g + (hh - 0.5) * 0.35 + (phV(pw * 2.3) - 0.5) * 0.3));`);
+      if (!lo) f = f.replace('#include <roughnessmap_fragment>', '  float roughnessFactor = clamp(phR, 0.045, 1.0);').replace('#include <normal_fragment_maps>', '  normal = normalize((viewMatrix * vec4(phNw, 0.0)).xyz);')
+        .replace('#include <emissivemap_fragment>', sky ? `
+  if (phWet > 0.003) { vec3 V = normalize(cameraPosition - vPW), nr = normalize(mix(phNw, vec3(0.0, 1.0, 0.0), phPud)), Rr = reflect(-V, nr); float F = 0.02 + 0.98 * pow(1.0 - max(dot(nr, V), 0.0), 5.0);
+    vec3 sk = skyLook(normalize(vec3(Rr.x, max(Rr.y, 0.02), Rr.z))); totalEmissiveRadiance += sk * min(1.0, F * 1.35 + 0.05) * phPud * mb.b + sk * F * 0.25 * phWet * (1.0 - phPud); diffuseColor.rgb *= 1.0 - F * phPud; }` : '');
+      sh.fragmentShader = f;
+    };
+    const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.castShadow = false; mesh.renderOrder = -5; mesh.matrixAutoUpdate = false;
+    if (sky) mesh.onBeforeRender = () => Sky.tick(SU, st, t.sky);
+    return mesh;
+  }
+  // 다 올 때까지 (길어야 ms) — 로딩 화면에서
+  const wait = (ms) => (T && !T.done && done ? Promise.race([done, new Promise((r) => setTimeout(r, ms))]) : Promise.resolve());
+  return { on, start, wait, restore, dispose, of, own, P, wall, ground, get ready() { return !!T && T.done; } };
+})();
+
+// ---------- 훈련장 「사진 무늬 구역」 (무기고 동쪽 x 29~74 · z 129~200) ----------
+//  마을 길 한 토막: 아스팔트 길 · 돌바닥 인도 · 벽돌집(사진 무늬)과 같은 집(지금 방식) · 회벽 시골집 · 판자 헛간 · 돌담 · 컨테이너 · 무너진 벽돌 벽 · 방호벽 — 모두 엄폐물로 쓸 수 있는 진짜 충돌 상자
+//  아래 숫자의 x 는 길(x=53)을 축으로 뒤집은 값 (MX) — 견줄 두 집의 앞면이 햇빛(동남쪽)을 받게
+//  C = { w, y(땅 높이), addBox, frame, placeLot, buildHouse, getBatch, setPho, PAL, sign, poi } (02_world.js buildTraining 이 부름 · 훈련장 전용이라 다른 맵의 난수와 상관없음)
+function photoCorner(C) {
+  const { w, y, PAL } = C, on = Photo.on(), POST = 0x4b4f52, occ = [], MX = (x) => 106 - x;   // occ: 벽 그늘을 드리우는 자리
+  const addBox = (x0, y0, z0, x1, y1, z1, col, o) => C.addBox(MX(x0), y0, z0, MX(x1), y1, z1, col, o), sign = (x, sy, z, ry, a, b, wd, ht) => C.sign(MX(x), sy, z, -ry, a, b, wd, ht);
+  const OLD = { brick: ['brick', 0x9b6151], concrete: ['concrete', 0x8c877d], stone: ['stone', 0xbab4a6], plank: ['plank', 0x7a5c35], metal: ['metal', 0xb0b4b6], pave: ['stone', 0x9a948a] };
+  // 사진 상자: 무늬 이름 · col 이 있으면 그 색에 사진의 결만
+  const B = (n, x0, h0, z0, x1, h1, z1, o = {}) => {
+    if (on && o.col === undefined) { const c = { concrete: 0x92918b, plank: 0x8a6d4e }[n]; if (c) o = Object.assign({ col: c }, o); }   // 누런 콘크리트 · 어두운 널빤지는 색을 바로잡음
+    const uo = [MX(x1), y, z0], q = on ? { mat: 'pho', pat: Photo.own(n, o.col !== undefined ? 1 : 0), uo } : { mat: 'tex', pat: HTX.P[OLD[n][0]], uo };
+    if (h0 < 0.3 && !o.noAO) occ.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)]);
+    return addBox(x0, y + h0, z0, x1, y + h1, z1, o.col !== undefined ? o.col : on ? 0xffffff : OLD[n][1], Object.assign(q, o));
+  };
+  const post = (x, z, h) => addBox(x - 0.05, y - 0.2, z - 0.05, x + 0.05, y + h, z + 0.05, POST);
+  // 1) 집 셋: 길 서쪽에 같은 벽돌집 둘(북쪽 = 사진 무늬 · 남쪽 = 지금 방식) · 동쪽에 회벽 시골집
+  const house = (x, z, rot, wd, dp, fl, pho, o) => {
+    const F = C.placeLot(MX(x), z, rot, wd, dp, 'house', 3, 0.5, 0.5); if (!F) return; if (pho && on) C.setPho(true);
+    try { C.buildHouse(F, wd, dp, fl, PAL.house[0], Object.assign({ tier: 'low' }, o)); } finally { C.setPho(false); }
+    const a = F.pt(-wd / 2 - 0.1, -dp / 2 - 0.1), b = F.pt(wd / 2 + 0.1, dp / 2 + 0.1); occ.push([MX(Math.max(a[0], b[0])), Math.min(a[1], b[1]), MX(Math.min(a[0], b[0])), Math.max(a[1], b[1])]);
+  };
+  house(66.5, 166, 3, 10, 9, 2, true, { balcony: true, style: 'brick', look: [145, 80] });
+  house(66.5, 184, 3, 10, 9, 2, false, { balcony: true, style: 'brick', look: [145, 80] });
+  house(40.5, 185, 1, 9, 8, 1, true, { style: 'cottage', look: [61, 27] });
+  // 2) 판자 헛간 (길 쪽이 트임 · 함석 지붕이 뒤로 기움)
+  B('plank', 36, -0.3, 165.5, 36.2, 2.6, 173.5); B('plank', 36.2, -0.3, 165.5, 43, 2.6, 165.7); B('plank', 36.2, -0.3, 173.3, 43, 2.6, 173.5);
+  for (const z of [165.5, 169.4, 173.3]) B('plank', 42.8, -0.3, z, 43, 3.1, z + 0.2);
+  B('plank', 42.78, 2.9, 165.4, 43.02, 3.12, 173.6, { noCollide: true });
+  { const x0 = 35.5, x1 = 43.8, z0 = 165.1, z1 = 173.9, h0 = 2.62, h1 = 3.2, th = 0.08, q = on ? Photo.own('metal', 0) : HTX.P.metal, col = on ? 0xffffff : 0xb0b4b6, b = C.getBatch(MX(40), 169, on ? 'pho' : 'tex'), s = q.sx;
+    const uv = [[z0 / s, 0], [z1 / s, 0], [z1 / s, (x1 - x0) / s], [z0 / s, (x1 - x0) / s]];
+    const a = MX(x0), e = MX(x1); b.poly([[a, y + h0 + th, z1], [a, y + h0 + th, z0], [e, y + h1 + th, z0], [e, y + h1 + th, z1]], col, q, [uv[1], uv[0], uv[3], uv[2]]); b.poly([[a, y + h0, z0], [a, y + h0, z1], [e, y + h1, z1], [e, y + h1, z0]], col, q, uv);
+    addBox(x0, y + h0, z0, (x0 + x1) / 2, y + h0 + 0.3, z1, 0, { invisible: true }); addBox((x0 + x1) / 2, y + h0 + 0.29, z0, x1, y + h1 + th, z1, 0, { invisible: true }); }
+  B('plank', 37, 0, 166.4, 38.2, 1.2, 167.6); B('plank', 37.1, 1.2, 166.5, 38, 2.1, 167.4); B('plank', 38.6, 0, 166.6, 39.7, 0.9, 167.5); B('plank', 40.6, 0, 171.6, 41.8, 1.1, 172.8);
+  // 3) 자갈 마당: 컨테이너 둘 · 돌담(가운데가 무너짐)
+  B('metal', 36, 0.12, 143.2, 38.44, 2.72, 149.3, { col: 0x9a4a36 }); B('concrete', 36.1, -0.2, 143.6, 38.3, 0.12, 144.1); B('concrete', 36.1, -0.2, 148.4, 38.3, 0.12, 148.9);
+  B('metal', 40.4, 0, 151.4, 46.0, 2.5, 153.8, { col: 0x3f6a80 });
+  for (const [z0, z1, h] of [[141, 143.4, 1.25], [143.4, 146.2, 1.32], [146.2, 148.6, 1.18], [148.6, 149.7, 0.62], [155.4, 156.6, 0.55], [156.6, 159.6, 1.22], [159.6, 162.4, 1.3]]) { B('stone', 46.5, -0.3, z0, 46.95, h, z1); if (h > 1) B('stone', 46.44, h, z0, 47.01, h + 0.1, z1); }
+  for (const [x, z, s] of [[46.1, 150.4, 0.42], [47.0, 150.9, 0.3], [46.5, 154.7, 0.36], [47.1, 154.2, 0.24]]) B('stone', x, -0.1, z, x + s, s * 0.7, z + s * 0.9, { noCollide: true });
+  // 4) 무너진 벽돌 창고: 바닥판 · 계단처럼 낮아지는 벽
+  B('concrete', 61.8, -0.3, 143, 72.2, 0.1, 153, { nav: true, noAO: true });
+  for (const [x0, x1, h] of [[62, 63.4, 0.9], [63.4, 64.6, 1.5], [64.6, 66.2, 2.2], [66.2, 72, 3.0]]) B('brick', x0, 0.1, 143, x1, h, 143.35);
+  for (const [z0, z1, h] of [[143.35, 146, 3.0], [146, 146.9, 1.05], [146.9, 148.2, 3.0], [148.2, 149.4, 2.3], [149.4, 150.6, 1.6], [150.6, 152, 0.8]]) B('brick', 71.65, 0.1, z0, 72, h, z1);
+  B('concrete', 71.6, 2.5, 145.9, 72.05, 2.72, 147, {}); B('brick', 71.65, 2.72, 146, 72, 3.0, 146.9);
+  B('brick', 62, 0.1, 147.5, 62.35, 1.1, 150.5); B('concrete', 64.4, 0.1, 147.6, 65, 3.0, 148.2); B('concrete', 68.4, 0.1, 147.6, 69, 1.5, 148.2);
+  B('plank', 69.6, 0.1, 144, 70.8, 1.3, 145.2);
+  // 5) 길: 연석 · 방호벽 · 가로등
+  for (const x of [49.36, 56.5]) for (const [z0, z1] of [[140, 150], [150, 160], [160, 170.4], [174.6, 185], [185, 199.6]]) B('concrete', x, -0.1, z0, x + 0.14, 0.09, z1, { noCollide: true, noAO: true });
+  for (const [x, z] of [[50.2, 146.5], [54.0, 154.5]]) { B('concrete', x, -0.1, z, x + 2.4, 0.3, z + 0.6); B('concrete', x + 0.02, 0.3, z + 0.16, x + 2.38, 0.95, z + 0.44); }
+  for (const [x, z, s] of [[48.0, 158.5, 1], [58.1, 175.5, -1]]) { addBox(x - 0.07, y - 0.2, z - 0.07, x + 0.07, y + 5.2, z + 0.07, POST); addBox(Math.min(x, x + s * 1.6), y + 5.1, z - 0.04, Math.max(x, x + s * 1.6), y + 5.2, z + 0.04, POST, { noCollide: true }); addBox(x + s * 1.2 - 0.3, y + 5.02, z - 0.13, x + s * 1.2 + 0.3, y + 5.12, z + 0.13, 0xe8e4d4, { noCollide: true }); }
+  // 6) 안내판
+  for (const z of [155.4, 159.2]) post(74.8, z, 2.3); sign(74.8, y + 2.75, 157.3, Math.PI / 2, '사진 무늬 구역 →', '벽 · 땅에 진짜 사진 무늬를 입힌 시험 구역', 4.6, 1.1);
+  post(59.2, 159.6, 1.7); sign(59.2, y + 2.05, 159.6, -Math.PI / 2, '사진 무늬', '벽돌 · 나무 · 돌 모두 사진', 2.4, 0.8);
+  post(59.2, 177.4, 1.7); sign(59.2, y + 2.05, 177.4, -Math.PI / 2, '지금 방식', '같은 집 · 코드로 그린 무늬', 2.4, 0.8);
+  C.poi('사진 무늬 구역', 53, 168); w.mapRects.push([67.6, 143.2, 70, 149.3], [60, 151.4, 65.6, 153.8], [63, 165.5, 70, 173.5], [34, 143, 44, 143.4], [34, 143, 34.4, 152]);
+  if (!on) return;
+  // 7) 바닥
+  const n = makeNoise(mulberry32(4402)), fb = (x, z, s, k = 0) => fbm(n, x * s + k, z * s + k, 3), RX = 53, HW = 3.5;
+  const rect = (x, z, r) => { const dx = Math.max(r[0] - x, x - r[2]), dz = Math.max(r[1] - z, z - r[3]); return dx > 0 && dz > 0 ? Math.hypot(dx, dz) : Math.max(dx, dz); };   // 밖 + · 안 −
+  const PAVE = [[47.5, 140, 49.5, 200.5], [56.5, 140, 58.5, 200.5], [58.4, 165, 61.4, 167], [58.4, 183, 61.4, 185], [44.6, 184, 47.6, 186]], GRAV = [[34.6, 141.5, 46.3, 157], [60.6, 142, 73, 154.4]], MUDS = [[43.4, 164, 47.4, 175.5], [36, 157, 47, 163]];
+  const HOLE = [[54.7, 148.2, 1.0], [51.3, 188, 0.8], [51.0, 138.4, 1.3]], PUD = [[50.3, 163, 0.9, 2.7], [55.5, 179, 0.8, 2.1], [54.7, 148.2, 1.25, 1.1], [45.2, 169, 1.3, 2.3], [51.3, 188, 1.0, 1.4], [42.5, 156.4, 2.2, 1.0], [54.6, 194.5, 1.0, 1.8], [51.8, 171.5, 0.7, 1.0]];
+  const spec = { x0: 29, z0: 129, x1: 74, z1: 200.6, road: { x: RX, hw: HW, z0: 129, z1: 200.6, walk: [171, 174], stop: 175.4 }, at(x, z) {
+    x = MX(x);
+    const n1 = fb(x, z, 1.3), n2 = fb(x, z, 0.45, 9), rag = z < 141 ? 0.7 : 0.1;
+    let a = sstep(0.12, -0.12, Math.abs(x - RX) - HW + rag * n1) * sstep(131.5, 136, z + 3 * n2), g = 0, p = 0, m = 0;
+    for (const [hx, hz, r] of HOLE) { const h = sstep(0.16, -0.16, Math.hypot(x - hx, z - hz) - r + 0.5 * n1); a *= 1 - h; g = Math.max(g, h); }
+    for (const r of PAVE) p = Math.max(p, sstep(0.1, -0.1, rect(x, z, r) + 0.16 * n1 + Math.max(0, 143 - z) * 0.12)); p *= 1 - a;
+    for (const r of GRAV) g = Math.max(g, sstep(0.9, -0.9, rect(x, z, r) + 1.7 * n2 + 0.4 * n1));
+    for (const r of MUDS) m = Math.max(m, sstep(1.2, -1.2, rect(x, z, r) + 2.2 * n2 + 0.6 * n1)); m = Math.max(m, sstep(0.22, 0.46, fb(x, z, 0.17, 31)) * 0.85);
+    g *= 1 - a - p; m *= Math.max(0, 1 - a - p - g);
+    let wt = 0; for (const q of PUD) wt = Math.max(wt, sstep(1.35, 0.35, Math.hypot((x - q[0]) / q[2], (z - q[1]) / q[3]) + 0.55 * n1));
+    let ao = 1; for (const r of occ) { const d = rect(x, z, r); if (d < 1.1) ao = Math.min(ao, 0.42 + 0.58 * sstep(-0.15, 1.1, d)); }
+    const ex = Math.min(x - 32, 77 - x) / 3, e0 = (z - 129) / 3, e1 = a + p > 0.5 ? 1 : (200.6 - z) / 3;
+    return { a, p, m, g, w: wt, e: clamp(Math.min(ex, e0, e1), 0, 1), s: ao };
+  } };
+  w.photo = { spec, y };   // 바닥 판은 월드를 다 만든 뒤 (02_world.js — 하늘 유니폼에 시간대가 필요)
 }
 
 // ---------- 02_world_road.js ----------
@@ -62573,6 +62919,14 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v44.3', d: '2026-12-28', t: '중간 업데이트 — 현실적인 하늘 · 훈련장 「사진 무늬 구역」', items: [
+    '하늘을 새로 바꿨습니다 — 색만 있던 하늘 대신 진짜 하늘 사진을 입혀, 낮에는 뭉게구름, 해 질 녘에는 노을에 물든 구름이 보입니다. 모든 맵 · 모든 모드에 나오고, 크리스마스 기지와 보급 기지 로비의 하늘도 바뀌었습니다',
+    '하늘의 해와 그림자의 방향이 맞고, 지평선은 그 맵의 안개 색으로 이어집니다 · 오로라 · 용암처럼 자기 하늘이 있는 로비 화면은 예전 그대로입니다',
+    '훈련장 무기고 동쪽에 「사진 무늬 구역」을 만들었습니다 — 벽돌 · 회벽 · 돌 · 나무 · 함석과 풀 · 진흙 · 자갈 · 아스팔트 · 돌바닥에 진짜 사진을 입히고, 빛에 따라 울퉁불퉁함이 보이고, 고인 물에 하늘이 비칩니다',
+    '같은 집을 두 채 나란히 지었습니다: 한 채는 「사진 무늬」, 한 채는 「지금 방식」 — 직접 견줘 보세요. 헛간 · 돌담 · 컨테이너 · 무너진 벽은 모두 엄폐물로 쓸 수 있습니다',
+    '사진은 가볍게 줄여 두었습니다: 하늘은 한 장에 약 0.2MB, 구역의 무늬는 훈련장에 처음 들어갈 때만 약 3.7MB 를 받고 다음부터는 받지 않습니다 · 화면 품질 「낮음」에서는 더 작은 사진을 씁니다',
+    '사진은 Poly Haven 이 누구나 쓸 수 있게 공개한 것(CC0)입니다 — 설정 → 정보 → 크레딧',
+  ] },
   { v: 'v44.2', d: '2026-12-27', t: '중간 업데이트 — 차량 난투 균형: 자전거 강화 · 말 약화', items: [
     '자전거 — 유령 페달 피해 180 → 340 · 타이어 펑크 2.5 → 3.5초 · 다시 쓰기 9 → 7초 / 따르릉 충격음 피해 최대 240 → 380 · 다시 쓰기 12 → 10초 / 조금 더 단단하게',
     '자전거 새 연계 「펑크 연계」 — 유령 페달로 펑크 낸 차에 따르릉 충격음을 맞히면 피해가 1.5배가 됩니다',
@@ -83138,7 +83492,7 @@ const SetUI = (() => {
     { id: 'info', n: '정보', ico: svg('<circle cx="12" cy="12" r="9"/><path d="M12 10.5v6.5M12 7v.6"/>'), items: [
       { t: 'head', n: '이 게임은', d: 'Last Drop Royale 은 배틀그라운드(PUBG: BATTLEGROUNDS)를 모방해 만든 비공식 팬 게임입니다. 하늘에서 뛰어내려 무기와 장비를 줍고, 좁아지는 자기장 안에서 마지막 한 명(한 팀)이 남을 때까지 싸우는 배틀로얄 방식을 그대로 따릅니다.' },
       { t: 'head', n: '공식 게임과의 관계', d: 'KRAFTON · PUBG STUDIOS 와 아무 관계가 없고, 그 회사들의 허락이나 후원을 받지 않았습니다. 「배틀그라운드」 · 「PUBG」 이름과 상표는 각 권리자의 것입니다.' },
-      { t: 'head', n: '직접 만든 것', d: '원작의 로고 · 그림 · 3D 모델 · 소리 · 지도는 하나도 가져오지 않았습니다. 섬과 지명 · 건물 · 총 · 차량 · 캐릭터 · 효과음은 이 게임에서 직접 만들었고(대부분 코드로 생성), 사람 얼굴 · 몸의 바탕에는 누구나 자유롭게 쓸 수 있는 공개 자료(CC0)를, 실제 차를 본뜬 차량 스킨에는 제작자가 공개한 3D 모델(CC BY)을 썼습니다 — 아래 크레딧.' },
+      { t: 'head', n: '직접 만든 것', d: '원작의 로고 · 그림 · 3D 모델 · 소리 · 지도는 하나도 가져오지 않았습니다. 섬과 지명 · 건물 · 총 · 차량 · 캐릭터 · 효과음은 이 게임에서 직접 만들었고(대부분 코드로 생성), 사람 얼굴 · 몸의 바탕과 하늘 · 훈련장 「사진 무늬 구역」의 사진에는 누구나 자유롭게 쓸 수 있는 공개 자료(CC0)를, 실제 차를 본뜬 차량 스킨에는 제작자가 공개한 3D 모델(CC BY)을 썼습니다 — 아래 크레딧.' },
       { t: 'head', n: '수익 없음', d: '이 게임으로는 돈을 일절 벌지 않습니다. 누구나 무료로 하고, 광고 · 유료 아이템 · 결제 · 후원이 없습니다. 골드 탄피 같은 게임 안 재화는 경기 · 미션으로만 얻으며 현금으로 사거나 바꿀 수 없습니다.' },
       { t: 'head', n: '정리하면', d: '게임 방식은 원작을 본떴지만, 원작의 자산을 쓰지 않고, 공식과 무관하며, 어떤 수익도 내지 않는 비영리 팬 프로젝트입니다. 원작 권리자가 문제를 알려 오면 바로 고치거나 내리겠습니다.' },
       // v41.6 크레딧: 내려받은 자료(제작자 · 출처 · 라이선스 · 고친 것)와 실제 차 브랜드 — 새 자료를 넣으면 여기에도 (assets/*/README.md 와 같은 내용)
@@ -83158,6 +83512,7 @@ const SetUI = (() => {
       { t: 'head', n: '크레딧 · 911 TURBO 3D 모델', d: '엡실론 차량 911 TURBO(V020)의 모델은 Lionsharp Studios이 Sketchfab 에 공개한 「FREE 1975 Porsche 911 (930) Turbo」를 썼습니다 (라이선스 CC BY 4.0). 게임에 맞게 고친 것: 번호판 · 스티커 · 안테나 · 방향제를 지움 · 4k 텍스처 대신 재질 색으로 · 삼각형 수를 줄임 · 색 · 빛 · 도색을 게임 방식으로 바꿈.', act: ['원본 보기', () => window.open('https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e', '_blank', 'noopener')] },
       { t: 'head', n: '크레딧 · CYBERTRUCK 3D 모델', d: '엡실론 차량 CYBERTRUCK(V021)의 모델은 vasyl.yarmola 님이 Sketchfab 에 공개한 「Tesla Cybertruck」를 썼습니다 (라이선스 CC BY 4.0). 게임에 맞게 고친 것: 번호판 글자를 지움 · 텍스처 색을 조각마다 뽑아 차체 · 램프 · 바퀴로 나눔 · 삼각형 수를 줄임 · 빛 · 도색을 게임 방식으로 바꿈.', act: ['원본 보기', () => window.open('https://sketchfab.com/3d-models/tesla-cybertruck-936a6e7c4e6f46e1a3b270c93c8ea2ee', '_blank', 'noopener')] },
       { t: 'head', n: '크레딧 · URUS 3D 모델', d: '엡실론 차량 URUS(V005)의 모델은 Kai Xiang(kirikom9000) 님이 Sketchfab 에 공개한 「Lamborghini Urus 2018」를 썼습니다 (라이선스 CC BY 4.0). 게임에 맞게 고친 것: 방패 배지 · 휠 가운데 로고를 지움 · 텍스처 색을 조각마다 뽑아 차체 · 램프 · 바퀴로 나눔 · SUV 크기에 맞춰 줄임 · 삼각형 수를 줄임 · 빛 · 도색을 게임 방식으로 바꿈.', act: ['원본 보기', () => window.open('https://sketchfab.com/3d-models/lamborghini-urus-2018-32964087f5d24c3e90482724ddfc2fef', '_blank', 'noopener')] },
+      { t: 'head', n: '크레딧 · 하늘과 무늬 사진', d: '하늘 사진 두 장(Greg Zaal · Jarod Guest)과 훈련장 「사진 무늬 구역」의 벽 · 땅 사진 13가지(Rob Tuytel · Charlotte Baglioni · Dario Barresi · Dimitrios Savva · Rico Cilliers · Jenelle van Heerden · Sergej Majboroda)는 Poly Haven 이 공개한 자료입니다 (CC0 · 퍼블릭 도메인). 게임에 맞게 크기를 줄이고 색을 다듬었습니다.', act: ['Poly Haven', () => window.open('https://polyhaven.com', '_blank', 'noopener')] },
       { t: 'head', n: '크레딧 · 라이선스', d: 'CC BY 4.0 — 제작자를 밝히면 누구나 고쳐 쓰고 나눌 수 있는 라이선스입니다. 사람 얼굴 · 몸의 바탕은 MakeHuman 프로젝트의 기본 자료(CC0 · 퍼블릭 도메인)입니다.', act: ['CC BY 4.0', () => window.open('https://creativecommons.org/licenses/by/4.0/deed.ko', '_blank', 'noopener')] },
       { t: 'head', n: '실제 자동차 브랜드', d: 'McLaren · 765LT · P1 은 McLaren Automotive, Bugatti · Chiron 은 Bugatti Automobiles, Lamborghini · Sesto Elemento · Revuelto 는 Automobili Lamborghini, Koenigsegg · CC850 · Gemera 는 Koenigsegg Automotive, Countach · Gallardo · Urus 도 Automobili Lamborghini, Chevrolet · Corvette · Stingray 는 General Motors, Rolls-Royce · Ghost 는 Rolls-Royce Motor Cars, Porsche · 911 · Turbo 는 Dr. Ing. h.c. F. Porsche AG, Tesla · Cybertruck 은 Tesla, Inc. 의 상표입니다. 이 게임은 이 회사들과 아무 관계가 없고 허락이나 후원을 받지 않았으며, 실제 차의 모습을 본뜬 팬 모델을 보여 줄 뿐입니다 (차 로고는 지움). 상표권자가 문제를 알려 오면 바로 고치거나 내리겠습니다.' },
     ] },
@@ -86168,9 +86523,10 @@ const Training = (() => {
     VM.hemi.color.setHex(t.hemiS); VM.hemi.groundColor.setHex(t.hemiG); VM.dir.color.setHex(t.sun); VM.dir.intensity = t.sunI * 0.8; VM.hemi.intensity = t.hemiI * 0.9;
     G.focusRing = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.36, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf0c060, transparent: true, opacity: 0.6, depthWrite: false }));
     G.focusRing.visible = false; sc.add(G.focusRing);
-    setMapSize('training');
+    setMapSize('training'); if (Photo.on()) Photo.start();   // v44.3 사진 무늬 구역의 무늬를 월드를 만드는 동안 받음
     try { await generateWorld('training', sc, prog); }
     catch (e) { console.error(e); Loading.hideNow(); fatal('훈련장 생성 중 오류: ' + e.message); return; }
+    if (!G.tut) await Photo.wait(5000);
     prog(0.97, '무기고 정리');
     Veh.init(sc); FX.init(sc); ThrowViz.init(sc); PROJ = []; SMOKES = []; ROCKETS = []; PathQ.clear(); G.myNade = null;
     Zone.cur = Zone.next = null; Zone.state = 'wait'; Airdrop.init(sc); FlareDrop.init(sc); G.plane = null;
@@ -89494,7 +89850,7 @@ const WinterLobby = (() => {
     const fC = F.glow.geometry.attributes.color;
     return {
       root, keep: [T.star],   // keep: 매 프레임 움직이는 메시 — 나머지는 한 덩어리로 묶음 (10_lobbies_bake.js)
-      env: { top: 0x1c2f63, hor: 0xf2c2ac, fog: 0xc6cce0, near: 24, far: 120, sun: 0xffd6b0, sunI: 1.0, hemiS: 0xcad8f2, hemiG: 0x6a5c5c, hemiI: 0.7, dir: [0.5, 0.66, 0.56], tint: [0xd6dcf0, 0.25] },
+      env: { sky: 'dusk', skyAz: 0.7, skyTint: [1, 0.94, 1.06], top: 0x1c2f63, hor: 0xf2c2ac, fog: 0xc6cce0, near: 24, far: 120, sun: 0xffd6b0, sunI: 1.0, hemiS: 0xcad8f2, hemiG: 0x6a5c5c, hemiI: 0.7, dir: [0.5, 0.66, 0.56], tint: [0xd6dcf0, 0.25] },
       update(dt, t) {
         for (let i = 0; i < T.n; i++) { const u = i / T.n, k = 0.35 + 0.65 * Math.max(0, Math.sin(t * 2.4 - u * 18 + (i % 6))) ** 2, c = _c.copy(base[i]).multiplyScalar(0.3 + 0.9 * k); bC.setXYZ(i, c.r, c.g, c.b); gC.setXYZ(i, c.r * 0.8, c.g * 0.8, c.b * 0.8); }
         bC.needsUpdate = true; gC.needsUpdate = true;
@@ -89517,9 +89873,10 @@ const WinterLobby = (() => {
 //              메인 루프, 설정 적용, 통계 저장
 // ============================================================
 const BOT_NAMES = ['Raven', 'Kite', 'Mako', 'Talon', 'Viper', 'Onyx', 'Sable', 'Rook', 'Drift', 'Ember', 'Frost', 'Grit', 'Havoc', 'Jinx', 'Lynx', 'Nomad', 'Pike', 'Quill', 'Rogue', 'Shade', 'Torque', 'Vex', 'Wolf', 'Zed', '바람', '천둥', '매', '여우', '늑대', '그림자', '번개', '독수리', '서리', '불꽃', '강철', '안개', '파도', '돌풍', '흑표', '은빛'];
+// sky: 하늘 사진 (02_sky.js SKIES) · top·hor: 사진을 받기 전의 색 띠
 const TIMES = {
-  day:  { top: 0x4f86c6, hor: 0xcfdde4, fog: 0xbfcdd3, sun: 0xfff2da, sunI: 1.05, hemiS: 0xd6e6f2, hemiG: 0x5a5a40, hemiI: 0.62, dir: [0.45, 0.82, 0.35] },
-  dusk: { top: 0x26345e, hor: 0xf09a5e, fog: 0xb08470, sun: 0xffad6a, sunI: 0.9, hemiS: 0x9a86a8, hemiG: 0x3a3030, hemiI: 0.5, dir: [0.85, 0.26, 0.22] },
+  day:  { sky: 'day', top: 0x4f86c6, hor: 0xcfdde4, fog: 0xbfcdd3, sun: 0xfff2da, sunI: 1.05, hemiS: 0xd6e6f2, hemiG: 0x5a5a40, hemiI: 0.62, dir: [0.45, 0.82, 0.35] },
+  dusk: { sky: 'dusk', lobbyAz: 0.79, top: 0x26345e, hor: 0xf09a5e, fog: 0xb08470, sun: 0xffad6a, sunI: 0.9, hemiS: 0x9a86a8, hemiG: 0x3a3030, hemiI: 0.5, dir: [0.85, 0.26, 0.22] },
 };
 const TIPS = [
   '파란 벽 바깥은 자기장입니다. 단계가 올라갈수록 초당 피해가 커집니다.',
@@ -89601,6 +89958,7 @@ const GLX = {
   },
   up() {
     if (!this.lost) return; this.lost = false; this.bad = this.cvGone();   // 2D 캔버스까지 지워졌으면 그리지 않고 바로 새로고침 안내 · 아니면 앞서 그리지 못했어도 이번 복구로 다시 해 본다
+    try { Photo.restore(); } catch (e) { console.warn(e); }   // v44.3 훈련장 사진 재질: 메모리의 사본을 버렸으므로 다시 받음 (그동안 평균 색)
     if (!this.bad) try { G.onResize(); drawNow(); } catch (e) { console.warn('화면 복구 실패', e); this.bad = true; }   // 바로 한 장 그림 — 셰이더를 다시 만드는 동안은 안내가 덮고 있게
     if (this.gl.isContextLost()) { this.down(); return; }   // 그새 다시 끊김: 다시 기다림
     if (this.bad) { this.lost = true; this.show(); return; }   // 그리지 못함: 새로고침 안내 (그리기는 계속 멈춤)
@@ -89633,15 +89991,6 @@ function drawNow() {
   const r = G.renderer;
   if (G.state === 'lobby' || G.state === 'loading') { if (Cutscene.active) Cutscene.render(r); else if (EvoLab.active) EvoLab.render(r); else if (UpgLab.active) UpgLab.render(r); else if (ThrowLab.active) ThrowLab.render(r); else if (!Watch.viewing()) r.render(Lobby.scene, Lobby.cam); }
   else if (G.scene) { r.render(G.scene, G.camera); if (G.state === 'play') renderViewModel(); }
-}
-function skyDome(t, R = 1500) {
-  const g = new THREE.SphereGeometry(R, 24, 12), col = [], top = new THREE.Color(t.top), hor = new THREE.Color(t.hor), c = new THREE.Color();
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / R; c.copy(hor).lerp(top, clamp(y * 1.6, 0, 1)); if (y < 0) c.copy(hor).multiplyScalar(0.8); col.push(c.r, c.g, c.b); }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
-  m.renderOrder = -1;
-  return m;
 }
 function addLights(scene, t, shadowSize) {
   const hemi = new THREE.HemisphereLight(t.hemiS, t.hemiG, t.hemiI); scene.add(hemi);
@@ -89735,7 +90084,8 @@ const Lobby = {
     const sc = this.scene, th = this.theme || {}, T0 = TIMES[SETTINGS.time] || TIMES.day, t = th.env ? Object.assign({}, T0, typeof th.env === 'function' ? th.env(SETTINGS.time) : th.env) : T0;
     if (this.lights) { sc.remove(this.lights.hemi); sc.remove(this.lights.sun); sc.remove(this.lights.sun.target); if (this.lights.sun.shadow && this.lights.sun.shadow.map) this.lights.sun.shadow.map.dispose(); }   // v30 로비를 자주 바꿔도 그림자 지도·하늘 공이 쌓이지 않게
     if (this.sky) { sc.remove(this.sky); this.sky.geometry.dispose(); this.sky.material.dispose(); }
-    this.sky = skyDome(t, 300); sc.add(this.sky);
+    if (t !== T0 && !(th.env && th.env.sky) && (t.top !== T0.top || t.hor !== T0.hor)) t.sky = null;   // v44.3 자기 하늘 색을 정한 로비 화면은 사진 대신 그 색 (02_sky.js)
+    this.sky = skyDome(t === T0 && T0.lobbyAz ? Object.assign({ skyAz: T0.lobbyAz }, T0) : t, 300); sc.add(this.sky);
     sc.fog = new THREE.Fog(t.fog, t.near || 26, t.far || 120);
     if (t.tint) sc.fog.color.lerp(new THREE.Color(t.tint[0]), t.tint[1]);   // 로비 화면이 안개 색을 그 쪽으로 (크리스마스: 차갑고 뿌연 공기)
     this.lights = addLights(sc, t, SHADOW_SIZE[SETTINGS.shadows] ? 1024 : 0);
@@ -90230,6 +90580,7 @@ function disposeMatch() {
   G.scene.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); });
   for (const c of CHARS) if (c.rig && c.rig.skel) c.rig.skel.dispose();   // 뼈대 텍스처(GPU) 해제
   if (G.botLooks) { const ml = myLook(); BotSkin.purge(G.botLooks, CHARS.filter((c) => c.human || c.isPlayer).map((c) => c.look).concat([Body.makeLook(ml.eq, ml.body)])); G.botLooks = null; }   // 봇 옷 묶음 몸 메시(CPU) 정리
+  Photo.dispose();   // v44.3 훈련장 사진 재질 (그래픽 메모리)
   G.scene = null; CHARS = []; GROUND = []; W = null; G.player = null; G.plane = null; G.dropCands = null; G.planeSkin = G.planeSkinBy = null;
   Audio.plane(false);
 }
@@ -90800,7 +91151,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, DFX, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get LobbyGarage() { return LobbyGarage; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Face, RealBody, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Push, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, VehPaint, VehArt, PaintFx, Veh, Skid, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, SkyTower, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get BotSkin() { return BotSkin; }, get DMX() { return DMX; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Perf() { return Perf; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, DemoBox, LD_DEMO, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, Sky, Photo, DFX, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get LobbyGarage() { return LobbyGarage; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Face, RealBody, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Push, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, VehPaint, VehArt, PaintFx, Veh, Skid, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, SkyTower, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get BotSkin() { return BotSkin; }, get DMX() { return DMX; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Perf() { return Perf; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, DemoBox, LD_DEMO, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { Face.tick(false); GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));
