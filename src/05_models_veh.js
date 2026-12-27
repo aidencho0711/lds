@@ -105,7 +105,7 @@ const VehModels = (() => {
   // 스킨: 05_models_vskin.js가 register(스킨 id, 만드는 함수)로 더한다. 차종(type)의 물리·좌석은 그대로
   const BUILD = { horse: buildHorse };   // moto · sedan · pickup · uaz: 각 05_models_veh_*.js 가 addType 으로
   const SKIN_BUILD = {};
-  function register(id, fn) { SKIN_BUILD[id] = fn; }
+  function register(id, fn) { SKIN_BUILD[id] = fn; delete GEO[id]; }   // v44.11 늦게 다시 등록하면(실제 차 데이터가 옴) 먼저 지어 둔 모양을 버림 — 안 버리면 예전 모양이 계속 남음
   function addType(type, fn) { BUILD[type] = fn; }   // v31: 새 차종 (BRDM — 05_models_veh_brdm.js)
   // v27 EPSILON EVOLUTION: 레벨 파츠 — evo(스킨 id, (parts, G, lv) => …) 가 레벨에 맞는 파츠만 붙이고 바꾼다 (05_models_vskin_evo.js · 지오메트리는 레벨 묶음마다 한 번만)
   const EVO_BUILD = {};

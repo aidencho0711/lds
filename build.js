@@ -45,8 +45,9 @@ for (const [k, f] of [['head', 'assets/human/head.bin'], ['body', 'assets/human/
 }
 // v41.6 실제 차 모델: 내려받은 CC BY 모델을 구운 것(assets/cars/<id>.bin — tools/car_bake.js · 출처는 assets/cars/README.md)도 c/car-<id>.해시.bin 으로
 //  주소는 05_models_vskin_real.js 의 /*LD_CARS*/null 자리에 { id: 주소 } (데모는 /demo/ 로 시작) — 게임은 로비가 뜬 뒤 늦게 받는다
+const CARS = {};
 {
-  const CARS = {}, d = path.join(__dirname, 'assets', 'cars');
+  const d = path.join(__dirname, 'assets', 'cars');
   if (fs.existsSync(d)) for (const f of fs.readdirSync(d).filter((f) => f.endsWith('.bin')).sort()) {
     const b = fs.readFileSync(path.join(d, f)), u = 'c/car-' + f.slice(0, -4) + '.' + require('crypto').createHash('sha256').update(b).digest('hex').slice(0, 10) + '.bin';
     assetOut[u] = b; CARS[f.slice(0, -4)] = DEMO ? DEMO_BASE + u : u;
@@ -93,7 +94,7 @@ const RUN = /\(function \(THREE\) \{\r?\n\/\*SCRIPT\*\/\r?\n\}\)/;
 if (!RUN.test(tpl) || tpl.indexOf('/*PARTS*/null') < 0 || tpl.indexOf('<style>/*STYLE*/</style>') < 0) { console.error('빌드 실패 — src/index.html 에 /*SCRIPT*/ · /*PARTS*/null · <style>/*STYLE*/</style> 자리가 없음'); process.exit(1); }
 // 데모는 묶음 주소를 /demo/ 로 시작 (/demo 처럼 끝 / 없이 열어도 운영 묶음을 받지 않게)
 const at = (u) => (DEMO ? DEMO_BASE + u : u);
-const splitHtml = tpl.replace('<style>/*STYLE*/</style>', '').replace(RUN, 'null').replace('/*PARTS*/null', () => '/*PARTS*/' + JSON.stringify({ files, src: partSrc.map(at), css: [at(cssUrl)], as: Object.values(ASSET).map(at) }));
+const splitHtml = tpl.replace('<style>/*STYLE*/</style>', '').replace(RUN, 'null').replace('/*PARTS*/null', () => '/*PARTS*/' + JSON.stringify({ files, src: partSrc.map(at), css: [at(cssUrl)], as: Object.values(ASSET).map(at).concat(Object.values(CARS)) }));
 const splitHead = '<link rel="stylesheet" href="' + at(cssUrl) + '">' + partSrc.map((u) => '<link rel="preload" href="' + at(u) + '" as="script">').join('');
 // 문법 검사: 페이지의 인라인 <script> 를 모두 파싱만 한다(실행 안 함). 오류 줄은 '// ---------- 파일 ----------' 머리로 원래 파일·줄로 되돌린다
 const syntaxErrors = (doc) => {

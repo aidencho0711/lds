@@ -50,7 +50,6 @@ Three.js r128 기반, 서버 없이 브라우저에서 실행되는 싱글플레
 | 05_models_vskin_titan.js | **v40.2** 엡실론 TITAN VANGUARD(pickup_titan) 새 모델 — 새 픽업 비례의 럭셔리 오프로드(비드록 휠 · 롱트래블 · LED 바 · efx 화면/빔/바닥 빛 자리) + 간략 모델 — 정밀 2.0만 / 간략 1.7천 삼각형 |
 | 05_models_vskin_aurelion.js | **v41** 엡실론 AURELION GT 스파이더 — 오픈톱 로프트 차체(`body` 키 · VehPaint) · 낮은 앞유리 · 위에서 보이는 실내 · 금 기둥 액티브 윙 · 유리 아래 V12 · 거리 단계 — 정밀 3.65만 / 간략 3.8천 삼각형 · `surf` 는 레벨 파츠용 새 표면 |
 | 05_models_vskin_imperial.js | **v40.3** UAZ 자리 스킨 둘 새 모델 — IMPERIAL X-01 (플래그십 고급 SUV · 엡실론 효과 자리 그대로) · RUDOLPH EXPRESS (실제 비율 순록 · 정강이 `shin*` 가 접히는 달리기 · 옻칠 썰매 · 고삐 손잡이 = `WHEEL.uaz`) · 둘 다 간략 모양 |
-| 05_models_vskin_ardente.js · 08_vehicle_eps_ardente.js | **v41** 엡실론 ARDENTE RS(`uaz_ardente`) — UAZ 자리 슈퍼 SUV(단면 로프트 차체 · `body` 도색 묶음 · 거리 단계) · 시동 빛 연출 · 잔상 · 화면 강조색 |
 | 05_models_vskin_fulmine.js · 08_vehicle_eps_fulmine.js | **v41** 엡실론 FULMINE R(`sedan_fulmine`) — 세단 자리 오픈톱 슈퍼카(`body` 도색 묶음 · 고정 카본 윙 · 거리 단계) · 시동 연출 `VehFx.SCRIPT.fulmine` · TRAIL · ACC |
 | 05_models_vskin_real.js · 08_vehicle_eps_real.js | **v41.6** 실제 차 모델 `RealCars`: 내려받은 CC BY 모델을 구운 `assets/cars/<id>.bin`(tools/car_bake.js · 형식 LDV1)을 로비 뒤 늦게 받아(`/*LD_CARS*/` ← build.js) 파싱 → 그때 `VehModels.register` (받기 전엔 기본 세단) · 상점 썸네일 다시(`Shop.vehReady`) · 765LT SPIDER(`sedan_765lt` · VSKINS `real`/`brand`) · 빛 연출 `VehFx.SCRIPT.longtail` · **v41.7** 실제 차 여섯(V008~V013 · 연출 자리는 머리글 hl · box 와 스킨 wheel 에서 `efxOf` · 스크립트 `real`) · 하나씩 받기(`queue` — 가진 차 먼저) |
 | 05_models_vpaint.js | **v41** 차량 도색 — `VehPaint`: 셰이더 하나(`vpaint3`)로 기본 색 · 고급 도색 14(`FX` · 창고에서 골드 탄피로 삼) · 무늬 6(`PAT` · 무료 — 도안은 아래 `VehArt`)을 물체 좌표로 그림 · 스킨 `colors` 가 있으면 도색 가능 · 차체는 `body` 묶음 · 자리 값 `pg` · `set(P, 선택)` · `tick` · 엠버 `speed` |
@@ -3662,3 +3661,11 @@ S1897 · DBS(펌프) · S686(중절식) 장전을 다시 짰다. **장전 시간
   - 자리는 소리 시계로 셈(예전 setTimeout), `pri` 로 덜 중요한 소리를 끄고 들어감(내 소리 9). 총성의 긴 꼬리는 몰렸을 때 일찍 마침 — 예전엔 제한이 48 인데 실제로는 130개가 겹쳤음
   - 난전 시험(PC): 내 총소리 34발 중 6발만 남 → 모두 남 · 최대 동시 134 → 47
 - 진짜 저사양 휴대폰에서는 재 보지 못함 — PC 크롬의 휴대폰 흉내와 CPU 늦추기로만 확인
+
+## v44.11 — URUS 가 옛 모양으로 남던 것 고침 · ARDENTE RS 코드 모델 지움 (2026-12-27)
+
+- **원인** (v42.5 부터): `uaz_ardente` 만 옛 ARDENTE RS 코드 모양이 먼저 등록돼 있어, 로비 캐릭터 뒤 차(`10_lobbies_garage.js`)나 창고가 `car-urus.bin` 이 오기 전에 한 번 그리면 `VehModels` 의 `GEO[스킨]` 에 옛 모양이 남고, 나중에 `register` 로 진짜 모델을 등록해도 `GEO` 를 그대로 돌려줬음. 다른 실제 차는 받기 전 열쇠가 차종이라 해당 없음.
+- `register(id, fn)` 가 `GEO[id]` 를 지움. `05_models_vskin_ardente.js`(108KB) · `08_vehicle_eps_ardente.js` 삭제 — URUS 도 받기 전에는 차종 기본 모양. 스킨 id `uaz_ardente` · `eng: 'ardente'`(소리)는 그대로.
+- `RealCars`: 받는 차례 장착 → 보유 → 나머지(장착한 차는 쉬지 않고 이어서) · 실패하면 5 · 10 · 20 · 40 · 80초 뒤 다시(여섯 번) · 받으면 `Veh.skinReady(id)` 로 달리던 차도 바꿈(데스매치 모드는 차에 붙인 표시등 · 장비 때문에 제외).
+- `build.js`: 차 파일 주소를 `parts.as` 에 넣음 — 빠져 있어서 `prune` 이 시작 20초마다 서비스 워커 캐시에서 차 파일을 지우고 있었음(합 13.9MB).
+- 확인: 일찍 그리고 첫 받기를 실패시켜도 54,330 삼각형(진짜) · 고치기 전 같은 순서에서는 35,191(옛 모양) · 로비 · 창고 · 훈련장에서 달리는 중 교체.

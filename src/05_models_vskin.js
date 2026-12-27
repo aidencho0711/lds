@@ -36,7 +36,7 @@ const VSKINS = {
   sedan_sovereign: { veh: 'sedan', cls: 'sovereign', name: 'SOVEREIGN ECLIPSE', rar: 7, eps: 1, no: 'V004', box: 'eps', price: 400, eng: 'sovereign', paint: 0x17141d, silver: 0xb9bec6,
     desc: '길고 우아한 초호화 의전 세단. 블랙 펄과 실버 투톤, 솟아오르는 보닛 장식과 이클립스 원형 등' },
   // v41 EPSILON 슈퍼카 2종 — 도색을 고를 수 있음(창고 › 차량 › 도색): colors = 기본 색 6가지(가진 사람은 무료) · 고급 도색 · 무늬는 05_models_vpaint.js
-  // v42.5 ARDENTE RS → 실제 차 URUS (2026-12-25 사용자 지시 — 같은 스킨 id · 번호라 가진 사람은 그대로 · 실제 차 모델을 받기 전에는 예전 ARDENTE RS 코드 모양 05_models_vskin_ardente.js)
+  // v42.5 ARDENTE RS → 실제 차 URUS (2026-12-25 사용자 지시 — 같은 스킨 id · 번호라 가진 사람은 그대로 · v44.11 옛 ARDENTE RS 코드 모양은 지움)
   uaz_ardente: { veh: 'uaz', cls: 'ardente', name: 'URUS', brand: 'Lamborghini', car: 'Urus', real: 'urus', rar: 7, eps: 1, no: 'V005', box: 'eps', price: 900000, dupCoin: 200, eng: 'ardente', paint: 0xf2c000, carbon: 0x141518, accent: 0xd21e2a,
     pg: { nose: 2.05, tail: -2.02, sill: 0.36, split: 0.92, hood: [0.95, 1.96], deck: [-1.99, -1.6], aF: 1.2, aR: -1.2, aY: 0.32, aRr: 0.38 },
     // 실제 차는 UAZ 물리 축거(2.4 m)에 맞춰 줄여 낮은 쿠페 SUV (지붕 1.31) — 좌석 0.44 (다리를 앞으로 뻗는 자세 · 04_motion.js) · 피격 상자도 낮게

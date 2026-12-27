@@ -669,6 +669,9 @@ const Veh = (() => {
     if (id && VehModels.has(id) && (v.skin !== id || (v.evoLv | 0) !== lv)) setSkin(v, id, lv);
     if (id && v.skin === id) paint(v, c.vpaint && c.vpaint[id]);   // v41 도색: 운전자가 고른 색 · 고급 도색 · 무늬 (외형 묶음 look.vp — 모든 기기에서 같게)
   }
+  // v44.11 경기 중에 실제 차 모델을 다 받으면: 그 스킨을 낀 사람이 몰고 있는(기본 모양으로 달리던) 차를 받은 모양으로
+  //  (데스매치 모드는 차에 표시등 · 장비를 붙여 두므로 바꾸지 않음 — 다음에 탈 때)
+  function skinReady(id) { if (!scene || G.dm) return; for (const v of list) if (v.driver && !v.dead && v.skin !== id && v.driver.vlook && v.driver.vlook[v.type] === id) applyDriverSkin(v, v.driver); }
   function paint(v, ch) { VehPaint.set(v.P, ch); v.vp = VehPaint.pack(VehPaint.norm(v.skin, ch)); }
   function setSkin(v, id, lv = 0) {
     const old = v.P, P = VehModels.instance(v.type, id || null, lv);
@@ -905,6 +908,6 @@ const Veh = (() => {
   }
   // 상자 충돌 콜백 붙이기: fn(v, 상자, 박히는 속도 m/s, nx, nz, 접점 x, y, z) → true = 이번엔 막지 않음 (예: 빠르게 들이받은 울타리가 부서짐)
   function onBoxHit(fn) { if (typeof fn === 'function' && !boxHooks.includes(fn)) boxHooks.push(fn); }
-  return { paint, right, nearestFlipped, onBoxHit, init, dispose, spawnAll, make, remove, update, ray, damage, blast, netBoom, pushChar, nearestEnterable, nearestBoardable, board, yieldSeat, botSeatFor, enter, exit, switchSeat, riders, freeSeats, animateRider, syncRider, nearestFree, near, setSkin, spotOk,
+  return { paint, right, nearestFlipped, onBoxHit, init, dispose, spawnAll, make, remove, update, ray, damage, blast, netBoom, pushChar, nearestEnterable, nearestBoardable, board, yieldSeat, botSeatFor, enter, exit, switchSeat, riders, freeSeats, animateRider, syncRider, nearestFree, near, setSkin, skinReady, spotOk,
     get list() { return list; }, get active() { return list.length > 0; } };
 })();
