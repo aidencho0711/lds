@@ -165,7 +165,9 @@ const Veh = (() => {
     const rnd01 = Math.random;
     const roadT = () => weightedPick([['sedan', 30], ['pickup', 25], ['uaz', 12], ['moto', 20], ['buggy', 10], ['coupe', 9]]);   // v42 버기 · v42.1 2인승 세단
     let placed = 0, tries = 0;
-    const tryPut = (type, x, z, yaw) => { if (spotOk(type, x, z, yaw)) { make(type, x, z, yaw); placed++; return true; } return false; };
+    // 차도 위에는 세우지 않음: 앞 · 가운데 · 뒤가 모두 가장 가까운 도로 가운데 선에서 m 넘게 떨어져야 함 (도로변 차는 옆 도로 · 교차로 위에 걸치는 것만 거름)
+    const offRoad = (type, x, z, yaw, m) => { if (!W.roadDist) return true; const T = VEH_TYPES[type], fx = Math.sin(yaw), fz = Math.cos(yaw); for (let k = -1; k <= 1; k++) { const l = T.zc + T.hl * k; if (W.roadDist(x + fx * l, z + fz * l) < m) return false; } return true; };
+    const tryPut = (type, x, z, yaw, m = 4.8) => { if (offRoad(type, x, z, yaw, m) && spotOk(type, x, z, yaw)) { make(type, x, z, yaw); placed++; return true; } return false; };
     // 1) 군사기지: UAZ
     for (const p of W.pois.filter((p) => p.type === 'military' || p.type === 'base')) for (let k = 0, n = 0; k < 30 && n < (big ? 4 : 2); k++) { const a = rnd01() * TAU, d = rnd01() * p.r * 0.8; if (tryPut('uaz', p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, rnd01() * TAU)) n++; }
     // 2) 농장·마을: 말
@@ -186,7 +188,7 @@ const Veh = (() => {
       const r = weightedPick(roads), t = rnd01() * r.len, s = rnd01() < 0.5 ? -1 : 1, off = r.width / 2 + 1.4 + rnd01() * 1.6;
       const x = r.ax + r.dx * t - r.dz * off * s, z = r.az + r.dz * t + r.dx * off * s;
       const yaw = Math.atan2(r.dx, r.dz) + (rnd01() < 0.5 ? 0 : Math.PI) + (rnd01() - 0.5) * 0.2;
-      tryPut(roadT(), x, z, yaw);
+      tryPut(roadT(), x, z, yaw, r.width / 2 + 0.6);
     }
     return placed;
   }

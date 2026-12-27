@@ -1091,11 +1091,16 @@ async function generateWorld(mapId, scene, progress) {
       const fr = p.r - 6, fy = p.h;
       const F0 = frame(p.x, p.z, 0, fy);
       const gate = 9;
+      // 한 변의 a0~a1 구간: 도로가 지나는 자리(가운데 선에서 5.5m 안)는 비워 문을 낸다 — 예전엔 길을 가로질러 막았음
+      const fence = (ax, a0, a1, c) => {
+        const put = (a, b) => { if (b - a < 0.6) return; ax === 'x' ? F0.box(a, 0, c - 0.08, b, 2.6, c + 0.08, 0x8a8f8a, { soft: true, mat: 'fence' }) : F0.box(c - 0.08, 0, a, c + 0.08, 2.6, b, 0x8a8f8a, { soft: true, mat: 'fence' }); };
+        let s = null; const n = Math.ceil((a1 - a0) / 0.5);
+        for (let i = 0; i <= n; i++) { const t = Math.min(a1, a0 + i * 0.5), on = (ax === 'x' ? w.roadDist(p.x + t, p.z + c) : w.roadDist(p.x + c, p.z + t)) < 5.5; if (on) { if (s !== null) put(s, Math.max(s, t - 0.5)); s = null; } else if (s === null) s = t; }
+        if (s !== null) put(s, a1);
+      };
       for (const s of [-1, 1]) { // 철조망 울타리 (총알 통과, 이동 차단)
-        F0.box(-fr, 0, s * fr - 0.08, -gate / 2, 2.6, s * fr + 0.08, 0x8a8f8a, { soft: true, mat: 'fence' });
-        F0.box(gate / 2, 0, s * fr - 0.08, fr, 2.6, s * fr + 0.08, 0x8a8f8a, { soft: true, mat: 'fence' });
-        F0.box(s * fr - 0.08, 0, -fr, s * fr + 0.08, 2.6, -gate / 2, 0x8a8f8a, { soft: true, mat: 'fence' });
-        F0.box(s * fr - 0.08, 0, gate / 2, s * fr + 0.08, 2.6, fr, 0x8a8f8a, { soft: true, mat: 'fence' });
+        fence('x', -fr, -gate / 2, s * fr); fence('x', gate / 2, fr, s * fr);
+        fence('z', -fr, -gate / 2, s * fr); fence('z', gate / 2, fr, s * fr);
       }
       let F = placeLot(p.x + R(-12, 12), p.z + R(-12, 12), RI(0, 3), 28, 18, 'hangar', 3); if (F) buildWarehouse(F, 26, 18, 8.5, 0x6a7060, { bigDoor: 10, tier: 'top', roof: 0x3e4438 });
       for (let i = 0; i < 4; i++) { const wd = R(13, 17); F = placeLot(p.x + R(-fr + 12, fr - 12), p.z + R(-fr + 12, fr - 12), RI(0, 3), wd, 7, 'barracks', 3); if (F) buildHouse(F, wd, 7, 1, RP(PAL.military), { flatRoof: true, tier: 'top' }); }
@@ -1375,7 +1380,7 @@ async function generateWorld(mapId, scene, progress) {
   placeRecallTowers({ M, w, flat: FLAT, getBatch, addBox, addCollider, footprintFree, poisNear, riverDist, RV });
   // v42.6 도로 다듬기 (02_world_road.js): 모든 물체를 놓은 뒤라 난수 · 배치는 그대로 — 모퉁이 원호 · 도로 바닥 · 표면 → 지형 메시 → 리본
   await yieldUI(0.79, '도로 정리');
-  roadRework({ w, RV, footprintFree, surfFn: V2 ? (x, z, h, rd, carve, road) => v2Surf(K, x, z, h, mountW(x, z), rd, carve, road) : null });
+  roadRework({ w, RV, footprintFree, groundFn: V2 ? afterTowns : null, surfFn: V2 ? (x, z, h, rd, carve, road) => v2Surf(K, x, z, h, mountW(x, z), rd, carve, road) : null });
   delete w.deco;
   buildTerrain();
   roadRibbons(w, w.roadCurves, RV, roadMats);
