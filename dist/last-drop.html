@@ -4395,7 +4395,7 @@ body.lite .panel-pane, body.lite .op-card, body.lite .rank-card { background-col
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v44.13</div>
+    <div class="bs-ver">v44.2</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -62573,6 +62573,14 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v44.2', d: '2026-12-27', t: '중간 업데이트 — 차량 난투 균형: 자전거 강화 · 말 약화', items: [
+    '자전거 — 유령 페달 피해 180 → 340 · 타이어 펑크 2.5 → 3.5초 · 다시 쓰기 9 → 7초 / 따르릉 충격음 피해 최대 240 → 380 · 다시 쓰기 12 → 10초 / 조금 더 단단하게',
+    '자전거 새 연계 「펑크 연계」 — 유령 페달로 펑크 낸 차에 따르릉 충격음을 맞히면 피해가 1.5배가 됩니다',
+    '말 — 천둥 창 직격 1200 → 900 · 연쇄 번개 380 → 280 · 감전 2.2 → 1.8초 · 다시 쓰기 14 → 18초 / 들이받는 힘 ×1.8 → ×1.6 (중세기사 ×2.6 → ×2.3 · 최후의 돌격 ×3.2 → ×2.8)',
+    'UAZ — 받는 피해 ×0.95 → ×1 · 들이받는 힘 ×1.15 → ×1 · 강철 범퍼 들이받기 ×2.2 → ×2',
+    '2인승 세단 · 버기 · 오토바이 — 조금 더 단단해졌습니다 (받는 피해 ×0.52 → ×0.46 · ×0.5 → ×0.42 · ×0.32 → ×0.3)',
+    '자전거를 탄 봇이 능력을 쓸 수 있을 때 바로 덤빕니다 (예전에는 적 둘레를 돌기만 할 때가 많았음)',
+  ] },
   { v: 'v44.13', d: '2026-12-27', t: '쓰지 않는 옛 모델 · 무늬 정리', items: [
     '새 모델로 바뀐 뒤 게임 어디에도 나오지 않던 옛 것들을 지웠습니다 — 옛 승용차 차체 · 바퀴 · 실내, 옛 총 가늠자 부품, 옛 크리스마스 총 무늬 3종, 옛 말 색',
     '지금 나오는 차 · 총 · 장비 · 캐릭터의 모습은 달라지지 않습니다',
@@ -68374,8 +68382,8 @@ const DMX = (() => {
       const d = Math.hypot(o.pos.x - v.pos.x, o.pos.z - v.pos.z), lead = clamp(d / Math.max(sp, 9), 0, 1.4) * P.lead;
       tx = clamp(o.pos.x + o.vx * lead, -AH() + 3, AH() - 3); tz = clamp(o.pos.z + o.vz * lead, -AH() + 3, AH() - 3); ram = true;
     } else { const a = G.time * 0.25 + c.id, rr = AH() * 0.45; tx = Math.cos(a) * rr; tz = Math.sin(a) * rr; }   // 상대가 없으면 가운데를 돎
-    // v44 자전거는 들이받으면 손해: 능력이 없을 땐 상대 둘레 15m 를 돌며 때를 기다림
-    if (ram && v.type === 'bike' && !abOn(v) && G.time < (c.abReady || 0) - 0.4 && Math.hypot(tx - v.pos.x, tz - v.pos.z) < 24) { const a = Math.atan2(v.pos.x - o.pos.x, v.pos.z - o.pos.z) + (c.id % 2 ? 0.7 : -0.7); tx = clamp(o.pos.x + Math.sin(a) * 15, -AH() + 5, AH() - 5); tz = clamp(o.pos.z + Math.cos(a) * 15, -AH() + 5, AH() - 5); ram = false; }
+    // v44 자전거는 들이받으면 손해: 두 능력이 다 식는 동안엔 상대 둘레 15m 를 돌며 때를 기다림 (v44.2 하나라도 쓸 수 있으면 바로 겨눔)
+    if (ram && v.type === 'bike' && !abOn(v) && G.time < (c.abReady || 0) - 0.4 && G.time < (c.ab2Ready || 0) - 0.4 && Math.hypot(tx - v.pos.x, tz - v.pos.z) < 24) { const a = Math.atan2(v.pos.x - o.pos.x, v.pos.z - o.pos.z) + (c.id % 2 ? 0.7 : -0.7); tx = clamp(o.pos.x + Math.sin(a) * 15, -AH() + 5, AH() - 5); tz = clamp(o.pos.z + Math.cos(a) * 15, -AH() + 5, AH() - 5); ram = false; }
     // v37 위험 지대(용암 · 얼음 구멍 — v44 여러 곳): 가는 길이 지나가면 옆으로 돌아감 (적을 밀어 넣는 건 그대로 — 지대 바로 밖의 적은 겨눔) · 가장 먼저 만나는 곳부터
     if (D && D.hz.length) {
       const ax = tx - v.pos.x, az = tz - v.pos.z, L2 = ax * ax + az * az || 1; let bs = 2, bx = 0, bz = 0;
@@ -68416,7 +68424,8 @@ const DMX = (() => {
     const tilt = Math.abs(v.roll); if (tilt > 0.3) { if (steer * v.roll < 0) steer *= tilt > 0.5 ? 0.15 : 0.5; thr = Math.min(thr, 0.4); hand = false; }
     C.throttle = thr; C.steer = steer; C.hand = hand;
     // v36 능력: 니트로(곧게 겨눴고 10~30m) · 강철 범퍼(14m 안) · 기름통(뒤에 적 · 달리는 중) · 점프(빠르게 다가오는 적 차 7m 안)
-    if (G.time >= (c.abReady || 0) && Math.random() < (P.ab || 0.3) * dt * 4) {
+    const abK = (P.ab || 0.3) * dt * (v.type === 'bike' ? 8 : 4);   // v44.2 자전거는 능력으로만 싸우니 봇도 더 빨리 씀
+    if (G.time >= (c.abReady || 0) && Math.random() < abK) {
       const t = v.type;
       if (t === 'sedan' && ram && ae < 0.22 && dReal > 10 && dReal < 30) useAb(c);
       else if (t === 'uaz' && ram && ae < 0.35 && dReal < 14) useAb(c);
@@ -68428,13 +68437,13 @@ const DMX = (() => {
       else if (t === 'coupe') { for (const x of Veh.list) { const dr = x.driver; if (x === v || x.dead || !dr || dr.team === c.team || ghost(x)) continue; if (Math.hypot(x.pos.x - v.pos.x, x.pos.z - v.pos.z) < 5.6) { useAb(c); break; } } }   // 도넛 스핀: 붙었을 때
     }
     // v36.2 두 번째 능력: 긴급 수리(내구도 45% 아래) · 지면 강타(적 차 6m 안) · 고철 산탄(뒤 14m 부채꼴에 적) · 번개 질주(곧게 겨눴고 6~22m)
-    if (G.time >= (c.ab2Ready || 0) && Math.random() < (P.ab || 0.3) * dt * 4) {
+    if (G.time >= (c.ab2Ready || 0) && Math.random() < abK) {
       const t = v.type, foe = (f) => { for (const x of Veh.list) { const dr = x.driver; if (x === v || x.dead || !dr || dr.team === c.team) continue; const dx = x.pos.x - v.pos.x, dz = x.pos.z - v.pos.z, dd = Math.hypot(dx, dz); if (f(dx, dz, dd)) return true; } return false; };
       if (t === 'sedan' && (v.hp < v.T.hp * 0.45 || G.time < (v.stunT || 0) || G.time < (v.dzT || 0) || G.time < (v.fireT || 0))) useAb2(c);   // v37.4 감전 · 기절 · 불도 끔
       else if (t === 'uaz' && foe((dx, dz, dd) => dd < 6)) useAb2(c);
       else if (t === 'pickup' && foe((dx, dz, dd) => dd < 14 && Math.abs(angleDiff(v.yaw, Math.atan2(dx, dz))) > 2.4)) useAb2(c);
       else if (t === 'moto' && ram && ae < 0.25 && dReal > 6 && dReal < 22) useAb2(c);
-      else if (t === 'bike' && foe((dx, dz, dd) => dd < 15 && Math.abs(angleDiff(v.yaw, Math.atan2(dx, dz))) < 0.5)) useAb2(c);   // v44
+      else if (t === 'bike' && foe((dx, dz, dd) => dd < 17 && Math.abs(angleDiff(v.yaw, Math.atan2(dx, dz))) < 0.5)) useAb2(c);   // v44
       else if (t === 'buggy' && !(v.fly) && hookTarget(c, v)) useAb2(c);
       else if (t === 'coupe' && ram && ae < 0.22 && dReal > 8 && dReal < 36) useAb2(c);
       else if (t === 'horse') { const tg = arrowTarget(c, v); if (tg && tg.veh && Math.hypot(tg.veh.pos.x - v.pos.x, tg.veh.pos.z - v.pos.z) > 8) useAb2(c); }   // v37.1 천둥 창: 앞쪽에 적이 있으면
@@ -68446,29 +68455,30 @@ const DMX = (() => {
   //  니트로 · 점프는 차를 움직이는 기기에서 속도만 바꿈(상태로 전해짐) · 기름통은 놓은 기기가 알리고, 밟은 차의 기기가 터뜨려 알림 → 기기마다 자기 차만 피해
   const DCAR = {
     sedan: { role: '균형형', ab: '니트로', abD: '3초 동안 푸른 충격파와 함께 크게 가속 · 최고 속도 +55% · 니트로 중 들이받는 힘 ×1.6', cd: 9, dur: 3, ab2: '긴급 수리', ab2D: '내구도 +40% 바로 회복 · 불 · 감전 · 기절을 끔 · 3초 동안 수리 보호막(받는 피해 절반)', cd2: 20, dur2: 0.6, trait: '정비가 쉽고 단단함 — 받는 피해 ×0.74 · 들이받는 힘 ×1.15 · 수리 렌치로 60% 회복 (다른 차 40%)', col: 0x4fc3ff, dk: 0.74, atk: 1.15 },
-    uaz: { role: '돌격형', ab: '강철 범퍼', abD: '4초 동안 들이받는 피해 ×2.2 · 받는 피해 ×0.45 · 범퍼로 세게 받은 적 차는 0.8초 기절', cd: 13, dur: 4, ab2: '지면 강타', ab2D: '땅을 내리찍어 11m 안 적 차를 띄우고 밀쳐 냄 (가까울수록 큰 피해 · 최대 360) · 맞은 차 0.9초 기절', cd2: 14, dur2: 0.5, trait: '무겁고 튼튼함 — 받는 피해 ×0.95 · 들이받는 힘 ×1.15 · 옆구리를 받혀도 ×1.2 (다른 차 ×1.5)', col: 0xffb13d, dk: 0.95, atk: 1.15 },
+    uaz: { role: '돌격형', ab: '강철 범퍼', abD: '4초 동안 들이받는 피해 ×2 · 받는 피해 ×0.45 · 범퍼로 세게 받은 적 차는 0.8초 기절', cd: 13, dur: 4, ab2: '지면 강타', ab2D: '땅을 내리찍어 11m 안 적 차를 띄우고 밀쳐 냄 (가까울수록 큰 피해 · 최대 360) · 맞은 차 0.9초 기절', cd2: 14, dur2: 0.5, trait: '무겁고 튼튼함 — 옆구리를 받혀도 ×1.2 (다른 차 ×1.5)', col: 0xffb13d, dk: 1 },
     pickup: { role: '함정형', ab: '기름통 투하', abD: '짐칸에서 기름통을 떨굼 — 적 차가 닿으면 폭발(최대 520)하고 불바다 · 맞은 차는 3초 동안 불탐 (4개까지 · 30초)', cd: 6, dur: 0, ab2: '고철 산탄', ab2D: '짐칸에서 뒤로 불붙은 고철을 쏨 — 뒤 18m 부채꼴의 적 차에 피해(최대 360) · 크게 느려짐 · 2초 동안 불탐', cd2: 10, dur2: 0.4, trait: '짐칸이 받쳐 줌 — 받는 피해 ×0.85 · 들이받는 힘 ×1.15 · 뒤를 받혀도 ×0.6 (다른 차 ×1)', col: 0xff5a3d, dk: 0.85, atk: 1.15 },
-    horse: { role: '기사형', ab: '중세기사', abD: '6초 동안 말과 내가 철갑을 두르고 창을 듦 — 속도 +45% · 들이받는 힘 ×2.6 · 받는 피해 -40%', cd: 16, dur: 6, ab2: '천둥 창', ab2D: '창을 들어 번개를 모아 앞쪽 60m 안의 적에게 던짐 — 벼락 1200 피해 · 2.2초 감전 · 충격파 · 둘레 적 2대에게 연쇄 번개 (중세기사 중이면 「천둥 강림」: ×1.25 · 연쇄 4대)', cd2: 14, dur2: 0.5, trait: '느리고 내구도는 오토바이보다 조금 낮지만 들이받는 힘이 셈(×1.8) · Space 점프 · 쓰러질 때 「최후의 돌격」 3.5초 무적 — 그 사이 처치하면 다시 일어섬', col: 0xe0b45a, dk: 0.23 },
-    moto: { dk: 0.32, role: '기동형', ab: '점프 덮치기', abD: '높이 뛰어 들이받기를 피하고(공중에선 받는 피해 ¼), 내려앉는 자리 6m 에 충격파', cd: 6, dur: 0.9, ab2: '번개 질주', ab2D: '1.5초 동안 초록 번개를 두르고 시속 200km 가까이 순간 가속 · 무적 · 들이받는 힘 3배 — 지나간 자리에 「번개 자국」(닿은 적 차 피해 90 · 감전) · 끝날 때 「천둥 폭음」 6m 충격파', cd2: 10, dur2: 1.5, trait: '가장 빠르고 작음 — 받는 피해 ×0.32 · 들이받는 힘 ×0.85', col: 0x7dff7a },
+    horse: { role: '기사형', ab: '중세기사', abD: '6초 동안 말과 내가 철갑을 두르고 창을 듦 — 속도 +45% · 들이받는 힘 ×2.3 · 받는 피해 -40%', cd: 16, dur: 6, ab2: '천둥 창', ab2D: '창을 들어 번개를 모아 앞쪽 60m 안의 적에게 던짐 — 벼락 900 피해 · 1.8초 감전 · 충격파 · 둘레 적 2대에게 연쇄 번개 (중세기사 중이면 「천둥 강림」: ×1.25 · 연쇄 4대)', cd2: 18, dur2: 0.5, trait: '느리고 내구도는 오토바이보다 조금 낮지만 들이받는 힘이 셈(×1.6) · Space 점프 · 쓰러질 때 「최후의 돌격」 3.5초 무적 — 그 사이 처치하면 다시 일어섬', col: 0xe0b45a, dk: 0.23 },
+    moto: { dk: 0.3, role: '기동형', ab: '점프 덮치기', abD: '높이 뛰어 들이받기를 피하고(공중에선 받는 피해 ¼), 내려앉는 자리 6m 에 충격파', cd: 6, dur: 0.9, ab2: '번개 질주', ab2D: '1.5초 동안 초록 번개를 두르고 시속 200km 가까이 순간 가속 · 무적 · 들이받는 힘 3배 — 지나간 자리에 「번개 자국」(닿은 적 차 피해 90 · 감전) · 끝날 때 「천둥 폭음」 6m 충격파', cd2: 10, dur2: 1.5, trait: '가장 빠르고 작음 — 받는 피해 ×0.3 · 들이받는 힘 ×0.85', col: 0x7dff7a },
   };
   // v44 새 차 셋 (배틀로얄에 새로 나온 자전거 · 버기 · 2인승 세단 — BRDM 은 너무 단단해 뺌)
   Object.assign(DCAR, {
-    bike: { role: '교란형', ab: '유령 페달', abD: '2.5초 동안 반투명 유령 — 적 차를 그대로 통과 · 속도 ×1.8 · 들이받기와 천둥 창이 통하지 않음 · 스친 적 차는 「타이어 펑크」(피해 180 · 2.5초 동안 속도 절반)', cd: 9, dur: 2.5, ab2: '따르릉 충격음', ab2D: '커다란 종소리를 앞으로 쏨 — 앞 20m 부채꼴의 적 차에 피해(최대 240) · 크게 밀쳐 냄 · 2초 동안 핸들이 거꾸로', cd2: 12, dur2: 0.5, trait: '가장 작고 느리고 약함 · 3초 동안 안 맞으면 내구도가 저절로 회복 · 부서져도 폭발하지 않음', col: 0xa98bff, dk: 0.135 },
-    buggy: { role: '사냥꾼형', ab: '모래 폭풍', abD: '4초 동안 속도 +25% · 달린 자리에 모래 구름 — 안에 든 적은 앞이 안 보이고 속도 절반 · 초마다 피해 60', cd: 10, dur: 4, ab2: '작살 윈치', ab2D: '앞 35m 안의 적 차에 작살을 쏘아 내 앞으로 끌어당김 — 피해 300 · 0.6초 기절', cd2: 12, dur2: 0.5, trait: '가속이 가장 빠름 · 얼음에서 덜 미끄러짐 · 용암 피해 절반', col: 0xe8c07a, dk: 0.5 },
-    coupe: { role: '속공형', ab: '도넛 스핀', abD: '제자리에서 0.9초 동안 두 바퀴 — 6.5m 안 적 차에 피해(최대 280) · 도는 동안 받는 피해 -70% · 끝나면 앞으로 튀어 나감', cd: 7, dur: 0.9, ab2: '잔상 질주', ab2D: '빛으로 된 내 차 둘이 양옆에서 45m 를 달려 나감 — 적 차에 닿으면 폭발(피해 380 · 차마다 한 번) · 나는 2초 동안 속도 +30%', cd2: 14, dur2: 2, trait: '빠를수록 들이받는 힘이 셈 (최고 속도에서 ×1.4) · 얼음에서 더 미끄러짐', col: 0xff4fb0, dk: 0.52 },
+    bike: { role: '교란형', ab: '유령 페달', abD: '2.5초 동안 반투명 유령 — 적 차를 그대로 통과 · 속도 ×1.8 · 들이받기와 천둥 창이 통하지 않음 · 스친 적 차는 「타이어 펑크」(피해 340 · 3.5초 동안 속도 절반)', cd: 7, dur: 2.5, ab2: '따르릉 충격음', ab2D: '커다란 종소리를 앞으로 쏨 — 앞 20m 부채꼴의 적 차에 피해(최대 380 · 펑크 난 차에는 ×1.5) · 크게 밀쳐 냄 · 2초 동안 핸들이 거꾸로', cd2: 10, dur2: 0.5, trait: '가장 작고 느리고 가벼움 · 3초 동안 안 맞으면 내구도가 저절로 회복 · 부서져도 폭발하지 않음', col: 0xa98bff, dk: 0.12 },
+    buggy: { role: '사냥꾼형', ab: '모래 폭풍', abD: '4초 동안 속도 +25% · 달린 자리에 모래 구름 — 안에 든 적은 앞이 안 보이고 속도 절반 · 초마다 피해 60', cd: 10, dur: 4, ab2: '작살 윈치', ab2D: '앞 35m 안의 적 차에 작살을 쏘아 내 앞으로 끌어당김 — 피해 300 · 0.6초 기절', cd2: 12, dur2: 0.5, trait: '가속이 가장 빠름 · 얼음에서 덜 미끄러짐 · 용암 피해 절반', col: 0xe8c07a, dk: 0.42 },
+    coupe: { role: '속공형', ab: '도넛 스핀', abD: '제자리에서 0.9초 동안 두 바퀴 — 6.5m 안 적 차에 피해(최대 280) · 도는 동안 받는 피해 -70% · 끝나면 앞으로 튀어 나감', cd: 7, dur: 0.9, ab2: '잔상 질주', ab2D: '빛으로 된 내 차 둘이 양옆에서 45m 를 달려 나감 — 적 차에 닿으면 폭발(피해 380 · 차마다 한 번) · 나는 2초 동안 속도 +30%', cd2: 14, dur2: 2, trait: '빠를수록 들이받는 힘이 셈 (최고 속도에서 ×1.4) · 얼음에서 더 미끄러짐', col: 0xff4fb0, dk: 0.46 },
   });
+  // v44.2 균형 (봇 경기로 잰 처치 ÷ 탈락: 말 1.8 · UAZ 1.6 … 자전거 0.2~0.4): 자전거 유령 페달 · 충격음 강하게 + 펑크 연계 · 말 천둥 창 1200 → 900 · 들이받기 낮춤 · UAZ 조금 낮춤 · 오토바이 · 버기 · 2인승 세단 조금 단단하게
   const DCAR_KEYS = ['sedan', 'uaz', 'pickup', 'moto', 'horse', 'bike', 'buggy', 'coupe'];
   const BOT_CARS = [['sedan', 3], ['pickup', 2.4], ['uaz', 2.4], ['moto', 1.5], ['horse', 1.4], ['bike', 1.1], ['buggy', 2.4], ['coupe', 2.4]];   // v37 말 · v44 새 차 셋
   const myCar = () => (DCAR[SETTINGS.dcar] ? SETTINGS.dcar : 'sedan');
   const abOn = (v) => !!v && G.time < (v.abT || 0);
   // 받는 피해 배수 (08_vehicle.js damage — 그 차를 움직이는 기기에서): 오토바이 작은 차체 · 강철 범퍼
-  //  v36.2 오토바이 ×0.32 (예전 ×0.55 — 세단과 맞부딪히면 한두 번에 터졌다) · 점프 덮치기로 떠 있는 동안 ×0.25 · 번개 질주 중 0 (무적)
+  //  v36.2 오토바이 ×0.32 · v44.2 ×0.3 (예전 ×0.55 — 세단과 맞부딪히면 한두 번에 터졌다) · 점프 덮치기로 떠 있는 동안 ×0.25 · 번개 질주 중 0 (무적)
   const ab2On = (v) => !!v && G.time < (v.ab2T || 0);
-  function vehDmgK(v, at, cause) { if (v.derbyTeam === undefined) return 1; if (v.driver && v.driver.isPlayer && Dev.cheat('god')) return 0;   /* v37.5 개발자 무적: 내 차도 */ if (v.type === 'horse') return G.time < (v.lsT || 0) ? 0 : DCAR.horse.dk * (cause === 'crash' ? HORSE_RAMK : 1) * (abOn(v) ? KN.take : 1); let k = v.type === 'moto' ? 0.32 : (DCAR[v.type] && DCAR[v.type].dk) || 1; if (v.type === 'uaz' && abOn(v)) k *= BUMP.take; if (v.type === 'bike' && cause === 'crash') k *= 0.6; if (v.dn) k *= DON.take; if (v.frzT > G.time && cause === 'crash') k *= FRZ.take;   /* v44 자전거 · 도넛 스핀 · 꽁꽁 언 차 */ if (G.time < (v.shT || 0)) k *= 0.5; if (v.type === 'moto' && v.slamArm) k *= 0.25; if (v.type === 'moto' && ab2On(v)) k = 0; return k; }   // v37.4 세단 · UAZ · 픽업 단단해짐(dk) · 세단 수리 보호막
+  function vehDmgK(v, at, cause) { if (v.derbyTeam === undefined) return 1; if (v.driver && v.driver.isPlayer && Dev.cheat('god')) return 0;   /* v37.5 개발자 무적: 내 차도 */ if (v.type === 'horse') return G.time < (v.lsT || 0) ? 0 : DCAR.horse.dk * (cause === 'crash' ? HORSE_RAMK : 1) * (abOn(v) ? KN.take : 1); let k = (DCAR[v.type] && DCAR[v.type].dk) || 1; if (v.type === 'uaz' && abOn(v)) k *= BUMP.take; if (v.type === 'bike' && cause === 'crash') k *= 0.6; if (v.dn) k *= DON.take; if (v.frzT > G.time && cause === 'crash') k *= FRZ.take;   /* v44 자전거 · 도넛 스핀 · 꽁꽁 언 차 */ if (G.time < (v.shT || 0)) k *= 0.5; if (v.type === 'moto' && v.slamArm) k *= 0.25; if (v.type === 'moto' && ab2On(v)) k = 0; return k; }   // v37.4 세단 · UAZ · 픽업 단단해짐(dk) · 세단 수리 보호막
   // 들이받는 힘 배수 (상대 차 o 가 줌)
-  const atkK = (o) => ((DCAR[o.type] && DCAR[o.type].atk) || 1) * (o.type === 'coupe' ? 1 + 0.4 * clamp(Math.abs(o.f || 0) / o.T.vmax, 0, 1) : 1) * (o.type === 'sedan' && abOn(o) ? NITRO.atk : 1) * (o.type === 'uaz' && abOn(o) ? BUMP.atk : 1) * (o.type === 'moto' ? (ab2On(o) ? 3 : 0.85) : 1) * (o.type === 'horse' ? (G.time < (o.lsT || 0) ? LS.atk : abOn(o) ? KN.atk : HORSE_ATK) : 1);   // v37 말: 가볍지만 창끝 · v37.1 더 세게 (평소 ×1.8 · 중세기사 ×2.6 · 최후의 돌격 ×3.2)
-  // v37.4 세단 · UAZ · 픽업 강화 (말 · 오토바이가 너무 셌음): 니트로 ×1.55 속도 · 들이받기 ×1.6 · 강철 범퍼 ×2.2 · 받는 피해 ×0.45 · 범퍼로 받으면 기절
-  const NITRO = { spd: 1.55, push: 17, atk: 1.6 }, BUMP = { atk: 2.2, take: 0.45, dz: 0.8, v: 6 }, SHIELD = { dur: 3 }, FIRE = { mine: 3, scrap: 2 };
+  const atkK = (o) => ((DCAR[o.type] && DCAR[o.type].atk) || 1) * (o.type === 'coupe' ? 1 + 0.4 * clamp(Math.abs(o.f || 0) / o.T.vmax, 0, 1) : 1) * (o.type === 'sedan' && abOn(o) ? NITRO.atk : 1) * (o.type === 'uaz' && abOn(o) ? BUMP.atk : 1) * (o.type === 'moto' ? (ab2On(o) ? 3 : 0.85) : 1) * (o.type === 'horse' ? (G.time < (o.lsT || 0) ? LS.atk : abOn(o) ? KN.atk : HORSE_ATK) : 1);   // v37 말: 가볍지만 창끝 · v37.1 더 세게 (v44.2 평소 ×1.6 · 중세기사 ×2.3 · 최후의 돌격 ×2.8)
+  // v37.4 세단 · UAZ · 픽업 강화 (말 · 오토바이가 너무 셌음): 니트로 ×1.55 속도 · 들이받기 ×1.6 · 강철 범퍼 ×2.2 (v44.2 ×2) · 받는 피해 ×0.45 · 범퍼로 받으면 기절
+  const NITRO = { spd: 1.55, push: 17, atk: 1.6 }, BUMP = { atk: 2, take: 0.45, dz: 0.8, v: 6 }, SHIELD = { dur: 3 }, FIRE = { mine: 3, scrap: 2 };
   // 기절 (UAZ — 주황 지직): 감전처럼 거의 못 움직임 · 모양은 모든 기기, 느려짐은 그 차를 움직이는 기기 (horseUpdate)
   const daze = (v, d) => { v.dzT = Math.max(v.dzT || 0, G.time + d); };
   // 둘레 적 차 모두에 (모든 기기 — 모양 · 불 피해는 horseUpdate 가 그 차 기기에서만): f(o, dx, dz, d) 가 true 인 차
@@ -68730,14 +68740,14 @@ const DMX = (() => {
   //  중세기사(Q): 6초 동안 말과 탄 사람이 철갑을 두르고 창을 듦 — 속도 ×1.45 · 들이받는 힘 ×1.7 · 받는 피해 절반 (모양은 모든 기기 — 'dmx' {ab})
   //  천둥 창(R · v37.1 — 예전 불화살): 앞쪽 적 차에 번개 창 — 쫓아가 꽂히면 벼락 · 큰 피해 + 감전 · 둘레 번개 (창은 모든 기기가 같이 날리고, 피해는 맞은 차를 움직이는 기기만) 'dmx' {th}
   //  최후의 돌격: 내구도가 다 되면 바로 쓰러지지 않고 3.5초 동안 무적 · 철갑 · 더 빠름 — 그 사이 적을 처치하면 말이 다시 일어섬(35%) 'dmx' {ls} {lr}
-  const KN = { spd: 1.45, atk: 2.6, take: 0.6, kick: 4 };   // v37.1 공격 1.7 → 2.6 · v37.3 받는 피해 ×0.4 → ×0.6 (너무 단단했음)
-  //  v37.3 말 내구도를 오토바이(450 ÷ 0.32 ≈ 1400)의 0.9 배쯤으로: 폭발 · 창 등은 ×0.205 (260 ÷ 0.205 ≈ 1270) · 들이받기는 ×0.205 × 1.38 ≈ ×0.28 (말은 crash 0.55 · 가벼워 더 크게 받음 — 오토바이 대비 0.9)
+  const KN = { spd: 1.45, atk: 2.3, take: 0.6, kick: 4 };   // v37.1 공격 1.7 → 2.6 · v44.2 → 2.3 · v37.3 받는 피해 ×0.4 → ×0.6 (너무 단단했음)
+  //  말 내구도는 오토바이(450 ÷ 0.3 = 1500)보다 조금 낮게: 폭발 · 창 등은 ×0.23 (260 ÷ 0.23 ≈ 1130) · 들이받기는 ×0.23 × 1.38 ≈ ×0.32 (말은 crash 0.55 · 가벼워 더 크게 받음)
   const HORSE_RAMK = 1.38;
-  const LS = { dur: 3.5, spd: 1.6, atk: 3.2, back: 0.35 };
-  const HORSE_ATK = 1.8;   // v37.1 평소 들이받는 힘 (1.2 → 1.8)
+  const LS = { dur: 3.5, spd: 1.6, atk: 2.8, back: 0.35 };   // v44.2 최후의 돌격 들이받기 3.2 → 2.8
+  const HORSE_ATK = 1.6;   // v37.1 평소 들이받는 힘 (1.2 → 1.8) · v44.2 1.8 → 1.6
   const ARW = { dot: 26 };   // 불 붙은 차가 초마다 입는 피해 (용암)
-  const THL = { dmg: 1200, mega: 1.25, R: 7, splash: 260, chain: 2, chainM: 4, chainR: 16, chainDmg: 380, stun: 2.2, range: 60, cone: 1.05, v: 50, wind: 0.3, lift: 3.6, push: 14 };   // v37.1 천둥 창: 직격 1200 (불화살은 3발 + 불 ≈ 400 — 오토바이 내구도의 ¼ 남짓이었음) + 2.2초 감전 · 둘레 7m 충격파 최대 260 · 연쇄 번개 2대(16m 안 · 380)
-  //  오토바이는 받는 피해 ×0.32 라 직격 한 번에 내구도 85% · 세단은 불이 붙음(긴급 수리로 살 수 있음) · 중세기사 중이면 ×1.25 · 연쇄 4대
+  const THL = { dmg: 900, mega: 1.25, R: 7, splash: 200, chain: 2, chainM: 4, chainR: 16, chainDmg: 280, stun: 1.8, range: 60, cone: 1.05, v: 50, wind: 0.3, lift: 3.6, push: 14 };   // v44.2 직격 1200 → 900 · 연쇄 380 → 280 · 감전 2.2 → 1.8초 · 충격파 260 → 200 · v37.1 천둥 창 (불화살은 3발 + 불 ≈ 400 — 오토바이 내구도의 ¼ 남짓이었음) + 감전 · 둘레 7m 충격파 · 연쇄 번개 2대(16m 안)
+  //  오토바이는 받는 피해 ×0.3 이라 직격 한 번에 내구도 60% · 세단은 불이 붙음(긴급 수리로 살 수 있음) · 중세기사 중이면 ×1.25 · 연쇄 4대
   const knOn = (v) => !!v && v.type === 'horse' && (abOn(v) || G.time < (v.lsT || 0));
   // 갑옷 모양은 10_dm_knight.js (말 몸 · 목 · 꼬리 · 기사창은 말 그룹에, 사람 판금은 그 사람 뼈대에 묶인 스킨드 메시)
   function knightOn(v) {
@@ -69267,8 +69277,8 @@ const DMX = (() => {
   }
   // ================= v44 새 차 셋 — 자전거(교란형) · 버기(사냥꾼형) · 2인승 세단(속공형) =================
   //  모두 다른 능력과 같은 방식: 모양 · 상태(펑크 v.punT · 모래 v.sdT · 거꾸로 핸들 v.rvT)는 모든 기기가 저마다, 피해 · 속도는 그 차를 움직이는 기기만
-  const GH = { spd: 1.8, push: 26, dmg: 180, pun: 2.5, m: 0.7, tail: 0.35 };   // 유령 페달 (tail: 끝난 뒤 잠깐 더 통과 — 적 차 속에서 끝나 튕기지 않게)
-  const BELL = { R: 20, cos: Math.cos(0.62), dmg: 240, lift: 2.6, push: 20, rev: 2 };   // 따르릉 충격음
+  const GH = { spd: 1.8, push: 26, dmg: 340, pun: 3.5, m: 0.7, tail: 0.35 };   // 유령 페달 (v44.2 피해 180 → 340 · 펑크 2.5 → 3.5초 ·tail: 끝난 뒤 잠깐 더 통과 — 적 차 속에서 끝나 튕기지 않게)
+  const BELL = { R: 20, cos: Math.cos(0.62), dmg: 380, lift: 2.6, push: 20, rev: 2, pun: 0.5 };   // 따르릉 충격음 (v44.2 피해 240 → 380 · 펑크 난 차에는 절반 더)
   const SAND = { spd: 1.25, push: 10, step: 0.2, R: 4.6, life: 3.4, dps: 60 };   // 모래 폭풍
   const HOOK = { range: 35, cone: 0.55, dmg: 300, dz: 0.6, v: 62, pull: 22, stop: 5.6, max: 1.2 };   // 작살 윈치
   const DON = { dur: 0.9, turns: 2, R: 6.5, dmg: 280, take: 0.3, push: 10, lift: 1.8, out: 9, min: 13 };   // 도넛 스핀
@@ -69343,8 +69353,15 @@ const DMX = (() => {
     Audio.derby && Audio.derby('bell', v.pos);
     const cone = (o, dx, dz, d) => (dx * fx + dz * fz) / (d || 1) > BELL.cos || d < 2.2;
     const n = areaHit(x, z, BELL.R, BELL.dmg, c, c.team, BELL.lift, BELL.push, cone);
-    eachFoe(x, z, BELL.R, c.team, (o, dx, dz, d) => { if (!cone(o, dx, dz, d)) return; o.rvT = Math.max(o.rvT || 0, G.time + BELL.rev); if (local(o)) say(o, '따르릉! 2초 동안 핸들이 거꾸로 움직입니다'); });
-    if (c.isPlayer && n) HUD.toast('따르릉 명중! 핸들 거꾸로', 'ok');
+    let cb = false;
+    eachFoe(x, z, BELL.R, c.team, (o, dx, dz, d) => {
+      if (!cone(o, dx, dz, d)) return; o.rvT = Math.max(o.rvT || 0, G.time + BELL.rev); if (local(o)) say(o, '따르릉! 2초 동안 핸들이 거꾸로 움직입니다');
+      if (o.punT > G.time) {   // v44.2 연계: 펑크 난 바퀴가 울려 터짐
+        cb = true; const gy = groundAt(o.pos.x, o.pos.z, o.pos.y); shockRing(o.pos.x, gy, o.pos.z, 4, 0xffc23a); for (let k = 0; k < 12; k++) { const a = rnd(0, TAU), s = rnd(3, 8); DFX.glow(o.pos.x, gy + 0.4, o.pos.z, Math.sin(a) * s, rnd(1, 5), Math.cos(a) * s, 0.4, 0.06, rnd(0.3, 0.55), k % 2 ? 0xffd060 : 0xa98bff, 1, 8); }
+        if (local(o)) Veh.damage(o, BELL.dmg * BELL.pun * (0.35 + 0.65 * (1 - d / BELL.R)), c, 'blast');
+      }
+    });
+    if (c.isPlayer && (n || cb)) HUD.toast(cb ? '펑크 연계! 피해 ×1.5' : '따르릉 명중! 핸들 거꾸로', 'ok');
   }
   // ---- 버기 ----
   function buggyTick(v, dt) {
