@@ -366,6 +366,7 @@ const Shop = (() => {
   const THUMB = {};
   // v41.6 실제 차 모델(05_models_vskin_real.js)을 늦게 받으면: 받기 전 기본 세단으로 그린 썸네일을 지우고 상점이 열려 있으면 다시 그림
   function vehReady(id) { delete THUMB['veh:' + id]; const b = $('shopBody'); if (b && b.offsetParent) render();
+    { const w = $('whGrid'); if (w && w.offsetParent) for (const im of w.querySelectorAll('img[data-vth]')) if (im.dataset.vth === id) { const u = vehThumb(id); if (u) im.src = u; } }   // v42.9 창고 차 목록: 그 차 카드 그림만 바꿈 (예전엔 기본 차 그림으로 남았음)
     //  v42.1 로비 진열대(창고 · 진화)가 받기 전 모양(차종 기본)을 띄우고 있었으면 받은 모양으로 다시 — sc.vk 도 지움 (같은 차면 색만 바꾸는 지름길을 타지 않게)
     try { const L = typeof Lobby !== 'undefined' && Lobby, k = L && L.scKey; if (k && k.includes('"skin":"' + id + '"')) { L.scKey = null; if (L.sc) L.sc.vk = null; L.show(JSON.parse(k)); } } catch (e) { console.warn(e); } }
   function thumb(key, make, W, H, dir) {

@@ -977,8 +977,9 @@ const HUD = (() => {
   }
   // 무늬 옷은 SVG 패턴(index.html의 pt-*)으로 칠한다
   const skinFill = (S) => (S.ico ? `url(#${S.ico})` : hexs(S.color !== undefined ? S.color : (S.colors ? S.colors[0] : 0x888888)));
-  // v41 차량 도색 패널: 탭(c 기본 색 · fx 고급 도색 · p 무늬) · 사지 않은 고급 도색 미리 보기 { skin, fx } · 구매 단추 두 번 누르기(arm)
-  let whPaintTab = 'c', whPaintPrev = null, whPaintArm = null, whPaintArmT = 0;
+  // v42.9 차량 도색 바 (#vpDock): 창고 › 차량에서 진열한 차 바로 아래 — 첫 줄 색상 · 무늬, 둘째 줄 고급 도색, 견본을 누르면 바로 적용 (예전엔 차 목록 위 판이라 차를 고를 자리를 가렸음)
+  //  이름은 위 한 줄에만 (고른 것 · 마우스를 올리면 그것) · 사지 않은 고급 도색(자물쇠)은 누르면 차에서 미리 보고 그 줄에서 구매 — 미리 보기 { skin, fx } · 구매 단추 두 번 누르기(arm)
+  let whPaintPrev = null, whPaintArm = null, whPaintArmT = 0;
   const PAT_CSS = (id, b) => ({
     stripes: `linear-gradient(90deg, ${b} 0 27%, #b3121a 27% 30%, #0d0e10 30% 44%, ${b} 44% 56%, #0d0e10 56% 70%, #b3121a 70% 73%, ${b} 73%)`,
     strike: `linear-gradient(165deg, ${b} 0 42%, #b3121a 42% 46%, #0d0e10 46% 72%, ${b} 72%)`,
@@ -987,58 +988,55 @@ const HUD = (() => {
     carbon: `repeating-linear-gradient(45deg, #15171b 0 3px, #2f333a 3px 6px)`,
     pin: `linear-gradient(180deg, ${b} 0 47%, #e2c27a 47% 53%, ${b} 53%)`,
   }[id] || b);
-  function paintPanel(skin) {
-    const V = VSKINS[skin], C = VehPaint.colorsOf(skin), cur = Eco.paintOf(skin) || { c: 0, fx: null, p: null };
-    const prev = whPaintPrev && whPaintPrev.skin === skin ? whPaintPrev.fx : null, base = VehPaint.swatch(C[cur.c][1]);
-    const sec = h('section', 'wh-sec wh-paint'), hd = h('div', 'wh-ghead');
-    hd.appendChild(h('b', '', '도색')); hd.appendChild(h('small', '', `${V.name} · 경기에서 모두에게 보임`)); sec.appendChild(hd);
-    const redo = () => { renderWarehouse(); showcase(); Audio.init(); Audio.ui(); };
-    const tabs = h('div', 'wh-sub wh-ptabs');
-    for (const [k, nm] of [['c', '기본 색'], ['fx', '고급 도색'], ['p', '무늬']]) { const b = h('button', k === whPaintTab ? 'on' : '', nm); b.type = 'button'; b.setAttribute('aria-pressed', k === whPaintTab ? 'true' : 'false'); b.addEventListener('click', () => { if (whPaintTab === k) return; whPaintTab = k; whPaintPrev = null; whPaintArm = null; redo(); }); tabs.appendChild(b); }
-    sec.appendChild(tabs);
-    const row = h('div', 'wh-pchips'); sec.appendChild(row);
-    const pick = (ch) => { whPaintPrev = null; whPaintArm = null; Eco.setPaint(skin, ch); redo(); };
-    const chip = (on, sw, name, sub, fn, cls = '') => {
-      const b = h('button', 'wh-pchip' + (on ? ' on' : '') + cls); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      const w = h('i', 'wh-psw'); w.style.background = sw; b.appendChild(w); b.appendChild(h('b', '', name)); if (sub) b.appendChild(h('small', '', sub));
-      b.addEventListener('click', fn); return b;
-    };
-    if (whPaintTab === 'c') {
-      const met = (hex) => { const c = VehPaint.swatch(hex); return `linear-gradient(135deg, #fff 0%, ${c} 38%, #3a3d42 62%, ${c} 82%, #fff 100%)`; };   // 금속 색(실버 · 샴페인): 반사 띠
-      C.forEach(([nm, hex, mo], i) => row.appendChild(chip(!cur.fx && cur.c === i, mo ? met(hex) : VehPaint.swatch(hex), nm, i === 0 ? '기본' : mo ? '메탈릭' : '', () => pick({ c: i, fx: null, p: cur.p }))));
-      if (cur.fx) sec.appendChild(h('p', 'wh-pnote', `지금은 고급 도색 「${VehPaint.FX[cur.fx].name}」을(를) 쓰는 중 — 기본 색을 누르면 그 색으로 바뀝니다`));
-    } else if (whPaintTab === 'fx') {
-      row.appendChild(chip(!cur.fx && !prev, base, '없음', '기본 색', () => pick({ c: cur.c, fx: null, p: cur.p })));
-      for (const id of VehPaint.FX_IDS) {
-        const F = VehPaint.FX[id], own = Eco.ownsPaint(id);
-        row.appendChild(chip(cur.fx === id || prev === id, VehPaint.fxCss(id), F.name, own ? F.live : `${GOLD_NAME} ${F.price.toLocaleString('ko-KR')}`,
-          () => { if (own) pick({ c: cur.c, fx: id, p: cur.p }); else { whPaintPrev = { skin, fx: id }; whPaintArm = null; redo(); } }, own ? ' fx' : ' fx lock')).title = `${F.desc} · 달릴 때: ${F.run}`;
-      }
-      if (prev) {   // 사지 않은 고급 도색: 3D 로 미리 보고, 사면 바로 입힘 (구매는 두 번 누르기 — 상점과 같게)
-        const F = VehPaint.FX[prev], bar = h('div', 'wh-pbuy'), armed = whPaintArm === prev;
-        const tx = h('span'); tx.appendChild(h('b', '', `미리 보는 중 · ${F.name}`)); tx.append(` — ${F.desc}. 달릴 때: ${F.run}. 한 번 사면 도색할 수 있는 모든 차에서 씁니다.`); bar.appendChild(tx);
-        const by = h('button', 'wh-pbuyb' + (armed ? ' armed' : ''), armed ? `한 번 더 누르면 구매 · ${F.price.toLocaleString('ko-KR')}` : `구매 · ${GOLD_NAME} ${F.price.toLocaleString('ko-KR')}`); by.type = 'button';
-        by.addEventListener('click', () => {
-          Audio.init();
-          if (Eco.gold < F.price) { showLobbyNote(`${GOLD_NAME}이(가) 부족합니다 — 필요 ${F.price.toLocaleString('ko-KR')}, 보유 ${Math.floor(Eco.gold).toLocaleString('ko-KR')} (골드 이벤트 · 미션 · 경기로 모을 수 있습니다)`); return; }
-          if (whPaintArm !== prev) { whPaintArm = prev; clearTimeout(whPaintArmT); whPaintArmT = setTimeout(() => { if (whPaintArm) { whPaintArm = null; if (whCat === 'veh') renderWarehouse(); } }, 3500); Audio.ui(); renderWarehouse(); return; }
-          whPaintArm = null; clearTimeout(whPaintArmT);
-          const r = Eco.buyPaint(prev); if (r.err) { showLobbyNote(r.err); renderWarehouse(); return; }
-          Eco.setPaint(skin, { c: cur.c, fx: prev, p: cur.p }); whPaintPrev = null;
-          showLobbyNote(`「${F.name}」 도색을 샀습니다 — ${V.name}에 바로 입혔습니다`); redo();
-        });
-        const cx = h('button', 'wh-pbuyx', '닫기'); cx.type = 'button'; cx.addEventListener('click', () => { whPaintPrev = null; whPaintArm = null; redo(); });
-        bar.appendChild(by); bar.appendChild(cx); sec.appendChild(bar);
-      } else {
-        if (cur.fx) sec.appendChild(h('p', 'wh-pnote', `「${VehPaint.FX[cur.fx].name}」 — 달릴 때: ${VehPaint.FX[cur.fx].run}`));
-        sec.appendChild(h('p', 'wh-pnote', '고급 도색마다 달릴 때 차 둘레에 다른 효과가 나고, 모두에게 보입니다 · 창고에서만 살 수 있습니다 (상자에서 나오지 않음) · 사기 전에 눌러서 효과까지 미리 볼 수 있습니다'));
-      }
-    } else {
-      row.appendChild(chip(!cur.p, base, '없음', '', () => pick({ c: cur.c, fx: cur.fx, p: null })));
-      for (const id of VehPaint.PAT_IDS) { const P = VehPaint.PAT[id]; const b = chip(cur.p === id, PAT_CSS(id, base), P.name, '', () => pick({ c: cur.c, fx: cur.fx, p: id })); b.title = P.desc; row.appendChild(b); }
-      sec.appendChild(h('p', 'wh-pnote', '무늬는 무료 · 기본 색과 고급 도색 위에 모두 얹힙니다'));
+  const paintSkin = () => { const id = lobbyTab === 'custom' && whCat === 'veh' && whVeh !== 'plane' && !Eco.vrand(whVeh) ? Eco.vlook()[whVeh] : null; return id && VehPaint.has(id) ? id : null; };   // 랜덤 · 수송기 · 도색 없는 차는 바를 숨김
+  function paintDock() {
+    const D = $('vpDock'); if (!D) return;
+    const skin = paintSkin(); D.hidden = !skin; D.parentElement.classList.toggle('vp-on', !!skin);
+    { const N = $('whNote'); if (N) N.textContent = skin ? '색과 무늬는 오른쪽 차 아래에서 바로 바꿉니다.' : '장착하면 바로 오른쪽 화면과 경기 · 파티원 화면에 적용됩니다.'; }
+    if (!skin || (whPaintPrev && whPaintPrev.skin !== skin)) { whPaintPrev = null; whPaintArm = null; clearTimeout(whPaintArmT); }
+    if (!skin) { D.innerHTML = ''; return; }
+    const fk = D.contains(document.activeElement) ? document.activeElement.dataset.k : null, sx = [...D.querySelectorAll('.vp-dots')].map((e) => e.scrollLeft);   // 다시 그려도 키보드 자리 · 옆으로 민 자리 그대로
+    const V = VSKINS[skin], C = VehPaint.colorsOf(skin), cur = Eco.paintOf(skin) || { c: 0, fx: null, p: null }, prev = whPaintPrev ? whPaintPrev.fx : null, fx = prev || cur.fx;
+    const won = (n) => Math.floor(n).toLocaleString('ko-KR'), base = VehPaint.swatch(fx ? VehPaint.FX[fx].col : C[cur.c][1]);
+    const redo = () => { paintDock(); showcase(); Audio.init(); Audio.ui(); };
+    D.innerHTML = ''; const box = h('div', 'vp-box' + (prev ? ' buy' : '')), top = h('div', 'vp-top'), nm = h('b'), sm = h('small'), tx = h('span', 'vp-nm'); tx.append(nm, sm); top.appendChild(tx); box.appendChild(top); D.appendChild(box);
+    const say = (n, s) => { nm.textContent = n; sm.textContent = s || ''; };
+    const now = () => (prev ? say(`${VehPaint.FX[prev].name} 미리 보기`, `달릴 때: ${VehPaint.FX[prev].run}`) : say(cur.fx ? VehPaint.FX[cur.fx].name : C[cur.c][0], [cur.p && VehPaint.PAT[cur.p].name, cur.fx && `달릴 때: ${VehPaint.FX[cur.fx].run}`].filter(Boolean).join(' · ')));
+    now(); tx.setAttribute('role', 'status');
+    if (prev) {   // 사지 않은 고급 도색: 차에서 미리 보고, 사면 바로 입힘 (구매는 두 번 누르기 — 상점과 같게)
+      const F = VehPaint.FX[prev], armed = whPaintArm === prev, by = h('button', 'vp-buy' + (armed ? ' armed' : ''), armed ? `한 번 더 누르면 구매 · ${won(F.price)}` : `구매 · ${GOLD_NAME} ${won(F.price)}`), cx = h('button', 'vp-x', '✕');
+      by.type = cx.type = 'button'; by.dataset.k = 'buy'; by.title = `${F.desc}. 달릴 때: ${F.run}. ${GOLD_NAME} ${won(F.price)} — 한 번 사면 도색할 수 있는 모든 차에서 씁니다`; cx.title = '미리 보기 닫기'; cx.setAttribute('aria-label', '미리 보기 닫기');
+      by.addEventListener('click', () => {
+        Audio.init();
+        if (Eco.gold < F.price) { showLobbyNote(`${GOLD_NAME}이(가) 부족합니다 — 필요 ${won(F.price)}, 보유 ${won(Eco.gold)} (골드 이벤트 · 미션 · 경기로 모을 수 있습니다)`); return; }
+        if (whPaintArm !== prev) { whPaintArm = prev; clearTimeout(whPaintArmT); whPaintArmT = setTimeout(() => { if (whPaintArm) { whPaintArm = null; paintDock(); } }, 3500); Audio.ui(); paintDock(); return; }
+        whPaintArm = null; clearTimeout(whPaintArmT);
+        const r = Eco.buyPaint(prev); if (r.err) { showLobbyNote(r.err); paintDock(); return; }
+        Eco.setPaint(skin, { c: cur.c, fx: prev, p: cur.p }); whPaintPrev = null;
+        showLobbyNote(`「${F.name}」 도색을 샀습니다 — ${V.name}에 바로 입혔습니다`); redo();
+      });
+      cx.addEventListener('click', () => { whPaintPrev = null; whPaintArm = null; redo(); });
+      top.append(by, cx);
     }
-    return sec;
+    const row = () => { const r = h('div', 'vp-row'); box.appendChild(r); return r; };
+    const grp = (r, label, cls) => { const d = h('div', 'vp-dots ' + cls); d.setAttribute('role', 'group'); d.setAttribute('aria-label', label); r.append(h('span', 'vp-k', label), d); return d; };
+    const dot = (to, k, on, sw, name, sub, fn, cls = '', tip = sub) => {
+      const b = h('button', 'vp-dot' + (on ? ' on' : '') + cls), i = h('i'); b.type = 'button'; b.dataset.k = k; b.title = tip ? `${name} — ${tip}` : name; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (sw) i.style.background = sw; b.appendChild(i); b.addEventListener('click', fn); to.appendChild(b);
+      b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !prev) say(name, sub); }); b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') now(); });
+    };
+    const met = (hex) => { const c = VehPaint.swatch(hex); return `linear-gradient(135deg, #fff 0%, ${c} 38%, #3a3d42 62%, ${c} 82%, #fff 100%)`; };   // 금속 색(실버 · 샴페인): 반사 띠
+    const r1 = row(), rc = grp(r1, '색상', 'c'), rp = grp(r1, '무늬', 'p'), rf = grp(row(), '고급', 'f'); rf.setAttribute('aria-label', '고급 도색');
+    C.forEach(([n, hex, mo], i) => dot(rc, 'c' + i, !fx && cur.c === i, mo ? met(hex) : VehPaint.swatch(hex), n, i === 0 ? '기본 색' : mo ? '메탈릭' : '', () => { whPaintPrev = null; whPaintArm = null; Eco.setPaint(skin, { c: i, fx: null, p: cur.p }); redo(); }));
+    const pat = (p) => () => { Eco.setPaint(skin, { c: cur.c, fx: cur.fx, p }); redo(); };   // 고급 도색을 미리 보는 중에도 무늬를 바꿔 볼 수 있음
+    dot(rp, 'p0', !cur.p, '', '무늬 없음', '', pat(null), ' pat none');
+    for (const id of VehPaint.PAT_IDS) dot(rp, id, cur.p === id, PAT_CSS(id, base), VehPaint.PAT[id].name, VehPaint.PAT[id].desc, pat(id), ' pat');
+    for (const id of VehPaint.FX_IDS) {
+      const F = VehPaint.FX[id], own = Eco.ownsPaint(id), cost = `${GOLD_NAME} ${won(F.price)}`;
+      dot(rf, id, fx === id, VehPaint.fxCss(id), F.name, own ? F.live : `${F.live} · ${cost}`, () => { whPaintArm = null; if (own) { whPaintPrev = null; Eco.setPaint(skin, { c: cur.c, fx: id, p: cur.p }); } else whPaintPrev = { skin, fx: id }; redo(); }, own ? ' fx' : ' fx lock', `${F.desc} · 달릴 때: ${F.run}${own ? '' : ` · ${cost}`}`);
+    }
+    [...D.querySelectorAll('.vp-dots')].forEach((e, i) => { if (sx[i]) e.scrollLeft = sx[i]; });
+    if (fk) { const e = D.querySelector(`[data-k="${fk}"]`) || D.querySelector('.vp-dot.on'); if (e) e.focus({ preventScroll: true }); }
   }
   let whVeh = 'sedan', whGun = null, whLv = 3, whMel = 'm_knife';   // whLv: 헬멧·가방 탭에서 미리 볼 레벨 · whMel: 근접 무기 탭에서 고른 무기 (v23)
   const whIt = { throw: 't_frag', heal: 'h_bandage' };   // v26 투척·회복 탭에서 고른 아이템
@@ -1204,7 +1202,7 @@ ${S.lore || ''}`;
       const vcard = (id) => {
         const V = id ? VSKINS[id] : null, on = !rnd && (vl[whVeh] || null) === (id || null), R = V ? rarOf(V.rar) : null;
         const b = h('button', 'wh-item tile veh' + (on ? ' on' : '') + (V ? ' rar r' + (V.rar | 0) : '') + (V && (V.rar === 7 || V.eps) ? ' epsilon' : '') + (V && V.rar === 8 ? ' exclusive' : '')); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (R) b.style.setProperty('--rc', R.color);
-        const ico = h('i', 'wh-ico'), src = V ? Shop.vehThumb(id) : Shop.vehBaseThumb(whVeh); if (src) { const im = h('img'); im.src = src; im.alt = ''; ico.appendChild(im); }
+        const ico = h('i', 'wh-ico'), src = V ? Shop.vehThumb(id) : Shop.vehBaseThumb(whVeh); if (src) { const im = h('img'); im.src = src; im.alt = ''; if (V) im.dataset.vth = id; ico.appendChild(im); }
         b.appendChild(ico); b.appendChild(h('b', '', V ? V.name : `기본 ${VEH_SKIN_TYPES[whVeh]}`));
         const meta = h('span', 'wh-meta'); if (on) meta.appendChild(eqPill()); if (rnd && id && vl[whVeh] === id) meta.appendChild(h('em', 'wh-rnow', '이번 경기')); meta.appendChild(h('em', '', R ? R.name : '기본 모습')); if (V && V.brand) meta.appendChild(h('em', 'wh-tag', V.brand)); else if (V && VCLS_NAME[V.cls]) meta.appendChild(h('em', 'wh-tag', VCLS_NAME[V.cls])); if (V && VehPaint.has(id)) meta.appendChild(h('em', 'wh-tag', '도색')); b.appendChild(meta);   // v41.6 실제 차: 브랜드 · v42.4 주석이 줄 가운데 있어 뒤(도색 표시 · 카드에 붙이기)가 주석이 되어 차량 카드에 장착 중 · 레어도 · 브랜드가 안 보이던 것
         if (V && V.rar === 8) { b.appendChild(h('i', 'xm-badge', '✦')); b.appendChild(h('em', 'excl xm', `EXCLUSIVE · ${V.box === 'hv' ? '중화기' : '크리스마스'} · 소유 #${Eco.serialOf(id)}`)); b.title = `${V.name} — ${V.desc || ''}`; }
@@ -1216,14 +1214,13 @@ ${S.lore || ''}`;
       // v42.4 「랜덤」 카드: 가진 스킨이 둘 이상인 차종만 — 고르면 경기마다 그중 하나 · 켜 둔 채 다시 누르면 그 자리에서 다시 뽑기 · 그림은 가진 스킨 넷까지 모아서
       const rcard = () => {
         const b = h('button', 'wh-item tile veh rnd' + (rnd ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', rnd ? 'true' : 'false');
-        const ico = h('i', 'wh-ico'), mz = h('span', 'wh-rmz'); for (const id of ids.slice(0, 4)) { const src = Shop.vehThumb(id); if (src) { const im = h('img'); im.src = src; im.alt = ''; mz.appendChild(im); } }
+        const ico = h('i', 'wh-ico'), mz = h('span', 'wh-rmz'); for (const id of ids.slice(0, 4)) { const src = Shop.vehThumb(id); if (src) { const im = h('img'); im.src = src; im.alt = ''; im.dataset.vth = id; mz.appendChild(im); } }
         ico.appendChild(mz); ico.appendChild(h('i', 'wh-rdice', '?')); b.appendChild(ico); b.appendChild(h('b', '', '랜덤'));
         const meta = h('span', 'wh-meta'); if (rnd) meta.appendChild(eqPill()); meta.appendChild(h('em', '', `가진 ${ids.length}종 중 경기마다`)); b.appendChild(meta);
         b.title = rnd ? `이번 경기: ${cur ? cur.name : '기본'} — 누르면 다시 뽑기` : `가진 ${VEH_SKIN_TYPES[whVeh]} 스킨 ${ids.length}종 중 하나가 경기마다 무작위로 나옵니다`;
         b.addEventListener('click', () => { if (rnd) Eco.vroll(whVeh); else Eco.vrandSet(whVeh, true); renderWarehouse(); showcase(); Audio.init(); Audio.ui(); });
         return b;
       };
-      if (!rnd && cur && VehPaint.has(vl[whVeh])) grid.appendChild(paintPanel(vl[whVeh]));   // v41 장착한 차가 도색을 고를 수 있으면 목록 위에 도색 패널 (랜덤일 때는 숨김 — 스킨마다 고른 도색은 그대로 씀)
       const l = list(); l.appendChild(vcard(null)); if (ids.length >= 2) l.appendChild(rcard()); for (const id of ids) l.appendChild(vcard(id));
       if (!ids.length) l.appendChild(empty(!Object.keys(VSKINS).some((k) => VSKINS[k].veh === whVeh) ? `${VEH_SKIN_TYPES[whVeh]} 스킨은 아직 없습니다 — 경기에서는 기본 ${VEH_SKIN_TYPES[whVeh]}로 달립니다.` : `아직 가진 ${VEH_SKIN_TYPES[whVeh]} 스킨이 없습니다. ` + (whVeh === 'brdm' ? '상점의 중화기 상자에서 얻을 수 있습니다.' : '상점의 차량 뽑기나 교환소에서 얻을 수 있습니다.')));
     } else if (whCat === 'melee' || whCat === 'throw' || whCat === 'heal') {
@@ -1263,6 +1260,7 @@ ${S.lore || ''}`;
     cats.scrollTop = rs; grid.scrollTop = keep;
     { const ob = cats.querySelector('button.on'); if (ob) { const cr = cats.getBoundingClientRect(), br = ob.getBoundingClientRect(); if (br.top < cr.top || br.bottom > cr.bottom) cats.scrollTop += br.top - cr.top - (cr.height - br.height) / 2; } }   // 레일이 짧아 스크롤되면 고른 칸이 보이게
     if (whFocus) { const e = grid.querySelector('.evo-how-b.hl'); if (e) grid.scrollTop = Math.max(0, e.offsetTop - 4); whFocus = null; }
+    paintDock();   // v42.9 차 아래 도색 바
   }
   // 창고 3D: 차량 분류면 장착한(없으면 기본) 차량을, 아니면 캐릭터
   function showcase() {
@@ -1292,6 +1290,7 @@ ${S.lore || ''}`;
     document.body.classList.toggle('lobby-wide', t === 'shop' || t === 'mission' || t === 'pass' || t === 'ladder');
     if (prev !== t || t === 'shop' || t === 'mission' || t === 'pass') Shop.onTab(t);
     if (t === 'ladder') Ladder.open();   // 랭킹 (10_ranking.js)
+    paintDock();   // 창고를 벗어나면 숨김
     if (t === 'custom') { if (prev !== t) renderWarehouse(); showcase(); }   // 뽑기로 얻은 옷이 바로 보이게
   }
   const ringSet = (id, f) => { $(id).style.strokeDashoffset = (100.5 * (1 - clamp(f, 0, 1))).toFixed(1); };

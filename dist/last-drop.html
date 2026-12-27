@@ -245,28 +245,46 @@ button.wh-ghead:focus-visible { outline: 2px solid var(--amber); outline-offset:
 .wh-item:not(.rar) .wh-meta { color: var(--dim); font-weight: 600; }
 .wh-meta em { font-style: normal; }
 .wh-meta .wh-tag { color: var(--dim); font-weight: 600; } .wh-meta .wh-tag::before { content: '· '; }
-/* v41 차량 도색 패널 (창고 › 차량 — 장착한 차가 도색을 고를 수 있을 때 목록 위) */
-.wh-paint { margin-bottom: 10px; padding-bottom: 9px; border-bottom: 1px solid var(--line); }
-.wh-ptabs { margin: 0 0 6px; }
-.wh-pchips { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 5px; }
-.wh-pchip { appearance: none; position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 4px 6px; border: 1px solid var(--line); border-radius: 5px; background: rgba(0, 0, 0, 0.28); color: var(--sand); font: inherit; cursor: pointer; }
-.wh-pchip:hover { border-color: var(--line-2); }
-.wh-pchip:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
-.wh-pchip.on { border-color: var(--amber); background: rgba(240, 164, 58, 0.13); box-shadow: inset 0 0 0 1px rgba(240, 164, 58, 0.45); }
-.wh-psw { width: 34px; height: 34px; border-radius: 50%; box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -4px 7px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.55); }
-.wh-pchip.fx .wh-psw { background-size: 220% 220% !important; animation: whPfx 3.6s ease-in-out infinite alternate; }
-@keyframes whPfx { from { background-position: 0% 30%; } to { background-position: 100% 70%; } }
-.wh-pchip b { font-size: 0.74rem; font-weight: 700; line-height: 1.2; text-align: center; word-break: keep-all; }
-.wh-pchip small { font-size: 0.63rem; line-height: 1.2; color: var(--dim); text-align: center; word-break: keep-all; }
-.wh-pchip.lock small { color: #f0c46a; font-weight: 700; }
-.wh-pchip.lock .wh-psw { filter: saturate(0.85) brightness(0.9); }
-.wh-pnote { margin: 6px 2px 0; font-size: 0.7rem; line-height: 1.35; color: var(--dim); }
-.wh-pbuy { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 7px; padding: 7px 9px; border: 1px solid rgba(240, 196, 106, 0.45); border-radius: 5px; background: rgba(240, 164, 58, 0.1); font-size: 0.73rem; line-height: 1.35; color: var(--sand); }
-.wh-pbuy > span { flex: 1 1 200px; } .wh-pbuy > span b { color: #ffd98a; }
-.wh-pbuyb { appearance: none; min-height: 32px; padding: 5px 12px; border: 0; border-radius: 4px; background: linear-gradient(180deg, #f7b552, #e0922c); color: var(--amber-ink); font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
-.wh-pbuyb.armed { background: linear-gradient(180deg, #ffd06a, #f09a2a); box-shadow: 0 0 0 2px rgba(255, 208, 106, 0.55); }
-.wh-pbuyx { appearance: none; min-height: 32px; padding: 5px 10px; border: 1px solid var(--line-2); border-radius: 4px; background: transparent; color: var(--sand); font: inherit; font-size: 0.74rem; cursor: pointer; }
-@media (prefers-reduced-motion: reduce) { .wh-pchip.fx .wh-psw { animation: none; } }
+/* v42.9 차량 도색 바 (#vpDock): 창고 › 차량에서 진열한 차 바로 아래 — 색상 · 무늬 줄, 고급 도색 줄 (10_hud.js paintDock) */
+.vp-dock { container: vpdock / inline-size; flex: 1 1 0; min-width: 0; align-self: flex-end; display: flex; justify-content: center; }
+.vp-dock[hidden] { display: none; }
+#lobby .vp-on > .lb-brief { display: none; }
+#lobby .vp-on ~ .party-bar { box-sizing: border-box; max-height: calc(100% - 240px - var(--sat) - var(--sab)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }   /* 파티 칸(인원 · 문자)이 길어도 도색 바를 덮지 않게 — 넘치면 안에서 스크롤 */
+.vp-box { box-sizing: border-box; width: min(600px, 100%); padding: 8px 12px 9px; border: 1px solid var(--line-2); border-radius: 8px; background: linear-gradient(180deg, rgba(20, 25, 27, 0.84), rgba(10, 13, 14, 0.9)); box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06); backdrop-filter: blur(6px); }
+.vp-box.buy { border-color: rgba(240, 196, 106, 0.6); }
+.vp-top { display: flex; align-items: center; gap: 8px; height: 34px; }
+.vp-nm { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.vp-nm b { flex: none; font: 700 1rem var(--f-display); letter-spacing: 0.02em; color: #f3eddc; }
+.vp-nm small { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 0.74rem; color: var(--dim); }
+.vp-box.buy .vp-nm { flex-direction: column; align-items: stretch; gap: 1px; } .vp-box.buy .vp-nm > * { line-height: 1.1; }   /* 미리 보기: 단추 옆에 두 줄로 — 달릴 때 효과 설명이 덜 잘리게 */
+.vp-buy, .vp-x { flex: none; appearance: none; min-height: 32px; border-radius: 5px; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.vp-buy { padding: 4px 14px; border: 0; background: linear-gradient(180deg, #f7b552, #e0922c); color: var(--amber-ink); }
+.vp-buy.armed { background: linear-gradient(180deg, #ffd06a, #f09a2a); box-shadow: 0 0 0 2px rgba(255, 208, 106, 0.55); }
+.vp-x { width: 32px; padding: 0; border: 1px solid var(--line-2); background: transparent; color: var(--sand); }
+.vp-row { display: flex; align-items: center; gap: 6px; }
+.vp-k { flex: none; width: 30px; font-size: 0.72rem; font-weight: 600; color: var(--dim); white-space: nowrap; }
+.vp-dots { flex: 14 1 0; min-width: 0; box-sizing: border-box; padding: 0 2px; display: flex; align-items: center; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.vp-dots.c { flex-grow: 6; } .vp-dots.p { flex-grow: 7; }
+.vp-dots::-webkit-scrollbar { display: none; }
+.vp-dot { position: relative; flex: 1 0 24px; max-width: 46px; height: 42px; appearance: none; display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
+.vp-dot i { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -4px 7px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.12); transition: transform 0.12s; }
+.vp-dot:hover i { transform: scale(1.12); }
+.vp-dot.on i { box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -4px 7px rgba(0, 0, 0, 0.45), 0 0 0 2px #101415, 0 0 0 4px var(--amber); }
+.vp-dot:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; border-radius: 6px; }
+.vp-dot.fx.on i, .vp-dot.fx:hover i { background-size: 200% 200% !important; animation: vpFx 3.6s ease-in-out infinite alternate; }   /* 고른 것 · 가리킨 것만 움직임 */
+@keyframes vpFx { from { background-position: 0% 30%; } to { background-position: 100% 70%; } }
+.vp-dot.lock::after { content: ''; position: absolute; left: calc(50% + 3px); top: calc(50% + 3px); width: 14px; height: 14px; border-radius: 50%; background: #14181a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M5 6.4V5.2a2 2 0 0 1 4 0v1.2' fill='none' stroke='%23f0c46a' stroke-width='1.2'/%3E%3Crect x='4' y='6.3' width='6' height='4.2' rx='.9' fill='%23f0c46a'/%3E%3C/svg%3E") center / contain; box-shadow: 0 0 0 1px rgba(240, 196, 106, 0.55); pointer-events: none; }
+.vp-dot.pat i { width: 30px; height: 22px; border-radius: 5px; box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.3), inset 0 -3px 5px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.14); }
+.vp-dot.pat.on i { box-shadow: 0 0 0 2px #101415, 0 0 0 4px var(--amber); }
+.vp-dot.none i { background: linear-gradient(to top right, transparent calc(50% - 1px), rgba(233, 226, 207, 0.6) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), rgba(255, 255, 255, 0.05); }
+@media (prefers-reduced-motion: reduce) { .vp-dot.fx i { animation: none; } .vp-dot i { transition: none; } }
+@media (max-height: 520px), (max-width: 860px) {
+  #lobby .vp-on ~ .party-bar { max-height: calc(100% - 178px - var(--sat) - var(--sab)); }
+  .vp-box { padding: 4px 8px 4px; } .vp-top { height: 30px; } .vp-nm b { font-size: 0.9rem; } .vp-nm small { font-size: 0.68rem; } .vp-buy, .vp-x { min-height: 28px; } .vp-k { width: 26px; font-size: 0.66rem; }
+  .vp-dot { height: 37px; }
+}
+@container vpdock (max-width: 540px) { .vp-dot i { width: 24px; height: 24px; } .vp-dot.pat i { width: 25px; height: 19px; border-radius: 4px; } .vp-dot.lock::after { width: 12px; height: 12px; left: calc(50% + 2px); } }
+@container vpdock (max-width: 440px) { .vp-k { display: none; } .vp-row { gap: 12px; } .vp-dot i { width: 21px; height: 21px; } .vp-dot.pat i { width: 23px; height: 17px; } }   /* 좁은 폰(780×360): 줄 이름을 빼고 고급 도색 14개가 한 줄에 다 보이게 */
 .wh-eq { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px 1px 4px; border-radius: 3px; background: var(--amber); color: var(--amber-ink); font-size: 0.66rem; font-weight: 800; letter-spacing: 0.02em; }
 .wh-eq svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .wh-item .wh-perk { grid-column: 2; grid-row: 4; display: block; margin-top: 2px; font-style: normal; font-size: 0.66rem; font-weight: 700; line-height: 1.3; color: var(--rc, var(--dim)); }
@@ -4364,7 +4382,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v42.8</div>
+    <div class="bs-ver">v42.9</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -4818,6 +4836,8 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <!-- v25.1 공지사항 판 (10_notice.js · 서버 supabase/notice.sql): 로비 메인 화면 오른쪽 위 — 최근 공지 · 누르면 크게 · 개발자는 + 쓰기 -->
       <aside class="lb-notice" id="ntBoard" hidden></aside>
       <div class="lb-brief"><div class="lb-logo"><svg viewBox="0 0 1200 300" role="img" aria-label="Last Drop Royale"><use href="#ldr-logo-h"/></svg></div><div class="match-brief" id="matchBrief"></div><div class="micro" id="storeNote"></div></div>
+      <!-- v42.9 차량 도색 바 (창고 › 차량): 진열한 차 바로 아래 — 10_hud.js paintDock -->
+      <section class="vp-dock" id="vpDock" aria-label="차량 도색" hidden></section>
     </div>
     <div id="partyBar" class="party-bar" hidden></div>
     <div id="inviteBox" class="invite-box"></div>
@@ -63047,6 +63067,13 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v42.9', d: '2026-12-27', t: '중간 업데이트 — 차량 도색을 더 간편하게: 차 바로 아래에서 한 번에', items: [
+    '창고 › 차량: 도색 메뉴가 차 목록에서 빠져 진열된 차 바로 아래로 옮겨졌습니다 — 목록에는 차만 남아 한눈에 고를 수 있고, 색은 차를 보면서 바꿉니다',
+    '탭 없이 두 줄로 — 첫 줄은 색상과 무늬, 둘째 줄은 고급 도색 14가지 · 견본을 누르면 바로 적용 · 이름은 위 한 줄에만 나옵니다 (PC 는 마우스를 올리면 그 색 이름)',
+    '자물쇠가 붙은 고급 도색은 누르면 달릴 때 효과까지 차에서 미리 보고, 바로 옆 단추로 구매 · 미리 보는 동안 무늬도 바꿔 볼 수 있습니다',
+    '도색 바가 있을 때는 차가 조금 위로 올라가 가려지지 않습니다 · 휴대폰에서도 고급 도색이 한 줄에 · 고른 색과 산 고급 도색은 그대로',
+    '게임을 켠 직후 창고를 열면 실제 차 카드가 기본 차 그림으로 남아 있던 것을 고침 — 차를 받는 대로 그림이 바뀝니다',
+  ] },
   { v: 'v42.8', d: '2026-12-26', t: '중간 업데이트 — 고급 도색 여덟 가지 추가 · 도색마다 달릴 때 효과', items: [
     '새 고급 도색 8 — 벚꽃 펄 · 캔디 루비 (골드 탄피 10,000) · 톡식 (14,000) · 딥 오션 (16,000) · 팬텀 (18,000) · 썬더볼트 (24,000) · 홀로그램 (28,000) · 24K 골드 (36,000) — 모두 14가지가 되었습니다',
     '고급 도색마다 달릴 때 차 둘레에 다른 효과가 납니다 — 카멜레온 빛 리본 · 크롬 수은 방울 · 스타더스트 별과 혜성 꼬리 · 오로라 커튼 · 엠버 불씨와 달궈진 바퀴 자국 · 프로스트 눈송이와 서리 길',
@@ -72704,8 +72731,9 @@ const HUD = (() => {
   }
   // 무늬 옷은 SVG 패턴(index.html의 pt-*)으로 칠한다
   const skinFill = (S) => (S.ico ? `url(#${S.ico})` : hexs(S.color !== undefined ? S.color : (S.colors ? S.colors[0] : 0x888888)));
-  // v41 차량 도색 패널: 탭(c 기본 색 · fx 고급 도색 · p 무늬) · 사지 않은 고급 도색 미리 보기 { skin, fx } · 구매 단추 두 번 누르기(arm)
-  let whPaintTab = 'c', whPaintPrev = null, whPaintArm = null, whPaintArmT = 0;
+  // v42.9 차량 도색 바 (#vpDock): 창고 › 차량에서 진열한 차 바로 아래 — 첫 줄 색상 · 무늬, 둘째 줄 고급 도색, 견본을 누르면 바로 적용 (예전엔 차 목록 위 판이라 차를 고를 자리를 가렸음)
+  //  이름은 위 한 줄에만 (고른 것 · 마우스를 올리면 그것) · 사지 않은 고급 도색(자물쇠)은 누르면 차에서 미리 보고 그 줄에서 구매 — 미리 보기 { skin, fx } · 구매 단추 두 번 누르기(arm)
+  let whPaintPrev = null, whPaintArm = null, whPaintArmT = 0;
   const PAT_CSS = (id, b) => ({
     stripes: `linear-gradient(90deg, ${b} 0 27%, #b3121a 27% 30%, #0d0e10 30% 44%, ${b} 44% 56%, #0d0e10 56% 70%, #b3121a 70% 73%, ${b} 73%)`,
     strike: `linear-gradient(165deg, ${b} 0 42%, #b3121a 42% 46%, #0d0e10 46% 72%, ${b} 72%)`,
@@ -72714,58 +72742,55 @@ const HUD = (() => {
     carbon: `repeating-linear-gradient(45deg, #15171b 0 3px, #2f333a 3px 6px)`,
     pin: `linear-gradient(180deg, ${b} 0 47%, #e2c27a 47% 53%, ${b} 53%)`,
   }[id] || b);
-  function paintPanel(skin) {
-    const V = VSKINS[skin], C = VehPaint.colorsOf(skin), cur = Eco.paintOf(skin) || { c: 0, fx: null, p: null };
-    const prev = whPaintPrev && whPaintPrev.skin === skin ? whPaintPrev.fx : null, base = VehPaint.swatch(C[cur.c][1]);
-    const sec = h('section', 'wh-sec wh-paint'), hd = h('div', 'wh-ghead');
-    hd.appendChild(h('b', '', '도색')); hd.appendChild(h('small', '', `${V.name} · 경기에서 모두에게 보임`)); sec.appendChild(hd);
-    const redo = () => { renderWarehouse(); showcase(); Audio.init(); Audio.ui(); };
-    const tabs = h('div', 'wh-sub wh-ptabs');
-    for (const [k, nm] of [['c', '기본 색'], ['fx', '고급 도색'], ['p', '무늬']]) { const b = h('button', k === whPaintTab ? 'on' : '', nm); b.type = 'button'; b.setAttribute('aria-pressed', k === whPaintTab ? 'true' : 'false'); b.addEventListener('click', () => { if (whPaintTab === k) return; whPaintTab = k; whPaintPrev = null; whPaintArm = null; redo(); }); tabs.appendChild(b); }
-    sec.appendChild(tabs);
-    const row = h('div', 'wh-pchips'); sec.appendChild(row);
-    const pick = (ch) => { whPaintPrev = null; whPaintArm = null; Eco.setPaint(skin, ch); redo(); };
-    const chip = (on, sw, name, sub, fn, cls = '') => {
-      const b = h('button', 'wh-pchip' + (on ? ' on' : '') + cls); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      const w = h('i', 'wh-psw'); w.style.background = sw; b.appendChild(w); b.appendChild(h('b', '', name)); if (sub) b.appendChild(h('small', '', sub));
-      b.addEventListener('click', fn); return b;
-    };
-    if (whPaintTab === 'c') {
-      const met = (hex) => { const c = VehPaint.swatch(hex); return `linear-gradient(135deg, #fff 0%, ${c} 38%, #3a3d42 62%, ${c} 82%, #fff 100%)`; };   // 금속 색(실버 · 샴페인): 반사 띠
-      C.forEach(([nm, hex, mo], i) => row.appendChild(chip(!cur.fx && cur.c === i, mo ? met(hex) : VehPaint.swatch(hex), nm, i === 0 ? '기본' : mo ? '메탈릭' : '', () => pick({ c: i, fx: null, p: cur.p }))));
-      if (cur.fx) sec.appendChild(h('p', 'wh-pnote', `지금은 고급 도색 「${VehPaint.FX[cur.fx].name}」을(를) 쓰는 중 — 기본 색을 누르면 그 색으로 바뀝니다`));
-    } else if (whPaintTab === 'fx') {
-      row.appendChild(chip(!cur.fx && !prev, base, '없음', '기본 색', () => pick({ c: cur.c, fx: null, p: cur.p })));
-      for (const id of VehPaint.FX_IDS) {
-        const F = VehPaint.FX[id], own = Eco.ownsPaint(id);
-        row.appendChild(chip(cur.fx === id || prev === id, VehPaint.fxCss(id), F.name, own ? F.live : `${GOLD_NAME} ${F.price.toLocaleString('ko-KR')}`,
-          () => { if (own) pick({ c: cur.c, fx: id, p: cur.p }); else { whPaintPrev = { skin, fx: id }; whPaintArm = null; redo(); } }, own ? ' fx' : ' fx lock')).title = `${F.desc} · 달릴 때: ${F.run}`;
-      }
-      if (prev) {   // 사지 않은 고급 도색: 3D 로 미리 보고, 사면 바로 입힘 (구매는 두 번 누르기 — 상점과 같게)
-        const F = VehPaint.FX[prev], bar = h('div', 'wh-pbuy'), armed = whPaintArm === prev;
-        const tx = h('span'); tx.appendChild(h('b', '', `미리 보는 중 · ${F.name}`)); tx.append(` — ${F.desc}. 달릴 때: ${F.run}. 한 번 사면 도색할 수 있는 모든 차에서 씁니다.`); bar.appendChild(tx);
-        const by = h('button', 'wh-pbuyb' + (armed ? ' armed' : ''), armed ? `한 번 더 누르면 구매 · ${F.price.toLocaleString('ko-KR')}` : `구매 · ${GOLD_NAME} ${F.price.toLocaleString('ko-KR')}`); by.type = 'button';
-        by.addEventListener('click', () => {
-          Audio.init();
-          if (Eco.gold < F.price) { showLobbyNote(`${GOLD_NAME}이(가) 부족합니다 — 필요 ${F.price.toLocaleString('ko-KR')}, 보유 ${Math.floor(Eco.gold).toLocaleString('ko-KR')} (골드 이벤트 · 미션 · 경기로 모을 수 있습니다)`); return; }
-          if (whPaintArm !== prev) { whPaintArm = prev; clearTimeout(whPaintArmT); whPaintArmT = setTimeout(() => { if (whPaintArm) { whPaintArm = null; if (whCat === 'veh') renderWarehouse(); } }, 3500); Audio.ui(); renderWarehouse(); return; }
-          whPaintArm = null; clearTimeout(whPaintArmT);
-          const r = Eco.buyPaint(prev); if (r.err) { showLobbyNote(r.err); renderWarehouse(); return; }
-          Eco.setPaint(skin, { c: cur.c, fx: prev, p: cur.p }); whPaintPrev = null;
-          showLobbyNote(`「${F.name}」 도색을 샀습니다 — ${V.name}에 바로 입혔습니다`); redo();
-        });
-        const cx = h('button', 'wh-pbuyx', '닫기'); cx.type = 'button'; cx.addEventListener('click', () => { whPaintPrev = null; whPaintArm = null; redo(); });
-        bar.appendChild(by); bar.appendChild(cx); sec.appendChild(bar);
-      } else {
-        if (cur.fx) sec.appendChild(h('p', 'wh-pnote', `「${VehPaint.FX[cur.fx].name}」 — 달릴 때: ${VehPaint.FX[cur.fx].run}`));
-        sec.appendChild(h('p', 'wh-pnote', '고급 도색마다 달릴 때 차 둘레에 다른 효과가 나고, 모두에게 보입니다 · 창고에서만 살 수 있습니다 (상자에서 나오지 않음) · 사기 전에 눌러서 효과까지 미리 볼 수 있습니다'));
-      }
-    } else {
-      row.appendChild(chip(!cur.p, base, '없음', '', () => pick({ c: cur.c, fx: cur.fx, p: null })));
-      for (const id of VehPaint.PAT_IDS) { const P = VehPaint.PAT[id]; const b = chip(cur.p === id, PAT_CSS(id, base), P.name, '', () => pick({ c: cur.c, fx: cur.fx, p: id })); b.title = P.desc; row.appendChild(b); }
-      sec.appendChild(h('p', 'wh-pnote', '무늬는 무료 · 기본 색과 고급 도색 위에 모두 얹힙니다'));
+  const paintSkin = () => { const id = lobbyTab === 'custom' && whCat === 'veh' && whVeh !== 'plane' && !Eco.vrand(whVeh) ? Eco.vlook()[whVeh] : null; return id && VehPaint.has(id) ? id : null; };   // 랜덤 · 수송기 · 도색 없는 차는 바를 숨김
+  function paintDock() {
+    const D = $('vpDock'); if (!D) return;
+    const skin = paintSkin(); D.hidden = !skin; D.parentElement.classList.toggle('vp-on', !!skin);
+    { const N = $('whNote'); if (N) N.textContent = skin ? '색과 무늬는 오른쪽 차 아래에서 바로 바꿉니다.' : '장착하면 바로 오른쪽 화면과 경기 · 파티원 화면에 적용됩니다.'; }
+    if (!skin || (whPaintPrev && whPaintPrev.skin !== skin)) { whPaintPrev = null; whPaintArm = null; clearTimeout(whPaintArmT); }
+    if (!skin) { D.innerHTML = ''; return; }
+    const fk = D.contains(document.activeElement) ? document.activeElement.dataset.k : null, sx = [...D.querySelectorAll('.vp-dots')].map((e) => e.scrollLeft);   // 다시 그려도 키보드 자리 · 옆으로 민 자리 그대로
+    const V = VSKINS[skin], C = VehPaint.colorsOf(skin), cur = Eco.paintOf(skin) || { c: 0, fx: null, p: null }, prev = whPaintPrev ? whPaintPrev.fx : null, fx = prev || cur.fx;
+    const won = (n) => Math.floor(n).toLocaleString('ko-KR'), base = VehPaint.swatch(fx ? VehPaint.FX[fx].col : C[cur.c][1]);
+    const redo = () => { paintDock(); showcase(); Audio.init(); Audio.ui(); };
+    D.innerHTML = ''; const box = h('div', 'vp-box' + (prev ? ' buy' : '')), top = h('div', 'vp-top'), nm = h('b'), sm = h('small'), tx = h('span', 'vp-nm'); tx.append(nm, sm); top.appendChild(tx); box.appendChild(top); D.appendChild(box);
+    const say = (n, s) => { nm.textContent = n; sm.textContent = s || ''; };
+    const now = () => (prev ? say(`${VehPaint.FX[prev].name} 미리 보기`, `달릴 때: ${VehPaint.FX[prev].run}`) : say(cur.fx ? VehPaint.FX[cur.fx].name : C[cur.c][0], [cur.p && VehPaint.PAT[cur.p].name, cur.fx && `달릴 때: ${VehPaint.FX[cur.fx].run}`].filter(Boolean).join(' · ')));
+    now(); tx.setAttribute('role', 'status');
+    if (prev) {   // 사지 않은 고급 도색: 차에서 미리 보고, 사면 바로 입힘 (구매는 두 번 누르기 — 상점과 같게)
+      const F = VehPaint.FX[prev], armed = whPaintArm === prev, by = h('button', 'vp-buy' + (armed ? ' armed' : ''), armed ? `한 번 더 누르면 구매 · ${won(F.price)}` : `구매 · ${GOLD_NAME} ${won(F.price)}`), cx = h('button', 'vp-x', '✕');
+      by.type = cx.type = 'button'; by.dataset.k = 'buy'; by.title = `${F.desc}. 달릴 때: ${F.run}. ${GOLD_NAME} ${won(F.price)} — 한 번 사면 도색할 수 있는 모든 차에서 씁니다`; cx.title = '미리 보기 닫기'; cx.setAttribute('aria-label', '미리 보기 닫기');
+      by.addEventListener('click', () => {
+        Audio.init();
+        if (Eco.gold < F.price) { showLobbyNote(`${GOLD_NAME}이(가) 부족합니다 — 필요 ${won(F.price)}, 보유 ${won(Eco.gold)} (골드 이벤트 · 미션 · 경기로 모을 수 있습니다)`); return; }
+        if (whPaintArm !== prev) { whPaintArm = prev; clearTimeout(whPaintArmT); whPaintArmT = setTimeout(() => { if (whPaintArm) { whPaintArm = null; paintDock(); } }, 3500); Audio.ui(); paintDock(); return; }
+        whPaintArm = null; clearTimeout(whPaintArmT);
+        const r = Eco.buyPaint(prev); if (r.err) { showLobbyNote(r.err); paintDock(); return; }
+        Eco.setPaint(skin, { c: cur.c, fx: prev, p: cur.p }); whPaintPrev = null;
+        showLobbyNote(`「${F.name}」 도색을 샀습니다 — ${V.name}에 바로 입혔습니다`); redo();
+      });
+      cx.addEventListener('click', () => { whPaintPrev = null; whPaintArm = null; redo(); });
+      top.append(by, cx);
     }
-    return sec;
+    const row = () => { const r = h('div', 'vp-row'); box.appendChild(r); return r; };
+    const grp = (r, label, cls) => { const d = h('div', 'vp-dots ' + cls); d.setAttribute('role', 'group'); d.setAttribute('aria-label', label); r.append(h('span', 'vp-k', label), d); return d; };
+    const dot = (to, k, on, sw, name, sub, fn, cls = '', tip = sub) => {
+      const b = h('button', 'vp-dot' + (on ? ' on' : '') + cls), i = h('i'); b.type = 'button'; b.dataset.k = k; b.title = tip ? `${name} — ${tip}` : name; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (sw) i.style.background = sw; b.appendChild(i); b.addEventListener('click', fn); to.appendChild(b);
+      b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !prev) say(name, sub); }); b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') now(); });
+    };
+    const met = (hex) => { const c = VehPaint.swatch(hex); return `linear-gradient(135deg, #fff 0%, ${c} 38%, #3a3d42 62%, ${c} 82%, #fff 100%)`; };   // 금속 색(실버 · 샴페인): 반사 띠
+    const r1 = row(), rc = grp(r1, '색상', 'c'), rp = grp(r1, '무늬', 'p'), rf = grp(row(), '고급', 'f'); rf.setAttribute('aria-label', '고급 도색');
+    C.forEach(([n, hex, mo], i) => dot(rc, 'c' + i, !fx && cur.c === i, mo ? met(hex) : VehPaint.swatch(hex), n, i === 0 ? '기본 색' : mo ? '메탈릭' : '', () => { whPaintPrev = null; whPaintArm = null; Eco.setPaint(skin, { c: i, fx: null, p: cur.p }); redo(); }));
+    const pat = (p) => () => { Eco.setPaint(skin, { c: cur.c, fx: cur.fx, p }); redo(); };   // 고급 도색을 미리 보는 중에도 무늬를 바꿔 볼 수 있음
+    dot(rp, 'p0', !cur.p, '', '무늬 없음', '', pat(null), ' pat none');
+    for (const id of VehPaint.PAT_IDS) dot(rp, id, cur.p === id, PAT_CSS(id, base), VehPaint.PAT[id].name, VehPaint.PAT[id].desc, pat(id), ' pat');
+    for (const id of VehPaint.FX_IDS) {
+      const F = VehPaint.FX[id], own = Eco.ownsPaint(id), cost = `${GOLD_NAME} ${won(F.price)}`;
+      dot(rf, id, fx === id, VehPaint.fxCss(id), F.name, own ? F.live : `${F.live} · ${cost}`, () => { whPaintArm = null; if (own) { whPaintPrev = null; Eco.setPaint(skin, { c: cur.c, fx: id, p: cur.p }); } else whPaintPrev = { skin, fx: id }; redo(); }, own ? ' fx' : ' fx lock', `${F.desc} · 달릴 때: ${F.run}${own ? '' : ` · ${cost}`}`);
+    }
+    [...D.querySelectorAll('.vp-dots')].forEach((e, i) => { if (sx[i]) e.scrollLeft = sx[i]; });
+    if (fk) { const e = D.querySelector(`[data-k="${fk}"]`) || D.querySelector('.vp-dot.on'); if (e) e.focus({ preventScroll: true }); }
   }
   let whVeh = 'sedan', whGun = null, whLv = 3, whMel = 'm_knife';   // whLv: 헬멧·가방 탭에서 미리 볼 레벨 · whMel: 근접 무기 탭에서 고른 무기 (v23)
   const whIt = { throw: 't_frag', heal: 'h_bandage' };   // v26 투척·회복 탭에서 고른 아이템
@@ -72931,7 +72956,7 @@ ${S.lore || ''}`;
       const vcard = (id) => {
         const V = id ? VSKINS[id] : null, on = !rnd && (vl[whVeh] || null) === (id || null), R = V ? rarOf(V.rar) : null;
         const b = h('button', 'wh-item tile veh' + (on ? ' on' : '') + (V ? ' rar r' + (V.rar | 0) : '') + (V && (V.rar === 7 || V.eps) ? ' epsilon' : '') + (V && V.rar === 8 ? ' exclusive' : '')); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (R) b.style.setProperty('--rc', R.color);
-        const ico = h('i', 'wh-ico'), src = V ? Shop.vehThumb(id) : Shop.vehBaseThumb(whVeh); if (src) { const im = h('img'); im.src = src; im.alt = ''; ico.appendChild(im); }
+        const ico = h('i', 'wh-ico'), src = V ? Shop.vehThumb(id) : Shop.vehBaseThumb(whVeh); if (src) { const im = h('img'); im.src = src; im.alt = ''; if (V) im.dataset.vth = id; ico.appendChild(im); }
         b.appendChild(ico); b.appendChild(h('b', '', V ? V.name : `기본 ${VEH_SKIN_TYPES[whVeh]}`));
         const meta = h('span', 'wh-meta'); if (on) meta.appendChild(eqPill()); if (rnd && id && vl[whVeh] === id) meta.appendChild(h('em', 'wh-rnow', '이번 경기')); meta.appendChild(h('em', '', R ? R.name : '기본 모습')); if (V && V.brand) meta.appendChild(h('em', 'wh-tag', V.brand)); else if (V && VCLS_NAME[V.cls]) meta.appendChild(h('em', 'wh-tag', VCLS_NAME[V.cls])); if (V && VehPaint.has(id)) meta.appendChild(h('em', 'wh-tag', '도색')); b.appendChild(meta);   // v41.6 실제 차: 브랜드 · v42.4 주석이 줄 가운데 있어 뒤(도색 표시 · 카드에 붙이기)가 주석이 되어 차량 카드에 장착 중 · 레어도 · 브랜드가 안 보이던 것
         if (V && V.rar === 8) { b.appendChild(h('i', 'xm-badge', '✦')); b.appendChild(h('em', 'excl xm', `EXCLUSIVE · ${V.box === 'hv' ? '중화기' : '크리스마스'} · 소유 #${Eco.serialOf(id)}`)); b.title = `${V.name} — ${V.desc || ''}`; }
@@ -72943,14 +72968,13 @@ ${S.lore || ''}`;
       // v42.4 「랜덤」 카드: 가진 스킨이 둘 이상인 차종만 — 고르면 경기마다 그중 하나 · 켜 둔 채 다시 누르면 그 자리에서 다시 뽑기 · 그림은 가진 스킨 넷까지 모아서
       const rcard = () => {
         const b = h('button', 'wh-item tile veh rnd' + (rnd ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', rnd ? 'true' : 'false');
-        const ico = h('i', 'wh-ico'), mz = h('span', 'wh-rmz'); for (const id of ids.slice(0, 4)) { const src = Shop.vehThumb(id); if (src) { const im = h('img'); im.src = src; im.alt = ''; mz.appendChild(im); } }
+        const ico = h('i', 'wh-ico'), mz = h('span', 'wh-rmz'); for (const id of ids.slice(0, 4)) { const src = Shop.vehThumb(id); if (src) { const im = h('img'); im.src = src; im.alt = ''; im.dataset.vth = id; mz.appendChild(im); } }
         ico.appendChild(mz); ico.appendChild(h('i', 'wh-rdice', '?')); b.appendChild(ico); b.appendChild(h('b', '', '랜덤'));
         const meta = h('span', 'wh-meta'); if (rnd) meta.appendChild(eqPill()); meta.appendChild(h('em', '', `가진 ${ids.length}종 중 경기마다`)); b.appendChild(meta);
         b.title = rnd ? `이번 경기: ${cur ? cur.name : '기본'} — 누르면 다시 뽑기` : `가진 ${VEH_SKIN_TYPES[whVeh]} 스킨 ${ids.length}종 중 하나가 경기마다 무작위로 나옵니다`;
         b.addEventListener('click', () => { if (rnd) Eco.vroll(whVeh); else Eco.vrandSet(whVeh, true); renderWarehouse(); showcase(); Audio.init(); Audio.ui(); });
         return b;
       };
-      if (!rnd && cur && VehPaint.has(vl[whVeh])) grid.appendChild(paintPanel(vl[whVeh]));   // v41 장착한 차가 도색을 고를 수 있으면 목록 위에 도색 패널 (랜덤일 때는 숨김 — 스킨마다 고른 도색은 그대로 씀)
       const l = list(); l.appendChild(vcard(null)); if (ids.length >= 2) l.appendChild(rcard()); for (const id of ids) l.appendChild(vcard(id));
       if (!ids.length) l.appendChild(empty(!Object.keys(VSKINS).some((k) => VSKINS[k].veh === whVeh) ? `${VEH_SKIN_TYPES[whVeh]} 스킨은 아직 없습니다 — 경기에서는 기본 ${VEH_SKIN_TYPES[whVeh]}로 달립니다.` : `아직 가진 ${VEH_SKIN_TYPES[whVeh]} 스킨이 없습니다. ` + (whVeh === 'brdm' ? '상점의 중화기 상자에서 얻을 수 있습니다.' : '상점의 차량 뽑기나 교환소에서 얻을 수 있습니다.')));
     } else if (whCat === 'melee' || whCat === 'throw' || whCat === 'heal') {
@@ -72990,6 +73014,7 @@ ${S.lore || ''}`;
     cats.scrollTop = rs; grid.scrollTop = keep;
     { const ob = cats.querySelector('button.on'); if (ob) { const cr = cats.getBoundingClientRect(), br = ob.getBoundingClientRect(); if (br.top < cr.top || br.bottom > cr.bottom) cats.scrollTop += br.top - cr.top - (cr.height - br.height) / 2; } }   // 레일이 짧아 스크롤되면 고른 칸이 보이게
     if (whFocus) { const e = grid.querySelector('.evo-how-b.hl'); if (e) grid.scrollTop = Math.max(0, e.offsetTop - 4); whFocus = null; }
+    paintDock();   // v42.9 차 아래 도색 바
   }
   // 창고 3D: 차량 분류면 장착한(없으면 기본) 차량을, 아니면 캐릭터
   function showcase() {
@@ -73019,6 +73044,7 @@ ${S.lore || ''}`;
     document.body.classList.toggle('lobby-wide', t === 'shop' || t === 'mission' || t === 'pass' || t === 'ladder');
     if (prev !== t || t === 'shop' || t === 'mission' || t === 'pass') Shop.onTab(t);
     if (t === 'ladder') Ladder.open();   // 랭킹 (10_ranking.js)
+    paintDock();   // 창고를 벗어나면 숨김
     if (t === 'custom') { if (prev !== t) renderWarehouse(); showcase(); }   // 뽑기로 얻은 옷이 바로 보이게
   }
   const ringSet = (id, f) => { $(id).style.strokeDashoffset = (100.5 * (1 - clamp(f, 0, 1))).toFixed(1); };
@@ -83422,6 +83448,7 @@ const Shop = (() => {
   const THUMB = {};
   // v41.6 실제 차 모델(05_models_vskin_real.js)을 늦게 받으면: 받기 전 기본 세단으로 그린 썸네일을 지우고 상점이 열려 있으면 다시 그림
   function vehReady(id) { delete THUMB['veh:' + id]; const b = $('shopBody'); if (b && b.offsetParent) render();
+    { const w = $('whGrid'); if (w && w.offsetParent) for (const im of w.querySelectorAll('img[data-vth]')) if (im.dataset.vth === id) { const u = vehThumb(id); if (u) im.src = u; } }   // v42.9 창고 차 목록: 그 차 카드 그림만 바꿈 (예전엔 기본 차 그림으로 남았음)
     //  v42.1 로비 진열대(창고 · 진화)가 받기 전 모양(차종 기본)을 띄우고 있었으면 받은 모양으로 다시 — sc.vk 도 지움 (같은 차면 색만 바꾸는 지름길을 타지 않게)
     try { const L = typeof Lobby !== 'undefined' && Lobby, k = L && L.scKey; if (k && k.includes('"skin":"' + id + '"')) { L.scKey = null; if (L.sc) L.sc.vk = null; L.show(JSON.parse(k)); } } catch (e) { console.warn(e); } }
   function thumb(key, make, W, H, dir) {
@@ -89534,10 +89561,12 @@ const Lobby = {
       if (sc.vp) PaintFx.show(sc.vp, dt, this.scene, this.cam);   // v42.8 고급 도색: 달릴 때 효과를 진열장에서도
       if (sc.obj.userData.plane) { const pm = sc.obj.userData.plane; for (const pr of pm.userData.props) pr.rotation.z += dt * 30; pm.updateMatrixWorld(); PlaneModel.tick(pm, dt, this.scene, 0.145); }
       // 왼쪽 창이 가리지 않는 영역의 가운데에 오도록 카메라를 옆으로 민다 (창 오른쪽 끝은 0.5초마다 다시 잼)
-      if (!(sc.fracT > t)) { const P = document.querySelector('.lb-left'), rr = P ? P.getBoundingClientRect().right : 0; sc.frac = clamp(rr / Math.max(1, window.innerWidth), 0, 0.7); sc.fracT = t + 0.5; }
+      if (!(sc.fracT > t)) { const P = document.querySelector('.lb-left'), rr = P ? P.getBoundingClientRect().right : 0; sc.frac = clamp(rr / Math.max(1, window.innerWidth), 0, 0.7); sc.fracT = t + 0.5; const D = document.getElementById('vpDock'); sc.dock = D && !D.hidden ? clamp(D.offsetHeight / Math.max(1, window.innerHeight), 0, 0.4) : 0; }
+      sc.up = sc.up === undefined ? sc.dock : lerp(sc.up, sc.dock, clamp(dt * 6, 0, 1));   // v42.9 차 아래 도색 바 높이의 절반만큼 차를 위로 (바와 겹치지 않게)
       const s = sc.size, dist = 1.45 * s + 1.4, xs = Math.min(0.82, sc.frac + (1 - sc.frac) * 0.5), tanH = Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect;
       const off = (2 * xs - 1) * tanH * dist;
-      this.cam.position.set(-off + 0.25 * s, 0.5 * s + 0.75, dist); this.cam.lookAt(-off, 0.2 * s + 0.35, 0);
+      const dn = sc.up * Math.tan(this.cam.fov * Math.PI / 360) * dist;
+      this.cam.position.set(-off + 0.25 * s, 0.5 * s + 0.75 - dn, dist); this.cam.lookAt(-off, 0.2 * s + 0.35 - dn, 0);
       return;
     }
     // 창고(옷 보기): 조끼·가방·헬멧을 벗겨 옷이 보이게 — v23 헬멧·가방 탭이면 고른 레벨의 그 장비만 (가방은 등이 보이게 돌림, 헬멧은 머리 가까이)

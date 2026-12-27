@@ -240,28 +240,46 @@ button.wh-ghead:focus-visible { outline: 2px solid var(--amber); outline-offset:
 .wh-item:not(.rar) .wh-meta { color: var(--dim); font-weight: 600; }
 .wh-meta em { font-style: normal; }
 .wh-meta .wh-tag { color: var(--dim); font-weight: 600; } .wh-meta .wh-tag::before { content: '· '; }
-/* v41 차량 도색 패널 (창고 › 차량 — 장착한 차가 도색을 고를 수 있을 때 목록 위) */
-.wh-paint { margin-bottom: 10px; padding-bottom: 9px; border-bottom: 1px solid var(--line); }
-.wh-ptabs { margin: 0 0 6px; }
-.wh-pchips { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 5px; }
-.wh-pchip { appearance: none; position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 4px 6px; border: 1px solid var(--line); border-radius: 5px; background: rgba(0, 0, 0, 0.28); color: var(--sand); font: inherit; cursor: pointer; }
-.wh-pchip:hover { border-color: var(--line-2); }
-.wh-pchip:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
-.wh-pchip.on { border-color: var(--amber); background: rgba(240, 164, 58, 0.13); box-shadow: inset 0 0 0 1px rgba(240, 164, 58, 0.45); }
-.wh-psw { width: 34px; height: 34px; border-radius: 50%; box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -4px 7px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.55); }
-.wh-pchip.fx .wh-psw { background-size: 220% 220% !important; animation: whPfx 3.6s ease-in-out infinite alternate; }
-@keyframes whPfx { from { background-position: 0% 30%; } to { background-position: 100% 70%; } }
-.wh-pchip b { font-size: 0.74rem; font-weight: 700; line-height: 1.2; text-align: center; word-break: keep-all; }
-.wh-pchip small { font-size: 0.63rem; line-height: 1.2; color: var(--dim); text-align: center; word-break: keep-all; }
-.wh-pchip.lock small { color: #f0c46a; font-weight: 700; }
-.wh-pchip.lock .wh-psw { filter: saturate(0.85) brightness(0.9); }
-.wh-pnote { margin: 6px 2px 0; font-size: 0.7rem; line-height: 1.35; color: var(--dim); }
-.wh-pbuy { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 7px; padding: 7px 9px; border: 1px solid rgba(240, 196, 106, 0.45); border-radius: 5px; background: rgba(240, 164, 58, 0.1); font-size: 0.73rem; line-height: 1.35; color: var(--sand); }
-.wh-pbuy > span { flex: 1 1 200px; } .wh-pbuy > span b { color: #ffd98a; }
-.wh-pbuyb { appearance: none; min-height: 32px; padding: 5px 12px; border: 0; border-radius: 4px; background: linear-gradient(180deg, #f7b552, #e0922c); color: var(--amber-ink); font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
-.wh-pbuyb.armed { background: linear-gradient(180deg, #ffd06a, #f09a2a); box-shadow: 0 0 0 2px rgba(255, 208, 106, 0.55); }
-.wh-pbuyx { appearance: none; min-height: 32px; padding: 5px 10px; border: 1px solid var(--line-2); border-radius: 4px; background: transparent; color: var(--sand); font: inherit; font-size: 0.74rem; cursor: pointer; }
-@media (prefers-reduced-motion: reduce) { .wh-pchip.fx .wh-psw { animation: none; } }
+/* v42.9 차량 도색 바 (#vpDock): 창고 › 차량에서 진열한 차 바로 아래 — 색상 · 무늬 줄, 고급 도색 줄 (10_hud.js paintDock) */
+.vp-dock { container: vpdock / inline-size; flex: 1 1 0; min-width: 0; align-self: flex-end; display: flex; justify-content: center; }
+.vp-dock[hidden] { display: none; }
+#lobby .vp-on > .lb-brief { display: none; }
+#lobby .vp-on ~ .party-bar { box-sizing: border-box; max-height: calc(100% - 240px - var(--sat) - var(--sab)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }   /* 파티 칸(인원 · 문자)이 길어도 도색 바를 덮지 않게 — 넘치면 안에서 스크롤 */
+.vp-box { box-sizing: border-box; width: min(600px, 100%); padding: 8px 12px 9px; border: 1px solid var(--line-2); border-radius: 8px; background: linear-gradient(180deg, rgba(20, 25, 27, 0.84), rgba(10, 13, 14, 0.9)); box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06); backdrop-filter: blur(6px); }
+.vp-box.buy { border-color: rgba(240, 196, 106, 0.6); }
+.vp-top { display: flex; align-items: center; gap: 8px; height: 34px; }
+.vp-nm { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.vp-nm b { flex: none; font: 700 1rem var(--f-display); letter-spacing: 0.02em; color: #f3eddc; }
+.vp-nm small { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 0.74rem; color: var(--dim); }
+.vp-box.buy .vp-nm { flex-direction: column; align-items: stretch; gap: 1px; } .vp-box.buy .vp-nm > * { line-height: 1.1; }   /* 미리 보기: 단추 옆에 두 줄로 — 달릴 때 효과 설명이 덜 잘리게 */
+.vp-buy, .vp-x { flex: none; appearance: none; min-height: 32px; border-radius: 5px; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.vp-buy { padding: 4px 14px; border: 0; background: linear-gradient(180deg, #f7b552, #e0922c); color: var(--amber-ink); }
+.vp-buy.armed { background: linear-gradient(180deg, #ffd06a, #f09a2a); box-shadow: 0 0 0 2px rgba(255, 208, 106, 0.55); }
+.vp-x { width: 32px; padding: 0; border: 1px solid var(--line-2); background: transparent; color: var(--sand); }
+.vp-row { display: flex; align-items: center; gap: 6px; }
+.vp-k { flex: none; width: 30px; font-size: 0.72rem; font-weight: 600; color: var(--dim); white-space: nowrap; }
+.vp-dots { flex: 14 1 0; min-width: 0; box-sizing: border-box; padding: 0 2px; display: flex; align-items: center; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.vp-dots.c { flex-grow: 6; } .vp-dots.p { flex-grow: 7; }
+.vp-dots::-webkit-scrollbar { display: none; }
+.vp-dot { position: relative; flex: 1 0 24px; max-width: 46px; height: 42px; appearance: none; display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
+.vp-dot i { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -4px 7px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.12); transition: transform 0.12s; }
+.vp-dot:hover i { transform: scale(1.12); }
+.vp-dot.on i { box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -4px 7px rgba(0, 0, 0, 0.45), 0 0 0 2px #101415, 0 0 0 4px var(--amber); }
+.vp-dot:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; border-radius: 6px; }
+.vp-dot.fx.on i, .vp-dot.fx:hover i { background-size: 200% 200% !important; animation: vpFx 3.6s ease-in-out infinite alternate; }   /* 고른 것 · 가리킨 것만 움직임 */
+@keyframes vpFx { from { background-position: 0% 30%; } to { background-position: 100% 70%; } }
+.vp-dot.lock::after { content: ''; position: absolute; left: calc(50% + 3px); top: calc(50% + 3px); width: 14px; height: 14px; border-radius: 50%; background: #14181a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M5 6.4V5.2a2 2 0 0 1 4 0v1.2' fill='none' stroke='%23f0c46a' stroke-width='1.2'/%3E%3Crect x='4' y='6.3' width='6' height='4.2' rx='.9' fill='%23f0c46a'/%3E%3C/svg%3E") center / contain; box-shadow: 0 0 0 1px rgba(240, 196, 106, 0.55); pointer-events: none; }
+.vp-dot.pat i { width: 30px; height: 22px; border-radius: 5px; box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.3), inset 0 -3px 5px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.14); }
+.vp-dot.pat.on i { box-shadow: 0 0 0 2px #101415, 0 0 0 4px var(--amber); }
+.vp-dot.none i { background: linear-gradient(to top right, transparent calc(50% - 1px), rgba(233, 226, 207, 0.6) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), rgba(255, 255, 255, 0.05); }
+@media (prefers-reduced-motion: reduce) { .vp-dot.fx i { animation: none; } .vp-dot i { transition: none; } }
+@media (max-height: 520px), (max-width: 860px) {
+  #lobby .vp-on ~ .party-bar { max-height: calc(100% - 178px - var(--sat) - var(--sab)); }
+  .vp-box { padding: 4px 8px 4px; } .vp-top { height: 30px; } .vp-nm b { font-size: 0.9rem; } .vp-nm small { font-size: 0.68rem; } .vp-buy, .vp-x { min-height: 28px; } .vp-k { width: 26px; font-size: 0.66rem; }
+  .vp-dot { height: 37px; }
+}
+@container vpdock (max-width: 540px) { .vp-dot i { width: 24px; height: 24px; } .vp-dot.pat i { width: 25px; height: 19px; border-radius: 4px; } .vp-dot.lock::after { width: 12px; height: 12px; left: calc(50% + 2px); } }
+@container vpdock (max-width: 440px) { .vp-k { display: none; } .vp-row { gap: 12px; } .vp-dot i { width: 21px; height: 21px; } .vp-dot.pat i { width: 23px; height: 17px; } }   /* 좁은 폰(780×360): 줄 이름을 빼고 고급 도색 14개가 한 줄에 다 보이게 */
 .wh-eq { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px 1px 4px; border-radius: 3px; background: var(--amber); color: var(--amber-ink); font-size: 0.66rem; font-weight: 800; letter-spacing: 0.02em; }
 .wh-eq svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .wh-item .wh-perk { grid-column: 2; grid-row: 4; display: block; margin-top: 2px; font-style: normal; font-size: 0.66rem; font-weight: 700; line-height: 1.3; color: var(--rc, var(--dim)); }

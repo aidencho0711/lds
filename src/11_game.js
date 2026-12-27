@@ -333,10 +333,12 @@ const Lobby = {
       if (sc.vp) PaintFx.show(sc.vp, dt, this.scene, this.cam);   // v42.8 고급 도색: 달릴 때 효과를 진열장에서도
       if (sc.obj.userData.plane) { const pm = sc.obj.userData.plane; for (const pr of pm.userData.props) pr.rotation.z += dt * 30; pm.updateMatrixWorld(); PlaneModel.tick(pm, dt, this.scene, 0.145); }
       // 왼쪽 창이 가리지 않는 영역의 가운데에 오도록 카메라를 옆으로 민다 (창 오른쪽 끝은 0.5초마다 다시 잼)
-      if (!(sc.fracT > t)) { const P = document.querySelector('.lb-left'), rr = P ? P.getBoundingClientRect().right : 0; sc.frac = clamp(rr / Math.max(1, window.innerWidth), 0, 0.7); sc.fracT = t + 0.5; }
+      if (!(sc.fracT > t)) { const P = document.querySelector('.lb-left'), rr = P ? P.getBoundingClientRect().right : 0; sc.frac = clamp(rr / Math.max(1, window.innerWidth), 0, 0.7); sc.fracT = t + 0.5; const D = document.getElementById('vpDock'); sc.dock = D && !D.hidden ? clamp(D.offsetHeight / Math.max(1, window.innerHeight), 0, 0.4) : 0; }
+      sc.up = sc.up === undefined ? sc.dock : lerp(sc.up, sc.dock, clamp(dt * 6, 0, 1));   // v42.9 차 아래 도색 바 높이의 절반만큼 차를 위로 (바와 겹치지 않게)
       const s = sc.size, dist = 1.45 * s + 1.4, xs = Math.min(0.82, sc.frac + (1 - sc.frac) * 0.5), tanH = Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect;
       const off = (2 * xs - 1) * tanH * dist;
-      this.cam.position.set(-off + 0.25 * s, 0.5 * s + 0.75, dist); this.cam.lookAt(-off, 0.2 * s + 0.35, 0);
+      const dn = sc.up * Math.tan(this.cam.fov * Math.PI / 360) * dist;
+      this.cam.position.set(-off + 0.25 * s, 0.5 * s + 0.75 - dn, dist); this.cam.lookAt(-off, 0.2 * s + 0.35 - dn, 0);
       return;
     }
     // 창고(옷 보기): 조끼·가방·헬멧을 벗겨 옷이 보이게 — v23 헬멧·가방 탭이면 고른 레벨의 그 장비만 (가방은 등이 보이게 돌림, 헬멧은 머리 가까이)
