@@ -4395,7 +4395,7 @@ body.lite .panel-pane, body.lite .op-card, body.lite .rank-card { background-col
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v44.11</div>
+    <div class="bs-ver">v44.12</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -57106,6 +57106,9 @@ const VehPhys = (() => {
     if (v.depth > 0.2) drag += v.depth * 3;
     if (Math.abs(vf) > vmax) drag += (Math.abs(vf) - vmax) * 1.4 + 1.5;
     if (hb && S.moto) brake = Math.max(brake, T.brake * 1.1);
+    // v44.12 얼음처럼 제동력이 접지 한도를 넘는 바닥: 두 바퀴는 버티는 만큼만 제동하고, 꺾는 동안은 30% 까지 풀어 돌 접지를 남김
+    //  (예전엔 제동이 접지를 다 써 버려 아래 조향 한도가 0 — 빙판 호수에서 브레이크를 잡으면 핸들이 죽고 곧장 미끄러졌음 · 포장도로 · 흙 · 모래는 한도가 더 커서 그대로)
+    if (S.moto && brake > 0) { const lim = P.mu * v.muK * g; if (brake > lim * 0.97) brake = lim * (1 - 0.3 * Math.min(1, Math.abs(v.steer))); }
     const hold = !drv || (Math.abs(thr) < 0.05 && Math.abs(vf) < 0.8 && !hand);   // 사람이 없거나 멈춰 서면 바퀴를 잡아 둠 (비탈에서 미끄러져 내려가지 않게)
     // 구동 바퀴 수직항력 합 (들린 바퀴에는 힘이 가지 않음)
     let Nd = 0; for (let i = 0; i < Wd.length; i++) if (WS[i].c && Wd[i].drive) Nd += WS[i].N;
@@ -62934,6 +62937,10 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v44.12', d: '2026-12-27', t: '빙판 호수에서 오토바이 브레이크 고침', items: [
+    '차량 난투 「빙판 호수」 — 오토바이로 브레이크를 잡으면 핸들이 듣지 않고 곧장 미끄러지던 것을 고쳤습니다. 이제 브레이크를 잡은 채로도 꺾은 쪽으로 돌아갑니다 (꺾으며 멈추는 거리는 조금 길어짐 · 곧게 멈추는 거리는 그대로)',
+    '눈보라가 칠 때도 마찬가지로 돌아갑니다 · 다른 경기장과 다른 맵의 오토바이, 다른 차는 달라지지 않습니다',
+  ] },
   { v: 'v44.11', d: '2026-12-27', t: 'SUV 스킨 URUS 가 예전 모양으로 나오던 것 고침', items: [
     'URUS 가 예전 ARDENTE RS 모양으로 나오던 것을 고쳤습니다 — 차 파일을 받기 전에 로비에서 한 번 그려지면, 파일을 다 받은 뒤에도 예전 모양이 계속 남아 있었습니다',
     '예전 ARDENTE RS 모델은 게임에서 지웠습니다 — 차 파일을 받는 동안에는 다른 실제 차처럼 기본 차 모양으로 잠깐 보입니다',

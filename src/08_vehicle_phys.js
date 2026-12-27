@@ -263,6 +263,9 @@ const VehPhys = (() => {
     if (v.depth > 0.2) drag += v.depth * 3;
     if (Math.abs(vf) > vmax) drag += (Math.abs(vf) - vmax) * 1.4 + 1.5;
     if (hb && S.moto) brake = Math.max(brake, T.brake * 1.1);
+    // v44.12 얼음처럼 제동력이 접지 한도를 넘는 바닥: 두 바퀴는 버티는 만큼만 제동하고, 꺾는 동안은 30% 까지 풀어 돌 접지를 남김
+    //  (예전엔 제동이 접지를 다 써 버려 아래 조향 한도가 0 — 빙판 호수에서 브레이크를 잡으면 핸들이 죽고 곧장 미끄러졌음 · 포장도로 · 흙 · 모래는 한도가 더 커서 그대로)
+    if (S.moto && brake > 0) { const lim = P.mu * v.muK * g; if (brake > lim * 0.97) brake = lim * (1 - 0.3 * Math.min(1, Math.abs(v.steer))); }
     const hold = !drv || (Math.abs(thr) < 0.05 && Math.abs(vf) < 0.8 && !hand);   // 사람이 없거나 멈춰 서면 바퀴를 잡아 둠 (비탈에서 미끄러져 내려가지 않게)
     // 구동 바퀴 수직항력 합 (들린 바퀴에는 힘이 가지 않음)
     let Nd = 0; for (let i = 0; i < Wd.length; i++) if (WS[i].c && Wd[i].drive) Nd += WS[i].N;
