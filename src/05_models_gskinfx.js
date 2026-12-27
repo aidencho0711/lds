@@ -186,7 +186,6 @@ const SkinFx = (() => {
     g.attributes.position.needsUpdate = true;
   }
   // a → b 사이를 지그재그로 (큰 꺾임 + 잔떨림, 양 끝은 고정)
-  const _off = [];
   function jag(pts, a, b, amp) {
     const n = pts.length - 1, L = a.distanceTo(b);
     _t.subVectors(b, a).normalize(); _s.set(_t.z, 0, -_t.x); if (_s.lengthSq() < 1e-4) _s.set(1, 0, 0); _s.normalize(); _n.crossVectors(_t, _s);

@@ -7,27 +7,8 @@
 //    rockAmt 앞 고리 기준 젖힘 · gateHand 장전구 · clipHand 클립 · stopHand 슬라이드 멈치 · leverPos 레버 축
 // ============================================================
 (() => {
-  const { A, BX, CY, RB, PF, SPH, TOR, rail, trigger, magPts, M } = Models.kit;
+  const { A, BX, CY, SPH, TOR, rail, M } = Models.kit;
   const G = Models.GUNS;
-  const rearUp = (g, top, z, m, dk) => {
-    A(g, BX(0.02, 0.009, 0.022), m, 0, top + 0.0045, z + 0.004);
-    for (const sx of [-1, 1]) A(g, BX(0.003, 0.014, 0.012), m, sx * 0.0085, top + 0.014, z + 0.003);
-    A(g, TOR(0.004, 0.0013, 6, 12), dk, 0, top + 0.0115, z);
-  };
-  const rearDown = (g, top, z, m) => A(g, BX(0.02, 0.007, 0.026), m, 0, top + 0.0035, z + 0.004);
-  const frontUp = (g, top, z, m, dk) => {
-    A(g, BX(0.018, 0.009, 0.02), m, 0, top + 0.0045, z);
-    for (const sx of [-1, 1]) A(g, BX(0.003, 0.015, 0.012), m, sx * 0.009, top + 0.016, z);
-    A(g, BX(0.0035, 0.0115, 0.0035), dk, 0, top + 0.0115 - 0.00575, z);
-  };
-  const frontDown = (g, top, z, m) => A(g, BX(0.018, 0.007, 0.03), m, 0, top + 0.0035, z - 0.004);
-  // 아래로 향한 레일 (y = 붙는 윗면)
-  const railDown = (g, z0, z1, y, w, m) => {
-    A(g, BX(w, 0.006, z1 - z0), m, 0, y - 0.003, (z0 + z1) / 2);
-    const t = BX(w, 0.0045, 0.0052);
-    for (let z = z0 + 0.004; z < z1 - 0.002; z += 0.0105) A(g, t, m, 0, y - 0.0083, z);
-  };
-  const ribs = (g, n, x, y, z0, dz, h, m) => { for (const sx of [-1, 1]) for (let i = 0; i < n; i++) A(g, BX(0.004, h, 0.012), m, sx * x, y, z0 + i * dz); };
 
   // ---------------- Beryl M762 (데모 · 사실화: AK 계열 7.62 현대화 소총 · 새 탄창으로 헌 탄창을 쳐 내는 장전) ----------------
   //  AKM 의 AK 공용 부품(G.akm.ak: 강판 총몸·덮개·가늠자·장전 손잡이·휜 탄창) + 레일 덮개(등줄기 + 피카티니) · 합성수지 아래 총열덮개(통풍 홈 5쌍 · 아래 레일) · 위 덮개
@@ -217,7 +198,7 @@
   //  각진 방아쇠울 · 양손 조정간 · 탄창 멈치 · 큰 분해 핀 · 총열 덮개(통풍 홈) + 총구 덮개 · 낮은 접이식 가늠자/가늠쇠(조준선 높이 그대로)
   //  접이식 개머리판(오른쪽 경첩 · 관 + 창 뚫린 개머리 · 고무 받침 · QD) · 오톨도톨 손잡이 · 글록식 긴 탄창(맨 위 탄 · 뒤 확인 구멍) · 접히는 왼쪽 장전손잡이
   {
-    const { MS, det, PX, PZ, PY, LT, rect, slot, railP, railSide, pins, screw, qd, trigBlade, clampBase, sightRear } = GK;
+    const { MS, det, PX, PZ, PY, LT, rect, slot, railP, railSide, pins, qd, trigBlade, clampBase, sightRear } = GK;
     const YB = 0.018, TOP = 0.0655, EYE = 0.0771;
     const pb = () => MS('polymer', 0x17181a, 'mold', 0.12), pd = () => MS('polymer', 0x0c0d0e, 'mold', 0.08), pg = () => MS('polymer', 0x161719, 'stip', 0.1);
     const an = () => MS('anod', 0x1c1e21, 'park', 0.5), an0 = () => MS('anod', 0x1c1e21, 'park', 0), st = () => MS('gunmetal', 0x2a2c2f, 'park', 0), bl = () => M('polymer', 0x050505);
@@ -310,7 +291,7 @@
   //  폴리머 총열덮개(통풍 홈) · 가늠쇠 받침(양 귀 · 아래는 탄창 앞 고리) · 비스듬한 제퇴기 · 방아쇠울 + 탄창 멈치 판 · 오톨도톨 손잡이
   //  왼쪽으로 접는 뼈대 개머리판(둥근 관 2 + 어깨판 + 고무 · 경첩) · 원통 나선 탄창(나선 홈 · 둥근 앞 마개 · 뒤 걸쇠 덩어리 · 앞 갈고리)
   {
-    const { MS, det, seg, PX, PZ, PY, LT, rect, slot, pins, trigBlade, Q } = GK;
+    const { MS, det, PX, PZ, PY, LT, rect, slot, pins, trigBlade } = GK;
     const YB = 0.022, MP = [0, -0.016, 0.35];
     const st = () => MS('gunmetal', 0x26282b, 'park', 0.4), st0 = () => MS('gunmetal', 0x26282b, 'park', 0), dk = () => MS('gunmetal', 0x141516, 'park', 0);
     const pb = () => MS('polymer', 0x1a1b1d, 'mold', 0.12), pg = () => MS('polymer', 0x18191b, 'stip', 0.1), bl = () => M('polymer', 0x070707);
@@ -611,7 +592,7 @@
         trigPos: [0, -0.037, 0.02], idxRest: [-0.0179, -0.02, 0.044], leverGrip: [0, -0.074, -0.057] },
       body(g) {
         const BL = MS('gunmetal', 0x222326, 'park', 0.4), BR = MS('gunmetal', 0x222326, 'mach', 0), RC = MS('gunmetal', 0x3a3c40, 'park', 0.45), WD = MS('wood', 0x6e4022, 'wood', 0.12),
-          BO = MS('metal', 0x8a8e92, 'mach', 0), DK = MS('gunmetal', 0x141516, 'park', 0), B = M('polymer', 0x080808), YB = 0.033;
+          BO = MS('metal', 0x8a8e92, 'mach', 0), B = M('polymer', 0x080808), YB = 0.033;
         // 총몸 + 양옆 밝은 판 · 장전구 덮개(오른쪽) · 안장 고리(왼쪽) · 레버 축 나사
         A(g, PXi([[0.13, -0.022], [0.13, 0.0495, 0.002], [-0.056, 0.0495, 0.012], [-0.068, 0.038, 0.006], [-0.068, -0.016, 0.006], [-0.058, -0.026, 0.004], [0.122, -0.026, 0.004]], 0.034, 0.0018, { bs: 2 }), BL);
         for (const s of [-1, 1]) A(g, PX([[0.118, -0.018, 0.004], [-0.05, -0.018, 0.004], [-0.05, 0.04, 0.008], [0.118, 0.04, 0.004]], 0.0012, 0.0004), RC, s * 0.0172, 0, 0);

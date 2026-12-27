@@ -676,40 +676,6 @@ const GunSkin = (() => {
   // ---------- 크리스마스 (v20): 캔디케인 사선 줄 · 눈꽃 결정 · 북극성 밤하늘 (무늬 + 빛 지도) ----------
   const tile = (S, fn) => { for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) fn(dx, dy); };
   Object.assign(PAT2, {
-    // pal: [흰 바탕, 빨강 굵은 줄, 금 가는 줄(빛남)]
-    candy(S, pal) {
-      const a = cv(S), g = cv(S), c = a.getContext('2d'), gc = g.getContext('2d'); gc.fillStyle = '#000'; gc.fillRect(0, 0, S, S);
-      c.fillStyle = pal[0]; c.fillRect(0, 0, S, S);
-      const w = S / 8, band = (ctx, x, ww) => { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + ww, 0); ctx.lineTo(x + ww - S, S); ctx.lineTo(x - S, S); ctx.closePath(); ctx.fill(); };
-      for (let k = -4; k < 12; k++) { const x = k * w * 2; c.fillStyle = pal[1]; band(c, x, w); c.fillStyle = pal[2]; band(c, x + w * 1.12, w * 0.16); gc.fillStyle = '#fff'; band(gc, x + w * 1.12, w * 0.16); }
-      c.globalAlpha = 0.16; c.fillStyle = '#fff'; for (let k = -4; k < 12; k++) band(c, k * w * 2 + w * 0.18, w * 0.22); c.globalAlpha = 1;
-      return { alb: a, glow: g };
-    },
-    // pal: [얼음 바탕, 짙은 얼음, 눈꽃 선]
-    snowflake(S, pal, rng) {
-      const a = cv(S), g = cv(S), c = a.getContext('2d'), gc = g.getContext('2d'); gc.fillStyle = '#000'; gc.fillRect(0, 0, S, S);
-      const gr = c.createLinearGradient(0, 0, S, S); gr.addColorStop(0, pal[0]); gr.addColorStop(0.5, pal[1]); gr.addColorStop(1, pal[0]); c.fillStyle = gr; c.fillRect(0, 0, S, S);
-      for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(255,255,255,${0.05 + rng() * 0.16})`; c.fillRect(rng() * S, rng() * S, 1 + rng() * 2, 1 + rng() * 2); }
-      const flake = (ctx, x, y, r, col, lw) => {
-        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
-        for (let i = 0; i < 6; i++) {
-          const an = i / 6 * TAU + Math.PI / 6; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(an) * r, y + Math.sin(an) * r); ctx.stroke();
-          for (const f of [0.42, 0.68]) { const bx = x + Math.cos(an) * r * f, by = y + Math.sin(an) * r * f, L = r * 0.3 * (1.15 - f); for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(an + s * 0.85) * L, by + Math.sin(an + s * 0.85) * L); ctx.stroke(); } }
-        }
-      };
-      for (let i = 0; i < 14; i++) { const x = rng() * S, y = rng() * S, r = S * (0.03 + rng() * 0.05), lw = Math.max(1, S / 256 * (1.2 + r / S * 24)); tile(S, (dx, dy) => { flake(c, x + dx, y + dy, r, pal[2], lw * 1.3); flake(gc, x + dx, y + dy, r, '#fff', lw); }); }
-      return { alb: a, glow: g };
-    },
-    // pal: [밤하늘, 오로라 청록, 오로라 초록, 금빛 별]
-    northstar(S, pal, rng) {
-      const a = cv(S), g = cv(S), c = a.getContext('2d'), gc = g.getContext('2d'); gc.fillStyle = '#000'; gc.fillRect(0, 0, S, S);
-      c.fillStyle = pal[0]; c.fillRect(0, 0, S, S);
-      for (let k = 0; k < 3; k++) { const y0 = rng() * S, amp = S * 0.06, ph = rng() * TAU; c.strokeStyle = k % 2 ? pal[1] : pal[2]; c.globalAlpha = 0.2; c.lineWidth = S * 0.05; for (const dy of [-S, 0, S]) { c.beginPath(); for (let x = 0; x <= S; x += 4) { const y = y0 + dy + Math.sin(x / S * TAU + ph) * amp; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } } c.globalAlpha = 1;
-      const star = (ctx, x, y, r, col) => { ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r; i ? ctx.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr) : ctx.moveTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } ctx.closePath(); ctx.fill(); };
-      for (let i = 0; i < 70; i++) { const x = rng() * S, y = rng() * S, r = Math.max(1, S * (0.002 + rng() * 0.004)); tile(S, (dx, dy) => { c.fillStyle = 'rgba(255,255,255,0.8)'; c.fillRect(x + dx, y + dy, r, r); gc.fillStyle = '#fff'; gc.fillRect(x + dx, y + dy, r, r); }); }
-      for (let i = 0; i < 9; i++) { const x = rng() * S, y = rng() * S, r = S * (0.018 + rng() * 0.03); tile(S, (dx, dy) => { star(c, x + dx, y + dy, r, pal[3]); star(gc, x + dx, y + dy, r * 0.9, '#fff'); }); }
-      return { alb: a, glow: g };
-    },
     // ---------- v21 크리스마스 EXCLUSIVE 개편: 빛 지도에 색을 넣어(셰이더 모드 10) 전구마다 제 색으로 깜빡 ----------
     // TREETOP STAR — pal: [짙은 전나무, 밝은 전나무, 금 반짝이, 빨강 볼, 은 볼, 파랑 볼]
     //  크리스마스 2: 네 겹으로 늘어진 전나무 가지(앞 겹 바늘 끝 눈가루) · 가닥가닥 금 반짝이 줄(반짝 점이 빛남) · 진주 구슬 줄 · 전선에 매달린 색색 전구
@@ -2016,7 +1982,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a, vB = 1.0;
     else if (kind === 'horizon') { I.moteT = vm ? 0.045 : 0.09; const hz = m.headPos ? m.headPos[2] + 0.1 : I.z1; if (!g.userData.parts.head || g.userData.parts.head.visible) { const a = rnd2() * TAU, r = 0.08 + rnd2() * 0.06; _p.set(Math.cos(a) * r, m.boreY + Math.sin(a) * r, hz + (rnd2() - 0.5) * 0.04); g.localToWorld(_p); _q.set(0, m.boreY, hz); g.localToWorld(_q); _r.set(-Math.sin(a), Math.cos(a), 0).transformDirection(g.matrixWorld); _q.sub(_p); const L = _q.length(); _q.multiplyScalar(2.4).addScaledVector(_r, L * 3.2); emit(P, _p, _q.x, _q.y, _q.z, rnd2() < 0.25 ? 0xffffff : col, (0.003 + rnd2() * 0.003) * k, 0.32, { sq: rnd2() < 0.3 }); } }
   }
   // VOID REAPER 살펴보기: 화면(캔버스)을 SVG 변위 필터로 잠깐 일그러뜨림 (내 화면에서만)
-  let warpEl = null, warpT = 0;
+  let warpEl = null;
   function epsWarp(on) {
     const cvEl = G.renderer && G.renderer.domElement; if (!cvEl) return;
     if (!warpEl) { const d = document.createElement('div'); d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; d.innerHTML = '<svg width="0" height="0"><filter id="epsWarp" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg>'; document.body.appendChild(d); warpEl = d.querySelector('feDisplacementMap'); }

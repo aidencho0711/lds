@@ -22,7 +22,7 @@ Object.assign(VSKINS, {
 });
 Object.assign(VCLS_NAME, { bdigi: '디지털 위장', bsplint: '스플린터 위장', bneon: '메탈릭 · 빛 선', bparade: '의장 도장', bmagma: '용암 코어', bastion: '미래 요새' });
 (() => {
-  const K = BrdmKit, { VB, mtx, tube } = VehModels.kit, { shade, mix, S, surfX, YT } = K;
+  const K = BrdmKit, { VB, mtx, tube } = VehModels.kit, { shade, mix, S, surfX } = K;
   let N1 = null, N2 = null;   // 무늬 노이즈 (자체 시드 — 월드 난수를 건드리지 않음)
   const nz = () => N1 || (N1 = makeNoise(mulberry32(73117))), nz2 = () => N2 || (N2 = makeNoise(mulberry32(91573)));
   // 무늬 좌표: 옆은 (z, y) · 지붕은 (z, |x|) — 오른쪽은 u 를 띄워 양옆이 똑같지 않게

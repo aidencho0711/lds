@@ -8,7 +8,7 @@
 //  · 작은 장식은 멀리서(LOD) 그리지 않음 — 간략 모양은 원래 것 그대로 (휠 색만 맞춤)
 // ============================================================
 (() => {
-  const K = VehModels.kit, { VB, mtx, ball } = K, VS = K.vs, { aurStrip, aurN, mixHex } = VS, CK = CoupeKit;
+  const K = VehModels.kit, { mtx, ball } = K, VS = K.vs, { aurStrip, aurN, mixHex } = VS, CK = CoupeKit;
   const GOLD = 0xd9b24c, CRED = 0xc8141e, SNOW = 0xf4f7fa, HOLLY = 0x0e3b2e, BERRY = 0xd0101c;
   // 옆면 투영 (X = z, Y = 높이): aur* 도구와 같은 약속 (f.ax = 보는 쪽)
   const sideF = (B, s) => { const f = (X, Y) => B.meshP(s, X, Y, 0).p; f.ax = [s, 0, 0]; f.ey = [0, 1, 0]; return f; };

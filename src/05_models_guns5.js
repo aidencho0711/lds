@@ -12,7 +12,7 @@
 //  · 박격포탄(a60) 바닥 모양: 섬유 탄통 두 개를 끈으로 묶은 꾸러미 + 옆에 놓인 포탄 한 발 (Models.ITEMB.a60)
 // ============================================================
 (() => {
-  const { A, BX, CY, RB, PF, SPH, TOR, M, tube, flip } = Models.kit;
+  const { A, BX, CY, TOR, M, flip } = Models.kit;
   const { MS, det, seg, PX, PZ, LT, rect, pins, screw, gripPanels, Q } = GK;
   const G = Models.GUNS, EL = 0.8, SE = Math.sin(EL), CE = Math.cos(EL);   // 박격포 관이 들린 각도(라디안)
   const lathe = (pts, seg = 20) => { const g = new THREE.LatheGeometry(pts.map(([r, z]) => new THREE.Vector2(r, z)), seg); g.rotateX(Math.PI / 2); return g; };

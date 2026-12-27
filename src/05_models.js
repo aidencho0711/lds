@@ -194,8 +194,6 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
     zone: (c, w, h) => { c.fillStyle = '#16233e'; c.fillRect(0, 0, w, h); c.fillStyle = '#6fd2ff'; c.fillRect(0, h * 0.1, w, h * 0.08); c.fillRect(0, h * 0.82, w, h * 0.08); for (const ox of [0, w / 2]) { c.beginPath(); c.moveTo(ox + w * 0.1, h * 0.3); c.lineTo(ox + w * 0.16, h * 0.3); c.lineTo(ox + w * 0.13, h * 0.5); c.lineTo(ox + w * 0.18, h * 0.5); c.lineTo(ox + w * 0.09, h * 0.72); c.lineTo(ox + w * 0.11, h * 0.56); c.lineTo(ox + w * 0.07, h * 0.56); c.closePath(); c.fill(); txt(c, 'FIELD', ox + w * 0.33, h * 0.5, 44, '#dff4ff', 800); } },
     pills: (c, w, h) => { c.fillStyle = '#f4f1ea'; c.fillRect(0, 0, w, h); c.fillStyle = '#c8322a'; c.fillRect(0, h * 0.14, w, h * 0.12); for (const ox of [0, w / 2]) { c.fillStyle = '#c8322a'; const cx = ox + w * 0.1, cy = h * 0.56, a = h * 0.05, b = h * 0.15; c.fillRect(cx - a, cy - b, a * 2, b * 2); c.fillRect(cx - b, cy - a, b * 2, a * 2); txt(c, 'PAIN', ox + w * 0.3, h * 0.47, 40, '#2a2420', 800); txt(c, 'RELIEF', ox + w * 0.3, h * 0.66, 30, '#2a2420', 700); } c.fillStyle = '#c8322a'; c.fillRect(0, h * 0.84, w, h * 0.05); },
     kia: (c, w, h) => { c.fillStyle = '#46502f'; c.fillRect(0, 0, w, h); c.fillStyle = '#d8a21e'; c.fillRect(0, h * 0.12, w, h * 0.1); c.fillRect(0, h * 0.78, w, h * 0.1); txt(c, 'K.I.A.', w / 2, h * 0.5, 92, '#e7dfc2', 800); c.globalAlpha = 0.25; c.fillStyle = '#000'; for (let i = 0; i < 40; i++) c.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 1 + Math.random() * 2); c.globalAlpha = 1; },
-    patch3: (c, w, h) => { c.fillStyle = '#2b2c26'; c.fillRect(0, 0, w, h); c.strokeStyle = '#8a8470'; c.lineWidth = 4; c.strokeRect(5, 5, w - 10, h - 10); txt(c, 'ARMOR III', w / 2, h / 2, 46, '#d6d0b8', 800); },
-    patch1: (c, w, h) => { c.fillStyle = '#20262e'; c.fillRect(0, 0, w, h); txt(c, 'ARMOR', w / 2, h / 2, 54, '#cfd6de', 800); },
     // 리콜 카드 인쇄면(투명 바탕): 안테나 그림 + RECALL + 일련번호
     rcard: (c, w, h) => {
       c.clearRect(0, 0, w, h); c.strokeStyle = '#8fe8ff'; c.fillStyle = '#8fe8ff'; c.lineWidth = 8;
@@ -261,16 +259,6 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
     A(g, BX(w, 0.006, z1 - z0), m, 0, y + 0.003, (z0 + z1) / 2);
     const t = BX(w, 0.0045, 0.0052);
     for (let z = z0 + 0.004; z < z1 - 0.002; z += 0.0105) A(g, t, m, 0, y + 0.0083, z);
-  }
-  function trigger(g, z, y, m) {
-    A(g, BX(0.011, 0.004, 0.05), m, 0, y - 0.026, z + 0.008);
-    A(g, BX(0.011, 0.026, 0.004), m, 0, y - 0.013, z + 0.032);
-    A(g, BX(0.005, 0.02, 0.004), m, 0, y - 0.012, z, -0.25, 0, 0);
-  }
-  function magPts(len, top, curve, extra = 0.004) {
-    const f = [], b = [];
-    for (let i = 0; i <= 8; i++) { const t = i / 8, y = -len * t, off = curve * t * t; f.push([top / 2 + off + extra * t, y]); b.push([-top / 2 + off, y]); }
-    return f.concat(b.reverse());
   }
 
   // ---------- 병합 ----------
@@ -1199,7 +1187,7 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
     });
   }
   const scopeInfo = (id) => SC[id] || null;
-  const kit = { A, BX, CY, RB, PF, SPH, TOR, PL, rail, trigger, magPts, tube, flip, M, cart, rrShape };
+  const kit = { A, BX, CY, RB, PF, SPH, TOR, PL, rail, tube, flip, M, cart, rrShape };
   return { gq: Q, gdPatch, init, buildGun, ground, display: buildDisplay, icon, iconKey, prewarm, pump, idle, glLost, hand, sleeve, casing, scopeInfo, cluster, M, crate, deathCrate, canopy, kit, _render: renderIcon, get env() { return ENV; }, GUNS, CLS, ITEMB };
 })();
 function buildGunMesh(id, att, skin, lod) { return Models.buildGun(id, att, skin, lod); }

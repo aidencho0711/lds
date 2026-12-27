@@ -92,7 +92,7 @@ MSHAPE.warhammer = { melee: 'crowbar', tip: 0.45, build(g, K, S) {
 //  관은 직접 짠다: 중심선을 따라 8각 단면을 PITCH 마다 한 바퀴씩 비틀며 이으면 단면의 띠 j 하나하나가 나선이 된다
 //  → 띠마다 빨강/흰 메시에 나눠 담아 경계가 깔끔한 줄무늬 · 양 끝은 평평한 단면(줄무늬 색 그대로 부채꼴)
 MSHAPE.candy = { melee: 'crowbar', tip: 0.42, build(g, K, S) {
-  const { put, M, BX, CY, PF, SPH, TOR } = K;
+  const { put, M, BX, CY, PF, SPH } = K;
   const NR = 8, PITCH = 0.12, CR = 0.016, Z0 = -0.24, ZH = 0.335, HR = 0.05, AE = Math.PI + 0.4, RED = [0, 1, 4];   // 빨간 띠: 굵은 줄(0·1) + 가는 줄(4)
   const L1 = ZH - Z0, L = L1 + HR * AE, NS = Math.ceil(L / (PITCH / NR));   // 한 마디에 띠 하나 폭까지만 비틀어 면이 꺾여 들어가지 않게
   // 중심선 s → [중심 x, y, z, 법선 N(y, z), 접선 T(y, z)] (종법선 B = +x) — 자루는 +z 로 곧게, 갈고리는 (0, -HR, ZH) 를 중심으로 돈다

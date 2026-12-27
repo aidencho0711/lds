@@ -6,7 +6,7 @@
 //  · 실제 회사의 이름·로고·모양은 쓰지 않는다 (배지는 게임의 물방울 · 가상의 이름)
 // ============================================================
 (() => {
-  const { VB, mtx, tube, ball, side } = VehModels.kit;
+  const { mtx, tube, ball, side } = VehModels.kit;
   const K = MotoKit, { add, mul, sub, nrm } = K.V, { mk, sweep, rod, loftZ, loftX, shell, slab, decal, annX, drop, wheel, steerSetup, chain, shock, peg, lamp, bars, fork, caliperF, lowBike, smooth, mixC, coil, single } = K;
   const lum = (hex) => { const r = (hex >> 16) & 255, g = (hex >> 8) & 255, b = hex & 255; return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
   // 원(축 x) 위의 점: 가운데 (cy, cz) · 반지름 r · 각 a(도, 0 = 앞 +z, 90 = 위)
@@ -41,7 +41,7 @@
   // ============================================================
   function racer(sk) {
     const P = sk.paint, P2 = sk.paint2, BK = 0x131416, AL = 0x80878e, GD = 0xc9a13a, EN = 0x2a2c30, DK = 0x1b1c1f;
-    const S = steerSetup(0.42, 0.03, 0.97), A = S.A, of = S.off;
+    const S = steerSetup(0.42, 0.03, 0.97);
     const b = mk(['paint', 'matte', 'metal', 'glow', 'sglass']), st = Object.assign(mk(['paint', 'matte', 'metal']), { pivot: S.P, rake: S.rake });
     // ---------- 프레임: 알루미늄 쌍 스파 + 피벗 판 + 서브프레임 ----------
     const hT = S.toW([0, -0.02, 0]), hB = S.toW([0, -0.2, 0]); tube(b.metal, hT, hB, 0.033, AL, 10);
@@ -133,7 +133,7 @@
   function cruiser(sk) {
     const P = sk.paint, P2 = sk.paint2, BK = 0x121314, CR = 0xd8dcdf, EN = 0x1e1f22, FIN = 0xb9bec3, LE = lum(P) < 0.15 ? 0x2a1a12 : 0x1a1311;
     const wall = lum(P2) > 0.6 ? 0xeeeae0 : undefined, HIP = -0.12, SY = 0.83;
-    const S = steerSetup(0.55, 0.05, 0.9), A = S.A, of = S.off;
+    const S = steerSetup(0.55, 0.05, 0.9), of = S.off;
     const b = mk(['gloss', 'matte', 'chrome', 'metal', 'glow']), st = Object.assign(mk(['gloss', 'matte', 'chrome', 'glow']), { pivot: S.P, rake: S.rake });
     const sv = { metal: st.chrome, matte: st.matte, paint: st.gloss };   // 포크·핸들 도구가 쓰는 열쇠 → 크롬·광택으로
     // ---------- 프레임 (검은 광택 강관 · 이중 요람) ----------
@@ -283,7 +283,7 @@
   // ============================================================
   function chopper(sk) {
     const P = sk.paint, CR = 0xd8dcdf, BK = 0x0b0b0c, EN = 0x161618, FIN = 0x9aa0a6, LE = 0x1a1210, PIPE = 0x1c1c1e, FL = [0xc81e12, 0xff7a12, 0xffd23a];
-    const HIP = -0.15, S = steerSetup(0.68, 0.0, 0.98), A = S.A, of = S.off;
+    const HIP = -0.15, S = steerSetup(0.68, 0.0, 0.98), A = S.A;
     const b = mk(['gloss', 'matte', 'chrome', 'metal', 'glow']), st = Object.assign(mk(['gloss', 'matte', 'chrome', 'glow']), { pivot: S.P, rake: S.rake });
     const sv = { metal: st.chrome, matte: st.matte, paint: st.gloss };
     // ---------- 프레임 (하드테일 — 뒤 쇼크 없이 바로 축까지) ----------
@@ -358,7 +358,7 @@
   // ============================================================
   function raid(sk) {
     const SA = sk.paint, OD = sk.paint2, BK = 0x141517, DK = 0x26282b, AL = 0x9aa0a6, AD = 0x5e646a, EN = 0x2b2d30, FIN = 0xa8aeb3, AMB = 0xffb02a, WHT = 0xfff3d6;
-    const S = steerSetup(0.45, 0.035, 1.03), A = S.A, of = S.off;
+    const S = steerSetup(0.45, 0.035, 1.03);
     const b = mk(['coat', 'matte', 'metal', 'glow', 'sglass']), st = Object.assign(mk(['coat', 'matte', 'metal', 'glow']), { pivot: S.P, rake: S.rake });
     single({ paint: b.coat, matte: b.matte, metal: b.metal }, S, { FR: DK, AD, AL, EN, FIN, BK, hdr: 0x3a3c3f, muf: 0x2e3033, spring: AMB });
     // ---------- 내비 타워 (프레임 고정) ----------

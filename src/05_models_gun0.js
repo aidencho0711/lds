@@ -10,7 +10,7 @@
 //  좌표: +z 총구 · +y 위 · -x 오른쪽(배출구) · m 단위
 // ============================================================
 const GK = (() => {
-  const { A, BX, CY, SPH, TOR, flip, M } = Models.kit, Q = Models.gq;
+  const { A, BX, CY, flip, M } = Models.kit, Q = Models.gq;
   const GD = { mold: 1, stip: 2, knurl: 3, wood: 4, rub: 5, park: 6, mach: 7, serr: 8, check: 9 };
   const MS = (kind, color, pat, wear = 0, rough = 0) => M(kind, color, [GD[pat] || 0, wear, rough]);
   const det = (fn) => { if (!Q.lo) fn(); };

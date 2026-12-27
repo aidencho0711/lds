@@ -11,7 +11,7 @@
 //  · 난수는 Math.random (효과만) — 월드 rng 와 무관
 // ============================================================
 const ThrowFx = (() => {
-  const TEX = {}, _c = new THREE.Color(), _d = new THREE.Color(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0);
+  const TEX = {}, _c = new THREE.Color(), _d = new THREE.Color(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
   const K = () => SkinFx.kit, E = (P, pos, vx, vy, vz, col, size, life, o) => GunSkin.fx.emit(P, pos, vx, vy, vz, col, size, life, o);   // 나머지 인자 배열 없이 (틱마다 할당 X)
   const low = () => typeof SETTINGS !== 'undefined' && SETTINGS.quality === 'low';
   const QN = (n) => Math.max(1, Math.round(n * (low() ? 0.5 : 1)));

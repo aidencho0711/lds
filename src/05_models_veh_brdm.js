@@ -66,7 +66,7 @@ const BrdmKit = (() => {
   function onSide(z, y) { const s = S(z), k = (y - s.yw) / Math.max(0.01, s.yt - s.yw); return { x: s.xw + (s.xt - s.xw) * k, t: Math.atan2(s.xw - s.xt, s.yt - s.yw) }; }
 
   // ---------- 면 만들기: 사각형(바깥에서 보아 A→B→C→D 반시계)을 무늬 칸(cell)만큼 잘게 나눠 칸마다 색 ----------
-  const _a = new V3(), _b = new V3(), _d = new V3(), _n = new V3(), _q = [new V3(), new V3(), new V3(), new V3()], _m = new V3();
+  const _b = new V3(), _d = new V3(), _n = new V3(), _q = [new V3(), new V3(), new V3(), new V3()], _m = new V3();
   function tri(vb, a, b, c, col) {
     _b.subVectors(b, a); _d.subVectors(c, a); _n.crossVectors(_b, _d); const l = _n.length(); if (l < 1e-9) return; _n.multiplyScalar(1 / l);
     _c.setHex(col); for (const p of [a, b, c]) { vb.p.push(p.x, p.y, p.z); vb.n.push(_n.x, _n.y, _n.z); vb.c.push(_c.r, _c.g, _c.b); }

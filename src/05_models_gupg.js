@@ -234,7 +234,7 @@ const UPGM = (() => {
   const GLOWA = { ion: [17, 17, 20, 20, 20, 20], prism: [18, 18, 21, 21, 21, 21], night: [19, 19, 19, 22, 22, 22] };   // LEVEL 2~5 빛 움직임 (셰이더 05_models_gskin.js)
   const GLOWK = [0, 0, 0.9, 1.1, 1.3, 1.6, 1.85, 2.1];
   function entry(id, lv) {
-    const S = SK[id], kind = S.kind, L5 = lv >= 5, base = { gun: S.gun, box: 'upg', rar: 9, upg: { base: id, lv, kind }, name: S.name, pat: 'upg_' + kind + lv, sc: 2.6, glowMask: [1, 0, 0] };
+    const S = SK[id], kind = S.kind, base = { gun: S.gun, box: 'upg', rar: 9, upg: { base: id, lv, kind }, name: S.name, pat: 'upg_' + kind + lv, sc: 2.6, glowMask: [1, 0, 0] };
     if (UPGX[kind]) return UPGX[kind].entry(base, lv, S);
     if (kind === 'ion') Object.assign(base, { pal: ['#121417', '#e8ecf0', '#c4ccd3', '#3ff0ff'], sc: lv >= 3 ? 2.4 : 2.7, env: 0.95 + lv * 0.04,
       body: { p: 1, mr: [0.12, 0.4 - lv * 0.03] }, furn: { c: 0xe6eaee, mr: [0.1, 0.36] }, steel: { c: lv >= 1 ? 0xd2d8de : 0x9aa2aa, mr: [1, lv >= 1 ? 0.14 : 0.3] } });

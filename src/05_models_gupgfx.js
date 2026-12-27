@@ -7,7 +7,7 @@
 //  · 성능 값은 건드리지 않는다. 입자는 거리·화면 밖이면 내지 않음 · 정조준 때 눈앞 효과는 접음
 // ============================================================
 const GunUpg = (() => {
-  const { SK, vid, baseOf, lvOf, parts, emblemTex, EMB } = UPGM;
+  const { SK, parts, emblemTex, EMB } = UPGM;
   const _p = new THREE.Vector3(), _q = new THREE.Vector3(), _r = new THREE.Vector3(), _d = new THREE.Vector3();
   const rnd = (a, b) => a + Math.random() * (b - a), pk = (a) => a[Math.floor(Math.random() * a.length)];
   const sm = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
@@ -430,7 +430,7 @@ void main() {
 
   // ---------- 발사: 기본~승천 = 작은 빛 · 과부하부터 총마다 전용 ----------
   function shot(I, g, c) {
-    const X = I.upgX, fx = I.d.fx; if (!X) return; X.chr = c || X.chr;
+    const X = I.upgX; if (!X) return; X.chr = c || X.chr;
     if (X.lv >= 2) { I.flash = X.lv >= 4 ? 0.8 : 0.45; GunSkin._active.add(I); }
     X.fire = X.lv >= 4 ? 0.9 : X.lv >= 2 ? 0.45 : 0.2;
     const sc = GunSkin.sceneOf(g); if (!sc || !GunSkin.shown(g)) return;
@@ -627,7 +627,7 @@ void main() {
   // 한 프레임에 낼 입자 수 (초당 rate · 저사양 절반 · 3인칭은 덜)
   function cnt(rate, dt, vm) { const x = rate * dt * (LOQ() ? 0.5 : 1) * (vm ? 1 : 0.6); return Math.floor(x) + (Math.random() < x % 1 ? 1 : 0); }
   const once = (R, key, cond) => { if (!cond || R[key]) return false; R[key] = 1; return true; };
-  function magPt(g, out, dy) { const mg = g.userData.parts && g.userData.parts.mag, mp = g.userData.meta.magPos || [0, -0.02, 0.1]; out.set(mp[0], mp[1] - (dy || 0), mp[2]); return g.localToWorld(out); }
+  function magPt(g, out, dy) { const mp = g.userData.meta.magPos || [0, -0.02, 0.1]; out.set(mp[0], mp[1] - (dy || 0), mp[2]); return g.localToWorld(out); }
   function rlFx(I, X, g, dt, vm, sc, f, R, out) {
     const L5 = X.lv >= 5, L6 = X.lv >= 6, L7 = X.lv >= 7, S = X.sk, K = X.kind;
     const [p0, p1] = X.rlK || [0.1, 0.55], u = (f - p0) / (p1 - p0), t = R.t;

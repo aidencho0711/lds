@@ -177,39 +177,9 @@ const VSKINS = {
 const VEH_SKIN_TYPES = { sedan: '승용차', coupe: '2인승 세단', buggy: '버기', uaz: 'SUV', pickup: '픽업트럭', moto: '오토바이', horse: '말', bike: '자전거', brdm: 'BRDM' };   // 초대규모 2부 자전거 (05_models_vskin_bike.js)   // v31 BRDM (플레어건 보급 장갑차)   // v42 버기 · v43 버기 스킨 일곱 (05_models_vskin_buggy.js)
 const VCLS_NAME = { longtail: '롱테일 슈퍼카', w16: '쿼드 터보 하이퍼카', gtr: '서킷 하이퍼카', sesto: '카본 슈퍼카', cc850: '그랜드 하이퍼카', gemera: '4인승 메가 GT', revuelto: 'V12 하이브리드 슈퍼카', lpi: 'V12 하이브리드 쐐기', lpise: '리버리 슈퍼카', gallardo: 'V10 슈퍼카', gdrift: '드리프트 슈퍼카', c8: '미드십 스포츠카', ghost: '플래그십 리무진', p930: '클래식 터보', cyber: '전기 픽업트럭', ardente: '슈퍼 SUV', fulmine: '오픈 슈퍼카', sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 SUV', aurelion: '하이퍼카', titan: '럭셔리 오프로드', sovereign: '초호화 세단', sport: '스포츠카', lux: '럭셔리카', hyper: '하이퍼카', racer: '오토바이', cruiser: '오토바이', white: '말', black: '말' };
 (() => {
-  const K = VehModels.kit, { VB, mtx, arch, side, tube, ball, wheelGeo, SEAT_C, TRIM } = K;
-  // 크롬 휠 살(바퀴와 함께 돈다): 테 + 바퀴살 + 허브
-  // 같은 바퀴 메시를 왼쪽·오른쪽에 쓰므로 양쪽 면에 모두 만든다
-  function rimGeo(r, w, spokes, thin) {
-    const vb = new VB(), c = 0xe8ecef, t = r * (thin ? 0.025 : 0.045);
-    for (const sd of [1, -1]) {
-      const ring = new THREE.CylinderGeometry(r * 0.66, r * 0.66, w * 0.16, 22, 1, true); ring.rotateZ(Math.PI / 2); vb.add(ring, mtx(sd * w * 0.44, 0, 0), c);
-      for (let i = 0; i < spokes; i++) { const a = i / spokes * Math.PI * 2; vb.box(sd * w * 0.42, -t, -r * 0.6, sd * w * 0.53, t, r * 0.6, c, a, 0, 0); }
-      const hub = new THREE.CylinderGeometry(r * 0.13, r * 0.13, 0.03, 12); hub.rotateZ(Math.PI / 2); vb.add(hub, mtx(sd * w * 0.53, 0, 0), c);
-    }
-    return vb.build();
-  }
-  const tire = (r, w) => wheelGeo(r, w, 0x222426, 0, 0x151516);
-  const steering = (matte) => matte.add(new THREE.TorusGeometry(0.17, 0.025, 6, 16), mtx(0.4, 0.98, 0.42, -0.45, 0, 0), 0x111213);   // 세단과 같은 자리(운전 자세)
-  // 실내 기본: 앞좌석 2 + 뒷좌석(2+2) + 대시보드. o: 좁은 쿠페 실내가 차체 밖으로 나오지 않게 (dashW 대시보드 반폭 · rearW·rearH 뒷좌석 반폭·등받이 높이)
-  function interior(matte, seatC, rear = true, backH = 1.2, o = {}) {
-    const dw = o.dashW || 0.8, rw = o.rearW || 0.7, rh = o.rearH || 1.02;
-    for (const s of [1, -1]) { matte.box(s * 0.18, 0.4, -0.48, s * 0.62, 0.6, -0.05, seatC); matte.box(s * 0.18, 0.58, -0.56, s * 0.62, backH, -0.44, seatC, -0.2); }
-    if (rear) { matte.box(-rw, 0.4, -1.42, rw, 0.6, -0.98, seatC); matte.box(-rw, 0.58, -1.5, rw, rh, -1.4, seatC, -0.22); }
-    matte.box(-dw, 0.72, 0.5, dw, o.dashY || 0.9, 0.95, 0x1b1c1e);
-    steering(matte);
-  }
+  const K = VehModels.kit, { tube, ball } = K;
 
-  // ============================================================
-  // 승용차 스킨 (v20): 단면 로프트 차체
-  //  · 차체 = 길이 방향 키 값(폭·바닥·어깨 높이·단면 지수)을 단조 3차 보간(넘침 없이 부드럽게)한 단면들을 이어 붙임
-  //    단면은 초타원 — 지수 2 = 타원(너무 둥긂), 클수록 상자(너무 각짐) → 3~4로 그 사이. 바닥 쪽은 평평하게, 위로 갈수록 안쪽으로(텀블홈)
-  //  · 바퀴 아치: 아치 원 안의 단면 점을 바퀴 안쪽 면까지 밀어 넣어 파고(어둡게), 아치 바깥 테두리는 살짝 부풀림(펜더)
-  //  · 지붕(그린하우스)도 위쪽 반 단면 로프트. 유리는 면 분류기로 나눔: 아래 테두리 = 창틀 / 모서리 띠 = A·C 필러·지붕 옆선 /
-  //    옆 = 옆 유리(B 필러 자리는 검게, 뒤쪽은 C 필러 판) / 위 = 지붕(앞뒤는 앞·뒤 유리) — 통유리로 하면 거품처럼 보임
-  //  · 유리는 옅게(sglass) — 안에 탄 사람이 보여야 한다. 등화·그릴·날개·미러는 차체 표면 높이를 재서 그 위에 붙인다
-  //  · 바퀴살은 바퀴 축을 중심으로 돌려 배치(제 중심에서 돌리면 한쪽에 뭉침). 회사 이름·로고·엠블럼·차명 글자는 넣지 않는다
-  // ============================================================
+  // ---------- 차체 짓기 도구 (K.vs): 새 스킨 모델들이 함께 씀 — v20 의 로프트 차체 · 바퀴 · 실내는 새 모델로 모두 바뀌어 v44.13 에서 지움 ----------
   // 단조 3차 보간(Fritsch–Carlson): 키 [[z, 값], ...] 또는 숫자 → f(z)
   function mono(keys) {
     if (typeof keys === 'number') return () => keys;
@@ -229,43 +199,6 @@ const VCLS_NAME = { longtail: '롱테일 슈퍼카', w16: '쿼드 터보 하이�
       const h = X[i + 1] - X[i], t = (x - X[i]) / h, t2 = t * t, t3 = t2 * t;
       return (2 * t3 - 3 * t2 + 1) * Y[i] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * Y[i + 1] + (t3 - t2) * h * m[i + 1];
     };
-  }
-  // 차체: S = { z0, z1, hw(반폭), y0(바닥), y1(어깨·보닛·트렁크 윗면), n(단면 지수), tb(텀블홈), mid(가장 넓은 높이 비율), valley(보닛 골짜기 깊이), wheels }
-  //  valley: 윗면 가운데를 낮춰 양옆 펜더 봉우리가 보닛보다 높게 — 슈퍼카다운 앞모습 (0이면 가운데가 가장 높은 둥근 지붕)
-  function makeBody(S) {
-    const F = { S, z0: S.z0, z1: S.z1 }, D = { n: 3.5, tb: 0.15, mid: 0.4, valley: 0 };
-    for (const k of ['hw', 'y0', 'y1', 'n', 'tb', 'mid', 'valley']) F[k] = mono(S[k] === undefined ? D[k] : S[k]);
-    F.sec = (z) => { const y0 = F.y0(z), y1 = F.y1(z), yc = y0 + (y1 - y0) * F.mid(z); return { hw: F.hw(z), yc, hu: y1 - yc, hl: yc - y0, n: F.n(z), tb: F.tb(z), v: F.valley(z) }; };
-    const dip = (q, x, u) => { const t = x / q.hw, w = Math.max(0, 1 - t * t); return q.v * w * w * u * u; };
-    // 단면 한 점: t = −π/2(바닥 가운데) → 0(옆, +x) → π/2(위 가운데) → π → 3π/2
-    F.ring = (z, t) => {
-      const q = F.sec(z), c = Math.cos(t), s = Math.sin(t), e = 2 / q.n, cx = q.hw * Math.sign(c) * Math.pow(Math.abs(c), e);
-      if (s >= 0) { const u = Math.pow(s, e), x = cx * (1 - q.tb * u); return [x, q.yc + q.hu * u - dip(q, x, u)]; }
-      return [cx, q.yc - q.hl * Math.pow(-s, e * 0.55)];   // 아래는 더 평평하게
-    };
-    // 윗면 높이 (z, x) · 옆면 x (z, y) — 부품을 표면에 붙일 때
-    F.topY = (z, x) => {
-      const q = F.sec(z), ax = Math.abs(x); let u = 0;
-      for (let it = 0; it < 4; it++) { const xe = ax / (q.hw * (1 - q.tb * u)); u = xe >= 1 ? 0 : Math.pow(1 - Math.pow(xe, q.n), 1 / q.n); }
-      return q.yc + q.hu * u - dip(q, x, u);
-    };
-    F.sideX = (z, y) => {
-      const q = F.sec(z);
-      if (y >= q.yc) { const u = clamp((y - q.yc) / q.hu, 0, 1), s = Math.pow(u, q.n / 2), c = Math.sqrt(Math.max(0, 1 - s * s)); return q.hw * Math.pow(c, 2 / q.n) * (1 - q.tb * u); }
-      const u = clamp((q.yc - y) / q.hl, 0, 1), s = Math.pow(u, q.n / 1.1), c = Math.sqrt(Math.max(0, 1 - s * s)); return q.hw * Math.pow(c, 2 / q.n);
-    };
-    return F;
-  }
-  // 그린하우스: C = { z0, z1, wc(밑변 반폭), roof(지붕 높이), n, tb } — 밑변은 차체 윗면에 살짝 묻힘
-  function makeCabin(B, C) {
-    const wc = mono(C.wc), roof = mono(C.roof), n = C.n || 3, tb = C.tb === undefined ? 0.1 : C.tb;
-    const base = (z) => B.topY(z, wc(z)) - 0.025;
-    // v = 0(오른쪽 밑변) → 0.5(지붕 가운데) → 1(왼쪽 밑변)
-    const pt = (z, v) => {
-      const t = Math.PI * (1 - v), c = Math.cos(t), s = Math.sin(t), e = 2 / n, b = base(z), h = Math.max(0.003, roof(z) - b), u = Math.pow(Math.abs(s), e);
-      return [wc(z) * Math.sign(c) * Math.pow(Math.abs(c), e) * (1 - tb * u), b + h * u];
-    };
-    return { S: C, wc, roof, base, pt };
   }
   // ---------- 격자 → 삼각형 (정점마다 색, 면마다 재질) ----------
   const _cc = new THREE.Color();
@@ -289,125 +222,16 @@ const VCLS_NAME = { longtail: '롱테일 슈퍼카', w16: '쿼드 터보 하이�
       for (const [a, b] of q) put(vb, P[a][b], N[a][b], fc === null ? C[a][b] : fc);
     }
   }
-  // 끝 마개(부채꼴): 앞뒤 면
-  function cap(vb, ring, cols, center, dz) {
-    const n = ring.length, nr = [0, 0, dz];
-    for (let j = 0; j < n; j++) {
-      const a = ring[j], b = ring[(j + 1) % n], ux = a[0] - center[0], uy = a[1] - center[1], vx = b[0] - center[0], vy = b[1] - center[1];
-      const ccw = (ux * vy - uy * vx) * dz > 0;
-      const tri = ccw ? [[center, cols[j]], [a, cols[j]], [b, cols[(j + 1) % n]]] : [[center, cols[j]], [b, cols[(j + 1) % n]], [a, cols[j]]];
-      for (const [p, c] of tri) put(vb, p, nr, c);
-    }
-  }
-  // 차체 로프트: colorAt(x, y, z) → 도장 색(검은 스커트 등)
-  //  S.dents: 옆 흡입구 — 타원(z·y 반지름 rz·ry, 기울기 a) 안쪽 점을 깊이 d만큼 밀어 넣고 안쪽으로 갈수록 어둡게 (색만 칠하면 얼룩처럼 보임)
+  // 두 색 섞기 (k 0~1)
   const _ca = new THREE.Color(), _cb2 = new THREE.Color();
   const mixHex = (a, b, k) => _ca.setHex(a).lerp(_cb2.setHex(b), k).getHex();
-  function loftBody(B, vb, colorAt, nu = 72, nv = 60) {
-    const P = [], C = [];
-    for (let i = 0; i < nu; i++) {
-      const z = B.z0 + (B.z1 - B.z0) * i / (nu - 1), row = [], crow = [];
-      for (let j = 0; j < nv; j++) {
-        let [x, y] = B.ring(z, -Math.PI / 2 + j / nv * TAU), well = 0, dent = 0;
-        for (const W of B.S.wheels) {
-          if (Math.abs(x) < W.inX - 0.02) continue;
-          const d = Math.hypot(z - W.z, y - W.y), k = sstep(W.R + 0.012, W.R - 0.035, d);
-          if (k > 0) { x = Math.sign(x) * lerp(Math.abs(x), W.inX, k); well = Math.max(well, k); }
-          else if (d < W.R + W.lip && y > W.y - 0.1) x += Math.sign(x) * W.flare * Math.sin(Math.PI * (d - W.R) / W.lip);   // 펜더 테두리
-        }
-        for (const D of B.S.dents || []) {
-          if (Math.abs(x) < 0.4) continue;
-          const dz = z - D.z, dy = y - D.y, ca = Math.cos(D.a || 0), sa = Math.sin(D.a || 0), u = (ca * dz + sa * dy) / D.rz, w = (-sa * dz + ca * dy) / D.ry, e = u * u + w * w;
-          if (e < 1) { const k = sstep(1, 0.5, e); x -= Math.sign(x) * D.d * k; dent = Math.max(dent, k); }
-        }
-        let c = colorAt(x, y, z); if (well > 0) c = mixHex(c, 0x0c0c0d, clamp((well - 0.25) / 0.4, 0, 1));   // 바퀴 우물: 테두리에서 서서히 어둡게(계단 무늬 방지)
-        row.push([x, y, z]); crow.push(c);   // 흡입구 벽은 차체 색 그대로(굴곡 음영) — 정점 색으로 어둡게 하면 격자 때문에 얼룩처럼 번짐
-      }
-      P.push(row); C.push(crow);
-    }
-    grid(P, C, true, () => vb, (p) => [p[0], p[1] - B.sec(p[2]).yc, 0]);
-    for (const [i, dz] of [[nu - 1, 1], [0, -1]]) { const z = P[i][0][2]; cap(vb, P[i], C[i], [0, B.sec(z).yc, z + dz * 0.012], dz); }   // 끝면은 살짝 볼록하게
-  }
-  // 흡입구 바닥: 오목하게 판 자리의 가장 깊은 곳에 검은 타원(또렷한 구멍) — dark: 넣을 VB(무광)
-  function dentHoles(B, dark) {
-    for (const D of B.S.dents || []) for (const s of [1, -1]) {
-      const g = new THREE.CircleGeometry(1, 22); g.scale(D.rz * 0.66, D.ry * 0.66, 1); g.rotateZ(-s * (D.a || 0)); g.rotateY(s * Math.PI / 2);
-      g.translate(s * (B.sideX(D.z, D.y) - D.d + 0.006), D.y, D.z); dark.add(g, null, 0x0a0a0b);
-    }
-  }
-  // 그린하우스 로프트: keyOf(z, vv(0 밑변 ~ 0.5 지붕 가운데), dy(밑변에서 높이)) → [VB, 색]
-  function loftCabin(Cb, keyOf, nu = 40, nv = 28) {
-    const P = [], C = [], { z0, z1 } = Cb.S;
-    for (let i = 0; i < nu; i++) { const z = z0 + (z1 - z0) * i / (nu - 1), row = []; for (let j = 0; j < nv; j++) { const [x, y] = Cb.pt(z, j / (nv - 1)); row.push([x, y, z]); } P.push(row); C.push(row.map(() => 0xffffff)); }
-    grid(P, C, false, (i, j) => {
-      const z = (P[i][j][2] + P[i + 1][j][2]) / 2, v = (j + 0.5) / (nv - 1), y = (P[i][j][1] + P[i + 1][j][1] + P[i][j + 1][1] + P[i + 1][j + 1][1]) / 4;
-      return keyOf(z, Math.min(v, 1 - v), y - Cb.base(z));
-    }, (p) => [p[0], p[1] - Cb.base(p[2]) + 0.3, 0]);
-  }
-  // 그린하우스 면 분류: K = { vS(옆 유리 끝), vP(필러 띠 폭), trimH(창틀 높이), zC(C 필러 시작), zB·bw(B 필러), zRF·zRR(지붕 앞·뒤 끝), glass, trim, pillar, bpil, roof, rear }
-  const cabinKey = (K) => (z, vv, dy) => {
-    if (dy < K.trimH) return K.trim;
-    if (vv < K.vS) { if (z < K.zC) return K.pillar; if (K.zB !== undefined && Math.abs(z - K.zB) < K.bw) return K.bpil; return K.glass; }
-    if (vv < K.vS + K.vP) return K.pillar;
-    if (z > K.zRF) return K.glass;
-    if (z < K.zRR) return K.rear || K.glass;
-    return K.roof;
-  };
   // 표면을 따라가는 가는 줄(등화·몰딩): 점 목록을 잇는 원기둥
   function curve(vb, pts, r, color, seg = 6) { for (let i = 0; i < pts.length - 1; i++) tube(vb, pts[i], pts[i + 1], r, color, seg); for (let i = 1; i < pts.length - 1; i++) ball(vb, pts[i][0], pts[i][1], pts[i][2], r, r, r, color, seg); }
-  // 윗면을 따라 깔리는 띠(줄무늬): x0~x1, z0~z1
-  function topStrip(vb, B, x0, x1, z0, z1, color, n = 14) {
-    const P = [], C = [];
-    for (let i = 0; i <= n; i++) { const z = z0 + (z1 - z0) * i / n; P.push([x0, x1].map((x) => [x, B.topY(z, x) + 0.004, z])); C.push([color, color]); }
-    grid(P, C, false, () => vb, () => [0, 1, 0]);
-  }
-  // 사이드미러: 받침 + 납작한 거울 몸통
-  function mirror(vb, s, x, y, z, color) {
-    tube(vb, [s * x, y, z], [s * (x + 0.08), y + 0.035, z - 0.02], 0.014, color, 5);
-    ball(vb, s * (x + 0.11), y + 0.05, z - 0.03, 0.065, 0.042, 0.05, color, 10);
-  }
-  // ---------- 바퀴: 둥근 어깨 타이어 + 축 기준으로 돌린 바퀴살 ----------
-  function tireGeo(r, w) {
-    const vb = new VB(), ri = r * 0.7;
-    const prof = [[ri, -w * 0.5], [r * 0.88, -w * 0.5], [r * 0.96, -w * 0.46], [r, -w * 0.36], [r, w * 0.36], [r * 0.96, w * 0.46], [r * 0.88, w * 0.5], [ri, w * 0.5]];
-    const g = new THREE.LatheGeometry(prof.map(([a, b]) => new THREE.Vector2(a, b)), 28); g.rotateZ(Math.PI / 2);
-    vb.add(g, null, 0x19191a);
-    return vb.build();
-  }
-  //  st = { n: 바퀴살 수, twin: 쌍살, c: 휠 색, lip: 테 색, blade: 비틀림(터빈) }
-  function rimGeo2(r, w, st) {
-    const vb = new VB(), ri = r * 0.7, rh = r * 0.17;
-    for (const sd of [1, -1]) {
-      const x0 = sd * w * 0.42;
-      const lip = new THREE.TorusGeometry(ri * 0.985, 0.011, 5, 26); lip.rotateY(Math.PI / 2); vb.add(lip, mtx(x0, 0, 0), st.lip);
-      const back = new THREE.CircleGeometry(ri * 0.97, 24); back.rotateY(sd * Math.PI / 2); vb.add(back, mtx(sd * w * 0.18, 0, 0), 0x0b0b0c);   // 안쪽(어두운 통)
-      const hub = new THREE.CylinderGeometry(rh, rh * 1.1, 0.03, 12); hub.rotateZ(Math.PI / 2); vb.add(hub, mtx(x0, 0, 0), st.c);
-      for (let i = 0; i < st.n; i++) {
-        const a0 = i / st.n * TAU;
-        for (const off of st.twin ? [-0.09, 0.09] : [0]) {
-          const g = new THREE.BoxGeometry(0.022, ri - rh, st.wd || 0.026);
-          if (st.blade) g.rotateY(st.blade);                                        // 터빈 날처럼 비틀기 (제 축)
-          g.translate(x0 - sd * 0.006, (ri + rh) / 2, 0); g.rotateX(a0 + off);     // 바퀴 축 기준으로 돌림
-          vb.add(g, null, st.c);
-        }
-      }
-    }
-    return vb.build();
-  }
-  // 브레이크 캘리퍼(차체에 고정, 바퀴 안쪽 위): 바퀴살 사이로 보이는 색
-  function calipers(vb, wheels, w, color) { for (const [x, y, z] of wheels) { const s = Math.sign(x); vb.box(s * (Math.abs(x) - w * 0.32), y + 0.04, z - 0.16, s * (Math.abs(x) - w * 0.1), y + 0.2, z - 0.02, color); } }
-  const archW = (z, y, r, wx, w) => ({ z, y, R: r + 0.055, inX: Math.abs(wx) - w / 2 - 0.035, lip: 0.11, flare: 0.022 });
-
   // ---------- 스트라이커 GT · 펄스 X9 · 엠버서더 L: v40.2 새 모델로 옮김 (05_models_vskin_coupe.js CoupeKit · 05_models_vskin_luxsedan.js) ----------
   // ---------- 오토바이 스킨 ----------
   //  초대규모 2부: 레이서(풀 카울 스포츠) · 크루저(크롬 V트윈) 새 모델은 05_models_vskin_moto.js (MotoKit.racer · MotoKit.cruiser)
   //  — 스킨을 실제로 지을 때(인스턴스) 부르므로 뒤 파일에 있어도 됨. 앞바퀴 축·좌석·충돌은 기본 오토바이와 같음
   function buildMotoSkin(sk, style) { return style === 'racer' ? MotoKit.racer(sk) : MotoKit.cruiser(sk); }
-  // ---------- 말 스킨: 털 색·갈기·마구 ----------
-  const HORSE = {
-    white: { coat: 0xe3dfd6, belly: 0xd4cfc4, dark: 0xd8d4cc, muzzle: 0x9a9088, hoof: 0x5a554e, fetlock: 0xcac4b8, cloth: 0x274a7a, leath: 0x2a2018, metal: 0xd6dadd, bridle: 0x2a2018, trim: 0xd6dadd },
-    black: { coat: 0x1d1a18, belly: 0x171513, dark: 0x0a0908, muzzle: 0x2a2522, hoof: 0x1a1816, fetlock: 0x151312, cloth: 0x5a1012, leath: 0x1a1210, metal: 0xd8b04a, bridle: 0x120d0b, trim: 0xd8b04a },
-  };
   // ---------- 엡실론 IMPERIAL X-01 · 크리스마스 RUDOLPH EXPRESS: v40.3 새 모델로 옮김 (05_models_vskin_imperial.js) ----------
   // ---------- 엡실론 AURELION GT (EP-V002) — v20 전면 재설계: 미드십 하이퍼카 ----------
   //  비율: 낮고 넓은 차체 · 길고 날카로운 노즈 · 앞뒤 바퀴 위로 솟은 펜더와 그 사이 낮은 보닛 · 앞바퀴 뒤에 앉은 캐빈 · 넓은 뒤 헌치 사이로 흘러내리는 엔진 덮개
@@ -445,46 +269,7 @@ const VCLS_NAME = { longtail: '롱테일 슈퍼카', w16: '쿼드 터보 하이�
     }
     return [...L, ...R.reverse()];
   }
-  // 터빈형 단조 휠: 비틀린 날 14장 · 실버 · 샴페인 테 · 가운데 EPSILON 엠블럼 (바퀴와 함께 돎)
-  function rimTurbine(r, w, lipC) {
-    const vb = new VB(), ri = r * 0.74, rh = r * 0.19, SPc = 0xc9cdd3, HB = 0x2a2c30;
-    for (const sd of [1, -1]) {
-      const x0 = sd * w * 0.42;
-      const lip = new THREE.TorusGeometry(ri * 0.985, 0.012, 6, 30); lip.rotateY(Math.PI / 2); vb.add(lip, mtx(x0, 0, 0), lipC);
-      const shroud = new THREE.TorusGeometry(ri * 0.84, 0.006, 4, 30); shroud.rotateY(Math.PI / 2); vb.add(shroud, mtx(x0 - sd * 0.004, 0, 0), SPc);
-      const back = new THREE.CircleGeometry(ri * 0.97, 28); back.rotateY(sd * Math.PI / 2); vb.add(back, mtx(sd * w * 0.18, 0, 0), 0x0b0b0c);
-      const hub = new THREE.CylinderGeometry(rh, rh * 1.1, 0.034, 18); hub.rotateZ(Math.PI / 2); vb.add(hub, mtx(x0, 0, 0), HB);
-      const cap = new THREE.CylinderGeometry(rh * 0.62, rh * 0.62, 0.012, 4); cap.rotateZ(Math.PI / 2); vb.add(cap, mtx(x0 + sd * 0.019, 0, 0), lipC);
-      const capIn = new THREE.CylinderGeometry(rh * 0.36, rh * 0.36, 0.012, 4); capIn.rotateZ(Math.PI / 2); vb.add(capIn, mtx(x0 + sd * 0.022, 0, 0), 0x16130d);
-      for (let i = 0; i < 14; i++) {
-        const g = new THREE.BoxGeometry(0.016, ri - rh, 0.042); g.rotateY(sd * 0.62); g.translate(x0 - sd * 0.006, (ri + rh) / 2, 0); g.rotateX(i / 14 * TAU); vb.add(g, null, SPc);
-      }
-    }
-    return vb.build();
-  }
   // ----- AURELION 전면 조형 도구: 해석적 차체 표면에 부품을 투영해 붙임 (정점 색으로 칠하면 격자 때문에 경계가 얼룩, 상자를 얹으면 떠 보임) -----
-  //  aurSurf(B, sc): ① B.ring 을 둘레 길이로 고르게 다시 매개 (초타원 각도 매개는 윗면 가운데 점이 성겨 보닛 굴곡이 뭉개짐)
-  //                  ② 윗면 높이 조각 sc(z, x) 를 ring · topY 에 똑같이 더함 (보닛 능선·채널·펜더 능선·배출구 오목) ③ B.inside(x, y, z) 안팎 판정
-  function aurSurf(B, sc) {
-    const ring0 = B.ring, top0 = B.topY, T = [], S = [], N = 160; let zc = null;
-    const w = (z, y) => { const q = B.sec(z), u = clamp((y - q.yc) / q.hu, 0, 1); return u * u; };
-    B.ring = (z, t) => {
-      // 둘레 길이에 높이 가중: 윗면(보닛 굴곡)은 촘촘히 · 아랫면은 성기게
-      if (zc !== z) { zc = z; T.length = S.length = 0; const s0 = B.sec(z), wt = (y) => y > s0.yc ? 1 + 1.3 * ((y - s0.yc) / s0.hu) ** 2 : 0.55 + 0.45 * clamp(1 - (s0.yc - y) / s0.hl, 0, 1); let p = ring0(z, -Math.PI / 2); for (let i = 0; i <= N; i++) { const tt = -Math.PI / 2 + i / N * TAU, q = ring0(z, tt); T.push(tt); S.push(i ? S[i - 1] + Math.hypot(q[0] - p[0], q[1] - p[1]) * wt((q[1] + p[1]) / 2) : 0); p = q; } }
-      const L = ((((t + Math.PI / 2) / TAU) % 1) + 1) % 1 * S[N]; let a = 0, b = N;
-      while (b - a > 1) { const m = (a + b) >> 1; if (S[m] < L) a = m; else b = m; }
-      const p = ring0(z, T[a] + (T[b] - T[a]) * (L - S[a]) / ((S[b] - S[a]) || 1)); p[1] += sc(z, p[0]) * w(z, p[1]); return p;
-    };
-    B.topY = (z, x) => { const y = top0(z, x); return y + sc(z, x) * w(z, y); };
-    // 윗면 높이 (이분법 — topY 의 반복식은 텀블홈이 큰 옆 가까이에서 수렴하지 않음): x(u) = hw·(1 − uⁿ)^(1/n)·(1 − tb·u) 를 풀어 단면 식 그대로
-    B.topR = (z, x) => {
-      const q = B.sec(z), ax = Math.abs(x); if (ax >= q.hw) return q.yc; let lo = 0, hi = 1;
-      for (let i = 0; i < 12; i++) { const u = (lo + hi) / 2; if (q.hw * Math.pow(1 - Math.pow(u, q.n), 1 / q.n) * (1 - q.tb * u) > ax) lo = u; else hi = u; }
-      const u = (lo + hi) / 2, t = ax / q.hw, k = Math.max(0, 1 - t * t), y = q.yc + q.hu * u - q.v * k * k * u * u; return y + sc(z, x) * w(z, y);
-    };
-    B.inside = (x, y, z) => { if (z <= B.z0 || z >= B.z1 || y <= B.y0(z)) return false; const q = B.sec(z); if (Math.abs(x) >= q.hw || y > q.yc + q.hu + 0.06) return false; return y >= q.yc ? y < B.topR(z, x) : Math.abs(x) < B.sideX(z, y); };
-    return B;
-  }
   //  aurProj: 투영면 (X = x, Y = ey 방향 거리) 에서 d 방향으로 쏴 처음 만나는 차체 표면 점 (d·ey 의 x 성분 0 · |x| 로만 판정 → 좌우 정확히 대칭) · f.ax = 보는 쪽
   function aurProj(B, d, ey, c, back, len) {
     const at = (X, Y, s) => [X, c[1] + Y * ey[1] + (s - back) * d[1], c[2] + Y * ey[2] + (s - back) * d[2]], memo = new Map(); let last = 0;
@@ -555,10 +340,7 @@ const VCLS_NAME = { longtail: '롱테일 슈퍼카', w16: '쿼드 터보 하이�
   }
   // ---------- AURELION GT 본체: v40.3 새 모델로 옮김 (05_models_vskin_aurelion.js — 위 aur* 조형 도구 · 아래 K.vs 는 새 모델과 레벨 파츠(05_models_vskin_evo.js)가 함께 씀) ----------
   // ---------- 엡실론 TITAN VANGUARD · SOVEREIGN ECLIPSE: v40.2 새 모델로 옮김 (05_models_vskin_titan.js · 05_models_vskin_luxsedan.js) ----------
-  for (const [id, sk] of Object.entries(VSKINS)) {
-    if (sk.cls === 'racer' || sk.cls === 'cruiser') VehModels.register(id, () => buildMotoSkin(sk, sk.cls));
-    else if (sk.veh === 'horse') VehModels.register(id, () => K.buildHorse(HORSE[sk.cls]));
-  }
+  for (const [id, sk] of Object.entries(VSKINS)) if (sk.cls === 'racer' || sk.cls === 'cruiser') VehModels.register(id, () => buildMotoSkin(sk, sk.cls));
   // v27 EPSILON EVOLUTION: 레벨 파츠 모듈이 같은 도구로 짓게 (05_models_vskin_evo.js)
-  K.vs = { mono, grid, curve, mirror, tireGeo, rimGeo2, calipers, mixHex, aurShape, aurAirfoil, aurBand, aurProj, aurN, aurPatch, aurRim, aurFin, aurStrip, aurLens, rimTurbine };
+  K.vs = { mono, grid, curve, mixHex, aurShape, aurAirfoil, aurBand, aurProj, aurN, aurPatch, aurRim, aurFin, aurStrip, aurLens };
 })();

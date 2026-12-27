@@ -3662,6 +3662,13 @@ S1897 · DBS(펌프) · S686(중절식) 장전을 다시 짰다. **장전 시간
   - 난전 시험(PC): 내 총소리 34발 중 6발만 남 → 모두 남 · 최대 동시 134 → 47
 - 진짜 저사양 휴대폰에서는 재 보지 못함 — PC 크롬의 휴대폰 흉내와 CPU 늦추기로만 확인
 
+## v44.13 — 쓰지 않는 옛 모델 · 무늬 지움 (2026-12-27)
+
+- 새 모델로 바뀐 뒤 아무도 부르지 않던 코드만 지움: `05_models_vskin.js` 의 v20 로프트 차체(makeBody · makeCabin · loftBody · loftCabin · aurSurf) · 옛 바퀴(rimGeo · tireGeo · rimGeo2 · rimTurbine) · 옛 실내 · 옛 말 색 `HORSE`(말 등록은 `05_models_vskin_horse.js`),
+  `05_models_guns*.js` 의 접이식 가늠자 · 탄띠 · 아래 레일, `Models.kit.trigger` · `magPts`, 총 무늬 `candy` · `snowflake` · `northstar`, 총 장식 묶음 `proto`, 라벨 `patch1` · `patch3`, `PartyFx` halo 등 (소스 약 26KB).
+- `K.vs` 는 새 스킨 모델이 쓰는 것만 남김: mono · grid · curve · mixHex · aur*.
+- 내려받는 파일(차 · 머리 · 몸 `.bin`)과 예비 모양(파일을 받기 전의 기본 차 · 머리 · 몸)은 모두 쓰이고 있어 그대로 둠.
+
 ## v44.12 — 빙판 호수: 오토바이가 제동하면 핸들이 죽던 것 (2026-12-27)
 
 - **원인** (v37 빙판 호수부터): 오토바이 조향 한도(`08_vehicle_phys.js` 마찰원 `aL = √((μg)² − 1.1·제동²)`)가 얼음(`SNOWY.mu` 0.42 → 접지 10.5 m/s²)에서 제동력(S 16.5 · Space 12.1)보다 작아 0 이 됨 → 4 m/s 아래로 느려질 때까지 조향 0°. 자전거는 제동이 약해(4.5) 해당 없음.

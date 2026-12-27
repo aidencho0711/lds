@@ -299,7 +299,7 @@ Object.assign(VCLS_NAME, { pegasus: '천마', nightmare: '불꽃 군마', aurora
   VehModels.register('horse_pegasus', () => K.build(PEG));
   VehModels.register('horse_nightmare', () => K.build(NIG));
   VehModels.register('horse_aurora', () => K.build(AUR));
-  // 기존 백마 · 흑마: 새 말 모양에 맞춘 색 (05_models_vskin.js HORSE 색 묶음을 이어받아 갈기 · 얼룩만 다듬음)
+  // 기존 백마 · 흑마: 새 말 모양에 맞춘 색 (예전 색을 이어받아 갈기 · 얼룩만 다듬음)
   VehModels.register('horse_white', () => K.build({ coat: 0xbdb9b0, top: 0xa9a59c, belly: 0xc9c6bf, dark: 0xb3b0a9, mane: 0xd2d0cc, muzzle: 0x5c5450, hoof: 0x5a554e, points: 0, fetlock: 0xcac4b8, dapple: 0.06,
     cloth: 0x274a7a, leath: 0x2a2018, metal: 0xd6dadd, bridle: 0x2a2018, trim: 0xd6dadd }));
   VehModels.register('horse_black', () => K.build({ coat: 0x16120f, top: 0x0d0a09, belly: 0x1d1815, dark: 0x060505, mane: 0x241e1b, muzzle: 0x241d1a, hoof: 0x14110f, points: 0, fetlock: 0x151312,

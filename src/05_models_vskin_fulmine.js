@@ -32,7 +32,6 @@
   // 마지막에 더한 정점들의 색을 위치로 (열 변색 티타늄)
   const grad = (vb, from, fn) => { for (let i = from; i < vb.p.length; i += 3) { _c.setHex(fn(vb.p[i], vb.p[i + 1], vb.p[i + 2])); vb.c[i] = _c.r; vb.c[i + 1] = _c.g; vb.c[i + 2] = _c.b; } };
   const TI = (k) => (k < 0.5 ? mixHex(0xd6b47a, 0x9a68c4, clamp(k, 0, 0.5) * 2) : mixHex(0x9a68c4, 0x3d74d6, clamp(k - 0.5, 0, 0.5) * 2));   // 밀짚 금색 → 보라 → 파랑
-  const bez = (a, b, c, d, n) => { const o = []; for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; o.push([0, 1].map((k) => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k])); } return o; };
   const inPoly = (Q, x, y) => { let c = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const a = Q[i], b = Q[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
   const quadUV = (Q) => (u, v) => [lerp(lerp(Q[0][0], Q[1][0], u), lerp(Q[3][0], Q[2][0], u), v), lerp(lerp(Q[0][1], Q[1][1], u), lerp(Q[3][1], Q[2][1], u), v)];
   // ---------- 획 글꼴 (칸 0~1) ----------

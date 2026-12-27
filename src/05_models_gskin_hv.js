@@ -319,7 +319,7 @@ const HvSkin = (() => {
   Object.assign(GunParts.SETS, SETS);
 
   // ---------- 박격포 관 좌표 (meta.tipPos · 관 각도) ----------
-  const _r = new THREE.Raycaster(), _o = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion();
+  const _r = new THREE.Raycaster(), _o = new THREE.Vector3();
   const TUBE = {};
   function bodyMeshes(g) { const out = []; if (g.children[0]) g.children[0].traverse((o) => { if (o.isMesh) out.push(o); }); return out; }
   // 총 공간의 from → to 로 쏜 광선이 몸체에 처음 닿는 점 (총 공간) — 총이 장면 안에 있어도(월드 변환·배율) 맞게

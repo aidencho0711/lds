@@ -115,7 +115,6 @@ const CASE_KIND = { a556: '556', a762: '762', a9: '9', a12: 'hull', a300: '300',
 for (const id in ITEMS) { const d = ITEMS[id]; if (d.type === 'weapon') d.auto = d.modes.includes('auto') || d.modes.includes('slow'); }
 // v22 투척 무기 순서 (T 로 바꾸기·빠른 선택) · 근접 무기
 const THROWS = ['frag', 'impact', 'molotov', 'zonegren', 'flash', 'smoke'];
-const MELEES = ['knife', 'machete', 'pan', 'crowbar'];
 // 아이콘이 가로로 긴 것 (총·근접 무기)
 const wideItem = (id) => !!ITEMS[id] && (ITEMS[id].type === 'weapon' || ITEMS[id].type === 'melee');
 // 사격 모드

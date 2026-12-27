@@ -240,7 +240,6 @@ const PickupKit = (() => {
     { const rows = [...ROWS.map((y) => [y, 0]), ...ROOF], R0 = ring(1.5), nL = R0.L.length;
       const types = [...R0.T, ...R0.T.slice(0, nL - 1).reverse()];   // 닫힌 고리: 왼쪽 반(앞 가운데 → 뒤 가운데) + 오른쪽 반(뒤 → 앞)
       const Pg = rows.map(([y, d]) => { const { L } = ring(y, d), yy = d ? y : y; const left = L.map(([x, z]) => [x, yy, z]), right = L.slice(1, -1).reverse().map(([x, z]) => [-x, yy, z]); return [...left, ...right]; });
-      const nR = ROWS.length - 1;   // 지붕 줄 시작
       gridPick(Pg, true, (i, j) => {
         const t = types[j] || 'F', glassRow = i >= 1 && i <= 4, top = i === 5, roof = i >= 6, inP = [matte, 0x5d6065];
         if (i === 0) return t === 'F' || t === 'Ff' ? [matte, BK] : [matte, BK, matte, 0x4a4d52];

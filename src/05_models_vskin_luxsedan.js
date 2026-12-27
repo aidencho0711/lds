@@ -67,8 +67,6 @@
   }
   // 기울어진 판: z·y 두 점 사이 (x0~x1 폭, 두께 th)
   const slab = (vb, x0, x1, za, ya, zb, yb, th, col) => vb.add(new THREE.BoxGeometry(Math.abs(x1 - x0), th, Math.hypot(zb - za, yb - ya)), mtx((x0 + x1) / 2, (ya + yb) / 2, (za + zb) / 2, -Math.atan2(yb - ya, zb - za), 0, 0), col);
-  const cylX = (vb, x, y, z, r, w, col, seg = 12) => { const g = new THREE.CylinderGeometry(r, r, w, seg); g.rotateZ(Math.PI / 2); vb.add(g, mtx(x, y, z), col); };
-  const cylZ = (vb, x, y, z, r, d, col, seg = 12, rx = 0) => { const g = new THREE.CylinderGeometry(r, r, d, seg); g.rotateX(Math.PI / 2); vb.add(g, mtx(x, y, z, rx, 0, 0), col); };
 
   // ---------- 표면 매퍼: M(a, b) → [x, y, z] · 법선은 차분으로 (out 쪽) ----------
   function mN(M, a, b, out) { const h = 0.003, n = nrm(cross(sub(M(a + h, b), M(a - h, b)), sub(M(a, b + h), M(a, b - h)))); return dot(n, out) < 0 ? mul(n, -1) : n; }
@@ -339,7 +337,7 @@
   //  골드: 샴페인 도장 + 어두운 지붕 · 크림 가죽 / 블랙: 오닉스 + 코냑 가죽
   // ============================================================
   function buildAmbassador(sk) {
-    const P = sk.paint, RF = sk.roof !== undefined ? sk.roof : P, CR = 0xe4e8eb, DK = 0x0b0c0d, gold = lum(P) > 0.4;
+    const P = sk.paint, RF = sk.roof !== undefined ? sk.roof : P, CR = 0xe4e8eb, gold = lum(P) > 0.4;
     const WR = 0.39, WW = 0.27, WX = 0.8, wheels = [[WX, WR, 1.5, 1], [-WX, WR, 1.5, 1], [WX, WR, -1.48, 0], [-WX, WR, -1.48, 0]];
     const mk = () => ({ gloss: new VB(), matte: new VB(), sglass: new VB(), chrome: new VB(), lamp: new VB(), tail: new VB() }), V = mk(), L = mk();
     const SEAT = gold ? 0xd9ccb2 : 0x8a4f2a, PIPE = gold ? 0x8a6a48 : 0x5a3218, WOOD = gold ? 0x6a3f22 : 0x3a2214, CAB = 0x17181a, GL = 0x8e9eaa;
@@ -375,7 +373,7 @@
     sym(Object.values(V), () => { K.loft(bodyCol(V), false); C.loft(false); });
     sym(Object.values(L), () => { K.loft(bodyCol(L), true); C.loft(true); });
     const FR = (x, y) => [x, y, K.endZ(1, x, y)], RR = (x, y) => [x, y, K.endZ(-1, x, y)], SD = (z, y) => [K.sideX(z, y), y, z], TP = (z, x) => [x, K.topY(z, x), z];
-    const oF = [0, 0, 1], oR = [0, 0, -1], oS = [1, 0, 0], oT = [0, 1, 0], z1 = 2.4, z0 = -2.36;
+    const oF = [0, 0, 1], oR = [0, 0, -1], oS = [1, 0, 0], oT = [0, 1, 0], z1 = 2.4;
     sym([V.gloss, V.matte, V.chrome, V.lamp, V.tail, V.sglass], () => {
       // ----- 앞: 그릴 (반쪽) -----
       const gx = 0.34, gy0 = 0.47, gy1 = 0.82, rc = 0.05;

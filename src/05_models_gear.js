@@ -65,13 +65,6 @@ const Gear = (() => {
     const cv = new THREE.CatmullRomCurve3(pts.map((p) => new V3(p[0], p[1], p[2])), closed);
     return new THREE.TubeGeometry(cv, segs || Math.max(6, pts.length * 3), r, rad, closed);
   }
-  // 두 점 사이 띠(짧은 끈): 폭 w, 두께 t
-  function strap(g, m, p0, p1, w, t) {
-    const dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2], L = Math.hypot(dx, dy, dz);
-    const o = put(g, BX(w, t, L), m, (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2);
-    o.quaternion.setFromUnitVectors(new V3(0, 0, 1), new V3(dx / L, dy / L, dz / L));
-    return o;
-  }
   // 로컬 +z 가 n 을 보게 (위쪽 힌트 up)
   const _m4 = new THREE.Matrix4(), _vx = new V3(), _vy = new V3(), _vz = new V3();
   function orient(o, n, up = [0, 1, 0]) {
@@ -543,7 +536,7 @@ const Gear = (() => {
   function body(g, P, B, seg) { put(g, pillow(B.w, B.h, B.d, B.r, [B.bx || 0, 0.02, B.bz], seg, [B.tx, B.tz]), P.main, 0, B.cy, B.cz); }
   // 어깨끈: 가방 위 → 어깨 위 → 가슴 앞(패드) → 겨드랑이 아래로 웨빙 → 가방 아래 옆
   function packStraps(g, P, B, v, w, t) {
-    const z0 = PZ[v], zs = PZS[v], lf = PLIFT[v];
+    const z0 = PZ[v], zs = PZS[v];
     if (P.item) { for (const s of [1, -1]) put(g, ribbon([[s * 0.085, B.top - 0.04, z0 + 0.004], [s * 0.1, B.top - 0.14, z0 + 0.012], [s * 0.12, B.cy - B.h / 2 + 0.03, z0 + 0.006]], () => [0, 0, 1], w, t, 8), P.strap); return; }   // 바닥: 등판에 붙은 짧은 끈만
     for (const s of [1, -1]) {
       // 가방 위 → (조끼 어깨끈 위로) 어깨 → 가슴 앞(조끼 앞판 위)

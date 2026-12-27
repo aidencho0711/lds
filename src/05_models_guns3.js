@@ -6,20 +6,15 @@
 //  좌표: +z 총구, +y 위, -x 오른쪽(배출구). 원점은 손잡이 근처
 // ============================================================
 (() => {
-  const { A, BX, CY, RB, PF, SPH, rail, trigger, M } = Models.kit;
+  const { A, BX, CY, SPH, M } = Models.kit;
   const G = Models.GUNS;
-  // 레일 위 접이식 가늠자/가늠쇠 (05_models_guns.js 와 같은 모양)
-  const rearUp = (g, top, z, m, dk) => { A(g, BX(0.02, 0.009, 0.022), m, 0, top + 0.0045, z + 0.004); for (const sx of [-1, 1]) A(g, BX(0.003, 0.014, 0.012), m, sx * 0.0085, top + 0.014, z + 0.003); A(g, Models.kit.TOR(0.004, 0.0013, 6, 12), dk, 0, top + 0.0115, z); };
-  const rearDown = (g, top, z, m) => A(g, BX(0.02, 0.007, 0.026), m, 0, top + 0.0035, z + 0.004);
-  const frontUp = (g, top, z, m, dk) => { A(g, BX(0.018, 0.009, 0.02), m, 0, top + 0.0045, z); for (const sx of [-1, 1]) A(g, BX(0.003, 0.015, 0.012), m, sx * 0.009, top + 0.016, z); A(g, BX(0.0035, 0.0115, 0.0035), dk, 0, top + 0.0115 - 0.00575, z); };
-  const frontDown = (g, top, z, m) => A(g, BX(0.018, 0.007, 0.03), m, 0, top + 0.0035, z - 0.004);
 
   // ---------------- Groza (데모 · 사실화: AK 기관을 품은 7.62 불펍 — 손잡이가 앞, 탄창이 손잡이 뒤) ----------------
   //  AKM 의 AK 강판 총몸(G.akm.ak · 0.2 m 뒤로 · 0.008 위로)이 개머리판 위로 드러남(배출구·장전 손잡이) · 합성수지 개머리판(볼받침 · 옆 오톨도톨 판 · 고무 받침) + 탄창 우물(속 빔)
   //  앞 몸통 · 손을 다 감싸는 큰 방아쇠울 + 손잡이 · 짧은 총열덮개(통풍 홈) · 가스 블록 · 6창 소염기 · 위 레일 다리(창 2) + 피카티니 · 접이식 가늠자·가늠쇠
   //  장전 손잡이 축: 예전 z -0.04 → -0.085 (AK 총몸 배치에 맞춤 · 탄창 앞 끝 바로 뒤)
   {
-    const AK = G.akm.ak, { MS, det, seg, LT, rect, railP, pins, trigBlade, cage, qd, sightRear, sightFront, gripPanels } = GK, { PXo, PZo, PYo } = AK;
+    const AK = G.akm.ak, { MS, det, LT, rect, railP, pins, trigBlade, cage, qd, sightRear, sightFront, gripPanels } = GK, { PXo, PZo, PYo } = AK;
     const an = () => MS('anod', 0x1c1e20, 'park', 0.35), bl = () => M('polymer', 0x070707);
     G.groza = {
       lod: true,

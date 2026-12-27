@@ -14,7 +14,7 @@
 //  · 물리·좌석·충돌은 차종(세단) 그대로 — 여기서는 보이는 것만
 // ============================================================
 const VehEvo = (() => {
-  const K = VehModels.kit, { VB, mtx, tube, ball } = K;
+  const K = VehModels.kit, { VB, mtx } = K;
   const KEYS = ['metal', 'matte', 'chrome', 'gloss'];
   const CACHE = {};
   // VB 묶음 → 지오메트리 (fx: 원래 키를 바꿔 끼움 hl0~4 · efx: 이 모듈이 밝기를 정함)
@@ -96,7 +96,7 @@ const VehEvo = (() => {
   const BUILD = {
     // L1 ENHANCED DESIGN
     1(S) {
-      const { B, side, sideP, SC_B, GQ, mir, WR, WW } = S, { CH, CB } = C(S), o = vbs(), V = K.vs;
+      const { B, side, SC_B, GQ, mir, WR, WW } = S, { CH, CB } = C(S), o = vbs(), V = K.vs;
       for (const s of [1, -1]) {
         // 옆 샴페인 블레이드: 스쿱 아래 가장자리를 따라 앞바퀴 뒤 → 물방울 흡입구 끝으로 솟는 금속 날 (위 굵은 날 + 아래 가는 선)
         V.curve(o.chrome, [0.84, 0.6, 0.35, 0.1, -0.15, -0.4, -0.62, -0.8].map((z) => { const y = SC_B(z) + 0.035; return [s * side(z, y, 0.006), y, z]; }), 0.0055, CH, 5);
@@ -121,7 +121,7 @@ const VehEvo = (() => {
     },
     // L2 AWAKENED LIGHT
     2(S) {
-      const { HL, FR, LOW, UPP, LENS, STEM, rearLoop, both, sweep, B, HLC, EMB, RED, AMB, WR, WW } = S, { CH, SV } = C(S), V = K.vs, o = vbs(['hl0', 'hl1', 'hl2', 'hl3', 'hl4'], ['tl0', 'tl1', 'tl2', 'tl3', 'embR']);
+      const { HL, FR, LOW, UPP, LENS, STEM, sweep, HLC, EMB, RED, AMB, WR, WW } = S, { CH, SV } = C(S), V = K.vs, o = vbs(['hl0', 'hl1', 'hl2', 'hl3', 'hl4'], ['tl0', 'tl1', 'tl2', 'tl3', 'embR']);
       // 하우징 윤곽: 원래 램프 윤곽을 가운데 기준으로 조금 키움 (차체에서 솟은 독립 하우징이 원래 자리를 덮음)
       const OUT = [...LOW, ...UPP.slice(1, -1).reverse()], cx = OUT.reduce((a, p) => a + p[0], 0) / OUT.length, cyy = OUT.reduce((a, p) => a + p[1], 0) / OUT.length;
       const grow = (P) => P.map(([X, Y]) => [Math.min(0.966, cx + (X - cx) * 1.05), cyy + (Y - cyy) * 1.16]), LO2 = grow(LOW), UP2 = grow(UPP);

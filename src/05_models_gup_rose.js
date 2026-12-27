@@ -80,9 +80,9 @@ UPGX.rose = (() => {
   // 옆으로 펼친 긴 꽃잎(날개 · 칼날): 뒤쪽(−z)으로 뻗고 el 만큼 들리고 yw 만큼 바깥으로 벌어짐
   function blade(s, l, w, el, yw, at, ord) { const g = petal(0.001, l, w, 0.1, 0.6, 0, 5, ord, 10, 7); g.rotateY(Math.PI / 2); g.rotateZ(-s * Math.PI / 2); g.rotateX(el); g.rotateY(-s * yw); g.translate(s * at[0], at[1], at[2]); return g; }
   function build(lv, lo, T) {
-    const { Geo, BX, CY, CYX, TOX, TOZ, OC, IC, CO } = T, n = lo ? 1 : 4;
+    const { Geo, BX, CY, CYX, TOX, TOZ, IC, CO } = T, n = lo ? 1 : 4;
     const B = Geo(), L = Geo(true), C = Geo(true), M = Geo(), ML = Geo(true), V = Geo(), VL = Geo(true), spin = [], both = (f) => { f(1); f(-1); }, det = (f) => { if (!lo) f(); };
-    const deep = lv >= 6, DK = { c: 0x060305 }, RG = { c: deep ? 0xd99a86 : 0xbd7d6c, gd: [7, 0] }, RD = { c: 0x7c4a42 }, GM = { c: 0x2a2328, gd: [6, 0.06, 0.1] }, GM2 = { c: 0x1a1418, gd: [6, 0.05, 0.08] }, CL = { c: 0x4a3d40, gd: [9, 0] }, CL2 = { c: 0x372c30, gd: [9, 0] }, KN = { c: 0x1d161a, gd: [3, 0] }, RB = { c: 0x0c090b, gd: [2, 0] };
+    const deep = lv >= 6, DK = { c: 0x060305 }, RG = { c: deep ? 0xd99a86 : 0xbd7d6c, gd: [7, 0] }, RD = { c: 0x7c4a42 }, GM = { c: 0x2a2328, gd: [6, 0.06, 0.1] }, GM2 = { c: 0x1a1418, gd: [6, 0.05, 0.08] }, CL = { c: 0x4a3d40, gd: [9, 0] }, CL2 = { c: 0x372c30, gd: [9, 0] }, RB = { c: 0x0c090b, gd: [2, 0] };
     const add = (geo, k, x = 0, y = 0, z = 0, ex = null, rx = 0, ry = 0, rz = 0) => B.add(geo, k, x, y, z, rx, ry, rz, 1, 1, 1, ex);
     const bolt = (x, y, z, s, r = 0.0026) => det(() => { add(CYX(r * 1.4, 0.0007, 16), 4, s * (x + 0.0003), y, z, RD); add(CYX(r, 0.0015, 14), 4, s * (x + 0.0008), y, z, RG); add(CYX(r * 0.42, 0.0003, 5), 5, s * (x + 0.0016), y, z, DK); });
     // 상감 + 빛: 로즈골드 선(조금 넓게) 위에 진홍 빛 선 — 각성부터 빛
@@ -244,7 +244,7 @@ UPGX.rose = (() => {
   }
   // ---------- 부속품 · 조준경 외장 (승천부터 · 완성부터 빛) — 자리 규칙은 05_models_gupg.js ASC ----------
   function att(T, lit, type, sub, ASC) {
-    const { Geo, BX, TOZ, TOY, CO, ARCG, IC, CYZ, chamf } = T, B = Geo(), L = Geo(true), C = Geo(true), RG = { c: 0xc58474, gd: [7, 0] }, DK = { c: 0x14060a };
+    const { Geo, BX, TOZ, CO, ARCG, CYZ, chamf } = T, B = Geo(), L = Geo(true), C = Geo(true), RG = { c: 0xc58474, gd: [7, 0] }, DK = { c: 0x14060a };
     const spike = (x, y, z, d, h, r) => { const g = CO(r, h, 5); g.translate(0, h / 2, 0); g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d).normalize()))); B.add(g, 4, x, y, z, 0, 0, 0, 1, 1, 1, RG); };
     const glow = (g, o, grp = 1) => { if (lit) L.add(g, [grp, o]); else B.add(g, 5, 0, 0, 0, 0, 0, 0, 1, 1, 1, DK); };
     if (type === 'scope') {
@@ -388,7 +388,7 @@ void main() {
     },
     body(P, p, f, k) { const { em, rnd } = H(); em(P, p, rnd(-0.2, 0.2), rnd(-0.05, 0.35), rnd(-0.2, 0.2), Math.random() < 0.2 ? PINK : Math.random() < 0.5 ? ACC : 0xa01030, rnd(0.05, 0.09) * k, rnd(0.6, 1.1), { sq: 2, g: -0.7, drag: 1.4, so: 0.85 }); }, rate: 38,
     kill(t, f, gp, cp, k) {
-      const Q = SkinFx.kit, { em, rnd } = H(), P = Q.pool(), lv = f.lv || 2, A = new THREE.Vector3(), v3 = (p, y = 0) => new THREE.Vector3(p.x, p.y + y, p.z);
+      const Q = SkinFx.kit, { em, rnd } = H(), P = Q.pool(), lv = f.lv || 2, A = new THREE.Vector3();
       const petals = (n, up, out, y0) => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, o = rnd(0.25, 1) * out; A.set(gp.x + Math.cos(a) * 0.2, gp.y + y0, gp.z + Math.sin(a) * 0.2); em(P, A, Math.cos(a) * o, rnd(0.4, 1) * up, Math.sin(a) * o, red(), rnd(0.13, 0.23) * k, rnd(1.3, 2.2), { sq: 2, g: -2.6, drag: 1.5, so: 0.92 }); } };
       Q.glow(cp, 0xffd0d6, 3.4 + lv * 0.4, 0.38); Q.light(cp, ACC, 5 + lv, 0.8); dye(Q.ring(gp, ACC, 2.7 + lv * 0.45, 0.8)); dye(Q.ring(gp, 0xff8a9c, 1.7 + lv * 0.3, 0.6, null, 0.12)); Q.pillar(gp, ACC, 0.32, 2.6 + lv * 0.5, 0.8); petals(30 + lv * 9, 4.4 + lv * 0.4, 1.7 + lv * 0.16, 0.5);
       if (lv >= 4) { dye(Q.spinDecal(gp, rosette(), 3.2 + lv * 0.35, 2.3, 0xe0143c, 0.5, 0.25)); Q.halo3(gp, ACC, 0.3, 1.4, 0.5, 2.2, 1.0); }

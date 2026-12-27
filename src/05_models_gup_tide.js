@@ -67,9 +67,8 @@ UPGX.tide = (() => {
   const SY = 0.096, CX = 0.0172, CY0 = 0.0045, CZ = 0.052;   // 조준경 축 높이 · 왼쪽 옆면 · 소용돌이 눈 자리
   //  조준경 몸통 반폭·반높이 (z → r): 가는 허리 · 조절 손잡이 상자 · 넓은 대물
   const SCOPE = [[-0.036, 0.0128], [-0.022, 0.0132], [-0.014, 0.0132], [0.075, 0.0132], [0.1, 0.0134], [0.142, 0.0162], [0.17, 0.0192], [0.205, 0.0197]];
-  const sr = (z) => { let i = 0; while (i < SCOPE.length - 2 && z > SCOPE[i + 1][0]) i++; const [z0, a] = SCOPE[i], [z1, b] = SCOPE[i + 1]; return a + (b - a) * clamp((z - z0) / (z1 - z0), 0, 1); };
   function build(lv, lo, T) {
-    const { Geo, BX, CY, CYX, TOX, TOZ, IC } = T, n = lo ? 1 : 4;
+    const { Geo, BX, CYX, TOX, TOZ, IC } = T, n = lo ? 1 : 4;
     const B = Geo(), L = Geo(true), C = Geo(true), V = Geo(), VL = Geo(true), spin = [], flaps = [], both = (f) => { f(1); f(-1); }, det = (f) => { if (!lo) f(); };
     const deep = lv >= 6, DK = { c: 0x06080c }, GM = { c: deep ? 0x2b3544 : 0x434e5e, gd: [6, 0.07, 0.13] }, GM2 = { c: deep ? 0x1d2532 : 0x2f3946, gd: [6, 0.07, 0.13] }, SV = { c: deep ? 0xb4c8dc : 0x9aa8b8, gd: [7, 0.2] }, HI = { c: deep ? 0xdcecfb : 0xc2d0de }, KN = { c: 0x222a35, gd: [3, 0.2] }, LE = { c: 0x12161d, gd: [2, 0] }, BR = { c: deep ? 0x55667c : 0x4b5867, gd: [7, 0, 0.1] };
     const add = (geo, k, x = 0, y = 0, z = 0, ex = null, rx = 0, ry = 0, rz = 0) => B.add(geo, k, x, y, z, rx, ry, rz, 1, 1, 1, ex);
@@ -394,7 +393,7 @@ void main() { if (vU.x > uR || vU.x < uR - 0.78) discard;
     },
     body(P, p, f, k) { const { em, rnd } = H(); em(P, p, rnd(-0.05, 0.05), rnd(-0.1, 0.15), rnd(-0.05, 0.05), Math.random() < 0.5 ? FOAM : ACC, rnd(0.06, 0.1) * k, rnd(0.4, 0.7), { g: -2.4, so: 0.8 }); }, rate: 42,
     kill(t, f, gp, cp, k) {
-      const Q = SkinFx.kit, { em, rnd } = H(), P = Q.pool(), lv = f.lv || 2, A = new THREE.Vector3(), v3 = (p, y = 0) => new THREE.Vector3(p.x, p.y + y, p.z);
+      const Q = SkinFx.kit, { em, rnd } = H(), P = Q.pool(), lv = f.lv || 2, A = new THREE.Vector3();
       const splash = (n, up, out, sz) => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, o = rnd(0.2, 1) * out; A.set(gp.x + Math.cos(a) * 0.25, gp.y + 0.15, gp.z + Math.sin(a) * 0.25); em(P, A, Math.cos(a) * o, rnd(0.45, 1) * up, Math.sin(a) * o, wet(), rnd(0.6, 1) * sz * k, rnd(0.8, 1.3), { g: -9.5, drag: 0.25, so: 0.8 }); } };
       const main = () => {
         Q.glow(cp, 0xe8f8ff, 3.6 + lv * 0.4, 0.4); Q.light(cp, ACC, 5 + lv, 0.7); dye(Q.ring(gp, ACC, 2.8 + lv * 0.45, 0.8)); Q.ring(gp, 0xffffff, 1.8 + lv * 0.3, 0.6, null, 0.1);

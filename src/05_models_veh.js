@@ -32,9 +32,6 @@ const VehModels = (() => {
     };
     return MAT;
   }
-  // 스킨의 빛나는 띠(전조등 줄·바닥 조명): 색마다 재질 하나
-  const ACCENT = {};
-  const accentMat = (hex) => ACCENT[hex] || (ACCENT[hex] = new THREE.MeshBasicMaterial({ color: hex }));
 
   // ---------- 정점 묶음 (위치·법선·색) ----------
   class VB {

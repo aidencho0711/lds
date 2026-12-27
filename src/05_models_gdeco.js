@@ -89,7 +89,7 @@ const GunDeco = (() => {
   // ---------- 붙이기 ----------
   //  d.deco: [{ kind, side('L'|'R'|'LR'|'top'), z(몸체 비율), dy(총열 높이 기준 m), w(m), h(m), text, style, col, no, on:'mag' }]
   function attach(g, d, z0, z1) {
-    const out = [], m = g.userData.meta, parts = g.userData.parts || {};
+    const out = [], parts = g.userData.parts || {};
     for (const e of d.deco || []) {
       if (e.kind === 'rim') { rims(g, e, out); continue; }
       if (e.kind === 'holo') { holo(g, e, out); continue; }
