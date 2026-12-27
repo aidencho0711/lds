@@ -44,6 +44,7 @@ const VehPaint = (() => {
   const PG = {
     uaz: { nose: 2.45, tail: -2.5, sill: 0.46, split: 1.24, hood: [0.95, 2.45], deck: [-2.5, -2.05], aF: 1.4, aR: -1.36, aY: 0.44, aRr: 0.56 },
     sedan: { nose: 2.5, tail: -2.45, sill: 0.3, split: 0.66, hood: [1.05, 2.45], deck: [-2.45, -1.6], aF: 1.33, aR: -1.33, aY: 0.33, aRr: 0.42 },
+    buggy: { nose: 2.05, tail: -2.0, sill: 0.44, split: 0.62, hood: [0.95, 2.0], deck: [-0.98, -0.58], aF: 1.33, aR: -1.33, aY: 0.38, aRr: 0.56 },   // v43 버기 스킨 (05_models_vskin_buggy.js)
   };
   const pgOf = (skin) => { const V = skin && VSKINS[skin]; return Object.assign({}, PG[V && PG[V.veh] ? V.veh : 'sedan'], V && V.pg); };
   const colorsOf = (skin) => { const V = skin && VSKINS[skin]; return V && V.colors ? V.colors : null; };
