@@ -4382,7 +4382,7 @@ body.touch .mortar-hud { top: calc(50% + 40px); }
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v42.9</div>
+    <div class="bs-ver">v42.91</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -52619,9 +52619,11 @@ const BotSkin = (() => {
   let OUT = null, GUN = null, VEH = null;   // 슬롯·총·차량별 후보 목록 (처음 쓸 때 만든다)
   // v37 고급 스킨: 어려움 · 익스트림 봇은 엡실론 · EXCLUSIVE · UPGRADE 도 (상자 등급 표 위 — 따로 뽑음)
   //  gun/veh: 총 · 차량 종류마다 고급 스킨을 낄 확률 · lv: UPGRADE 총 외형 단계 [최소, 최대] · vlv: 엡실론 차량 단계 · fit: 옷 묶음이 EXCLUSIVE 세트일 확률 · xg: 모자 · 헬멧 · 가방 EXCLUSIVE
+  //  vfx: 차마다 고급 도색일 확률 (v42.91 — 쉬움 · 보통은 VFX0)
+  const VFX0 = 0.12;
   const PREM = {
-    hard: { gun: 0.16, veh: 0.2, lv: [0, 3], vlv: [0, 2], fit: 0.15, xg: 0.12 },
-    extreme: { gun: 0.42, veh: 0.45, lv: [2, 7], vlv: [1, 9], fit: 0.32, xg: 0.25 },
+    hard: { gun: 0.16, veh: 0.2, lv: [0, 3], vlv: [0, 2], fit: 0.15, xg: 0.12, vfx: 0.35 },
+    extreme: { gun: 0.42, veh: 0.45, lv: [2, 7], vlv: [1, 9], fit: 0.32, xg: 0.25, vfx: 0.6 },
   };
   let PGUN = null, PVEH = null, XFIT = null, XG = null;
   const ri = (R, a, b) => a + Math.floor(R() * (b - a + 1));
@@ -52689,11 +52691,11 @@ const BotSkin = (() => {
       }
       for (const sl in XG) if (R() < PR.xg) { const id = XG[sl][Math.floor(R() * XG[sl].length)]; eq[sl] = id; }
     }
-    // v41 차량 도색 (도색을 고를 수 있는 스킨만): 다시 맨 뒤에 붙여 위의 결과는 그대로 · 기본 색 아무거나 · 가끔 고급 도색(12%) · 무늬(20%)
-    let vp = null;
+    // v41 차량 도색 (도색을 고를 수 있는 스킨만): 다시 맨 뒤에 붙여 위의 결과는 그대로 · 기본 색 아무거나 · 고급 도색(쉬움 · 보통 12% · 어려움 35% · 익스트림 60%) · 무늬(20%)
+    let vp = null; const vfx = PR ? PR.vfx : VFX0;
     for (const t in veh) {
       const id = veh[t], C = VehPaint.colorsOf(id); if (!C) continue;
-      const c = Math.floor(R() * C.length), fx = R() < 0.12 ? VehPaint.FX_IDS[Math.floor(R() * VehPaint.FX_IDS.length)] : null, pt = R() < 0.2 ? VehPaint.PAT_IDS[Math.floor(R() * VehPaint.PAT_IDS.length)] : null;
+      const c = Math.floor(R() * C.length), fx = R() < vfx ? VehPaint.FX_IDS[Math.floor(R() * VehPaint.FX_IDS.length)] : null, pt = R() < 0.2 ? VehPaint.PAT_IDS[Math.floor(R() * VehPaint.PAT_IDS.length)] : null;
       const n = VehPaint.norm(id, { c, fx, p: pt }); if (n) (vp || (vp = {}))[id] = VehPaint.pack(n);
     }
     return { look: Body.makeLook(eq, o.body), gun, veh, evo: Object.keys(evo).length ? evo : null, vp };
@@ -63067,6 +63069,10 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v42.91', d: '2026-12-27', t: '작은 수정 — 높은 난이도 봇의 차에 고급 도색이 더 자주', items: [
+    '난이도가 높은 봇일수록 차에 고급 도색을 칠하고 나올 확률이 높아집니다 — 어려움 12% → 35% · 익스트림 12% → 60% (쉬움 · 보통은 12% 그대로)',
+    '도색을 바꿀 수 있는 스킨을 낀 차에만 적용됩니다 · 달릴 때 효과도 함께 나옵니다 · 차의 빠르기와 튼튼함은 그대로',
+  ] },
   { v: 'v42.9', d: '2026-12-27', t: '중간 업데이트 — 차량 도색을 더 간편하게: 차 바로 아래에서 한 번에', items: [
     '창고 › 차량: 도색 메뉴가 차 목록에서 빠져 진열된 차 바로 아래로 옮겨졌습니다 — 목록에는 차만 남아 한눈에 고를 수 있고, 색은 차를 보면서 바꿉니다',
     '탭 없이 두 줄로 — 첫 줄은 색상과 무늬, 둘째 줄은 고급 도색 14가지 · 견본을 누르면 바로 적용 · 이름은 위 한 줄에만 나옵니다 (PC 는 마우스를 올리면 그 색 이름)',

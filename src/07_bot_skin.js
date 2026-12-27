@@ -25,9 +25,11 @@ const BotSkin = (() => {
   let OUT = null, GUN = null, VEH = null;   // 슬롯·총·차량별 후보 목록 (처음 쓸 때 만든다)
   // v37 고급 스킨: 어려움 · 익스트림 봇은 엡실론 · EXCLUSIVE · UPGRADE 도 (상자 등급 표 위 — 따로 뽑음)
   //  gun/veh: 총 · 차량 종류마다 고급 스킨을 낄 확률 · lv: UPGRADE 총 외형 단계 [최소, 최대] · vlv: 엡실론 차량 단계 · fit: 옷 묶음이 EXCLUSIVE 세트일 확률 · xg: 모자 · 헬멧 · 가방 EXCLUSIVE
+  //  vfx: 차마다 고급 도색일 확률 (v42.91 — 쉬움 · 보통은 VFX0)
+  const VFX0 = 0.12;
   const PREM = {
-    hard: { gun: 0.16, veh: 0.2, lv: [0, 3], vlv: [0, 2], fit: 0.15, xg: 0.12 },
-    extreme: { gun: 0.42, veh: 0.45, lv: [2, 7], vlv: [1, 9], fit: 0.32, xg: 0.25 },
+    hard: { gun: 0.16, veh: 0.2, lv: [0, 3], vlv: [0, 2], fit: 0.15, xg: 0.12, vfx: 0.35 },
+    extreme: { gun: 0.42, veh: 0.45, lv: [2, 7], vlv: [1, 9], fit: 0.32, xg: 0.25, vfx: 0.6 },
   };
   let PGUN = null, PVEH = null, XFIT = null, XG = null;
   const ri = (R, a, b) => a + Math.floor(R() * (b - a + 1));
@@ -95,11 +97,11 @@ const BotSkin = (() => {
       }
       for (const sl in XG) if (R() < PR.xg) { const id = XG[sl][Math.floor(R() * XG[sl].length)]; eq[sl] = id; }
     }
-    // v41 차량 도색 (도색을 고를 수 있는 스킨만): 다시 맨 뒤에 붙여 위의 결과는 그대로 · 기본 색 아무거나 · 가끔 고급 도색(12%) · 무늬(20%)
-    let vp = null;
+    // v41 차량 도색 (도색을 고를 수 있는 스킨만): 다시 맨 뒤에 붙여 위의 결과는 그대로 · 기본 색 아무거나 · 고급 도색(쉬움 · 보통 12% · 어려움 35% · 익스트림 60%) · 무늬(20%)
+    let vp = null; const vfx = PR ? PR.vfx : VFX0;
     for (const t in veh) {
       const id = veh[t], C = VehPaint.colorsOf(id); if (!C) continue;
-      const c = Math.floor(R() * C.length), fx = R() < 0.12 ? VehPaint.FX_IDS[Math.floor(R() * VehPaint.FX_IDS.length)] : null, pt = R() < 0.2 ? VehPaint.PAT_IDS[Math.floor(R() * VehPaint.PAT_IDS.length)] : null;
+      const c = Math.floor(R() * C.length), fx = R() < vfx ? VehPaint.FX_IDS[Math.floor(R() * VehPaint.FX_IDS.length)] : null, pt = R() < 0.2 ? VehPaint.PAT_IDS[Math.floor(R() * VehPaint.PAT_IDS.length)] : null;
       const n = VehPaint.norm(id, { c, fx, p: pt }); if (n) (vp || (vp = {}))[id] = VehPaint.pack(n);
     }
     return { look: Body.makeLook(eq, o.body), gun, veh, evo: Object.keys(evo).length ? evo : null, vp };
