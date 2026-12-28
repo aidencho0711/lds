@@ -83,6 +83,7 @@ const Nav = (() => {
   function groundAtCell(gi, gj) { const t = tile((gi / T) | 0, (gj / T) | 0); return t.ground[(gj % T) * T + (gi % T)]; }
   const gcell = (v) => Math.floor(v + HALF);
 
+  function clear() { world = null; tiles = null; built = 0; live = 0; }   // 경기가 끝나면 월드와 타일을 놓는다 (disposeMatch)
   function build(w) {
     world = w; N = SIZE; NT = Math.ceil(N / T); tiles = new Array(NT * NT).fill(null); built = 0; live = 0; useClock = 0;
     // 작은 맵은 모든 타일을 미리 만들어 거친 격자를 정확히 계산, 큰 맵은 높이맵으로 근사
@@ -296,5 +297,5 @@ const Nav = (() => {
     const i0 = clamp(Math.floor((x0 - 2 + HALF) / T), 0, NT - 1), i1 = clamp(Math.floor((x1 + 2 + HALF) / T), 0, NT - 1), j0 = clamp(Math.floor((z0 - 2 + HALF) / T), 0, NT - 1), j1 = clamp(Math.floor((z1 + 2 + HALF) / T), 0, NT - 1);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * NT + i; if (tiles[k]) { tiles[k] = null; live--; } }
   }
-  return { stats, build, find, isFree, walkable, randomFreeNear, invalidate, get ready() { return !!tiles; }, get tilesBuilt() { return built; }, groundAtCell };
+  return { stats, build, clear, find, isFree, walkable, randomFreeNear, invalidate, get ready() { return !!tiles; }, get tilesBuilt() { return built; }, groundAtCell };
 })();

@@ -326,7 +326,7 @@ const kdNatural = (s) => (s === 0 || s === 1 || s === 2 || s === 3 || s === 8 ? 
 function kdWaterMat(w) {
   const N = HF_N, d = new Uint8Array(N * N * 4);
   for (let k = 0; k < N * N; k++) { const v = clamp((WATER_Y - w.hf[k]) / 10, 0, 1); d[k * 4] = Math.round(Math.sqrt(v) * 255); d[k * 4 + 3] = 255; }
-  const dt = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); dt.magFilter = THREE.LinearFilter; dt.minFilter = THREE.LinearFilter; dt.generateMipmaps = false; dt.needsUpdate = true;
+  const dt = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); dt.magFilter = THREE.LinearFilter; dt.minFilter = THREE.LinearFilter; dt.generateMipmaps = false; dt.needsUpdate = true; (w.ownTex = w.ownTex || []).push(dt);
   const m = new THREE.MeshPhongMaterial({ color: 0xffffff, transparent: true, opacity: 1, shininess: 110, specular: 0xa8c4d0 });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { kdNoise: { value: kdNoiseTex() }, kdDepth: { value: dt }, kdT: w.kdU.t, kdH: { value: HALF }, kdR: { value: HF_RES }, kdN: { value: N } });

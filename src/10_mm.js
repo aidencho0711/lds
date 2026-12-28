@@ -91,7 +91,7 @@ const MM = (() => {
     if (partyN < 2 && ((s.ranked && !Rank.unlocked()) || (s.hc && !Rank.hcOk()))) return false;   // 자격 없는 랭크 대기열 → 지금처럼 (일반으로 시작)
     return true;
   }
-  const meInfo = () => ({ uid: Cloud.uid, name: Cloud.name, look: myLook(), lv: levelFromXp(STATS.xp).lv });
+  const meInfo = () => ({ uid: Cloud.uid, name: Cloud.name, look: myLook(), lv: levelFromXp(STATS.xp).lv, pw: NetPow.mine() });
 
   // ---------- 출격 (혼자) ----------
   // 켜져 있으면 줄 서기(true). 로그인 전이면 알리고 AI 경기(false)
@@ -209,7 +209,7 @@ const MM = (() => {
       tk.forEach((t, g) => {
         for (const m of Array.isArray(t.members) ? t.members : []) {
           if (!m || typeof m.uid !== 'string' || !m.uid || humans.some((h) => h.uid === m.uid) || (m.uid !== t.owner && owners.has(m.uid))) continue;
-          humans.push({ uid: m.uid, name: typeof m.name === 'string' && m.name ? m.name.slice(0, 12) : '?', look: m.look || null, lv: m.lv || 1, g });
+          humans.push({ uid: m.uid, name: typeof m.name === 'string' && m.name ? m.name.slice(0, 12) : '?', look: m.look || null, lv: m.lv || 1, pw: Number.isFinite(m.pw) ? m.pw : 0, g });
           if (m.uid === t.owner && Net.ekOk(m.ek)) ek[m.uid] = m.ek;
         }
       });

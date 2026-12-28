@@ -99,8 +99,8 @@ const Doors = (() => {
   }
   function dispose() {
     held.clear();
-    for (const ch of chunks) { if (ch.dm && ch.dm.parent) ch.dm.parent.remove(ch.dm); if (ch.fm && ch.fm.parent) ch.fm.parent.remove(ch.fm); }
-    if (deb && deb.im.parent) deb.im.parent.remove(deb.im);
+    for (const ch of chunks) for (const m of [ch.dm, ch.fm]) if (m) { if (m.parent) m.parent.remove(m); m.geometry.dispose(); m.dispose(); }
+    if (deb) { if (deb.im.parent) deb.im.parent.remove(deb.im); deb.im.geometry.dispose(); deb.im.dispose(); }
     if (mat) mat.dispose();
     chunks = []; deb = null; anim.clear(); doors = []; fences = []; dgrid = null; scene = null; mat = null;
   }

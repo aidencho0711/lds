@@ -94,6 +94,7 @@ const Perf = (() => {
     const a = S.iv.sort((x, y) => x - y), med = a[a.length >> 1];
     S.iv.length = 0; S.t0 = t;
     if (med > 250) return;   // 거의 멈춤(창 전환 · 디버거)은 판단하지 않음
+    NetPow.note(1000 / med);   // 같이 하기 방장 고르기에 쓸 이 기기의 경기 FPS (10_netpow.js)
     judge(t, 1000 / med);
   }
   // 설정을 끄면 바로 원래 화면으로, 켜면 처음부터 다시 잰다

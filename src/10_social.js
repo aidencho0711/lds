@@ -289,7 +289,7 @@ const Party = (() => {
   const has = (uid) => !!P && P.members.some((m) => m.uid === uid);
   const canInvite = () => !!Cloud.user && !keep && (!P || (isLeader() && size() < PARTY_MAX));   // keep: 파티에서 빠진 뒤 경기 끝까지 둔 채널이 있는 동안은 새 파티를 열 수 없음 (v24 closeKeep)
   const uuid = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'p' + Math.random().toString(16).slice(2) + Date.now().toString(16));
-  function memberInfo() { return { uid: me(), name: Cloud.name, lv: levelFromXp(STATS.xp).lv, hc: Rank.hcOk() ? 1 : 0, look: myLook(), st: G.state === 'lobby' ? 'lobby' : 'game', ent: typeof PartyFx !== 'undefined' ? PartyFx.mineList() : null, nv: NET_VER, lb: typeof LobbyTheme !== 'undefined' ? LobbyTheme.mine() : null }; }   // lb: 내가 고른 로비 화면 (v30 — 파티원은 방장의 로비를 봄, 10_lobbies.js) · ent: 파티 입장·퇴장 연출 (10_partyfx.js) · nv: 같이 하기 버전 (10_ver.js)
+  function memberInfo() { return { uid: me(), name: Cloud.name, lv: levelFromXp(STATS.xp).lv, hc: Rank.hcOk() ? 1 : 0, look: myLook(), pw: NetPow.mine(), st: G.state === 'lobby' ? 'lobby' : 'game', ent: typeof PartyFx !== 'undefined' ? PartyFx.mineList() : null, nv: NET_VER, lb: typeof LobbyTheme !== 'undefined' ? LobbyTheme.mine() : null }; }   // lb: 내가 고른 로비 화면 (v30 — 파티원은 방장의 로비를 봄, 10_lobbies.js) · ent: 파티 입장·퇴장 연출 (10_partyfx.js) · nv: 같이 하기 버전 (10_ver.js)
   function shared() { const o = {}; for (const k of SHARED) o[k] = SETTINGS[k]; return o; }
 
   // ---------- 채널 ----------
@@ -460,7 +460,7 @@ const Party = (() => {
       const sh = JSON.stringify(shared());
       if (sh !== lastShared || now - pushT > 15000) pushState();
     }
-    const mi = memberInfo(), key = JSON.stringify([mi.lv, mi.hc, mi.st, mi.look, mi.name, mi.ent, mi.lb]);
+    const mi = memberInfo(), key = JSON.stringify([mi.lv, mi.hc, mi.st, mi.look, mi.name, mi.ent, mi.lb, mi.pw]);
     if (key !== lastMine) {
       lastMine = key;
       if (isLeader()) { const i = P.members.findIndex((x) => x.uid === me()); if (i >= 0) { P.members[i] = mi; pushState(); } }
@@ -500,7 +500,7 @@ const Party = (() => {
     if (SETTINGS.queue === 'hardcore' && !isDmGame(SETTINGS.game) && !L.hcOk) { HUD.lobbyNote(`파티원 중 다이아 4를 찍어 보지 못한 사람이 있어 하드코어를 할 수 없습니다 (${L.hcLow.join(', ')})`); return true; }
     if (isSoloGame(SETTINGS.game)) { HUD.lobbyNote(`${GAME_TYPES[SETTINGS.game].name}은 아직 혼자(봇과)만 할 수 있습니다 — 파티에서 나가거나 다른 모드를 고르세요`); return true; }   // v35 차량 난투: 같이 하기는 차량을 맞추지 않음
     if (isDuel(SETTINGS.game) && P.members.length > dmTeamSize(SETTINGS.game) * 2) { HUD.lobbyNote(`${GAME_TYPES[SETTINGS.game].name}은 ${dmTeamSize(SETTINGS.game) * 2}명까지 할 수 있습니다 (지금 파티 ${P.members.length}명)`); return true; }
-    const humans = P.members.map((m) => ({ uid: m.uid, name: m.name, look: m.look, lv: m.lv }));
+    const humans = P.members.map((m) => ({ uid: m.uid, name: m.name, look: m.look, lv: m.lv, pw: m.uid === me() ? NetPow.mine() : m.pw }));   // pw: 기기 힘 — 가장 좋은 기기가 방장 역할 (10_netpow.js)
     if (!noMM && MM.want(humans.length)) { MM.start(humans, true); return true; }
     const cfg = Net.makeConfig(humans);
     send('start', { cfg });

@@ -241,5 +241,5 @@ void main() { float a = 0.0, w = 0.0, e = 1.0 - vU.x * vU.x;
   }
   const hide = (sc) => { const S = POOLS.get(sc); if (S) { S.n = 0; S.pts.visible = S.quads.visible = false; } };   // 진열을 닫을 때
   const warm = (sc) => { pool(sc); };   // 셰이더를 경기 시작 때 미리 컴파일하게 장면에 넣어 둠 (11_game.js warmFar)
-  return { SPEC, car, frame, show, hide, warm, pools: POOLS };
+  return { SPEC, car, frame, show, hide, warm, pools: POOLS, release: (sc) => { const o = POOLS.get(sc); if (o) drop(sc, o); } };   // release: 경기가 끝난 장면의 것을 바로 정리 (disposeMatch)
 })();

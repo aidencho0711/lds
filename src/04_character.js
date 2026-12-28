@@ -10,7 +10,7 @@ const standing = (c) => c.alive && !c.knocked;
 function teamMembers(c) { return G.teams && G.teams[c.team] ? G.teams[c.team].members : [c]; }
 function teamHasStanding(team, except) { for (const m of G.teams[team].members) if (m !== except && standing(m)) return true; return false; }
 function teamAlive(T) { for (const m of T.members) if (m.alive) return true; return false; }
-function aliveTeamCount() { let n = 0; for (const T of G.teams) if (teamAlive(T)) n++; return n; }
+function aliveTeamCount() { let n = 0; for (const T of G.teams || []) if (teamAlive(T)) n++; return n; }
 // 가까운 기절한 팀원 (부활 대상)
 function nearestKnockedMate(c, r) {
   let best = null, bd = r;

@@ -84,7 +84,10 @@ const Audio = (() => {
   }
   // 목소리 자리: 끝나는 시각을 소리 시계로 셈 (예전 setTimeout 은 화면이 밀리면 늦게 불려, 이미 끝난 소리가 자리를 붙잡고 새 소리를 막았다)
   //  pri = 중요도(내 소리 9 · 다른 소리는 들리는 크기) — 자리가 없으면 가장 덜 중요한 소리를 짧게 줄여 끄고 들어감. 예전엔 먼저 온 순서라 난전에서 내 총소리가 빠졌다
+  let hushed = false;   // v45.1 방장이 화면을 숨긴 동안 경기만 도는 중 (10_netpow.js BgHost) — 새 소리를 만들지 않고 나던 소리도 끔
+  function hush(on) { if (hushed === !!on) return; hushed = !!on; if (master) master.gain.value = hushed ? 0 : 1; }
   function voice(dur, pri = 0.6, kill = null) {
+    if (hushed) return false;
     const t = ctx.currentTime; let n = 0, lo = null; for (const v of V) if (v.end > t) { V[n++] = v; if (v.kill && (!lo || v.pri < lo.pri)) lo = v; } V.length = n;
     if (n >= TIER[tier][0]) { if (!lo || lo.pri > pri || (lo.pri === pri && pri < 9)) return false; lo.kill(); V.splice(V.indexOf(lo), 1); }
     V.push({ end: t + dur + 0.06, pri, kill }); return true;
@@ -754,7 +757,7 @@ const Audio = (() => {
     end.connect(sfxBus); Object.assign(hum, { out, lp, ng, nodes, end, to: 0, fd: 0 });
   }
 
-  const api = {
+  const api = { hush,
     init, applyVolumes, setListener,
     get lite() { return tier > 0; }, get tier() { return tier; }, setTier, get voices() { return ctx ? V.filter((v) => v.end > ctx.currentTime).length : 0; }, get ctx() { return ctx; },
     get ready() { return !!ctx; }, get bankReady() { return bankReady; }, get _bank() { return bank; },
