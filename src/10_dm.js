@@ -274,7 +274,7 @@ const DM = (() => {
     G.frozen = R.ph !== 'fight';
     const my = G.player ? G.player.team : 0;
     if (e.ph === 'prep') {
-      if (e.lo) S.loadout = e.lo;
+      if (e.lo) S.loadout = e.lo; Bal.clear();   // 지난 라운드에 쏜 탄이 새 라운드에 맞지 않게
       for (const c of CHARS) if (mine(c)) spawn(c, true);
       banner(`라운드 ${R.n} · ${loName(S.loadout)}`, 'prep');
     } else if (e.ph === 'fight') {

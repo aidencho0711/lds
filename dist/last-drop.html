@@ -4394,7 +4394,7 @@ body.lite .panel-pane, body.lite .op-card, body.lite .rank-card { background-col
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v44.4</div>
+    <div class="bs-ver">v44.5</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -6706,6 +6706,14 @@ const Audio = (() => {
       const out = spatial(pos, flesh ? 0.5 : 0.35, 60); if (!out) return;
       const t = ctx.currentTime;
       if (flesh) noise(out, t, 0.09, 'lowpass', 900, 1, 1); else { noise(out, t, 0.07, 'highpass', 2800, 1, 0.8); tone(out, t, 0.05, 'sine', 2600 + Math.random() * 1500, 1800, 0.12); }
+    },
+    // v44.5 곁을 지나가는 총알: 가까울수록 크게 — 소리보다 빠르면 짧은 '딱' + 뒤따르는 바람, 느리면 바람만 (06_ballistics.js)
+    whiz(pos, k, fast) {
+      if (!ctx || !throttle('whiz', 0.05) || !voice(0.2)) return;
+      const out = spatial(pos, 0.2 + 0.42 * k, 40); if (!out) return;
+      const t = ctx.currentTime, j = 0.88 + Math.random() * 0.26;
+      if (fast) noise(out, t, 0.018, 'highpass', 3200 * j, 0.8, 1);
+      sweep(out, t + (fast ? 0.008 : 0), 0.17, 'bandpass', 4200 * j, 950 * j, 2.6, 0.5);
     },
     // 주먹: 'swing' = 휘두르는 바람(대역 잡음이 위로 쓸렸다 내려감) / 'hit' = 몸통 울림(저역 사인) + 둔탁한 퍽 + 살 맞는 찰싹
     punch(pos, kind, own) {
@@ -19966,7 +19974,7 @@ const ITEMS = {
   amr: { type: 'weapon', name: 'AMR 대물저격소총', cls: 'SR', slot: 'primary', ammo: 'a50', dmg: 150, rpm: 36, modes: ['single'], mag: 5, rKind: 'boltmag', reload: 3.6, reloadEmpty: 4.5, cycle: 'bolt', cycleT: 1.35, spread: 0.025, recoil: 5.8, range: 1000, zoom: 1.25, tier: 4, supply: true, color: 0x2a2c2e },
   dbs: { type: 'weapon', name: 'DBS 산탄총', cls: 'SG', slot: 'primary', ammo: 'a12', dmg: 18, pellets: 9, rpm: 100, modes: ['single'], mag: 14, rKind: 'shell', rOpen: 0.3, rShell: 0.42, rClose: 0.28, rCloseEmpty: 0.4, cycle: 'pump', spread: 2.1, recoil: 2.7, range: 46, zoom: 1.1, tier: 3, noExt: true, color: 0x232527 },
   // v21 판처파우스트: 보급상자 전용 · 1발 쓰고 버리는 대전차 로켓 (탄약 없음, 장전 불가). 맞힌 사람·차량은 한 번에 파괴, 주변(반경 10m)도 큰 피해
-  //  rocket: 06_combat.js 가 히트스캔 대신 날아가는 로켓을 쏜다 (속도 rv m/s, 중력 rg) · 쏘고 나면 빈 발사관을 버리고 다른 무기로
+  //  rocket: 06_combat.js 가 총알(06_ballistics.js) 대신 느리게 날아가는 로켓을 쏜다 (속도 rv m/s, 중력 rg) · 쏘고 나면 빈 발사관을 버리고 다른 무기로
   pzf: { type: 'weapon', name: '판처파우스트', cls: 'RL', slot: 'primary', ammo: null, dmg: 999, rpm: 30, modes: ['single'], mag: 1, rocket: true, rv: 90, rg: 1.6, blastR: 10, spread: 0.35, recoil: 5.2, range: 180, zoom: 1.12, tier: 5, supply: true, noExt: true, noScope: true, noMuzzle: true, moveMul: 0.9, adsMul: 1.35, color: 0x4a5230 },
   // v31 박격포: 60mm 손잡이형 박격포 — 조준점이 가리키는 땅(30~350m)으로 높은 포물선을 그리며 날아가 터진다 (lob: 06_combat.js fireRocket · 땅에 떨어질 자리 표시)
   //  · 지붕 아래·차 안에서는 못 쏨 · 한 발씩 포구에 넣어 장전(rKind 'shell') · 피해는 폭발만(반경 blastR · BLAST_DMG.mortar)
@@ -47949,6 +47957,142 @@ const RealCars = (() => {
   reg('moto_cruiser_xmas', () => cruiserXmas(MotoKit.cruiser(VSKINS.moto_cruiser_xmas)));
 })();
 
+// ---------- 06_ballistics.js ----------
+// ============================================================
+// 06_ballistics.js — v44.5 탄도: 모든 총의 탄속 · 탄낙 · 공기 저항 (예전에는 쏘는 순간 끝까지 닿는 히트스캔)
+//  · BULLET[총] = [총구 속도 m/s, 공기 저항 k (1/m — 속도가 거리마다 e^(−k·거리) 로 줄어듦), 영점 m]
+//  · 영점: 그 거리에서 조준점과 탄착점이 같게 총구를 조금 들어 쏨 (소총 100m · 기관단총 50m · 권총 40m · 산탄 25m) → 영점까지는 겨눈 대로, 그보다 멀면 떨어짐
+//  · 중력은 사람 · 수류탄과 같은 GRAVITY. M416 기준 200m = 0.25초 · 32cm 아래, 300m = 0.4초 · 1.05m 아래, 400m = 0.57초 · 2.3m 아래 → 멀면 위를, 달리는 적은 앞을 겨눠야 맞는다
+//  · 한 프레임에 간 만큼을 선분으로 raycastAll — 프레임 수가 달라도 같은 길 (속도 · 낙차를 닫힌 식으로 적분)
+//  · 피해 · 거리 감쇠 · 부위는 예전 그대로 (06_combat.js fireWeapon 의 표) · 산탄은 한 알마다 따로 날아감
+//  · 같이 하기: 쏜 기기가 날리고 맞힘을 판정 · 다른 기기는 같은 방향으로 보이기만 (remote — 10_net.js remoteShot)
+//  · time · hold(id, 거리): 닿는 시간 · 조준점 아래로 떨어지는 길이 — 봇 조준(07_bot.js) · 조준경 거리 눈금(10_hud.js)이 같은 표를 씀
+//  · 예광: 날아가는 탄마다 빛줄기 하나 (한 번에 그림) · 1인칭은 총구에서 나와 40m 안에서 실제 길로 합쳐짐
+// ============================================================
+const BULLET = {
+  m416: [880, 0.0011, 100], aug: [940, 0.0011, 100], akm: [715, 0.001, 100], asm: [900, 0.0011, 100], beryl: [740, 0.001, 100], m16a4: [920, 0.0011, 100], groza: [715, 0.001, 100],
+  mini14: [990, 0.001, 100], slr: [840, 0.0009, 100], m24: [790, 0.0008, 100], kar98k: [760, 0.0008, 100], win94: [760, 0.0012, 100], awm: [945, 0.0005, 100], amr: [1030, 0.0004, 100],
+  m249: [915, 0.0011, 100], mg3: [820, 0.001, 100], dp28: [715, 0.001, 100],
+  vk9: [400, 0.0016, 50], vector: [380, 0.0016, 50], bizon: [410, 0.0016, 50], tommy: [300, 0.0013, 50], p19: [380, 0.0016, 40], deagle: [470, 0.0014, 40],
+  s686: [370, 0.004, 25], s12k: [350, 0.004, 25], s1897: [360, 0.004, 25], dbs: [370, 0.004, 25],
+};
+const Bal = (() => {
+  const NOHIT = { t: Infinity }, LIST = [], DEF = [800, 0.001, 100], of = (id) => BULLET[id] || DEF, TB = {}, DX = 5, NX = 200;
+  // 거리 표 (5m 마다 1000m 까지): 수평으로 쏜 탄의 시간 · 총구선 아래로 떨어진 길이 — 날리는 식과 같은 적분
+  function table(id) {
+    if (TB[id]) return TB[id];
+    const [v0, k] = of(id), T = new Float32Array(NX + 1), Y = new Float32Array(NX + 1), h = 1 / 960; let x = 0, y = 0, vx = v0, vy = 0, t = 0, i = 1;
+    while (i <= NX && t < 12) {
+      const s = Math.hypot(vx, vy), f = 1 / (1 + k * s * h), q = Math.log(1 + k * s * h) / (k * s), x1 = x + vx * q, y1 = y + vy * q - 0.5 * GRAVITY * h * h;
+      while (i <= NX && x1 >= i * DX) { const u = (i * DX - x) / (x1 - x); T[i] = t + h * u; Y[i] = -(y + (y1 - y) * u); i++; }
+      x = x1; y = y1; vx *= f; vy = vy * f - GRAVITY * h; t += h;
+    }
+    for (; i <= NX; i++) { T[i] = T[i - 1]; Y[i] = Y[i - 1]; }
+    return (TB[id] = { T, Y, up: Y[Math.round(of(id)[2] / DX)] / of(id)[2] });
+  }
+  const at = (A, x) => { const q = clamp(x / DX, 0, NX - 0.001), i = q | 0; return A[i] + (A[i + 1] - A[i]) * (q - i); };
+  const time = (id, x) => at(table(id).T, x), hold = (id, x) => { const t = table(id); return at(t.Y, x) - t.up * x; };
+  // 조준 방향 → 영점만큼 든 총구 방향 (위아래로 겨눌수록 중력이 옆으로 덜 작용 → cos 만큼)
+  function lift(id, dir, out) {
+    const h = Math.hypot(dir.x, dir.z), a = table(id).up * h; out.copy(dir); if (h < 1e-4) return out;
+    out.x -= dir.y * dir.x / h * a; out.z -= dir.y * dir.z / h * a; out.y += h * a; return out.normalize();
+  }
+  //  o: 눈(실제 길의 출발점) · mz: 총구(보이는 출발점) · dx·dy·dz: 단위 방향 · sh: 한 발(산탄 여러 알)이 함께 쓰는 명중 표시 · o2: { p 몇 번째 알, col 예광 색, sk 스킨 효과, vis 보임, remote }
+  function fire(c, id, o, mz, dx, dy, dz, sh, o2) {
+    const v = of(id)[0], d = ITEMS[id];
+    LIST.push({ c, id, d, x: o.x, y: o.y, z: o.z, vx: dx * v, vy: dy * v, vz: dz * v, k: of(id)[1], s: 0, t: 0, max: d.range * 2.4, ox: mz.x - o.x, oy: mz.y - o.y, oz: mz.z - o.z, sh, p: o2.p, col: o2.col || 0xffa63c, sk: o2.sk, vis: o2.vis, remote: !!o2.remote, ghost: false, end: false, ef: 0, wz: 0 });
+    if (LIST.length > 400) LIST.shift();
+  }
+  // 맞힘이 이미 정해진 빛줄기 (보안 포탑 — 08_skytower.js): 부딪힘을 보지 않고 끝점까지만 날아감
+  function streak(c, o, ex, ey, ez, col) {
+    const dx = ex - o.x, dy = ey - o.y, dz = ez - o.z, L = Math.hypot(dx, dy, dz) || 1, v = 380;
+    LIST.push({ c, id: '', d: null, x: o.x, y: o.y, z: o.z, vx: dx / L * v, vy: dy / L * v, vz: dz / L * v, k: 0.0001, s: 0, t: 0, max: L, ox: 0, oy: 0, oz: 0, sh: null, p: 0, col, sk: null, vis: true, remote: true, ghost: true, end: false, ef: 0, wz: 1 });
+  }
+  const stop = (b) => { b.end = true; b.ef = G.frame; };
+  function step(dt) {
+    for (let i = LIST.length - 1; i >= 0; i--) {
+      const b = LIST[i]; if (!b) continue;
+      if (b.end) { if (b.ef !== G.frame) LIST.splice(i, 1); continue; }   // 닿은 탄: 마지막 빛줄기를 한 번 보이고 지움
+      const sp = Math.hypot(b.vx, b.vy, b.vz), f = 1 / (1 + b.k * sp * dt), q = Math.log(1 + b.k * sp * dt) / (b.k * sp);
+      const mx = b.vx * q, my = b.vy * q - 0.5 * GRAVITY * dt * dt, mz = b.vz * q, L0 = Math.hypot(mx, my, mz), ux = mx / L0, uy = my / L0, uz = mz / L0, L = Math.min(L0, b.max - b.s + 0.01);
+      let h = b.ghost ? NOHIT : raycastAll(b.x, b.y, b.z, ux, uy, uz, L, b.c);
+      // rayTerrain 은 띄엄띄엄 보므로 끝점이 땅 밑이면 그 사이에서 닿은 곳을 찾음
+      if (!b.ghost && !(h.t <= L) && b.y + uy * L < heightAt(b.x + ux * L, b.z + uz * L)) { let a = 0, e = L; for (let n = 0; n < 8; n++) { const m = (a + e) / 2; if (b.y + uy * m < heightAt(b.x + ux * m, b.z + uz * m)) e = m; else a = m; } h = { t: e, type: 'terrain', n: [0, 1, 0] }; }
+      const hit = h.t <= L, t = hit ? h.t : L;
+      if (!b.wz && !b.c.isPlayer) whiz(b, ux, uy, uz, t);
+      b.x += ux * t; b.y += uy * t; b.z += uz * t; b.s += t; b.t += dt; b.vx *= f; b.vy = b.vy * f - GRAVITY * dt; b.vz *= f;
+      if (hit) { stop(b); land(b, h, ux, uy, uz); } else if (b.s >= b.max || b.t > 6 || b.y < -60) stop(b);
+    }
+  }
+  // 닿음: 피해 · 효과 (예전 fireWeapon 의 판정 그대로) — remote 는 효과만
+  function land(b, h, ux, uy, uz) {
+    const { c, d, id, x, y, z } = b, main = b.p === 0;
+    if (b.remote) {
+      FX.impact(x, y, z, h.type === 'char' ? 'blood' : h.type === 'terrain' ? 'dirt' : 'spark');
+      if (h.type === 'char') { if (b.sk) SkinFx.hit(null, x, y, z, ux, uy, uz, b.sk, c); } else if (main) Audio.impact({ x, y, z }, false);
+      return;
+    }
+    const dmg = d.dmg * (b.s > d.range ? clamp(1 - (b.s - d.range) / (d.range * 1.4), 0.35, 1) : 1);
+    if (h.type === 'char') {
+      const foe = h.char.alive && !sameTeam(c, h.char);
+      if (b.sk && foe && !(G.dm && h.char.spawnProt > G.time)) SkinFx.hit(h.char, x, y, z, ux, uy, uz, b.sk, c);
+      if (foe && !b.sh.hit) { b.sh.hit = true; if (c.isPlayer && b.sh.st) b.sh.st.hits++; }   // 명중률은 발 단위 (산탄은 한 알이라도)
+      applyDamage(h.char, dmg, h.part, c, id, x, y, z);
+      FX.impact(x, y, z, 'blood');
+    } else if (h.type === 'veh') {
+      Veh.damage(h.veh, dmg, c, id);
+      FX.impact(x, y, z, h.veh.T.animal ? 'blood' : 'spark'); if (main) Audio.impact({ x, y, z }, !!h.veh.T.animal);
+      if (c.isPlayer && !h.veh.dead) HUD.hitmarker(false, false);
+    } else if (h.type === 'sky') { SkyTower.hit(h.tur, dmg, c); FX.impact(x, y, z, 'spark'); if (main) Audio.impact({ x, y, z }, false); }   // v37.92 보안 포탑
+    else if (h.type === 'wall' && h.box && h.box.door) Doors.hit(h.box, dmg, x, y, z, ux, uz);   // v32 닫힌 문: 맞으면 흔들리고 어느 정도 맞으면 부서짐 (08_doors.js)
+    else { FX.impact(x, y, z, h.type === 'terrain' ? 'dirt' : 'spark'); if (main) Audio.impact({ x, y, z }, false); }
+  }
+  // 내 머리 곁(2.8m)을 지나가는 남의 탄: '피융' — 쏜 자리가 가까우면 총소리에 묻히므로 뺌
+  function whiz(b, ux, uy, uz, L) {
+    const p = G.player; if (!p || !p.alive || p.mode !== 'ground' || b.s < 10) return;
+    const ex = p.pos.x - b.x, ey = p.pos.y + p.height * 0.9 - b.y, ez = p.pos.z - b.z, a = ex * ux + ey * uy + ez * uz; if (a < 0 || a > L) return;
+    const qx = ux * a - ex, qy = uy * a - ey, qz = uz * a - ez, r = Math.hypot(qx, qy, qz); if (r > 2.8) return;
+    b.wz = 1; Audio.whiz({ x: b.x + ux * a, y: b.y + uy * a, z: b.z + uz * a }, 1 - r / 3.4, Math.hypot(b.vx, b.vy, b.vz) > 400);
+  }
+
+  // ---------- 예광 (빛줄기) ---------- 뒤를 조금 덮고 더함(밝은 하늘 앞에서도 빛깔이 보이게)
+  const N = 128; let mesh = null, warm = 0; const _h = new THREE.Vector3(), _tl = new THREE.Vector3(), _w = new THREE.Vector3(), _c = new THREE.Color();
+  function init(scene) {
+    LIST.length = 0;
+    if (!mesh) {
+      const g = new THREE.BufferGeometry(), dyn = (n) => { const a = new THREE.BufferAttribute(new Float32Array(N * 4 * n), n); a.setUsage(THREE.DynamicDrawUsage); return a; }, uv = [], ix = [];
+      for (let i = 0; i < N; i++) { uv.push(-1, 0, 1, 0, -1, 1, 1, 1); const o = i * 4; ix.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); }
+      g.setAttribute('position', dyn(3)); g.setAttribute('aC', dyn(3)); g.setAttribute('aUV', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.setDrawRange(0, 0);
+      mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
+        vertexShader: 'attribute vec3 aC; attribute vec2 aUV; varying vec3 vC; varying vec2 vU; void main() { vC = aC; vU = aUV; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'varying vec3 vC; varying vec2 vU; void main() { float x = vU.x * vU.x, a = exp(-x * 4.5) * vU.y * (0.35 + 0.65 * vU.y), k = exp(-x * 20.0) * vU.y; gl_FragColor = vec4(vC * a * 1.15 + vec3(0.5, 0.42, 0.3) * k * dot(vC, vec3(0.4)), a * 0.85 * max(vC.r, max(vC.g, vC.b))); }',
+        transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide, fog: false }));
+      mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.name = 'bullets';
+    }
+    warm = 3; if (scene) scene.add(mesh); else if (mesh.parent) mesh.parent.remove(mesh);
+  }
+  // 매 프레임 카메라가 정해진 뒤 (11_game.js): 날아가는 탄의 빛줄기 자리
+  function draw() {
+    if (!mesh || !G.camera) return;
+    const g = mesh.geometry, P = g.attributes.position, C = g.attributes.aC, cam = G.camera.position, px = 2 * Math.tan(Scope.viewFov() * DEG / 2) / innerHeight; let n = 0;
+    for (const b of LIST) {
+      if (!b.vis || n >= N) continue;
+      const sp = Math.hypot(b.vx, b.vy, b.vz), len = Math.min(b.s, clamp(sp * 0.022, 6, 22)), ka = Math.max(0, 1 - b.s / 40), kb = Math.max(0, 1 - (b.s - len) / 40), q = len / sp;
+      _h.set(b.x + b.ox * ka, b.y + b.oy * ka, b.z + b.oz * ka); _tl.set(b.x - b.vx * q + b.ox * kb, b.y - b.vy * q + b.oy * kb, b.z - b.vz * q + b.oz * kb);
+      _c.setHex(b.col); const e = b.p ? 0.45 : b.c.isPlayer ? 0.7 : 0.95;
+      for (let s = 0; s < 2; s++) {
+        const v = s ? _h : _tl, dx = v.x - cam.x, dy = v.y - cam.y, dz = v.z - cam.z, D = Math.hypot(dx, dy, dz);
+        _w.set(dy * (_h.z - _tl.z) - dz * (_h.y - _tl.y), dz * (_h.x - _tl.x) - dx * (_h.z - _tl.z), dx * (_h.y - _tl.y) - dy * (_h.x - _tl.x)); const w = clamp(D * px * 3.8, 0.014, 0.8) / (_w.length() || 1), o = n * 4 + s * 2;
+        P.setXYZ(o, v.x - _w.x * w, v.y - _w.y * w, v.z - _w.z * w); P.setXYZ(o + 1, v.x + _w.x * w, v.y + _w.y * w, v.z + _w.z * w); C.setXYZ(o, _c.r * e, _c.g * e, _c.b * e); C.setXYZ(o + 1, _c.r * e, _c.g * e, _c.b * e);
+      }
+      n++;
+    }
+    if (!n && warm > 0) { warm--; for (let i = 0; i < 4; i++) { P.setXYZ(i, cam.x, cam.y - 5, cam.z); C.setXYZ(i, 0, 0, 0); } n = 1; }   // 첫 발에 셰이더를 만드느라 끊기지 않게 미리
+    g.setDrawRange(0, n * 6); mesh.visible = n > 0; if (n) { P.needsUpdate = true; C.needsUpdate = true; }
+  }
+  return { fire, streak, step, draw, init, clear: () => { LIST.length = 0; }, lift, time, hold, of, list: LIST };
+})();
+
 // ---------- 06_boom.js ----------
 // ============================================================
 // 06_boom.js — 폭발 효과 (v21): 판처파우스트 로켓 · 수류탄 · 차량 폭발
@@ -49007,65 +49151,46 @@ function fireWeapon(c, origin, dir) {
   if (!(c.isPlayer && Dev.cheat('ammo'))) wi.mag--;   // 개발자 도구: 무한 탄약
   c.fireCd = Math.max(c.fireCd, -0.05) + 60 / fireRpm(wi); if (c.isPlayer && !d.rocket && !d.lob) G.stats.shots++;   // 명중률: 내 총알만 (예전에는 봇까지 모든 캐릭터를 셌다 · 로켓은 뺌)
   if (c.spawnProt) c.spawnProt = 0; // 데스매치: 쏘면 부활 보호 해제
-  if (d.rocket || d.lob) return fireRocket(c, wi, d, origin, dir);   // 판처파우스트·플레어건·박격포: 히트스캔 대신 날아가는 탄
+  if (d.rocket || d.lob) return fireRocket(c, wi, d, origin, dir);   // 판처파우스트·플레어건·박격포: 느리게 날아가는 폭발탄
   const spread = weaponSpread(c) * DEG;
   const pellets = d.pellets || 1;
   const g = gunObj(c), meta = g && g.userData.meta;
   const skI = g && g.userData.skin, skFx = skI && (skI.d.fx || skI.d.lite);   // 울트라레어(lite면 슈퍼레어 약한 효과) 총기 스킨이면 맞힘 효과
   const muzzle = meta ? gunWorldPoint(c, 0, meta.boreY, meta.muzzleZ + 0.01, _mz) : null;
   const tStart = muzzle && muzzle.distanceTo(origin) < 3 ? muzzle : origin;
+  // v44.5 히트스캔이 아니라 날아가는 탄 (탄속 · 탄낙 — 06_ballistics.js): 영점만큼 든 방향에서 퍼짐 · 맞힘은 updateProjectiles 가 그 프레임부터 판정
+  Bal.lift(wi.id, dir, _bd);
   // 직교 기저
-  const up = Math.abs(dir.y) > 0.95 ? _v2.set(1, 0, 0) : _v2.set(0, 1, 0);
-  const rx = dir.y * up.z - dir.z * up.y, ry = dir.z * up.x - dir.x * up.z, rz = dir.x * up.y - dir.y * up.x;
+  const up = Math.abs(_bd.y) > 0.95 ? _v2.set(1, 0, 0) : _v2.set(0, 1, 0);
+  const rx = _bd.y * up.z - _bd.z * up.y, ry = _bd.z * up.x - _bd.x * up.z, rz = _bd.x * up.y - _bd.y * up.x;
   const rl = Math.hypot(rx, ry, rz);
   const ax = rx / rl, ay = ry / rl, az = rz / rl;
-  const bx = dir.y * az - dir.z * ay, by = dir.z * ax - dir.x * az, bz = dir.x * ay - dir.y * ax;
+  const bx = _bd.y * az - _bd.z * ay, by = _bd.z * ax - _bd.x * az, bz = _bd.x * ay - _bd.y * ax;
   // 산탄: 가운데 1발 + 안쪽·바깥쪽 고리를 번갈아 (무작위 원판보다 구멍·뭉침이 적어 근거리 피해가 고르다)
-  const T = Math.tan(spread), a0 = Math.random() * TAU, ring = pellets - 1; let hitFoe = false;   // hitFoe: 이 발(산탄은 여러 알 중 하나라도)이 적을 맞혔나 — 명중률은 발 단위
+  const T = Math.tan(spread), a0 = Math.random() * TAU, ring = pellets - 1, sh = { hit: false, st: c.isPlayer ? G.stats : null }, col = GunSkin.tracerCol(g);
+  const vis = c.isPlayer || !G.player || Math.hypot(origin.x - G.player.pos.x, origin.z - G.player.pos.z) < 220;   // 멀리 있는 봇의 예광은 생략 (성능)
   for (let p = 0; p < pellets; p++) {
     let a, r;
     if (pellets === 1) { a = Math.random() * TAU; r = Math.sqrt(Math.random()) * T; }
     else if (p === 0) { a = Math.random() * TAU; r = Math.random() * 0.1 * T; }
     else { const k = p - 1; a = a0 + k * TAU / ring + (Math.random() - 0.5) * 0.5; r = (k % 2 ? 0.66 + Math.random() * 0.34 : 0.3 + Math.random() * 0.25) * T; }
-    let dx = dir.x + (ax * Math.cos(a) + bx * Math.sin(a)) * r, dy = dir.y + (ay * Math.cos(a) + by * Math.sin(a)) * r, dz = dir.z + (az * Math.cos(a) + bz * Math.sin(a)) * r;
+    let dx = _bd.x + (ax * Math.cos(a) + bx * Math.sin(a)) * r, dy = _bd.y + (ay * Math.cos(a) + by * Math.sin(a)) * r, dz = _bd.z + (az * Math.cos(a) + bz * Math.sin(a)) * r;
     const L = Math.hypot(dx, dy, dz); dx /= L; dy /= L; dz /= L;
-    const maxD = d.range * 2.4;
-    const h = raycastAll(origin.x, origin.y, origin.z, dx, dy, dz, maxD, c);
-    const t = Math.min(h.t, maxD);
-    const ex = origin.x + dx * t, ey = origin.y + dy * t, ez = origin.z + dz * t;
-    if (p < 2) FX.tracer(c, tStart, ex, ey, ez, GunSkin.tracerCol(g));
-    if (p === 0) { _shotEnd[0] = ex; _shotEnd[1] = ey; _shotEnd[2] = ez; _shotEnd[3] = h.type || 0; }
-    const fall = h.t > d.range ? clamp(1 - (h.t - d.range) / (d.range * 1.4), 0.35, 1) : 1;
-    if (h.type === 'char') {
-      if (skFx && h.char.alive && !sameTeam(c, h.char) && !(G.dm && h.char.spawnProt > G.time)) SkinFx.hit(h.char, ex, ey, ez, dx, dy, dz, skFx, c);
-      if (h.char.alive && !sameTeam(c, h.char)) hitFoe = true;
-      applyDamage(h.char, d.dmg * fall, h.part, c, wi.id, ex, ey, ez);
-      FX.impact(ex, ey, ez, 'blood');
-    } else if (h.type === 'veh') {
-      Veh.damage(h.veh, d.dmg * fall, c, wi.id);
-      FX.impact(ex, ey, ez, h.veh.T.animal ? 'blood' : 'spark'); if (p === 0) Audio.impact({ x: ex, y: ey, z: ez }, !!h.veh.T.animal);
-      if (c.isPlayer && !h.veh.dead) HUD.hitmarker(false, false);
-    } else if (h.type === 'sky') { SkyTower.hit(h.tur, d.dmg * fall, c); FX.impact(ex, ey, ez, 'spark'); if (p === 0) Audio.impact({ x: ex, y: ey, z: ez }, false); }   // v37.92 보안 포탑
-    else if (h.type === 'wall' && h.box && h.box.door) Doors.hit(h.box, d.dmg * fall, ex, ey, ez, dx, dz);   // v32 닫힌 문: 맞으면 흔들리고 어느 정도 맞으면 부서짐 (08_doors.js)
-    else if (h.type) { FX.impact(ex, ey, ez, h.type === 'terrain' ? 'dirt' : 'spark'); if (p === 0) Audio.impact({ x: ex, y: ey, z: ez }, false); }
+    if (p === 0) { _shotD[0] = dx; _shotD[1] = dy; _shotD[2] = dz; }
+    Bal.fire(c, wi.id, origin, tStart, dx, dy, dz, sh, { p, col, sk: skFx, vis });
   }
-  if (hitFoe && c.isPlayer) G.stats.hits++;
-  // 이 발로 처치해 웨폰 데스매치 총이 바뀌었으면(applyDamage → swapWeapon) 새 총에 레버·볼트 순환·탄피·반동을 넘기지 않는다
-  const swapped = c.weapon !== wi;
-  if (!swapped) c.bloom = Math.min(c.bloom + d.recoil * (wi.att.muzzle ? ITEMS.comp.recoilMul : 1) * (d.cls === 'LMG' && c.stance === 'prone' ? 0.45 : d.cls === 'SG' ? 0.5 : 1) * 0.22, 4);
+  c.bloom = Math.min(c.bloom + d.recoil * (wi.att.muzzle ? ITEMS.comp.recoilMul : 1) * (d.cls === 'LMG' && c.stance === 'prone' ? 0.45 : d.cls === 'SG' ? 0.5 : 1) * 0.22, 4);
   FX.flash(c, g, meta, tStart, dir, d);
-  if (g && g.userData.skin && !swapped) GunSkin.shot(g, c);   // 울트라레어 총기 스킨: 색 화염·불씨/스파크·몸체 빛
-  if (!swapped) {
-    if (d.cycle) { if (wi.mag > 0) c.cycle = { kind: d.cycle, t: 0, ev: 0, ejected: false, total: d.cycleT || CYCLE[d.cycle].total, shot: true }; }   // shot: 쏜 뒤의 노리쇠·펌프·레버 — 총소리의 일부(옛 소리)
-    else if (d.rKind !== 'break') ejectCase(c, d); // 중절식은 장전할 때 꺼낸다
-    if (d.cls === 'PISTOL') c.slideKick = 0.09;
-  }
-  Audio.gunshot(origin, wi.id, c.isPlayer, isIndoor(c.pos.x, c.pos.z, c.pos.y), !swapped && g && g.userData.skin ? g.userData.skin.upgX : null, swapped ? null : GunSnd.ofChar(c, wi.id, g));   // v30.6 고급 스킨 전용 총성 (봇도 같은 길)
+  if (g && g.userData.skin) GunSkin.shot(g, c);   // 울트라레어 총기 스킨: 색 화염·불씨/스파크·몸체 빛
+  if (d.cycle) { if (wi.mag > 0) c.cycle = { kind: d.cycle, t: 0, ev: 0, ejected: false, total: d.cycleT || CYCLE[d.cycle].total, shot: true }; }   // shot: 쏜 뒤의 노리쇠·펌프·레버 — 총소리의 일부(옛 소리)
+  else if (d.rKind !== 'break') ejectCase(c, d); // 중절식은 장전할 때 꺼낸다
+  if (d.cls === 'PISTOL') c.slideKick = 0.09;
+  Audio.gunshot(origin, wi.id, c.isPlayer, isIndoor(c.pos.x, c.pos.z, c.pos.y), g && g.userData.skin ? g.userData.skin.upgX : null, GunSnd.ofChar(c, wi.id, g));   // v30.6 고급 스킨 전용 총성 (봇도 같은 길)
   G.noises.push({ x: origin.x, y: origin.y, z: origin.z, t: G.time, r: d.cls === 'SMG' || d.cls === 'PISTOL' ? 160 : d.ammo === 'a300' || d.ammo === 'a50' ? 380 : 260, by: c, kind: 'shot' });
-  if (G.net) Net.sendShot(c, tStart, _shotEnd, wi.id, _shotEnd[3]); // 같이 하기: 다른 기기에 총성·탄도 표시
+  if (G.net) Net.sendShot(c, origin, _shotD, wi.id); // 같이 하기: 다른 기기에 총성 · 날아가는 탄 표시
   return true;
 }
-const _shotEnd = [0, 0, 0, 0];
+const _shotD = [0, 0, 0], _bd = new THREE.Vector3();
 // ---------- 판처파우스트 (v21): 날아가는 로켓 ----------
 //  눈(origin)에서 조준 방향으로 rv m/s + 약한 중력(rg). 1/60초마다 벽·지형·차량·사람·물을 확인해 닿으면 폭발, 2.8초 지나면 공중에서 터짐
 //  모양은 총구(탄두 자리)에서 출발해 0.18초 동안 실제 궤적(눈높이)으로 합쳐진다 → 화면에서도 총에서 나가고, 조준한 곳에 정확히 맞음
@@ -50008,7 +50133,7 @@ function updateNadeQ(c, dt) {
 // 투척물은 1/60초 단위로 나눠 계산 → 프레임률과 상관없이 궤적 미리보기와 같은 곳에 떨어진다
 function updateProjectiles(dt) {
   const n = Math.max(1, Math.ceil(dt * 60 - 1e-6));
-  for (let k = 0; k < n; k++) { stepProjectiles(dt / n); if (ROCKETS.length) stepRockets(dt / n); }
+  for (let k = 0; k < n; k++) { stepProjectiles(dt / n); if (ROCKETS.length) stepRockets(dt / n); if (Bal.list.length) Bal.step(dt / n); }
   for (let i = SMOKES.length - 1; i >= 0; i--) { const s = SMOKES[i]; if (!FX.updateSmoke(s, dt)) SMOKES.splice(i, 1); }
   Hazard.update(dt);
 }
@@ -50249,7 +50374,7 @@ function smokeBlocks(ox, oy, oz, dx, dy, dz, L) {
 
 // ---------- 시각 효과 ----------
 const FX = (() => {
-  let scene = null, tracers = [], dots = [], flashes = [], dotTex = null, smokeTex = null, ti = 0, di = 0, fi = 0;
+  let scene = null, dots = [], flashes = [], dotTex = null, smokeTex = null, di = 0, fi = 0;
   let starTex = null, flameTex = null, vmFlash = null, cases = [], bursts = [], trails = [];
   function tex(soft, size = 64) {
     const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
@@ -50261,16 +50386,11 @@ const FX = (() => {
     // v24.02 휘두르기 자국 띠는 경기가 바뀌어도 다시 씀 — 장면에서 빼고 숨기고 점을 비움 (예전엔 목록만 비워, 1인칭 띠가 경기마다 다시 쓰는 뷰모델 장면에 남아
     //  휘두르는 중에 멈추고 나가면 다음 경기 1인칭 화면에 멈춘 자국이 떠 있을 수 있었다) · 재질은 지우지 않음 — 지우면 셰이더가 풀려 경기마다 첫 휘두르기에 다시 컴파일(끊김)
     for (const tr of trails) { if (tr.m.parent) tr.m.parent.remove(tr.m); tr.m.visible = false; tr.n = 0; }
-    scene = sc; tracers = []; dots = []; flashes = []; bursts = [];
+    scene = sc; dots = []; Bal.init(sc); flashes = []; bursts = [];
     SkinFx.init(sc); Hazard.init(sc); Crates.init(sc); DropFx.init(sc);   // v31.2 강하 효과   // v22 불·자기장 수류탄 · 시체 상자도 경기마다 새로
     // v23 근접 무기 스킨 처치 효과: 판 풀을 새 장면에 (첫 두 프레임 미리 그림)
     MeleeFx.init(sc);
     dotTex = dotTex || tex(0.35); smokeTex = smokeTex || tex(0.6, 128);
-    for (let i = 0; i < 40; i++) {
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 1], 3));
-      const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.8 }));
-      l.visible = false; l.frustumCulled = false; scene.add(l); tracers.push({ l, life: 0 });
-    }
     for (let i = 0; i < 120; i++) {   // v21: 로켓 연기 꼬리 때문에 70 → 120
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, depthWrite: false }));
       s.visible = false; scene.add(s); dots.push({ s, life: 0, max: 1, grow: 1, vy: 0 });
@@ -50347,15 +50467,6 @@ const FX = (() => {
         else { c.vel.set(0, 0, 0); c.spin.set(0, 0, 0); c.obj.rotation.x = Math.PI / 2; }
       }
     }
-  }
-  function tracer(c, o, ex, ey, ez, col) {
-    if (!scene) return;
-    // 멀리 있는 봇의 탄도는 생략 (성능)
-    if (!c.isPlayer && G.player && Math.hypot(o.x - G.player.pos.x, o.z - G.player.pos.z) > 180) return;
-    const t = tracers[ti++ % tracers.length], p = t.l.geometry.attributes.position;
-    const sx = c.isPlayer ? o.x : o.x, sy = o.y, sz = o.z;
-    p.setXYZ(0, sx, sy, sz); p.setXYZ(1, ex, ey, ez); p.needsUpdate = true; t.l.geometry.computeBoundingSphere();
-    t.l.visible = true; t.life = 0.06; t.l.material.opacity = 0.75; t.l.material.color.setHex(col || 0xffe2a0);
   }
   function puff(x, y, z, color, size, life, grow, vy) {
     if (!scene) return;
@@ -50451,7 +50562,6 @@ const FX = (() => {
     return true;
   }
   function update(dt) {
-    for (const t of tracers) if (t.life > 0) { t.life -= dt; t.l.material.opacity = Math.max(0, t.life / 0.06) * 0.75; if (t.life <= 0) t.l.visible = false; }
     for (const d of dots) if (d.life > 0) {
       d.life -= dt; const k = 1 - d.life / d.max;
       d.s.scale.setScalar(d.base * (1 + k * d.grow)); d.s.material.opacity = Math.max(0, 1 - k); d.s.position.y += d.vy * dt;
@@ -50467,7 +50577,7 @@ const FX = (() => {
     // v23 근접 무기 스킨 처치 효과
     MeleeFx.update(dt); ItemFx.update(dt);
   }
-  return { init, tracer, impact, flash, casing, explosion, grenadeMesh, smoke, updateSmoke, update, puff, flame, blast, flashBurst, trail };
+  return { init, impact, flash, casing, explosion, grenadeMesh, smoke, updateSmoke, update, puff, flame, blast, flashBurst, trail };
 })();
 
 // ---------- 06_combat_lob.js ----------
@@ -52503,6 +52613,10 @@ class Brain {
       if (this.aimHead) tgt.eye(_t);
     } else _t.set(tr.x, tr.y + 1.2, tr.z);
     c.eye(_e);
+    { // v44.5 탄도: 닿을 때까지 걸리는 시간만큼 앞을, 떨어지는 만큼 위를 겨눔 (점사마다 어림이 조금씩 다름 — 쉬움일수록 크게 틀림)
+      const id = c.weapon.id, D = _e.distanceTo(_t); _t.y += Bal.hold(id, D);
+      if (tr.visible) { const v = tgt.veh, T = Bal.time(id, D) * (this.leadK || 1); _t.x += (v ? v.vx : tgt.vel.x) * T; _t.z += (v ? v.vz : tgt.vel.z) * T; }
+    }
     const yaw = Math.atan2(_t.x - _e.x, _t.z - _e.z) + this.errYaw;
     const pitch = Math.atan2(_t.y - _e.y, Math.hypot(_t.x - _e.x, _t.z - _e.z)) + this.errPitch;
     const turn = clamp(dt * 7, 0, 1);
@@ -52520,7 +52634,7 @@ class Brain {
     if (fireWeapon(c, _e, _d)) {
       c.lastShotT = G.time;
       const mode = fireMode(c.weapon), autoish = mode === 'auto' || mode === 'slow';
-      if (this.burstLeft <= 0) { this.burstLeft = mode === 'burst' ? wd.burstN : autoish ? rndi(d.burst[0], d.burst[1]) * (wd.cls === 'LMG' ? 2 : 1) : 1; this.aimHead = Math.random() < d.headshot; }
+      if (this.burstLeft <= 0) { this.burstLeft = mode === 'burst' ? wd.burstN : autoish ? rndi(d.burst[0], d.burst[1]) * (wd.cls === 'LMG' ? 2 : 1) : 1; this.aimHead = Math.random() < d.headshot; const q = { easy: 0.55, normal: 0.32, hard: 0.16 }[d.key] || 0.07; this.leadK = 1 + rnd(-q, q); }
       this.burstLeft--;
       if (mode === 'burst' && this.burstLeft <= 0) c.fireCd = Math.max(c.fireCd, wd.burstGap);
       if (this.burstLeft <= 0) this.pauseT = rnd(d.pause[0], d.pause[1]) * (autoish ? 1 : mode === 'burst' ? 0.45 : 0.6) + (dist > 80 ? 0.3 : 0);
@@ -55199,7 +55313,7 @@ const SkyTower = (() => {
     tg.chest(_c); const hit = Math.random() < HK.hit * (tg.anim && tg.anim.speed > 3 ? 0.75 : 1);
     const ex = _c.x + (hit ? 0 : rnd(-0.9, 0.9)), ey = _c.y + (hit ? 0 : rnd(-0.5, 0.7)), ez = _c.z + (hit ? 0 : rnd(-0.9, 0.9));
     const o = { x: t.x + Math.sin(t.yaw) * 0.6, y: t.y - 0.05 - Math.sin(t.head.rotation.x) * 0.5, z: t.z + Math.cos(t.yaw) * 0.6 };
-    FX.tracer(TC, o, ex, ey, ez, 0xff6a4a); Audio.gunshot(o, 'vector', false, true);
+    Bal.streak(TC, o, ex, ey, ez, 0xff6a4a); Audio.gunshot(o, 'vector', false, true);
     if (!hit) { FX.impact(ex, ey, ez, 'spark'); return; }
     if (real) applyDamage(tg, HK.tDmg, 'body', null, 'turret', ex, ey, ez);
   }
@@ -63505,6 +63619,15 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v44.5', d: '2026-12-28', t: '모든 총에 탄속 · 탄낙 적용', items: [
+    '쏘는 순간 끝까지 닿던 총알이 이제 실제로 날아갑니다 — 모든 총에 저마다의 탄속이 있고, 공기 저항으로 느려지며 아래로 떨어집니다. 멀리 있는 적은 조금 위를, 달리는 적은 앞을 겨눠야 맞습니다',
+    '100m(기관단총 50m · 권총 40m · 산탄총 25m)까지는 겨눈 곳에 거의 그대로 맞습니다. M416 으로 200m 는 약 30cm, 300m 는 약 1m 아래에 맞고, 탄이 느린 기관단총 · 권총은 훨씬 많이 떨어집니다',
+    'AWM · AMR · Mini14 는 빠르고 곧게, AKM · Beryl · DP-28 은 조금 느리게, 토미건 · 벡터 · 산탄총은 느리게 날아갑니다',
+    '3 · 4 · 6 · 8배율 조준선의 아래 눈금이 지금 든 총의 실제 낙차에 맞춰 그려집니다 — 숫자는 거리(백 m), 그 거리의 적에게 그 눈금을 맞추면 됩니다',
+    '날아가는 총알의 빛줄기가 보이고, 적의 총알이 머리 곁을 지나가면 피융 소리가 납니다',
+    '봇도 거리와 움직임에 맞춰 앞과 위를 겨눕니다 (쉬움일수록 어림이 많이 틀림) · 총의 피해량 · 거리에 따른 피해 감소는 그대로입니다',
+    '같이 하기 — 이번 판과 이전 판은 총알 방식이 달라 함께 경기할 수 없습니다. 친구와 모두 새로고침해 주세요',
+  ] },
   { v: 'v44.4', d: '2026-12-28', t: '배율 조준경 화면 개편 — 렌즈 안만 확대', items: [
     '2 · 3 · 4 · 6 · 8배율 조준경과 Win94 조준경 — 화면 전체가 검은 원으로 덮이던 것을 없앴습니다. 이제 조준경 뒷모습이 화면 가운데에 그대로 보이고 렌즈 안만 확대되며, 둘레는 맨눈 시야 그대로라 옆에서 오는 적도 보입니다',
     '조준경 뒷모습을 여섯 가지 모두 새로 만들었습니다 — 2배 골진 고무 눈받이 · 3배 볼트 넷 달린 프리즘 몸통 · 4배 네모난 단조 몸통과 붉은 광섬유 · 6배 · 8배 눈금 고리와 큰 다이얼 · Win94 놋쇠 띠. 고리에는 글자와 눈금이 새겨져 있습니다',
@@ -68230,7 +68353,7 @@ const DM = (() => {
     G.frozen = R.ph !== 'fight';
     const my = G.player ? G.player.team : 0;
     if (e.ph === 'prep') {
-      if (e.lo) S.loadout = e.lo;
+      if (e.lo) S.loadout = e.lo; Bal.clear();   // 지난 라운드에 쏜 탄이 새 라운드에 맞지 않게
       for (const c of CHARS) if (mine(c)) spawn(c, true);
       banner(`라운드 ${R.n} · ${loName(S.loadout)}`, 'prep');
     } else if (e.ph === 'fight') {
@@ -73422,7 +73545,7 @@ const HUD = (() => {
     const chOn = ground && adsE < 0.3; setSt($('crosshair'), 'display', chOn ? '' : 'none'); Xhair.frame(p, dt, chOn);
     // 배율 조준경: 렌즈 안에만 조준선 (확대 화면 · 조준경은 09_player_scope.js) / 레드닷·홀로: 유리 위에 빛나는 조준점
     const scopeOn = ground && si && si.mag && Scope.live && Scope.S.k > 0.3, sr = $('scopeRet'); if (sr.hidden === scopeOn) sr.hidden = !scopeOn;
-    if (scopeOn) { const R = Scope.S.r0 * innerHeight / 2, k = si.key + innerWidth + 'x' + innerHeight; if (scopeKey !== k) { drawRet(si.key, R); scopeKey = k; } setSt(sr, 'opacity', clamp((Scope.S.k - 0.3) / 0.5, 0, 1).toFixed(2)); retClip(sr, R); }
+    if (scopeOn) { const R = Scope.S.r0 * innerHeight / 2, id = p.weapon ? p.weapon.id : 'm416', k = si.key + id + innerWidth + 'x' + innerHeight; if (scopeKey !== k) { drawRet(si.key, R, id, si.zoom); scopeKey = k; } setSt(sr, 'opacity', clamp((Scope.S.k - 0.3) / 0.5, 0, 1).toFixed(2)); retClip(sr, R); }
     const rt = $('reticle'), dotOn = ground && si && (si.key === 'reddot' || si.key === 'holo') && adsE > 0.8 && !p.rl;
     rt.hidden = !dotOn;
     if (dotOn) { if (reticleKey !== si.key + innerHeight) { drawDot(si.key); reticleKey = si.key + innerHeight; } rt.style.opacity = clamp((adsE - 0.8) / 0.15, 0, 1); }
@@ -73739,6 +73862,7 @@ const HUD = (() => {
     setSt(sr, 'clipPath', 'circle(' + (z.ry * innerHeight / 2 * 0.985).toFixed(1) + 'px at ' + (c + z.cx * innerWidth / 2).toFixed(1) + 'px ' + (c - z.cy * innerHeight / 2).toFixed(1) + 'px)');
   }
   // 조준선 그림 — 검은 선(ink) + 빛나는 붉은 부분(lit) · E = 렌즈 밖까지(판이 어긋나도 끝이 보이지 않게)
+  //  marks(최소 간격) = 그 총의 실제 탄낙(06_ballistics.js)에서 계산한 거리 눈금 [화면 아래로 px, 백 m] — 조준점 대신 그 눈금을 적에게 맞추면 그 거리에서 맞음 · F = 1 라디안의 화소 수
   const ARMS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const RETICLES = {
     // 2배: 굵은 기둥 → 가는 십자(위는 비움) · 붉은 원 + 점 (가까운 거리 빠른 조준)
@@ -73747,45 +73871,50 @@ const HUD = (() => {
       L(cx - R * 0.68, cy, cx - R * 0.2, cy, 1.2 * k); L(cx + R * 0.2, cy, cx + R * 0.68, cy, 1.2 * k); L(cx, cy + R * 0.2, cx, cy + R * 0.68, 1.6 * k);
       lit(() => { c.lineWidth = 1.8 * k; c.beginPath(); c.arc(cx, cy, R * 0.15, 0, TAU); c.stroke(); c.beginPath(); c.arc(cx, cy, 2.3 * k, 0, TAU); c.fill(); });
     },
-    // 3배: 붉은 말굽(아래가 트임) + 가운데 점 · 아래로 낙차 점·눈금(4·5·6·8 백 m)
-    x3({ c, cx, cy, R, k, E, L, D, T, lit }) {
+    // 3배: 붉은 말굽(아래가 트임) + 가운데 점 · 아래로 낙차 점·눈금(백 m)
+    x3({ c, cx, cy, R, k, E, L, D, T, lit, marks }) {
       L(cx - E, cy, cx - R * 0.62, cy, 3.6 * k); L(cx + R * 0.62, cy, cx + E, cy, 3.6 * k); L(cx, cy + R * 0.62, cx, cy + E, 3.6 * k);
       L(cx - R * 0.62, cy, cx - R * 0.13, cy, 1.1 * k); L(cx + R * 0.13, cy, cx + R * 0.62, cy, 1.1 * k); L(cx, cy + R * 0.11, cx, cy + R * 0.62, 1 * k);
-      [[0.17, '4'], [0.26, '5'], [0.36, '6'], [0.48, '8']].forEach(([f, n], i) => { const w = R * (0.05 - i * 0.008); L(cx - w, cy + R * f, cx + w, cy + R * f, 1.2 * k); D(cx, cy + R * f, 1.8 * k); T(n, cx + w + 5 * k, cy + R * f, 'left'); });
+      marks(6 * k).forEach(([y, n], i) => { const w = R * Math.max(0.02, 0.05 - i * 0.008), s = i % 2 ? -1 : 1; L(cx - w, cy + y, cx + w, cy + y, 1.2 * k); D(cx, cy + y, 1.5 * k); T(n, cx + s * (w + 4 * k), cy + y, s > 0 ? 'left' : 'right'); });
       lit(() => { c.lineWidth = 2.3 * k; c.beginPath(); c.arc(cx, cy, R * 0.075, Math.PI * 0.5 + 0.6, Math.PI * 2.5 - 0.6); c.stroke(); c.beginPath(); c.arc(cx, cy, 2 * k, 0, TAU); c.fill(); });
     },
-    // 4배: 빛나는 쐐기(광섬유 주황) · 굵은 옆 기둥 · 아래 낙차 사다리(3·4·5·6·8 백 m, 멀수록 좁고 촘촘)
-    x4({ c, cx, cy, R, k, E, L, T, lit }) {
+    // 4배: 빛나는 쐐기(광섬유 주황) · 굵은 옆 기둥 · 아래 낙차 사다리(백 m, 멀수록 좁게)
+    x4({ c, cx, cy, R, k, E, L, T, lit, marks }) {
       L(cx - E, cy, cx - R * 0.55, cy, 4 * k); L(cx + R * 0.55, cy, cx + E, cy, 4 * k); L(cx, cy + R * 0.66, cx, cy + E, 4 * k);
       L(cx - R * 0.55, cy, cx - R * 0.09, cy, 1.1 * k); L(cx + R * 0.09, cy, cx + R * 0.55, cy, 1.1 * k); L(cx, cy + R * 0.075, cx, cy + R * 0.66, 1.2 * k);
-      [[0.12, 0.075, '3'], [0.19, 0.062, '4'], [0.27, 0.05, '5'], [0.36, 0.04, '6'], [0.5, 0.028, '8']].forEach(([f, w, n]) => { L(cx - R * w, cy + R * f, cx + R * w, cy + R * f, 1.3 * k); T(n, cx - R * w - 5 * k, cy + R * f, 'right'); });
+      marks(6 * k).forEach(([y, n], i) => { const w = R * Math.max(0.028, 0.075 - i * 0.011), s = i % 2 ? 1 : -1; L(cx - w, cy + y, cx + w, cy + y, 1.3 * k); T(n, cx + s * (w + 4 * k), cy + y, s > 0 ? 'left' : 'right'); });
       lit(() => { c.lineWidth = 2.7 * k; c.lineJoin = 'miter'; c.beginPath(); c.moveTo(cx - R * 0.045, cy + R * 0.052); c.lineTo(cx, cy); c.lineTo(cx + R * 0.045, cy + R * 0.052); c.stroke(); c.lineWidth = 1.4 * k; c.beginPath(); c.moveTo(cx, cy + R * 0.012); c.lineTo(cx, cy + R * 0.05); c.stroke(); }, '#ff5a22');
     },
-    // 6배: 밀 도트 듀플렉스 — 굵은 기둥 · 가는 십자 · 팔마다 점 5개(끝 점은 조금 크게) · 가운데 붉은 점
-    x6({ c, cx, cy, R, k, E, L, D, lit }) {
+    // 6배: 밀 도트 듀플렉스 — 굵은 기둥 · 가는 십자 · 옆 · 위 팔마다 점(5밀 = 100m 에서 0.5m 간격, 앞지르기 어림) · 아래는 거리 눈금 · 가운데 붉은 점
+    x6({ c, cx, cy, R, k, E, L, D, T, lit, marks, F }) {
       for (const [dx, dy] of ARMS) {
         L(cx + dx * E, cy + dy * E, cx + dx * R * 0.46, cy + dy * R * 0.46, 4.4 * k); L(cx + dx * R * 0.46, cy + dy * R * 0.46, cx + dx * R * 0.012, cy + dy * R * 0.012, 1 * k);
-        for (let i = 1; i <= 5; i++) D(cx + dx * R * 0.077 * i, cy + dy * R * 0.077 * i, (i === 5 ? 2.2 : 1.6) * k);
+        if (dy <= 0) for (let i = 1; F * 0.005 * i < R * 0.44; i++) D(cx + dx * F * 0.005 * i, cy + dy * F * 0.005 * i, (i % 5 ? 1.6 : 2.3) * k);
       }
+      marks(7 * k).forEach(([y, n], i) => { const w = R * 0.034, s = i % 2 ? -1 : 1; L(cx - w, cy + y, cx + w, cy + y, 1.2 * k); T(n, cx + s * (w + 4 * k), cy + y, s > 0 ? 'left' : 'right'); });
       lit(() => { c.beginPath(); c.arc(cx, cy, 2 * k, 0, TAU); c.fill(); });
     },
-    // 8배 (새로): 정밀 트리 — 가는 십자에 0.04R 눈금(5칸마다 길게 + 숫자) · 아래로 줄마다 점이 늘어나는 바람·낙차 트리 · 떠 있는 붉은 점 + 가는 고리
-    x8({ c, cx, cy, R, k, E, L, D, T, lit }) {
+    // 8배: 정밀 트리 — 옆 · 위 팔에 2밀 눈금(10밀마다 길게 + 숫자) · 아래로 거리 눈금마다 앞지르기 점(4밀 간격)이 늘어나는 트리 · 떠 있는 붉은 점 + 가는 고리
+    x8({ c, cx, cy, R, k, E, L, D, T, lit, marks, F }) {
       for (const [dx, dy] of ARMS) {
         L(cx + dx * E, cy + dy * E, cx + dx * R * 0.62, cy + dy * R * 0.62, 4 * k); L(cx + dx * R * 0.62, cy + dy * R * 0.62, cx + dx * R * 0.024, cy + dy * R * 0.024, 0.9 * k);
-        for (let i = 1; i <= 14; i++) {
-          if (dy < 0 && i > 6) break;
-          const h = R * (i % 5 ? 0.011 : 0.026), x = cx + dx * R * 0.04 * i, y = cy + dy * R * 0.04 * i; L(x - dy * h, y - dx * h, x + dy * h, y + dx * h, (i % 5 ? 0.8 : 1.1) * k);
-          if (!(i % 5) && dx > 0) T(String(i), x, y - R * 0.045, 'center'); else if (!(i % 5) && dy > 0) T(String(i), x + R * 0.04, y, 'left');
+        if (dy <= 0) for (let i = 1, u = F * 0.002; u * i < R * (dy ? 0.3 : 0.6); i++) {
+          const h = R * (i % 5 ? 0.011 : 0.026), x = cx + dx * u * i, y = cy + dy * u * i; L(x - dy * h, y - dx * h, x + dy * h, y + dx * h, (i % 5 ? 0.8 : 1.1) * k);
+          if (!(i % 5) && dx > 0) T(String(i * 2), x, y - R * 0.045, 'center');
         }
       }
-      for (let j = 1; j <= 6; j++) for (let i = 1; i <= j; i++) for (const s of [-1, 1]) D(cx + s * R * 0.04 * i, cy + R * 0.08 * j, 1.15 * k);
+      marks(8 * k).forEach(([y, n], i) => {
+        const w = R * 0.026, u = F * 0.004; L(cx - w, cy + y, cx + w, cy + y, 1.1 * k); T(n, cx - R * 0.036 - u * (i + 1) - 3 * k, cy + y, 'right');
+        for (let j = 1; j <= i + 1; j++) for (const s of [-1, 1]) D(cx + s * (w + u * j * 0.999), cy + y, 1.05 * k);
+      });
       lit(() => { c.beginPath(); c.arc(cx, cy, 1.8 * k, 0, TAU); c.fill(); c.globalAlpha = 0.8; c.lineWidth = 1.1 * k; c.beginPath(); c.arc(cx, cy, R * 0.022, 0, TAU); c.stroke(); }, '#ff3328');
     },
     // Win94 고전 듀플렉스: 바깥 굵은 기둥 + 가운데 가는 십자 (빛나는 점 없음)
     w94({ cx, cy, R, k, E, L }) { for (const [dx, dy] of ARMS) { L(cx + dx * E, cy + dy * E, cx + dx * R * 0.3, cy + dy * R * 0.3, 5 * k); L(cx + dx * R * 0.3, cy + dy * R * 0.3, cx, cy, 1.1 * k); } },
   };
-  function drawRet(key, R) {
+  function drawRet(key, R, id, zoom) {
+    const F = innerHeight / 2 / Math.tan(magFov(78, zoom) * DEG / 2), mx = ITEMS[id] && ITEMS[id].range ? ITEMS[id].range * 2.4 : 600;
+    const marks = (gap) => { const o = []; let last = 0; for (const n of [2, 3, 4, 5, 6, 7, 8, 10]) { const y = Bal.hold(id, n * 100) / (n * 100) * F; if (n * 100 > mx || y > R * 0.82) break; if (y - last < gap) continue; o.push([y, String(n)]); last = y; } return o; };
     const cv = $('scopeRet'), dpr = Math.min(2, window.devicePixelRatio || 1), S = Math.ceil(R * 2.5);
     cv.width = cv.height = Math.round(S * dpr); cv.style.width = cv.style.height = S + 'px';
     const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, S, S);
@@ -73794,7 +73923,7 @@ const HUD = (() => {
     const D = (x, y, r) => { c.fillStyle = ink; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
     const T = (s, x, y, al) => { c.fillStyle = ink; c.font = '600 ' + Math.round(11 * k) + 'px "Saira Condensed", Arial, sans-serif'; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(s, x, y); };
     const lit = (fn, col) => { c.save(); c.shadowColor = 'rgba(255,46,26,0.9)'; c.shadowBlur = 6 * k; c.strokeStyle = c.fillStyle = col || '#ff3b2f'; fn(); c.restore(); };
-    (RETICLES[key] || RETICLES.x4)({ c, cx, cy, R, k, E, L, D, T, lit });
+    (RETICLES[key] || RETICLES.x4)({ c, cx, cy, R, k, E, L, D, T, lit, marks, F });
   }
   // 레드닷 · 홀로 (#reticle · 화면 높이 비례): 레드닷 = 또렷한 점 하나(번짐 + 뜨거운 가운데) · 홀로 = 원 + 위·옆 안쪽 눈금 + 아래 낙차 점 + 가운데 점, 홀로그램 잔 알갱이
   function drawDot(key) {
@@ -77682,7 +77811,7 @@ const MM = (() => {
 //  5 = v32 새 칼덴 섬(아이언리지를 합침 — 월드가 다름) · 문·울타리 'dz' (welcome·rjs·rsy 의 dz 상태)
 //  8 = v37 차량 난투 경기장 3곳(cfg.arena) · 말 · 새 'dmx' 신호(불화살 ar · 최후의 돌격 ls · 관중 선물 gf)
 //  17 = v44 차량 난투 8 대 8 · 넓어진 경기장 · 새 차 셋 · 새 'dmx' 신호(작살 hk · 얼음 구멍 dp · 얼음 깨짐 tw)
-const NET_VER = 18 + (LD_DEMO ? 1000 : 0);   // 데모 빌드(00_channel.js)는 +1000 — 매칭 대기열 · 경기 설정이 운영 화면과 섞이지 않게 · v44.21: 18 — 도로 마무리(도로 밑 · 길 옆 땅 높이 · 산길 굽이) · 기지 철조망 문 · 차 놓는 자리가 달라져 옛 화면과 나눔 · v42.6: 16 — 도로 다듬기(02_world_road.js — 도로 밑 높이맵 · 표면이 달라져 같은 자리 땅 높이가 다름)로 옛 화면과 나눔 · v42.1: 15 — 새 차종 2인승 세단(옛 화면은 coupe 를 몰라 차량 목록이 어긋남)으로 옛 화면과 나눔 · v42: 14 — 새 차종 버기(옛 화면은 buggy 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v40: 13 — 새 차종 자전거(옛 화면은 bike 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v37.5: 12 — 같이 하기 경기의 개발자 치트('dv' 사건 · 자기장 멈춤 fz)로 옛 화면과 나눔 · v37.4: 11 — 세단 · UAZ · 픽업 강화(받는 피해 · 기절 · 불 — 기기마다 자기 차 피해)로 옛 화면과 나눔 · v37.3: 10 — 말 내구도 · 번개 질주(번개 자국 · 천둥 폭음 — 기기마다 자기 차 피해)가 달라져 옛 화면과 나눔 · v37.1: 9 — 말 천둥 창(새 사건 th) · 말 능력치가 달라져 옛 화면과 나눔 · v35: 6 — 새 게임 종류(난투전)를 옛 화면이 받으면 경기를 열지 못하므로 버전을 나눔
+const NET_VER = 19 + (LD_DEMO ? 1000 : 0);   // 데모 빌드(00_channel.js)는 +1000 — 매칭 대기열 · 경기 설정이 운영 화면과 섞이지 않게 · v44.5: 19 — 총알이 날아감(탄속 · 탄낙 — 'shot' 이 닿은 곳 대신 쏜 방향을 보냄)으로 옛 화면과 나눔 · v44.21: 18 — 도로 마무리(도로 밑 · 길 옆 땅 높이 · 산길 굽이) · 기지 철조망 문 · 차 놓는 자리가 달라져 옛 화면과 나눔 · v42.6: 16 — 도로 다듬기(02_world_road.js — 도로 밑 높이맵 · 표면이 달라져 같은 자리 땅 높이가 다름)로 옛 화면과 나눔 · v42.1: 15 — 새 차종 2인승 세단(옛 화면은 coupe 를 몰라 차량 목록이 어긋남)으로 옛 화면과 나눔 · v42: 14 — 새 차종 버기(옛 화면은 buggy 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v40: 13 — 새 차종 자전거(옛 화면은 bike 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v37.5: 12 — 같이 하기 경기의 개발자 치트('dv' 사건 · 자기장 멈춤 fz)로 옛 화면과 나눔 · v37.4: 11 — 세단 · UAZ · 픽업 강화(받는 피해 · 기절 · 불 — 기기마다 자기 차 피해)로 옛 화면과 나눔 · v37.3: 10 — 말 내구도 · 번개 질주(번개 자국 · 천둥 폭음 — 기기마다 자기 차 피해)가 달라져 옛 화면과 나눔 · v37.1: 9 — 말 천둥 창(새 사건 th) · 말 능력치가 달라져 옛 화면과 나눔 · v35: 6 — 새 게임 종류(난투전)를 옛 화면이 받으면 경기를 열지 못하므로 버전을 나눔
 // 받은 피해('hit')의 상한 = 이 게임에서 한 번에 줄 수 있는 가장 큰 피해 — 불러올 때 표에서 계산 (판처파우스트 직격 ITEMS.pzf.dmg 가 가장 큼)
 //  보내는 값은 머리(×2.1)·기절 중 머리(×1.5)·방어구를 셈하기 전 피해(맞은 쪽 applyDamage 가 곱함)라 그 전 값끼리 견준다:
 //  총 ITEMS dmg(산탄은 한 알씩 · 거리 감쇠 ≤ 1 · pzf = 직격) · 근접 무기 ITEMS dmg(머리는 ×0.72 로 줄여 보냄) · 주먹 PUNCH · 폭발 BLAST_DMG ·
@@ -78700,19 +78829,22 @@ const Net = (() => {
   }
 
   // ---------- 사격·투척 (보이기·소리) ----------
-  function sendShot(c, origin, end, wid, imp) { ev({ k: 'shot', c: c.id, o: [r2(origin.x), r2(origin.y), r2(origin.z)], e: [r2(end[0]), r2(end[1]), r2(end[2])], w: wid, i: imp || 0 }); }
-  const _o = new THREE.Vector3(), _dv = new THREE.Vector3();
+  const r4 = (v) => Math.round(v * 1e4) / 1e4;
+  // v44.5 o = 눈(실제 출발점) · d = 퍼짐까지 정해진 첫 탄의 방향 → 받은 기기가 같은 탄도로 날려 보임 (맞힘은 쏜 기기가 판정)
+  function sendShot(c, origin, dir, wid) { ev({ k: 'shot', c: c.id, o: [r2(origin.x), r2(origin.y), r2(origin.z)], d: [r4(dir[0]), r4(dir[1]), r4(dir[2])], w: wid }); }
+  const _o = new THREE.Vector3(), _dv = new THREE.Vector3(), _dv2 = new THREE.Vector3();
   function remoteShot(e) {
     const c = charById(e.c); if (!c || mine(c) || !G.scene) return;
-    const d = ITEMS[e.w]; if (!d) return;
-    _o.set(e.o[0], e.o[1], e.o[2]); _dv.set(e.e[0] - e.o[0], e.e[1] - e.o[1], e.e[2] - e.o[2]).normalize();
+    const d = ITEMS[e.w]; if (!d || !oget(BULLET, e.w) || !e.o || !e.d) return;
+    _o.set(+e.o[0], +e.o[1], +e.o[2]); _dv.set(+e.d[0], +e.d[1], +e.d[2]); if (!(_dv.lengthSq() > 0.5 && _dv.lengthSq() < 2) || !Number.isFinite(_o.x + _o.y + _o.z)) return; _dv.normalize();
     const g = gunObj(c), meta = g && g.userData.meta;
     const muzzle = meta ? gunWorldPoint(c, 0, meta.boreY, meta.muzzleZ + 0.01, new THREE.Vector3()) : null;
     const start = muzzle && muzzle.distanceTo(_o) < 3 ? muzzle : _o;
-    FX.tracer(c, start, e.e[0], e.e[1], e.e[2], GunSkin.tracerCol(g));
-    if (e.i) FX.impact(e.e[0], e.e[1], e.e[2], e.i === 'char' ? 'blood' : e.i === 'terrain' ? 'dirt' : 'spark');
-    const skd = g && g.userData.skin && g.userData.skin.d, skfx = skd && (skd.fx || skd.lite);
-    if (e.i === 'char' && skfx) SkinFx.hit(null, e.e[0], e.e[1], e.e[2], _dv.x, _dv.y, _dv.z, skfx, c);
+    const skd = g && g.userData.skin && g.userData.skin.d, sp = d.pellets ? d.spread * DEG * 0.6 : 0;
+    for (let p = 0; p < (d.pellets ? 6 : 1); p++) {   // 산탄은 곁의 알 몇 개를 비슷하게 (보이기만)
+      if (p) _dv2.set(_dv.x + rnd(-sp, sp), _dv.y + rnd(-sp, sp), _dv.z + rnd(-sp, sp)).normalize(); else _dv2.copy(_dv);
+      Bal.fire(c, e.w, _o, start, _dv2.x, _dv2.y, _dv2.z, null, { p, col: GunSkin.tracerCol(g), sk: !p && skd && (skd.fx || skd.lite), vis: !G.player || Math.hypot(_o.x - G.player.pos.x, _o.z - G.player.pos.z) < 260, remote: true });
+    }
     FX.flash(c, g, meta, start, _dv, d);
     if (g && g.userData.skin) GunSkin.shot(g, c);
     Audio.gunshot(_o, e.w, false, isIndoor(c.pos.x, c.pos.z, c.pos.y), g && g.userData.skin ? g.userData.skin.upgX : null, GunSnd.ofChar(c, e.w, g && g.userData.id === e.w ? g : null));   // v30.6 그 사람 총 스킨의 전용 총성
@@ -91146,7 +91278,7 @@ function disposeMatch() {
   // v23 근접 무기 스킨 처치 효과: 판 풀을 장면에서 뺌 (아래 장면 정리가 공유 판을 지우기 전에 · 판·재질은 다음 경기에 다시 씀)
   MeleeFx.dispose();
   SkinFx.init(null);   // v36.51 경기 장면에 남은 폭발·처치 효과를 함께 정리 — 로비에서 계속 돌면 지운 땅(W)의 높이를 묻다 오류 → 로비가 그려지지 않아 화면이 까맣거나 지난 경기 화면 (차량 난투의 차 폭발)
-  Scope.dispose(); Body.fogMax.value = 1; CV.objR = 0; CAPV.clear();   // v23 캐릭터 안개 상한·건물 표시 거리 되돌림 (로비·상점 화면의 캐릭터는 지형과 같은 안개) · 안개 상한을 씌운 차 목록
+  Scope.dispose(); Bal.init(null); Body.fogMax.value = 1; CV.objR = 0; CAPV.clear();   // v23 캐릭터 안개 상한·건물 표시 거리 되돌림 (로비·상점 화면의 캐릭터는 지형과 같은 안개) · 안개 상한을 씌운 차 목록
   if (!G.scene) return;
   Zone.dispose(G.scene); Airdrop.dispose(); FlareDrop.dispose(); MortarMark.hide(); Mortar.reset(); DropFx.reset(); Recall.dispose(); SkyTower.dispose(); Veh.dispose(); XmasFx.dispose(); Doors.dispose(); TeamPing.reset();   // 핑 점·링을 장면에서 뗌 (지난 장면이 메모리에 남지 않게)
   G.scene.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); });
@@ -91508,6 +91640,7 @@ G.update = function (dt) {
     if (G.sun) { G.sun.target.position.set(focus.x, focus.y, focus.z); G.sun.position.set(focus.x + G.sunDir.x * 150, focus.y + G.sunDir.y * 150, focus.z + G.sunDir.z * 150); }
     Audio.setListener(G.camera.position.x, G.camera.position.y, G.camera.position.z, p.yaw, p.mode === 'ground' && isIndoor(p.pos.x, p.pos.z, p.pos.y));
   }
+  Bal.draw();   // v44.5 날아가는 탄의 빛줄기 (카메라를 옮긴 뒤 — 06_ballistics.js)
   if (!G.training && !G.dm) ZoneFx.update(dt);   // v31.2 자기장 벽 전기 효과 — 카메라(관전 포함)를 옮긴 뒤 (08_zone_fx.js)
   if (!bg) DropFx.update(dt);   // v31.3 강하 효과 (카메라를 옮긴 뒤 — 띠가 카메라를 봄)
   if (!bg) HUD.update(dt);
@@ -91723,7 +91856,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { Scope, ScopeEye, get drawNow() { return drawNow; }, Sky, Photo, DFX, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get LobbyGarage() { return LobbyGarage; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Face, RealBody, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Push, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, VehPaint, VehArt, PaintFx, Veh, Skid, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, SkyTower, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get BotSkin() { return BotSkin; }, get DMX() { return DMX; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Perf() { return Perf; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, DemoBox, LD_DEMO, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { Scope, ScopeEye, Bal, BULLET, get drawNow() { return drawNow; }, Sky, Photo, DFX, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get LobbyGarage() { return LobbyGarage; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Face, RealBody, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Push, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, VehPaint, VehArt, PaintFx, Veh, Skid, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, SkyTower, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get BotSkin() { return BotSkin; }, get DMX() { return DMX; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Perf() { return Perf; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, DemoBox, LD_DEMO, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { Face.tick(false); GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));

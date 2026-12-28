@@ -808,6 +808,14 @@ const Audio = (() => {
       const t = ctx.currentTime;
       if (flesh) noise(out, t, 0.09, 'lowpass', 900, 1, 1); else { noise(out, t, 0.07, 'highpass', 2800, 1, 0.8); tone(out, t, 0.05, 'sine', 2600 + Math.random() * 1500, 1800, 0.12); }
     },
+    // v44.5 곁을 지나가는 총알: 가까울수록 크게 — 소리보다 빠르면 짧은 '딱' + 뒤따르는 바람, 느리면 바람만 (06_ballistics.js)
+    whiz(pos, k, fast) {
+      if (!ctx || !throttle('whiz', 0.05) || !voice(0.2)) return;
+      const out = spatial(pos, 0.2 + 0.42 * k, 40); if (!out) return;
+      const t = ctx.currentTime, j = 0.88 + Math.random() * 0.26;
+      if (fast) noise(out, t, 0.018, 'highpass', 3200 * j, 0.8, 1);
+      sweep(out, t + (fast ? 0.008 : 0), 0.17, 'bandpass', 4200 * j, 950 * j, 2.6, 0.5);
+    },
     // 주먹: 'swing' = 휘두르는 바람(대역 잡음이 위로 쓸렸다 내려감) / 'hit' = 몸통 울림(저역 사인) + 둔탁한 퍽 + 살 맞는 찰싹
     punch(pos, kind, own) {
       const hit = kind === 'hit', range = hit ? 45 : 22;

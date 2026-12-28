@@ -1197,6 +1197,10 @@ class Brain {
       if (this.aimHead) tgt.eye(_t);
     } else _t.set(tr.x, tr.y + 1.2, tr.z);
     c.eye(_e);
+    { // v44.5 탄도: 닿을 때까지 걸리는 시간만큼 앞을, 떨어지는 만큼 위를 겨눔 (점사마다 어림이 조금씩 다름 — 쉬움일수록 크게 틀림)
+      const id = c.weapon.id, D = _e.distanceTo(_t); _t.y += Bal.hold(id, D);
+      if (tr.visible) { const v = tgt.veh, T = Bal.time(id, D) * (this.leadK || 1); _t.x += (v ? v.vx : tgt.vel.x) * T; _t.z += (v ? v.vz : tgt.vel.z) * T; }
+    }
     const yaw = Math.atan2(_t.x - _e.x, _t.z - _e.z) + this.errYaw;
     const pitch = Math.atan2(_t.y - _e.y, Math.hypot(_t.x - _e.x, _t.z - _e.z)) + this.errPitch;
     const turn = clamp(dt * 7, 0, 1);
@@ -1214,7 +1218,7 @@ class Brain {
     if (fireWeapon(c, _e, _d)) {
       c.lastShotT = G.time;
       const mode = fireMode(c.weapon), autoish = mode === 'auto' || mode === 'slow';
-      if (this.burstLeft <= 0) { this.burstLeft = mode === 'burst' ? wd.burstN : autoish ? rndi(d.burst[0], d.burst[1]) * (wd.cls === 'LMG' ? 2 : 1) : 1; this.aimHead = Math.random() < d.headshot; }
+      if (this.burstLeft <= 0) { this.burstLeft = mode === 'burst' ? wd.burstN : autoish ? rndi(d.burst[0], d.burst[1]) * (wd.cls === 'LMG' ? 2 : 1) : 1; this.aimHead = Math.random() < d.headshot; const q = { easy: 0.55, normal: 0.32, hard: 0.16 }[d.key] || 0.07; this.leadK = 1 + rnd(-q, q); }
       this.burstLeft--;
       if (mode === 'burst' && this.burstLeft <= 0) c.fireCd = Math.max(c.fireCd, wd.burstGap);
       if (this.burstLeft <= 0) this.pauseT = rnd(d.pause[0], d.pause[1]) * (autoish ? 1 : mode === 'burst' ? 0.45 : 0.6) + (dist > 80 ? 0.3 : 0);

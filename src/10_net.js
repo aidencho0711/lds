@@ -27,7 +27,7 @@
 //  5 = v32 새 칼덴 섬(아이언리지를 합침 — 월드가 다름) · 문·울타리 'dz' (welcome·rjs·rsy 의 dz 상태)
 //  8 = v37 차량 난투 경기장 3곳(cfg.arena) · 말 · 새 'dmx' 신호(불화살 ar · 최후의 돌격 ls · 관중 선물 gf)
 //  17 = v44 차량 난투 8 대 8 · 넓어진 경기장 · 새 차 셋 · 새 'dmx' 신호(작살 hk · 얼음 구멍 dp · 얼음 깨짐 tw)
-const NET_VER = 18 + (LD_DEMO ? 1000 : 0);   // 데모 빌드(00_channel.js)는 +1000 — 매칭 대기열 · 경기 설정이 운영 화면과 섞이지 않게 · v44.21: 18 — 도로 마무리(도로 밑 · 길 옆 땅 높이 · 산길 굽이) · 기지 철조망 문 · 차 놓는 자리가 달라져 옛 화면과 나눔 · v42.6: 16 — 도로 다듬기(02_world_road.js — 도로 밑 높이맵 · 표면이 달라져 같은 자리 땅 높이가 다름)로 옛 화면과 나눔 · v42.1: 15 — 새 차종 2인승 세단(옛 화면은 coupe 를 몰라 차량 목록이 어긋남)으로 옛 화면과 나눔 · v42: 14 — 새 차종 버기(옛 화면은 buggy 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v40: 13 — 새 차종 자전거(옛 화면은 bike 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v37.5: 12 — 같이 하기 경기의 개발자 치트('dv' 사건 · 자기장 멈춤 fz)로 옛 화면과 나눔 · v37.4: 11 — 세단 · UAZ · 픽업 강화(받는 피해 · 기절 · 불 — 기기마다 자기 차 피해)로 옛 화면과 나눔 · v37.3: 10 — 말 내구도 · 번개 질주(번개 자국 · 천둥 폭음 — 기기마다 자기 차 피해)가 달라져 옛 화면과 나눔 · v37.1: 9 — 말 천둥 창(새 사건 th) · 말 능력치가 달라져 옛 화면과 나눔 · v35: 6 — 새 게임 종류(난투전)를 옛 화면이 받으면 경기를 열지 못하므로 버전을 나눔
+const NET_VER = 19 + (LD_DEMO ? 1000 : 0);   // 데모 빌드(00_channel.js)는 +1000 — 매칭 대기열 · 경기 설정이 운영 화면과 섞이지 않게 · v44.5: 19 — 총알이 날아감(탄속 · 탄낙 — 'shot' 이 닿은 곳 대신 쏜 방향을 보냄)으로 옛 화면과 나눔 · v44.21: 18 — 도로 마무리(도로 밑 · 길 옆 땅 높이 · 산길 굽이) · 기지 철조망 문 · 차 놓는 자리가 달라져 옛 화면과 나눔 · v42.6: 16 — 도로 다듬기(02_world_road.js — 도로 밑 높이맵 · 표면이 달라져 같은 자리 땅 높이가 다름)로 옛 화면과 나눔 · v42.1: 15 — 새 차종 2인승 세단(옛 화면은 coupe 를 몰라 차량 목록이 어긋남)으로 옛 화면과 나눔 · v42: 14 — 새 차종 버기(옛 화면은 buggy 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v40: 13 — 새 차종 자전거(옛 화면은 bike 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v37.5: 12 — 같이 하기 경기의 개발자 치트('dv' 사건 · 자기장 멈춤 fz)로 옛 화면과 나눔 · v37.4: 11 — 세단 · UAZ · 픽업 강화(받는 피해 · 기절 · 불 — 기기마다 자기 차 피해)로 옛 화면과 나눔 · v37.3: 10 — 말 내구도 · 번개 질주(번개 자국 · 천둥 폭음 — 기기마다 자기 차 피해)가 달라져 옛 화면과 나눔 · v37.1: 9 — 말 천둥 창(새 사건 th) · 말 능력치가 달라져 옛 화면과 나눔 · v35: 6 — 새 게임 종류(난투전)를 옛 화면이 받으면 경기를 열지 못하므로 버전을 나눔
 // 받은 피해('hit')의 상한 = 이 게임에서 한 번에 줄 수 있는 가장 큰 피해 — 불러올 때 표에서 계산 (판처파우스트 직격 ITEMS.pzf.dmg 가 가장 큼)
 //  보내는 값은 머리(×2.1)·기절 중 머리(×1.5)·방어구를 셈하기 전 피해(맞은 쪽 applyDamage 가 곱함)라 그 전 값끼리 견준다:
 //  총 ITEMS dmg(산탄은 한 알씩 · 거리 감쇠 ≤ 1 · pzf = 직격) · 근접 무기 ITEMS dmg(머리는 ×0.72 로 줄여 보냄) · 주먹 PUNCH · 폭발 BLAST_DMG ·
@@ -1045,19 +1045,22 @@ const Net = (() => {
   }
 
   // ---------- 사격·투척 (보이기·소리) ----------
-  function sendShot(c, origin, end, wid, imp) { ev({ k: 'shot', c: c.id, o: [r2(origin.x), r2(origin.y), r2(origin.z)], e: [r2(end[0]), r2(end[1]), r2(end[2])], w: wid, i: imp || 0 }); }
-  const _o = new THREE.Vector3(), _dv = new THREE.Vector3();
+  const r4 = (v) => Math.round(v * 1e4) / 1e4;
+  // v44.5 o = 눈(실제 출발점) · d = 퍼짐까지 정해진 첫 탄의 방향 → 받은 기기가 같은 탄도로 날려 보임 (맞힘은 쏜 기기가 판정)
+  function sendShot(c, origin, dir, wid) { ev({ k: 'shot', c: c.id, o: [r2(origin.x), r2(origin.y), r2(origin.z)], d: [r4(dir[0]), r4(dir[1]), r4(dir[2])], w: wid }); }
+  const _o = new THREE.Vector3(), _dv = new THREE.Vector3(), _dv2 = new THREE.Vector3();
   function remoteShot(e) {
     const c = charById(e.c); if (!c || mine(c) || !G.scene) return;
-    const d = ITEMS[e.w]; if (!d) return;
-    _o.set(e.o[0], e.o[1], e.o[2]); _dv.set(e.e[0] - e.o[0], e.e[1] - e.o[1], e.e[2] - e.o[2]).normalize();
+    const d = ITEMS[e.w]; if (!d || !oget(BULLET, e.w) || !e.o || !e.d) return;
+    _o.set(+e.o[0], +e.o[1], +e.o[2]); _dv.set(+e.d[0], +e.d[1], +e.d[2]); if (!(_dv.lengthSq() > 0.5 && _dv.lengthSq() < 2) || !Number.isFinite(_o.x + _o.y + _o.z)) return; _dv.normalize();
     const g = gunObj(c), meta = g && g.userData.meta;
     const muzzle = meta ? gunWorldPoint(c, 0, meta.boreY, meta.muzzleZ + 0.01, new THREE.Vector3()) : null;
     const start = muzzle && muzzle.distanceTo(_o) < 3 ? muzzle : _o;
-    FX.tracer(c, start, e.e[0], e.e[1], e.e[2], GunSkin.tracerCol(g));
-    if (e.i) FX.impact(e.e[0], e.e[1], e.e[2], e.i === 'char' ? 'blood' : e.i === 'terrain' ? 'dirt' : 'spark');
-    const skd = g && g.userData.skin && g.userData.skin.d, skfx = skd && (skd.fx || skd.lite);
-    if (e.i === 'char' && skfx) SkinFx.hit(null, e.e[0], e.e[1], e.e[2], _dv.x, _dv.y, _dv.z, skfx, c);
+    const skd = g && g.userData.skin && g.userData.skin.d, sp = d.pellets ? d.spread * DEG * 0.6 : 0;
+    for (let p = 0; p < (d.pellets ? 6 : 1); p++) {   // 산탄은 곁의 알 몇 개를 비슷하게 (보이기만)
+      if (p) _dv2.set(_dv.x + rnd(-sp, sp), _dv.y + rnd(-sp, sp), _dv.z + rnd(-sp, sp)).normalize(); else _dv2.copy(_dv);
+      Bal.fire(c, e.w, _o, start, _dv2.x, _dv2.y, _dv2.z, null, { p, col: GunSkin.tracerCol(g), sk: !p && skd && (skd.fx || skd.lite), vis: !G.player || Math.hypot(_o.x - G.player.pos.x, _o.z - G.player.pos.z) < 260, remote: true });
+    }
     FX.flash(c, g, meta, start, _dv, d);
     if (g && g.userData.skin) GunSkin.shot(g, c);
     Audio.gunshot(_o, e.w, false, isIndoor(c.pos.x, c.pos.z, c.pos.y), g && g.userData.skin ? g.userData.skin.upgX : null, GunSnd.ofChar(c, e.w, g && g.userData.id === e.w ? g : null));   // v30.6 그 사람 총 스킨의 전용 총성

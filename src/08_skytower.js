@@ -351,7 +351,7 @@ const SkyTower = (() => {
     tg.chest(_c); const hit = Math.random() < HK.hit * (tg.anim && tg.anim.speed > 3 ? 0.75 : 1);
     const ex = _c.x + (hit ? 0 : rnd(-0.9, 0.9)), ey = _c.y + (hit ? 0 : rnd(-0.5, 0.7)), ez = _c.z + (hit ? 0 : rnd(-0.9, 0.9));
     const o = { x: t.x + Math.sin(t.yaw) * 0.6, y: t.y - 0.05 - Math.sin(t.head.rotation.x) * 0.5, z: t.z + Math.cos(t.yaw) * 0.6 };
-    FX.tracer(TC, o, ex, ey, ez, 0xff6a4a); Audio.gunshot(o, 'vector', false, true);
+    Bal.streak(TC, o, ex, ey, ez, 0xff6a4a); Audio.gunshot(o, 'vector', false, true);
     if (!hit) { FX.impact(ex, ey, ez, 'spark'); return; }
     if (real) applyDamage(tg, HK.tDmg, 'body', null, 'turret', ex, ey, ez);
   }
