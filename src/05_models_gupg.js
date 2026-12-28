@@ -228,7 +228,7 @@ const UPGM = (() => {
   for (const id of IDS) for (let lv = 0; lv <= UPG_MAX; lv++) GunSkin.PAT2['upg_' + SK[id].kind + lv] = patOf(SK[id].kind, lv);
 
   // v28.8 부속품·조준경 외장(승천부터) · 그 홈의 빛(완성부터) — LAB 오른쪽 설명 · 스킨 설명에도
-  for (const k in SK) { if (UPGX[SK[k].kind]) continue; const a = SK[k].lv[UPG_ATT], b = SK[k].lv[UPG_ATT_LIT]; a.t += ' · 부속품(조준경·보정기·수직 손잡이·대용량 탄창)도 같은 도장 + 전용 외장'; a.fx.push('부속품·조준경 외장'); b.t += ' · 부속품 외장에 빛'; b.fx.push('부속품 발광'); }
+  for (const k in SK) { if (UPGX[SK[k].kind]) continue; const a = SK[k].lv[UPG_ATT], b = SK[k].lv[UPG_ATT_LIT]; a.t += ' · 부속품(조준경·총구·손잡이·탄창·개머리판)도 같은 도장 + 전용 외장'; a.fx.push('부속품·조준경 외장'); b.t += ' · 부속품 외장에 빛'; b.fx.push('부속품 발광'); }
   // ---------- GSKINS 등록: 기본 id = LEVEL 0 · _l1~_l5 = 단계 외형 ----------
   //  box 'upg': 상자·교환소·봇 목록에 나오지 않음(rar 9 도 그 목록들에 없음). 성능은 일반 총과 같음
   const GLOWA = { ion: [17, 17, 20, 20, 20, 20], prism: [18, 18, 21, 21, 21, 21], night: [19, 19, 19, 22, 22, 22] };   // LEVEL 2~5 빛 움직임 (셰이더 05_models_gskin.js)

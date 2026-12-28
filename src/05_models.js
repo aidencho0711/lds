@@ -774,6 +774,7 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
     // v45.3 스킨을 입힌 다음: 개머리판(잘라 내고 달거나 단면에 맞춰 감쌈) · 퀵 드로우 고리(탄창 바닥을 재서)
     if (att.stock) GunAtt.stock(cl, g, att.stock, id, skin);
     if (quick) GunAtt.pull(cl, g, att.mag, id, ext, skin);
+    if (g.userData.skin && typeof AttDress !== 'undefined') AttDress.apply(g, skin, HI);   // v45.4 고급 스킨: 부착물에 스킨 재질 + 테마 장식 (05_models_gunattd.js)
     return g;
   }
 

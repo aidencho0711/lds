@@ -194,6 +194,7 @@ void main() {
   }
 
   // ---------- 부속품·조준경 외장 (v28.8 · 모양은 05_models_gupg.js attParts) ----------
+  //  v45.3 에 생긴 부착물 16종은 05_models_gunattd.js 가 꾸밈
   //  조준경·보정기·수직 손잡이 묶음(buildGun 의 userData.att)에 붙여 같이 움직임 · 대용량 탄창은 탄창 부품에 붙여 장전 때 같이 (초월 장전의 탄창 크기도 따라감)
   function attAtt(I, X, g, pm, mk, mg, ext) {
     const put = (A, host) => { if (!A) return; mk(A.body, pm, host); mk(A.lit, X.L, host); if (A.crys) mk(A.crys, X.C || (X.C = crysMat(I, X)), host, 4); };
@@ -428,7 +429,7 @@ void main() {
     if (!vm && G.camera && _q.setFromMatrixPosition(g.matrixWorld).distanceTo(G.camera.position) > (X.lv >= 4 ? 70 : 40)) return;
     if (dim) { if (dim < 2 && X.lv >= 2) sfx('shot', I, c); return; }   // v45.3 소염기 · 소음기: 총구 효과 없음
     const P = GunSkin.fx.pool(sc), S = X.sk;
-    _p.set(0, m.boreY, (m.muzzleZ || 0.5) + 0.015 + (g.userData.att && g.userData.att.muzzle ? 0.05 : 0)); g.localToWorld(_p);
+    _p.set(0, m.boreY, (m.muzzleZ || 0.5) + 0.015); g.localToWorld(_p);   // v45.4 muzzleZ 에 총구 부착물 길이가 이미 들어 있음 (전에는 두 번 더해 총구보다 앞에서 번쩍임)
     _d.set(0, 0, 1).transformDirection(g.matrixWorld);
     em(P, _p, 0, 0, 0, S.acc, (X.lv >= 4 ? 0.09 : 0.06) * k, 0.05, { grow: 0.8 });
     if (X.lv < 4) { for (let i = 0; i < 2 + X.lv; i++) { _r.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(0.8); em(P, _p, _d.x * 1.5 + _r.x, _d.y * 1.5 + _r.y, _d.z * 1.5 + _r.z, pk(S.pal), (0.005 + Math.random() * 0.004) * k, 0.1 + Math.random() * 0.08, { drag: 5, sq: X.kind === 'rose' ? 2 : X.kind !== 'night' && X.kind !== 'tide' }); } }

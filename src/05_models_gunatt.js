@@ -5,7 +5,7 @@
 //  · 탄창: 퀵 드로우 = 그 총의 탄창 바닥에 손가락 고리 (pull — 총마다 탄창 바닥을 재서 맞춤)
 //  · 개머리판: 전술 sttac · 중량형 sthvy · 접이식 stfold = 원래 개머리판을 잘라 내고(cutStock) 그 자리에 새로 단다
 //              칙패드 cheek · 탄띠 loops = 총(스킨 입힌 모습 포함)의 개머리판 단면을 재서(sections) 그 둘레에 꼭 맞게 감싼다 → 총마다 따로 자리를 잡지 않아도 뜨거나 파고들지 않음
-//  · 묶음마다 userData.att(자리) · aid(부착물 id) · noSkin → 3단계(고급 스킨 전용 꾸밈)는 aid 로 골라 덧입힌다 (DRESS)
+//  · 묶음마다 userData.att(자리) · aid(부착물 id) · noSkin → 고급 스킨 전용 꾸밈(05_models_gunattd.js AttDress)이 aid 로 골라 덧입힌다 · userData.dress = 장식 자리 치수
 //  좌표: +z 총구 · +y 위 · -x 오른쪽(배출구) · m 단위 (05_models_gun0.js GK 와 같음)
 // ============================================================
 const GunAtt = (() => {
@@ -79,11 +79,11 @@ const GunAtt = (() => {
     const k = muzzleKind(gid);
     if (id === 'choke') {
       const L = CHK[gid] || [[0, null, 0, 0.0125]];
-      for (const [x, y, z, r] of L) { const p = new THREE.Group(); p.position.set(x, y === null ? meta.boreY : y, meta.muzzleZ + z).sub(host.userData.home || _v.set(0, 0, 0)); cl('at:choke:' + r, (g) => MZ.choke(g, r), p); h.add(p); }
+      for (const [x, y, z, r] of L) { const p = new THREE.Group(); (h.userData.dress || (h.userData.dress = { r: [] })).r.push(r); p.position.set(x, y === null ? meta.boreY : y, meta.muzzleZ + z).sub(host.userData.home || _v.set(0, 0, 0)); cl('at:choke:' + r, (g) => MZ.choke(g, r), p); h.add(p); }
       return 0.034;
     }
     h.position.set(0, meta.boreY, meta.muzzleZ);
-    if (id === 'supp') { cl('at:supp:' + k, (g) => MZ.supp(g, k), h); return SUP[k][1]; }
+    if (id === 'supp') { h.userData.dress = { key: k, r: SUP[k][0], L: SUP[k][1] }; cl('at:supp:' + k, (g) => MZ.supp(g, k), h); return SUP[k][1]; }
     const s = MZS[k]; h.scale.setScalar(s); cl('at:' + id, MZ[id], h); return (id === 'brake' ? 0.0705 : 0.06) * s;
   }
 
@@ -198,7 +198,7 @@ const GunAtt = (() => {
   function pull(cl, g, id, gid, ext, skin) {
     const ps = g.userData.parts; if (!ps.mag) return;
     const key = gid + ext + upgKey(skin); let f = PULL[key]; if (f === undefined) f = PULL[key] = pullFloor(ps.mag); if (!f) return;
-    for (const m of [ps.mag, ps.mag2]) if (m) { const h = new THREE.Group(); h.userData.noSkin = true; h.userData.att = 'mag'; h.userData.aid = id; h.name = 'attPull'; m.add(h); cl('at:pull:' + key, (gg) => pullOn(gg, f, !!ext), h); }
+    for (const m of [ps.mag, ps.mag2]) if (m) { const h = new THREE.Group(); h.userData.noSkin = true; h.userData.att = 'mag'; h.userData.aid = id; h.name = 'attPull'; h.userData.dress = { p: f.p, rx: f.rx, dim: f.dim, big: !!ext }; m.add(h); cl('at:pull:' + key, (gg) => pullOn(gg, f, !!ext), h); }
   }
 
   // ---------- 개머리판 바꾸기 ----------
@@ -351,14 +351,14 @@ const GunAtt = (() => {
   function stock(cl, g, id, gid, skin) {
     const h = new THREE.Group(); h.userData.noSkin = true; h.userData.att = 'stock'; h.userData.aid = id; h.name = 'attStock';
     const S = STK[gid];
-    if (ST[id]) { if (!S) return null; cutStock(g, S.cut); cl('at:' + id + ':' + gid, (gg) => ST[id](gg, S), h); g.add(h); return h; }
+    if (ST[id]) { if (!S) return null; cutStock(g, S.cut); cl('at:' + id + ':' + gid, (gg) => ST[id](gg, S), h); h.userData.dress = Object.assign({ key: gid }, S); g.add(h); return h; }
     const R = (PAD[id] || {})[gid]; if (!R) return null;
     const uk = upgKey(skin), key = id + ':' + gid + uk;
     let s = SEC[key]; if (s === undefined) { const v = sections(uk ? g : Models.buildGun(gid, {}, null, 'hi'), R); s = SEC[key] = v[0] && v[1] ? v : null; }   // 덧붙인 장식(결정 · 별)까지 재지 않게 맨 총으로
     if (!s) return null;
     // 이 자리에 얹힌 스킨 장식은 접어 둠 (패드 · 띠를 뚫고 나오지 않게)
     const I = g.userData.skin; if (I && I.parts) for (const p of I.parts) { const z = p.outer.position.z; if (z > R[0] - 0.03 && z < R[1] + 0.03) p.outer.visible = false; }
-    cl('at:' + key, (gg) => (id === 'cheek' ? cheek(gg, s[0], R[0], s[1], R[1]) : loops(gg, s[0], R[0], s[1], R[1], ITEMS[gid].cls === 'SG')), h); g.add(h);
+    cl('at:' + key, (gg) => (id === 'cheek' ? cheek(gg, s[0], R[0], s[1], R[1]) : loops(gg, s[0], R[0], s[1], R[1], ITEMS[gid].cls === 'SG')), h); h.userData.dress = { key: gid + uk, s0: s[0], z0: R[0], s1: s[1], z1: R[1] }; g.add(h);
     if (id === 'cheek' && s[1].top + 0.02 > g.userData.meta.sightY - 0.012) g.userData.pad = h;   // 1인칭 정조준 때 앞을 가리는 높이 (GunSkin adsFold 가 접음)
     return h;
   }

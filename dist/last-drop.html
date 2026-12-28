@@ -4478,7 +4478,7 @@ body.touch #qpop .gm .qn { display: block; } body.touch #qpop .gm { width: 74px;
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v45.3</div>
+    <div class="bs-ver">v45.4</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -21912,6 +21912,7 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
     // v45.3 스킨을 입힌 다음: 개머리판(잘라 내고 달거나 단면에 맞춰 감쌈) · 퀵 드로우 고리(탄창 바닥을 재서)
     if (att.stock) GunAtt.stock(cl, g, att.stock, id, skin);
     if (quick) GunAtt.pull(cl, g, att.mag, id, ext, skin);
+    if (g.userData.skin && typeof AttDress !== 'undefined') AttDress.apply(g, skin, HI);   // v45.4 고급 스킨: 부착물에 스킨 재질 + 테마 장식 (05_models_gunattd.js)
     return g;
   }
 
@@ -24334,7 +24335,7 @@ const GunParts = (() => {
     }
     return list.length ? list : null;
   }
-  return { attach, probe, SETS, _anch: ANCH, _geo: GEO };
+  return { attach, probe, SETS, kit: { Geo, BX, CY, CO, OC, IC, TO, SECT }, _anch: ANCH, _geo: GEO };   // kit: 부착물 장식(05_models_gunattd.js)이 같은 조각 도구를 씀
 })();
 
 // ---------- 05_models_gskin.js ----------
@@ -25975,7 +25976,7 @@ vec3 gsHue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) -
       uMode: { value: new THREE.Vector3(mode(b), mode(f), mode(s)) },
       uMR: { value: new THREE.Vector4((b.mr || [0.15, 0.6])[0], (b.mr || [0.15, 0.6])[1], (f.mr || [0, 0.7])[0], (f.mr || [0, 0.7])[1]) }, uSteelMR: { value: new THREE.Vector2((s.mr || [0.9, 0.3])[0], (s.mr || [0.9, 0.3])[1]) },
       uGlowCol: { value: new THREE.Color(gl ? gl.c : 0) }, uGlowAmt: { value: gl ? gl.k : 0 }, uGlowAnim: { value: gl ? gl.anim || 0 : 0 }, uGlowMask: { value: new THREE.Vector3(...(d.glowMask || [1, 1, 0])) },
-      uEnCol: { value: new THREE.Color(d.en || 0) }, uEnAmt: { value: d.enK || 2.2 }, uEnAnim: { value: d.enAnim || 1 },
+      uEnCol: { value: new THREE.Color(d.en || (gl ? gl.c : 0)) }, uEnAmt: { value: d.enK || 2.2 }, uEnAnim: { value: d.enAnim || 1 },
     });
   }
   function makeMat(base, U, d) {
@@ -26013,6 +26014,8 @@ vec3 gsHue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) -
     const hm = g.userData.meta; I.zt = g.userData.parts && g.userData.parts.head && hm && hm.muzzleZ > I.z1 ? hm.muzzleZ : I.z1;
     // 울트라레어 부속품 (05_models_gparts.js): 같은 스킨 재질을 써서 꺼내기·넣기 빛 띠에 같이 나타나고 사라진다
     const pm = mats['cls:metal'] || mats['cls:matte'] || mats['cls:diel'];
+    // v45.4 부착물 꾸미기(05_models_gunattd.js)가 같은 재질을 이어 씀: 장식 재질 · 종류별 재질 · 빛 띠 연결
+    I.pm = pm; I.matOf = (k, base) => mats[k] || (mats[k] = makeMat(base, U, d)); I.hook = (m) => { m.userData.gsInst = I; m.onBeforeRender = beforeRender; };
     if (d.parts && pm && typeof GunParts !== 'undefined') {
       I.parts = GunParts.attach(g, d.parts, pm, I.z0, I.z1);
       if (I.parts) for (const p of I.parts) { p.mesh.userData.gsInst = I; p.mesh.onBeforeRender = beforeRender; }
@@ -29357,7 +29360,7 @@ const GK = (() => {
 //  · 탄창: 퀵 드로우 = 그 총의 탄창 바닥에 손가락 고리 (pull — 총마다 탄창 바닥을 재서 맞춤)
 //  · 개머리판: 전술 sttac · 중량형 sthvy · 접이식 stfold = 원래 개머리판을 잘라 내고(cutStock) 그 자리에 새로 단다
 //              칙패드 cheek · 탄띠 loops = 총(스킨 입힌 모습 포함)의 개머리판 단면을 재서(sections) 그 둘레에 꼭 맞게 감싼다 → 총마다 따로 자리를 잡지 않아도 뜨거나 파고들지 않음
-//  · 묶음마다 userData.att(자리) · aid(부착물 id) · noSkin → 3단계(고급 스킨 전용 꾸밈)는 aid 로 골라 덧입힌다 (DRESS)
+//  · 묶음마다 userData.att(자리) · aid(부착물 id) · noSkin → 고급 스킨 전용 꾸밈(05_models_gunattd.js AttDress)이 aid 로 골라 덧입힌다 · userData.dress = 장식 자리 치수
 //  좌표: +z 총구 · +y 위 · -x 오른쪽(배출구) · m 단위 (05_models_gun0.js GK 와 같음)
 // ============================================================
 const GunAtt = (() => {
@@ -29431,11 +29434,11 @@ const GunAtt = (() => {
     const k = muzzleKind(gid);
     if (id === 'choke') {
       const L = CHK[gid] || [[0, null, 0, 0.0125]];
-      for (const [x, y, z, r] of L) { const p = new THREE.Group(); p.position.set(x, y === null ? meta.boreY : y, meta.muzzleZ + z).sub(host.userData.home || _v.set(0, 0, 0)); cl('at:choke:' + r, (g) => MZ.choke(g, r), p); h.add(p); }
+      for (const [x, y, z, r] of L) { const p = new THREE.Group(); (h.userData.dress || (h.userData.dress = { r: [] })).r.push(r); p.position.set(x, y === null ? meta.boreY : y, meta.muzzleZ + z).sub(host.userData.home || _v.set(0, 0, 0)); cl('at:choke:' + r, (g) => MZ.choke(g, r), p); h.add(p); }
       return 0.034;
     }
     h.position.set(0, meta.boreY, meta.muzzleZ);
-    if (id === 'supp') { cl('at:supp:' + k, (g) => MZ.supp(g, k), h); return SUP[k][1]; }
+    if (id === 'supp') { h.userData.dress = { key: k, r: SUP[k][0], L: SUP[k][1] }; cl('at:supp:' + k, (g) => MZ.supp(g, k), h); return SUP[k][1]; }
     const s = MZS[k]; h.scale.setScalar(s); cl('at:' + id, MZ[id], h); return (id === 'brake' ? 0.0705 : 0.06) * s;
   }
 
@@ -29550,7 +29553,7 @@ const GunAtt = (() => {
   function pull(cl, g, id, gid, ext, skin) {
     const ps = g.userData.parts; if (!ps.mag) return;
     const key = gid + ext + upgKey(skin); let f = PULL[key]; if (f === undefined) f = PULL[key] = pullFloor(ps.mag); if (!f) return;
-    for (const m of [ps.mag, ps.mag2]) if (m) { const h = new THREE.Group(); h.userData.noSkin = true; h.userData.att = 'mag'; h.userData.aid = id; h.name = 'attPull'; m.add(h); cl('at:pull:' + key, (gg) => pullOn(gg, f, !!ext), h); }
+    for (const m of [ps.mag, ps.mag2]) if (m) { const h = new THREE.Group(); h.userData.noSkin = true; h.userData.att = 'mag'; h.userData.aid = id; h.name = 'attPull'; h.userData.dress = { p: f.p, rx: f.rx, dim: f.dim, big: !!ext }; m.add(h); cl('at:pull:' + key, (gg) => pullOn(gg, f, !!ext), h); }
   }
 
   // ---------- 개머리판 바꾸기 ----------
@@ -29703,14 +29706,14 @@ const GunAtt = (() => {
   function stock(cl, g, id, gid, skin) {
     const h = new THREE.Group(); h.userData.noSkin = true; h.userData.att = 'stock'; h.userData.aid = id; h.name = 'attStock';
     const S = STK[gid];
-    if (ST[id]) { if (!S) return null; cutStock(g, S.cut); cl('at:' + id + ':' + gid, (gg) => ST[id](gg, S), h); g.add(h); return h; }
+    if (ST[id]) { if (!S) return null; cutStock(g, S.cut); cl('at:' + id + ':' + gid, (gg) => ST[id](gg, S), h); h.userData.dress = Object.assign({ key: gid }, S); g.add(h); return h; }
     const R = (PAD[id] || {})[gid]; if (!R) return null;
     const uk = upgKey(skin), key = id + ':' + gid + uk;
     let s = SEC[key]; if (s === undefined) { const v = sections(uk ? g : Models.buildGun(gid, {}, null, 'hi'), R); s = SEC[key] = v[0] && v[1] ? v : null; }   // 덧붙인 장식(결정 · 별)까지 재지 않게 맨 총으로
     if (!s) return null;
     // 이 자리에 얹힌 스킨 장식은 접어 둠 (패드 · 띠를 뚫고 나오지 않게)
     const I = g.userData.skin; if (I && I.parts) for (const p of I.parts) { const z = p.outer.position.z; if (z > R[0] - 0.03 && z < R[1] + 0.03) p.outer.visible = false; }
-    cl('at:' + key, (gg) => (id === 'cheek' ? cheek(gg, s[0], R[0], s[1], R[1]) : loops(gg, s[0], R[0], s[1], R[1], ITEMS[gid].cls === 'SG')), h); g.add(h);
+    cl('at:' + key, (gg) => (id === 'cheek' ? cheek(gg, s[0], R[0], s[1], R[1]) : loops(gg, s[0], R[0], s[1], R[1], ITEMS[gid].cls === 'SG')), h); h.userData.dress = { key: gid + uk, s0: s[0], z0: R[0], s1: s[1], z1: R[1] }; g.add(h);
     if (id === 'cheek' && s[1].top + 0.02 > g.userData.meta.sightY - 0.012) g.userData.pad = h;   // 1인칭 정조준 때 앞을 가리는 높이 (GunSkin adsFold 가 접음)
     return h;
   }
@@ -29729,6 +29732,394 @@ const GunAtt = (() => {
   }
   const has = (id) => !!(MZ[id] || GR[id] || ST[id] || id === 'cheek' || id === 'loops' || id === 'qmag' || id === 'eqmag');
   return { muzzle, grip: GR, gripOn, HOLD, magFloor, pull, pullOn, quickMag, stock, sections, cutStock, piece, has, STK, PAD, CHK, MZ, ST, GO };
+})();
+
+// ---------- 05_models_gunattd.js ----------
+// ============================================================
+// 05_models_gunattd.js — v45.4 고급 스킨에 맞춘 부착물 꾸미기 · 모두 자체 디자인
+//  · 등급 4(고급) 이상 스킨 · 전용 장식이 있는 패스 스킨 · UPGRADE 스킨(승천부터)의 총에 단 부착물에
+//     ① 그 스킨의 재질(무늬 · 색 · 빛)을 입히고  ② 스킨 테마대로 디자인한 장식을 얹는다
+//  · 테마 하나 = 조각 다섯: ring 통을 감는 고리(축 z) · spike 솟는 돌기(+y) · stud 면에 붙는 문장(+y 바깥) · line 면을 따라 흐르는 줄(z 방향) · gem 매달린 장식(-y)
+//    부착물 하나 = 조각을 놓는 자리표(MT) → 어떤 스킨과 부착물이 만나도 한 벌로 보인다. 자리는 부착물 치수에서 정해져 뜨거나 파고들지 않음
+//  · 장식은 GunParts 의 부속품 목록(I.parts)에 넣어 꺼내기 · 살펴보기 연출에 같이 펼쳐진다 · 멀리서는(간략 모델) 숨김
+//  · 조각의 부위 번호 kd: BD 몸체 무늬 · FN 손잡이 · ST 강철(스킨 강철 색) · CM 색 준 금속 · CP 색 준 무광 · 7 빛 (05_models_gparts.js 와 같음)
+//    E = 빛나는 부위(스킨 에너지 색) — UPGRADE 스킨은 완성(LEVEL 5)부터 켜지고 그 전에는 어두운 홈
+// ============================================================
+const AttDress = (() => {
+  const { Geo: G0, BX, CY, CO, OC, IC, TO, SECT } = GunParts.kit, HP = Math.PI / 2, BD = 0, FN = 1, ST = 3, CM = 4, CP = 5;
+  const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
+  const MX = (x, y, z, rx, ry, rz, sx, sy, sz) => new THREE.Matrix4().compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(sx, sy, sz));
+  // 조각 모음: GunParts.Geo 에 '자리 안에 자리'(at)를 더함
+  function Geo() {
+    const B = G0(); let M = null, n = 0;
+    const W = {
+      add(geo, kd, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx, col = false) { const m = MX(x, y, z, rx, ry, rz, sx, sy, sz); if (M) m.premultiply(M); const g = geo.index ? geo.toNonIndexed() : geo; g.applyMatrix4(m); B.add(g, kd, 0, 0, 0, 0, 0, 0, 1, 1, 1, col); n++; return W; },
+      at(x, y, z, rx, ry, rz, k, fn) { const o = M, m = MX(x, y, z, rx, ry, rz, k, k, k); M = o ? m.premultiply(o) : m; fn(); M = o; return W; },
+      done() { return n ? B.done() : null; },
+    };
+    return W;
+  }
+  // ---------- 모양 도구 ----------
+  const ext = (pts, t, cs = 3) => { const s = new THREE.Shape(); pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); const g = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: cs }); g.translate(0, 0, -t / 2); return g; };
+  const flat = (pts, t) => ext(pts.map(([x, z]) => [x, -z]), t).rotateX(-HP).translate(0, t / 2, 0);   // 바닥에 눕힌 판 [x, z] · 두께 t 위로
+  const fin = (pts, t) => ext(pts, t).rotateY(-HP);   // 옆에서 본 윤곽 [z, y] 의 판 · 두께 t (x)
+  const CZ = (r, l, n = 20) => new THREE.CylinderGeometry(r, r, l, n, 1, true).rotateX(HP);   // z 축 관
+  const DK = (r, h, n = 12) => CY(r, r, h, n);   // 누운 원판 (축 y)
+  const TY = (R, r, rs = 5, ts = 18) => TO(R, r, rs, ts).rotateX(HP);   // 바닥에 누운 고리 (축 y)
+  const SP = (r, n = 8) => new THREE.SphereGeometry(r, n, Math.max(4, n * 0.6 | 0));
+  const TB = (pts, r, n = 5, seg = 0, closed = false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])), closed, 'catmullrom', 0.5), seg || pts.length * 3, r, n, closed);
+  const ro = (n, a0, fn) => { for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU; fn(Math.cos(a), Math.sin(a), a - HP, i, a); } };   // 둘레 n 곳 (cos, sin, 바깥을 보는 rz, 순서, 각)
+  const star = (n, R, r, a0 = HP) => { const o = []; for (let i = 0; i < n * 2; i++) { const a = a0 + i / (n * 2) * TAU, k = i % 2 ? r : R; o.push([Math.cos(a) * k, Math.sin(a) * k]); } return o; };
+  const reg = (n, R, a0 = 0, kx = 1) => { const o = []; for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU; o.push([Math.cos(a) * R * kx, Math.sin(a) * R]); } return o; };
+  const zig = (L, a, n) => { const o = []; for (let i = 0; i <= n; i++) o.push([i === 0 || i === n ? 0 : (i % 2 ? a : -a), -L / 2 + L * i / n]); return o; };
+  // 꺾인 선 [x, z] 을 폭 w 의 납작한 막대들로
+  const wire = (B, kd, P, w, h, y = 0, col = false) => { for (let i = 0; i < P.length - 1; i++) { const [x0, z0] = P[i], [x1, z1] = P[i + 1], l = Math.hypot(x1 - x0, z1 - z0); B.add(BX(w, h, l + w * 0.8), kd, (x0 + x1) / 2, y, (z0 + z1) / 2, 0, Math.atan2(x1 - x0, z1 - z0), 0, 1, 1, 1, col); } };
+  // 결정: 바닥이 y = 0 인 길쭉한 여덟 면체
+  const shard = (B, kd, r, h, x = 0, y = 0, z = 0, rx = 0, rz = 0) => B.at(x, y, z, rx, 0, rz, 1, () => B.add(OC(1), kd, 0, h * 0.36, 0, 0, 0.4, 0, r, h * 0.64, r));
+  const band = (B, kd, R, w, t = 0.0008, col = false) => { B.add(SECT(R - 0.0012, R + t, 0, TAU, w), kd, 0, 0, 0, 0, 0, 0, 1, 1, 1, col); };   // 매끈한 띠
+  const leaf = (B, col, l, x, y, z, ry, tilt = 0.25) => B.at(x, y, z, 0, ry, 0, 1, () => B.add(flat([[0, 0], [l * 0.2, l * 0.18], [l * 0.17, l * 0.32], [l * 0.32, l * 0.48], [l * 0.19, l * 0.62], [l * 0.22, l * 0.78], [0, l], [-l * 0.22, l * 0.78], [-l * 0.19, l * 0.62], [-l * 0.32, l * 0.48], [-l * 0.17, l * 0.32], [-l * 0.2, l * 0.18]], 0.0008), CP, 0, 0, 0, -tilt, 0, 0, 1, 1, 1, col));
+
+  // ---------- 테마 ----------
+  //  ring(B, R 통 반지름, w 폭, E) · spike(B, s 높이, E) · stud(B, s 반길이, E) · line(B, L 길이, E) · gem(B, s 길이, E) · trim: 네모 테의 재질 [kd, 색] · up: 위아래가 있는 문장(1 = +z 가 위 · -1 = 아래)
+  const T = {
+    // 황금 각인: 구슬 박은 금 고리 · 백합 문장
+    gold: { up: 1, trim: [ST], ring(B, R, w) { band(B, BD, R, w); for (const z of [-w / 2, w / 2]) B.add(TO(R + 0.0008, 0.0009, 6, 26), ST, 0, 0, z); ro(12, 0, (c, s) => B.add(IC(0.0012), ST, c * (R + 0.0012), s * (R + 0.0012), 0)); },
+      spike(B, s) { B.add(CO(s * 0.17, s, 6), ST, 0, s * 0.48, 0); for (const k of [-1, 1]) B.add(TO(s * 0.24, s * 0.06, 5, 10), ST, 0, s * 0.3, k * s * 0.26, 0, HP); B.add(BX(s * 0.36, s * 0.12, s * 0.7), ST, 0, s * 0.12, 0); },
+      stud(B, s) { B.add(DK(s, s * 0.22, 20), ST, 0, s * 0.02, 0, 0, 0, 0, 0.7, 1, 1); B.add(DK(s * 0.86, s * 0.1, 20), FN, 0, s * 0.12, 0, 0, 0, 0, 0.7, 1, 1); B.add(fin([[-s * 0.62, 0], [0, s * 0.02], [s * 0.66, 0], [0, s * 0.1]], s * 0.2), ST, 0, s * 0.16, 0); for (const k of [-1, 1]) B.add(TO(s * 0.2, s * 0.06, 5, 12), ST, k * s * 0.24, s * 0.18, -s * 0.12, HP); },
+      line(B, L) { B.add(BX(0.0016, 0.0014, L), ST); for (const k of [-0.5, 0, 0.5]) B.add(IC(0.0017), ST, 0, 0.0004, k * L); }, gem(B, s) { B.add(DK(s * 0.3, s * 0.2, 10), ST); B.add(OC(s * 0.36), ST, 0, -s * 0.5, 0, 0, 0, 0, 0.8, 1.35, 0.8); } },
+    // 카본 블랙: 두 줄 금선 · 육각 볼트
+    carbon: { trim: [ST], ring(B, R, w) { band(B, BD, R, w); for (const z of [-w * 0.28, w * 0.28]) band2(B, ST, R + 0.0009, z, 0.0009); },
+      spike(B, s) { B.add(fin([[-s * 0.45, 0], [s * 0.45, 0], [s * 0.18, s], [-s * 0.12, s * 0.86]], s * 0.2), BD); B.add(fin([[-s * 0.2, s * 0.1], [-s * 0.08, s * 0.1], [0, s * 0.8], [-s * 0.08, s * 0.76]], s * 0.23), ST); },
+      stud(B, s) { B.add(DK(s, s * 0.24, 6), BD, 0, s * 0.04, 0, 0, 0, 0, 0.82, 1, 1); B.add(TY(s * 0.78, s * 0.055, 4, 6), ST, 0, s * 0.17, 0, 0, 0, 0, 0.82, 1, 1); B.add(DK(s * 0.32, s * 0.2, 6), ST, 0, s * 0.14, 0); },
+      line(B, L, E) { for (const x of [-0.0014, 0.0014]) B.add(BX(0.0007, 0.0013, L), ST, x); B.add(BX(0.0008, 0.0011, L * 0.9), E); }, gem(B, s) { B.add(DK(s * 0.42, s * 0.36, 6), ST, 0, -s * 0.18); B.add(DK(s * 0.3, s * 0.5, 6), BD, 0, -s * 0.55); } },
+    // 사이버 회로: 칩과 빛 배선
+    circuit: { trim: [BD], ring(B, R, w, E) { band(B, BD, R, w, 0.0012); band2(B, E, R + 0.0014, 0, 0.0011); ro(4, 0.785, (c, s, rz) => { B.add(BX(0.0052, 0.0022, w * 0.8), BD, c * (R + 0.0014), s * (R + 0.0014), 0, 0, 0, rz); B.add(BX(0.0022, 0.0008, w * 0.4), E, c * (R + 0.0027), s * (R + 0.0027), 0, 0, 0, rz); }); },
+      spike(B, s, E) { B.add(BX(s * 0.3, s * 0.3, s * 0.4), BD, 0, s * 0.1); B.add(BX(s * 0.1, s * 0.8, s * 0.1), BD, 0, s * 0.5); B.add(BX(s * 0.18, s * 0.18, s * 0.18), E, 0, s * 0.92); },
+      stud(B, s, E) { B.add(BX(s * 1.15, s * 0.34, s * 1.4), BD, 0, s * 0.04); for (const k of [-1, 1]) for (let i = 0; i < 4; i++) B.add(BX(s * 0.26, s * 0.1, s * 0.14), ST, k * s * 0.66, s * 0.04, (i - 1.5) * s * 0.34); B.add(BX(s * 0.55, s * 0.06, s * 0.55), E, 0, s * 0.23); B.add(BX(s * 0.3, s * 0.06, s * 0.3), BD, 0, s * 0.26); },
+      line(B, L, E) { wire(B, E, [[0, -L / 2], [0, -L * 0.18], [0.002, -L * 0.1], [0.002, L * 0.14], [-0.001, L * 0.24], [-0.001, L / 2]], 0.0011, 0.0012); for (const [x, z] of [[0, -L / 2], [-0.001, L / 2]]) B.add(DK(0.0018, 0.0014, 8), E, x, 0, z); wire(B, E, [[-0.002, -L * 0.3], [-0.002, L * 0.05]], 0.0008, 0.001); }, gem(B, s, E) { B.add(BX(s * 0.5, s * 0.7, s * 0.24), BD, 0, -s * 0.45); B.add(BX(s * 0.3, s * 0.16, s * 0.28), E, 0, -s * 0.4); } },
+    // 네온 웨이브: 물결치는 네온관
+    wave: { up: -1, trim: [BD], ring(B, R, w, E) { const P = []; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; P.push([Math.cos(a) * (R + 0.0012), Math.sin(a) * (R + 0.0012), Math.sin(a * 6) * w * 0.4]); } B.add(TB(P, 0.001, 5, 60, true), E); band(B, BD, R, w * 1.1, 0.0004); },
+      spike(B, s, E) { for (const [k, r] of [[0.42, 0.07], [0.24, 0.055]]) { const P = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI; P.push([0, Math.sin(a) * s * k * 2.2, Math.cos(a) * s * k]); } B.add(TB(P, s * r, 5), E); } },
+      stud(B, s, E) { B.add(DK(s, s * 0.2, 18), BD, 0, 0, 0, 0, 0, 0, 0.75, 1, 1); for (const k of [0.8, 0.52, 0.24]) B.add(TO(s * k, s * 0.055, 5, 14, Math.PI).rotateX(HP), E, 0, s * 0.13, s * 0.3, 0, Math.PI, 0, 0.75, 1, 1); B.add(BX(s * 1.1, s * 0.09, s * 0.09), E, 0, s * 0.13, s * 0.42); },
+      line(B, L, E) { const n = Math.max(3, Math.round(L / 0.011)), P = []; for (let i = 0; i <= n * 4; i++) P.push([Math.sin(i / 4 * TAU) * 0.0018, 0.0004, -L / 2 + L * i / (n * 4)]); B.add(TB(P, 0.0008, 5, n * 8), E); }, gem(B, s, E) { B.add(TO(s * 0.36, s * 0.08, 6, 18), E, 0, -s * 0.45, 0, 0, HP); B.add(TO(s * 0.2, s * 0.06, 5, 14), E, 0, -s * 0.45, 0, 0, HP); } },
+    // 홀리 베리: 호랑가시 잎 · 붉은 열매 · 금띠
+    holly: { trim: [ST], ring(B, R, w) { band(B, BD, R, w); for (const z of [-w * 0.42, w * 0.42]) band2(B, ST, R + 0.001, z, 0.0009); ro(3, -HP, (c, s, rz) => B.at(c * (R + 0.001), s * (R + 0.001), 0, 0, 0, rz, 1, () => { leaf(B, 0x3f8a50, 0.0085, 0.001, 0, 0, HP - 0.35); leaf(B, 0x2f7040, 0.0085, -0.001, 0, 0, -HP + 0.35); for (const [x, z] of [[0, 0.0014], [0.0016, -0.0008], [-0.0016, -0.0008]]) B.add(SP(0.0016, 7), CP, x, 0.0013, z, 0, 0, 0, 1, 1, 1, 0xc8141e); })); },
+      spike(B, s) { B.at(0, 0, 0, HP, 0, 0, 1, () => leaf(B, 0x3f8a50, s, 0, 0, 0, Math.PI, 0)); B.add(SP(s * 0.15, 7), CP, 0, s * 0.1, s * 0.1, 0, 0, 0, 1, 1, 1, 0xc8141e); },
+      stud(B, s) { for (const [a, c] of [[0.5, 0x3f8a50], [-0.5, 0x357a46], [Math.PI, 0x2f7040]]) leaf(B, c, s * 1.05, 0, s * 0.06, 0, a, 0.12); for (const [x, z] of [[0, s * 0.2], [s * 0.2, -s * 0.12], [-s * 0.2, -s * 0.12]]) B.add(SP(s * 0.2, 8), CP, x, s * 0.2, z, 0, 0, 0, 1, 1, 1, 0xc8141e); },
+      line(B, L) { B.add(BX(0.0012, 0.0011, L), CP, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0x2f7040); const n = Math.max(3, Math.round(L / 0.009)); for (let i = 0; i < n; i++) { const z = (i + 0.5) / n * L - L / 2; if (i % 2) B.add(SP(0.0013, 6), CP, 0, 0.0009, z, 0, 0, 0, 1, 1, 1, 0xc8141e); else for (const k of [-1, 1]) leaf(B, 0x3f8a50, 0.005, 0, 0.0005, z, k * 0.9, 0.1); } },
+      gem(B, s) { B.add(TO(s * 0.12, s * 0.04, 5, 10), ST, 0, -s * 0.05); B.add(SP(s * 0.36, 10), ST, 0, -s * 0.5); B.add(BX(s * 0.08, s * 0.2, s * 0.75), CP, 0, -s * 0.72, 0, 0, 0, 0, 1, 1, 1, 0x1a1208); } },
+    // 골드 오너먼트: 반짝이는 방울
+    bauble: { up: 1, trim: [ST], ring(B, R, w) { band(B, ST, R, w * 0.5); ro(6, 0, (c, s, rz, i) => { B.add(SP(0.0031, 8), i % 2 ? BD : ST, c * (R + 0.0022), s * (R + 0.0022), 0); B.add(DK(0.0011, 0.0016, 6), ST, c * (R + 0.0052), s * (R + 0.0052), 0, 0, 0, rz); }); },
+      spike(B, s) { B.add(SP(s * 0.34, 10), BD, 0, s * 0.3); B.add(DK(s * 0.13, s * 0.16, 8), ST, 0, s * 0.66); B.add(CO(s * 0.1, s * 0.34, 6), ST, 0, s * 0.86); },
+      stud(B, s) { B.add(SP(s * 0.72, 14), BD, 0, -s * 0.12, 0, 0, 0, 0, 0.95, 0.55, 1); B.add(TO(s * 0.7, s * 0.07, 5, 20), ST, 0, -s * 0.1, 0, 0, 0, 0, 0.98, 0.58, 1); for (const k of [-1, 1]) B.add(TO(s * 0.55, s * 0.04, 4, 18), ST, 0, -s * 0.1, k * s * 0.32, 0, 0, 0, 0.98, 0.58, 1); B.add(DK(s * 0.2, s * 0.2, 8), ST, 0, s * 0.04, s * 0.76, HP); },
+      line(B, L) { const n = Math.max(4, Math.round(L / 0.0042)); for (let i = 0; i < n; i++) B.add(IC(i % 4 === 1 ? 0.0019 : 0.0012, i % 4 === 1 ? 1 : 0), i % 4 === 1 ? BD : ST, Math.sin(i * 0.8) * 0.0009, 0.0004, (i + 0.5) / n * L - L / 2); }, gem(B, s) { B.add(DK(s * 0.14, s * 0.18, 8), ST, 0, -s * 0.08); B.add(SP(s * 0.4, 12), BD, 0, -s * 0.52); B.add(TO(s * 0.4, s * 0.05, 5, 18), ST, 0, -s * 0.52, 0, HP); } },
+    // 오로라 렌즈: 하늘거리는 빛 커튼
+    aurora: { trim: [ST], ring(B, R, w, E) { band(B, BD, R, w); band2(B, ST, R + 0.0008, -w * 0.45, 0.0009); ro(12, 0, (c, s, rz, i) => { const h = 0.0022 + 0.0026 * (0.5 + 0.5 * Math.sin(i * 1.7)); B.at(c * R, s * R, 0, 0, 0, rz, 1, () => B.add(BX(0.0034, h, 0.0008), E, 0, h / 2, Math.sin(i * 1.05) * w * 0.28, 0, 0.5 * Math.cos(i * 1.05))); }); },
+      spike(B, s, E) { for (let i = 0; i < 4; i++) { const h = s * [0.62, 1, 0.8, 0.5][i]; B.add(BX(s * 0.24, h, s * 0.05), i % 2 ? E : ST, Math.sin(i * 1.9) * s * 0.06, h / 2, (i - 1.5) * s * 0.17, 0.12, 0.5 * Math.cos(i * 2)); } },
+      stud(B, s, E) { B.add(DK(s, s * 0.2, 22), BD, 0, 0, 0, 0, 0, 0, 0.75, 1, 1); B.add(TY(s * 0.92, s * 0.06, 5, 24), ST, 0, s * 0.1, 0, 0, 0, 0, 0.75, 1, 1); for (let i = 0; i < 3; i++) { const P = []; for (let k = 0; k <= 6; k++) P.push([(i - 1) * s * 0.3 + Math.sin(k * 1.1 + i) * s * 0.1, s * 0.13, -s * 0.6 + k * s * 0.2]); B.add(TB(P, s * 0.05, 4, 14), E, 0, 0, 0, 0, 0, 0, 1, 1.4, 1 - Math.abs(i - 1) * 0.25); } },
+      line(B, L, E) { const n = Math.max(6, Math.round(L / 0.0035)); for (let i = 0; i < n; i++) { const h = 0.0011 + 0.0013 * (0.5 + 0.5 * Math.sin(i * 0.9)); B.add(BX(0.0008, h, L / n * 1.15), E, Math.sin(i * 0.7) * 0.0013, h / 2 - 0.0004, (i + 0.5) / n * L - L / 2, 0, Math.cos(i * 0.7) * 0.25); } }, gem(B, s, E) { shard(B, E, s * 0.2, s * 0.95, 0, 0, 0, Math.PI); B.add(DK(s * 0.24, s * 0.14, 8), ST, 0, -s * 0.05); } },
+    // 고요한 호수: 번지는 물결 · 연꽃
+    lake: { trim: [ST], ring(B, R, w, E) { for (const [z, k] of [[-w * 0.42, 0.0004], [0, 0.0016], [w * 0.42, 0.0004]]) B.add(TO(R + k * 0.6, 0.0009 + k * 0.3, 6, 28), ST, 0, 0, z); band(B, BD, R, w * 0.9, 0.0003); band2(B, E, R + 0.0005, w * 0.21, 0.0008); },
+      spike(B, s, E) { for (const k of [-1, 0, 1]) B.add(fin([[-s * 0.16, 0], [s * 0.16, 0], [s * 0.2, s * 0.45], [0, s * (k ? 0.82 : 1)], [-s * 0.2, s * 0.45]], s * 0.08), k ? BD : ST, k * s * 0.1, 0, 0, 0, 0, -k * 0.32); B.add(SP(s * 0.1, 7), E, 0, s * 0.2, s * 0.18); },
+      stud(B, s, E) { B.add(DK(s * 0.98, s * 0.12, 24), BD, 0, 0, 0, 0, 0, 0, 0.8, 1, 1); ro(8, 0, (c, si, rz, i, a) => B.at(c * s * 0.3, s * 0.08, si * s * 0.36, 0, HP - a, 0, 1, () => B.add(flat([[0, 0], [s * 0.2, s * 0.24], [0, s * 0.56], [-s * 0.2, s * 0.24]], s * 0.07), ST, 0, 0, 0, -0.35))); ro(5, 0.3, (c, si, rz, i, a) => B.at(c * s * 0.12, s * 0.16, si * s * 0.14, 0, HP - a, 0, 1, () => B.add(flat([[0, 0], [s * 0.14, s * 0.16], [0, s * 0.36], [-s * 0.14, s * 0.16]], s * 0.06), ST, 0, 0, 0, -0.75))); B.add(SP(s * 0.15, 8), E, 0, s * 0.26); },
+      line(B, L, E) { const n = Math.max(3, Math.round(L / 0.012)); for (const [x, f, kd] of [[-0.0013, 0, ST], [0.0013, 1.6, E]]) { const P = []; for (let i = 0; i <= n * 4; i++) P.push([x + Math.sin(i / 4 * TAU * 0.5 + f) * 0.0009, 0.0002, -L / 2 + L * i / (n * 4)]); B.add(TB(P, 0.0007, 4, n * 6), kd); } }, gem(B, s, E) { B.add(SP(s * 0.34, 10), E, 0, -s * 0.6); B.add(CO(s * 0.3, s * 0.5, 10), E, 0, -s * 0.24); B.add(DK(s * 0.12, s * 0.12, 8), ST, 0, 0); } },
+    // 등불 사수: 창살 등불 · 술
+    lantern: { up: 1, trim: [ST], ring(B, R, w, E) { band(B, FN, R, w); for (const z of [-w / 2, w / 2]) B.add(TO(R + 0.0008, 0.001, 5, 22), ST, 0, 0, z); ro(4, -HP, (c, s, rz) => B.at(c * R, s * R, 0, 0, 0, rz, 1, () => { B.add(BX(0.0052, 0.0044, w * 0.72), ST, 0, 0.0016, 0); B.add(BX(0.0034, 0.0048, w * 0.48), E, 0, 0.0018, 0); })); },
+      spike(B, s, E) { B.add(BX(s * 0.44, s * 0.08, s * 0.44), ST, 0, s * 0.06); B.add(BX(s * 0.3, s * 0.42, s * 0.3), E, 0, s * 0.32); for (const x of [-1, 1]) for (const z of [-1, 1]) B.add(BX(s * 0.05, s * 0.46, s * 0.05), ST, x * s * 0.17, s * 0.32, z * s * 0.17); B.add(new THREE.ConeGeometry(s * 0.38, s * 0.26, 4).rotateY(HP / 2), ST, 0, s * 0.68); B.add(SP(s * 0.07, 6), ST, 0, s * 0.86); },
+      stud(B, s, E) { B.add(BX(s * 1.0, s * 0.3, s * 1.45), ST, 0, s * 0.02); B.add(BX(s * 0.78, s * 0.32, s * 1.2), E, 0, s * 0.04); for (const x of [-0.13, 0.13]) B.add(BX(s * 0.06, s * 0.08, s * 1.24), ST, x * s, s * 0.21); for (const z of [-0.36, 0, 0.36]) B.add(BX(s * 0.82, s * 0.08, s * 0.06), ST, 0, s * 0.21, z * s); for (const k of [-1, 1]) B.add(BX(s * 1.16, s * 0.4, s * 0.14), FN, 0, s * 0.04, k * s * 0.72); },
+      line(B, L, E) { B.add(BX(0.0032, 0.0012, L), FN); B.add(BX(0.0012, 0.0016, L * 0.94), E); const n = Math.max(3, Math.round(L / 0.01)); for (let i = 0; i <= n; i++) B.add(BX(0.004, 0.002, 0.0011), ST, 0, 0, i / n * L - L / 2); },
+      gem(B, s, E) { B.add(DK(s * 0.26, s * 0.08, 8), ST, 0, -s * 0.06); B.add(SP(s * 0.3, 8), E, 0, -s * 0.32); ro(4, 0.4, (c, si, rz, i, a) => B.add(TO(s * 0.31, s * 0.025, 4, 14), ST, 0, -s * 0.32, 0, 0, a)); B.add(DK(s * 0.2, s * 0.07, 8), ST, 0, -s * 0.6); B.add(CO(s * 0.12, s * 0.4, 6), CP, 0, -s * 0.8, 0, 0, 0, 0, 1, 1, 1, 0xe0457b); } },
+    // 마그마 코어: 갈라진 용암 바위
+    magma: { trim: [BD], ring(B, R, w, E) { band2(B, E, R + 0.0009, 0, w * 0.75); ro(9, 0.2, (c, s, rz, i) => B.add(IC(0.0052, 0), BD, c * (R + 0.001), s * (R + 0.001), (i % 3 - 1) * w * 0.12, i * 1.3, i * 0.7, rz, 0.88, 0.62 + (i % 2) * 0.22, w / 0.0085)); },
+      spike(B, s, E) { B.add(CO(s * 0.3, s, 5), BD, 0, s * 0.42, 0, 0, 0.4); B.add(CO(s * 0.17, s * 0.6, 4), BD, s * 0.14, s * 0.24, -s * 0.16, -0.3, 0, -0.3); B.add(CO(s * 0.2, s * 0.44, 5), E, 0, s * 0.16, s * 0.12, 0.35); },
+      stud(B, s, E) { B.add(IC(s * 0.8, 0), BD, -s * 0.12, 0, s * 0.3, 0.3, 0.5, 0, 0.72, 0.36, 0.82); B.add(IC(s * 0.72, 0), BD, s * 0.12, s * 0.01, -s * 0.38, 1.1, 0.2, 0.4, 0.72, 0.38, 0.82); wire(B, E, [[-s * 0.5, -s * 0.3], [-s * 0.12, -s * 0.06], [s * 0.1, -s * 0.12], [s * 0.42, s * 0.16]], s * 0.13, s * 0.3, s * 0.12); wire(B, E, [[-s * 0.05, -s * 0.05], [-s * 0.16, s * 0.5]], s * 0.08, s * 0.24, s * 0.14); },
+      line(B, L, E) { const n = Math.max(3, Math.round(L / 0.009)); wire(B, E, zig(L, 0.0011, n), 0.0013, 0.0014, 0.0002); for (let i = 0; i < n; i++) for (const k of [-1, 1]) B.add(IC(0.0026, 0), BD, k * 0.0025, 0, (i + 0.3 + k * 0.2) / n * L - L / 2, i, k, i * 0.7, 0.7, 0.5, 1.3); }, gem(B, s, E) { B.add(IC(s * 0.32, 0), BD, 0, -s * 0.18, 0, 0.4, 0.3); B.add(OC(s * 0.26), E, 0, -s * 0.56, 0, 0, 0, 0, 0.9, 1.6, 0.9); } },
+    // 홍룡: 금빛 비늘 · 뿔 · 붉은 눈
+    dragon: { trim: [ST], ring(B, R, w, E) { band(B, ST, R, w * 0.4); for (const [z, o] of [[-w * 0.2, 0], [w * 0.22, 0.5]]) ro(9, o * TAU / 9, (c, s, rz) => B.at(c * R, s * R, z, 0, 0, rz, 1, () => B.add(OC(0.0034), z < 0 ? BD : ST, 0, 0.0004, 0, 0.35, 0, 0, 1.05, 0.5, w / 0.0062))); },
+      spike(B, s) { B.add(CO(s * 0.2, s * 0.62, 6), ST, 0, s * 0.26, 0, -0.18); B.add(CO(s * 0.125, s * 0.6, 6), ST, 0, s * 0.72, s * 0.0, 0.42); B.add(TY(s * 0.2, s * 0.05, 5, 10), ST, 0, s * 0.06); },
+      stud(B, s, E) { for (const k of [-1, 1]) B.add(flat([[k * s * 0.02, s * 0.95], [k * s * 0.55, s * 0.1], [k * s * 0.18, -s * 0.9], [k * s * 0.3, s * 0.05]], s * 0.26), ST, 0, -s * 0.04, 0, 0, 0, -k * 0.16); B.add(OC(s * 0.42), E, 0, s * 0.08, 0, 0, 0, 0, 0.6, 0.5, 1.25); B.add(BX(s * 0.07, s * 0.1, s * 0.7), CP, 0, s * 0.27, 0, 0, 0, 0, 1, 1, 1, 0x120203); },
+      line(B, L) { const n = Math.max(4, Math.round(L / 0.0052)); for (let i = 0; i < n; i++) B.add(OC(0.0025), i % 2 ? ST : BD, 0, 0, (i + 0.5) / n * L - L / 2, 0.3, 0, 0, 0.95, 0.5, 1.5); }, gem(B, s, E) { B.add(SP(s * 0.27, 9), E, 0, -s * 0.52); ro(3, 0.5, (c, si) => { B.add(CO(s * 0.09, s * 0.6, 5), ST, c * s * 0.24, -s * 0.4, si * s * 0.24, Math.PI - si * 0.25, 0, c * 0.25); }); B.add(DK(s * 0.24, s * 0.16, 8), ST, 0, -s * 0.06); } },
+    // 서리 결정 · 오로라 서리: 얼음 결정 · 눈꽃
+    frost: { trim: [ST], ring(B, R, w, E) { band(B, ST, R, w * 0.6); ro(7, 0.1, (c, s, rz, i) => B.at(c * R, s * R, (i % 2 - 0.5) * w * 0.4, 0, 0, rz, 1, () => shard(B, i % 3 === 1 ? E : ST, 0.0019, 0.0062 + (i % 3) * 0.0018, 0, -0.0004, 0, 0.55, (i % 2 - 0.5) * 0.5))); },
+      spike(B, s, E) { shard(B, ST, s * 0.2, s, 0, 0, 0, 0.1); shard(B, E, s * 0.12, s * 0.66, s * 0.12, 0, -s * 0.1, -0.35, -0.4); shard(B, ST, s * 0.12, s * 0.6, -s * 0.12, 0, s * 0.1, 0.4, 0.45); },
+      stud(B, s, E) { B.add(DK(s * 0.95, s * 0.16, 6), ST, 0, -s * 0.02, 0, 0, 0, 0, 0.84, 1, 1); for (let i = 0; i < 3; i++) B.add(BX(s * 0.09, s * 0.09, s * 1.5), E, 0, s * 0.1, 0, 0, i * Math.PI / 3, 0, 0.84, 1, 1); ro(6, 0, (c, si, rz, i, a) => { for (const k of [-1, 1]) B.add(BX(s * 0.06, s * 0.08, s * 0.26), E, c * s * 0.42 * 0.84, s * 0.1, si * s * 0.42, 0, HP - a + k * 0.9, 0); }); B.add(OC(s * 0.2), ST, 0, s * 0.14, 0, 0, 0, 0, 1, 0.8, 1); },
+      line(B, L, E) { const n = Math.max(4, Math.round(L / 0.0065)); B.add(BX(0.0011, 0.0009, L), E); for (let i = 0; i < n; i++) shard(B, i % 3 === 2 ? E : ST, 0.0012, 0.0032 + (i * 7 % 3) * 0.0009, (i % 2 - 0.5) * 0.0014, -0.0003, (i + 0.4) / n * L - L / 2, 0.75, (i % 2 - 0.5) * 0.9); }, gem(B, s, E) { shard(B, ST, s * 0.17, s, 0, 0, 0, Math.PI); shard(B, E, s * 0.11, s * 0.66, s * 0.14, 0, 0, Math.PI, 0.18); shard(B, ST, s * 0.1, s * 0.5, -s * 0.14, 0, 0, Math.PI, -0.2); } },
+    // 플라즈마: 테슬라 코일 · 축전기
+    plasma: { trim: [ST], ring(B, R, w, E) { band(B, ST, R, w); for (const z of [-w * 0.32, 0, w * 0.32]) B.add(TO(R + 0.0012, 0.0008, 5, 26), E, 0, 0, z); for (const z of [-w / 2, w / 2]) B.add(TO(R + 0.0008, 0.0012, 5, 22), ST, 0, 0, z); },
+      spike(B, s, E) { B.add(DK(s * 0.09, s * 0.8, 6), ST, 0, s * 0.38); for (const [y, r] of [[0.12, 0.28], [0.34, 0.22], [0.56, 0.16]]) B.add(DK(s * r, s * 0.08, 10), ST, 0, s * y); B.add(SP(s * 0.17, 8), E, 0, s * 0.86); },
+      stud(B, s, E) { B.add(BX(s * 0.92, s * 0.42, s * 1.7), ST, 0, s * 0.02); for (let i = 0; i < 3; i++) B.add(BX(s * 1.0, s * 0.46, s * 0.2), E, 0, s * 0.03, (i - 1) * s * 0.5); for (const k of [-1, 1]) B.add(DK(s * 0.14, s * 0.62, 8), ST, k * s * 0.22, s * 0.08, s * 0.74); },
+      line(B, L, E) { const n = Math.max(5, Math.round(L / 0.0055)), P = []; for (let i = 0; i <= n; i++) P.push([i === 0 || i === n ? 0 : ((i * 5 % 7) / 6 - 0.5) * 0.004, -L / 2 + L * i / n]); wire(B, E, P, 0.0009, 0.0011, 0.0003); for (const k of [-1, 1]) B.add(DK(0.0018, 0.0024, 8), ST, 0, 0, k * L / 2); }, gem(B, s, E) { B.add(SP(s * 0.26, 9), E, 0, -s * 0.5); for (const y of [-0.16, -0.84]) B.add(DK(s * 0.24, s * 0.1, 8), ST, 0, y * s); ro(3, 0, (c, si) => B.add(BX(s * 0.05, s * 0.72, s * 0.05), ST, c * s * 0.3, -s * 0.5, si * s * 0.3)); } },
+    // 크림슨 글리치: 어긋난 네모 블록
+    glitch: { trim: [BD], ring(B, R, w, E) { const q = R + 0.0016; for (let i = 0; i < 4; i++) { const a = i * HP, o = [0.0014, -0.001, 0.0018, -0.0014][i]; B.add(BX(q * 1.35, 0.0032, w * 0.8), i % 2 ? BD : E, Math.cos(a) * q + Math.sin(a) * o, Math.sin(a) * q + Math.cos(a) * o, o * 0.8, 0, 0, a - HP); } for (const [a, k] of [[0.7, 0.0045], [2.5, 0.0034], [4.0, 0.0042], [5.6, 0.003]]) B.add(BX(k, k, k), k > 0.004 ? BD : E, Math.cos(a) * (R + 0.0052), Math.sin(a) * (R + 0.0052), (k - 0.0037) * 2); },
+      spike(B, s, E) { B.add(BX(s * 0.36, s * 0.3, s * 0.36), BD, 0, s * 0.12); B.add(BX(s * 0.26, s * 0.22, s * 0.26), E, s * 0.08, s * 0.42, s * 0.05); B.add(BX(s * 0.2, s * 0.18, s * 0.2), BD, -s * 0.06, s * 0.68, -s * 0.04); B.add(BX(s * 0.1, s * 0.1, s * 0.1), E, s * 0.03, s * 0.92, s * 0.04); },
+      stud(B, s, E) { for (const [x, y, z, k, e] of [[-0.18, 0.08, 0.3, 0.62, 0], [0.24, 0.12, 0.02, 0.44, 1], [-0.12, 0.16, -0.38, 0.5, 0], [0.3, 0.06, 0.62, 0.3, 1], [0.26, 0.1, -0.62, 0.34, 0], [-0.36, 0.14, -0.02, 0.24, 1]]) B.add(BX(k * s, k * s * 0.7, k * s), e ? E : BD, x * s, y * s, z * s); },
+      line(B, L, E) { let z = -L / 2, i = 0; while (z < L / 2 - 0.002) { const l = Math.min([0.006, 0.0025, 0.009, 0.0035][i % 4], L / 2 - z); B.add(BX([0.0018, 0.003, 0.0013, 0.0024][i % 4], 0.0014, l), i % 3 === 1 ? BD : E, [0, 0.0012, -0.0009, 0.0004][i % 4], 0.0001, z + l / 2); z += l + 0.0012; i++; } }, gem(B, s, E) { B.add(BX(s * 0.42, s * 0.34, s * 0.42), BD, 0, -s * 0.2); B.add(BX(s * 0.28, s * 0.24, s * 0.28), E, s * 0.08, -s * 0.54, s * 0.05); B.add(BX(s * 0.18, s * 0.16, s * 0.18), BD, -s * 0.05, -s * 0.82); } },
+    // 공허: 떠도는 고리 · 검은 구멍
+    void: { trim: [BD], ring(B, R, w, E) { band(B, ST, R, w * 0.8); for (const [t, k] of [[0.2, 0.0036], [-0.2, 0.0036]]) B.add(TO(R + k, 0.0008, 5, 30), E, 0, 0, 0, t, t * 0.6, 0); ro(3, 0.5, (c, s) => B.add(IC(0.0026, 0), BD, c * (R + 0.0036), s * (R + 0.0036), 0, c, s)); },
+      spike(B, s, E) { B.add(fin([[-s * 0.3, 0], [s * 0.26, 0], [s * 0.2, s * 0.4], [s * 0.42, s], [-s * 0.02, s * 0.62]], s * 0.16), BD); B.add(fin([[-s * 0.12, s * 0.12], [-s * 0.04, s * 0.12], [s * 0.06, s * 0.56], [s * 0.3, s * 0.88], [-s * 0.02, s * 0.6]], s * 0.2), E); },
+      stud(B, s, E) { B.add(DK(s, s * 0.14, 20), BD, 0, -s * 0.02, 0, 0, 0, 0, 0.76, 1, 1); for (const [r, t] of [[0.84, 0.07], [0.6, 0.05]]) B.add(TY(s * r, s * t, 5, 26), E, 0, s * 0.08, 0, 0, 0, 0, 0.76, 1, 1); B.add(SP(s * 0.34, 12), CP, 0, s * 0.08, 0, 0, 0, 0, 1, 0.7, 1, 0x040108); },
+      line(B, L, E) { B.add(BX(0.0009, 0.001, L), E); const n = Math.max(2, Math.round(L / 0.016)); for (let i = 0; i < n; i++) { const z = (i + 0.5) / n * L - L / 2; B.add(IC(0.0018, 0), BD, 0, 0.0004, z); B.add(TY(0.0027, 0.0004, 4, 14), E, 0, 0.0006, z); } }, gem(B, s, E) { B.add(SP(s * 0.27, 10), CP, 0, -s * 0.5, 0, 0, 0, 0, 1, 1, 1, 0x080210); B.add(TO(s * 0.42, s * 0.045, 5, 22), E, 0, -s * 0.5, 0, 1.1, 0.4); B.add(CO(s * 0.12, s * 0.3, 5), BD, 0, -s * 0.1, 0, Math.PI); } },
+    // 뇌운 사수: 번개
+    storm: { up: 1, trim: [ST], ring(B, R, w, E) { band(B, BD, R, w, 0.0011); ro(5, -HP, (c, s, rz) => B.at(c * (R + 0.0012), s * (R + 0.0012), 0, 0, 0, rz, 1, () => { bolt(B, E, w * 0.62, 0.0013); })); for (const z of [-w / 2, w / 2]) B.add(TO(R + 0.0006, 0.0008, 4, 22), ST, 0, 0, z); },
+      spike(B, s, E) { B.add(fin([[-s * 0.14, 0], [s * 0.16, 0], [s * 0.02, s * 0.44], [s * 0.26, s * 0.44], [-s * 0.08, s], [0, s * 0.56], [-s * 0.24, s * 0.56]], s * 0.12), E); B.add(BX(s * 0.32, s * 0.16, s * 0.5), ST, 0, s * 0.04); },
+      stud(B, s, E) { ro(5, 0.3, (c, si, rz, i) => B.add(SP(s * (0.36 + (i % 2) * 0.08), 8), BD, c * s * 0.36, 0, si * s * 0.46, 0, 0, 0, 1, 0.42, 1)); B.at(0, s * 0.14, 0, 0, 0, 0, 1, () => bolt(B, E, s * 0.86, s * 0.12)); },
+      line(B, L, E) { wire(B, E, zig(L, 0.0015, Math.max(4, Math.round(L / 0.007))), 0.0011, 0.0013, 0.0002); wire(B, ST, [[-0.0026, -L * 0.4], [-0.0026, L * 0.4]], 0.0006, 0.0009); wire(B, ST, [[0.0026, -L * 0.4], [0.0026, L * 0.4]], 0.0006, 0.0009); }, gem(B, s, E) { B.add(DK(s * 0.2, s * 0.14, 8), ST, 0, -s * 0.04); B.at(0, -s * 0.54, 0, 0, 0, HP, 1, () => B.at(0, 0, 0, HP, 0, 0, 1, () => bolt(B, E, s * 0.5, s * 0.16))); } },
+    // 용광 심장: 리벳 박은 무쇠 · 달아오른 틈
+    forge: { trim: [BD], ring(B, R, w, E) { band(B, BD, R, w, 0.0016); band2(B, E, R + 0.0004, w * 0.56, 0.0011); ro(7, 0, (c, s) => B.add(SP(0.0013, 6), ST, c * (R + 0.0017), s * (R + 0.0017), 0)); },
+      spike(B, s, E) { B.add(CO(s * 0.26, s * 0.95, 4), BD, 0, s * 0.42, 0, 0, HP / 2); B.add(CO(s * 0.1, s * 0.36, 4), E, 0, s * 0.8, 0, 0, HP / 2); B.add(BX(s * 0.42, s * 0.14, s * 0.42), BD, 0, s * 0.04); },
+      stud(B, s, E) { B.add(BX(s * 1.1, s * 0.16, s * 1.6), E, 0, -s * 0.02); for (const [x, z, a] of [[-0.28, 0.4, 0.06], [0.28, 0.42, -0.05], [-0.28, -0.4, -0.04], [0.28, -0.42, 0.06]]) { B.add(BX(s * 0.5, s * 0.3, s * 0.72), BD, x * s, s * 0.04, z * s, 0, a); B.add(SP(s * 0.09, 6), ST, x * s, s * 0.2, z * s * 1.3); } },
+      line(B, L, E) { B.add(BX(0.0013, 0.0013, L), E); const n = Math.max(3, Math.round(L / 0.011)); for (let i = 0; i < n; i++) for (const k of [-1, 1]) B.add(BX(0.0021, 0.0018, L / n * 0.86), BD, k * 0.0019, 0.0002, (i + 0.5) / n * L - L / 2, 0, (i % 2 - 0.5) * 0.05); }, gem(B, s, E) { B.add(BX(s * 0.4, s * 0.62, s * 0.3), BD, 0, -s * 0.3); B.add(BX(s * 0.3, s * 0.3, s * 0.22), E, 0, -s * 0.72); } },
+    // AFTERGLOW: 해돋이 훈장 · 지평선 세 줄
+    dusk: { up: 1, trim: [ST], ring(B, R, w, E) { band(B, ST, R, w * 0.42); ro(12, 0, (c, s, rz, i) => B.at(c * R, s * R, 0, 0, 0, rz, 1, () => B.add(fin([[-w * 0.4, 0], [-w * 0.1, 0], [w * (i % 3 ? 0.55 : 0.95), i % 3 ? 0.0024 : 0.004], [w * 0.2, 0.0004]], 0.0017), i % 3 ? BD : E))); },
+      spike(B, s, E) { B.add(fin([[-s * 0.2, 0], [s * 0.2, 0], [0, s]], s * 0.12), ST); for (const k of [-1, 1]) B.add(fin([[-s * 0.12, 0], [s * 0.12, 0], [k * s * 0.34, s * 0.62]], s * 0.09), E); },
+      stud(B, s, E) { B.add(DK(s * 0.5, s * 0.3, 18), E, 0, 0, -s * 0.1); ro(12, 0, (c, si, rz, i, a) => { if (si < -0.3) return; const l = i % 3 ? 0.26 : 0.42; B.add(BX(s * 0.09, s * 0.16, s * l), ST, c * s * (0.56 + l / 2) * 0.86, s * 0.02, -s * 0.1 + si * s * (0.56 + l / 2), 0, HP - a, 0); }); for (const [z, l] of [[-0.46, 1.3], [-0.66, 0.95], [-0.86, 0.6]]) B.add(BX(s * l, s * 0.22, s * 0.1), z < -0.5 ? ST : BD, 0, s * 0.04, z * s); },
+      line(B, L, E) { for (const [x, l, kd] of [[-0.0019, 1, ST], [0, 0.78, E], [0.0019, 0.54, ST]]) B.add(BX(0.001, 0.0013, L * l), kd, x, 0, -L * (1 - l) / 2); }, gem(B, s, E) { B.add(DK(s * 0.36, s * 0.14, 16), ST, 0, -s * 0.52, 0, 0, 0, HP); B.add(DK(s * 0.24, s * 0.18, 14), E, 0, -s * 0.52, 0, 0, 0, HP); ro(10, 0, (c, si, rz, i, a) => B.add(CO(s * 0.05, s * 0.18, 4), ST, 0, -s * 0.52 + si * s * 0.42, c * s * 0.42, HP - a)); B.add(BX(s * 0.1, s * 0.16, s * 0.3), BD, 0, -s * 0.06); } },
+    // 황혼 사냥꾼(패스): 깃 · 노을 띠
+    duskhunt: { up: 1, trim: [ST], ring(B, R, w) { band(B, FN, R, w); for (const z of [-w * 0.44, 0, w * 0.44]) B.add(TO(R + 0.0007, 0.0008, 5, 22), ST, 0, 0, z); },
+      spike(B, s) { B.add(fin([[-s * 0.06, 0], [s * 0.06, 0], [s * 0.2, s * 0.5], [0, s], [-s * 0.2, s * 0.42]], s * 0.07), ST); B.add(BX(s * 0.1, s * 0.9, s * 0.05), FN, 0, s * 0.42); },
+      stud(B, s, E) { B.add(DK(s * 0.72, s * 0.24, 18), ST, 0, 0, 0); B.add(DK(s * 0.54, s * 0.3, 18), FN, 0, 0, 0); for (const k of [-1, 0, 1]) B.at(0, s * 0.12, -s * 0.3, 0, k * 0.5, 0, 1, () => B.add(flat([[0, 0], [s * 0.13, s * 0.4], [0, s * 1.0], [-s * 0.13, s * 0.4]], s * 0.1), k ? ST : E)); },
+      line(B, L) { B.add(BX(0.0026, 0.0009, L), FN); wire(B, ST, zig(L, 0.001, Math.max(4, Math.round(L / 0.006))), 0.0007, 0.0014, 0); }, gem(B, s) { B.add(DK(s * 0.16, s * 0.14, 8), ST, 0, 0); B.at(0, -s * 0.05, 0, Math.PI, 0, 0, 1, () => B.add(fin([[-s * 0.05, 0], [s * 0.05, 0], [s * 0.2, s * 0.45], [0, s * 0.95], [-s * 0.2, s * 0.38]], s * 0.08), ST)); } },
+    // 지평선(패스): 겹친 산 그림자
+    skyline: { up: 1, trim: [ST], ring(B, R, w, E) { band(B, BD, R, w); band2(B, ST, R + 0.0009, -w * 0.4, 0.001); band2(B, E, R + 0.0007, w * 0.36, 0.0009); },
+      spike(B, s) { B.add(fin([[-s * 0.42, 0], [s * 0.42, 0], [s * 0.04, s], [-s * 0.1, s * 0.62], [-s * 0.2, s * 0.7]], s * 0.13), ST); B.add(fin([[-s * 0.1, 0], [s * 0.6, 0], [s * 0.3, s * 0.6]], s * 0.19), BD); },
+      stud(B, s, E) { B.add(DK(s * 0.95, s * 0.16, 22), BD, 0, 0, 0, 0, 0, 0, 0.8, 1, 1); B.add(DK(s * 0.26, s * 0.24, 14), E, s * 0.08, s * 0.02, s * 0.36); B.add(flat([[-s * 0.6, -s * 0.5], [s * 0.6, -s * 0.5], [s * 0.34, s * 0.02], [s * 0.14, -s * 0.16], [-s * 0.16, s * 0.3]], s * 0.13), ST, 0, s * 0.06, 0); },
+      line(B, L, E) { const n = Math.max(3, Math.round(L / 0.012)); B.add(BX(0.0008, 0.0012, L), E, 0.0016); for (let i = 0; i < n; i++) B.add(flat([[0.001, -L / n * 0.48], [0.001, L / n * 0.48], [-0.0026, L / n * (i % 2 ? 0.1 : -0.12)]], 0.0012), ST, 0, -0.0002, (i + 0.5) / n * L - L / 2); }, gem(B, s, E) { B.add(CO(s * 0.34, s * 0.7, 4), ST, 0, -s * 0.5, 0, Math.PI); B.add(DK(s * 0.2, s * 0.14, 10), E, 0, -s * 0.1); } },
+    // ZERO PROTOCOL: 흰 장갑 조각 · 시안 틈
+    zero: { trim: [BD], ring(B, R, w, E) { band2(B, E, R + 0.0009, 0, w * 0.7); for (let i = 0; i < 6; i++) B.add(SECT(R - 0.0006, R + 0.0024, i * TAU / 6 + 0.09, (i + 1) * TAU / 6 - 0.09, w), BD, 0, 0, 0); band2(B, ST, R + 0.001, -w * 0.62, 0.0012); },
+      spike(B, s, E) { B.add(fin([[-s * 0.4, 0], [s * 0.34, 0], [s * 0.1, s * 0.72], [-s * 0.16, s], [-s * 0.28, s * 0.5]], s * 0.2), BD); B.add(fin([[-s * 0.36, s * 0.04], [-s * 0.26, s * 0.04], [-s * 0.19, s * 0.5], [-s * 0.13, s * 0.9], [-s * 0.27, s * 0.5]], s * 0.24), E); },
+      stud(B, s, E) { B.add(DK(s, s * 0.2, 6), BD, 0, s * 0.02, 0, 0, 0, 0, 0.84, 1, 1); B.add(DK(s * 0.66, s * 0.24, 6), E, 0, s * 0.03, 0, 0, 0, 0, 0.84, 1, 1); B.add(DK(s * 0.56, s * 0.3, 6), BD, 0, s * 0.03, 0, 0, 0, 0, 0.84, 1, 1); B.add(BX(s * 0.12, s * 0.06, s * 0.5), ST, 0, s * 0.19, 0); },
+      line(B, L, E) { B.add(BX(0.0011, 0.0011, L), E); const n = Math.max(2, Math.round(L / 0.018)); for (let i = 0; i < n; i++) for (const k of [-1, 1]) B.add(flat([[-0.0009, -L / n * 0.44], [0.0009, -L / n * 0.4], [0.0009, L / n * 0.4], [-0.0009, L / n * 0.44]].map(([x, z]) => [x * -k, z]), 0.0016), BD, k * 0.0019, -0.0004, (i + 0.5) / n * L - L / 2); }, gem(B, s, E) { for (const y of [-0.12, -0.82]) B.add(DK(s * 0.28, s * 0.2, 6), BD, 0, y * s); B.add(DK(s * 0.2, s * 0.6, 10), E, 0, -s * 0.47); } },
+    // CHAOS CORE: 금 간 껍데기 속 불안정한 코어
+    chaos: { trim: [FN], ring(B, R, w, E) { band2(B, E, R + 0.0008, 0, w * 0.8); let a = 0.1; for (const [l, z, k] of [[1.0, 0.0004, 0], [0.62, -0.0006, 1], [1.15, 0.0002, 0], [0.5, 0.0008, 1], [0.95, -0.0003, 0], [0.7, 0, 1]]) { B.add(SECT(R - 0.0006, R + 0.0018 + k * 0.0007, a, a + l, w * (1 - k * 0.15)), k ? FN : BD, 0, 0, z, 0, 0, 0); a += l + 0.2; } },
+      spike(B, s, E) { B.add(fin([[-s * 0.28, 0], [s * 0.24, 0], [s * 0.08, s * 0.46], [s * 0.3, s * 0.52], [-s * 0.06, s], [-s * 0.12, s * 0.5]], s * 0.2), BD); B.add(fin([[-s * 0.06, 0], [s * 0.06, 0], [s * 0.02, s * 0.44], [-s * 0.04, s * 0.44]], s * 0.25), E); },
+      stud(B, s, E) { B.add(TY(s * 0.66, s * 0.13, 6, 18), FN, 0, s * 0.02); B.add(IC(s * 0.42, 0), E, 0, s * 0.1, 0, 0.3, 0.5); ro(4, 0.5, (c, si, rz, i, a) => B.add(BX(s * 0.12, s * 0.16, s * 0.6), BD, c * s * 0.52, s * 0.16, si * s * 0.52, 0, HP - a)); for (const k of [-1, 1]) B.add(BX(s * 0.5, s * 0.14, s * 0.16), BD, 0, 0, k * s * 0.88); },
+      line(B, L, E) { const n = Math.max(4, Math.round(L / 0.008)), P = []; for (let i = 0; i <= n; i++) P.push([((i * 3 % 5) / 4 - 0.5) * 0.0028, -L / 2 + L * i / n]); wire(B, E, P, 0.0012, 0.0012, 0); for (let i = 1; i < n; i += 2) wire(B, E, [P[i], [P[i][0] + (i % 4 > 1 ? 0.003 : -0.003), P[i][1] + 0.003]], 0.0007, 0.001, 0); }, gem(B, s, E) { B.add(DK(s * 0.3, s * 0.18, 8), FN, 0, -s * 0.08); B.add(IC(s * 0.25, 0), E, 0, -s * 0.46); B.add(DK(s * 0.24, s * 0.16, 8), FN, 0, -s * 0.8); for (const k of [-1, 1]) B.add(BX(s * 0.06, s * 0.7, s * 0.12), BD, k * s * 0.24, -s * 0.44); } },
+    // LAST FRONTIER: 금 상감 · 나침반 별
+    frontier: { trim: [CM, 0xe2c27a], ring(B, R, w, E) { band(B, FN, R, w); for (const z of [-w / 2, w / 2]) B.add(TO(R + 0.0007, 0.0008, 5, 26), CM, 0, 0, z, 0, 0, 0, 1, 1, 1, 0xe2c27a); ro(8, 0, (c, s, rz, i) => B.at(c * (R + 0.0008), s * (R + 0.0008), 0, 0, 0, rz, 1, () => B.add(flat(star(4, i % 2 ? 0.0016 : 0.0026, 0.0006), 0.0007), i % 2 ? CM : E, 0, 0, 0, 0, 0, 0, 1, 1, 1, i % 2 ? 0xe2c27a : false))); },
+      spike(B, s) { B.at(0, s * 0.5, 0, 0, HP, 0, 1, () => { B.add(ext(star(4, s * 0.52, s * 0.12), s * 0.1), CM, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0xe2c27a); }); B.add(DK(s * 0.16, s * 0.14, 8), ST, 0, s * 0.04); },
+      stud(B, s, E) { B.add(DK(s, s * 0.16, 24), BD, 0, 0, 0, 0, 0, 0, 0.86, 1, 1); B.add(TY(s * 0.9, s * 0.05, 5, 26), CM, 0, s * 0.09, 0, 0, 0, 0, 0.86, 1, 1, 0xe2c27a); B.add(flat(star(4, s * 0.55, s * 0.14, HP / 2 + HP), s * 0.05), ST, 0, s * 0.08, 0); B.add(flat(star(4, s * 0.84, s * 0.15), s * 0.08), CM, 0, s * 0.09, 0, 0, 0, 0, 0.86, 1, 1, 0xe2c27a); B.add(SP(s * 0.12, 7), E, 0, s * 0.18); },
+      line(B, L, E) { const n = Math.max(3, Math.round(L / 0.012)), P = []; for (let i = 0; i <= n; i++) P.push([((i * 4 % 5) / 4 - 0.5) * 0.0036, -L / 2 + L * i / n]); wire(B, CM, P, 0.0006, 0.0009, 0, 0xe2c27a); P.forEach(([x, z], i) => B.add(flat(star(4, i % 2 ? 0.0017 : 0.0025, 0.0006), 0.0011), E, x, -0.0002, z)); }, gem(B, s, E) { B.add(TO(s * 0.1, s * 0.035, 5, 10), CM, 0, -s * 0.04, 0, 0, HP, 0, 1, 1, 1, 0xe2c27a); B.at(0, -s * 0.54, 0, 0, HP, 0, 1, () => B.add(ext(star(4, s * 0.46, s * 0.12), s * 0.12), CM, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0xe2c27a)); B.add(SP(s * 0.1, 7), E, 0, -s * 0.54); } },
+    // CELESTIAL JUDGMENT: 별 고리 · 초승달
+    celestial: { trim: [CM, 0xe8c46a], ring(B, R, w, E) { band(B, BD, R, w); B.add(TO(R + 0.003, 0.0006, 5, 32), CM, 0, 0, 0, 0.16, 0.1, 0, 1, 1, 1, 0xe8c46a); ro(5, 0.4, (c, s, rz, i) => B.add(i % 2 ? SP(0.0014, 7) : OC(0.0018), i % 2 ? CM : E, c * (R + 0.003), s * (R + 0.003), s * (R + 0.003) * 0.16 - c * (R + 0.003) * 0.1, 0, 0, 0, 1, 1, 1, i % 2 ? 0xe8c46a : false)); },
+      spike(B, s, E) { moon(B, CM, s * 0.42, s * 0.14, 0, s * 0.46, 0, 0xe8c46a); B.at(0, s * 0.52, s * 0.1, 0, HP, 0, 1, () => B.add(ext(star(4, s * 0.2, s * 0.06), s * 0.08), E)); B.add(DK(s * 0.14, s * 0.12, 8), ST, 0, s * 0.03); },
+      stud(B, s, E) { B.add(DK(s * 0.96, s * 0.14, 26), BD, 0, 0, 0, 0, 0, 0, 0.84, 1, 1); for (const r of [0.92, 0.64]) B.add(TY(s * r, s * 0.04, 5, 28), CM, 0, s * 0.08, 0, 0, 0, 0, 0.84, 1, 1, 0xe8c46a); B.add(flat(star(8, s * 0.5, s * 0.2), s * 0.09), E, 0, s * 0.07, 0, 0, 0, 0, 0.9, 1, 1); ro(6, 0, (c, si) => B.add(SP(s * 0.07, 6), CM, c * s * 0.78 * 0.84, s * 0.1, si * s * 0.78, 0, 0, 0, 1, 1, 1, 0xe8c46a)); },
+      line(B, L, E) { B.add(BX(0.0005, 0.0008, L), CM, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0xe8c46a); const n = Math.max(3, Math.round(L / 0.01)); for (let i = 0; i < n; i++) { const k = 0.0014 + 0.0014 * (1 - Math.abs(i / (n - 1 || 1) * 2 - 1)); B.add(flat(star(4, k, k * 0.28), 0.0011), E, 0, -0.0001, (i + 0.5) / n * L - L / 2); } }, gem(B, s, E) { moon(B, CM, s * 0.38, s * 0.13, 0, -s * 0.5, 0, 0xe8c46a); B.add(OC(s * 0.13), E, 0, -s * 0.5, s * 0.08, 0, 0, 0, 0.8, 1.5, 0.8); B.add(DK(s * 0.1, s * 0.14, 8), CM, 0, -s * 0.05, 0, 0, 0, 0, 1, 1, 1, 0xe8c46a); } },
+    // DIVINE OVERDRIVE: 후광 · 푸른 코어 · 갈매기 표시
+    divine: { trim: [ST], ring(B, R, w, E) { band(B, BD, R, w, 0.0014); B.add(TO(R + 0.0042, 0.0008, 6, 34), E); ro(4, HP / 2, (c, s, rz) => B.add(BX(0.0018, 0.0048, w * 0.5), ST, c * (R + 0.0022), s * (R + 0.0022), 0, 0, 0, rz)); },
+      spike(B, s, E) { B.add(fin([[-s * 0.32, 0], [s * 0.3, 0], [s * 0.24, s * 0.4], [-s * 0.16, s], [-s * 0.1, s * 0.46]], s * 0.14), BD); B.add(fin([[s * 0.16, s * 0.05], [s * 0.26, s * 0.05], [s * 0.2, s * 0.4], [-s * 0.08, s * 0.82], [s * 0.1, s * 0.4]], s * 0.18), E); },
+      stud(B, s, E) { B.add(DK(s * 0.6, s * 0.26, 22), BD, 0, 0, 0); B.add(TY(s * 0.56, s * 0.08, 6, 24), ST, 0, s * 0.13); B.add(SP(s * 0.4, 14), E, 0, s * 0.06, 0, 0, 0, 0, 1, 0.6, 1); for (const k of [-1, 1]) for (const [q, l] of [[0.74, 0.42], [0.94, 0.28]]) wire(B, q < 0.8 ? BD : E, [[-s * l, k * s * (q - 0.16)], [0, k * s * (q + 0.02)], [s * l, k * s * (q - 0.16)]], s * 0.1, s * 0.16, s * 0.02); },
+      line(B, L, E) { const n = Math.max(3, Math.round(L / 0.008)); for (let i = 0; i < n; i++) { const z = (i + 0.4) / n * L - L / 2; wire(B, i % 2 ? BD : E, [[-0.0022, z], [0, z + 0.0032], [0.0022, z]], 0.001, 0.0012, 0); } }, gem(B, s, E) { B.add(SP(s * 0.22, 10), E, 0, -s * 0.52); B.add(TO(s * 0.38, s * 0.05, 6, 24), ST, 0, -s * 0.52, 0, HP); B.add(CO(s * 0.12, s * 0.34, 8), BD, 0, -s * 0.12, 0, Math.PI); } },
+    // INFERNAL SOVEREIGN: 왕관 · 뿔 · 붉은 보석
+    infernal: { up: 1, trim: [CM, 0xe9b23a], ring(B, R, w, E) { band(B, CM, R, w * 0.55, 0.001, 0xe9b23a); band2(B, E, R + 0.0005, -w * 0.42, 0.0012); ro(8, 0, (c, s, rz, i) => B.at(c * R, s * R, w * 0.2, 0, 0, rz, 1, () => { B.add(CO(0.0021, i % 2 ? 0.006 : 0.0095, 4), CM, 0, 0.0008, i % 2 ? 0.002 : 0.0036, HP - 0.35, 0, 0, 1, 1, 0.7, 0xe9b23a); if (i % 2) B.add(OC(0.0013), E, 0, 0.0014, -w * 0.12); })); },
+      spike(B, s, E) { B.add(CO(s * 0.24, s * 0.6, 6), BD, 0, s * 0.24, 0, 0.22); B.add(CO(s * 0.15, s * 0.62, 6), BD, 0, s * 0.68, s * 0.02, -0.42); B.add(TY(s * 0.24, s * 0.06, 5, 12), CM, 0, s * 0.05, 0, 0, 0, 0, 1, 1, 1, 0xe9b23a); B.add(CO(s * 0.07, s * 0.28, 5), E, 0, s * 0.9, -s * 0.08, -0.42); },
+      stud(B, s, E) { B.add(flat([[-s * 0.62, -s * 0.5], [s * 0.62, -s * 0.5], [s * 0.72, s * 0.5], [s * 0.34, s * 0.06], [0, s * 0.92], [-s * 0.34, s * 0.06], [-s * 0.72, s * 0.5]], s * 0.2), CM, 0, -s * 0.04, 0, 0, 0, 0, 1, 1, 1, 0xe9b23a); B.add(OC(s * 0.28), E, 0, s * 0.14, -s * 0.02, 0, 0, 0, 0.8, 0.6, 1.3); for (const k of [-1, 1]) { B.add(OC(s * 0.13), E, k * s * 0.42, s * 0.14, -s * 0.24, 0, 0, 0, 1, 0.7, 1); } B.add(BX(s * 1.3, s * 0.28, s * 0.16), BD, 0, 0, -s * 0.58); },
+      line(B, L, E) { B.add(BX(0.0009, 0.0011, L), E); const n = Math.max(3, Math.round(L / 0.0085)); for (let i = 0; i < n; i++) for (const k of [-1, 1]) B.add(CO(0.0012, 0.0048, 4), CM, k * 0.0016, 0.0002, (i + 0.5) / n * L - L / 2, HP, 0, k * -0.55, 1, 1, 1, 0xe9b23a); }, gem(B, s, E) { B.add(OC(s * 0.27), E, 0, -s * 0.54, 0, 0, 0, 0, 0.85, 1.5, 0.85); ro(4, 0, (c, si) => B.add(CO(s * 0.07, s * 0.5, 4), CM, c * s * 0.2, -s * 0.3, si * s * 0.2, Math.PI - si * 0.2, 0, c * 0.2, 1, 1, 1, 0xe9b23a)); B.add(DK(s * 0.22, s * 0.12, 8), CM, 0, -s * 0.04, 0, 0, 0, 0, 1, 1, 1, 0xe9b23a); } },
+    // VOID REAPER: 찢어진 틈 · 낫
+    void2: { trim: [ST], ring(B, R, w, E) { band2(B, E, R + 0.0006, 0, w * 0.4); for (let i = 0; i < 5; i++) B.add(SECT(R - 0.0004, R + 0.0016 + (i % 2) * 0.0012, i * TAU / 5 + 0.16, (i + 1) * TAU / 5 - 0.16, w * (0.7 + (i % 2) * 0.35)), BD, 0, 0, (i % 3 - 1) * 0.0006); ro(3, 0.9, (c, s) => B.add(OC(0.0016), E, c * (R + 0.0046), s * (R + 0.0046), 0, c, s, 0, 0.7, 1.5, 0.7)); },
+      spike(B, s, E) { B.add(fin([[-s * 0.16, 0], [s * 0.12, 0], [s * 0.1, s * 0.52], [s * 0.36, s * 0.84], [s * 0.72, s * 0.9], [s * 0.3, s * 1.04], [-s * 0.08, s * 0.8]], s * 0.1), BD); B.add(fin([[s * 0.09, s * 0.56], [s * 0.36, s * 0.83], [s * 0.7, s * 0.9], [s * 0.34, s * 0.92], [s * 0.06, s * 0.68]], s * 0.13), E); },
+      stud(B, s, E) { for (const k of [-1, 1]) B.add(flat([[k * s * 0.12, -s * 0.95], [k * s * 0.6, -s * 0.36], [k * s * 0.5, s * 0.34], [k * s * 0.04, s * 0.95], [k * s * 0.26, s * 0.2]], s * 0.26), BD, 0, -s * 0.04, 0, 0, 0, k * 0.12); B.add(flat([[0, -s * 0.8], [s * 0.2, -s * 0.05], [0, s * 0.8], [-s * 0.2, 0.05 * s]], s * 0.14), E, 0, s * 0.02, 0, 0, -0.18); },
+      line(B, L, E) { const n = Math.max(2, Math.round(L / 0.017)); for (let i = 0; i < n; i++) { const l = L / n, z = (i + 0.5) * l - L / 2; B.add(flat([[0, -l * 0.52], [0.0016, -l * 0.06], [0, l * 0.52], [-0.0012, l * 0.1]], 0.0011), E, (i % 2 - 0.5) * 0.001, -0.0002, z, 0, 0.05); for (const k of [-1, 1]) B.add(OC(0.0013), BD, k * 0.0026, 0, z + k * l * 0.18, 0, 0, 0, 0.7, 0.8, 2.4); } }, gem(B, s, E) { B.add(OC(s * 0.2), E, 0, -s * 0.52, 0, 0, 0, 0, 0.8, 1.7, 0.8); for (const k of [-1, 1]) B.add(OC(s * 0.2), BD, 0, -s * 0.5 + k * s * 0.06, k * s * 0.22, 0.3 * k, 0, 0, 0.6, 2, 0.5); } },
+    // PHANTOM SERAPH: 은빛 깃털 · 크리스털
+    seraph: { up: 1, trim: [ST], ring(B, R, w, E) { band(B, ST, R, w * 0.4); ro(10, 0, (c, s, rz, i) => B.at(c * R, s * R, -w * 0.3, 0, 0, rz, 1, () => feather(B, i % 2 ? BD : ST, w * 1.5, 0, 0.0005, 0, -0.22))); B.add(TO(R + 0.0011, 0.0006, 5, 28), E, 0, 0, -w * 0.4); },
+      spike(B, s, E) { for (const [k, h, kd] of [[-0.32, 0.72, ST], [0.32, 0.72, ST], [0, 1, BD]]) B.at(0, 0, 0, k - HP, 0, 0, 1, () => feather(B, kd, s * h, 0, 0, 0, 0)); B.add(OC(s * 0.13), E, 0, s * 0.12, 0, 0, 0, 0, 1, 1.4, 1); },
+      stud(B, s, E) { for (const k of [-1, 1]) for (let i = 0; i < 3; i++) B.at(k * s * 0.06, s * 0.03 + (2 - i) * s * 0.03, -s * 0.12, 0, k * (0.42 + i * 0.5), 0, 1, () => feather(B, i % 2 ? BD : ST, s * (1.05 - i * 0.16), 0, 0, 0, 0.08)); B.add(OC(s * 0.26), E, 0, s * 0.12, -s * 0.2, 0, 0, 0, 0.75, 0.7, 1.5); },
+      line(B, L, E) { B.add(BX(0.0006, 0.001, L), E); const n = Math.max(3, Math.round(L / 0.008)); for (let i = 0; i < n; i++) for (const k of [-1, 1]) B.at(0, 0, (i + 0.15) / n * L - L / 2, 0, k * 0.42, 0, 1, () => feather(B, ST, 0.0072, 0, 0.0002, 0, 0.05)); }, gem(B, s, E) { shard(B, E, s * 0.19, s * 0.92, 0, -s * 0.04, 0, Math.PI); for (const k of [-1, 1]) B.at(0, -s * 0.1, 0, HP + k * 0.5, 0, 0, 1, () => feather(B, ST, s * 0.62, 0, 0, 0, 0)); } },
+    // APOCALYPSE ENGINE: 피스톤 · 톱니
+    apocalypse: { trim: [ST], ring(B, R, w, E) { band(B, BD, R, w, 0.0014); ro(6, 0.3, (c, s, rz) => { B.add(CY(0.0021, 0.0021, w * 1.05, 8).rotateX(HP), ST, c * (R + 0.0024), s * (R + 0.0024), 0); B.add(CY(0.0014, 0.0014, w * 1.25, 7).rotateX(HP), E, c * (R + 0.0024), s * (R + 0.0024), 0); }); },
+      spike(B, s, E) { B.add(DK(s * 0.2, s * 0.7, 10), BD, 0, s * 0.34); for (const y of [0.14, 0.32, 0.5]) B.add(DK(s * 0.27, s * 0.07, 10), ST, 0, s * y); B.add(CY(s * 0.25, s * 0.18, s * 0.26, 10), ST, 0, s * 0.78); B.add(DK(s * 0.19, s * 0.04, 10), E, 0, s * 0.92); },
+      stud(B, s, E) { const P = []; for (let i = 0; i < 10; i++) for (const [o, r] of [[-0.24, 0.72], [-0.17, 0.95], [0.17, 0.95], [0.24, 0.72]]) { const a = (i + o) / 10 * TAU; P.push([Math.cos(a) * s * r * 0.92, Math.sin(a) * s * r]); } B.add(flat(P, s * 0.22), ST, 0, -s * 0.03); B.add(DK(s * 0.52, s * 0.3, 16), BD, 0, s * 0.04); B.add(DK(s * 0.32, s * 0.36, 14), E, 0, s * 0.04); for (let i = 0; i < 2; i++) B.add(BX(s * 0.1, s * 0.08, s * 0.8), ST, 0, s * 0.21, 0, 0, i * HP + 0.4); },
+      line(B, L, E) { const n = Math.max(4, Math.round(L / 0.0065)); B.add(BX(0.001, 0.0011, L), E); for (let i = 0; i < n; i++) { const z = (i + 0.5) / n * L - L / 2; B.add(BX(i % 2 ? 0.005 : 0.0034, 0.0016, L / n * 0.5), i % 2 ? ST : BD, 0, 0.0002, z); } }, gem(B, s, E) { B.add(DK(s * 0.32, s * 0.3, 10), ST, 0, -s * 0.2); B.add(DK(s * 0.12, s * 0.4, 8), E, 0, -s * 0.5); B.add(DK(s * 0.24, s * 0.2, 10), BD, 0, -s * 0.8); } },
+    // ETERNAL DYNASTY: 번개무늬 · 옥새 · 술
+    dynasty: { trim: [ST], ring(B, R, w, E) { band(B, FN, R, w); for (const z of [-w / 2, w / 2]) B.add(TO(R + 0.0008, 0.0009, 5, 26), ST, 0, 0, z); ro(8, 0, (c, s, rz, i) => B.at(c * (R + 0.0008), s * (R + 0.0008), 0, 0, 0, rz, 1, () => { const q = w * 0.26; if (i % 2) B.add(DK(q * 0.8, 0.0009, 10), E); else wire(B, ST, [[-q, -q], [q, -q], [q, q], [-q * 0.3, q], [-q * 0.3, 0]], q * 0.32, 0.001, 0); })); },
+      spike(B, s, E) { for (const [y, r] of [[0.08, 0.34], [0.34, 0.27], [0.58, 0.2]]) { B.add(new THREE.ConeGeometry(s * r, s * 0.16, 4).rotateY(HP / 2), ST, 0, s * (y + 0.08)); B.add(BX(s * r * 0.8, s * 0.12, s * r * 0.8), FN, 0, s * (y - 0.02)); } B.add(SP(s * 0.09, 7), E, 0, s * 0.78); B.add(CO(s * 0.04, s * 0.2, 5), ST, 0, s * 0.92); },
+      stud(B, s, E) { B.add(DK(s * 0.95, s * 0.18, 26), ST, 0, 0, 0, 0, 0, 0, 0.9, 1, 1); B.add(DK(s * 0.8, s * 0.22, 26), FN, 0, 0, 0, 0, 0, 0, 0.9, 1, 1); const q = s * 0.26; wire(B, ST, [[-q, -q], [q, -q], [q, q], [-q, q], [-q, -q]], s * 0.07, s * 0.14, s * 0.1); B.add(BX(q * 1.1, s * 0.1, q * 1.1), E, 0, s * 0.09); for (let i = 0; i < 4; i++) { const a = i * HP; wire(B, ST, [[Math.cos(a) * s * 0.42, Math.sin(a) * s * 0.46], [Math.cos(a) * s * 0.62, Math.sin(a) * s * 0.68]], s * 0.13, s * 0.13, s * 0.1); } },
+      line(B, L, E) { const n = Math.max(2, Math.round(L / 0.0095)), l = L / n; for (const x of [-0.0025, 0.0025]) B.add(BX(0.0006, 0.0011, L), ST, x); for (let i = 0; i < n; i++) { const z = i * l - L / 2, a = 0.0015; wire(B, i % 3 === 1 ? E : ST, [[-a, z + l * 0.06], [a, z + l * 0.06], [a, z + l * 0.62], [-a * 0.2, z + l * 0.62], [-a * 0.2, z + l * 0.34]], 0.0006, 0.0011, 0); } },
+      gem(B, s, E) { B.add(TO(s * 0.24, s * 0.08, 6, 18), CP, 0, -s * 0.3, 0, 0, HP, 0, 1, 1, 1, 0x4fae84); B.add(SP(s * 0.09, 7), E, 0, -s * 0.3); B.add(DK(s * 0.1, s * 0.12, 8), ST, 0, -s * 0.56); B.add(CO(s * 0.15, s * 0.5, 8), CP, 0, -s * 0.8, 0, 0, 0, 0, 1, 1, 1, 0x14204a); } },
+    // OMEGA BREAKER: 끊어진 고리
+    omega: { up: -1, trim: [ST], ring(B, R, w, E) { B.add(SECT(R - 0.0006, R + 0.002, -HP + 0.42, TAU - HP - 0.42, w), ST, 0, 0, 0); for (const k of [-1, 1]) B.add(BX(0.0062, 0.0028, w * 1.1), ST, k * (R * 0.42 + 0.0028), -(R + 0.0002), 0); B.add(SECT(R + 0.0008, R + 0.0026, -HP + 0.6, TAU - HP - 0.6, w * 0.28), E); },
+      spike(B, s, E) { B.add(fin([[-s * 0.26, 0], [s * 0.26, 0], [s * 0.26, s * 0.55], [-s * 0.08, s], [-s * 0.26, s * 0.7]], s * 0.2), BD); B.add(fin([[s * 0.1, s * 0.06], [s * 0.2, s * 0.06], [s * 0.2, s * 0.52], [-s * 0.06, s * 0.86], [s * 0.1, s * 0.5]], s * 0.25), E); },
+      stud(B, s, E) { B.add(DK(s * 0.98, s * 0.14, 8), BD, 0, -s * 0.02, 0, 0, HP / 4, 0, 0.88, 1, 1); B.at(0, s * 0.08, s * 0.1, -HP, 0, 0, 1, () => { B.add(SECT(s * 0.34, s * 0.54, -HP + 0.62, TAU - HP - 0.62, s * 0.18), E); }); for (const k of [-1, 1]) B.add(BX(s * 0.36, s * 0.18, s * 0.17), E, k * s * 0.4, s * 0.08, s * 0.58); },
+      line(B, L, E) { for (const [x, kd] of [[-0.0018, ST], [0, E], [0.0018, ST]]) B.add(BX(0.0011, 0.0013, L * (kd === E ? 1 : 0.86)), kd, x); for (const k of [-1, 1]) B.add(BX(0.0056, 0.0017, 0.0018), ST, 0, 0, k * L * 0.45); }, gem(B, s, E) { B.at(0, -s * 0.42, 0, 0, HP, 0, 1, () => B.add(SECT(s * 0.2, s * 0.36, -HP + 0.62, TAU - HP - 0.62, s * 0.16), ST)); for (const k of [-1, 1]) B.add(BX(s * 0.16, s * 0.12, s * 0.28), ST, 0, -s * 0.76, k * s * 0.28); B.add(SP(s * 0.12, 8), E, 0, -s * 0.42); } },
+    // TREETOP STAR: 전나무 · 꼬마전구 · 큰 별
+    xtree: { up: 1, trim: [ST], ring(B, R, w, E) { ro(16, 0, (c, s, rz, i) => B.add(CO(0.0019, 0.0052, 4), CP, c * (R + 0.0011), s * (R + 0.0011), (i % 2 - 0.5) * w * 0.5, 0, 0, rz, 1, 1, 1, i % 3 ? 0x1d6a34 : 0x2f8a48)); band(B, CP, R, w * 0.8, 0.0006, 0x14492a); ro(6, 0.3, (c, s, rz, i) => B.add(SP(0.0016, 7), i % 2 ? CP : E, c * (R + 0.0034), s * (R + 0.0034), 0, 0, 0, 0, 1, 1, 1, i % 2 ? [0xc8141e, 0x2a6ad0, 0xc8141e][i >> 1] : false)); },
+      spike(B, s, E) { for (const [y, r, h] of [[0.2, 0.32, 0.4], [0.42, 0.25, 0.36], [0.62, 0.17, 0.32]]) B.add(CO(s * r, s * h, 8), CP, 0, s * y, 0, 0, 0, 0, 1, 1, 1, 0x1d6a34); B.at(0, s * 0.88, 0, 0, HP, 0, 1, () => B.add(ext(star(5, s * 0.17, s * 0.07), s * 0.07), E)); },
+      stud(B, s, E) { B.add(DK(s * 0.95, s * 0.12, 18), CP, 0, 0, 0, 0, 0, 0, 0.9, 1, 1, 0x14492a); ro(14, 0, (c, si, rz, i, a) => B.add(CO(s * 0.13, s * 0.34, 4), CP, c * s * 0.82 * 0.9, s * 0.06, si * s * 0.82, HP, 0, -a + HP, 1, 1, 1, i % 2 ? 0x1d6a34 : 0x2f8a48)); B.add(flat(star(5, s * 0.72, s * 0.3), s * 0.18), ST, 0, s * 0.05, 0); B.add(flat(star(5, s * 0.46, s * 0.19), s * 0.1), E, 0, s * 0.19, 0); },
+      line(B, L, E) { const n = Math.max(3, Math.round(L / 0.008)), P = []; for (let i = 0; i <= n * 2; i++) P.push([Math.sin(i * HP) * 0.0009, 0, -L / 2 + L * i / (n * 2)]); B.add(TB(P, 0.0006, 4, n * 4), CP, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0x14492a); for (let i = 0; i < n; i++) B.add(SP(0.0015, 7), i % 2 ? CP : E, (i % 2 - 0.5) * 0.0018, 0.0007, (i + 0.5) / n * L - L / 2, 0, 0, 0, 1, 1, 1, i % 2 ? [0xc8141e, 0x2a6ad0][(i >> 1) % 2] : false); }, gem(B, s, E) { B.at(0, -s * 0.52, 0, 0, HP, 0, 1, () => { B.add(ext(star(5, s * 0.46, s * 0.19), s * 0.16), ST); B.add(ext(star(5, s * 0.28, s * 0.11), s * 0.22), E); }); B.add(TO(s * 0.1, s * 0.035, 5, 10), ST, 0, -s * 0.02); } },
+    // CANDY CANE: 빨강 · 하양 줄무늬 · 박하사탕
+    xcandy: { trim: [CP, 0xf6f2ea], ring(B, R, w) { for (let i = 0; i < 10; i++) B.add(SECT(R - 0.0006, R + 0.0019, i * TAU / 10, (i + 1) * TAU / 10, w), CP, 0, 0, 0, 0, 0, 0, 1, 1, 1, i % 2 ? 0xc8141e : 0xf6f2ea); for (const z of [-w * 0.6, w * 0.6]) B.add(TO(R + 0.0009, 0.0009, 5, 24), ST, 0, 0, z); },
+      spike(B, s) { const P = [[0, 0, 0], [0, s * 0.35, 0], [0, s * 0.66, 0], [0, s * 0.9, s * 0.1], [0, s * 0.94, s * 0.28], [0, s * 0.78, s * 0.42]]; const c = new THREE.CatmullRomCurve3(P.map((p) => new THREE.Vector3(...p))); const n = 9; for (let i = 0; i < n; i++) { const a = c.getPointAt(i / n), b = c.getPointAt((i + 1) / n), l = a.distanceTo(b); B.add(DK(s * 0.1, l * 1.08, 7), CP, 0, (a.y + b.y) / 2, (a.z + b.z) / 2, Math.atan2(b.z - a.z, b.y - a.y), 0, 0, 1, 1, 1, i % 2 ? 0xf6f2ea : 0xc8141e); } },
+      stud(B, s) { for (let i = 0; i < 8; i++) { const a = i * TAU / 8, P = [[0, 0]]; for (let k = 0; k <= 3; k++) { const b = a + k / 3 * TAU / 8; P.push([Math.cos(b + 0.5) * s * 0.82, Math.sin(b + 0.5) * s * 0.82]); } P.splice(1, 0, [Math.cos(a + 0.12) * s * 0.42, Math.sin(a + 0.12) * s * 0.42]); P.push([Math.cos(a + TAU / 8 + 0.12) * s * 0.42, Math.sin(a + TAU / 8 + 0.12) * s * 0.42]); B.add(flat(P, s * 0.24), CP, 0, -s * 0.02, 0, 0, 0, 0, 1, 1, 1, i % 2 ? 0xc8141e : 0xf6f2ea); } B.add(TY(s * 0.84, s * 0.09, 6, 26), ST, 0, s * 0.08); },
+      line(B, L) { const n = Math.max(5, Math.round(L / 0.0042)); for (let i = 0; i < n; i++) B.add(BX(0.0024, 0.0017, L / n * 1.1), CP, 0, 0, (i + 0.5) / n * L - L / 2, 0, 0.55, 0, 1, 1, 1, i % 2 ? 0xc8141e : 0xf6f2ea); }, gem(B, s) { B.add(DK(s * 0.14, s * 0.12, 8), ST); B.add(SP(s * 0.32, 10), CP, 0, -s * 0.44, 0, 0, 0, 0, 1, 1, 1, 0x1f7a3a); for (const a of [0, 1.05, 2.1]) B.add(TO(s * 0.325, s * 0.03, 4, 18), CP, 0, -s * 0.44, 0, 0, a, 0, 1, 1, 1, 0xf6f2ea); B.add(CO(s * 0.12, s * 0.22, 6), ST, 0, -s * 0.84, 0, Math.PI); } },
+    // WHITE CHRISTMAS: 흰 털 · 눈꽃 · 금종
+    xwhite: { trim: [ST], ring(B, R, w) { ro(13, 0, (c, s, rz, i) => B.add(IC(0.0033, 0), CP, c * (R + 0.0008), s * (R + 0.0008), (i % 2 - 0.5) * w * 0.3, i, i * 2, 0, 1, 1, 1.15, i % 2 ? 0xf4f7fa : 0xe4ebf2)); B.add(TO(R + 0.0008, 0.0011, 6, 26), ST, 0, 0, w * 0.62); },
+      spike(B, s, E) { shard(B, ST, s * 0.15, s * 0.9, 0, 0, 0, 0.1); shard(B, E, s * 0.1, s * 0.6, s * 0.1, 0, -s * 0.06, -0.3, -0.35); for (const x of [-0.14, 0.1]) B.add(IC(s * 0.2, 0), CP, x * s, s * 0.04, x * s, 0, 0, 0, 1, 0.7, 1, 0xf4f7fa); },
+      stud(B, s, E) { B.add(DK(s * 0.92, s * 0.14, 20), FN, 0, 0, 0); B.add(TY(s * 0.9, s * 0.07, 5, 24), ST, 0, s * 0.07); for (let i = 0; i < 3; i++) B.add(BX(s * 0.1, s * 0.1, s * 1.4), E, 0, s * 0.11, 0, 0, i * Math.PI / 3); ro(6, 0, (c, si, rz, i, a) => { for (const k of [-1, 1]) B.add(BX(s * 0.07, s * 0.09, s * 0.24), E, c * s * 0.44, s * 0.11, si * s * 0.44, 0, HP - a + k * 0.9); }); },
+      line(B, L) { const n = Math.max(5, Math.round(L / 0.0045)); for (let i = 0; i < n; i++) B.add(IC(0.0019 + (i % 3) * 0.0004, 0), CP, (i % 2 - 0.5) * 0.0012, 0, (i + 0.5) / n * L - L / 2, i, i * 1.7, 0, 1, 0.6, 1.2, 0xf0f5fa); B.add(BX(0.0008, 0.0011, L), ST, -0.0032); }, gem(B, s, E) { B.add(CO(s * 0.34, s * 0.52, 12), ST, 0, -s * 0.38); B.add(TY(s * 0.33, s * 0.06, 5, 16), ST, 0, -s * 0.64); B.add(SP(s * 0.12, 8), E, 0, -s * 0.72); B.add(IC(s * 0.16, 0), CP, 0, -s * 0.08, 0, 0, 0, 0, 1, 1, 1, 0xf4f7fa); } },
+    // ---------- UPGRADE ----------
+    // ION SOVEREIGN: 육각 장갑 · 궤도
+    ion: { trim: [FN], ring(B, R, w, E) { B.add(TO(R + 0.0016, 0.0026, 4, 6), FN, 0, 0, 0, 0, 0, 0, 1, 1, w / 0.0062); B.add(TO(R + 0.0034, 0.0007, 4, 6), E); for (const z of [-w * 0.55, w * 0.55]) B.add(TO(R + 0.0006, 0.0008, 4, 24), ST, 0, 0, z); },
+      spike(B, s, E) { B.add(fin([[-s * 0.36, 0], [s * 0.36, 0], [s * 0.16, s * 0.8], [0, s], [-s * 0.14, s * 0.62]], s * 0.17), FN); B.add(fin([[0, s * 0.08], [s * 0.1, s * 0.08], [s * 0.05, s * 0.78]], s * 0.22), E); },
+      stud(B, s, E) { B.add(DK(s, s * 0.2, 6), FN, 0, s * 0.01, 0, 0, 0, 0, 0.86, 1, 1); B.add(DK(s * 0.74, s * 0.25, 6), BD, 0, s * 0.01, 0, 0, 0, 0, 0.86, 1, 1); for (let i = 0; i < 3; i++) B.add(TY(s * 0.52, s * 0.035, 4, 22), E, 0, s * 0.15, 0, 0, i * Math.PI / 3, 0, 0.42, 1, 1); B.add(SP(s * 0.13, 8), E, 0, s * 0.16); },
+      line(B, L, E) { B.add(BX(0.0044, 0.0009, L), FN); wire(B, E, [[0, -L * 0.48], [0, -L * 0.1], [0.0012, -L * 0.02], [0.0012, L * 0.3], [0, L * 0.38], [0, L * 0.48]], 0.001, 0.0014, 0.0003); for (const k of [-1, 1]) B.add(DK(0.0022, 0.0018, 6), ST, 0, 0, k * L / 2); }, gem(B, s, E) { for (const y of [-0.1, -0.84]) B.add(DK(s * 0.3, s * 0.18, 6), FN, 0, y * s); B.add(DK(s * 0.2, s * 0.62, 8), E, 0, -s * 0.47); } },
+    // PRISM VEIL: 은테 · 결정 무리
+    prism: { trim: [ST], ring(B, R, w, E) { for (const z of [-w * 0.4, w * 0.4]) B.add(TO(R + 0.0007, 0.0011, 6, 26), ST, 0, 0, z); ro(8, 0.2, (c, s, rz, i) => B.at(c * R, s * R, 0, 0, 0, rz, 1, () => shard(B, i % 2 ? ST : E, 0.0018, 0.0055 + (i % 3) * 0.0015, 0, -0.0004, 0, 0.7))); },
+      spike(B, s, E) { shard(B, E, s * 0.18, s, 0, 0, 0, 0.15); shard(B, ST, s * 0.13, s * 0.62, s * 0.13, 0, -s * 0.08, -0.3, -0.4); shard(B, ST, s * 0.13, s * 0.54, -s * 0.13, 0, s * 0.06, 0.45, 0.4); },
+      stud(B, s, E) { B.add(flat([[0, -s], [s * 0.66, 0], [0, s], [-s * 0.66, 0]], s * 0.18), ST, 0, -s * 0.04); B.add(OC(s * 0.52), E, 0, s * 0.08, 0, 0, 0, 0, 0.72, 0.5, 1.25); B.add(BX(s * 0.06, s * 0.08, s * 1.3), ST, 0, s * 0.3); },
+      line(B, L, E) { B.add(BX(0.0026, 0.0009, L), ST); const n = Math.max(3, Math.round(L / 0.008)); for (let i = 0; i < n; i++) B.add(OC(0.0019), E, 0, 0.0004, (i + 0.5) / n * L - L / 2, 0, 0, 0, 0.7, 0.8, L / n / 0.0042); }, gem(B, s, E) { shard(B, E, s * 0.22, s, 0, 0, 0, Math.PI); B.add(TY(s * 0.2, s * 0.05, 5, 12), ST, 0, -s * 0.1); } },
+    // NIGHTFALL PROTOCOL: 칼날 · 붉은 홈
+    night: { trim: [ST], ring(B, R, w, E) { band(B, BD, R, w, 0.0012); band2(B, E, R + 0.0014, w * 0.12, 0.0009); ro(6, HP, (c, s, rz, i) => B.at(c * R, s * R, -w * 0.1, 0, 0, rz, 1, () => B.add(fin([[-w * 0.5, 0], [w * 0.3, 0], [-w * (0.7 + (i % 2) * 0.4), 0.0055 - (i % 2) * 0.0012]], 0.0016), ST))); },
+      spike(B, s, E) { B.add(fin([[-s * 0.2, 0], [s * 0.3, 0], [s * 0.1, s * 0.5], [-s * 0.3, s], [-s * 0.16, s * 0.42]], s * 0.13), ST); B.add(fin([[s * 0.1, s * 0.05], [s * 0.2, s * 0.05], [s * 0.05, s * 0.48], [-s * 0.18, s * 0.8]], s * 0.18), E); },
+      stud(B, s, E) { moonF(B, BD, s * 0.86, s * 0.2, 0, -s * 0.02, 0); B.add(flat([[-s * 0.1, -s], [s * 0.12, -s * 0.5], [s * 0.1, s * 0.72], [0, s], [-s * 0.12, s * 0.6]], s * 0.22), ST, 0, -s * 0.02, 0, 0, 0.42); B.add(flat([[-s * 0.03, -s * 0.7], [s * 0.05, -s * 0.4], [s * 0.03, s * 0.7]], s * 0.1), E, 0, s * 0.17, 0, 0, 0.42); },
+      line(B, L, E) { B.add(flat([[-0.0018, -L / 2], [0.0014, -L * 0.42], [0.0018, L * 0.4], [0, L / 2], [-0.0014, L * 0.36]], 0.0012), ST, 0, -0.0004); B.add(flat([[-0.0006, -L * 0.42], [0.0005, -L * 0.36], [0.0004, L * 0.42]], 0.001), E, 0, 0.0006); }, gem(B, s, E) { B.at(0, 0, 0, Math.PI, 0, 0, 1, () => { B.add(fin([[-s * 0.2, 0], [s * 0.2, 0], [s * 0.12, s * 0.5], [0, s], [-s * 0.14, s * 0.55]], s * 0.14), ST); B.add(fin([[-s * 0.04, s * 0.08], [s * 0.05, s * 0.08], [0, s * 0.8]], s * 0.19), E); }); } },
+    // ROSE NOIR: 가시덩굴 · 검은 장미 (장미금 0xc58474)
+    rose: { trim: [CM, 0xc58474], ring(B, R, w, E) { band(B, FN, R, w * 0.7); for (const f of [0, Math.PI]) { const P = []; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; P.push([Math.cos(a) * (R + 0.0012), Math.sin(a) * (R + 0.0012), Math.sin(a * 5 + f) * w * 0.36]); } B.add(TB(P, 0.0009, 4, 40, true), f ? CM : BD, 0, 0, 0, 0, 0, 0, 1, 1, 1, f ? 0xc58474 : false); } ro(7, 0.2, (c, s, rz, i) => B.add(CO(0.0011, 0.0042, 4), CM, c * (R + 0.0034), s * (R + 0.0034), (i % 2 - 0.5) * w * 0.6, 0, 0, rz - 0.4, 1, 1, 1, 0xc58474)); band2(B, E, R + 0.0006, 0, 0.0008); },
+      spike(B, s) { B.add(CO(s * 0.2, s * 0.6, 7), FN, 0, s * 0.26, 0, 0.12); B.add(CO(s * 0.12, s * 0.6, 7), CM, 0, s * 0.7, s * 0.0, -0.3, 0, 0, 1, 1, 1, 0xc58474); },
+      stud(B, s, E) { for (const [n, r, k, y, t, kd] of [[5, 0.46, 0.52, 0, 0.18, FN], [5, 0.3, 0.42, 0.08, 0.4, BD], [4, 0.15, 0.32, 0.15, 0.7, FN]]) ro(n, r * 7, (c, si, rz, i, a) => B.at(c * s * r, s * y, si * s * r, 0, HP - a, 0, 1, () => { B.add(DK(s * k, s * 0.1, 9), kd, 0, 0, 0, -t, 0, 0, 1, 1, 0.8); B.add(TY(s * k, s * 0.03, 3, 8), CM, 0, s * 0.05, 0, -t, 0, 0, 1, 1, 0.8, 0xc58474); })); B.add(OC(s * 0.17), E, 0, s * 0.3, 0, 0, 0, 0, 1, 1.1, 1); },
+      line(B, L, E) { const n = Math.max(3, Math.round(L / 0.012)), P = []; for (let i = 0; i <= n * 4; i++) P.push([Math.sin(i / 4 * TAU * 0.5) * 0.0014, 0.0003, -L / 2 + L * i / (n * 4)]); B.add(TB(P, 0.0008, 5, n * 7), CM, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0xc58474); for (let i = 0; i < n; i++) { const z = (i + 0.5) / n * L - L / 2, k = i % 2 ? 1 : -1; B.add(CO(0.0009, 0.0036, 4), CM, k * 0.0022, 0.0006, z, 0, 0, -k * 1.2, 1, 1, 1, 0xc58474); B.add(flat([[0, 0], [0.0014, 0.0022], [0, 0.005], [-0.0014, 0.0022]], 0.0007), i % 2 ? FN : E, -k * 0.0008, 0, z, 0, -k * 1.0); } },
+      gem(B, s, E) { B.add(CO(s * 0.18, s * 0.3, 6), CM, 0, -s * 0.1, 0, 0, 0, 0, 1, 1, 1, 0xc58474); ro(4, 0, (c, si, rz, i, a) => B.at(c * s * 0.1, -s * 0.46, si * s * 0.1, 0, HP - a, 0, 1, () => B.add(OC(s * 0.2), i % 2 ? FN : BD, 0, 0, 0, 0.16, 0, 0, 1, 1.5, 0.5))); B.add(OC(s * 0.13), E, 0, -s * 0.7, 0, 0, 0, 0, 1, 1.8, 1); } },
+    // ABYSS TIDE: 물마루 · 소용돌이 · 진주
+    tide: { trim: [ST], ring(B, R, w, E) { band(B, FN, R, w); ro(7, 0, (c, s, rz) => B.at(c * R, s * R, 0, 0, 0, rz, 1, () => { B.add(fin([[-w * 0.55, 0], [w * 0.4, 0], [w * 0.62, 0.0034], [w * 0.3, 0.0026], [w * 0.02, 0.0042], [-w * 0.3, 0.0016]], 0.0034), BD); })); B.add(TO(R + 0.001, 0.0007, 5, 28), E, 0, 0, -w * 0.5); },
+      spike(B, s, E) { B.add(fin([[-s * 0.45, 0], [s * 0.4, 0], [s * 0.2, s * 0.34], [s * 0.44, s * 0.8], [s * 0.1, s], [-s * 0.24, s * 0.66]], s * 0.16), BD); B.add(fin([[-s * 0.3, s * 0.12], [-s * 0.16, s * 0.12], [-s * 0.02, s * 0.62], [s * 0.2, s * 0.86], [-s * 0.14, s * 0.62]], s * 0.21), E); },
+      stud(B, s, E) { B.add(DK(s * 0.96, s * 0.16, 24), FN, 0, 0, 0, 0, 0, 0, 0.82, 1, 1); B.add(TY(s * 0.92, s * 0.06, 5, 26), ST, 0, s * 0.08, 0, 0, 0, 0, 0.82, 1, 1); for (const f of [0, TAU / 3, TAU * 2 / 3]) { const P = []; for (let i = 0; i <= 9; i++) { const a = f + i / 9 * 3.6, r = s * (0.1 + 0.68 * i / 9); P.push([Math.cos(a) * r * 0.82, s * 0.13, Math.sin(a) * r]); } B.add(TB(P, s * 0.055, 4, 20), f ? BD : E); } B.add(SP(s * 0.15, 9), CP, 0, s * 0.16, 0, 0, 0, 0, 1, 1, 1, 0xe6eef4); },
+      line(B, L, E) { const n = Math.max(3, Math.round(L / 0.0105)), l = L / n; for (let i = 0; i < n; i++) { const z = (i + 0.5) * l - L / 2, P = []; for (let k = 0; k <= 5; k++) { const u = k / 5; P.push([0.0016 - Math.sin(u * Math.PI * 0.9) * 0.0034, 0.0002, z - l * 0.48 + l * 0.94 * u]); } B.add(TB(P, 0.0008, 4, 8), i % 2 ? ST : E); } B.add(BX(0.0007, 0.001, L), ST, 0.0024); }, gem(B, s, E) { B.add(SP(s * 0.26, 11), CP, 0, -s * 0.62, 0, 0, 0, 0, 1, 1, 1, 0xe6eef4); ro(3, 0, (c, si, rz, i, a) => B.at(0, -s * 0.3, 0, 0, a, 0, 1, () => B.add(fin([[0, s * 0.34], [s * 0.12, s * 0.3], [s * 0.32, -s * 0.1], [s * 0.26, -s * 0.44], [s * 0.18, -s * 0.12]], s * 0.07), i ? ST : E))); } },
+    // 테마를 따로 그리지 않은 스킨: 강철 테와 빛 줄만
+    plain: { trim: [ST], ring(B, R, w, E) { band(B, BD, R, w); band2(B, ST, R + 0.0009, -w * 0.36, 0.001); band2(B, E, R + 0.0008, w * 0.3, 0.0009); }, spike(B, s) { B.add(CO(s * 0.2, s, 6), ST, 0, s * 0.45); }, stud(B, s, E) { B.add(DK(s * 0.8, s * 0.24, 8), ST); B.add(DK(s * 0.4, s * 0.32, 8), E); }, line(B, L, E) { B.add(BX(0.0012, 0.0012, L), E); }, gem(B, s, E) { B.add(OC(s * 0.3), E, 0, -s * 0.5, 0, 0, 0, 0, 0.8, 1.6, 0.8); } },
+  };
+  // z 자리의 얇은 띠 (빛 줄 · 금선)
+  function band2(B, kd, R, z, w, col = false) { B.add(SECT(R - 0.0012, R + 0.0003, 0, TAU, w), kd, 0, 0, z, 0, 0, 0, 1, 1, 1, col); }
+  // 누운 번개 (길이 ±l, z 방향)
+  function bolt(B, kd, l, h) { B.add(flat([[-l * 0.06, -l], [l * 0.36, -l * 0.02], [l * 0.06, -l * 0.02], [l * 0.12, l], [-l * 0.36, l * 0.06], [-l * 0.04, l * 0.06]], h), kd, 0, -h * 0.3, 0); }
+  // 깃털 하나 (뿌리가 원점, +z 로 뻗음)
+  function feather(B, kd, l, x, y, z, tilt) { B.add(flat([[-l * 0.03, 0], [l * 0.03, 0], [l * 0.12, l * 0.3], [l * 0.1, l * 0.72], [0, l], [-l * 0.09, l * 0.62], [-l * 0.11, l * 0.26]], l * 0.055), kd, x, y, z, -tilt); }
+  // 초승달: 선 것(옆에서 보임) · 누운 것
+  const crescent = (r) => { const o = []; for (let i = 0; i <= 12; i++) { const a = -2.2 + i / 12 * 4.4; o.push([Math.cos(a) * r, Math.sin(a) * r]); } for (let i = 12; i >= 0; i--) { const a = -1.85 + i / 12 * 3.7; o.push([Math.cos(a) * r * 0.8 - r * 0.32 + r * 0.0, Math.sin(a) * r * 0.84]); } return o; };
+  function moon(B, kd, r, t, x, y, z, col) { B.add(ext(crescent(r), t), kd, x, y, z, 0, HP, 0, 1, 1, 1, col); }
+  function moonF(B, kd, r, t, x, y, z) { B.add(flat(crescent(r), t), kd, x, y, z); }
+
+  // ---------- 자리표: 부착물마다 조각을 놓는 곳 ----------
+  function kitOf(B, t, E) {
+    const K = {
+      E, B, t,
+      ring: (z, R, w, y = 0, x = 0) => B.at(x, y, z, 0, 0, 0, 1, () => t.ring(B, R, w, E)),
+      ringY: (y, R, w, x = 0, z = 0) => B.at(x, y, z, HP, 0, 0, 1, () => t.ring(B, R, w, E)),   // 세로 통을 감는 고리
+      // 옆면(s = ±1): 바깥이 ±x · tilt: 옆에서 봐서 앞쪽이 내려가는 각
+      side: (s, x, y, z, tilt, fn) => B.at(s * x, y, z, tilt, 0, 0, 1, () => B.at(0, 0, 0, 0, 0, -s * HP, 1, fn)),
+      stud: (s, x, y, z, k, tilt = 0) => K.side(s, x, y, z, tilt, () => (t.up ? B.at(0, 0, 0, 0, -s * t.up * HP, 0, 0.88, () => t.stud(B, k, E)) : t.stud(B, k, E))),
+      line: (s, x, y, z, L, tilt = 0) => K.side(s, x, y, z, tilt, () => t.line(B, L, E)),
+      // 통 둘레의 돌기: 각 a · 반지름 R · lean 앞으로 눕는 각
+      radial: (a, R, z, k, lean, x = 0, y = 0) => B.at(x + Math.cos(a) * R, y + Math.sin(a) * R, z, 0, 0, a - HP, 1, () => B.at(0, 0, 0, lean, 0, 0, 1, () => t.spike(B, k, E))),
+      down: (y, z, k, rx = 0, x = 0) => B.at(x, y, z, Math.PI + rx, 0, 0, 1, () => t.spike(B, k, E)),
+      gem: (y, z, k, rx = 0, x = 0) => B.at(x, y, z, rx, 0, 0, 1, () => t.gem(B, k, E)),
+      under: (y, z, L) => B.at(0, y, z, 0, 0, Math.PI, 1, () => t.line(B, L, E)),
+      // 네모 테 (가운데 높이 cy · 반폭 hw · 반높이 hh · r: 둥근 모서리만큼 막대를 줄임)
+      frame: (cy, z, hw, hh, w, r = 0) => { const [kd, col] = t.trim, th = 0.0016, c = col === undefined ? false : col; for (const s of [-1, 1]) { B.add(BX(th, (hh - r) * 2 + (r ? 0 : th * 2), w), kd, s * (hw + th / 2 - 0.0002), cy, z, 0, 0, 0, 1, 1, 1, c); B.add(BX((hw - r) * 2 + (r ? 0 : th * 2), th, w), kd, 0, cy + s * (hh + th / 2 - 0.0002), z, 0, 0, 0, 1, 1, 1, c); B.add(BX(0.0005, (hh - r) * 1.7, w * 0.28), E, s * (hw + th), cy, z); } },
+      core: (y, z, k) => { B.add(OC(k), E, 0, y, z, 0, 0, 0, 1.2, 1, 1.15); B.add(DK(k * 0.42, 0.0172, 6), t.trim[0], 0, y, z, 0, 0, HP, 1, 1, 1, t.trim[1] === undefined ? false : t.trim[1]); },
+      rail: (l, z0 = 0) => { K.line(-1, 0.0142, -0.0024, z0, l * 0.72); K.stud(1, 0.0146, -0.0042, z0, 0.0056); },   // 레일 물림쇠: 한쪽은 줄, 조임 나사 쪽은 작은 문장
+    };
+    return K;
+  }
+  const FRONT = [-HP, -HP - 1.05, -HP + 1.05];   // 총구 앞 돌기 자리: 아래와 옆아래 (위는 비움 — 조준선)
+  const MT = {
+    comp(K) { K.ring(0.0062, 0.0148, 0.0065); K.ring(0.0455, 0.0148, 0.0055); for (const s of [-1, 1]) K.line(s, 0.0147, 0, 0.026, 0.024); for (const a of FRONT) K.radial(a, 0.0148, 0.046, 0.0105, 0.95); },
+    brake(K) { K.ring(0.008, 0.013, 0.0088); K.frame(0, 0.0215, 0.0156, 0.0147, 0.0042); K.frame(0, 0.0668, 0.0156, 0.0147, 0.0046); K.under(-0.0148, 0.0445, 0.034); for (const s of [-1, 1]) K.radial(s > 0 ? -0.72 : Math.PI + 0.72, 0.0196, 0.066, 0.0115, 0.85); K.radial(-HP, 0.0156, 0.0665, 0.0125, 0.85); },
+    supp(K, { r, L }) {
+      const k = r / 0.0192, z0 = 0.064, z1 = L - 0.0335, zc = (z0 + z1) / 2, ln = z1 - z0, sk = Math.min(0.0125 * k, ln * 0.3);
+      K.ring(0.0252, r + 0.0004, 0.0078); K.ring(L - 0.0168, r + 0.0004, 0.0066); K.ring(0.0555, r - 0.0006, 0.0042);
+      for (const s of [-1, 1]) { K.stud(s, r + 0.0002, 0, zc, sk); const l = (ln - sk * 2.5) / 2; if (l > 0.012) for (const q of [-1, 1]) K.line(s, r + 0.0011, 0, zc + q * (sk * 1.25 + l / 2), l * 0.92); }
+      K.under(-r - 0.0011, zc, ln * 0.9); for (const a of [-HP, -HP - 1.2, -HP + 1.2]) K.radial(a, r + 0.0008, L - 0.0168, 0.0125 * k, 0.9);
+    },
+    fhide(K) { K.ring(0.0062, 0.0126, 0.0066); K.ring(0.0192, 0.0139, 0.0056); for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * HP; K.B.at(Math.cos(a) * 0.0136, Math.sin(a) * 0.0136, 0.0375, 0, 0, a - HP, 1, () => K.t.line(K.B, 0.026, K.E)); if (i > 1) K.radial(a, 0.0136, 0.053, 0.0105, 1.0); } },
+    choke(K, { r, two }) { K.ring(0.0008, r + 0.0022, 0.0078); K.ring(0.018, r + 0.0015, 0.0052); for (const a of two ? [0, Math.PI] : FRONT) K.radial(a, r + 0.0008, 0.0275, 0.0095, 1.0); },
+    grip(K) { K.ringY(-0.0145, 0.0136, 0.0052); K.ringY(-0.082, 0.0148, 0.0052); K.gem(-0.0905, 0, 0.0145); },
+    lgrip(K) { K.rail(0.034); for (const y of [-0.0205, -0.0365, -0.0525]) K.core(y, 0, 0.0042); K.gem(-0.0762, 0, 0.0135); },
+    tgrip(K) { K.rail(0.05); for (const s of [-1, 1]) K.stud(s, 0.0144, -0.0238, -0.0125, 0.0074, -0.28); K.B.at(0, -0.0112, 0.0305, 1.75, 0, 0, 1, () => K.t.spike(K.B, 0.0105, K.E)); },
+    hgrip(K) { K.rail(0.036); K.ringY(-0.0416, 0.0179, 0.0052); K.gem(-0.0466, 0, 0.012); for (const s of [-1, 1]) K.stud(s, 0.0164, -0.0265, 0, 0.0058); },
+    kgrip(K) { K.rail(0.044); for (const s of [-1, 1]) K.line(s, 0.0141, -0.039, 0.0172, 0.029, 1.23); K.gem(-0.0668, 0.0265, 0.0125, -0.34); for (const s of [-1, 1]) K.stud(s, 0.0129, -0.0158, 0.0035, 0.0054, 0.6); },
+    agrip(K) { K.rail(0.075, 0.003); for (const s of [-1, 1]) { K.stud(s, 0.0155, -0.0272, -0.0245, 0.0088, -0.3); K.line(s, 0.0156, -0.0182, 0.008, 0.03, -0.44); } K.down(-0.0455, -0.0335, 0.0098, 0.5); },
+    sttac(K, S) {
+      const { y, zm, zb } = S, zc = (zm + zb) / 2 + 0.002, L = zm - zb - 0.04; K.frame(y - 0.001, zm - 0.0055, 0.0176, 0.0176, 0.0052);
+      for (const s of [-1, 1]) { for (const q of [-1, 1]) K.ring(zc + q * L * 0.34, 0.0096, 0.0058, y + 0.0062, s * 0.0155); K.line(s, 0.0246, y + 0.0062, zc, L * 0.46); K.line(s, 0.0174, y - 0.0535, zb + 0.0125, 0.044, HP); K.stud(s, 0.0174, y - 0.0885, zb + 0.0165, 0.0098, 0.25); }
+      K.down(y - 0.1025, zb + 0.0165, 0.012, -0.3);
+    },
+    sthvy(K, S) {
+      const { y, zm, zb } = S, zr0 = zb + 0.042, zr1 = Math.max(zr0 + 0.07, zm - 0.034), a = [zb + 0.066, y - 0.079], b = [zm - 0.052, y - 0.0415], dz = b[0] - a[0], dy = b[1] - a[1];
+      K.frame(y - 0.0005, zm - 0.0055, 0.0208, 0.0182, 0.0052); K.frame(y - 0.0435, zb + 0.0118, 0.0207, 0.0655, 0.0042);
+      for (const s of [-1, 1]) { K.stud(s, 0.0211, y - 0.044, zb + 0.053, 0.0185); K.line(s, 0.0169, y + 0.0212, (zr0 + zr1) / 2, (zr1 - zr0) * 0.8); if (dz > 0.03) K.line(s, 0.0207, (a[1] + b[1]) / 2 + 0.0045, (a[0] + b[0]) / 2, Math.hypot(dz, dy) * 0.72, -Math.atan2(dy, dz)); }
+      K.down(y - 0.1105, zb + 0.036, 0.0125, -0.25);
+    },
+    stfold(K, S) {
+      const { y, zm, zb } = S, z1 = zm - 0.02, a = [zb + 0.032, y - 0.0545], b = [z1 - 0.012, y - 0.0142], dz = b[0] - a[0], dy = b[1] - a[1]; K.frame(y - 0.0005, zm - 0.0062, 0.0172, 0.0172, 0.0048);
+      for (const q of [-1, 1]) K.ringY(y - 0.0005 + q * 0.0098, 0.0062, 0.0046, 0.0125, zm - 0.0165);
+      for (const s of [-1, 1]) { K.line(s, 0.0059, (a[1] + b[1]) / 2 + 0.0036, (a[0] + b[0]) / 2, Math.hypot(dz, dy) * 0.74, -Math.atan2(dy, dz)); K.stud(s, 0.0058, y - 0.0668, zb + 0.0128, 0.0085, 0.6); K.line(s, 0.0059, y - 0.024, zb + 0.0088, 0.04, HP); }
+      K.down(y - 0.0865, zb + 0.0088, 0.0112, -0.2);
+    },
+    // 단면(s0 · s1 = 위 · 아래 · 반폭)을 따라 놓음
+    cheek(K, { s0, z0, s1, z1 }) {
+      const L = z1 - z0, D = 0.036, at = (z) => { const k = (z - z0) / L; return { top: s0.top + (s1.top - s0.top) * k, bot: s0.bot + (s1.bot - s0.bot) * k, w: s0.w + (s1.w - s0.w) * k }; }, tilt = -Math.atan2(s1.top - s0.top, L), zA = z0 + L * 0.24, zB = z1 - L * 0.24, zc = (z0 + z1) / 2, c = at(zc);
+      for (const s of [-1, 1]) { for (const z of [zA, zB]) { const q = at(z); K.stud(s, q.w + (s < 0 ? 0.0084 : 0.0052), q.top - D * 0.72, z, 0.0092, tilt); } K.line(s, c.w + 0.0041, c.top - D * 0.3, zc, (zB - zA) * 0.68, tilt); K.line(s, c.w + 0.0041, c.top - D * 0.72, zc, (zB - zA) * 0.46, tilt); }
+    },
+    loops(K, { s0, z0, s1, z1 }) {
+      const at = (z) => { const k = (z - z0) / (z1 - z0); return { top: s0.top + (s1.top - s0.top) * k, bot: s0.bot + (s1.bot - s0.bot) * k, w: s0.w + (s1.w - s0.w) * k }; }, t = 0.0024, c = at((z0 + z1) / 2), tilt = -Math.atan2(s1.top + s1.bot - s0.top - s0.bot, 2 * (z1 - z0));
+      for (const z of [z0 + 0.0022, z1 - 0.0022]) { const q = at(z); K.frame((q.top + q.bot) / 2, z, q.w + t + 0.0006, (q.top - q.bot) / 2 + t + 0.0006, 0.0034, Math.min(0.012, q.w * 0.7)); }
+      const h = Math.min(0.0165, (c.top - c.bot) * 0.34); K.stud(1, c.w + t, (c.top + c.bot) / 2, (z0 + z1) / 2, h, tilt); for (const q of [-1, 1]) K.line(1, c.w + t + 0.0002, (c.top + c.bot) / 2, (z0 + z1) / 2 + q * (h + (z1 - z0) / 2) / 2, ((z1 - z0) / 2 - h) * 0.7, HP);
+    },
+    // 탄창 바닥 고리 (자리는 GunAtt.pullOn 과 같은 틀)
+    pull(K, { dim: [w, d], big }) { const t0 = big ? 0.013 : 0.009, hw = clamp(Math.min(d, 0.06) * 0.33, 0.0115, 0.0165); for (const s of [-1, 1]) { K.stud(s, w / 2 + 0.0021, t0 / 2 - 0.0035, 0, big ? 0.0072 : 0.0056); const l = d / 2 - (big ? 0.0072 : 0.0056) - 0.004; if (l > 0.005) for (const q of [-1, 1]) K.line(s, w / 2 + 0.0022, t0 / 2 - 0.0035, q * (d / 2 - l / 2 - 0.002), l * 0.9); } K.gem(-0.0228, 0, 0.0115); for (const q of [-1, 1]) K.ringY(-0.0075, 0.0033, 0.0036, 0, q * (hw - 0.002)); },
+  };
+
+  // ---------- 입히기 ----------
+  // 스킨 → 테마 (전용 장식 이름 · 장식이 없는 고급 스킨은 따로)
+  const BY = { g1_akm_gold: 'gold', g1_m24_carbon: 'carbon', g2_m416_circuit: 'circuit', g2_kar98k_wave: 'wave', x_kar98k_holly: 'holly', x_beryl_ornament: 'bauble' };
+  function themeOf(id) {
+    const d = GSKINS[id]; if (!d) return null;
+    if (d.upg) return d.upg.lv >= UPG_ATT ? { k: T[d.upg.kind] ? d.upg.kind : 'plain', lit: d.upg.lv >= UPG_ATT_LIT } : null;
+    const k = BY[id] || d.parts; return d.rar >= 4 || (d.parts && T[d.parts]) ? { k: T[k] ? k : 'plain', lit: !!(d.en || d.glow) } : null;   // 빛이 없는 스킨은 빛 자리도 강철 색
+  }
+  // 천 · 고무 부위도 스킨이 칠하도록 부위 번호만 바꾼 모양 (나머지 정점 자료는 원본과 같이 씀)
+  const RK = new WeakMap();
+  function rekind(geo, how, furn, steel) {
+    const key = how + furn + steel; let C = RK.get(geo); if (!C) RK.set(geo, C = {}); if (C[key]) return C[key];
+    const a = geo.attributes.kd, c = geo.attributes.color; if (!a) return geo;
+    const o = new Uint8Array(a.count), lum = (i) => c ? (c.getX(i) + c.getY(i) + c.getZ(i)) / (c.normalized || c.array instanceof Float32Array ? 3 : 765) : 1;
+    for (let i = 0; i < a.count; i++) { const k = a.getX(i); o[i] = k === 6 ? (furn ? FN : BD) : k === 5 && how === 'pull' ? (steel && lum(i) > 0.22 ? ST : BD) : k; }
+    const g = new THREE.BufferGeometry(); for (const k in geo.attributes) if (k !== 'kd') g.setAttribute(k, geo.attributes[k]); g.setAttribute('kd', new THREE.BufferAttribute(o, 1)); if (geo.index) g.setIndex(geo.index); g.boundingBox = geo.boundingBox; g.boundingSphere = geo.boundingSphere;
+    return (C[key] = g);
+  }
+  const GEO = {};
+  // 장식 모양: 테마 · 부착물 · 치수마다 한 번
+  function geoOf(th, aid, key, arg) {
+    const k = th.k + (th.lit ? '' : '-') + '|' + aid + '|' + key; if (k in GEO) return GEO[k];
+    const B = Geo(), t = T[th.k]; MT[aid](kitOf(B, t, th.lit ? 7 : ST), arg); return (GEO[k] = B.done());
+  }
+  // 손잡이를 달면: 그 자리까지 내려온 스킨 옆 장식(마그마 바위 장갑 · 용 날개)을 손잡이가 보일 만큼 줄임
+  const _bx = new THREE.Box3();
+  function shrink(g, I, hosts) {
+    const h = hosts.find((o) => o.userData.att === 'grip'); if (!h || !I.parts) return;
+    const top = h.position.y - 0.004, z0 = h.position.z - 0.034, z1 = h.position.z + 0.04;
+    for (const p of I.parts) {
+      if (p.ring || p.att || p.outer.parent !== g) continue; p.outer.updateMatrix(); _bx.copy(p.mesh.geometry.boundingBox).applyMatrix4(p.outer.matrix);
+      const y = p.outer.position.y; if (_bx.max.z < z0 || _bx.min.z > z1 || _bx.min.y > top - 0.003 || y < top + 0.006) continue;
+      const H = y - _bx.min.y, k = clamp((y - top) / H, 0.62, 1), s = 0.5 + k * 0.5; p.outer.scale.x *= k; p.outer.scale.z *= s; p.outer.scale.y *= s;   // 높이만 많이 줄임 (몸체에 파묻히지 않게)
+      p.outer.position.y += clamp(top - (y - H * k), 0, 0.016);   // 모자라면 조금 올림 (줄인 만큼보다 적어 원래보다 높아지지 않음)
+    }
+  }
+  // 총 g 에 단 부착물을 스킨에 맞춘다 (buildGun 이 스킨 · 개머리판 · 고리를 다 단 다음 부름). hi: 가까이서만 보이는 묶음 목록 (멀리 = 숨김)
+  function apply(g, skin, hi) {
+    const I = g.userData.skin, th = I && themeOf(skin); if (!th || !I.pm) return;
+    const gid = g.userData.id, hosts = [], furn = !!GSKINS[skin].furn; g.traverse((o) => { if (o !== g && o.userData.att && o.userData.aid) hosts.push(o); });
+    shrink(g, I, hosts);
+    for (const h of hosts) {
+      const aid = h.userData.aid, how = h.userData.att === 'mag' ? 'pull' : aid;
+      h.traverse((m) => { const k = m.isMesh && m.material && m.material.userData && m.material.userData.clsKey; if (k !== 'cls:metal' && k !== 'cls:matte' && k !== 'cls:diel') return; if (how === 'pull' || aid === 'cheek' || aid === 'loops') m.geometry = rekind(m.geometry, how, furn, !!GSKINS[skin].steel); m.material = I.matOf(k, m.material); I.hook(m); });
+      if (g.userData.lo || (GSKINS[skin].upg && (aid === 'comp' || aid === 'grip'))) continue;   // 등에 멘 간략 모델 · UPGRADE 스킨의 보정기 · 수직 손잡이는 05_models_gupgfx.js 가 이미 꾸밈
+      const put = (to, geo, zn) => { if (!geo) return; const outer = new THREE.Group(), inner = new THREE.Group(), mesh = new THREE.Mesh(geo, I.pm); outer.name = 'attDress'; outer.userData.noSkin = true; I.hook(mesh); inner.add(mesh); outer.add(inner); to.add(outer); if (hi) hi.push(outer); (I.parts || (I.parts = [])).push({ outer, inner, mesh, zn, ring: true, popped: true, sight: false, spin: 0, core: false, att: true }); };
+      const w = h.userData.dress || {};
+      if (how === 'pull') { const q = new THREE.Group(); q.position.fromArray(w.p); q.rotation.x = w.rx; h.add(q); put(q, geoOf(th, 'pull', w.dim.map((v) => v.toFixed(3)).join() + (w.big ? 'b' : ''), w), 0.5); }
+      else if (aid === 'choke') h.children.forEach((c, i) => put(c, geoOf(th, 'choke', w.r[i] + (w.r.length > 1 ? '2' : ''), { r: w.r[i], two: w.r.length > 1 }), 1));
+      else if (MT[aid]) put(h, geoOf(th, aid, w.key || '', w), h.userData.att === 'muzzle' ? 1 : h.userData.att === 'stock' ? 0 : 0.75);
+    }
+  }
+  return { apply, themeOf, T, MT, _g: GEO };
 })();
 
 // ---------- 05_models_guns.js ----------
@@ -33727,7 +34118,7 @@ const UPGM = (() => {
   for (const id of IDS) for (let lv = 0; lv <= UPG_MAX; lv++) GunSkin.PAT2['upg_' + SK[id].kind + lv] = patOf(SK[id].kind, lv);
 
   // v28.8 부속품·조준경 외장(승천부터) · 그 홈의 빛(완성부터) — LAB 오른쪽 설명 · 스킨 설명에도
-  for (const k in SK) { if (UPGX[SK[k].kind]) continue; const a = SK[k].lv[UPG_ATT], b = SK[k].lv[UPG_ATT_LIT]; a.t += ' · 부속품(조준경·보정기·수직 손잡이·대용량 탄창)도 같은 도장 + 전용 외장'; a.fx.push('부속품·조준경 외장'); b.t += ' · 부속품 외장에 빛'; b.fx.push('부속품 발광'); }
+  for (const k in SK) { if (UPGX[SK[k].kind]) continue; const a = SK[k].lv[UPG_ATT], b = SK[k].lv[UPG_ATT_LIT]; a.t += ' · 부속품(조준경·총구·손잡이·탄창·개머리판)도 같은 도장 + 전용 외장'; a.fx.push('부속품·조준경 외장'); b.t += ' · 부속품 외장에 빛'; b.fx.push('부속품 발광'); }
   // ---------- GSKINS 등록: 기본 id = LEVEL 0 · _l1~_l5 = 단계 외형 ----------
   //  box 'upg': 상자·교환소·봇 목록에 나오지 않음(rar 9 도 그 목록들에 없음). 성능은 일반 총과 같음
   const GLOWA = { ion: [17, 17, 20, 20, 20, 20], prism: [18, 18, 21, 21, 21, 21], night: [19, 19, 19, 22, 22, 22] };   // LEVEL 2~5 빛 움직임 (셰이더 05_models_gskin.js)
@@ -34489,6 +34880,7 @@ void main() {
   }
 
   // ---------- 부속품·조준경 외장 (v28.8 · 모양은 05_models_gupg.js attParts) ----------
+  //  v45.3 에 생긴 부착물 16종은 05_models_gunattd.js 가 꾸밈
   //  조준경·보정기·수직 손잡이 묶음(buildGun 의 userData.att)에 붙여 같이 움직임 · 대용량 탄창은 탄창 부품에 붙여 장전 때 같이 (초월 장전의 탄창 크기도 따라감)
   function attAtt(I, X, g, pm, mk, mg, ext) {
     const put = (A, host) => { if (!A) return; mk(A.body, pm, host); mk(A.lit, X.L, host); if (A.crys) mk(A.crys, X.C || (X.C = crysMat(I, X)), host, 4); };
@@ -34723,7 +35115,7 @@ void main() {
     if (!vm && G.camera && _q.setFromMatrixPosition(g.matrixWorld).distanceTo(G.camera.position) > (X.lv >= 4 ? 70 : 40)) return;
     if (dim) { if (dim < 2 && X.lv >= 2) sfx('shot', I, c); return; }   // v45.3 소염기 · 소음기: 총구 효과 없음
     const P = GunSkin.fx.pool(sc), S = X.sk;
-    _p.set(0, m.boreY, (m.muzzleZ || 0.5) + 0.015 + (g.userData.att && g.userData.att.muzzle ? 0.05 : 0)); g.localToWorld(_p);
+    _p.set(0, m.boreY, (m.muzzleZ || 0.5) + 0.015); g.localToWorld(_p);   // v45.4 muzzleZ 에 총구 부착물 길이가 이미 들어 있음 (전에는 두 번 더해 총구보다 앞에서 번쩍임)
     _d.set(0, 0, 1).transformDirection(g.matrixWorld);
     em(P, _p, 0, 0, 0, S.acc, (X.lv >= 4 ? 0.09 : 0.06) * k, 0.05, { grow: 0.8 });
     if (X.lv < 4) { for (let i = 0; i < 2 + X.lv; i++) { _r.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(0.8); em(P, _p, _d.x * 1.5 + _r.x, _d.y * 1.5 + _r.y, _d.z * 1.5 + _r.z, pk(S.pal), (0.005 + Math.random() * 0.004) * k, 0.1 + Math.random() * 0.08, { drag: 5, sq: X.kind === 'rose' ? 2 : X.kind !== 'night' && X.kind !== 'tide' }); } }
@@ -64711,6 +65103,15 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v45.4', d: '2026-12-29', t: '중간 업데이트 — 고급 스킨에 맞춘 부착물', items: [
+    '고급 등급부터의 총 스킨에 부착물을 달면 부착물도 그 스킨의 무늬 · 색 · 빛으로 바뀌고, 스킨마다 따로 디자인한 장식이 붙습니다 — 총구 · 손잡이 · 탄창 고리 · 개머리판 · 칙패드 · 탄띠 모두, 스킨 40벌',
+    '예를 들어 INFERNAL SOVEREIGN 은 소음기에 금빛 왕관과 가시 고리, CELESTIAL JUDGMENT 는 별자리와 초승달, 홍룡은 비늘과 뿔, TREETOP STAR 는 전나무 고리와 꼬마전구, CANDY CANE 은 줄무늬 띠와 박하사탕이 달립니다',
+    '예전부터 있던 보정기와 수직 손잡이도 같이 꾸며집니다. 테스터 스킨과 시즌 패스의 「황혼 사냥꾼」 · 「지평선」도 포함됩니다',
+    'UPGRADE 스킨은 LEVEL 3 부터 새 부착물도 같은 도장과 전용 장식이 되고, LEVEL 5 부터 장식에 빛이 들어옵니다. UPGRADE LAB 의 「부속품」 단추를 누를 때마다 다른 부착물 묶음으로 바꿔 볼 수 있습니다',
+    '장식은 총을 꺼낼 때 다른 장식과 함께 펼쳐지고 살펴보기 때 같이 움직입니다. 정조준할 때 앞을 가리지 않습니다',
+    '마그마 코어 등 옆 장식이 큰 스킨은 손잡이를 달면 옆 장식이 조금 작아져 손잡이가 보입니다',
+    'UPGRADE 스킨에 총구 부착물을 달았을 때 발사 빛이 총구보다 5cm 앞에서 번쩍이던 것을 고쳤습니다',
+  ] },
   { v: 'v45.3', d: '2026-12-29', t: '중간 업데이트 — 새 부착물 16종 · 개머리판 자리', items: [
     '총구 — 제동기(좌우 반동을 절반으로, 대신 불꽃과 소리가 커짐) · 소음기 · 소염기(총구 불꽃을 거의 없앰) · 산탄총 초크(산탄이 30% 덜 퍼짐)',
     '소음기는 진짜로 조용합니다 — 총소리가 들리는 거리가 약 4분의 1로 줄어 멀리 있는 봇이 듣지 못하고, 적의 지도와 소리 방향 표시에도 그 거리 안에서만 나타납니다. 총구 불꽃도 거의 없고, 총마다 소음기 소리가 따로 있습니다',
@@ -90888,12 +91289,14 @@ const UpgLab = (() => {
     el.dataset.k = s.kind; el.style.setProperty('--acc', s.css); el.style.setProperty('--acc2', s.css2); el.style.setProperty('--floor', L.floor);
   }
   // ---------- 총 놓기 ----------
-  const LAB_ATT = { scope: 'x4', muzzle: 'comp', grip: 'grip', mag: 'extmag' };   // 부속품 보기: 4배율 · 보정기 · 수직 손잡이(AUG 는 자리가 없어 빠짐) · 대용량 탄창
+  // 부속품 보기: 누를 때마다 0 없음 → 1 보정기 묶음(AUG 는 손잡이 자리가 없어 빠짐) → 2 소음기 묶음 → 3 제동기 묶음 (v45.4 · 배열은 그 총에 맞는 첫 부착물)
+  const LAB_ATT = [{}, { scope: 'x4', muzzle: 'comp', grip: 'grip', mag: 'extmag' }, { scope: 'x4', muzzle: ['supp'], grip: ['lgrip'], mag: ['eqmag'], stock: ['sttac', 'stfold', 'cheek', 'loops'] }, { scope: 'x4', muzzle: ['brake', 'fhide'], grip: ['agrip'], mag: ['qmag'], stock: ['sthvy', 'stfold', 'loops', 'cheek'] }];
+  const labAtt = (gun) => { const o = {}, s = LAB_ATT[st.att | 0]; for (const k in s) { const v = Array.isArray(s[k]) ? s[k].find((a) => attFits(a, gun)) : s[k]; if (v) o[k] = v; } return o; };
   function place(slot, id, fx) {
     const pv = S.pivots[slot];
     if (S.guns[slot]) { const old = S.guns[slot]; GunSkin.inspectStop(old.userData.gun); if (fx) GunSkin.holster(old.userData.gun, 0.28); pv.remove(old); }   // 넣기: 장면에 남겨 빛 띠로 사라지게
     S.guns[slot] = null; S.ids[slot] = id; if (!id) return;
-    const gun = buildGunMesh(GSKINS[id].gun, st.att ? LAB_ATT : {}, id, 'hi'), bb = new THREE.Box3().setFromObject(gun), c = bb.getCenter(new THREE.Vector3());
+    const gun = buildGunMesh(GSKINS[id].gun, labAtt(GSKINS[id].gun), id, 'hi'), bb = new THREE.Box3().setFromObject(gun), c = bb.getCenter(new THREE.Vector3());
     // 총 길이를 1.35m 로 맞춤 (총마다 크기가 달라도 화면 가운데에 같은 크기로)
     gun.position.sub(c); const w = new THREE.Group(); w.add(gun); w.userData.gun = gun; w.userData.len = bb.max.z - bb.min.z; w.scale.setScalar(1.35 / Math.max(0.3, w.userData.len)); pv.add(w); S.guns[slot] = w;
     if (fx) GunSkin.draw(gun, 0.75, null, true);
@@ -90998,7 +91401,7 @@ const UpgLab = (() => {
     st.idle = 0;
     if (a === 'I') { for (const w of S.guns) if (w) GunSkin.inspect(w.userData.gun, null, 0); return; }
     if (a === 'C') { st.cmp = !st.cmp; showView(true); return; }
-    if (a === 'A') { st.att = !st.att; S.ids[0] = S.ids[1] = '-'; showView(true); return; }
+    if (a === 'A') { st.att = ((st.att | 0) + 1) % LAB_ATT.length; S.ids[0] = S.ids[1] = '-'; showView(true); return; }
     if (a === 'S') { if (typeof GunSnd !== 'undefined') GunSnd.preview(UPGM.vid(st.base, st.view), true); return; }   // v30.7 보고 있는 단계의 총성 (잠긴 단계도 미리 듣기)   // v28.8 부속품 달고 보기 (승천부터 부속품·조준경 외장)
     const T = { L: [Math.PI / 2, 0.08, 1], R: [-Math.PI / 2, 0.08, 1], T: [Math.PI / 2, 1.25, 1.05], F: [0.3, 0.1, 0.75] }[a];
     st.taz = st.az + (((T[0] - st.az) % TAU) + TAU * 1.5) % TAU - Math.PI; st.tel = T[1]; st.tdist = T[2];
@@ -91041,7 +91444,7 @@ const UpgLab = (() => {
     const pips = $q('.ul-pips'); pips.innerHTML = '';
     for (let i = 0; i <= UPG_MAX; i++) { const b = h('button', 'ul-pip' + (i === V ? ' on' : '') + (own && i <= L ? ' open' : ' lock')); b.type = 'button'; b.innerHTML = `<b>${i}</b><small>${UPG_LV[i].k}</small>`; b.addEventListener('click', () => setView(i)); pips.appendChild(b); }
     el.classList.toggle('locked', lockd);
-    $q('.ul-cmp').classList.toggle('on', st.cmp); $q('.ul-attb').classList.toggle('on', !!st.att);
+    $q('.ul-cmp').classList.toggle('on', st.cmp); $q('.ul-attb').classList.toggle('on', !!st.att); $q('.ul-attb').textContent = '부속품' + (st.att ? ' ' + st.att + '/' + (LAB_ATT.length - 1) : '');
     const two = st.cmp && S.ids[1]; el.classList.toggle('cmp', !!two);
     if (two) { $q('.ul-cmpl .a').textContent = `보는 단계 · LEVEL ${V}`; $q('.ul-cmpl .b').textContent = `현재 단계 · LEVEL ${L}`; }
   }

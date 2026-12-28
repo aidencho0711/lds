@@ -1635,7 +1635,7 @@ vec3 gsHue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) -
       uMode: { value: new THREE.Vector3(mode(b), mode(f), mode(s)) },
       uMR: { value: new THREE.Vector4((b.mr || [0.15, 0.6])[0], (b.mr || [0.15, 0.6])[1], (f.mr || [0, 0.7])[0], (f.mr || [0, 0.7])[1]) }, uSteelMR: { value: new THREE.Vector2((s.mr || [0.9, 0.3])[0], (s.mr || [0.9, 0.3])[1]) },
       uGlowCol: { value: new THREE.Color(gl ? gl.c : 0) }, uGlowAmt: { value: gl ? gl.k : 0 }, uGlowAnim: { value: gl ? gl.anim || 0 : 0 }, uGlowMask: { value: new THREE.Vector3(...(d.glowMask || [1, 1, 0])) },
-      uEnCol: { value: new THREE.Color(d.en || 0) }, uEnAmt: { value: d.enK || 2.2 }, uEnAnim: { value: d.enAnim || 1 },
+      uEnCol: { value: new THREE.Color(d.en || (gl ? gl.c : 0)) }, uEnAmt: { value: d.enK || 2.2 }, uEnAnim: { value: d.enAnim || 1 },
     });
   }
   function makeMat(base, U, d) {
@@ -1673,6 +1673,8 @@ vec3 gsHue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) -
     const hm = g.userData.meta; I.zt = g.userData.parts && g.userData.parts.head && hm && hm.muzzleZ > I.z1 ? hm.muzzleZ : I.z1;
     // 울트라레어 부속품 (05_models_gparts.js): 같은 스킨 재질을 써서 꺼내기·넣기 빛 띠에 같이 나타나고 사라진다
     const pm = mats['cls:metal'] || mats['cls:matte'] || mats['cls:diel'];
+    // v45.4 부착물 꾸미기(05_models_gunattd.js)가 같은 재질을 이어 씀: 장식 재질 · 종류별 재질 · 빛 띠 연결
+    I.pm = pm; I.matOf = (k, base) => mats[k] || (mats[k] = makeMat(base, U, d)); I.hook = (m) => { m.userData.gsInst = I; m.onBeforeRender = beforeRender; };
     if (d.parts && pm && typeof GunParts !== 'undefined') {
       I.parts = GunParts.attach(g, d.parts, pm, I.z0, I.z1);
       if (I.parts) for (const p of I.parts) { p.mesh.userData.gsInst = I; p.mesh.onBeforeRender = beforeRender; }

@@ -648,5 +648,5 @@ const GunParts = (() => {
     }
     return list.length ? list : null;
   }
-  return { attach, probe, SETS, _anch: ANCH, _geo: GEO };
+  return { attach, probe, SETS, kit: { Geo, BX, CY, CO, OC, IC, TO, SECT }, _anch: ANCH, _geo: GEO };   // kit: 부착물 장식(05_models_gunattd.js)이 같은 조각 도구를 씀
 })();
