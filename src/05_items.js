@@ -84,9 +84,34 @@ const ITEMS = {
   x6: { type: 'att', slot: 'scope', name: '6배율 스코프', zoom: 6, aimT: 0.3, w: 5, color: 0x309050 },
   // v37.93 8배율: 바닥에서 드물게(일반 부착물 칸 ~1~2%) · AWM·AMR 보급상자 · 스카이타워 — only: 장착 가능한 총 종류(cls)·총 id (attFits)
   x8: { type: 'att', slot: 'scope', name: '8배율 스코프', zoom: 8, aimT: 0.34, w: 6, only: ['DMR', 'SR', 'm16a4'], color: 0xa07a2a },
-  comp: { type: 'att', slot: 'muzzle', name: '보정기', recoilMul: 0.72, w: 5, color: 0x707070 },
-  extmag: { type: 'att', slot: 'mag', name: '대용량 탄창', magMul: 1.4, w: 5, color: 0x505030 },
-  grip: { type: 'att', slot: 'grip', name: '수직 손잡이', spreadMul: 0.8, w: 5, color: 0x4a4a4a },
+  // v45.3 부착물 능력치 — 곱하는 값(1 = 그대로, attMul 이 단 것을 모두 곱함). 없는 것은 1
+  //  recoilMul 반동 전체 · sideMul 좌우 반동 · bloomMul 연사로 벌어지는 탄 퍼짐 · recoverMul 그 퍼짐이 가라앉는 빠르기(클수록 빠름) · spreadMul 기본 탄 퍼짐 · pelletMul 산탄 퍼짐
+  //  aimMul 정조준 시간 · equipMul 꺼내는 시간 · swayMul 배율 조준경 흔들림 · reloadMul 장전 시간 · shellMul 한 발씩 넣는 시간 · magMul 탄창 용량
+  //  flashMul 총구 화염 · noiseMul 총소리가 들리는 거리 · spotMul 쏠 때 눈에 띄는 거리(봇) · hush 소음기 총소리
+  //  fits: 달 수 있는 총 종류·총 id (attFits) · only: fits 와 같은데 '○○ 전용' 글자를 보여 줌 · rank: 자동 장착 순위 (종류·총마다 · 클수록 먼저)
+  // 총구
+  comp: { type: 'att', slot: 'muzzle', name: '보정기', short: '보정기', recoilMul: 0.72, flashMul: 0.6, fits: ['AR', 'SMG', 'DMR', 'SR', 'PISTOL', 's12k'], rank: { AR: 5, SMG: 5, DMR: 4.2, SR: 4, PISTOL: 4.5, x: 4 }, w: 5, color: 0x707070 },
+  brake: { type: 'att', slot: 'muzzle', name: '제동기', short: '제동기', recoilMul: 0.84, sideMul: 0.5, bloomMul: 0.85, flashMul: 1.3, noiseMul: 1.15, only: ['AR', 'DMR', 'SR', 's12k'], rank: { AR: 4.6, DMR: 4.6, SR: 4.6, x: 3.6 }, w: 6, color: 0x5a5d60 },
+  supp: { type: 'att', slot: 'muzzle', name: '소음기', short: '소음기', recoilMul: 0.95, flashMul: 0.05, noiseMul: 0.28, spotMul: 0.5, hush: 1, fits: ['AR', 'SMG', 'DMR', 'SR', 'PISTOL', 's12k'], rank: { AR: 4.8, SMG: 4.8, DMR: 5, SR: 5, PISTOL: 5, x: 4.4 }, w: 8, color: 0x26282a },
+  fhide: { type: 'att', slot: 'muzzle', name: '소염기', short: '소염기', recoilMul: 0.86, flashMul: 0.12, spotMul: 0.65, fits: ['AR', 'SMG', 'DMR', 'SR', 'PISTOL', 's12k'], rank: { x: 3.5 }, w: 5, color: 0x45484b },
+  choke: { type: 'att', slot: 'muzzle', name: '산탄총 초크', short: '초크', pelletMul: 0.7, only: ['SG'], rank: { x: 5 }, w: 4, color: 0x6c7074 },
+  // 탄창
+  extmag: { type: 'att', slot: 'mag', name: '대용량 탄창', short: '대용량', magMul: 1.4, reloadMul: 1.12, rank: { x: 3.6 }, w: 5, color: 0x505030 },
+  qmag: { type: 'att', slot: 'mag', name: '퀵 드로우 탄창', short: '퀵드로우', reloadMul: 0.7, rank: { x: 3 }, w: 5, color: 0x6a6046 },
+  eqmag: { type: 'att', slot: 'mag', name: '대용량 퀵 드로우 탄창', short: '대용량 퀵', magMul: 1.4, reloadMul: 0.84, rank: { x: 5 }, w: 7, color: 0x6a6046 },
+  // 손잡이
+  grip: { type: 'att', slot: 'grip', name: '수직 손잡이', short: '수직', spreadMul: 0.8, rank: { AR: 4.4, SMG: 4, x: 4 }, w: 5, color: 0x4a4a4a },
+  lgrip: { type: 'att', slot: 'grip', name: '라이트 그립', short: '라이트', aimMul: 0.92, bloomMul: 0.85, recoverMul: 1.6, rank: { AR: 3.6, SMG: 4.4, x: 3.6 }, w: 4, color: 0x8d9296 },
+  tgrip: { type: 'att', slot: 'grip', name: '엄지그립', short: '엄지', aimMul: 0.75, spreadMul: 0.92, rank: { AR: 3.2, SMG: 5, x: 3.2 }, w: 4, color: 0x3c3f42 },
+  hgrip: { type: 'att', slot: 'grip', name: '하프 그립', short: '하프', recoilMul: 0.86, recoverMul: 0.9, rank: { AR: 5, SMG: 3.8, x: 4 }, w: 5, color: 0x55524a },
+  kgrip: { type: 'att', slot: 'grip', name: '틸티드 그립', short: '틸티드', recoilMul: 0.95, sideMul: 0.62, rank: { AR: 4.7, SMG: 3.4, x: 4 }, w: 5, color: 0x5a5648 },
+  agrip: { type: 'att', slot: 'grip', name: '앵글 손잡이', short: '앵글', sideMul: 0.78, aimMul: 0.86, rank: { AR: 4.1, SMG: 4.7, x: 4 }, w: 5, color: 0x4a4a4a },
+  // 개머리판
+  sttac: { type: 'att', slot: 'stock', name: '전술 개머리판', short: '전술', recoilMul: 0.92, spreadMul: 0.88, recoverMul: 1.2, only: ['m416', 'm16a4', 'vector'], rank: { AR: 4, SMG: 5, x: 4 }, w: 7, color: 0x6e6248 },
+  sthvy: { type: 'att', slot: 'stock', name: '중량형 개머리판', short: '중량형', recoilMul: 0.8, swayMul: 0.7, aimMul: 1.12, only: ['m416', 'm16a4', 'asm', 'beryl'], rank: { x: 5 }, w: 11, color: 0x303234 },
+  stfold: { type: 'att', slot: 'stock', name: '접이식 개머리판', short: '접이식', aimMul: 0.82, equipMul: 0.6, recoilMul: 0.96, only: ['vk9', 'bizon', 'vector', 'asm', 'beryl'], rank: { SMG: 4.4, AR: 3.6, x: 4 }, w: 5, color: 0x8d9296 },
+  cheek: { type: 'att', slot: 'stock', name: '칙패드', short: '칙패드', recoilMul: 0.8, swayMul: 0.55, only: ['DMR', 'SR'], rank: { x: 5 }, w: 5, color: 0x7a6a4c },
+  loops: { type: 'att', slot: 'stock', name: '탄띠', short: '탄띠', shellMul: 0.66, only: ['s686', 's1897', 'dbs', 'kar98k', 'm24', 'win94'], rank: { SG: 5, x: 4 }, w: 5, color: 0x6a5a3c },
   // ----- 투척 -----
   //  fuse: 핀을 뽑은 뒤 터지기까지(초) · impact: 처음 닿는 곳에서 바로 터짐(쥐고 있어도 손에서 터지지 않음, fuse = 최대 비행 시간)
   //  power: 던지는 힘 배율 (화염병은 무거워 덜 날아감) · short: 짧은 이름(빠른 선택·HUD)
@@ -150,7 +175,7 @@ class Inventory {
   room(id) { const w = ITEMS[id].w || 1; return Math.floor((this.capacity() - this.weight()) / w + 1e-6); }
   add(id, n) { const k = Math.min(n, this.room(id)); if (k > 0) { if (this.keep && !this.items[id]) delete this.keep[id]; this.items[id] = (this.items[id] || 0) + k; } return k; }
   take(id, n) { const k = Math.min(n, this.count(id)); this.items[id] = this.count(id) - k; if (!this.items[id]) delete this.items[id]; return k; }
-  magSize(wi) { const d = ITEMS[wi.id]; return Math.round(d.mag * (wi.att.mag ? ITEMS[wi.att.mag].magMul : 1)); }
+  magSize(wi) { return Math.round(ITEMS[wi.id].mag * attMul(wi, 'magMul')); }
   bestHeal(hp) {
     if (hp < 70 && this.count('firstaid')) return 'firstaid';
     if (hp < 40 && this.count('medkit')) return 'medkit';
@@ -161,7 +186,13 @@ class Inventory {
   }
   healCount() { return this.count('bandage') + this.count('firstaid') * 3 + this.count('medkit') * 4; }
 }
-function newWeapon(id, loaded = 0) { const d = ITEMS[id]; return { id, mag: loaded, fm: 0, att: { scope: d.defScope || null, muzzle: null, mag: null, grip: null } }; }
+function newWeapon(id, loaded = 0) { const d = ITEMS[id]; return { id, mag: loaded, fm: 0, att: { scope: d.defScope || null, muzzle: null, mag: null, grip: null, stock: null } }; }
+// v45.3 단 부착물의 능력치를 모두 곱함 (없으면 1) · 부착물 묶음 열쇠글(총 모델을 다시 만들지 판단)
+function attMul(wi, k) { let m = 1; if (wi) for (const s in wi.att) { const a = wi.att[s] && ITEMS[wi.att[s]]; if (a && a[k] !== undefined) m *= a[k]; } return m; }
+const attStr = (a) => (a ? [a.scope, a.muzzle, a.mag, a.grip, a.stock].map((x) => x || '').join(',') : '');
+const hushed = (wi) => !!(wi && wi.att.muzzle && ITEMS[wi.att.muzzle].hush);   // 소음기를 달았는가
+// 총소리가 들리는 반경(m) — 소음기·제동기에 따라 달라짐 (봇 귀 · 소리 방향 표시 · 다른 기기)
+function shotNoise(wi) { const d = ITEMS[wi.id]; return (d.cls === 'SMG' || d.cls === 'PISTOL' ? 160 : d.ammo === 'a300' || d.ammo === 'a50' ? 380 : 260) * attMul(wi, 'noiseMul'); }
 function weaponScore(wi) { if (!wi) return 0; const d = ITEMS[wi.id]; return { AR: 60, LMG: 63, DMR: 55, SR: 50, SMG: 45, SG: 40, PISTOL: 15, RL: 30 }[d.cls] + (d.supply ? 12 : 0) + Object.values(wi.att).filter(Boolean).length * 4; }
 // v37.93 장착 제한 글자: '지정사수소총 · 저격소총 · M16A4 전용' (only 가 있는 부착물만 · 없으면 '')
 const ATT_CLS_KO = { AR: '돌격소총', SMG: '기관단총', DMR: '지정사수소총', SR: '저격소총', SG: '산탄총', LMG: '경기관총', PISTOL: '권총' };
@@ -169,10 +200,11 @@ const ATT_CLS_KO = { AR: '돌격소총', SMG: '기관단총', DMR: '지정사수
 function attOnlyText(attId, short) { const a = ITEMS[attId]; if (!a || !a.only) return ''; const n = a.only.map((k) => ATT_CLS_KO[k] ? (short ? ATT_CLS_KO[k].replace(/소총|총$/, '') : ATT_CLS_KO[k]) : ITEMS[k] ? ITEMS[k].name.split(' ')[0] : k); return short ? n.join('·') : n.join(' · ') + ' 전용'; }
 function attFits(attId, wid) {
   const a = ITEMS[attId], d = ITEMS[wid];
-  if (wid === 's686') return false; // 중절식 2연발: 부착 불가
+  const fits = a.only || a.fits; if (fits && !fits.includes(d.cls) && !fits.includes(wid)) return false;
+  if (d.cls === 'RL' || d.flare) return false;
   if (a.slot === 'scope') {
     if (d.noScope) return false;
-    if (a.only) return a.only.includes(d.cls) || a.only.includes(wid);   // v37.93 8배율: 지정사수·저격소총·M16A4 만
+    if (a.only) return true;   // v37.93 8배율: 지정사수·저격소총·M16A4 만
     if (d.cls === 'PISTOL') return attId === 'reddot' || attId === 'holo';
     if (d.cls === 'SG') return a.zoom <= 2;
     if (d.cls === 'SMG') return a.zoom <= 4;
@@ -180,15 +212,16 @@ function attFits(attId, wid) {
     return true;
   }
   if (a.slot === 'grip') return !!d.vgrip;
-  if (a.slot === 'muzzle') return d.cls !== 'SG' && d.cls !== 'LMG' && !d.noMuzzle;
-  return d.cls !== 'LMG' && !d.noExt; // 대용량 탄창
+  if (a.slot === 'muzzle') return !d.noMuzzle;
+  if (a.slot === 'stock') return true;
+  return d.cls !== 'LMG' && !d.noExt; // 탄창
 }
 for (const k of ['m416', 'asm', 'vk9']) ITEMS[k].vgrip = true;
-ITEMS.m24.noExt = true;
+ITEMS.m24.noExt = ITEMS.s686.noExt = ITEMS.s686.noScope = true;   // 중절식 2연발: 초크 · 탄띠만
 
 // ---------- v45 부착물 자리 · 점수 · 자동 장착 ----------
 //  자리 순서 = 총 옆모습(총구가 오른쪽 — 아이콘과 같은 방향)에서 뒤 → 앞. 가방 창(10_inv.js)의 부착물 칸도 이 순서
-//  그 자리에 다는 아이템이 하나도 없으면(개머리판은 v45.1 부터) 칸도 보이지 않는다
+//  그 총에 맞는 아이템이 하나도 없는 자리는 칸도 보이지 않는다
 const ATT_SLOTS = ['stock', 'mag', 'scope', 'grip', 'muzzle'];
 const ATT_SLOT_KO = { stock: '개머리판', mag: '탄창', scope: '조준경', grip: '손잡이', muzzle: '총구' };
 const ATT_IDS = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'att');
@@ -433,11 +466,14 @@ const Crates = (() => {
 
 // 루팅 테이블 (지역 등급별)
 const LOOT = { // 무기 비중: 무기마다 탄약 2묶음이 같이 생기므로 탄약 단독 비중은 낮춘다 · v22 근접 무기(melee)
-  low: [['weapon', 26], ['ammo', 18], ['heal', 20], ['vest', 8], ['helmet', 8], ['bag', 7], ['att', 8], ['throw', 7], ['melee', 4], ['none', 4]],
-  mid: [['weapon', 28], ['ammo', 17], ['heal', 18], ['vest', 9], ['helmet', 9], ['bag', 7], ['att', 10], ['throw', 9], ['melee', 3], ['none', 2]],
-  high: [['weapon', 29], ['ammo', 15], ['heal', 18], ['vest', 10], ['helmet', 10], ['bag', 7], ['att', 11], ['throw', 10], ['melee', 2], ['none', 2]],
-  top: [['weapon', 30], ['ammo', 14], ['heal', 18], ['vest', 11], ['helmet', 10], ['bag', 7], ['att', 12], ['throw', 11], ['melee', 2], ['none', 2]],
+  low: [['weapon', 26], ['ammo', 18], ['heal', 20], ['vest', 8], ['helmet', 8], ['bag', 7], ['att', 11], ['throw', 7], ['melee', 4], ['none', 4]],
+  mid: [['weapon', 28], ['ammo', 17], ['heal', 18], ['vest', 9], ['helmet', 9], ['bag', 7], ['att', 14], ['throw', 9], ['melee', 3], ['none', 2]],
+  high: [['weapon', 29], ['ammo', 15], ['heal', 18], ['vest', 10], ['helmet', 10], ['bag', 7], ['att', 15], ['throw', 10], ['melee', 2], ['none', 2]],
+  top: [['weapon', 30], ['ammo', 14], ['heal', 18], ['vest', 11], ['helmet', 10], ['bag', 7], ['att', 16], ['throw', 11], ['melee', 2], ['none', 2]],
 };
+// v45.3 조준경 말고 다른 부착물 비중 (조준경 합 ~65 : 이것 합 ~100 · 여러 총에 맞는 것이 자주, 산탄총·일부 총 전용은 드물게)
+const ATT_TABLE = [['comp', 9], ['brake', 6], ['supp', 5], ['fhide', 7], ['choke', 5], ['extmag', 9], ['qmag', 9], ['eqmag', 4],
+  ['grip', 5], ['lgrip', 4], ['tgrip', 4], ['hgrip', 4], ['kgrip', 4], ['agrip', 4], ['sttac', 5], ['sthvy', 5], ['stfold', 5], ['cheek', 6], ['loops', 5]];
 // v22 투척 무기·회복·근접 무기 비중
 const THROW_TABLE = [['frag', 34], ['smoke', 19], ['impact', 14], ['molotov', 15], ['flash', 10], ['zonegren', 8]];
 const HEAL_TABLE = [['bandage', 42], ['firstaid', 27], ['medkit', 7], ['drink', 16], ['pills', 8]];
@@ -468,7 +504,7 @@ function populateLoot(scene) {
     else if (kind === 'vest' || kind === 'helmet' || kind === 'bag') {
       const lv = weightedPick(LVL_TABLE[s.tier]); const id = (kind === 'helmet' ? 'helm' : kind) + lv;
       spawnItem(scene, id, 1, jx, sy, jz, kind === 'bag' ? { id } : { id, dur: ITEMS[id].dur });
-    } else if (kind === 'att') { const a = weightedPick([['reddot', 16], ['holo', 13], ['x2', 11], ['x3', 8], ['x4', 7], ['x6', s.tier === 'low' ? 2 : 5], ['x8', s.tier === 'low' ? 0.6 : s.tier === 'mid' ? 1.2 : 2], ['comp', 16], ['extmag', 14], ['grip', 11]]); spawnItem(scene, a, 1, jx, sy, jz); }
+    } else if (kind === 'att') { const a = weightedPick([['reddot', 16], ['holo', 13], ['x2', 11], ['x3', 8], ['x4', 7], ['x6', s.tier === 'low' ? 2 : 5], ['x8', s.tier === 'low' ? 0.6 : s.tier === 'mid' ? 1.2 : 2]].concat(ATT_TABLE)); spawnItem(scene, a, 1, jx, sy, jz); }
     else if (kind === 'throw') { const t = weightedPick(THROW_TABLE); spawnItem(scene, t, 1, jx, sy, jz); }
   }
   // 골드 탄피 주머니: 작은 맵 8개 · 대형 맵 48개 (훈련장·데스매치 맵에는 없음)

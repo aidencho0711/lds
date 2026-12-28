@@ -288,7 +288,7 @@ const magFov = (b, z) => Math.atan(Math.tan(b * Math.PI / 360) / z) * 360 / Math
 const SCOPE_SWAY = { x3: 0.0011, x4: 0.0017, x6: 0.0027, x8: 0.0034, w94: 0.001 };
 function sightInfo(p) {
   const w = p.weapon; if (!w) return { key: 'iron', zoom: 1.05, mag: false, aimT: 0.18, reticle: null };
-  const am = ITEMS[w.id].adsMul || 1;
+  const am = (ITEMS[w.id].adsMul || 1) * attMul(w, 'aimMul');
   if (w.att.scope) { const s = ITEMS[w.att.scope]; return { key: w.att.scope, zoom: s.zoom, mag: s.zoom >= 2, aimT: s.aimT * am, reticle: w.att.scope }; }
   const fs = ITEMS[w.id].fixedScope; if (fs) return { key: fs.key, sens: fs.sens, zoom: fs.zoom, mag: fs.zoom >= 2, aimT: fs.aimT * am, reticle: fs.key };
   return { key: 'iron', zoom: ITEMS[w.id].zoom, mag: false, aimT: 0.16 * am, reticle: null };
@@ -339,7 +339,7 @@ function updateCamera(dt) {
   const bKey = Input.keys.ShiftLeft || Input.keys.ShiftRight || Input.breath; if (!bKey) Cam.gasp = false;
   const hold = bKey && swayBase > 0 && Cam.breath > 0 && !Cam.gasp;
   Cam.breath = clamp(Cam.breath + (hold ? -dt / 4.5 : dt / 7), 0, 1); if (hold && Cam.breath <= 0) Cam.gasp = true;
-  const amp = swayBase * (p.stance === 'prone' ? 0.35 : p.stance === 'crouch' ? 0.6 : 1) * (p.anim.speed > 0.8 ? 2 : 1) * (hold ? 0.15 : 1) * (IS_TOUCH ? 0.6 : 1);
+  const amp = swayBase * (p.stance === 'prone' ? 0.35 : p.stance === 'crouch' ? 0.6 : 1) * (p.anim.speed > 0.8 ? 2 : 1) * (hold ? 0.15 : 1) * (IS_TOUCH ? 0.6 : 1) * attMul(p.weapon, 'swayMul');
   Cam.swayT += dt;
   Cam.swayX = lerp(Cam.swayX, amp * (Math.sin(Cam.swayT * 0.9) + Math.sin(Cam.swayT * 2.3 + 1) * 0.35), clamp(dt * 4, 0, 1));
   Cam.swayY = lerp(Cam.swayY, amp * (Math.sin(Cam.swayT * 1.3 + 2) * 0.8 + Math.sin(Cam.swayT * 3.1) * 0.25), clamp(dt * 4, 0, 1));
@@ -403,7 +403,7 @@ function updateCamera(dt) {
 }
 function updateViewModel(dt, p, adsE) {
   const w = p.weapon, sk = p.skinOf(w.id);
-  const key = w.id + '|' + [w.att.scope, w.att.muzzle, w.att.mag, w.att.grip].join(',') + '|' + (sk || '');
+  const key = w.id + '|' + attStr(w.att) + '|' + (sk || '');
   if (VM.key !== key) {
     // 총을 바꿨을 때(부착물만 바뀐 게 아니라): 울트라레어 스킨이면 헌 총은 그 자리에서 사라지고 새 총은 빛 띠와 함께 나타남
     const base = w.id + '|' + p.inv.cur, swap = !!VM.base && VM.base !== base;
@@ -781,8 +781,8 @@ function playerFire(p) {
         if (fireWeapon(p, _aimO, _aimD)) {
           p.lastShotT = G.time; p.firedThisPress = true;
           const lmgProne = d.cls === 'LMG' && p.stance === 'prone';
-          const rec = d.recoil * (p.weapon.att.muzzle ? ITEMS.comp.recoilMul : 1) * (p.aiming ? 0.7 : 1) * (lmgProne ? 0.4 : p.stance === 'prone' ? 0.6 : p.stance === 'crouch' ? 0.85 : 1);
-          p.pitch += rec * 0.011; p.yaw += rnd(-1, 1) * rec * 0.004; Cam.recoilP += rec * 0.006 / Math.max(1, Cam.zoom * 0.5); Cam.kick += 0.022 * rec; Cam.kickRot += 0.035 * rec;
+          const rec = d.recoil * attMul(p.weapon, 'recoilMul') * (p.aiming ? 0.7 : 1) * (lmgProne ? 0.4 : p.stance === 'prone' ? 0.6 : p.stance === 'crouch' ? 0.85 : 1);
+          p.pitch += rec * 0.011; p.yaw += rnd(-1, 1) * rec * 0.004 * attMul(p.weapon, 'sideMul'); Cam.recoilP += rec * 0.006 / Math.max(1, Cam.zoom * 0.5); Cam.kick += 0.022 * rec; Cam.kickRot += 0.035 * rec;
           if (p.burstQ > 0 && --p.burstQ === 0) p.fireCd = Math.max(p.fireCd, d.burstGap);
         } else p.burstQ = 0;
       }
@@ -1021,8 +1021,8 @@ function updateCharTimers(c, dt) {
   if (c.knocked) { updateKnocked(c, dt); return; }
   if (c.revive) updateRevive(c, dt);
   if (c.recall && !c.recall.net) { if (c.recall.sky) SkyTower.updateUse(c, dt); else Recall.updateReg(c, dt); }
-  c.fireCd -= dt; c.bloom = Math.max(0, c.bloom - dt * 2.4);
-  if (c.equipT > 0) { c.equipT -= dt; if (c.equipT <= 0.25 && c.rig.gunId !== (c.weapon && c.weapon.id)) c.setVisibleGear(); }
+  c.fireCd -= dt; c.bloom = Math.max(0, c.bloom - dt * 2.4 * (c.bloom > 0 ? attMul(c.weapon, 'recoverMul') : 1));
+  if (c.equipT > 0) { c.equipT -= dt / attMul(c.weapon, 'equipMul'); if (c.equipT <= 0.25 && c.rig.gunId !== (c.weapon && c.weapon.id)) c.setVisibleGear(); }
   if (c.rl) updateReload(c, dt);
   if (c.cycle) updateCycle(c, dt);
   if (c.slideKick > 0) c.slideKick -= dt;

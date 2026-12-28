@@ -246,7 +246,7 @@ const HUD = (() => {
       for (const n of G.noises) {
         if (n.by === p || (n.by && sameTeam(p, n.by)) || n.kind === 'engine') continue;
         const age = G.time - n.t, step = n.kind === 'step', life = step ? 0.9 : 1.5; if (age < 0 || age > life) continue;
-        const d = Math.hypot(n.x - p.pos.x, n.z - p.pos.z), maxD = step ? Math.min(n.r || 18, 30) : n.kind === 'blast' ? 260 : 230;
+        const d = Math.hypot(n.x - p.pos.x, n.z - p.pos.z), maxD = step ? Math.min(n.r || 18, 30) : n.kind === 'blast' ? 260 : n.hush ? n.r : 230;   // v45.3 소음기: 소리가 들리는 거리까지만
         if (d > maxD || d < 1.2) continue;
         const key = (n.by ? n.by.id : n.x.toFixed(0) + n.z.toFixed(0)) + (step ? 's' : 'g'), prev = best.get(key);
         if (!prev || prev.age > age) best.set(key, { n, age, d, step, life, maxD });

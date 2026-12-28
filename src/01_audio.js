@@ -428,6 +428,28 @@ const Audio = (() => {
     bankReady = true;
   }
 
+  // v45.3 소음기 총소리 — 폭압이 통 안에서 식어 나오는 짧고 둥근 '푹' + 가스 빠지는 소리 + 또렷해진 노리쇠 소리 (메아리·긴 꼬리 없음)
+  //  소총탄은 초음속이라 작은 '딱'이 남고, 9mm·.45·산탄은 거의 없음. 총마다 폭압 크기·공명·작동음은 그 총의 GUN 값에서
+  function hushGraph(P) {
+    return (oc, dst) => {
+      const j = () => 0.94 + Math.random() * 0.12, t = 0.004 + (P.pre || 0), big = clamp(P.boom, 0.8, 1.5), L = 0.75 + 0.25 * P.tl;
+      const out = oc.createBiquadFilter(); out.type = 'highpass'; out.frequency.value = 60; out.Q.value = 0.6; out.connect(dst);
+      const pre = oc.createGain(), lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600 + P.lp * 0.25; lp.Q.value = 0.5; pre.connect(lp); lp.connect(out);
+      nz(oc, pre, t, 0.05 * L * j(), 'lowpass', 1500 * j(), 320, 0.9, 1.1 * big, 0.0015);
+      nz(oc, pre, t + 0.001, 0.075 * L * j(), 'bandpass', P.lo * 1.7 * j(), P.lo * 0.9, 1.2, 1.5 * big, 0.002);
+      nz(oc, pre, t + 0.004, 0.13 * L * j(), 'bandpass', 2300 * j(), 1100, 0.7, 0.34 * big, 0.006);
+      os(oc, pre, t, 0.055 * L, 'sine', P.tf * 1.9 * j(), P.te * 1.4, 0.5 * P.th, 0.0015);
+      if (P.crack > 0.5) nz(oc, out, t + 0.0015, 0.009, 'highpass', P.hp * 0.9 * j(), P.hp * 0.8, 0.8, 0.16 * Math.min(1.4, P.crack), 0.0003);
+      if (P.act && ACT[P.act]) ACT[P.act](oc, out, t, 0.3 * Math.max(0.5, P.ag || 0.5), P);
+      else { tick(oc, out, t + 0.006, 2400, 0.12); }
+    };
+  }
+  const HUSH = {};   // 총 id → 1 만드는 중 · 2 다 됨 (소음기를 단 총이 처음 쏠 때 · 들 때 만들기 시작)
+  function hushWant(id) {
+    if (HUSH[id] || !ctx) return; HUSH[id] = 1; const P = GUN[id];
+    (async () => { for (let v = 0; v < 2; v++) { const b = await render(0.42, hushGraph(P), 0.9, 0.8); (bank['h_' + id] || (bank['h_' + id] = [])).push(b); HUSH[id] = 2; } })().catch((e) => { HUSH[id] = 0; console.warn('소음기 소리 렌더 실패', id, e); });
+  }
+
   // ---------- 실시간 합성 (뱅크 준비 전·발소리·UI 등) ----------
   function spatial(pos, base, range) {
     let gain = base, pan = 0, cutoff = 18000;
@@ -769,9 +791,19 @@ const Audio = (() => {
     // weapon: 무기 id (또는 예전 방식의 계열 이름)
     // up: UPGRADE 총기 스킨(GunSkin 의 upgX — kind·lv). v30.7 단계마다 전용 총성 버퍼 · 버퍼가 아직 없을 때만 예전 길(초월(L6)부터 음높이·전용 겹 upgFx 'shot')
     // sk: v30.6 고급 총기 스킨의 전용 총성 종류(GunSnd.of — 01_audio_gskin.js). 미리 만든 그 스킨 총성으로 바꿔 재생 · 아직 안 만들어졌으면 기본 총성 + 예전 얹는 소리
-    // at: 몇 초 뒤에 (미리 듣기 연발 — 오디오 시계로 간격)
-    gunshot(pos, weapon, isOwn, indoor, up, sk, at) {
+    // at: 몇 초 뒤에 (미리 듣기 연발 — 오디오 시계로 간격) · hush: v45.3 소음기 (모든 스킨이 같은 소음기 소리 · 들리는 거리 ~1/4)
+    hushWant(weapon) { hushWant(GUN[weapon] ? weapon : 'm416'); },
+    gunshot(pos, weapon, isOwn, indoor, up, sk, at, hush) {
       if (!ctx) return;
+      if (hush) {
+        const id = GUN[weapon] ? weapon : (CLS_ID[weapon] || 'm416'), P = GUN[id], R = P.range * 0.26; hushWant(id);
+        if (!isOwn && geom(pos).d > R) return;
+        // 아직 만들어지기 전 몇 발: 기본 총성을 아주 작게
+        const ok = HUSH[id] === 2;
+        if (ok || bank['g_' + id]) playBuf(ok ? 'h_' + id : 'g_' + id, isOwn ? null : pos, (isOwn ? 0.5 * P.own : 0.62 * P.gain) * (ok ? 1 : 0.16), { own: isOwn, sonic: true, range: R, ref: 12, lpRef: 45, send: isOwn ? (indoor ? 0.26 : 0.1) : 0.22, room: indoor && !isOwn, jitter: 0.06, vdur: 0.35, at: at || 0 });
+        if (isOwn && P.mech) playBuf(P.mech, null, P.act ? 0.24 : 0.36, { own: true, jitter: 0.08, at: 0.012 + (at || 0) });
+        return;
+      }
       // v30.7 UPGRADE: 단계마다 미리 만든 전용 총성(GunSnd 'u<종류><단계>' — 총 모델의 upgX, 없으면 장착 목록의 sk) · 아직 없으면 예전처럼 기본 총성(초월부터 음높이 U) + upgFx 얹는 소리
       const id = GUN[weapon] ? weapon : (CLS_ID[weapon] || 'm416'), P = GUN[id], uk = up ? GunSnd.upKind(up.kind, up.lv) : null, k2 = uk || sk;
       const sb = k2 ? GunSnd.buf(k2, id, isOwn) : null, U = !sb && up && up.lv >= 6 ? up : null;

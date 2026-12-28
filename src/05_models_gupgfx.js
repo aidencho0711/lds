@@ -146,7 +146,7 @@ void main() {
     const mk = (geo, mat, host, ro = 0) => { if (!geo) return null; const m = new THREE.Mesh(geo, mat); m.userData.noSkin = true; m.name = 'gupg'; if (mat === pm) m.userData.gsInst = I; if (ro) m.renderOrder = ro; host.add(m); X.meshes.push(m); return m; };
     if (P.full) fullBody(I, X, g, P, u, pm, mk, cheap); else { mk(P.body, pm, g); mk(P.lit, X.L, g); mk(P.crys, X.C, g, 4); }
     // 탄창 외장: 탄창 부품에 붙임 (재장전 때 같이 움직임) · 확장 탄창이면 길이만큼 늘림
-    const mg = g.userData.parts && g.userData.parts.mag, ext = g.userData.att && g.userData.att.mag;
+    const mg = g.userData.parts && g.userData.parts.mag, ext = attMul(g.userData, 'magMul') > 1;
     if (mg && !P.full) {
       if (P.hideMag) for (const ch of mg.children) ch.visible = false;   // 크리스털 탄창이 원래 탄창을 대신함
       const hold = new THREE.Group(); hold.name = 'gupgMag'; if (ext) hold.scale.y = S.gun === 'aug' ? 1.32 : S.gun === 'vk9' ? 1.33 : 1.3; mg.add(hold);
@@ -180,7 +180,7 @@ void main() {
   function fullBody(I, X, g, P, u, pm, mk, cheap) {
     const D = g.userData, ps = D.parts || {}, off = (o) => { if (o) for (const ch of o.children) { if (ch.isMesh) ch.visible = false; else for (const m of ch.children) if (m.isMesh) m.visible = false; } };
     for (const n of P.hide || []) { if (n === 'body') { off({ children: [g.children[0]] }); for (const ch of g.children) if (ch.userData.lodLo) off({ children: [ch] }); } else if (n === 'scope') { const s = g.getObjectByName('scope'); if (s && !s.userData.att) off(s); } else off(ps[n]); }
-    const ext = D.att && D.att.mag, tier = { hi: [X.hiG], lo: [] }, cast = (m) => { if (m) m.castShadow = true; return m; };
+    const ext = attMul(D, 'magMul') > 1, tier = { hi: [X.hiG], lo: [] }, cast = (m) => { if (m) m.castShadow = true; return m; };
     const put = (Q, k, root) => {
       cast(mk(Q.body, pm, root)); mk(Q.lit, X.L, root); mk(Q.crys, X.C, root, 4);
       for (const n in Q.on || {}) { if (!ps[n]) continue; const h = new THREE.Group(), q = Q.on[n]; h.name = 'gupgOn'; if (n === 'mag' && ext) h.scale.y = Q.extK || 1.3; ps[n].add(h); cast(mk(q.body, pm, h)); mk(q.lit, X.L, h); mk(q.crys, X.C, h, 4); tier[k].push(h); }
@@ -198,7 +198,7 @@ void main() {
   function attAtt(I, X, g, pm, mk, mg, ext) {
     const put = (A, host) => { if (!A) return; mk(A.body, pm, host); mk(A.lit, X.L, host); if (A.crys) mk(A.crys, X.C || (X.C = crysMat(I, X)), host, 4); };
     const hosts = []; g.traverse((o) => { const t = o.userData.att; if (t && t !== 'rail' && o !== g) hosts.push(o); });
-    for (const o of hosts) put(UPGM.attParts(X.base, X.lv, o.userData.att, o.userData.att === 'scope' ? o.userData.sc : null), o);
+    for (const o of hosts) if (o.userData.att === 'scope' || o.userData.aid === 'comp' || o.userData.aid === 'grip') put(UPGM.attParts(X.base, X.lv, o.userData.att, o.userData.att === 'scope' ? o.userData.sc : null), o);
     // 조준경 속 형광 막대(4배율의 주황 광섬유)는 스킨 빛 색으로
     for (const o of hosts) if (o.userData.att === 'scope') o.traverse((m) => { if (m.isMesh && m.material === Models.CLS.glow) m.material = ATTG[X.kind] || (ATTG[X.kind] = new THREE.MeshBasicMaterial({ color: X.kind === 'night' ? 0xff1a2e : X.sk.acc, toneMapped: false })); });
     if (mg && ext) { const f = magFloor(X, mg); if (f) { const h = new THREE.Group(); h.name = 'gupgAtt'; h.position.fromArray(f.p); h.rotation.x = f.rx; mg.add(h); put(UPGM.attParts(X.base, X.lv, 'ext', f.dim), h); } }
@@ -208,17 +208,7 @@ void main() {
   const MFL = {};
   function magFloor(X, mg) {
     const key = X.base + '|' + X.lv; if (key in MFL) return MFL[key];
-    mg.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(mg.matrixWorld).invert(), m = new THREE.Matrix4(), v = new THREE.Vector3(), P = [];
-    mg.traverseVisible((o) => { if (!o.isMesh || !o.geometry || o.name === 'gupgAtt') return; m.multiplyMatrices(inv, o.matrixWorld); const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(m); P.push(v.x, v.y, v.z); } });
-    if (P.length < 9) return (MFL[key] = null);
-    let y0 = 1e9; for (let i = 1; i < P.length; i += 3) y0 = Math.min(y0, P[i]);
-    const cen = (lo, hi) => { let n = 0, y = 0, z = 0; for (let i = 0; i < P.length; i += 3) if (P[i + 1] >= lo && P[i + 1] <= hi) { n++; y += P[i + 1]; z += P[i + 2]; } return n ? [y / n, z / n] : null; };
-    const lo = cen(y0, y0 + 0.006), up = cen(y0 + 0.022, y0 + 0.032), rx = lo && up ? Math.atan2(-(lo[1] - up[1]), -(lo[0] - up[0])) : 0, c = Math.cos(rx), s = Math.sin(rx);
-    // 기울인 틀(탄창 축 = +y)로 돌려서 바닥 면을 찾음
-    let by = 1e9; const Q = []; for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1] * c + P[i + 2] * s, z = -P[i + 1] * s + P[i + 2] * c; Q.push(x, y, z); by = Math.min(by, y); }
-    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < Q.length; i += 3) if (Q[i + 1] < by + 0.003) { x0 = Math.min(x0, Q[i]); x1 = Math.max(x1, Q[i]); z0 = Math.min(z0, Q[i + 2]); z1 = Math.max(z1, Q[i + 2]); }
-    const qy = by, qz = (z0 + z1) / 2, q = (n) => Math.round(n * 1000) / 1000;
-    return (MFL[key] = { p: [(x0 + x1) / 2, qy * c - qz * s, qy * s + qz * c], rx, dim: [q(Math.max(0.012, x1 - x0)), q(Math.max(0.02, z1 - z0))] });
+    return (MFL[key] = GunAtt.magFloor(mg, 'gupgAtt'));   // 바닥 재기는 05_models_gunatt.js (퀵 드로우 고리와 같이 씀)
   }
 
   // ---------- 매 프레임 (보이는 동안) ----------
@@ -429,13 +419,14 @@ void main() {
   }
 
   // ---------- 발사: 기본~승천 = 작은 빛 · 과부하부터 총마다 전용 ----------
-  function shot(I, g, c) {
+  function shot(I, g, c, dim) {
     const X = I.upgX; if (!X) return; X.chr = c || X.chr;
     if (X.lv >= 2) { I.flash = X.lv >= 4 ? 0.8 : 0.45; GunSkin._active.add(I); }
     X.fire = X.lv >= 4 ? 0.9 : X.lv >= 2 ? 0.45 : 0.2;
     const sc = GunSkin.sceneOf(g); if (!sc || !GunSkin.shown(g)) return;
     const vm = GunSkin.isVM(sc), k = vm ? 1.45 : 2.4, m = g.userData.meta;
     if (!vm && G.camera && _q.setFromMatrixPosition(g.matrixWorld).distanceTo(G.camera.position) > (X.lv >= 4 ? 70 : 40)) return;
+    if (dim) { if (dim < 2 && X.lv >= 2) sfx('shot', I, c); return; }   // v45.3 소염기 · 소음기: 총구 효과 없음
     const P = GunSkin.fx.pool(sc), S = X.sk;
     _p.set(0, m.boreY, (m.muzzleZ || 0.5) + 0.015 + (g.userData.att && g.userData.att.muzzle ? 0.05 : 0)); g.localToWorld(_p);
     _d.set(0, 0, 1).transformDirection(g.matrixWorld);

@@ -103,7 +103,7 @@ const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3();
 function weaponSpread(c) {
   const wi = c.weapon; if (!wi) return 0;
   const d = ITEMS[wi.id], sg = d.cls === 'SG';
-  let s = d.spread * (wi.att.grip ? ITEMS.grip.spreadMul : 1);
+  let s = d.spread * attMul(wi, sg ? 'pelletMul' : 'spreadMul');
   if (!c.aiming && (d.cls === 'SR' || d.cls === 'DMR')) s = Math.max(s, 2.6);
   const sp = c.anim.speed;
   // 산탄총은 펠릿 묶음 크기가 거의 고정 (뛰며 쏴도 근거리에서 맞도록 이동·점프·조준 영향을 작게)
@@ -165,14 +165,14 @@ function fireWeapon(c, origin, dir) {
     if (p === 0) { _shotD[0] = dx; _shotD[1] = dy; _shotD[2] = dz; }
     Bal.fire(c, wi.id, origin, tStart, dx, dy, dz, sh, { p, col, sk: skFx, vis });
   }
-  c.bloom = Math.min(c.bloom + d.recoil * (wi.att.muzzle ? ITEMS.comp.recoilMul : 1) * (d.cls === 'LMG' && c.stance === 'prone' ? 0.45 : d.cls === 'SG' ? 0.5 : 1) * 0.22, 4);
+  c.bloom = Math.min(c.bloom + d.recoil * attMul(wi, 'recoilMul') * attMul(wi, 'bloomMul') * (d.cls === 'LMG' && c.stance === 'prone' ? 0.45 : d.cls === 'SG' ? 0.5 : 1) * 0.22, 4);
   FX.flash(c, g, meta, tStart, dir, d);
   if (g && g.userData.skin) GunSkin.shot(g, c);   // 울트라레어 총기 스킨: 색 화염·불씨/스파크·몸체 빛
   if (d.cycle) { if (wi.mag > 0) c.cycle = { kind: d.cycle, t: 0, ev: 0, ejected: false, total: d.cycleT || CYCLE[d.cycle].total, shot: true }; }   // shot: 쏜 뒤의 노리쇠·펌프·레버 — 총소리의 일부(옛 소리)
   else if (d.rKind !== 'break') ejectCase(c, d); // 중절식은 장전할 때 꺼낸다
   if (d.cls === 'PISTOL') c.slideKick = 0.09;
-  Audio.gunshot(origin, wi.id, c.isPlayer, isIndoor(c.pos.x, c.pos.z, c.pos.y), g && g.userData.skin ? g.userData.skin.upgX : null, GunSnd.ofChar(c, wi.id, g));   // v30.6 고급 스킨 전용 총성 (봇도 같은 길)
-  G.noises.push({ x: origin.x, y: origin.y, z: origin.z, t: G.time, r: d.cls === 'SMG' || d.cls === 'PISTOL' ? 160 : d.ammo === 'a300' || d.ammo === 'a50' ? 380 : 260, by: c, kind: 'shot' });
+  Audio.gunshot(origin, wi.id, c.isPlayer, isIndoor(c.pos.x, c.pos.z, c.pos.y), g && g.userData.skin ? g.userData.skin.upgX : null, GunSnd.ofChar(c, wi.id, g), 0, hushed(wi));   // v30.6 고급 스킨 전용 총성 (봇도 같은 길)
+  G.noises.push({ x: origin.x, y: origin.y, z: origin.z, t: G.time, r: shotNoise(wi), by: c, kind: 'shot', hush: hushed(wi) });
   if (G.net) Net.sendShot(c, origin, _shotD, wi.id); // 같이 하기: 다른 기기에 총성 · 날아가는 탄 표시
   return true;
 }
@@ -536,16 +536,16 @@ const CYCLE = {
 function reloadPlan(c, wi, d) {
   const empty = wi.mag === 0, ms = c.inv.magSize(wi);
   if (d.rKind === 'shell' || d.rKind === 'bolt' || d.rKind === 'break' || d.rKind === 'gate') {
-    const n = Math.min(ms - wi.mag, c.inv.count(d.ammo));
+    const n = Math.min(ms - wi.mag, c.inv.count(d.ammo)), sm = attMul(wi, 'shellMul');   // 탄띠: 한 발씩 넣는 시간만 짧아짐 (여닫는 시간은 그대로)
     // 클립 장전(Kar98k): 탄창이 비었고 클립 한 개 분량이 있으면 → 볼트 열기 · 클립 꽂기 · 엄지로 5발 밀어 넣기 · 볼트 닫기(빈 클립 튕겨 나감)
     if (d.clip && d.rKind === 'bolt' && n >= d.clip) {
-      const open = d.rOpen, ins = d.rClipIn, push = d.rClipPush, close = d.rClose, total = open + ins + push + close;
+      const open = d.rOpen, ins = d.rClipIn * sm, push = d.rClipPush * sm, close = d.rClose, total = open + ins + push + close;
       const ev = [[open * 0.3, 'boltUp'], [open * 0.62, 'boltBack'], [open + ins * 0.85, 'clipIn'], [open + ins + push * 0.5, 'clipStrip'], [total - close * 0.62, 'boltFwd'], [total - close * 0.58, 'clipEject'], [total - close * 0.36, 'boltDown']];
       return { kind: 'bolt', clip: true, empty, n, open, ins, push, close, per: 0, total, events: ev, t: 0, ev: 0, canCancel: false, fired: ms - wi.mag };
     }
     const brk = d.rKind === 'break', gate = d.rKind === 'gate';
     // 장전구(Win94): 빈 상태였다면 끝에 레버를 한 번 (빈 탄피 배출 + 약실 장전)
-    const open = d.rOpen, per = d.rShell, close = d.rClose + (empty && d.rKind === 'shell' ? d.rCloseEmpty : 0) + (empty && gate ? CYCLE.lever.total : 0);
+    const open = d.rOpen, per = d.rShell * sm, close = d.rClose + (empty && d.rKind === 'shell' ? d.rCloseEmpty : 0) + (empty && gate ? CYCLE.lever.total : 0);
     const total = open + n * per + close, ev = []; let rs = 0;
     if (d.rKind === 'bolt') ev.push([open * 0.3, 'boltUp'], [open * 0.62, 'boltBack']);
     if (brk) ev.push([open * 0.35, 'breakOpen'], [open * 0.8, 'shellEject']);
@@ -559,7 +559,7 @@ function reloadPlan(c, wi, d) {
     return { kind: d.rKind, empty, n, open, per, close, total, events: ev, t: 0, ev: 0, canCancel: !brk, fired: ms - wi.mag, pump: rs > 0, rs };
   }
   const style = d.rStyle || (d.cls === 'PISTOL' ? 'pistol' : 'ar'), pistol = style === 'pistol';
-  const total = (empty ? d.reloadEmpty || d.reload * 1.25 : d.reload) * (wi.att.mag ? 1.12 : 1);
+  const total = (empty ? d.reloadEmpty || d.reload * 1.25 : d.reload) * attMul(wi, 'reloadMul');
   let T = empty ? RL_TL.magEmpty : RL_TL.mag, kind = 'mag';
   if (d.rKind === 'belt') { T = empty ? RL_TL.beltEmpty : RL_TL.belt; kind = 'belt'; }
   else if (d.rKind === 'boltmag' && empty) T = RL_TL.boltMag;
@@ -588,7 +588,7 @@ function reloadEvent(c, name) {
   else if (name === 'shellIn' || name === 'roundIn' || name === 'gateIn') { if (wi.mag < c.inv.magSize(wi) && c.inv.take(d.ammo, 1)) wi.mag++; }
   if (name === 'pumpBack' || ((name === 'boltBack' || name === 'leverDown' || name === 'rackBack') && rl.empty)) ejectCase(c, d);
   if (name === 'shellEject') for (let i = 0; i < Math.min(2, rl.fired || 0); i++) ejectCase(c, d, true);
-  if (name === 'magFree') dropPartFx(c, 'mag', 'mag:' + wi.id + ':' + (wi.att.mag ? 1 : 0), false);
+  if (name === 'magFree') dropPartFx(c, 'mag', 'mag:' + wi.id + ':' + (wi.att.mag || 0), false);
   if ((name === 'magFree' || name === 'magIn' || name === 'magInAk') && typeof GunSkin !== 'undefined') GunSkin.reload(c, 'mag', name);
   if (name === 'clipEject') dropPartFx(c, 'clip', 'clip', true);
   mechSound(c, name);
@@ -1414,21 +1414,22 @@ const FX = (() => {
   const _fv = new THREE.Vector3();
   function flash(c, gun, meta, pos, dir, d) {
     if (!scene) return;
-    const k = ({ PISTOL: 0.6, SMG: 0.7, AR: 0.9, LMG: 1.0, DMR: 1.0, SR: 1.15, SG: 1.2 }[d.cls] || 1) * (d.ammo === 'a50' ? 1.4 : d.ammo === 'a300' ? 1.25 : 1) * (c.weapon && c.weapon.att.muzzle ? 0.6 : 1);
+    const fk = attMul(c.weapon, 'flashMul'), k = ({ PISTOL: 0.6, SMG: 0.7, AR: 0.9, LMG: 1.0, DMR: 1.0, SR: 1.15, SG: 1.2 }[d.cls] || 1) * (d.ammo === 'a50' ? 1.4 : d.ammo === 'a300' ? 1.25 : 1) * fk, lk = Math.min(1, fk);
+    if (fk < 0.08) return;   // v45.3 소음기: 화염 · 둘레를 비추는 빛 없음 (소염기는 아주 작게)
     if (gun && gun === VM.gun && VM.scene) {
       if (!vmFlash) vmFlash = { o: flashObj(), life: 0 };
       if (vmFlash.o.parent !== VM.scene) VM.scene.add(vmFlash.o);
       const o = vmFlash.o; _fv.set(0, meta.boreY, meta.muzzleZ + 0.012); gun.localToWorld(_fv); o.position.copy(_fv);
       _fv.set(0, meta.boreY, meta.muzzleZ + 1); gun.localToWorld(_fv); o.lookAt(_fv);
       o.scale.setScalar(0.11 * k * (0.8 + Math.random() * 0.45)); o.userData.inner.rotation.z = Math.random() * TAU; o.visible = true; vmFlash.life = 0.04;
-      if (VM.flashLight) { VM.flashLight.position.copy(o.position); VM.flashLight.intensity = 2.2; }
+      if (VM.flashLight) { VM.flashLight.position.copy(o.position); VM.flashLight.intensity = 2.2 * lk; }
       return;
     }
     if (!c.isPlayer && G.player && Math.hypot(pos.x - G.player.pos.x, pos.z - G.player.pos.z) > 230) return;
     const f = flashes[fi++ % flashes.length], o = f.o;
     o.position.copy(pos); _fv.copy(pos).add(dir); o.lookAt(_fv);
     o.scale.setScalar(0.36 * k * (0.8 + Math.random() * 0.45)); o.userData.inner.rotation.z = Math.random() * TAU; o.visible = true; f.life = 0.045;
-    if (G.muzzleLight && (c.isPlayer || Math.hypot(pos.x - G.camera.position.x, pos.z - G.camera.position.z) < 40)) { G.muzzleLight.position.copy(pos); G.muzzleLight.intensity = c.isPlayer ? 2.6 : 1.8; }
+    if (G.muzzleLight && (c.isPlayer || Math.hypot(pos.x - G.camera.position.x, pos.z - G.camera.position.z) < 40)) { G.muzzleLight.position.copy(pos); G.muzzleLight.intensity = (c.isPlayer ? 2.6 : 1.8) * lk; }
   }
   // 탄피: 중력·튕김·회전, 첫 바닥 충돌 때 소리
   function casing(pos, vel, kind, sound) {

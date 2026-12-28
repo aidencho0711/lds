@@ -82,10 +82,10 @@ const Xhair = (() => {
     const o = opts(), w = p.weapon, d = w && ITEMS[w.id], H = innerHeight, fov = G.camera.fov;
     const mode = p.throwMode ? 'nade' : !w ? 'plain' : d.cls === 'SG' ? 'sg' : 'gun';
     // 퍼짐: 끄면 무기의 기본 퍼짐(움직임 · 반동 없이)으로 고정 — 산탄 호는 늘 실제 크기
-    const sp = !w ? 0 : o.dyn ? weaponSpread(p) : d.spread * (w.att.grip ? ITEMS.grip.spreadMul : 1);
+    const sp = !w ? 0 : o.dyn ? weaponSpread(p) : d.spread * attMul(w, d.cls === 'SG' ? 'pelletMul' : 'spreadMul');
     const tgt = mode === 'gun' && o.dyn ? Math.min(180, pxOf(sp, H, fov)) : 0;
     Rs = !(dt > 0) || Math.abs(tgt - Rs) > 120 ? tgt : Rs + (tgt - Rs) * (1 - Math.exp(-dt * 22));   // 부드럽게 (한 발마다 툭툭 튀지 않게)
-    const sgR = mode === 'sg' ? clamp(pxOf(sp, H, fov), 10, 160) : 0, ex = mode === 'gun' && w ? Math.max(0, Rs - pxOf(d.spread * (w.att.grip ? ITEMS.grip.spreadMul : 1), H, fov)) : 0;
+    const sgR = mode === 'sg' ? clamp(pxOf(sp, H, fov), 10, 160) : 0, ex = mode === 'gun' && w ? Math.max(0, Rs - pxOf(d.spread * attMul(w, d.cls === 'SG' ? 'pelletMul' : 'spreadMul'), H, fov)) : 0;
     const k = Math.min(4, window.devicePixelRatio || 1), S = Math.ceil(extent(o, Rs, sgR) / 24) * 48, n = Math.round(S * k / 2) * 2;
     const W = innerWidth, cx = Math.round(W * k / 2), cy = Math.round(H * k / 2);
     if (n !== N) { N = n; cv.width = cv.height = n; cv.style.width = cv.style.height = n / k + 'px'; key = ''; }

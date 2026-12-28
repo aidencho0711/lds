@@ -1866,15 +1866,16 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a, vB = 1.0;
   }
   function shot(g, c) {
     const I = g && g.userData.skin, fx = I && (I.d.fx || I.d.lite); if (!fx) return;
-    if (I.d.upg && typeof GunUpg !== 'undefined') { GunUpg.shot(I, g, c); return; }   // UPGRADE: 단계마다 다른 발사 효과 (OVERDRIVE 부터 전용)
+    const fk = attMul(g.userData, 'flashMul'), dim = fk < 0.08 ? 2 : fk < 0.3 ? 1 : 0;   // v45.3 소염기(1) · 소음기(2): 총구에서 터지는 색 화염은 없음 (몸체 빛은 그대로 · 소음기는 얹는 소리도 없음)
+    if (I.d.upg && typeof GunUpg !== 'undefined') { GunUpg.shot(I, g, c, dim); return; }   // UPGRADE: 단계마다 다른 발사 효과 (OVERDRIVE 부터 전용)
     if (!fx.lite) { I.flash = I.d.flashK !== undefined ? I.d.flashK : 1; ACTIVE.add(I); }
     const sc = sceneOf(g); if (!sc || !shown(g)) return;
     const vm = isVM(sc), k = vm ? 1.45 : 2.4, m = g.userData.meta;   // 1인칭은 총구가 화면 구석이라 조금 크게
     if (!vm && G.camera && _q.setFromMatrixPosition(g.matrixWorld).distanceTo(G.camera.position) > (fx.lite ? 40 : 70)) return;
     _p.set(0, m.boreY, m.muzzleZ + 0.015); g.localToWorld(_p); _d.set(0, m.boreY, m.muzzleZ + 1); g.localToWorld(_d); _d.sub(_p).normalize();
-    if (fx.lite) { liteShot(pool(sc), k, fx); return; }
-    (SHOT[fx.shot || fx.kind] || SHOT.ember)(pool(sc), k, fx);
-    if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('shot', fx.kind, c && !own(c) ? c.pos : null, own(c));
+    if (fx.lite) { if (!dim) liteShot(pool(sc), k, fx); return; }
+    if (!dim) (SHOT[fx.shot || fx.kind] || SHOT.ember)(pool(sc), k, fx);
+    if (dim < 2 && typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('shot', fx.kind, c && !own(c) ? c.pos : null, own(c));
   }
   // ---------- 꺼내기·넣기 (빛 띠) ----------
   const ACTIVE = new Set();
@@ -2547,7 +2548,9 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a, vB = 1.0;
   }
   // 1인칭 정조준: 조준선·눈앞을 가리는 부속품(GunParts 의 sight)은 몸체 안으로 접어 넣고, 조준을 풀면 다시 편다
   function adsFold(dt) {
-    const vg = typeof VM !== 'undefined' && VM.gun, I = vg && vg.userData.skin; if (!I || (!I.parts && !I.deco)) return;
+    const vg = typeof VM !== 'undefined' && VM.gun, pad = vg && vg.userData.pad, I = vg && vg.userData.skin;
+    if (pad) { const k = clamp((typeof Cam !== 'undefined' ? Cam.ads : 0) * 1.6, 0, 1); pad.position.y = -0.03 * k; pad.visible = k < 0.9; }   // v45.3 조준선까지 올라오는 칙패드(AWM · AMR)는 정조준 때 내려감
+    if (!I || (!I.parts && !I.deco)) return;
     const want = typeof Cam !== 'undefined' ? Cam.ads : 0;
     I.adsK = I.adsK === undefined ? want : I.adsK + (want - I.adsK) * Math.min(1, dt * 16);
     const f = clamp(I.adsK * 1.6, 0, 1), k = f * f * (3 - 2 * f);   // 조준이 반쯤 들어오면 이미 다 접힘

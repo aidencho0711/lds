@@ -71,7 +71,7 @@ class Brain {
       if (o === c || !o.alive || o.mode !== 'ground' || o.team === c.team) continue;
       const dx = o.pos.x - c.pos.x, dz = o.pos.z - c.pos.z, dist = Math.hypot(dx, dz), vk = Pace.vk(c, o);   // v23 교전 템포: 사람·관전 화면에서 먼 봇끼리는 시야 ×(0.6 + 0.4k) (07_bot_pace.js)
       let range = d.view * vk * (o.stance === 'prone' ? 0.5 : o.stance === 'crouch' ? 0.8 : 1);
-      if (G.time - (o.lastShotT || -99) < 1.5) range = Math.max(range, d.view * vk); // 사격 중이면 잘 보임
+      if (G.time - (o.lastShotT || -99) < 1.5) range = Math.max(range, d.view * vk * attMul(o.weapon, 'spotMul')); // 사격 중이면 잘 보임 (소염기 · 소음기는 덜)
       if (dist > range) continue;
       const ang = Math.abs(angleDiff(c.yaw, Math.atan2(dx, dz)));
       if (ang > d.fov * DEG && dist > 5) continue;
@@ -1223,7 +1223,7 @@ class Brain {
       if (mode === 'burst' && this.burstLeft <= 0) c.fireCd = Math.max(c.fireCd, wd.burstGap);
       if (this.burstLeft <= 0) this.pauseT = rnd(d.pause[0], d.pause[1]) * (autoish ? 1 : mode === 'burst' ? 0.45 : 0.6) + (dist > 80 ? 0.3 : 0);
       // 반동으로 조준이 위로 튐
-      this.errPitch += wd.recoil * 0.004 * (c.weapon.att.muzzle ? 0.7 : 1);
+      this.errPitch += wd.recoil * 0.004 * attMul(c.weapon, 'recoilMul');
     }
   }
 }

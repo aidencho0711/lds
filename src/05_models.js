@@ -728,7 +728,7 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
     };
     const body = useLo ? cluster('gb:' + id + '~lo', loBuild(D.body), GO) : cluster('gb:' + id, D.body, GO); g.add(body);
     if (two) HI.push(body);
-    const ext = att.mag ? 1 : 0;
+    const ext = attMul({ att }, 'magMul') > 1 ? 1 : 0, quick = !!att.mag && attMul({ att }, 'reloadMul') < 1;
     const mk = (name, posKey, key, fn) => { const pv = new THREE.Group(); pv.position.fromArray(meta[posKey]); cl(key, fn, pv); pv.userData.home = pv.position.clone(); g.add(pv); parts[name] = pv; return pv; };
     if (D.mag) mk('mag', 'magPos', 'gm:' + id + ext, (gg) => D.mag(gg, ext));
     // 예비 탄창(새 탄창을 든 채 헌 탄창을 쳐 내는 장전): 같은 모델을 하나 더, 평소엔 숨김
@@ -756,9 +756,12 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
       meta.sightY = meta.railY + S.eyeY; meta.sightRearZ = meta.scopeZ - S.len / 2; meta.relief = S.relief;
     } else { meta.sightY = meta.ironY; meta.sightRearZ = meta.ironRearZ; meta.relief = meta.ironRelief || (meta.pistol ? 0.4 : 0.3); }
     if (D.front) att.scope && D.frontFolded ? cl('gff:' + id, D.frontFolded, g) : cl('gf:' + id, D.front, g);
-    if (att.muzzle) { const m = cluster('at:comp', ATT.comp); m.userData.noSkin = true; m.userData.att = 'muzzle'; m.position.set(0, meta.boreY, meta.muzzleZ); g.add(m); meta.muzzleZ += 0.05; }
-    if (att.grip && meta.vgripPos) {
-      const m = cluster('at:grip', ATT.grip); m.userData.noSkin = true; m.userData.att = 'grip'; m.position.fromArray(meta.vgripPos); g.add(m); meta.forePos = meta.vgripHand; meta.vfore = true;
+    // v45.3 새 총구 · 손잡이 부착물은 05_models_gunatt.js (보정기 · 수직 손잡이는 예전 모양 그대로)
+    if (att.muzzle && att.muzzle !== 'comp') meta.muzzleZ += GunAtt.muzzle(cl, att.muzzle, id, meta, att.muzzle === 'choke' && parts.barrel ? parts.barrel : g);
+    else if (att.muzzle) { const m = cluster('at:comp', ATT.comp); m.userData.noSkin = true; m.userData.att = 'muzzle'; m.userData.aid = 'comp'; m.position.set(0, meta.boreY, meta.muzzleZ); g.add(m); meta.muzzleZ += 0.05; }
+    if (att.grip && att.grip !== 'grip' && meta.vgripPos && GunAtt.grip[att.grip]) GunAtt.gripOn(cl, att.grip, id, meta, g);
+    else if (att.grip && meta.vgripPos) {
+      const m = cluster('at:grip', ATT.grip); m.userData.noSkin = true; m.userData.att = 'grip'; m.userData.aid = 'grip'; m.position.fromArray(meta.vgripPos); g.add(m); meta.forePos = meta.vgripHand; meta.vfore = true;
       // 손가락이 감쌀 모양(사람 사실화 세션과 맞춘 형식 — docs/realism-plan.md §4): 수직 손잡이 원기둥
       const v = meta.vgripPos; meta.foreShape = { k: 'cyl', c: [v[0], v[1] - 0.046, v[2]], a: [0, -1, 0], h: 0.034, r: 0.0132 };
     }
@@ -768,6 +771,9 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
     }
     g.userData = { id, meta, parts, att, lo: useLo, lod: 0, setLod: two ? (l) => { if (g.userData.lod === l) return; g.userData.lod = l; for (const o of HI) o.visible = !l; for (const o of LO) o.visible = !!l; } : null };
     if (skin && typeof GunSkin !== 'undefined') GunSkin.apply(g, skin);
+    // v45.3 스킨을 입힌 다음: 개머리판(잘라 내고 달거나 단면에 맞춰 감쌈) · 퀵 드로우 고리(탄창 바닥을 재서)
+    if (att.stock) GunAtt.stock(cl, g, att.stock, id, skin);
+    if (quick) GunAtt.pull(cl, g, att.mag, id, ext, skin);
     return g;
   }
 
@@ -956,6 +962,7 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
     if (id === 'comp') return cluster('at:comp', ATT.comp);
     if (id === 'grip') return cluster('at:grip', ATT.grip);
     if (id === 'extmag') return cluster('gm:m4161', (gg) => GUNS.m416.mag(gg, 1));
+    if (GunAtt.has(id)) return cluster('ap:' + id, (gg) => GunAtt.piece(gg, id), GunAtt.GO);
     const fn = ITEMB[id] || ITEMB[d.type] || (d.type === 'ammo' ? ITEMB.a762 : null);   // v31: 모양이 없는 새 탄약은 탄약 상자 모양 (박격포탄 a60 은 05_models_guns5.js 가 ITEMB 에 더함)
     return cluster('it:' + id, (g) => fn(g, id));
   }
@@ -963,7 +970,9 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
     weapon: (o) => { o.rotation.z = Math.PI / 2; },
     vest: (o) => { o.rotation.x = -Math.PI / 2; },
     bag: (o) => { o.rotation.x = -Math.PI / 2; },
-    extmag: (o) => { o.rotation.z = Math.PI / 2; },
+    extmag: (o) => { o.rotation.z = Math.PI / 2; }, qmag: (o) => { o.rotation.z = Math.PI / 2; }, eqmag: (o) => { o.rotation.z = Math.PI / 2; },
+    lgrip: (o) => { o.rotation.z = Math.PI / 2; }, tgrip: (o) => { o.rotation.z = Math.PI / 2; }, hgrip: (o) => { o.rotation.x = Math.PI / 2; }, kgrip: (o) => { o.rotation.z = Math.PI / 2; }, agrip: (o) => { o.rotation.z = Math.PI / 2; },
+    sttac: (o) => { o.rotation.z = Math.PI / 2; }, sthvy: (o) => { o.rotation.z = Math.PI / 2; }, stfold: (o) => { o.rotation.z = Math.PI / 2; }, loops: (o) => { o.rotation.z = -Math.PI / 2; },
     comp: (o) => { o.rotation.y = 0.3; },
     frag: (o) => { o.rotation.z = 1.35; },
     smoke: (o) => { o.rotation.z = Math.PI / 2; },
@@ -973,7 +982,7 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
     impact: (o) => { o.rotation.z = 1.35; },
     melee: (o) => { o.rotation.z = Math.PI / 2; }, pan: () => {},
   };
-  const attKey = (att) => att ? [att.scope, att.muzzle, att.mag, att.grip].map((x) => x || '').join(',') : '';
+  const attKey = attStr;
   const _box = new THREE.Box3(), _c = new THREE.Vector3(), _s = new THREE.Vector3();
   function ground(id, att) {
     const d = ITEMS[id], key = 'gr:' + id + ':' + (d.type === 'weapon' ? attKey(att) : '');
@@ -1140,7 +1149,7 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
   function casing(kind) {
     return cluster('case:' + kind, (g) => {
       if (kind === 'hull') { A(g, CY(0.0105, 0.0105, 0.05, 10), M('polymer', 0xa82020), 0, 0, 0.008); A(g, CY(0.011, 0.011, 0.016, 10), M('brass', 0xc9a24a), 0, 0, -0.025); }
-      else if (kind.startsWith('mag:')) { const [, id, ext] = kind.split(':'); GUNS[id].mag(g, ext === '1' ? 1 : 0); }
+      else if (kind.startsWith('mag:')) { const [, id, m] = kind.split(':'), A0 = ITEMS[m] || {}, ext = A0.magMul > 1 ? 1 : 0; if (A0.reloadMul < 1) GunAtt.quickMag(g, GUNS[id], ext); else GUNS[id].mag(g, ext); }   // m: 단 탄창 부착물 id (없으면 0)
       else if (kind === 'clip' && GUNS.kar98k && GUNS.kar98k.clip) GUNS.kar98k.clip(g);
       else if (kind.startsWith('rnd')) { const cal = +kind.slice(3), [L, r, rn, bl, br] = CAL[cal]; A(g, CY(r, r, L * 0.82, 10), M('brass', 0xc9a24a), 0, 0, -L * 0.09); A(g, CY(rn, r, L * 0.12, 10), M('brass', 0xc9a24a), 0, 0, L * 0.38); A(g, CY(0.0004, br, bl, 10), M('brass', 0xb8703a), 0, 0, L * 0.44 + bl / 2); }
       else { const r = kind === '9' ? 0.0048 : kind === '762' ? 0.006 : kind === '300' ? 0.0068 : kind === '50' ? 0.0102 : kind === '45' ? 0.006 : 0.0048, L = kind === '9' ? 0.019 : kind === '762' ? 0.051 : kind === '300' ? 0.067 : kind === '50' ? 0.099 : kind === '45' ? 0.023 : 0.045; A(g, CY(r, r, L, 8), M('brass', 0xd0a84e), 0, 0, 0); A(g, CY(r * 0.75, r, L * 0.15, 8), M('brass', 0xd0a84e), 0, 0, L * 0.55); }

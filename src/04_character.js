@@ -193,11 +193,11 @@ class Character {
     const r = this.rig, inv = this.inv;
     const lv = (g) => (g && ITEMS[g.id] && ITEMS[g.id].lvl) || (g ? 1 : 0);
     r.setGear(lv(inv.gear.helmet), lv(inv.gear.vest), lv(inv.gear.bag));
-    const w = this.dance ? null : this.weapon, sk = w ? this.skinOf(w.id) : null, gid = w && this.equipT <= 0.25 && !this.knocked ? w.id + '|' + [w.att.scope, w.att.muzzle, w.att.mag, w.att.grip].join(',') + '|' + (sk || '') : null;   // v23 춤추는 동안은 총을 등에
+    const w = this.dance ? null : this.weapon, sk = w ? this.skinOf(w.id) : null, gid = w && this.equipT <= 0.25 && !this.knocked ? w.id + '|' + attStr(w.att) + '|' + (sk || '') : null;   // v23 춤추는 동안은 총을 등에
     // 등에 멘 주무기: 1번은 왼쪽 어깨 위로, 2번은 오른쪽 어깨 위로 비스듬히 (가방이 있으면 가방 위)
     for (let i = 0; i < 2; i++) {
       const bw = inv.weapons[i], inHand = !this.dance && i === inv.cur && this.equipT <= 0.25 && !this.knocked;   // v23 춤추는 동안은 손의 총도 등에
-      const bsk = bw ? this.skinOf(bw.id) : null, key = bw && !inHand ? bw.id + '|' + [bw.att.scope, bw.att.muzzle, bw.att.mag, bw.att.grip].join(',') + '|' + lv(inv.gear.bag) + lv(inv.gear.vest) + '|' + (bsk || '') : '';
+      const bsk = bw ? this.skinOf(bw.id) : null, key = bw && !inHand ? bw.id + '|' + attStr(bw.att) + '|' + lv(inv.gear.bag) + lv(inv.gear.vest) + '|' + (bsk || '') : '';
       if (r.backKey[i] === key) continue;
       r.backKey[i] = key;
       const old = r.backGuns.getObjectByName('back' + i); if (old) r.backGuns.remove(old);
@@ -218,7 +218,8 @@ class Character {
       const fx = swap && typeof GunSkin !== 'undefined' && this.root.visible && !!this.root.parent && (!G.camera || this.pos.distanceTo(G.camera.position) < 45);
       if (fx && r.gunObj) GunSkin.holster(r.gunObj, 0.3, this);
       while (r.gunMount.children.length) r.gunMount.remove(r.gunMount.children[0]);
-      r.gunObj = gid ? buildGunMesh(w.id, w.att, sk) : null; if (r.gunObj) { r.gunObj.rotation.y = 0; if (r.gunObj.userData.setLod) r.gunObj.userData.setLod(r.lod); }   // 데모: 손의 총도 거리 단계 (rig.setLod)
+      r.gunObj = gid ? buildGunMesh(w.id, w.att, sk) : null; if (gid && hushed(w)) Audio.hushWant(w.id);   // 소음기 소리를 미리 만들어 둠
+      if (r.gunObj) { r.gunObj.rotation.y = 0; if (r.gunObj.userData.setLod) r.gunObj.userData.setLod(r.lod); }   // 데모: 손의 총도 거리 단계 (rig.setLod)
       r.gunProxy = r.gunObj && !this.isPlayer ? gunProxy(r.gunObj) : null;   // 아주 멀리서 보일 상자 (손에 붙이기 전에 크기를 잰다 · 내 캐릭터는 늘 가까움)
       if (r.gunProxy) { r.gunObj.visible = !r.far; r.gunProxy.visible = r.far; r.gunMount.add(r.gunProxy); }
       if (r.gunObj) { r.gunMount.add(r.gunObj); if (fx) GunSkin.draw(r.gunObj, 0.3, this); }

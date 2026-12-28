@@ -27,7 +27,7 @@
 //  5 = v32 새 칼덴 섬(아이언리지를 합침 — 월드가 다름) · 문·울타리 'dz' (welcome·rjs·rsy 의 dz 상태)
 //  8 = v37 차량 난투 경기장 3곳(cfg.arena) · 말 · 새 'dmx' 신호(불화살 ar · 최후의 돌격 ls · 관중 선물 gf)
 //  17 = v44 차량 난투 8 대 8 · 넓어진 경기장 · 새 차 셋 · 새 'dmx' 신호(작살 hk · 얼음 구멍 dp · 얼음 깨짐 tw)
-const NET_VER = 19 + (LD_DEMO ? 1000 : 0);   // 데모 빌드(00_channel.js)는 +1000 — 매칭 대기열 · 경기 설정이 운영 화면과 섞이지 않게 · v44.5: 19 — 총알이 날아감(탄속 · 탄낙 — 'shot' 이 닿은 곳 대신 쏜 방향을 보냄)으로 옛 화면과 나눔 · v44.21: 18 — 도로 마무리(도로 밑 · 길 옆 땅 높이 · 산길 굽이) · 기지 철조망 문 · 차 놓는 자리가 달라져 옛 화면과 나눔 · v42.6: 16 — 도로 다듬기(02_world_road.js — 도로 밑 높이맵 · 표면이 달라져 같은 자리 땅 높이가 다름)로 옛 화면과 나눔 · v42.1: 15 — 새 차종 2인승 세단(옛 화면은 coupe 를 몰라 차량 목록이 어긋남)으로 옛 화면과 나눔 · v42: 14 — 새 차종 버기(옛 화면은 buggy 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v40: 13 — 새 차종 자전거(옛 화면은 bike 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v37.5: 12 — 같이 하기 경기의 개발자 치트('dv' 사건 · 자기장 멈춤 fz)로 옛 화면과 나눔 · v37.4: 11 — 세단 · UAZ · 픽업 강화(받는 피해 · 기절 · 불 — 기기마다 자기 차 피해)로 옛 화면과 나눔 · v37.3: 10 — 말 내구도 · 번개 질주(번개 자국 · 천둥 폭음 — 기기마다 자기 차 피해)가 달라져 옛 화면과 나눔 · v37.1: 9 — 말 천둥 창(새 사건 th) · 말 능력치가 달라져 옛 화면과 나눔 · v35: 6 — 새 게임 종류(난투전)를 옛 화면이 받으면 경기를 열지 못하므로 버전을 나눔
+const NET_VER = 20 + (LD_DEMO ? 1000 : 0);   // 데모 빌드(00_channel.js)는 +1000 — 매칭 대기열 · 경기 설정이 운영 화면과 섞이지 않게 · v45.3: 20 — 새 부착물 16종(바닥 전리품 · 부착물 목록이 다름) · v44.5: 19 — 총알이 날아감(탄속 · 탄낙 — 'shot' 이 닿은 곳 대신 쏜 방향을 보냄)으로 옛 화면과 나눔 · v44.21: 18 — 도로 마무리(도로 밑 · 길 옆 땅 높이 · 산길 굽이) · 기지 철조망 문 · 차 놓는 자리가 달라져 옛 화면과 나눔 · v42.6: 16 — 도로 다듬기(02_world_road.js — 도로 밑 높이맵 · 표면이 달라져 같은 자리 땅 높이가 다름)로 옛 화면과 나눔 · v42.1: 15 — 새 차종 2인승 세단(옛 화면은 coupe 를 몰라 차량 목록이 어긋남)으로 옛 화면과 나눔 · v42: 14 — 새 차종 버기(옛 화면은 buggy 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v40: 13 — 새 차종 자전거(옛 화면은 bike 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v37.5: 12 — 같이 하기 경기의 개발자 치트('dv' 사건 · 자기장 멈춤 fz)로 옛 화면과 나눔 · v37.4: 11 — 세단 · UAZ · 픽업 강화(받는 피해 · 기절 · 불 — 기기마다 자기 차 피해)로 옛 화면과 나눔 · v37.3: 10 — 말 내구도 · 번개 질주(번개 자국 · 천둥 폭음 — 기기마다 자기 차 피해)가 달라져 옛 화면과 나눔 · v37.1: 9 — 말 천둥 창(새 사건 th) · 말 능력치가 달라져 옛 화면과 나눔 · v35: 6 — 새 게임 종류(난투전)를 옛 화면이 받으면 경기를 열지 못하므로 버전을 나눔
 // 받은 피해('hit')의 상한 = 이 게임에서 한 번에 줄 수 있는 가장 큰 피해 — 불러올 때 표에서 계산 (판처파우스트 직격 ITEMS.pzf.dmg 가 가장 큼)
 //  보내는 값은 머리(×2.1)·기절 중 머리(×1.5)·방어구를 셈하기 전 피해(맞은 쪽 applyDamage 가 곱함)라 그 전 값끼리 견준다:
 //  총 ITEMS dmg(산탄은 한 알씩 · 거리 감쇠 ≤ 1 · pzf = 직격) · 근접 무기 ITEMS dmg(머리는 ×0.72 로 줄여 보냄) · 주먹 PUNCH · 폭발 BLAST_DMG ·
@@ -856,7 +856,7 @@ const Net = (() => {
     const md = c.mdep && c.mdep.on ? c.mdep : null; if (md) f |= FL.mortar;
     const w = c.weapon, a = w && w.att;
     // v22 근접 무기: 총을 들었으면 6번째 칸에(허리에 찬 모습) · 총이 없으면 'm.<id>' (손에 듦)
-    const wk = w && c.equipT <= 0.25 ? [w.id, a.scope || '', a.muzzle || '', a.mag || '', a.grip || '', c.inv.melee || ''].join('.') : c.inv.melee ? 'm.' + c.inv.melee : '';
+    const wk = w && c.equipT <= 0.25 ? [w.id, a.scope || '', a.muzzle || '', a.mag || '', a.grip || '', c.inv.melee || '', a.stock || ''].join('.') : c.inv.melee ? 'm.' + c.inv.melee : '';
     const g = c.inv.gear, gk = (g.helmet ? ITEMS[g.helmet.id].lvl : 0) * 100 + (g.vest ? ITEMS[g.vest.id].lvl : 0) * 10 + (g.bag ? ITEMS[g.bag.id].lvl : 0);
     const x = c.heal ? c.heal.id : c.throwMode ? c.throwMode.type : 0;
     const out = [c.id, r2(c.pos.x), r2(c.pos.y), r2(c.pos.z), r3(c.yaw), r3(c.pitch), f, Math.round(c.hp * 10) / 10, wk, gk, c.veh && c.veh.nid !== undefined ? c.veh.nid : -1, c.seat || 0, c.life || 0, x, c.kills, c.knocks || 0];
@@ -898,7 +898,8 @@ const Net = (() => {
       const isMel = (id) => !!id && !!ITEMS[id] && ITEMS[id].type === 'melee';
       inv.melee = null;
       if (a[8] && a[8].startsWith('m.')) { const id = a[8].slice(2); inv.melee = isMel(id) ? id : null; }   // 근접 무기를 손에 듦
-      else if (a[8]) { const [id, sc, mz, mg, gp, ml] = a[8].split('.'); if (ITEMS[id]) { const wi = newWeapon(id, ITEMS[id].mag); wi.att = { scope: sc || null, muzzle: mz || null, mag: mg || null, grip: gp || null }; inv.weapons[0] = wi; inv.cur = 0; } inv.melee = isMel(ml) ? ml : null; }
+      else if (a[8]) { const [id, sc, mz, mg, gp, ml, st] = a[8].split('.'), at = (k, s) => (k && ITEMS[k] && ITEMS[k].type === 'att' && ITEMS[k].slot === s ? k : null);   // v45.3 모르는 부착물은 없는 것으로
+        if (ITEMS[id]) { const wi = newWeapon(id, ITEMS[id].mag); wi.att = { scope: at(sc, 'scope'), muzzle: at(mz, 'muzzle'), mag: at(mg, 'mag'), grip: at(gp, 'grip'), stock: at(st, 'stock') }; inv.weapons[0] = wi; inv.cur = 0; } inv.melee = isMel(ml) ? ml : null; }
       c.equipT = 0; c.setVisibleGear();
     }
     if (a[9] !== n.gk) {
@@ -1086,19 +1087,20 @@ const Net = (() => {
     const c = charById(e.c); if (!c || mine(c) || !G.scene) return;
     const d = ITEMS[e.w]; if (!d || !oget(BULLET, e.w) || !e.o || !e.d) return;
     _o.set(+e.o[0], +e.o[1], +e.o[2]); _dv.set(+e.d[0], +e.d[1], +e.d[2]); if (!(_dv.lengthSq() > 0.5 && _dv.lengthSq() < 2) || !Number.isFinite(_o.x + _o.y + _o.z)) return; _dv.normalize();
+    const wi = c.weapon && c.weapon.id === e.w ? c.weapon : newWeapon(e.w);   // 그 사람 총의 부착물 (소음기 · 소염기 · 제동기 · 초크)
     const g = gunObj(c), meta = g && g.userData.meta;
     const muzzle = meta ? gunWorldPoint(c, 0, meta.boreY, meta.muzzleZ + 0.01, new THREE.Vector3()) : null;
     const start = muzzle && muzzle.distanceTo(_o) < 3 ? muzzle : _o;
-    const skd = g && g.userData.skin && g.userData.skin.d, sp = d.pellets ? d.spread * DEG * 0.6 : 0;
+    const skd = g && g.userData.skin && g.userData.skin.d, sp = d.pellets ? d.spread * attMul(wi, 'pelletMul') * DEG * 0.6 : 0;
     for (let p = 0; p < (d.pellets ? 6 : 1); p++) {   // 산탄은 곁의 알 몇 개를 비슷하게 (보이기만)
       if (p) _dv2.set(_dv.x + rnd(-sp, sp), _dv.y + rnd(-sp, sp), _dv.z + rnd(-sp, sp)).normalize(); else _dv2.copy(_dv);
       Bal.fire(c, e.w, _o, start, _dv2.x, _dv2.y, _dv2.z, null, { p, col: GunSkin.tracerCol(g), sk: !p && skd && (skd.fx || skd.lite), vis: !G.player || Math.hypot(_o.x - G.player.pos.x, _o.z - G.player.pos.z) < 260, remote: true });
     }
     FX.flash(c, g, meta, start, _dv, d);
     if (g && g.userData.skin) GunSkin.shot(g, c);
-    Audio.gunshot(_o, e.w, false, isIndoor(c.pos.x, c.pos.z, c.pos.y), g && g.userData.skin ? g.userData.skin.upgX : null, GunSnd.ofChar(c, e.w, g && g.userData.id === e.w ? g : null));   // v30.6 그 사람 총 스킨의 전용 총성
+    Audio.gunshot(_o, e.w, false, isIndoor(c.pos.x, c.pos.z, c.pos.y), g && g.userData.skin ? g.userData.skin.upgX : null, GunSnd.ofChar(c, e.w, g && g.userData.id === e.w ? g : null), 0, hushed(wi));   // v30.6 그 사람 총 스킨의 전용 총성
     c.lastShotT = G.time;
-    G.noises.push({ x: _o.x, y: _o.y, z: _o.z, t: G.time, r: d.cls === 'SMG' || d.cls === 'PISTOL' ? 160 : d.ammo === 'a300' || d.ammo === 'a50' ? 380 : 260, by: c, kind: 'shot' });
+    G.noises.push({ x: _o.x, y: _o.y, z: _o.z, t: G.time, r: shotNoise(wi), by: c, kind: 'shot', hush: hushed(wi) });
   }
   function sendThrow(c, pr) { ev({ k: 'throw', c: c.id, t: pr.type, p: [r2(pr.x), r2(pr.y), r2(pr.z)], v: [r2(pr.vx), r2(pr.vy), r2(pr.vz)], f: r2(pr.fuse) }); }
   function remoteThrow(e) {

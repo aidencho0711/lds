@@ -78,7 +78,7 @@ const Dev = (() => {
   function gunFor(c, id) {
     const d = ITEMS[id], w = newWeapon(id, d.mag);
     if (!w.att.scope) for (const s of SCOPE_FOR[d.cls] || ['reddot', 'holo', 'x2']) if (attFits(s, id)) { w.att.scope = s; break; }
-    for (const a of ['comp', 'extmag', 'grip']) if (attFits(a, id)) w.att[ITEMS[a].slot] = a;
+    for (const s of ATT_SLOTS) if (s !== 'scope') { let b = 0; for (const a of ATT_IDS) if (ITEMS[a].slot === s) { const k = attScore(a, id); if (k > b) { b = k; w.att[s] = a; } } }   // 자리마다 그 총에 가장 좋은 것 (자동 장착 순위)
     w.mag = c.inv.magSize(w);
     const inv = c.inv; let slot;
     if (d.slot === 'secondary') slot = 2;
@@ -102,7 +102,7 @@ const Dev = (() => {
   function giveGun(id) {
     const p = G.player, d = ITEMS[id]; if (!p || !d || d.type !== 'weapon' || !p.alive) return '지금은 줄 수 없습니다';
     const w = gunFor(p, id); HUD.refreshInventory();
-    return `${d.name} 지급 (${[w.att.scope, w.att.muzzle, w.att.mag, w.att.grip].filter(Boolean).map((a) => ITEMS[a].name).join(' · ') || '부착물 없음'})`;
+    return `${d.name} 지급 (${Object.values(w.att).filter(Boolean).map((a) => ITEMS[a].name).join(' · ') || '부착물 없음'})`;
   }
   function kit() {
     const p = G.player; if (!p || !p.alive) return '지금은 줄 수 없습니다';

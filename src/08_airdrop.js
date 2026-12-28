@@ -71,7 +71,9 @@ const Airdrop = (() => {
     if (Math.random() < 0.5) put('vest3', 1, { id: 'vest3', dur: ITEMS.vest3.dur });
     if (Math.random() < 0.7) put(gun === 'awm' || gun === 'amr' ? weightedPick([['x8', 40], ['x6', 40], ['x4', 20]]) : weightedPick([['x4', 40], ['x3', 35], ['x6', 25]]), 1);
     put(Math.random() < 0.55 ? 'medkit' : 'firstaid', 1);
-    if (gun === 'slr' && Math.random() < 0.5) put('extmag', 1);
+    if (gun === 'slr' && Math.random() < 0.5) put('eqmag', 1);
+    // v45.3 그 총에 맞는 좋은 부착물 하나 (소음기 · 칙패드 · 대용량 퀵 드로우 탄창 — 맞는 것이 없는 총은 없음)
+    { const L = ['supp', 'cheek', 'eqmag'].filter((a) => attFits(a, gun)); if (L.length && Math.random() < 0.7) put(L[Math.floor(Math.random() * L.length)], 1); }
     if (Math.random() < 0.45) put('pzf', 1, newWeapon('pzf', 1));   // v21: 판처파우스트 (보급상자에서만, 45%)
     if (Math.random() < 0.3) { put('mortar', 1, newWeapon('mortar', 1)); put('a60', 6); }   // v31: 박격포 + 박격포탄 (30%)
     if (Math.random() < 0.6) put(Math.random() < 0.5 ? 'pills' : 'drink', Math.random() < 0.5 ? 2 : 1);   // v22 부스트

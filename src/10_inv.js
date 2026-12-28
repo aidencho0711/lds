@@ -335,12 +335,16 @@ const InvUI = (() => {
 
   // ---------- 설명 창 (누른 것 옆에) ----------
   // 부착물이 이 총에서 하는 일: [글자, 좋음(1)·나쁨(-1)·보통(0)]
+  const AFX = [['noiseMul', '총소리가 들리는 거리', '감소', '증가', true], ['flashMul', '총구 화염', '감소', '증가', true], ['magMul', '탄창 용량', '감소', '증가', false], ['reloadMul', '장전 시간', '감소', '증가', true], ['shellMul', '한 발씩 넣는 시간', '감소', '증가', true],
+    ['pelletMul', '산탄 퍼짐', '감소', '증가', true], ['recoilMul', '반동', '감소', '증가', true], ['sideMul', '좌우 반동', '감소', '증가', true], ['aimMul', '조준 시간', '감소', '증가', true], ['spreadMul', '탄 퍼짐', '감소', '증가', true], ['bloomMul', '연사 때 퍼짐', '감소', '증가', true],
+    ['recoverMul', '퍼짐 회복', '느려짐', '빨라짐', false], ['swayMul', '조준 흔들림', '감소', '증가', true], ['equipMul', '꺼내는 시간', '감소', '증가', true], ['spotMul', '쏠 때 봇에게 들킬 확률', '감소', '증가', true]];
   function attFx(id) {
     const a = ITEMS[id], o = [], pc = (k) => `${Math.round(Math.abs(1 - k) * 100)}%`;
     if (a.zoom) { o.push([a.zoom < 1.5 ? '배율 없음 — 가까운 거리에서 빠르게 조준' : `배율 ${a.zoom}배`, 1]); o.push([`조준 시간 ${a.aimT.toFixed(2)}초`, a.aimT <= 0.2 ? 1 : a.aimT >= 0.3 ? -1 : 0]); }
-    if (a.recoilMul) o.push([`반동 ${pc(a.recoilMul)} 감소`, 1]);
-    if (a.spreadMul) o.push([`탄 퍼짐 ${pc(a.spreadMul)} 감소`, 1]);
-    if (a.magMul) { o.push([`탄창 용량 ${pc(a.magMul)} 증가`, 1]); o.push(['장전 12% 느려짐', -1]); }
+    // v45.3 능력치 이름 → [글자, 1보다 작을 때, 클 때, 작은 것이 좋은가] · 좋은 것부터, 나쁜 것은 뒤로
+    const up = [], dn = [];
+    for (const [k, t, lo, hi, less] of AFX) { const v = a[k]; if (!v || v === 1) continue; const good = v < 1 === less; (good ? up : dn).push([`${t} ${pc(v)} ${v < 1 ? lo : hi}`, good ? 1 : -1]); }
+    o.push(...up); if (a.hush) o.push(['멀리 있는 적의 지도에 총소리가 표시되지 않음', 1]); o.push(...dn);
     if (a.only) o.push([attOnlyText(id), 0]);
     return o;
   }
