@@ -3,11 +3,12 @@
 // ============================================================
 const Input = {
   keys: {}, fire: false, aim: false, aimToggle: false, lookX: 0, lookY: 0, locked: false, lockFailed: false,
+  breath: false,   // 모바일 「숨 참기」 버튼 (PC 는 Shift)
   move: { x: 0, z: 0 }, touchSprint: false, edge: new Set(), mouseBtns: 0,
   press(a) { this.edge.add(a); if (a === 'ping') this.pingQ.push(performance.now() / 1000); }, // 핑은 누른 시각을 쌓아 둔다(두 번 누르기 판정)
   pingQ: [],
   consume(a) { if (this.edge.has(a)) { this.edge.delete(a); return true; } return false; },
-  reset() { this.pingQ.length = 0; this.pingDown = false; this.keys = {}; this.fire = false; this.aim = false; this.move.x = this.move.z = 0; this.edge.clear(); this.lookX = this.lookY = 0; this.touchSprint = false; },
+  reset() { this.pingQ.length = 0; this.pingDown = false; this.keys = {}; this.fire = false; this.aim = false; this.move.x = this.move.z = 0; this.edge.clear(); this.lookX = this.lookY = 0; this.touchSprint = false; this.breath = false; },
 };
 const KEYMAP = { Space: 'jump', KeyC: 'crouch', KeyZ: 'prone', Tab: 'inventory', KeyI: 'inventory', KeyM: 'map', KeyF: 'interact', Escape: 'pause', KeyR: 'reload', Digit1: 'w1', Digit2: 'w2', Digit3: 'w3', Digit4: 'w4', KeyX: 'holster', KeyG: 'throw', KeyT: 'throwSwap', KeyH: 'heal', KeyJ: 'drink', KeyV: 'view', KeyP: 'pause', KeyB: 'fireMode', KeyY: 'ping', KeyN: 'inspect' };   // Q·E 는 기울이기(누르는 동안) — 핑은 Y
 const INSPECT_DUR = 2.4;   // 총 살펴보기 길이(초)
@@ -74,7 +75,7 @@ function releaseLock() { if (document.pointerLockElement) { G.suppressPause = tr
 
 // ---------- 카메라 ----------
 // ads: 0(허리 사격)~1(정조준). 정조준은 항상 눈 위치에서 조준경/가늠자를 통해 본다(3인칭이어도)
-const Cam = { dist: 3.3, ads: 0, zoom: 1, si: null, recoilP: 0, kick: 0, kickRot: 0, swayT: 0, swayX: 0, swayY: 0, breath: 1, wasAds: false };
+const Cam = { dist: 3.3, ads: 0, zoom: 1, si: null, recoilP: 0, kick: 0, kickRot: 0, swayT: 0, swayX: 0, swayY: 0, breath: 1, gasp: false, wasAds: false };
 const VM = { scene: null, cam: null, root: null, pivot: null, tilt: null, gun: null, key: null, shellL: null, shellL2: null, roundR: null, dir: null, hemi: null, flashLight: null, active: false, arms: null, armsKey: null,
   // 장전 중 1인칭 총 위치·회전 보정: L = 왼손이 일하는 장전(탄창·탄띠·산탄), R = 오른손이 일하는 장전(볼트·클립·장전구)
   rp: { L: { x: 0.0, y: 0.02, z: 0.0, rx: -0.05, ry: -0.12, rz: 0.55 }, R: { x: 0.03, y: -0.04, z: 0.02, rx: 0.0, ry: 0.22, rz: 1.0 }, B: { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 } } };
@@ -333,10 +334,11 @@ function updateCamera(dt) {
   const fb = (fppBase ? 78 : lerp(72, 78, adsE)) + ((SETTINGS.fov || 72) - 72) * (1 - adsE);
   //  v44.4 배율 조준경은 본 화면을 확대하지 않는다 — 둘레는 맨눈 시야, 렌즈 안만 magFov 로 따로 그림 (09_player_scope.js)
   cam.fov = si.mag ? fb : fb / Cam.zoom; cam.updateProjectionMatrix();
-  // 배율 조준경 흔들림 (호흡). PC는 Shift로 잠시 숨참기
+  // 배율 조준경 흔들림 (호흡). PC는 Shift, 모바일은 「숨 참기」 버튼을 누르는 동안 잠시 숨참기 — 다 쓰면(gasp) 손을 떼었다가 다시 눌러야 함
   const swayBase = adsE > 0.5 ? (SCOPE_SWAY[si.key] || 0) : 0;
-  const hold = (Input.keys.ShiftLeft || Input.keys.ShiftRight) && swayBase > 0 && Cam.breath > 0;
-  Cam.breath = clamp(Cam.breath + (hold ? -dt / 4.5 : dt / 7), 0, 1);
+  const bKey = Input.keys.ShiftLeft || Input.keys.ShiftRight || Input.breath; if (!bKey) Cam.gasp = false;
+  const hold = bKey && swayBase > 0 && Cam.breath > 0 && !Cam.gasp;
+  Cam.breath = clamp(Cam.breath + (hold ? -dt / 4.5 : dt / 7), 0, 1); if (hold && Cam.breath <= 0) Cam.gasp = true;
   const amp = swayBase * (p.stance === 'prone' ? 0.35 : p.stance === 'crouch' ? 0.6 : 1) * (p.anim.speed > 0.8 ? 2 : 1) * (hold ? 0.15 : 1) * (IS_TOUCH ? 0.6 : 1);
   Cam.swayT += dt;
   Cam.swayX = lerp(Cam.swayX, amp * (Math.sin(Cam.swayT * 0.9) + Math.sin(Cam.swayT * 2.3 + 1) * 0.35), clamp(dt * 4, 0, 1));

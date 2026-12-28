@@ -40,6 +40,9 @@ const TOUCH_BTNS = [
   // 기울이기: 누르면 그쪽으로 기울고 다시 누르면 바로 섬 (반대쪽을 누르면 바꿔 기울임)
   { id: 'leanL', label: '왼쪽 기울이기', icon: 'leanL', hold: 'leanL', size: 46, cls: 'lean', def: { ax: 'l', ay: 'b', x: 62, y: 214 } },
   { id: 'leanR', label: '오른쪽 기울이기', icon: 'leanR', hold: 'leanR', size: 46, cls: 'lean', def: { ax: 'l', ay: 'b', x: 238, y: 214 } },
+  // v45.01 숨 참기 (PC 의 Shift): 흔들리는 배율 조준경으로 보는 동안에만 나타나고 누르고 있는 동안 흔들림이 줄어듦 · 테두리 = 남은 숨 (10_hud.js 가 #tbtns 의 scoped · --br 을 바꿈)
+  //  free: 직접 옮기지 않았으면 다른 버튼 · 창과 겹치지 않는 가까운 빈자리로 비켜남 (예전에 바꿔 둔 배치 위에 겹쳐 나오지 않게)
+  { id: 'breath', label: '숨 참기', icon: 'breath', hold: 'breath', size: 54, cls: 'breath', free: 1, def: { ax: 'l', ay: 'b', x: 250, y: 160 } },
   { id: 'stick', label: '이동', kind: 'stick', size: 112, def: { ax: 'l', ay: 'b', x: 150, y: 120 } },
   // v34 운전 버튼 (운전석에 앉았을 때만 — 조이스틱 대신): 왼쪽 ◀ ▶ 조향 · 오른쪽 ▲ 가속 · ▼ 감속·후진 · 브레이크(핸드브레이크 — 달리며 꺾으면 드리프트 · 말은 점프)
   //  key: 누르고 있는 동안 그 키를 누른 것과 같음 (09_player.js updateDriving 이 PC 방향키·Space 와 같이 읽음) · pair: 손가락을 떼지 않고 옆 버튼으로 밀면 바뀜
@@ -94,6 +97,7 @@ const TOUCH_ICONS = {
   seat: '<path d="M7.6 3.2h3.2l1.2 9.4h6.6l1.4 5.8h-3.1l-1-3.2H9.6z" fill="currentColor" stroke="none"/><path d="M4.6 21h14.8"/>',
   leanL: _lean,
   leanR: `<g transform="translate(24 0) scale(-1 1)">${_lean}</g>`,
+  breath: '<path d="M12 2.6v7.6M12 10.2L9.4 12.4M12 10.2l2.6 2.2" stroke-width="1.8"/><path d="M9 6.4C5.8 6.9 2.8 12.3 2.8 17.4c0 2.6 1.3 3.6 3.2 3.2 2.5-.5 4-1.4 4-3.9V7.4c0-.7-.4-1.1-1-1zM15 6.4c3.2.5 6.2 5.9 6.2 11 0 2.6-1.3 3.6-3.2 3.2-2.5-.5-4-1.4-4-3.9V7.4c0-.7.4-1.1 1-1z" fill="currentColor" stroke="none"/>',   // v45.01 숨 참기(허파)
   bag: '<path d="M8 6.2V4.6A1.6 1.6 0 0 1 9.6 3h4.8A1.6 1.6 0 0 1 16 4.6v1.6"/><rect x="4.8" y="6.2" width="14.4" height="15" rx="3.2"/><path d="M8.6 13h6.8v4.4H8.6zM4.8 11h14.4"/>',
   chute: '<path d="M2.6 11.2a9.4 7.2 0 0 1 18.8 0z" fill="currentColor" stroke="none"/><path d="M3.6 11.2l8.4 9 8.4-9M8.8 11.2l3.2 9 3.2-9"/>',
   skydive: '<path d="M3 4.6h18l-3.2 2.2H6.2z" fill="currentColor" stroke="none"/><path d="M12 9v11M7.6 15.6L12 20l4.4-4.4"/>',
@@ -164,7 +168,23 @@ const Touch = (() => {
     const o = layoutOf(def, layout), size = def.size * (o.s || 1) * SETTINGS.btnScale;
     let cx = o.ax === 'l' ? SAFE.l + o.x : o.ax === 'c' ? W / 2 + o.x : W - SAFE.r - o.x, cy = o.ay === 't' ? SAFE.t + o.y : H - SAFE.b - o.y;
     cx = clamp(cx, SAFE.l + size / 2 + 4, W - SAFE.r - size / 2 - 4); cy = clamp(cy, SAFE.t + size / 2 + 4, H - SAFE.b - size / 2 - 4);
-    return { cx, cy, size };
+    const p = { cx, cy, size }, mv = lay(layout)[def.id];
+    if (!def.free || (mv && mv.x != null)) return p;
+    // v45.01 free: 옮긴 적이 없으면 다른 버튼 · 창 · 조준경 렌즈 · 아래 체력 칸을 피해 가장 가까운 빈자리로
+    const ob = btnDefs(layout).concat(TOUCH_PANELS).filter((d) => d !== def && d.grp !== 'drive' && !isOff(d.id, layout)).map((d) => d.w ? placeRect(d, layout, W, H) : place(d, layout, W, H));
+    ob.push({ cx: W / 2, cy: H / 2, size: H * 0.66 }, { cx: W / 2, cy: H - SAFE.b - 40, w: Math.min(300, W * 0.4), h: 80, rect: true });
+    if (!ob.some((o) => hits({ cx, cy, size: size * 1.1 }, o))) return p;
+    ob.push({ cx: W * (o.ax === 'l' ? 0.75 : 0.25), cy: H / 2, w: W / 2, h: H, rect: true });   // 같은 손이 닿는 쪽 반에서만
+    for (const k of [1.2, 1.1, 1]) { const q = nearFree(size * k, ob, cx, cy, W, H); if (q) return { cx: q.cx, cy: q.cy, size }; }   // 여유 있는 자리부터
+    return p;
+  }
+  // 화면을 촘촘히 훑어 (x, y)에서 가장 가까운 빈자리 — others(원 · 사각형)와 겹치지 않는 곳, 없으면 null
+  function nearFree(size, others, x, y, W = window.innerWidth, H = window.innerHeight) {
+    const step = Math.max(12, size / 3), m = size / 2 + 4; let best = null, bd = 1e9;
+    for (let cy = SAFE.t + m; cy <= H - SAFE.b - m; cy += step) for (let cx = SAFE.l + m; cx <= W - SAFE.r - m; cx += step) {
+      const d = Math.hypot(cx - x, cy - y), q = { cx, cy, size }; if (d < bd && !others.some((o) => hits(q, o))) { bd = d; best = q; }
+    }
+    return best;
   }
   // 사각형 창: 저장 값 → 화면 중심·크기 (크기 배율 s만 따로, 원형 버튼 전체 크기와는 무관)
   function placeRect(def, layout, W = window.innerWidth, H = window.innerHeight) {
@@ -314,7 +334,7 @@ const Touch = (() => {
   //  v22: 모든 버튼 — 누른 채 끌면 화면(조준점)이 따라간다 (예전엔 사격 버튼만). 손가락마다 따로 기억하므로 여러 손가락이 함께 돌려도 튀지 않음
   //  복사본(def.src)도 같은 정의로 묶어 원래 버튼과 똑같이 동작
   //  v41.9 같은 기능 버튼 여럿(사격 · 사격2 · 복사본)을 함께 누르고 있으면 마지막 손가락을 뗄 때까지 유지 (손가락 pointerId 를 모아 둠)
-  const firePids = new Set(), pingPids = new Set();
+  const firePids = new Set(), pingPids = new Set(), brPids = new Set();
   let keyN = {};   // 운전 키마다 누르고 있는 버튼 수
   function bindBtn(b, def) {
     const hold = def.hold, tap = def.tap, fid = def.src || def.id;
@@ -325,6 +345,7 @@ const Touch = (() => {
       else if (hold === 'sprint') { Input.touchSprintBtn = !Input.touchSprintBtn; act(def, Input.touchSprintBtn); }
       else if (hold === 'aim') { Input.aimToggle = !Input.aimToggle; act(def, Input.aimToggle); }
       else if (hold === 'leanL' || hold === 'leanR') { const s = hold === 'leanR' ? 1 : -1; Input.touchLean = Input.touchLean === s ? 0 : s; syncLean(); }
+      else if (hold === 'breath') { Input.breath = true; brPids.add(e.pointerId); }
       if (tap) Input.press(tap);
       if (def.menu) HUD.quick(def.menu, b); // 회복·투척: 버튼 위에 아이템 선택 (진행 중이면 취소)
       if (fid === 'ping') { Input.pingDown = true; pingPids.add(e.pointerId); } // 길게 누르기 = 모여
@@ -335,6 +356,7 @@ const Touch = (() => {
       if (fid === 'ping' && pingPids.delete(e.pointerId)) Input.pingDown = pingPids.size > 0;
       if (e.pointerId === b._lp) { b._lp = null; lookEnd(e); }
       if (hold === 'fire' && firePids.delete(e.pointerId)) Input.fire = firePids.size > 0;
+      if (hold === 'breath' && brPids.delete(e.pointerId)) Input.breath = brPids.size > 0;
     };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
   }
@@ -356,7 +378,7 @@ const Touch = (() => {
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
   }
   function syncLean() { for (const [id, s] of [['tb_leanL', -1], ['tb_leanR', 1]]) { const e = document.getElementById(id); if (e) e.classList.toggle('active', Input.touchLean === s); } }
-  function resetToggles() { for (const d of TOUCH_BTNS) if (d.key) Input.keys[d.key] = false; keyN = {}; firePids.clear(); pingPids.clear(); Input.aimToggle = false; Input.touchSprintBtn = false; Input.touchLean = 0; document.querySelectorAll('#tbtns .tbtn').forEach((b) => b.classList.remove('active', 'down')); }
+  function resetToggles() { for (const d of TOUCH_BTNS) if (d.key) Input.keys[d.key] = false; keyN = {}; firePids.clear(); pingPids.clear(); brPids.clear(); Input.breath = false; Input.aimToggle = false; Input.touchSprintBtn = false; Input.touchLean = 0; document.querySelectorAll('#tbtns .tbtn').forEach((b) => b.classList.remove('active', 'down')); }
 
   // ---------- v33.3 배치 칸 1·2·3 (계정 설정 tslots — 로그인하면 다른 기기에서도 그대로) ----------
   const cloneL = (o) => JSON.parse(JSON.stringify(o || {}));
@@ -460,6 +482,7 @@ const Touch = (() => {
   }
   function checkOverlap() {
     const ps = shown().map((d) => ({ d, p: placeAny(d, draft) }));
+    for (const { d, p } of ps) if (d.free) { const e = $('ed_' + d.id); if (e) styleBtn(e, d, p); }   // 비켜나는 버튼: 다른 것을 끌어다 놓으면 따라 비킴
     const bad = new Set();
     for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) if (hits(ps[i].p, ps[j].p)) { bad.add(ps[i].d.id); bad.add(ps[j].d.id); }
     document.querySelectorAll('#edStage .tbtn, #edStage .edpanel').forEach((e) => e.classList.toggle('overlap', bad.has(e.dataset.id)));
@@ -525,12 +548,7 @@ const Touch = (() => {
     const free = (q) => !others.some((o) => hits(q, o)), mx = W - p.cx;
     const spots = [[mx, p.cy], [mx, p.cy - g], [mx, p.cy + g], [mx + (mx < W / 2 ? g : -g), p.cy], [p.cx - g, p.cy], [p.cx, p.cy - g], [p.cx + g, p.cy], [p.cx, p.cy + g]];
     let q = spots.map(([x, y]) => at(x, y)).find(free);
-    if (!q) {
-      const step = Math.max(12, p.size / 3), grid = [];
-      for (let y = SAFE.t + p.size / 2 + 4; y <= H - SAFE.b - p.size / 2 - 4; y += step) for (let x = SAFE.l + p.size / 2 + 4; x <= W - SAFE.r - p.size / 2 - 4; x += step) grid.push(at(x, y));
-      grid.sort((a, b) => Math.hypot(a.cx - mx, a.cy - p.cy) - Math.hypot(b.cx - mx, b.cy - p.cy));
-      q = grid.find(free) || at(mx, p.cy);
-    }
+    if (!q) q = nearFree(p.size, others, mx, p.cy) || at(mx, p.cy);
     draft[k] = toLayout(q.cx, q.cy, s);
     renderEditor(); select(k);
     $('edName').textContent = `${def.label} 복사본 — 끌어서 옮기세요`;

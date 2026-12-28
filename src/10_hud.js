@@ -557,12 +557,14 @@ const HUD = (() => {
     const chOn = ground && adsE < 0.3; setSt($('crosshair'), 'display', chOn ? '' : 'none'); Xhair.frame(p, dt, chOn);
     // 배율 조준경: 렌즈 안에만 조준선 (확대 화면 · 조준경은 09_player_scope.js) / 레드닷·홀로: 유리 위에 빛나는 조준점
     const scopeOn = ground && si && si.mag && Scope.live && Scope.S.k > 0.3, sr = $('scopeRet'); if (sr.hidden === scopeOn) sr.hidden = !scopeOn;
-    if (scopeOn) { const R = Scope.S.r0 * innerHeight / 2, id = p.weapon ? p.weapon.id : 'm416', k = si.key + id + innerWidth + 'x' + innerHeight + '@' + window.devicePixelRatio + (fontsIn ? 'f' : ''); if (scopeKey !== k) { Reticle.scope(sr, si.key, R, id, si.zoom); scopeKey = k; } setSt(sr, 'opacity', clamp((Scope.S.k - 0.3) / 0.5, 0, 1).toFixed(2)); Reticle.clip(sr); }
+    if (scopeOn) { const R = Scope.S.r0 * innerHeight / 2, id = p.weapon ? p.weapon.id : 'm416', k = si.key + id + innerWidth + 'x' + innerHeight + '@' + window.devicePixelRatio + (fontsIn ? 'f' : ''); if (scopeKey !== k) { Reticle.scope(sr, si.key, R, id, si.zoom); scopeKey = k; $('breath').style.setProperty('--lr', R.toFixed(1) + 'px'); } setSt(sr, 'opacity', clamp((Scope.S.k - 0.3) / 0.5, 0, 1).toFixed(2)); Reticle.clip(sr); }
     const rt = $('reticle'), dotOn = ground && si && (si.key === 'reddot' || si.key === 'holo') && adsE > 0.8 && !p.rl;
     rt.hidden = !dotOn;
     if (dotOn) { const k = si.key + innerWidth + 'x' + innerHeight + '@' + window.devicePixelRatio; if (reticleKey !== k) { Reticle.dot(rt, si.key); reticleKey = k; } else if (si.key === 'holo') Reticle.shimmer(rt); rt.style.opacity = clamp((adsE - 0.8) / 0.15, 0, 1); }
-    const br = $('breath'); br.hidden = !(scopeOn && !IS_TOUCH && SCOPE_SWAY[si.key]);
-    if (!br.hidden) br.firstElementChild.style.width = Math.round(Cam.breath * 100) + '%';
+    // 숨 참기: 남은 숨 — PC 는 아래 막대, 모바일은 렌즈 왼쪽 테두리의 휘는 눈금 (숨을 쓴 동안만) · 모바일 버튼은 흔들리는 조준경일 때만 보임 (#tbtns.scoped) · 버튼 테두리도 남은 숨
+    const swayOn = !!(scopeOn && SCOPE_SWAY[si.key]), bp = Math.round(Cam.breath * 100), br = $('breath'), tbx = $('tbtns'); br.hidden = !swayOn || (IS_TOUCH && bp >= 100);
+    if (!br.hidden) { if (!IS_TOUCH) setSt(br.firstElementChild, 'width', bp + '%'); else if (br._bp !== bp) { br._bp = bp; br.style.setProperty('--brk', bp / 100); } br.classList.toggle('gasp', Cam.gasp); }
+    if ($('tb_breath')) { tbx.classList.toggle('scoped', swayOn); if (swayOn) { tbx.classList.toggle('gasp', Cam.gasp); if (tbx._br !== bp) { tbx._br = bp; tbx.style.setProperty('--br', bp + '%'); } } }
     if (hmT > 0) { hmT -= dt; if (hmT <= 0) $('hitmark').style.opacity = 0; }
     // 진행 표시 (재장전/회복/장착)
     let prog = null;

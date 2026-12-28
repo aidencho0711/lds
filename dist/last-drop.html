@@ -601,6 +601,12 @@ input[type=range] { width: 100%; accent-color: var(--amber); }
 #reticle { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 #breath { position: absolute; left: 50%; top: calc(50% + min(35vh, 35vw)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; width: 140px; text-shadow: 0 1px 3px #000; font-size: 0.7rem; color: var(--dim); }
 #breath i { display: block; height: 3px; width: 100%; background: var(--sand); align-self: flex-start; transition: width 0.1s; }
+#breath.gasp i { background: var(--red); }
+/* v45.01 모바일: 아래는 무기 칸이라 막대 대신 렌즈 왼쪽 테두리를 따라 휘는 눈금 (--lr 렌즈 반지름 · --brk 남은 숨 0~1) — 엄지가 버튼을 가려도 보이게 */
+body.touch #breath { top: 50%; width: calc(var(--lr, 140px) * 2 + 18px); height: calc(var(--lr, 140px) * 2 + 18px); transform: translate(-50%, -50%); display: block; pointer-events: none; }
+body.touch #breath span { display: none; }
+body.touch #breath i { width: 100%; height: 100%; border-radius: 50%; transition: none; background: conic-gradient(from 238deg, #8fd4ee calc(var(--brk, 1) * 64deg), rgba(233, 226, 207, 0.2) 0 64deg, transparent 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px)); }
+body.touch #breath.gasp i { background: conic-gradient(from 238deg, var(--red) calc(var(--brk, 1) * 64deg), rgba(233, 226, 207, 0.2) 0 64deg, transparent 0); }
 #zoneVignette { position: absolute; inset: 0; box-shadow: inset 0 0 120px 30px rgba(50, 110, 220, 0.55); opacity: 0; transition: opacity 0.4s; }
 #progress { position: absolute; left: 50%; top: 62%; transform: translate(-50%, 0); display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.8rem; }
 .prog-ring svg { width: 46px; height: 46px; transform: rotate(-90deg); }
@@ -2649,6 +2655,14 @@ body.touch #islandBar { top: calc(env(safe-area-inset-top, 0px) + 38px); } body.
 .tbtn svg.ti { width: 54%; height: 54%; display: block; pointer-events: none; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.55)); }
 .tbtn.fire svg.ti { width: 50%; height: 50%; }
 .tbtn.lean svg.ti, #tbtns [data-b=mode] svg.ti { width: 58%; height: 58%; }
+/* v45.01 숨 참기: 흔들리는 배율 조준경으로 볼 때만 · 테두리(::after) = 남은 숨 */
+#tbtns:not(.scoped) [data-b=breath] { display: none; }
+.tbtn.breath { border-color: rgba(150, 214, 240, 0.55); color: #cfeaf5; }
+#tbtns .tbtn.breath { border-color: rgba(233, 226, 207, 0.18); }
+#tbtns .tbtn.breath::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; pointer-events: none; background: conic-gradient(#8fd4ee var(--br, 100%), transparent 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px)); }
+#tbtns .tbtn.breath.down { background: rgba(90, 170, 205, 0.4); color: #fff; }
+#tbtns.gasp .tbtn.breath { color: #ffb4a8; }
+#tbtns.gasp .tbtn.breath::after { background: conic-gradient(var(--red) var(--br, 100%), transparent 0); }
 .tbtn.ed { overflow: visible; }
 .tbtn.ed svg.ti { width: 50%; height: 50%; }
 .tbtn.ed .ed-lbl { position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%); font-size: 9px; font-weight: 600; white-space: nowrap; color: var(--sand); text-shadow: 0 1px 2px #000; pointer-events: none; }
@@ -4464,7 +4478,7 @@ body.touch #qpop .gm .qn { display: block; } body.touch #qpop .gm { width: 74px;
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v45</div>
+    <div class="bs-ver">v45.01</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -5395,7 +5409,7 @@ body.touch #qpop .gm .qn { display: block; } body.touch #qpop .gm { width: 74px;
         <div><h3>PC</h3><table class="keys">
           <tr><td><kbd>W A S D</kbd></td><td>이동</td></tr><tr><td><kbd>마우스</kbd></td><td>시점</td></tr>
           <tr><td><kbd>좌클릭</kbd> / <kbd>우클릭</kbd></td><td>사격 / 정조준(누르고 있기, 조준경으로 봄)</td></tr>
-          <tr><td><kbd>Shift</kbd> (3·4·6배 조준 중)</td><td>숨 참기 — 조준경 흔들림 감소</td></tr>
+          <tr><td><kbd>Shift</kbd> (3·4·6·8배 · Win94 조준 중)</td><td>숨 참기 — 누르는 동안 조준경 흔들림 감소 (최대 4.5초 · 다 쓰면 떼었다가 다시)</td></tr>
           <tr><td><kbd>Shift</kbd></td><td>달리기</td></tr><tr><td><kbd>Space</kbd></td><td>점프 · 일어서기 · 창문·담 넘기 / 상자 오르기 (앞에 넘을 수 있는 턱이 있으면 자동)</td></tr>
           <tr><td><kbd>C</kbd> / <kbd>Z</kbd></td><td>앉기 / 엎드리기 — 그 자세로 천천히 이동 (달리기를 누르면 조금 빨라짐 · 다시 누르거나 점프하면 일어남)</td></tr><tr><td><kbd>Q</kbd> / <kbd>E</kbd></td><td>기울이기 — 누르는 동안 왼쪽 / 오른쪽으로 상체를 내밀어 벽 옆으로 보고 쏘기 (모바일: ◀기울 · 기울▶ 버튼)</td></tr><tr><td><kbd>R</kbd></td><td>재장전</td></tr><tr><td><kbd>N</kbd></td><td>살펴보기 — 총 · 근접 무기 스킨(스킨마다 전용 동작, 누를 때마다 다른 동작) (모바일: 든 무기 칸 다시 누르기)</td></tr><tr><td><kbd>B</kbd></td><td>사격 모드 (연사·단발·점사)</td></tr>
           <tr><td><kbd>1 2 3 4</kbd> / <kbd>X</kbd></td><td>무기 선택 (<kbd>4</kbd> = 근접 무기 — 좌클릭으로 휘두르기, 머리는 1.5배) / 무기 집어넣기</td></tr><tr><td><kbd>휠</kbd> / <kbd>U</kbd></td><td>무기 바꾸기 (주변에 물건이 둘 이상이면 줍기 목록에서 고르기) / 0.5초 누르고 있으면 든 무기 버리기 — 모바일은 무기 칸을 길게 누르면 버리기 · 자리 바꾸기</td></tr>
@@ -5415,6 +5429,7 @@ body.touch #qpop .gm .qn { display: block; } body.touch #qpop .gm { width: 74px;
           <tr><td>무기 칸</td><td>누르면 그 무기로 바꿈 (근접 무기 칸 포함) · 들고 있는 무기 칸을 다시 누르면 살펴보기</td></tr>
           <tr><td>사격 버튼</td><td>누른 채 드래그하면 조준점이 따라감. 이동 중 사격 가능(달리기는 자동 해제)</td></tr>
           <tr><td>조준</td><td>누를 때마다 조준 켜기/끄기</td></tr>
+          <tr><td>숨 참기 (3·4·6·8배 · Win94 조준 중)</td><td>조준하면 조이스틱 옆에 나타남 — 누르고 있는 동안 조준경 흔들림 감소 (최대 4.5초 · 버튼 테두리가 남은 숨 · 다 쓰면 떼었다가 다시). 누른 채 끌어도 조준점이 움직임</td></tr>
           <tr><td>줍기</td><td>가장 가까운 아이템 줍기 (오른쪽 목록을 눌러도 됨) · 상황에 따라 탑승/부활 버튼으로 바뀜</td></tr>
           <tr><td>미니맵</td><td>누르면 전체 지도 — 두 손가락으로 확대·축소, 한 손가락으로 끌어서 이동, 짧게 눌러 마커</td></tr>
           <tr><td>상단 버튼</td><td>가방 · 메뉴 · 💬 문자(파티원·관전자가 있을 때 — 빠른 문구 또는 직접 입력)</td></tr>
@@ -58771,11 +58786,12 @@ Zone.fx = ZoneFx;   // 디버그 훅(__LD.Zone.fx)
 // ============================================================
 const Input = {
   keys: {}, fire: false, aim: false, aimToggle: false, lookX: 0, lookY: 0, locked: false, lockFailed: false,
+  breath: false,   // 모바일 「숨 참기」 버튼 (PC 는 Shift)
   move: { x: 0, z: 0 }, touchSprint: false, edge: new Set(), mouseBtns: 0,
   press(a) { this.edge.add(a); if (a === 'ping') this.pingQ.push(performance.now() / 1000); }, // 핑은 누른 시각을 쌓아 둔다(두 번 누르기 판정)
   pingQ: [],
   consume(a) { if (this.edge.has(a)) { this.edge.delete(a); return true; } return false; },
-  reset() { this.pingQ.length = 0; this.pingDown = false; this.keys = {}; this.fire = false; this.aim = false; this.move.x = this.move.z = 0; this.edge.clear(); this.lookX = this.lookY = 0; this.touchSprint = false; },
+  reset() { this.pingQ.length = 0; this.pingDown = false; this.keys = {}; this.fire = false; this.aim = false; this.move.x = this.move.z = 0; this.edge.clear(); this.lookX = this.lookY = 0; this.touchSprint = false; this.breath = false; },
 };
 const KEYMAP = { Space: 'jump', KeyC: 'crouch', KeyZ: 'prone', Tab: 'inventory', KeyI: 'inventory', KeyM: 'map', KeyF: 'interact', Escape: 'pause', KeyR: 'reload', Digit1: 'w1', Digit2: 'w2', Digit3: 'w3', Digit4: 'w4', KeyX: 'holster', KeyG: 'throw', KeyT: 'throwSwap', KeyH: 'heal', KeyJ: 'drink', KeyV: 'view', KeyP: 'pause', KeyB: 'fireMode', KeyY: 'ping', KeyN: 'inspect' };   // Q·E 는 기울이기(누르는 동안) — 핑은 Y
 const INSPECT_DUR = 2.4;   // 총 살펴보기 길이(초)
@@ -58842,7 +58858,7 @@ function releaseLock() { if (document.pointerLockElement) { G.suppressPause = tr
 
 // ---------- 카메라 ----------
 // ads: 0(허리 사격)~1(정조준). 정조준은 항상 눈 위치에서 조준경/가늠자를 통해 본다(3인칭이어도)
-const Cam = { dist: 3.3, ads: 0, zoom: 1, si: null, recoilP: 0, kick: 0, kickRot: 0, swayT: 0, swayX: 0, swayY: 0, breath: 1, wasAds: false };
+const Cam = { dist: 3.3, ads: 0, zoom: 1, si: null, recoilP: 0, kick: 0, kickRot: 0, swayT: 0, swayX: 0, swayY: 0, breath: 1, gasp: false, wasAds: false };
 const VM = { scene: null, cam: null, root: null, pivot: null, tilt: null, gun: null, key: null, shellL: null, shellL2: null, roundR: null, dir: null, hemi: null, flashLight: null, active: false, arms: null, armsKey: null,
   // 장전 중 1인칭 총 위치·회전 보정: L = 왼손이 일하는 장전(탄창·탄띠·산탄), R = 오른손이 일하는 장전(볼트·클립·장전구)
   rp: { L: { x: 0.0, y: 0.02, z: 0.0, rx: -0.05, ry: -0.12, rz: 0.55 }, R: { x: 0.03, y: -0.04, z: 0.02, rx: 0.0, ry: 0.22, rz: 1.0 }, B: { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 } } };
@@ -59101,10 +59117,11 @@ function updateCamera(dt) {
   const fb = (fppBase ? 78 : lerp(72, 78, adsE)) + ((SETTINGS.fov || 72) - 72) * (1 - adsE);
   //  v44.4 배율 조준경은 본 화면을 확대하지 않는다 — 둘레는 맨눈 시야, 렌즈 안만 magFov 로 따로 그림 (09_player_scope.js)
   cam.fov = si.mag ? fb : fb / Cam.zoom; cam.updateProjectionMatrix();
-  // 배율 조준경 흔들림 (호흡). PC는 Shift로 잠시 숨참기
+  // 배율 조준경 흔들림 (호흡). PC는 Shift, 모바일은 「숨 참기」 버튼을 누르는 동안 잠시 숨참기 — 다 쓰면(gasp) 손을 떼었다가 다시 눌러야 함
   const swayBase = adsE > 0.5 ? (SCOPE_SWAY[si.key] || 0) : 0;
-  const hold = (Input.keys.ShiftLeft || Input.keys.ShiftRight) && swayBase > 0 && Cam.breath > 0;
-  Cam.breath = clamp(Cam.breath + (hold ? -dt / 4.5 : dt / 7), 0, 1);
+  const bKey = Input.keys.ShiftLeft || Input.keys.ShiftRight || Input.breath; if (!bKey) Cam.gasp = false;
+  const hold = bKey && swayBase > 0 && Cam.breath > 0 && !Cam.gasp;
+  Cam.breath = clamp(Cam.breath + (hold ? -dt / 4.5 : dt / 7), 0, 1); if (hold && Cam.breath <= 0) Cam.gasp = true;
   const amp = swayBase * (p.stance === 'prone' ? 0.35 : p.stance === 'crouch' ? 0.6 : 1) * (p.anim.speed > 0.8 ? 2 : 1) * (hold ? 0.15 : 1) * (IS_TOUCH ? 0.6 : 1);
   Cam.swayT += dt;
   Cam.swayX = lerp(Cam.swayX, amp * (Math.sin(Cam.swayT * 0.9) + Math.sin(Cam.swayT * 2.3 + 1) * 0.35), clamp(dt * 4, 0, 1));
@@ -63887,6 +63904,12 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v45.01', d: '2026-12-29', t: '휴대폰에서도 숨 참기', items: [
+    'PC 의 Shift 로만 되던 숨 참기를 휴대폰에서도 할 수 있습니다 — 3 · 4 · 6 · 8배율이나 Win94 로 조준하면 조이스틱 옆에 「숨 참기」 버튼(허파 그림)이 나타나고, 누르고 있는 동안 조준경 흔들림이 크게 줄어듭니다',
+    '남은 숨은 버튼 테두리와 렌즈 왼쪽 테두리의 하늘색 눈금으로 보입니다. 버튼을 누른 채 끌면 조준점도 움직입니다',
+    '숨은 최대 4.5초 — 다 쓰면 빨갛게 바뀌고, 손을 떼었다가 다시 눌러야 합니다. PC 의 Shift 도 이제 같습니다 (예전에는 숨이 다 떨어져도 계속 누르고 있으면 흔들림이 반쯤 줄어 있었습니다)',
+    '버튼 배치 편집에서 옮기기 · 크기 · 복사 · 삭제를 할 수 있고, 옮기지 않았다면 바꿔 둔 다른 버튼과 겹치지 않게 스스로 비켜납니다',
+  ] },
   { v: 'v45', d: '2026-12-28', t: '대규모 업데이트 — 가방 창을 새로 만들었습니다', items: [
     '가방 창을 처음부터 다시 만들었습니다 — 왼쪽부터 주변 물건 · 배낭 · 내 캐릭터 · 총 세 자루가 한 화면에 넓게 놓입니다. 그림 · 이름 · 개수만 보이고, 자세한 능력치와 버튼은 부착물 칸을 누르거나 길게 누르면(PC 는 든 총을 눌러도) 나옵니다',
     '끌어서 옮기기 — 주변 물건을 총 · 배낭 · 캐릭터로, 부착물을 다른 총으로, 필요 없는 것은 주변으로 끌면 버립니다. 총을 다른 칸으로 끌면 1번과 2번 자리가 바뀝니다',
@@ -73883,12 +73906,14 @@ const HUD = (() => {
     const chOn = ground && adsE < 0.3; setSt($('crosshair'), 'display', chOn ? '' : 'none'); Xhair.frame(p, dt, chOn);
     // 배율 조준경: 렌즈 안에만 조준선 (확대 화면 · 조준경은 09_player_scope.js) / 레드닷·홀로: 유리 위에 빛나는 조준점
     const scopeOn = ground && si && si.mag && Scope.live && Scope.S.k > 0.3, sr = $('scopeRet'); if (sr.hidden === scopeOn) sr.hidden = !scopeOn;
-    if (scopeOn) { const R = Scope.S.r0 * innerHeight / 2, id = p.weapon ? p.weapon.id : 'm416', k = si.key + id + innerWidth + 'x' + innerHeight + '@' + window.devicePixelRatio + (fontsIn ? 'f' : ''); if (scopeKey !== k) { Reticle.scope(sr, si.key, R, id, si.zoom); scopeKey = k; } setSt(sr, 'opacity', clamp((Scope.S.k - 0.3) / 0.5, 0, 1).toFixed(2)); Reticle.clip(sr); }
+    if (scopeOn) { const R = Scope.S.r0 * innerHeight / 2, id = p.weapon ? p.weapon.id : 'm416', k = si.key + id + innerWidth + 'x' + innerHeight + '@' + window.devicePixelRatio + (fontsIn ? 'f' : ''); if (scopeKey !== k) { Reticle.scope(sr, si.key, R, id, si.zoom); scopeKey = k; $('breath').style.setProperty('--lr', R.toFixed(1) + 'px'); } setSt(sr, 'opacity', clamp((Scope.S.k - 0.3) / 0.5, 0, 1).toFixed(2)); Reticle.clip(sr); }
     const rt = $('reticle'), dotOn = ground && si && (si.key === 'reddot' || si.key === 'holo') && adsE > 0.8 && !p.rl;
     rt.hidden = !dotOn;
     if (dotOn) { const k = si.key + innerWidth + 'x' + innerHeight + '@' + window.devicePixelRatio; if (reticleKey !== k) { Reticle.dot(rt, si.key); reticleKey = k; } else if (si.key === 'holo') Reticle.shimmer(rt); rt.style.opacity = clamp((adsE - 0.8) / 0.15, 0, 1); }
-    const br = $('breath'); br.hidden = !(scopeOn && !IS_TOUCH && SCOPE_SWAY[si.key]);
-    if (!br.hidden) br.firstElementChild.style.width = Math.round(Cam.breath * 100) + '%';
+    // 숨 참기: 남은 숨 — PC 는 아래 막대, 모바일은 렌즈 왼쪽 테두리의 휘는 눈금 (숨을 쓴 동안만) · 모바일 버튼은 흔들리는 조준경일 때만 보임 (#tbtns.scoped) · 버튼 테두리도 남은 숨
+    const swayOn = !!(scopeOn && SCOPE_SWAY[si.key]), bp = Math.round(Cam.breath * 100), br = $('breath'), tbx = $('tbtns'); br.hidden = !swayOn || (IS_TOUCH && bp >= 100);
+    if (!br.hidden) { if (!IS_TOUCH) setSt(br.firstElementChild, 'width', bp + '%'); else if (br._bp !== bp) { br._bp = bp; br.style.setProperty('--brk', bp / 100); } br.classList.toggle('gasp', Cam.gasp); }
+    if ($('tb_breath')) { tbx.classList.toggle('scoped', swayOn); if (swayOn) { tbx.classList.toggle('gasp', Cam.gasp); if (tbx._br !== bp) { tbx._br = bp; tbx.style.setProperty('--br', bp + '%'); } } }
     if (hmT > 0) { hmT -= dt; if (hmT <= 0) $('hitmark').style.opacity = 0; }
     // 진행 표시 (재장전/회복/장착)
     let prog = null;
@@ -87432,6 +87457,9 @@ const TOUCH_BTNS = [
   // 기울이기: 누르면 그쪽으로 기울고 다시 누르면 바로 섬 (반대쪽을 누르면 바꿔 기울임)
   { id: 'leanL', label: '왼쪽 기울이기', icon: 'leanL', hold: 'leanL', size: 46, cls: 'lean', def: { ax: 'l', ay: 'b', x: 62, y: 214 } },
   { id: 'leanR', label: '오른쪽 기울이기', icon: 'leanR', hold: 'leanR', size: 46, cls: 'lean', def: { ax: 'l', ay: 'b', x: 238, y: 214 } },
+  // v45.01 숨 참기 (PC 의 Shift): 흔들리는 배율 조준경으로 보는 동안에만 나타나고 누르고 있는 동안 흔들림이 줄어듦 · 테두리 = 남은 숨 (10_hud.js 가 #tbtns 의 scoped · --br 을 바꿈)
+  //  free: 직접 옮기지 않았으면 다른 버튼 · 창과 겹치지 않는 가까운 빈자리로 비켜남 (예전에 바꿔 둔 배치 위에 겹쳐 나오지 않게)
+  { id: 'breath', label: '숨 참기', icon: 'breath', hold: 'breath', size: 54, cls: 'breath', free: 1, def: { ax: 'l', ay: 'b', x: 250, y: 160 } },
   { id: 'stick', label: '이동', kind: 'stick', size: 112, def: { ax: 'l', ay: 'b', x: 150, y: 120 } },
   // v34 운전 버튼 (운전석에 앉았을 때만 — 조이스틱 대신): 왼쪽 ◀ ▶ 조향 · 오른쪽 ▲ 가속 · ▼ 감속·후진 · 브레이크(핸드브레이크 — 달리며 꺾으면 드리프트 · 말은 점프)
   //  key: 누르고 있는 동안 그 키를 누른 것과 같음 (09_player.js updateDriving 이 PC 방향키·Space 와 같이 읽음) · pair: 손가락을 떼지 않고 옆 버튼으로 밀면 바뀜
@@ -87486,6 +87514,7 @@ const TOUCH_ICONS = {
   seat: '<path d="M7.6 3.2h3.2l1.2 9.4h6.6l1.4 5.8h-3.1l-1-3.2H9.6z" fill="currentColor" stroke="none"/><path d="M4.6 21h14.8"/>',
   leanL: _lean,
   leanR: `<g transform="translate(24 0) scale(-1 1)">${_lean}</g>`,
+  breath: '<path d="M12 2.6v7.6M12 10.2L9.4 12.4M12 10.2l2.6 2.2" stroke-width="1.8"/><path d="M9 6.4C5.8 6.9 2.8 12.3 2.8 17.4c0 2.6 1.3 3.6 3.2 3.2 2.5-.5 4-1.4 4-3.9V7.4c0-.7-.4-1.1-1-1zM15 6.4c3.2.5 6.2 5.9 6.2 11 0 2.6-1.3 3.6-3.2 3.2-2.5-.5-4-1.4-4-3.9V7.4c0-.7.4-1.1 1-1z" fill="currentColor" stroke="none"/>',   // v45.01 숨 참기(허파)
   bag: '<path d="M8 6.2V4.6A1.6 1.6 0 0 1 9.6 3h4.8A1.6 1.6 0 0 1 16 4.6v1.6"/><rect x="4.8" y="6.2" width="14.4" height="15" rx="3.2"/><path d="M8.6 13h6.8v4.4H8.6zM4.8 11h14.4"/>',
   chute: '<path d="M2.6 11.2a9.4 7.2 0 0 1 18.8 0z" fill="currentColor" stroke="none"/><path d="M3.6 11.2l8.4 9 8.4-9M8.8 11.2l3.2 9 3.2-9"/>',
   skydive: '<path d="M3 4.6h18l-3.2 2.2H6.2z" fill="currentColor" stroke="none"/><path d="M12 9v11M7.6 15.6L12 20l4.4-4.4"/>',
@@ -87556,7 +87585,23 @@ const Touch = (() => {
     const o = layoutOf(def, layout), size = def.size * (o.s || 1) * SETTINGS.btnScale;
     let cx = o.ax === 'l' ? SAFE.l + o.x : o.ax === 'c' ? W / 2 + o.x : W - SAFE.r - o.x, cy = o.ay === 't' ? SAFE.t + o.y : H - SAFE.b - o.y;
     cx = clamp(cx, SAFE.l + size / 2 + 4, W - SAFE.r - size / 2 - 4); cy = clamp(cy, SAFE.t + size / 2 + 4, H - SAFE.b - size / 2 - 4);
-    return { cx, cy, size };
+    const p = { cx, cy, size }, mv = lay(layout)[def.id];
+    if (!def.free || (mv && mv.x != null)) return p;
+    // v45.01 free: 옮긴 적이 없으면 다른 버튼 · 창 · 조준경 렌즈 · 아래 체력 칸을 피해 가장 가까운 빈자리로
+    const ob = btnDefs(layout).concat(TOUCH_PANELS).filter((d) => d !== def && d.grp !== 'drive' && !isOff(d.id, layout)).map((d) => d.w ? placeRect(d, layout, W, H) : place(d, layout, W, H));
+    ob.push({ cx: W / 2, cy: H / 2, size: H * 0.66 }, { cx: W / 2, cy: H - SAFE.b - 40, w: Math.min(300, W * 0.4), h: 80, rect: true });
+    if (!ob.some((o) => hits({ cx, cy, size: size * 1.1 }, o))) return p;
+    ob.push({ cx: W * (o.ax === 'l' ? 0.75 : 0.25), cy: H / 2, w: W / 2, h: H, rect: true });   // 같은 손이 닿는 쪽 반에서만
+    for (const k of [1.2, 1.1, 1]) { const q = nearFree(size * k, ob, cx, cy, W, H); if (q) return { cx: q.cx, cy: q.cy, size }; }   // 여유 있는 자리부터
+    return p;
+  }
+  // 화면을 촘촘히 훑어 (x, y)에서 가장 가까운 빈자리 — others(원 · 사각형)와 겹치지 않는 곳, 없으면 null
+  function nearFree(size, others, x, y, W = window.innerWidth, H = window.innerHeight) {
+    const step = Math.max(12, size / 3), m = size / 2 + 4; let best = null, bd = 1e9;
+    for (let cy = SAFE.t + m; cy <= H - SAFE.b - m; cy += step) for (let cx = SAFE.l + m; cx <= W - SAFE.r - m; cx += step) {
+      const d = Math.hypot(cx - x, cy - y), q = { cx, cy, size }; if (d < bd && !others.some((o) => hits(q, o))) { bd = d; best = q; }
+    }
+    return best;
   }
   // 사각형 창: 저장 값 → 화면 중심·크기 (크기 배율 s만 따로, 원형 버튼 전체 크기와는 무관)
   function placeRect(def, layout, W = window.innerWidth, H = window.innerHeight) {
@@ -87706,7 +87751,7 @@ const Touch = (() => {
   //  v22: 모든 버튼 — 누른 채 끌면 화면(조준점)이 따라간다 (예전엔 사격 버튼만). 손가락마다 따로 기억하므로 여러 손가락이 함께 돌려도 튀지 않음
   //  복사본(def.src)도 같은 정의로 묶어 원래 버튼과 똑같이 동작
   //  v41.9 같은 기능 버튼 여럿(사격 · 사격2 · 복사본)을 함께 누르고 있으면 마지막 손가락을 뗄 때까지 유지 (손가락 pointerId 를 모아 둠)
-  const firePids = new Set(), pingPids = new Set();
+  const firePids = new Set(), pingPids = new Set(), brPids = new Set();
   let keyN = {};   // 운전 키마다 누르고 있는 버튼 수
   function bindBtn(b, def) {
     const hold = def.hold, tap = def.tap, fid = def.src || def.id;
@@ -87717,6 +87762,7 @@ const Touch = (() => {
       else if (hold === 'sprint') { Input.touchSprintBtn = !Input.touchSprintBtn; act(def, Input.touchSprintBtn); }
       else if (hold === 'aim') { Input.aimToggle = !Input.aimToggle; act(def, Input.aimToggle); }
       else if (hold === 'leanL' || hold === 'leanR') { const s = hold === 'leanR' ? 1 : -1; Input.touchLean = Input.touchLean === s ? 0 : s; syncLean(); }
+      else if (hold === 'breath') { Input.breath = true; brPids.add(e.pointerId); }
       if (tap) Input.press(tap);
       if (def.menu) HUD.quick(def.menu, b); // 회복·투척: 버튼 위에 아이템 선택 (진행 중이면 취소)
       if (fid === 'ping') { Input.pingDown = true; pingPids.add(e.pointerId); } // 길게 누르기 = 모여
@@ -87727,6 +87773,7 @@ const Touch = (() => {
       if (fid === 'ping' && pingPids.delete(e.pointerId)) Input.pingDown = pingPids.size > 0;
       if (e.pointerId === b._lp) { b._lp = null; lookEnd(e); }
       if (hold === 'fire' && firePids.delete(e.pointerId)) Input.fire = firePids.size > 0;
+      if (hold === 'breath' && brPids.delete(e.pointerId)) Input.breath = brPids.size > 0;
     };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
   }
@@ -87748,7 +87795,7 @@ const Touch = (() => {
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
   }
   function syncLean() { for (const [id, s] of [['tb_leanL', -1], ['tb_leanR', 1]]) { const e = document.getElementById(id); if (e) e.classList.toggle('active', Input.touchLean === s); } }
-  function resetToggles() { for (const d of TOUCH_BTNS) if (d.key) Input.keys[d.key] = false; keyN = {}; firePids.clear(); pingPids.clear(); Input.aimToggle = false; Input.touchSprintBtn = false; Input.touchLean = 0; document.querySelectorAll('#tbtns .tbtn').forEach((b) => b.classList.remove('active', 'down')); }
+  function resetToggles() { for (const d of TOUCH_BTNS) if (d.key) Input.keys[d.key] = false; keyN = {}; firePids.clear(); pingPids.clear(); brPids.clear(); Input.breath = false; Input.aimToggle = false; Input.touchSprintBtn = false; Input.touchLean = 0; document.querySelectorAll('#tbtns .tbtn').forEach((b) => b.classList.remove('active', 'down')); }
 
   // ---------- v33.3 배치 칸 1·2·3 (계정 설정 tslots — 로그인하면 다른 기기에서도 그대로) ----------
   const cloneL = (o) => JSON.parse(JSON.stringify(o || {}));
@@ -87852,6 +87899,7 @@ const Touch = (() => {
   }
   function checkOverlap() {
     const ps = shown().map((d) => ({ d, p: placeAny(d, draft) }));
+    for (const { d, p } of ps) if (d.free) { const e = $('ed_' + d.id); if (e) styleBtn(e, d, p); }   // 비켜나는 버튼: 다른 것을 끌어다 놓으면 따라 비킴
     const bad = new Set();
     for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) if (hits(ps[i].p, ps[j].p)) { bad.add(ps[i].d.id); bad.add(ps[j].d.id); }
     document.querySelectorAll('#edStage .tbtn, #edStage .edpanel').forEach((e) => e.classList.toggle('overlap', bad.has(e.dataset.id)));
@@ -87917,12 +87965,7 @@ const Touch = (() => {
     const free = (q) => !others.some((o) => hits(q, o)), mx = W - p.cx;
     const spots = [[mx, p.cy], [mx, p.cy - g], [mx, p.cy + g], [mx + (mx < W / 2 ? g : -g), p.cy], [p.cx - g, p.cy], [p.cx, p.cy - g], [p.cx + g, p.cy], [p.cx, p.cy + g]];
     let q = spots.map(([x, y]) => at(x, y)).find(free);
-    if (!q) {
-      const step = Math.max(12, p.size / 3), grid = [];
-      for (let y = SAFE.t + p.size / 2 + 4; y <= H - SAFE.b - p.size / 2 - 4; y += step) for (let x = SAFE.l + p.size / 2 + 4; x <= W - SAFE.r - p.size / 2 - 4; x += step) grid.push(at(x, y));
-      grid.sort((a, b) => Math.hypot(a.cx - mx, a.cy - p.cy) - Math.hypot(b.cx - mx, b.cy - p.cy));
-      q = grid.find(free) || at(mx, p.cy);
-    }
+    if (!q) q = nearFree(p.size, others, mx, p.cy) || at(mx, p.cy);
     draft[k] = toLayout(q.cx, q.cy, s);
     renderEditor(); select(k);
     $('edName').textContent = `${def.label} 복사본 — 끌어서 옮기세요`;
