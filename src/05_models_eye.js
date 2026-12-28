@@ -160,18 +160,20 @@ const ScopeEye = (() => {
       A(g, BX(0.0135, 0.0052, 0.0058), an, 0, Y - 0.0262, -0.1545); A(g, CY(0.0019, 0.0019, 0.0104, 16, 'x'), Models.CLS.lensG, 0, Y - 0.0262, -0.1572); A(g, CY(0.00135, 0.00135, 0.0022, 12, 'x'), wm, 0, Y - 0.0258, -0.1582); for (const sx of [-1, 1]) A(g, BX(0.0003, 0.0044, 0.0004), dk, sx * 0.0016, Y - 0.0262, -0.1592);
     } },
     // Win94 고정 2.7배: 고전 — 얇고 매끈한 검푸른 쇠 테 + 놋쇠 띠 · 놋쇠 캡
-    w94: { r: 0.0143, z: -0.1419, R: 0.55, Y: 0.042, tint: [1, 0.9, 0.7], build(g, s) {
-      const bl = M('gunmetal', 0x24262b), dk = M('polymer', 0x08080a), rb = M('rubber', 0x131313), br = M('brass', 0xb08a3e), wm = M('paper', 0xe8e4d8), Y = 0.042;
+    w94: { r: 0.0143, z: -0.1419, R: 0.55, Y: 0.042, tint: [1, 0.9, 0.7], build(g, s, o = {}) {
+      const bl = M('gunmetal', o.bl || 0x24262b), dk = M('polymer', 0x08080a), br = o.br ? M('alu', o.br) : M('brass', 0xb08a3e), Y = 0.042, ink = o.ink || '#c9b27a';
       A(g, LAT([[0.0143, -0.1416], [0.0152, -0.1444], [0.0156, -0.1448], [0.0163, -0.1446]]), dk, 0, Y, 0);
       A(g, LAT([[0.0156, -0.1449], [0.0158, -0.1454], [0.0163, -0.1457], [0.0167, -0.1454], [0.0174, -0.1451]]), br, 0, Y, 0);
       A(g, LAT([[0.0167, -0.1455], [0.0171, -0.1458], [0.0186, -0.1458], [0.0189, -0.1455]]), bl, 0, Y, 0);
-      textRing(g, 'w94', 0.017, 0.0187, Y, -0.1458, (T, K) => { T('· 2¾ POWER ·', 0, 0.62, '#c9b27a'); T('RIVERTON', Math.PI, 0.56, '#c9b27a'); for (const d of [90, 270]) K(deg(d), 0.5, 4, '#c9b27a'); });
+      textRing(g, o.key || 'w94', 0.017, 0.0187, Y, -0.1458, (T, K) => { T('· 2¾ POWER ·', 0, 0.62, ink); T(o.name || 'RIVERTON', Math.PI, 0.56, ink); for (const d of [90, 270]) K(deg(d), 0.5, 4, ink); });
       A(g, LAT([[0.0189, -0.1454], [0.0194, -0.1462], [0.0202, -0.1463], [0.0208, -0.1456], [0.021, -0.1442], [0.021, -0.1352], [0.0202, -0.134]]), bl, 0, Y, 0);
       A(g, LAT([[0.0204, -0.1334], [0.0213, -0.133], [0.0213, -0.129], [0.0204, -0.1286]]), br, 0, Y, 0);
       A(s, CY(0.0118, 0.0128, 0.012, 28, 'y'), bl, 0, Y + 0.0205, -0.05); A(s, CY(0.0124, 0.0124, 0.0062, 32, 'y'), br, 0, Y + 0.0295, -0.05); A(s, BX(0.017, 0.0012, 0.0016), dk, 0, Y + 0.0327, -0.05);
       A(s, CY(0.0118, 0.0128, 0.012, 28, 'x'), bl, 0.0205, Y, -0.05); A(s, CY(0.0124, 0.0124, 0.0062, 32, 'x'), br, 0.0295, Y, -0.05);
     } },
   };
+  // 조준경까지 새로 빚은 총 스킨(05_models_gup_*.js · hide 에 'scope')의 접안부: 자리 · 크기는 같고 색 · 글자만 스킨에 맞춤 — 열쇠 = 조준경 + ':' + 스킨 (단계 스킨은 바탕 이름)
+  SPEC['w94:up_win94_tide'] = Object.assign({}, SPEC.w94, { tint: [0.7, 0.88, 1], build: (g, s) => SPEC.w94.build(g, s, { key: 'w94t', bl: 0x1b2a44, br: 0xa8c0d4, ink: '#a9d6ff', name: 'ABYSS TIDE' }) });
 
   // ---------- 렌즈 (셰이더): 눈 자리 그림자 · 가장자리 어둠과 색 번짐 · 코팅 색 · 유리 반사 — 확대 화면 위에 얹는다 ----------
   const LV = 'varying vec2 vP; void main() { vP = vec2(-position.x, position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
@@ -192,8 +194,8 @@ void main() {
 }`;
   const C = {};
   // 접안부 한 벌 (조준경 종류마다 하나 — 1인칭 총은 하나뿐이라 총을 바꾸면 옮겨 붙임)
-  function get(key) {
-    const D = SPEC[key]; if (!D) return null; if (C[key]) return C[key];
+  function get(key, skin) {
+    if (skin && SPEC[key + ':' + skin]) key += ':' + skin; const D = SPEC[key]; if (!D) return null; if (C[key]) return C[key];
     const g = new THREE.Group(), ring = Models.cluster('eye:' + key, (q) => D.build(q, new THREE.Group())), side = Models.cluster('eyeS:' + key, (q) => D.build(new THREE.Group(), q));
     ring.position.z = D.dz || 0; g.add(ring); g.add(side);   // dz: 원래 접안부 고무 테보다 눈 쪽으로 (새긴 글자가 테 속에 묻히지 않게) g.traverse((o) => { if (o.isMesh) o.castShadow = false; });
     // 구멍 가리개: 깊이만 써서 렌즈 앞쪽 경통 · 대물렌즈가 확대 화면을 가리지 않게 (맨 먼저 그림)

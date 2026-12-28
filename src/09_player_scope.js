@@ -14,7 +14,9 @@ const Scope = (() => {
   const live = () => S.f === G.frame && S.k > 0.004;
   // 총에 접안부를 붙임 (조준경 묶음 'scope' 의 자식 — 총을 바꾸면 새 총으로 옮김)
   function attach(key) {
-    const host = VM.gun.getObjectByName('scope'), e = host && ScopeEye.get(key);
+    const host = VM.gun.getObjectByName('scope'), I = VM.gun.userData.skin, e = host && ScopeEye.get(key, I && I.d.upg && I.d.upg.base);
+    // v44.51 조준경까지 새로 빚은 스킨(ABYSS TIDE)은 뒤쪽 유리도 자기 것 — 확대 렌즈보다 눈에 가까워 화면을 통째로 가렸다 → 1인칭 총에서는 뺌
+    if (e && !VM.gun.userData.eyeOk) { VM.gun.userData.eyeOk = true; const L = []; VM.gun.traverse((o) => { if (o.userData.eyeGlass) L.push(o); }); for (const o of L) o.parent.remove(o); }
     if (E && E !== e && E.group.parent) E.group.parent.remove(E.group);
     if (e && e.group.parent !== host) host.add(e.group);
     return (E = e || null);

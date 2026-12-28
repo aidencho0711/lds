@@ -184,7 +184,7 @@ void main() {
     const put = (Q, k, root) => {
       cast(mk(Q.body, pm, root)); mk(Q.lit, X.L, root); mk(Q.crys, X.C, root, 4);
       for (const n in Q.on || {}) { if (!ps[n]) continue; const h = new THREE.Group(), q = Q.on[n]; h.name = 'gupgOn'; if (n === 'mag' && ext) h.scale.y = Q.extK || 1.3; ps[n].add(h); cast(mk(q.body, pm, h)); mk(q.lit, X.L, h); mk(q.crys, X.C, h, 4); tier[k].push(h); }
-      for (const [x, y, z, r, s] of Q.lens || []) { const m = mk(new THREE.CircleGeometry(r, k === 'hi' ? 28 : 10), Models.CLS.lens, root); m.position.set(x, y, z); if (s < 0) m.rotation.y = Math.PI; (I.deco || (I.deco = [])).push({ mesh: m, kind: 'upglens', zg: z }); }
+      for (const [x, y, z, r, s] of Q.lens || []) { const m = mk(new THREE.CircleGeometry(r, k === 'hi' ? 28 : 10), Models.CLS.lens, root); m.position.set(x, y, z); if (s < 0) { m.rotation.y = Math.PI; m.userData.eyeGlass = true; } (I.deco || (I.deco = [])).push({ mesh: m, kind: 'upglens', zg: z }); }
     };
     if (!D.lo && !cheap) put(P, 'hi', X.hiG);
     if (D.lo || cheap || D.setLod) { const r = new THREE.Group(); r.name = 'gupgLo'; g.add(r); tier.lo.push(r); put(parts(u.base, u.lv, true), 'lo', r); }
