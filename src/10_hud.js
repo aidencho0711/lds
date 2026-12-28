@@ -299,7 +299,7 @@ const HUD = (() => {
       const t = tags.children[ti++];
       const show = m.alive && m.mode !== 'plane' && (p.alive || m !== G.spec);
       if (show) {
-        _tp.set(m.pos.x, m.pos.y + (m.anim.prone > 0.5 ? 1.0 : m.veh ? 2.4 : 2.15), m.pos.z).project(cam);
+        Scope.fix(_tp.set(m.pos.x, m.pos.y + (m.anim.prone > 0.5 ? 1.0 : m.veh ? 2.4 : 2.15), m.pos.z).project(cam));
         const vis = _tp.z < 1 && Math.abs(_tp.x) < 1.05 && Math.abs(_tp.y) < 1.05;
         t.hidden = !vis;
         if (vis) {
@@ -508,10 +508,9 @@ const HUD = (() => {
     drawSound(p, dt); updateFuse(p);
     // 조준점: 모양 · 색 · 크기 · 벌어짐은 10_hud_xhair.js (캔버스에 그림 · 산탄총 호 · 투척 점 포함)
     const chOn = ground && adsE < 0.3; setSt($('crosshair'), 'display', chOn ? '' : 'none'); Xhair.frame(p, dt, chOn);
-    // 배율 조준경: 렌즈 밖은 검게(접안부 판 · 흔들리면 어긋남), 그 아래 조준선 / 레드닷·홀로: 유리 위에 빛나는 조준점
-    const scopeOn = ground && si && si.mag && adsE > 0.72;
-    const sc = $('scopeCv'), sr = $('scopeRet'); sc.hidden = sr.hidden = !scopeOn;
-    if (scopeOn) { if (scopeKey !== si.key + innerWidth + 'x' + innerHeight) { drawScope(si.key); scopeKey = si.key + innerWidth + 'x' + innerHeight; } const sk = clamp((adsE - 0.72) / 0.22, 0, 1); sc.style.opacity = sr.style.opacity = sk; scopeDrift(sc, p, sk); }
+    // 배율 조준경: 렌즈 안에만 조준선 (확대 화면 · 조준경은 09_player_scope.js) / 레드닷·홀로: 유리 위에 빛나는 조준점
+    const scopeOn = ground && si && si.mag && Scope.live && Scope.S.k > 0.3, sr = $('scopeRet'); if (sr.hidden === scopeOn) sr.hidden = !scopeOn;
+    if (scopeOn) { const R = Scope.S.r0 * innerHeight / 2, k = si.key + innerWidth + 'x' + innerHeight; if (scopeKey !== k) { drawRet(si.key, R); scopeKey = k; } setSt(sr, 'opacity', clamp((Scope.S.k - 0.3) / 0.5, 0, 1).toFixed(2)); retClip(sr, R); }
     const rt = $('reticle'), dotOn = ground && si && (si.key === 'reddot' || si.key === 'holo') && adsE > 0.8 && !p.rl;
     rt.hidden = !dotOn;
     if (dotOn) { if (reticleKey !== si.key + innerHeight) { drawDot(si.key); reticleKey = si.key + innerHeight; } rt.style.opacity = clamp((adsE - 0.8) / 0.15, 0, 1); }
@@ -820,34 +819,12 @@ const HUD = (() => {
   function renderSettings() { SetUI.render(); }
 
   // ---------- 조준경 화면 ----------
-  //  v37.93 배율 조준경 = 접안부 그림자 판(#scopeCv · 화면보다 사방 m 만큼 크게 그려서 어긋나도 빈틈 없음) + 그 아래 조준선(#scopeRet · 늘 화면 가운데)
-  //   판은 숨 흔들림 · 걸음 · 반동 · 조준 들어갈 때 살짝 어긋나 그림자 테가 한쪽으로 몰림 (눈이 조준경 바로 뒤에서 벗어날 때처럼) — 탄은 늘 조준선 가운데
-  //   조준선 크기·굵기는 렌즈 반지름 R 비례 → 폰 가로(높이 412)와 PC(720~1440)에서 같은 모양
-  const SCOPE_VIEW = { x2: { r: 0.47, tint: 'rgba(140,190,255,0.035)' }, x3: { r: 0.45, tint: 'rgba(255,196,120,0.04)' }, x4: { r: 0.43, tint: 'rgba(255,176,110,0.04)' }, x6: { r: 0.41, tint: 'rgba(120,230,170,0.035)' }, x8: { r: 0.4, tint: 'rgba(255,214,140,0.045)' }, w94: { r: 0.44, tint: 'rgba(255,220,170,0.05)' } };
+  //  v44.4 화면 전체를 덮던 검은 판은 없앰 — 조준경 뒷모습은 3D(05_models_eye.js), 확대는 렌즈 안만(09_player_scope.js). 여기는 렌즈 속 조준선(#scopeRet)만:
+  //   늘 화면 가운데 = 탄이 가는 곳 · 렌즈 원으로 잘림(조준경이 흔들리면 자르는 원만 움직임) · 크기·굵기는 렌즈 반지름 R 비례 → 폰 가로(높이 412)와 PC(720~1440)에서 같은 모양
   let scopeKey = '', reticleKey = '';
-  function drawScope(key) {
-    const cv = $('scopeCv'), dpr = Math.min(2, window.devicePixelRatio || 1), W = window.innerWidth, H = window.innerHeight, u = Math.min(W, H), m = Math.round(u * 0.14);
-    const CW = W + m * 2, CH = H + m * 2, V = SCOPE_VIEW[key] || SCOPE_VIEW.x4, R = u * V.r, cx = CW / 2, cy = CH / 2;
-    cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr); cv.style.width = CW + 'px'; cv.style.height = CH + 'px'; cv.style.left = cv.style.top = -m + 'px';
-    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, CW, CH);
-    // 접안부: 바깥은 검게 · 렌즈 둘레는 경통 안쪽 금속(짙은 회색 → 검정) · 왼쪽 위로 가는 빛 테 · 바깥 고무 테 자국
-    c.fillStyle = '#000'; c.fillRect(0, 0, CW, CH);
-    const rim = c.createRadialGradient(cx, cy, R * 0.98, cx, cy, R * 1.24); rim.addColorStop(0, '#2b2e33'); rim.addColorStop(0.16, '#15171a'); rim.addColorStop(0.6, '#07080a'); rim.addColorStop(1, '#000');
-    c.fillStyle = rim; c.beginPath(); c.arc(cx, cy, R * 1.24, 0, TAU); c.fill();
-    const hl = c.createLinearGradient(cx - R, cy - R, cx + R * 0.2, cy + R * 0.2); hl.addColorStop(0, 'rgba(200,208,222,0.34)'); hl.addColorStop(1, 'rgba(200,208,222,0)');
-    c.lineCap = 'round'; c.strokeStyle = hl; c.lineWidth = Math.max(1.5, R * 0.012); c.beginPath(); c.arc(cx, cy, R * 1.045, Math.PI * 0.92, Math.PI * 1.62); c.stroke();
-    c.strokeStyle = 'rgba(255,255,255,0.045)'; c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, R * 1.15, 0, TAU); c.stroke();
-    c.save(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill(); c.restore();
-    // 렌즈 안: 가장자리 어둡게(비네팅) · 조준경마다 코팅 색 · 가장자리 색 번짐(안 청 · 밖 주황) · 유리 반사 한 줄기
-    c.save(); c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.clip();
-    const vg = c.createRadialGradient(cx, cy, R * 0.6, cx, cy, R); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(0.68, 'rgba(0,0,0,0.2)'); vg.addColorStop(0.92, 'rgba(0,0,0,0.72)'); vg.addColorStop(1, 'rgba(0,0,0,0.97)');
-    c.fillStyle = vg; c.fillRect(cx - R, cy - R, R * 2, R * 2); c.fillStyle = V.tint; c.fillRect(cx - R, cy - R, R * 2, R * 2);
-    c.lineWidth = Math.max(1.5, R * 0.011); c.strokeStyle = 'rgba(70,130,255,0.17)'; c.beginPath(); c.arc(cx, cy, R * 0.952, 0, TAU); c.stroke();
-    c.strokeStyle = 'rgba(255,140,60,0.12)'; c.beginPath(); c.arc(cx, cy, R * 0.974, 0, TAU); c.stroke();
-    const gl = c.createLinearGradient(cx - R * 0.85, cy - R * 0.85, cx, cy - R * 0.1); gl.addColorStop(0, 'rgba(255,255,255,0.09)'); gl.addColorStop(0.55, 'rgba(255,255,255,0.02)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = gl; c.beginPath(); c.ellipse(cx - R * 0.34, cy - R * 0.42, R * 0.56, R * 0.24, -0.62, 0, TAU); c.fill();
-    c.restore();
-    drawRet(key, R);
+  function retClip(sr, R) {
+    const z = Scope.S, c = Math.ceil(R * 2.5) / 2;
+    setSt(sr, 'clipPath', 'circle(' + (z.ry * innerHeight / 2 * 0.985).toFixed(1) + 'px at ' + (c + z.cx * innerWidth / 2).toFixed(1) + 'px ' + (c - z.cy * innerHeight / 2).toFixed(1) + 'px)');
   }
   // 조준선 그림 — 검은 선(ink) + 빛나는 붉은 부분(lit) · E = 렌즈 밖까지(판이 어긋나도 끝이 보이지 않게)
   const ARMS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -906,13 +883,6 @@ const HUD = (() => {
     const T = (s, x, y, al) => { c.fillStyle = ink; c.font = '600 ' + Math.round(11 * k) + 'px "Saira Condensed", Arial, sans-serif'; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(s, x, y); };
     const lit = (fn, col) => { c.save(); c.shadowColor = 'rgba(255,46,26,0.9)'; c.shadowBlur = 6 * k; c.strokeStyle = c.fillStyle = col || '#ff3b2f'; fn(); c.restore(); };
     (RETICLES[key] || RETICLES.x4)({ c, cx, cy, R, k, E, L, D, T, lit });
-  }
-  // 판 어긋남(매 프레임): 숨 흔들림 · 걸음 · 반동 · 조준 들어가는 중(아래에서 올라오며 테가 좁아짐) — 화면 짧은 변의 4.5% 까지
-  function scopeDrift(sc, p, k) {
-    const u = Math.min(innerWidth, innerHeight), sp = clamp((p.anim.speed || 0) / 5, 0, 1), t = Cam.swayT, lim = u * 0.045;
-    const ox = clamp((Cam.swayX * 6 + Math.sin(t * 6.6) * sp * 0.012) * u, -lim, lim);
-    const oy = clamp((-Cam.swayY * 6 + Math.abs(Math.cos(t * 6.6)) * sp * 0.016 + Cam.recoilP * 2.2 + (1 - k) * 0.06) * u, -lim, lim + u * 0.03);
-    setSt(sc, 'transform', 'translate(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px) scale(' + (1 + (1 - k) * 0.1 + Math.min(0.04, Cam.recoilP * 3)).toFixed(3) + ')');
   }
   // 레드닷 · 홀로 (#reticle · 화면 높이 비례): 레드닷 = 또렷한 점 하나(번짐 + 뜨거운 가운데) · 홀로 = 원 + 위·옆 안쪽 눈금 + 아래 낙차 점 + 가운데 점, 홀로그램 잔 알갱이
   function drawDot(key) {

@@ -212,7 +212,7 @@ const MeleeFx = (() => {
   // 세운 판 (세로는 그대로 두고 카메라 쪽으로만 돎)
   function stand(m, x, y, z) { const c = G.camera.position; m.position.set(x, y, z); m.rotation.set(0, Math.atan2(c.x - x, c.z - z), 0); }
   // 멀리 있어도 보이도록 입자를 키움 (총 스킨 효과와 같은 셈)
-  const farK = (p, lo, hi) => clamp((p.distanceTo(G.camera.position) * (G.camera.fov / 72)) / lo, 1, hi);
+  const farK = (p, lo, hi) => clamp((p.distanceTo(G.camera.position) * (Scope.viewFov() / 72)) / lo, 1, hi);
   // 주변을 잠깐 주제 색으로 비춤 (총 스킨 효과의 점광원을 빌림 — 근접 처치는 가까워서 총 스킨보다 약하고 짧게)
   const flash = (cp, th) => K().light(cp, th.lc, 2.6, 0.42);
   // a 초 동안 나타나고 b 초부터 c 초 동안 사라짐 · 끝으로 갈수록 느려지는 0 → 1

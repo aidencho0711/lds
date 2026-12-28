@@ -391,6 +391,8 @@ void main() {
     ctx.restore();
   }
   return { init, dispose, update, mapEdge, wallMat, wallGeo,
+    // v44.4 배율 조준경 렌즈 안을 그리는 동안: 번개 최소 굵기 · 불티 크기를 그 시야각으로
+    view(fov) { const fh = Math.tan(fov * Math.PI / 360) * 2, bh = G.renderer.domElement.height || 720; U.uPx.value = fh / bh; U.uScale.value = bh / fh; },
     // 테스트·개발자 도구용
     get S() { return S; }, get T() { return T; }, meshes() { return [sk, bo && bo.mesh, sp && sp.mesh].filter(Boolean); }, info() { return { S: +S.toFixed(3), T: +T.toFixed(2), q: Qk, bolts: bo ? bo.n : 0, sparks: sp ? sp.n : 0, skirt: !!(sk && sk.visible) }; },
     force(kind) { const Z = Zone.cur; if (!Z || !bo) return; const cp = G.camera.position; G.camera.updateMatrixWorld(); _pm.multiplyMatrices(G.camera.projectionMatrix, G.camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm); if (kind === 0) spawnCrawl(Z, cp, 99); else spawnStrike(Z, cp, kind === 2); flush(bo); flush(sp); } };

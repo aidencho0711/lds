@@ -120,7 +120,7 @@ const GLX = {
 function drawNow() {
   const r = G.renderer;
   if (G.state === 'lobby' || G.state === 'loading') { if (Cutscene.active) Cutscene.render(r); else if (EvoLab.active) EvoLab.render(r); else if (UpgLab.active) UpgLab.render(r); else if (ThrowLab.active) ThrowLab.render(r); else if (!Watch.viewing()) r.render(Lobby.scene, Lobby.cam); }
-  else if (G.scene) { r.render(G.scene, G.camera); if (G.state === 'play') renderViewModel(); }
+  else if (G.scene) Scope.draw(G.state === 'play');
 }
 function addLights(scene, t, shadowSize) {
   const hemi = new THREE.HemisphereLight(t.hemiS, t.hemiG, t.hemiI); scene.add(hemi);
@@ -704,7 +704,7 @@ function disposeMatch() {
   // v23 근접 무기 스킨 처치 효과: 판 풀을 장면에서 뺌 (아래 장면 정리가 공유 판을 지우기 전에 · 판·재질은 다음 경기에 다시 씀)
   MeleeFx.dispose();
   SkinFx.init(null);   // v36.51 경기 장면에 남은 폭발·처치 효과를 함께 정리 — 로비에서 계속 돌면 지운 땅(W)의 높이를 묻다 오류 → 로비가 그려지지 않아 화면이 까맣거나 지난 경기 화면 (차량 난투의 차 폭발)
-  Body.fogMax.value = 1; CV.objR = 0; CAPV.clear();   // v23 캐릭터 안개 상한·건물 표시 거리 되돌림 (로비·상점 화면의 캐릭터는 지형과 같은 안개) · 안개 상한을 씌운 차 목록
+  Scope.dispose(); Body.fogMax.value = 1; CV.objR = 0; CAPV.clear();   // v23 캐릭터 안개 상한·건물 표시 거리 되돌림 (로비·상점 화면의 캐릭터는 지형과 같은 안개) · 안개 상한을 씌운 차 목록
   if (!G.scene) return;
   Zone.dispose(G.scene); Airdrop.dispose(); FlareDrop.dispose(); MortarMark.hide(); Mortar.reset(); DropFx.reset(); Recall.dispose(); SkyTower.dispose(); Veh.dispose(); XmasFx.dispose(); Doors.dispose(); TeamPing.reset();   // 핑 점·링을 장면에서 뗌 (지난 장면이 메모리에 남지 않게)
   G.scene.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); });
@@ -807,16 +807,16 @@ const CV = { R: 220, Rs: 220, want: 220, objR: 0, zs: 0, fx: 0, fy: 0, fz: 1, co
 function charView(Q) {
   const p = G.player, cam = G.camera, fog = G.scene.fog;
   CV.R = Math.max(Q.botDraw, Math.round(BOT_SEE * 1.1));
-  CV.zs = p && p.alive && p.mode === 'ground' && G.viewChar() === p && Cam.si && Cam.si.mag ? smoothstep01(Cam.ads) : 0;
+  CV.zs = p && p.alive && p.mode === 'ground' && G.viewChar() === p && Cam.si && Cam.si.mag && Scope.S.f >= G.frame - 1 ? Scope.S.k : 0;   // v44.4 렌즈가 열린 만큼
   CV.want = lerp(CV.R, Math.max(CV.R, Math.min(cam.far, BOT_SCOPE)), CV.zs);
   CV.Rs = Math.min(CV.want, W.streamTerrain ? CV.objR : Infinity);
-  if (CV.zs > 0) {   // 조준 방향 원뿔: 화면 대각선 반각 + 0.1 (반동·흔들림·한 프레임 늦은 시야 여유)
-    const cp = Math.cos(p.pitch), hv = cam.fov * DEG / 2;
+  if (CV.zs > 0) {   // 조준 방향 원뿔: 렌즈 안 반각 + 0.05 (반동·흔들림·한 프레임 늦은 시야 여유) — v44.4 렌즈 자리는 본 화면에서 비우므로 맨눈 화면에는 먼 사람이 나오지 않음
+    const cp = Math.cos(p.pitch), hv = Scope.S.fov * DEG / 2, ZS = Scope.S;
     CV.fx = Math.sin(p.yaw) * cp; CV.fy = Math.sin(p.pitch); CV.fz = Math.cos(p.yaw) * cp;
-    CV.cosA = Math.cos(Math.min(1.4, Math.atan(Math.tan(hv) * Math.hypot(1, cam.aspect || 1.78)) + 0.1));
+    CV.cosA = Math.cos(Math.min(1.4, Math.atan(Math.tan(hv) * (ZS.ry + Math.hypot(ZS.cx * (cam.aspect || 1.78), ZS.cy))) + 0.05));
   }
   Body.fogMax.value = fog ? CHAR_FOG : 1;
-  const pxK = (G.renderer.domElement.height || 540) / (2 * Math.tan(cam.fov * DEG / 2));   // d m 앞 1m 가 화면에서 차지하는 화소 = pxK / d
+  const pxK = (G.renderer.domElement.height || 540) / (2 * Math.tan(Scope.viewFov() * DEG / 2));   // d m 앞 1m 가 화면에서 차지하는 화소 = pxK / d (배율 조준경이면 렌즈 안에서)
   CV.farD = Math.max(FAR_MIN, pxK * 1.8 / 5);
   CV.capD = fog ? fog.near + (fog.far - fog.near) * CAP_T : Infinity;
   CV.loD = Math.min(CV.farD, CV.capD);
@@ -1010,7 +1010,7 @@ G.update = function (dt) {
   const lodD = Q.lod || (SETTINGS.quality === 'low' ? 18 : SETTINGS.quality === 'high' ? 45 : 30), shD = Q.shadow || 45;
   const gunD = Math.max(6, Math.round(lodD / 3));   // 데모: 손에 든 총의 정밀 모델 거리 (낮음 6m·보통 10m·높음 15m·엑스트라 23m) — 그 밖은 간략 모델 (20m 밖 총은 몇십 픽셀)
   const V = charView(Q); FarDots.begin();
-  const faceD = (SETTINGS.quality === 'low' ? 6 : SETTINGS.quality === 'medium' ? 8 : SETTINGS.quality === 'extra' ? 12 : 10) * Math.min(6, 70 / Math.max(8, G.camera.fov || 70));
+  const faceD = (SETTINGS.quality === 'low' ? 6 : SETTINGS.quality === 'medium' ? 8 : SETTINGS.quality === 'extra' ? 12 : 10) * Math.min(6, 70 / Math.max(8, Scope.viewFov() || 70));
   if (G.player && G.player.rig) G.player.rig.setFace(true);   // 내 캐릭터: 3인칭·관전에서 보임 (1인칭은 몸이 숨어 그리지 않음)   // v23 그리는 거리·조준경·아주 먼 캐릭터 (위 charView)
   for (const c of CHARS) if (!c.isPlayer && c.mode !== 'plane') {
     const d = Math.hypot(c.pos.x - cam.x, c.pos.z - cam.z);
@@ -1026,15 +1026,16 @@ G.update = function (dt) {
   // 대형 맵: 카메라 주변 지형 스트리밍 + 먼 구역 숨김 (안개 너머 · v23 단 캐릭터를 그리는 거리까지는 보임 — 조준경이면 더 멀리, CV.objR)
   //  v23 조준을 풀어 그리는 거리가 줄면 먼 구역도 바로 숨김 — 0.25초를 기다리면 다시 넓어진 시야에 안개색 건물·나무가 잔뜩 그려졌다
   const objR = Math.max(Q.far * (G.fogK ? G.fogK[1] : 1) * (PERF.on ? PERF.vf : 1), CV.want);   // v34.1 자동 성능 조절로 안개가 가까워지면 먼 구역도 그만큼 숨김
-  if (W.streamTerrain && CV.objR > objR + 20) W.cullChunks(cam.x, cam.z, CV.objR = objR);
+  const objR0 = Math.max(Q.far * (G.fogK ? G.fogK[1] : 1) * (PERF.on ? PERF.vf : 1), CV.R);   // v44.4 맨눈 화면의 거리 (렌즈 안은 objR)
+  if (W.streamTerrain && CV.objR > objR + 20) W.cullChunks(cam.x, cam.z, CV.objR = objR, objR0);
   // v44.1 건물 묶음 칸 · 먼 지형 (02_world.js cullParts): 0.25초마다 · 조준경으로 당기거나 시야가 넓어지면 바로. 잔부품 거리는 배율만큼 멀어진다
-  const zk = Math.max(1, Math.tan(36 * DEG) / Math.tan(G.camera.fov * DEG / 2)), pf = G.scene.fog ? Math.max(G.scene.fog.far, CV.want) + 10 : 1e9;
-  if (W.cullParts && (lootCullT <= dt || zk > CV.zk * 1.08 || pf > CV.pf + 8)) W.cullParts(cam.x, cam.z, CV.pf = pf, (Q.fine || 90) * (CV.zk = zk));
+  const zk = Math.max(1, Math.tan(36 * DEG) / Math.tan(Scope.viewFov() * DEG / 2)), pf = G.scene.fog ? Math.max(G.scene.fog.far, CV.want) + 10 : 1e9, pf0 = G.scene.fog ? Math.max(G.scene.fog.far, CV.R) + 10 : 1e9;
+  if (W.cullParts && (lootCullT <= dt || zk > CV.zk * 1.08 || pf > CV.pf + 8)) W.cullParts(cam.x, cam.z, CV.pf = pf, (Q.fine || 90) * (CV.zk = zk), pf0, Q.fine || 90);
   lootCullT -= dt;
   if (lootCullT <= 0) {
     lootCullT = 0.25;
     for (const it of GROUND) if (it.alive && !it.bx) { const d = Math.hypot(it.x - cam.x, it.z - cam.z); if (d < Q.near) itemMesh(it).visible = true; else if (it.mesh) it.mesh.visible = false; }   // 상자 안 물건은 모델 없음 (상자 하나로)
-    if (W.streamTerrain) { W.streamTerrain(cam.x, cam.z, Q.far + 250, 2); W.cullChunks(cam.x, cam.z, CV.objR = objR); }
+    if (W.streamTerrain) { W.streamTerrain(cam.x, cam.z, Q.far + 250, 2); W.cullChunks(cam.x, cam.z, CV.objR = objR, objR0); }
   }
   Crates.update(cam, Math.max(Q.near * 2, 90), dt);   // v22 시체 상자: 먼 것은 숨기고, 다 비우면 뚜껑이 열림
   // 줍기 대상 표시 링
@@ -1245,8 +1246,7 @@ function loop(ts) {
         if (!G.bgSim && !G.training && !G.dm) ZoneFx.update(dt, true);   // v31.2 결산 화면: 자기장 벽 흐름만 (떠 있던 번개가 멈춘 채 남지 않게)
       }
       if (off) return;
-      G.renderer.render(G.scene, G.camera);
-      if (G.state === 'play') renderViewModel();
+      Scope.draw(G.state === 'play');   // 본 화면 + 뷰모델 (배율 조준경이면 렌즈 안 확대 화면 먼저 — 09_player_scope.js)
       if (G.state === 'play') Models.idle(); else Models.pump(2);   // v22: 경기 중에는 아이콘 미리 그리기를 멈추고, 꼭 필요한 것만 GPU 를 기다리지 않고
     }
   } catch (e) { console.error(e); if (!G._errShown) { G._errShown = true; HUD.toast('오류: ' + e.message, 'warn'); } }
@@ -1281,7 +1281,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { get drawNow() { return drawNow; }, Sky, Photo, DFX, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get LobbyGarage() { return LobbyGarage; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Face, RealBody, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Push, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, VehPaint, VehArt, PaintFx, Veh, Skid, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, SkyTower, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get BotSkin() { return BotSkin; }, get DMX() { return DMX; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Perf() { return Perf; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, DemoBox, LD_DEMO, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { Scope, ScopeEye, get drawNow() { return drawNow; }, Sky, Photo, DFX, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get LobbyGarage() { return LobbyGarage; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Face, RealBody, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Push, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, VehPaint, VehArt, PaintFx, Veh, Skid, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, SkyTower, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get BotSkin() { return BotSkin; }, get DMX() { return DMX; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Perf() { return Perf; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, DemoBox, LD_DEMO, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { Face.tick(false); GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));

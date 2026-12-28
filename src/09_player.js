@@ -324,7 +324,8 @@ function updateCamera(dt) {
   //  v37.93 배율 조준경은 진짜 배율: 화면 가운데 물체가 맨눈(78°)보다 정확히 N배 크게 — tan(시야/2) 를 N 으로 나눔 (예전엔 각도를 나눠 6배가 7.1배·4배가 4.7배로 보였음)
   //   레드닷·홀로·가늠자(1.05~1.3)는 예전처럼 각도를 나눠 그대로
   const fb = (fppBase ? 78 : lerp(72, 78, adsE)) + ((SETTINGS.fov || 72) - 72) * (1 - adsE);
-  cam.fov = si.mag ? magFov(fb, Cam.zoom) : fb / Cam.zoom; cam.updateProjectionMatrix();
+  //  v44.4 배율 조준경은 본 화면을 확대하지 않는다 — 둘레는 맨눈 시야, 렌즈 안만 magFov 로 따로 그림 (09_player_scope.js)
+  cam.fov = si.mag ? fb : fb / Cam.zoom; cam.updateProjectionMatrix();
   // 배율 조준경 흔들림 (호흡). PC는 Shift로 잠시 숨참기
   const swayBase = adsE > 0.5 ? (SCOPE_SWAY[si.key] || 0) : 0;
   const hold = (Input.keys.ShiftLeft || Input.keys.ShiftRight) && swayBase > 0 && Cam.breath > 0;
@@ -373,7 +374,7 @@ function updateCamera(dt) {
   if (G.shake > 0) { G.shake = Math.max(0, G.shake - dt * 2.5); cam.position.x += rnd(-1, 1) * G.shake * 0.15; cam.position.y += rnd(-1, 1) * G.shake * 0.15; }
   cam.updateMatrixWorld();
   Cam.recoilP = lerp(Cam.recoilP, 0, clamp(dt * 9, 0, 1));
-  // 뷰모델: 1인칭이거나 정조준 중일 때. 배율 조준경을 끝까지 당기면 스코프 화면으로 대체
+  // 뷰모델: 1인칭이거나 정조준 중일 때 (v44.4 배율 조준경도 총과 조준경 뒷모습이 그대로 보임)
   const holding = p.alive && !p.knocked && p.mode === 'ground' && !p.veh && (p.heal || p.throwMode || p.throwAnim > 0 || p.nadeQ);
   const mel = !holding && !p.weapon && !!p.melee && p.alive && p.mode === 'ground' && !p.veh;   // v22 근접 무기
   const fists = !holding && !mel && !p.weapon && p.alive && !p.knocked && p.mode === 'ground' && !p.veh && p.anim.guard > 0.02;   // 맨손 가드·주먹
@@ -382,13 +383,14 @@ function updateCamera(dt) {
   // v28.6 UPGRADE 피날레(L7): 맨손·근접으로 넣을 때도 넣기 연출(빛 띠 + 전용 입자) → 다시 꺼내면 총을 새로 만들어 꺼내기 연출 (다른 스킨은 예전처럼 총을 바꿀 때만)
   if (!p.weapon && VM.gun && VM.gun.parent === VM.tilt && fppBase && VM.root.visible && VM.pivot && VM.pivot.visible) { const uX = VM.gun.userData.skin && VM.gun.userData.skin.upgX; if (uX && uX.lv >= 7 && GunSkin.holster(VM.gun, 0.3, p)) { VM.gun = null; VM.key = null; VM.base = null; VM.holT = 0.45; } }
   if (VM.holT > 0) VM.holT -= dt;   // 넣는 총·입자가 사라질 때까지는 뷰모델 장면을 계속 그림 (renderViewModel)
-  VM.active = holding || fists || mel || pickOnly || melOut ? fppBase : !!p.weapon && p.alive && !p.knocked && p.mode === 'ground' && (fppBase || adsE > 0.35) && !(si.mag && adsE > 0.9);
+  VM.active = holding || fists || mel || pickOnly || melOut ? fppBase : !!p.weapon && p.alive && !p.knocked && p.mode === 'ground' && (fppBase || adsE > 0.35);
   VM.root.visible = VM.active;
   if (VM.pivot) VM.pivot.visible = !holding && !fists && !mel && !pickOnly && !melOut;
   if (!(VM.active && (mel || melOut))) KAnim.vmOff();
   if (VM.wasOut && !melOut && p.weapon && p.equipT > 0) VM.eqFrom = Math.max(0.05, p.equipT);   // 넣기가 막 끝남 → 총은 남은 시간 동안 아래에서
   VM.wasOut = melOut;
   if (VM.active) { if (melOut && KAnim.vmOut(dt, p)) { /* 넣는 중 */ } else if (holding) updateHoldVM(dt, p); else if (mel) updateMeleeVM(dt, p); else if (fists) updateFistVM(dt, p); else if (pickOnly) updatePickVM(dt, p); else if (p.weapon) updateViewModel(dt, p, adsE); else VM.root.visible = false; }
+  Scope.update(dt, p, adsE, p.weapon && VM.pivot && VM.pivot.visible ? si : null);
 }
 function updateViewModel(dt, p, adsE) {
   const w = p.weapon, sk = p.skinOf(w.id);
@@ -419,7 +421,8 @@ function updateViewModel(dt, p, adsE) {
   // 살펴보기: 총을 몸 앞으로 들어 한쪽 옆면 → 반대쪽 옆면·윗면을 차례로 보여 줌
   const insU = p.inspectT > 0 ? 1 - p.inspectT / INSPECT_DUR : 0, insE = insU > 0 ? smoothstep01(clamp(insU / 0.16, 0, 1)) * smoothstep01(clamp((1 - insU) / 0.16, 0, 1)) : 0, insB = smoothstep01(clamp((insU - 0.42) / 0.18, 0, 1));
   const pkD = VM.pk ? VM.pk.d * (1 - adsE) : 0, pkW = VM.pk ? VM.pk.w * (1 - adsE) : 0;   // v23 줍기: 총을 조금 내려 비키고 왼손이 내려감
-  const tx = lerp(hx, ax, adsE) + bobX + sprintK * 0.03 + RP.x * rw - 0.05 * insE + 0.035 * pkD, ty = lerp(hy, ay, adsE) + bobY - eq * 0.25 - sprintK * 0.03 + RP.y * rw + 0.03 * insE - 0.07 * pkD, tz = lerp(hz, az, adsE) + Cam.kick * (1 - adsE * 0.5) + RP.z * rw + 0.03 * pkD;
+  const swK = Cam.si && Cam.si.mag ? 0.3 * adsE : 0;   // v44.4 배율 조준경: 숨 흔들림에 조준경도 조금 끌려감
+  const tx = lerp(hx, ax, adsE) + bobX - Cam.swayX * swK + sprintK * 0.03 + RP.x * rw - 0.05 * insE + 0.035 * pkD, ty = lerp(hy, ay, adsE) + bobY - Cam.swayY * swK - eq * 0.25 - sprintK * 0.03 + RP.y * rw + 0.03 * insE - 0.07 * pkD, tz = lerp(hz, az, adsE) + Cam.kick * (1 - adsE * 0.5) + RP.z * rw + 0.03 * pkD;
   //  v23: 다른 뷰모델(근접 무기·회복·맨손 …)이었다가 총으로 돌아온 첫 프레임은 목표 자리에 바로 (예전 자리 — 들어 올린 채 — 에서 출발해 총이 크게 튀어 보이지 않게)
   const k = VM.gunF === G.frame - 1 ? clamp(dt * 22, 0, 1) : 1; VM.gunF = G.frame;
   VM.pivot.position.x = lerp(VM.pivot.position.x, tx, k); VM.pivot.position.y = lerp(VM.pivot.position.y, ty, k); VM.pivot.position.z = lerp(VM.pivot.position.z, tz, k);

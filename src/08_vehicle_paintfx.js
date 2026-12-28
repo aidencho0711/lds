@@ -94,7 +94,7 @@ void main() { float a = 0.0, w = 0.0, e = 1.0 - vU.x * vU.x;
   else { float n = n2(vec2(vU.x * 2.5, vU.y * 4.0)) * 0.6 + n2(vec2(vU.x * 7.0, vU.y * 13.0)) * 0.4; a = max(0.0, e) * smoothstep(0.28, 0.62, n + e * 0.2); w = smoothstep(0.6, 0.8, n) * 0.4; }
   float k = min(a, 1.0) * vC.a; if (k < 0.004) discard; gl_FragColor = vec4(mix(vC.rgb, vec3(1.0), w) * k, k * vU.w); }`;
   const blend = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
-  const POOLS = new Map(), _vs = new THREE.Vector2();
+  const POOLS = new Map(), _vs4 = new THREE.Vector4();
   function pool(sc) {
     let S = POOLS.get(sc); if (S) return S;
     for (const [k, o] of POOLS) if (k !== sc && !o.air) drop(k, o);   // 끝난 경기의 것은 정리 (창고 진열은 남김)
@@ -104,7 +104,7 @@ void main() { float a = 0.0, w = 0.0, e = 1.0 - vU.x * vU.x;
     const pm = new THREE.ShaderMaterial(Object.assign({ uniforms: { uVH: { value: 720 } }, vertexShader: PV, fragmentShader: PF }, blend));
     const qm = new THREE.ShaderMaterial(Object.assign({ vertexShader: QV, fragmentShader: QF, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, blend));
     S.pts = new THREE.Points(pg, pm); S.quads = new THREE.Mesh(qg, qm);
-    S.pts.onBeforeRender = (r) => { r.getDrawingBufferSize(_vs); pm.uniforms.uVH.value = _vs.y; };
+    S.pts.onBeforeRender = (r) => { pm.uniforms.uVH.value = r.getCurrentViewport(_vs4).w; };   // v44.4 지금 그리는 네모의 높이 (배율 조준경 렌즈 안에서도 같은 크기로)
     for (const o of [S.quads, S.pts]) { o.frustumCulled = false; o.visible = false; o.castShadow = o.receiveShadow = false; o.renderOrder = o === S.pts ? 5 : 4; sc.add(o); }
     for (let i = 0; i < NP; i++) S.list.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, c: null, t: 0, max: 1, s: 0, k: 0, r: 0, e: null, ph: 0 });
     POOLS.set(sc, S); return S;

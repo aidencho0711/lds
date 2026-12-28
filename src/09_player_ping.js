@@ -180,7 +180,7 @@ const TeamPing = (() => {
     const cam = G.camera;
     _v.set(x, y, z).applyMatrix4(cam.matrixWorldInverse);
     let edge = true, sx = 0, sy = 0;
-    if (_v.z < -0.3) { _w.copy(_v).applyMatrix4(cam.projectionMatrix); if (Math.abs(_w.x) < 0.97 && Math.abs(_w.y) < 0.95) { edge = false; sx = (_w.x + 1) / 2 * W2; sy = (1 - _w.y) / 2 * H2; } }
+    if (_v.z < -0.3) { Scope.fix(_w.copy(_v).applyMatrix4(cam.projectionMatrix)); if (Math.abs(_w.x) < 0.97 && Math.abs(_w.y) < 0.95) { edge = false; sx = (_w.x + 1) / 2 * W2; sy = (1 - _w.y) / 2 * H2; } }
     if (edge) {
       let dx = _v.x, dy = _v.y; if (Math.hypot(dx, dy) < 1e-3) { dx = 0; dy = -1; }   // 바로 뒤 → 아래쪽
       const mx = W2 / 2 - 46, my = H2 / 2 - 40, k = Math.min(mx / Math.max(1e-6, Math.abs(dx)), my / Math.max(1e-6, Math.abs(dy)));

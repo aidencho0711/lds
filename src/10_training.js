@@ -244,7 +244,7 @@ const Training = (() => {
     nums.push({ x: c.pos.x, y: c.pos.y + 2.25, z: c.pos.z, el, t: 0, life: 1.6, dx: 0 });
   }
   function project(x, y, z, out) {
-    _p.set(x, y, z).project(G.camera);
+    Scope.fix(_p.set(x, y, z).project(G.camera)); if (Scope.S.cov) return false;   // 조준경에 가려진 표적의 표시는 숨김
     if (_p.z > 1 || _p.z < -1) return false;
     out[0] = (_p.x * 0.5 + 0.5) * innerWidth; out[1] = (-_p.y * 0.5 + 0.5) * innerHeight; return true;
   }

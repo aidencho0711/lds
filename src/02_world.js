@@ -1396,11 +1396,13 @@ async function generateWorld(mapId, scene, progress) {
   // 생성용 임시 자료 해제 (스트리밍 클로저가 이 함수 범위를 붙잡고 있어 직접 비워야 GC된다)
   batches.clear(); fpGrid.length = 0; w.footprints.length = 0;
   // 대형 맵 구역 숨김 (카메라 거리 기준)
-  w.cullChunks = (cx, cz, far) => { if (!big) return; for (const e of w.chunkObjs.values()) { const vis = Math.hypot(e.x - cx, e.z - cz) < far + SIZE / CH * 0.75; for (const o of e.objs) o.visible = vis; } };
+  w.far2 = []; w.far2c = [];   // v44.4 배율 조준경으로만 보이는 먼 것 (맨눈 거리 밖 · 렌즈 안 거리 안) — 본 화면을 그리는 동안 숨김 (09_player_scope.js)
+  w.cullChunks = (cx, cz, far, far0 = far) => { if (!big) return; w.far2c.length = 0; const R = SIZE / CH * 0.75; for (const e of w.chunkObjs.values()) { const d = Math.hypot(e.x - cx, e.z - cz), vis = d < far + R, sc = vis && d >= far0 + R; for (const o of e.objs) { o.visible = vis; if (sc) w.far2c.push(o); } } };
 
   // v44.1 칸 숨김: far = 안개 끝(조준경으로 캐릭터를 그리는 거리가 더 멀면 그만큼) · fine = 잔부품 거리 (둘 다 칸의 가까운 쪽 끝 기준)
-  w.cullParts = (cx, cz, far, fine) => {
-    for (const p of PT) p.m.visible = Math.hypot(p.x - cx, p.z - cz) - p.r < (p.fine ? Math.min(far, fine) : far);
+  //  far0 · fine0: 맨눈 거리 (배율 조준경을 보는 동안에만 far · fine 보다 가까움)
+  w.cullParts = (cx, cz, far, fine, far0 = far, fine0 = fine) => {
+    w.far2.length = 0; for (const p of PT) { const d = Math.hypot(p.x - cx, p.z - cz) - p.r, v = p.m.visible = d < (p.fine ? Math.min(far, fine) : far); if (v && d >= (p.fine ? Math.min(far0, fine0) : far0)) w.far2.push(p.m); }
     for (const m of w.terrainLive ? w.terrainLive.values() : w.terrain || []) { const tl = m.userData.tl; if (!tl) continue; const s = tl[0].boundingSphere, g = Math.hypot(s.center.x - cx, s.center.z - cz) - s.radius > far ? tl[1] : tl[0]; if (m.geometry !== g) m.geometry = g; }
   };
 

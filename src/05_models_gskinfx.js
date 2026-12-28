@@ -259,7 +259,7 @@ const SkinFx = (() => {
   // 멀리 있어도 보이도록 화면 크기를 어느 정도 유지 (배율 조준경이면 그만큼 덜 키움)
   function farK(p, lo, hi) {
     const cam = G.camera; if (!cam) return 1;
-    return clamp((p.distanceTo(cam.position) * (cam.fov / 72)) / lo, 1, hi);
+    return clamp((p.distanceTo(cam.position) * (Scope.viewFov() / 72)) / lo, 1, hi);
   }
 
   // ---------- 맞힘 ----------

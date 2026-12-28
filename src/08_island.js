@@ -163,7 +163,7 @@ const Island = (() => {
       const c = t.c, d = t.d;
       const dist = Math.hypot(c.pos.x - cam.position.x, c.pos.z - cam.position.z);
       if (!c.alive || c.mode !== 'ground' || !c.root.visible || dist > 42 || (c === me && G.firstPerson)) { if (!d.hidden) d.hidden = true; continue; }
-      _v.set(c.pos.x, c.pos.y + c.height + 0.42, c.pos.z).project(cam);
+      Scope.fix(_v.set(c.pos.x, c.pos.y + c.height + 0.42, c.pos.z).project(cam));
       if (_v.z > 1 || _v.x < -1.2 || _v.x > 1.2 || _v.y < -1.2 || _v.y > 1.2) { if (!d.hidden) d.hidden = true; continue; }
       if (d.hidden) d.hidden = false;
       const x = (_v.x + 1) / 2 * Wd, y = (1 - _v.y) / 2 * Hd, s = clamp(1.25 - dist / 45, 0.55, 1.1);

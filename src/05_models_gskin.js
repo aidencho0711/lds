@@ -1720,7 +1720,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a, vB = 1.0;
   if (vS > 1.5) { float t = fract(vS) * 6.2832; q = mat2(cos(t), sin(t), -sin(t), cos(t)) * q; q.x /= 0.3 + 0.7 * abs(cos(t * 2.0 + 0.6)); float y = q.y + 0.4, w = 0.33 * sin(3.1416 * pow(clamp(y / 0.8, 0.0, 1.0), 0.72)) , n = 0.36 - 0.1 * smoothstep(0.09, 0.0, abs(q.x)); a = smoothstep(w + 0.02, w - 0.03, abs(q.x)) * step(0.0, y) * smoothstep(n + 0.03, n - 0.02, q.y); vB = 0.72 + 0.5 * smoothstep(0.0, 0.75, y) - 0.35 * smoothstep(0.03, 0.0, abs(q.x)); }
   else if (vS > 0.5) { vec2 r = abs(q); a = step(max(r.x, r.y), 0.36); } else { float d = clamp(1.0 - length(q) * 2.0, 0.0, 1.0); a = d * d * (0.6 + 0.4 * d); }
   if (a * vA < 0.004) discard; float k = vA * a; gl_FragColor = vec4(vC * vB * k, k * vO); }`;
-  const POOLS = new Map(), _vs = new THREE.Vector2(), _col = new THREE.Color();
+  const POOLS = new Map(), _vs4 = new THREE.Vector4(), _col = new THREE.Color();
   function pool(sc) {
     let P = POOLS.get(sc);
     if (!P) {
@@ -1730,7 +1730,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a, vB = 1.0;
       const mat = new THREE.ShaderMaterial({ uniforms: { uVH: { value: 720 } }, vertexShader: PV, fragmentShader: PF, transparent: true, depthWrite: false,
         blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
       const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 5;
-      pts.onBeforeRender = (r) => { r.getDrawingBufferSize(_vs); mat.uniforms.uVH.value = _vs.y; };
+      pts.onBeforeRender = (r) => { mat.uniforms.uVH.value = r.getCurrentViewport(_vs4).w; };   // v44.4 지금 그리는 네모의 높이 (배율 조준경 렌즈 안에서도 같은 크기로)
       sc.add(pts);
       P = { sc, pts, geo, list: [], i: 0, used: 0, warm: 0 };
       for (let i = 0; i < N_POOL; i++) P.list.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), c: [1, 1, 1], life: 0, max: 1, g: 0, drag: 0, size: 0, grow: 0, a: 1, sq: 0, so: 0 });
