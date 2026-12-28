@@ -510,10 +510,10 @@ const HUD = (() => {
     const chOn = ground && adsE < 0.3; setSt($('crosshair'), 'display', chOn ? '' : 'none'); Xhair.frame(p, dt, chOn);
     // 배율 조준경: 렌즈 안에만 조준선 (확대 화면 · 조준경은 09_player_scope.js) / 레드닷·홀로: 유리 위에 빛나는 조준점
     const scopeOn = ground && si && si.mag && Scope.live && Scope.S.k > 0.3, sr = $('scopeRet'); if (sr.hidden === scopeOn) sr.hidden = !scopeOn;
-    if (scopeOn) { const R = Scope.S.r0 * innerHeight / 2, id = p.weapon ? p.weapon.id : 'm416', k = si.key + id + innerWidth + 'x' + innerHeight; if (scopeKey !== k) { drawRet(si.key, R, id, si.zoom); scopeKey = k; } setSt(sr, 'opacity', clamp((Scope.S.k - 0.3) / 0.5, 0, 1).toFixed(2)); retClip(sr, R); }
+    if (scopeOn) { const R = Scope.S.r0 * innerHeight / 2, id = p.weapon ? p.weapon.id : 'm416', k = si.key + id + innerWidth + 'x' + innerHeight + '@' + window.devicePixelRatio + (fontsIn ? 'f' : ''); if (scopeKey !== k) { Reticle.scope(sr, si.key, R, id, si.zoom); scopeKey = k; } setSt(sr, 'opacity', clamp((Scope.S.k - 0.3) / 0.5, 0, 1).toFixed(2)); Reticle.clip(sr); }
     const rt = $('reticle'), dotOn = ground && si && (si.key === 'reddot' || si.key === 'holo') && adsE > 0.8 && !p.rl;
     rt.hidden = !dotOn;
-    if (dotOn) { if (reticleKey !== si.key + innerHeight) { drawDot(si.key); reticleKey = si.key + innerHeight; } rt.style.opacity = clamp((adsE - 0.8) / 0.15, 0, 1); }
+    if (dotOn) { const k = si.key + innerWidth + 'x' + innerHeight + '@' + window.devicePixelRatio; if (reticleKey !== k) { Reticle.dot(rt, si.key); reticleKey = k; } else if (si.key === 'holo') Reticle.shimmer(rt); rt.style.opacity = clamp((adsE - 0.8) / 0.15, 0, 1); }
     const br = $('breath'); br.hidden = !(scopeOn && !IS_TOUCH && SCOPE_SWAY[si.key]);
     if (!br.hidden) br.firstElementChild.style.width = Math.round(Cam.breath * 100) + '%';
     if (hmT > 0) { hmT -= dt; if (hmT <= 0) $('hitmark').style.opacity = 0; }
@@ -818,98 +818,8 @@ const HUD = (() => {
   // ---------- 설정 ---------- (v29.2: 10_settings.js SetUI 로 옮김)
   function renderSettings() { SetUI.render(); }
 
-  // ---------- 조준경 화면 ----------
-  //  v44.4 화면 전체를 덮던 검은 판은 없앰 — 조준경 뒷모습은 3D(05_models_eye.js), 확대는 렌즈 안만(09_player_scope.js). 여기는 렌즈 속 조준선(#scopeRet)만:
-  //   늘 화면 가운데 = 탄이 가는 곳 · 렌즈 원으로 잘림(조준경이 흔들리면 자르는 원만 움직임) · 크기·굵기는 렌즈 반지름 R 비례 → 폰 가로(높이 412)와 PC(720~1440)에서 같은 모양
-  let scopeKey = '', reticleKey = '';
-  function retClip(sr, R) {
-    const z = Scope.S, c = Math.ceil(R * 2.5) / 2;
-    setSt(sr, 'clipPath', 'circle(' + (z.ry * innerHeight / 2 * 0.985).toFixed(1) + 'px at ' + (c + z.cx * innerWidth / 2).toFixed(1) + 'px ' + (c - z.cy * innerHeight / 2).toFixed(1) + 'px)');
-  }
-  // 조준선 그림 — 검은 선(ink) + 빛나는 붉은 부분(lit) · E = 렌즈 밖까지(판이 어긋나도 끝이 보이지 않게)
-  //  marks(최소 간격) = 그 총의 실제 탄낙(06_ballistics.js)에서 계산한 거리 눈금 [화면 아래로 px, 백 m] — 조준점 대신 그 눈금을 적에게 맞추면 그 거리에서 맞음 · F = 1 라디안의 화소 수
-  const ARMS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  const RETICLES = {
-    // 2배: 굵은 기둥 → 가는 십자(위는 비움) · 붉은 원 + 점 (가까운 거리 빠른 조준)
-    x2({ c, cx, cy, R, k, E, L, lit }) {
-      L(cx - E, cy, cx - R * 0.68, cy, 3.4 * k); L(cx + R * 0.68, cy, cx + E, cy, 3.4 * k); L(cx, cy + R * 0.68, cx, cy + E, 3.4 * k);
-      L(cx - R * 0.68, cy, cx - R * 0.2, cy, 1.2 * k); L(cx + R * 0.2, cy, cx + R * 0.68, cy, 1.2 * k); L(cx, cy + R * 0.2, cx, cy + R * 0.68, 1.6 * k);
-      lit(() => { c.lineWidth = 1.8 * k; c.beginPath(); c.arc(cx, cy, R * 0.15, 0, TAU); c.stroke(); c.beginPath(); c.arc(cx, cy, 2.3 * k, 0, TAU); c.fill(); });
-    },
-    // 3배: 붉은 말굽(아래가 트임) + 가운데 점 · 아래로 낙차 점·눈금(백 m)
-    x3({ c, cx, cy, R, k, E, L, D, T, lit, marks }) {
-      L(cx - E, cy, cx - R * 0.62, cy, 3.6 * k); L(cx + R * 0.62, cy, cx + E, cy, 3.6 * k); L(cx, cy + R * 0.62, cx, cy + E, 3.6 * k);
-      L(cx - R * 0.62, cy, cx - R * 0.13, cy, 1.1 * k); L(cx + R * 0.13, cy, cx + R * 0.62, cy, 1.1 * k); L(cx, cy + R * 0.11, cx, cy + R * 0.62, 1 * k);
-      marks(6 * k).forEach(([y, n], i) => { const w = R * Math.max(0.02, 0.05 - i * 0.008), s = i % 2 ? -1 : 1; L(cx - w, cy + y, cx + w, cy + y, 1.2 * k); D(cx, cy + y, 1.5 * k); T(n, cx + s * (w + 4 * k), cy + y, s > 0 ? 'left' : 'right'); });
-      lit(() => { c.lineWidth = 2.3 * k; c.beginPath(); c.arc(cx, cy, R * 0.075, Math.PI * 0.5 + 0.6, Math.PI * 2.5 - 0.6); c.stroke(); c.beginPath(); c.arc(cx, cy, 2 * k, 0, TAU); c.fill(); });
-    },
-    // 4배: 빛나는 쐐기(광섬유 주황) · 굵은 옆 기둥 · 아래 낙차 사다리(백 m, 멀수록 좁게)
-    x4({ c, cx, cy, R, k, E, L, T, lit, marks }) {
-      L(cx - E, cy, cx - R * 0.55, cy, 4 * k); L(cx + R * 0.55, cy, cx + E, cy, 4 * k); L(cx, cy + R * 0.66, cx, cy + E, 4 * k);
-      L(cx - R * 0.55, cy, cx - R * 0.09, cy, 1.1 * k); L(cx + R * 0.09, cy, cx + R * 0.55, cy, 1.1 * k); L(cx, cy + R * 0.075, cx, cy + R * 0.66, 1.2 * k);
-      marks(6 * k).forEach(([y, n], i) => { const w = R * Math.max(0.028, 0.075 - i * 0.011), s = i % 2 ? 1 : -1; L(cx - w, cy + y, cx + w, cy + y, 1.3 * k); T(n, cx + s * (w + 4 * k), cy + y, s > 0 ? 'left' : 'right'); });
-      lit(() => { c.lineWidth = 2.7 * k; c.lineJoin = 'miter'; c.beginPath(); c.moveTo(cx - R * 0.045, cy + R * 0.052); c.lineTo(cx, cy); c.lineTo(cx + R * 0.045, cy + R * 0.052); c.stroke(); c.lineWidth = 1.4 * k; c.beginPath(); c.moveTo(cx, cy + R * 0.012); c.lineTo(cx, cy + R * 0.05); c.stroke(); }, '#ff5a22');
-    },
-    // 6배: 밀 도트 듀플렉스 — 굵은 기둥 · 가는 십자 · 옆 · 위 팔마다 점(5밀 = 100m 에서 0.5m 간격, 앞지르기 어림) · 아래는 거리 눈금 · 가운데 붉은 점
-    x6({ c, cx, cy, R, k, E, L, D, T, lit, marks, F }) {
-      for (const [dx, dy] of ARMS) {
-        L(cx + dx * E, cy + dy * E, cx + dx * R * 0.46, cy + dy * R * 0.46, 4.4 * k); L(cx + dx * R * 0.46, cy + dy * R * 0.46, cx + dx * R * 0.012, cy + dy * R * 0.012, 1 * k);
-        if (dy <= 0) for (let i = 1; F * 0.005 * i < R * 0.44; i++) D(cx + dx * F * 0.005 * i, cy + dy * F * 0.005 * i, (i % 5 ? 1.6 : 2.3) * k);
-      }
-      marks(7 * k).forEach(([y, n], i) => { const w = R * 0.034, s = i % 2 ? -1 : 1; L(cx - w, cy + y, cx + w, cy + y, 1.2 * k); T(n, cx + s * (w + 4 * k), cy + y, s > 0 ? 'left' : 'right'); });
-      lit(() => { c.beginPath(); c.arc(cx, cy, 2 * k, 0, TAU); c.fill(); });
-    },
-    // 8배: 정밀 트리 — 옆 · 위 팔에 2밀 눈금(10밀마다 길게 + 숫자) · 아래로 거리 눈금마다 앞지르기 점(4밀 간격)이 늘어나는 트리 · 떠 있는 붉은 점 + 가는 고리
-    x8({ c, cx, cy, R, k, E, L, D, T, lit, marks, F }) {
-      for (const [dx, dy] of ARMS) {
-        L(cx + dx * E, cy + dy * E, cx + dx * R * 0.62, cy + dy * R * 0.62, 4 * k); L(cx + dx * R * 0.62, cy + dy * R * 0.62, cx + dx * R * 0.024, cy + dy * R * 0.024, 0.9 * k);
-        if (dy <= 0) for (let i = 1, u = F * 0.002; u * i < R * (dy ? 0.3 : 0.6); i++) {
-          const h = R * (i % 5 ? 0.011 : 0.026), x = cx + dx * u * i, y = cy + dy * u * i; L(x - dy * h, y - dx * h, x + dy * h, y + dx * h, (i % 5 ? 0.8 : 1.1) * k);
-          if (!(i % 5) && dx > 0) T(String(i * 2), x, y - R * 0.045, 'center');
-        }
-      }
-      marks(8 * k).forEach(([y, n], i) => {
-        const w = R * 0.026, u = F * 0.004; L(cx - w, cy + y, cx + w, cy + y, 1.1 * k); T(n, cx - R * 0.036 - u * (i + 1) - 3 * k, cy + y, 'right');
-        for (let j = 1; j <= i + 1; j++) for (const s of [-1, 1]) D(cx + s * (w + u * j * 0.999), cy + y, 1.05 * k);
-      });
-      lit(() => { c.beginPath(); c.arc(cx, cy, 1.8 * k, 0, TAU); c.fill(); c.globalAlpha = 0.8; c.lineWidth = 1.1 * k; c.beginPath(); c.arc(cx, cy, R * 0.022, 0, TAU); c.stroke(); }, '#ff3328');
-    },
-    // Win94 고전 듀플렉스: 바깥 굵은 기둥 + 가운데 가는 십자 (빛나는 점 없음)
-    w94({ cx, cy, R, k, E, L }) { for (const [dx, dy] of ARMS) { L(cx + dx * E, cy + dy * E, cx + dx * R * 0.3, cy + dy * R * 0.3, 5 * k); L(cx + dx * R * 0.3, cy + dy * R * 0.3, cx, cy, 1.1 * k); } },
-  };
-  function drawRet(key, R, id, zoom) {
-    const F = innerHeight / 2 / Math.tan(magFov(78, zoom) * DEG / 2), mx = ITEMS[id] && ITEMS[id].range ? ITEMS[id].range * 2.4 : 600;
-    const marks = (gap) => { const o = []; let last = 0; for (const n of [2, 3, 4, 5, 6, 7, 8, 10]) { const y = Bal.hold(id, n * 100) / (n * 100) * F; if (n * 100 > mx || y > R * 0.82) break; if (y - last < gap) continue; o.push([y, String(n)]); last = y; } return o; };
-    const cv = $('scopeRet'), dpr = Math.min(2, window.devicePixelRatio || 1), S = Math.ceil(R * 2.5);
-    cv.width = cv.height = Math.round(S * dpr); cv.style.width = cv.style.height = S + 'px';
-    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, S, S);
-    const ink = 'rgba(5,5,6,0.94)', cx = S / 2, cy = S / 2, k = Math.max(0.75, R / 300), E = R * 1.2; c.lineCap = 'butt';
-    const L = (x0, y0, x1, y1, w) => { c.strokeStyle = ink; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
-    const D = (x, y, r) => { c.fillStyle = ink; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
-    const T = (s, x, y, al) => { c.fillStyle = ink; c.font = '600 ' + Math.round(11 * k) + 'px "Saira Condensed", Arial, sans-serif'; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(s, x, y); };
-    const lit = (fn, col) => { c.save(); c.shadowColor = 'rgba(255,46,26,0.9)'; c.shadowBlur = 6 * k; c.strokeStyle = c.fillStyle = col || '#ff3b2f'; fn(); c.restore(); };
-    (RETICLES[key] || RETICLES.x4)({ c, cx, cy, R, k, E, L, D, T, lit, marks, F });
-  }
-  // 레드닷 · 홀로 (#reticle · 화면 높이 비례): 레드닷 = 또렷한 점 하나(번짐 + 뜨거운 가운데) · 홀로 = 원 + 위·옆 안쪽 눈금 + 아래 낙차 점 + 가운데 점, 홀로그램 잔 알갱이
-  function drawDot(key) {
-    const cv = $('reticle'), dpr = Math.min(2, window.devicePixelRatio || 1), H = window.innerHeight, S = Math.round(Math.max(110, H * 0.2));
-    cv.width = cv.height = Math.round(S * dpr); cv.style.width = cv.style.height = S + 'px';
-    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, S, S);
-    const x = S / 2, y = S / 2, k = Math.max(0.8, H / 720);
-    if (key === 'reddot') {
-      const r = 2.5 * k, bl = c.createRadialGradient(x, y, 0, x, y, r * 4.5); bl.addColorStop(0, 'rgba(255,70,40,0.5)'); bl.addColorStop(0.35, 'rgba(255,40,25,0.16)'); bl.addColorStop(1, 'rgba(255,30,20,0)');
-      c.fillStyle = bl; c.beginPath(); c.arc(x, y, r * 4.5, 0, TAU); c.fill();
-      c.shadowColor = 'rgba(255,40,25,0.95)'; c.shadowBlur = 4 * k; c.fillStyle = '#ff2b1c'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
-      c.shadowBlur = 0; c.fillStyle = 'rgba(255,214,190,0.95)'; c.beginPath(); c.arc(x, y, r * 0.42, 0, TAU); c.fill();
-      return;
-    }
-    const R = Math.max(18, H * 0.036), rnd = mulberry32(4117);
-    c.fillStyle = 'rgba(255,70,50,0.18)'; for (let i = 0; i < 160; i++) { const a = rnd() * TAU, d = R * (0.82 + rnd() * 0.36); c.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 0.9 * k, 0.9 * k); }
-    c.shadowColor = 'rgba(255,50,30,0.9)'; c.shadowBlur = 5 * k; c.strokeStyle = c.fillStyle = '#ff3d2e'; c.lineWidth = 1.7 * k; c.lineCap = 'round';
-    c.beginPath(); c.arc(x, y, R, 0, TAU); c.stroke();
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, -1]]) { c.beginPath(); c.moveTo(x + dx * R, y + dy * R); c.lineTo(x + dx * R * 0.76, y + dy * R * 0.76); c.stroke(); }
-    c.beginPath(); c.arc(x, y + R * 0.55, 1.5 * k, 0, TAU); c.fill(); c.beginPath(); c.arc(x, y, 1.9 * k, 0, TAU); c.fill();
-  }
+  // 조준경 속 조준선(#scopeRet · #reticle): 10_hud_reticle.js — 여기는 다시 그릴 때만 가리는 열쇠 (조준경 · 총 · 화면 크기 · 화소 · 글꼴)
+  let scopeKey = '', reticleKey = '', fontsIn = !document.fonts || document.fonts.status === 'loaded'; if (!fontsIn) document.fonts.ready.then(() => { fontsIn = true; });
 
   // ---------- 로비 ----------
   // 파티: 방장만 공통 설정(모드·팀 구성·시간대·난이도)을 바꾼다. 팀 구성은 파티 인원보다 작은 것을 고를 수 없다

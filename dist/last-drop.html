@@ -4394,7 +4394,7 @@ body.lite .panel-pane, body.lite .op-card, body.lite .rank-card { background-col
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v44.51</div>
+    <div class="bs-ver">v44.6</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -63623,6 +63623,14 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v44.6', d: '2026-12-28', t: '중간 업데이트 — 조준경 속 조준선을 실제처럼', items: [
+    '홀로그램 · 2 · 3 · 4 · 6 · 8배율 · Win94 조준경의 조준선을 모두 새로 그렸습니다 (레드 도트는 그대로) — 유리에 새긴 듯 또렷한 검은 선, 끝이 뾰족한 기둥, 깊은 붉은 불빛, 불빛에 물든 가운데 선',
+    '홀로그램 — 레이저 알갱이로 맺힌 가는 원과 점. 시선을 움직이면 알갱이가 반짝이고, 원이 조금 작아져 창 안이 더 잘 보입니다',
+    '2배율은 네 조각 원, 3배율은 말굽, 4배율은 쐐기, 6배율은 점 눈금, 8배율은 거리마다 넓어지는 나무 눈금 — 배율마다 모양이 확실히 다릅니다',
+    '4배율 왼쪽 아래에 거리 재기 곡선이 생겼습니다 — 서 있는 적의 발을 아래 선에 놓고 머리가 닿는 숫자를 읽으면 그 거리(백 m)입니다',
+    '옆 눈금도 진짜 크기입니다 — 6 · 8배율 옆의 숫자 10 은 100m 에서 1m, 200m 에서 2m 폭입니다. 움직이는 적을 얼마나 앞서 쏠지 어림할 때 쓰세요',
+    '휴대폰처럼 화소가 촘촘한 화면에서 조준선이 흐릿하던 것을 고쳤습니다 · 아래 거리 눈금은 지금처럼 든 총의 실제 낙차를 따릅니다',
+  ] },
   { v: 'v44.51', d: '2026-12-28', t: 'Win94 「ABYSS TIDE」 조준 화면 고침', items: [
     'Win94 업그레이드 스킨 「ABYSS TIDE」 를 끼고 조준하면 렌즈 안이 파란색으로만 보이던 문제를 고쳤습니다 — 스킨 조준경의 뒤쪽 유리가 확대 화면을 가리고 있었습니다 (모든 단계)',
     '이 스킨의 조준경 뒷모습도 스킨에 맞춰 짙은 남빛 강철과 은빛 테로 바뀌었습니다',
@@ -73553,10 +73561,10 @@ const HUD = (() => {
     const chOn = ground && adsE < 0.3; setSt($('crosshair'), 'display', chOn ? '' : 'none'); Xhair.frame(p, dt, chOn);
     // 배율 조준경: 렌즈 안에만 조준선 (확대 화면 · 조준경은 09_player_scope.js) / 레드닷·홀로: 유리 위에 빛나는 조준점
     const scopeOn = ground && si && si.mag && Scope.live && Scope.S.k > 0.3, sr = $('scopeRet'); if (sr.hidden === scopeOn) sr.hidden = !scopeOn;
-    if (scopeOn) { const R = Scope.S.r0 * innerHeight / 2, id = p.weapon ? p.weapon.id : 'm416', k = si.key + id + innerWidth + 'x' + innerHeight; if (scopeKey !== k) { drawRet(si.key, R, id, si.zoom); scopeKey = k; } setSt(sr, 'opacity', clamp((Scope.S.k - 0.3) / 0.5, 0, 1).toFixed(2)); retClip(sr, R); }
+    if (scopeOn) { const R = Scope.S.r0 * innerHeight / 2, id = p.weapon ? p.weapon.id : 'm416', k = si.key + id + innerWidth + 'x' + innerHeight + '@' + window.devicePixelRatio + (fontsIn ? 'f' : ''); if (scopeKey !== k) { Reticle.scope(sr, si.key, R, id, si.zoom); scopeKey = k; } setSt(sr, 'opacity', clamp((Scope.S.k - 0.3) / 0.5, 0, 1).toFixed(2)); Reticle.clip(sr); }
     const rt = $('reticle'), dotOn = ground && si && (si.key === 'reddot' || si.key === 'holo') && adsE > 0.8 && !p.rl;
     rt.hidden = !dotOn;
-    if (dotOn) { if (reticleKey !== si.key + innerHeight) { drawDot(si.key); reticleKey = si.key + innerHeight; } rt.style.opacity = clamp((adsE - 0.8) / 0.15, 0, 1); }
+    if (dotOn) { const k = si.key + innerWidth + 'x' + innerHeight + '@' + window.devicePixelRatio; if (reticleKey !== k) { Reticle.dot(rt, si.key); reticleKey = k; } else if (si.key === 'holo') Reticle.shimmer(rt); rt.style.opacity = clamp((adsE - 0.8) / 0.15, 0, 1); }
     const br = $('breath'); br.hidden = !(scopeOn && !IS_TOUCH && SCOPE_SWAY[si.key]);
     if (!br.hidden) br.firstElementChild.style.width = Math.round(Cam.breath * 100) + '%';
     if (hmT > 0) { hmT -= dt; if (hmT <= 0) $('hitmark').style.opacity = 0; }
@@ -73861,98 +73869,8 @@ const HUD = (() => {
   // ---------- 설정 ---------- (v29.2: 10_settings.js SetUI 로 옮김)
   function renderSettings() { SetUI.render(); }
 
-  // ---------- 조준경 화면 ----------
-  //  v44.4 화면 전체를 덮던 검은 판은 없앰 — 조준경 뒷모습은 3D(05_models_eye.js), 확대는 렌즈 안만(09_player_scope.js). 여기는 렌즈 속 조준선(#scopeRet)만:
-  //   늘 화면 가운데 = 탄이 가는 곳 · 렌즈 원으로 잘림(조준경이 흔들리면 자르는 원만 움직임) · 크기·굵기는 렌즈 반지름 R 비례 → 폰 가로(높이 412)와 PC(720~1440)에서 같은 모양
-  let scopeKey = '', reticleKey = '';
-  function retClip(sr, R) {
-    const z = Scope.S, c = Math.ceil(R * 2.5) / 2;
-    setSt(sr, 'clipPath', 'circle(' + (z.ry * innerHeight / 2 * 0.985).toFixed(1) + 'px at ' + (c + z.cx * innerWidth / 2).toFixed(1) + 'px ' + (c - z.cy * innerHeight / 2).toFixed(1) + 'px)');
-  }
-  // 조준선 그림 — 검은 선(ink) + 빛나는 붉은 부분(lit) · E = 렌즈 밖까지(판이 어긋나도 끝이 보이지 않게)
-  //  marks(최소 간격) = 그 총의 실제 탄낙(06_ballistics.js)에서 계산한 거리 눈금 [화면 아래로 px, 백 m] — 조준점 대신 그 눈금을 적에게 맞추면 그 거리에서 맞음 · F = 1 라디안의 화소 수
-  const ARMS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  const RETICLES = {
-    // 2배: 굵은 기둥 → 가는 십자(위는 비움) · 붉은 원 + 점 (가까운 거리 빠른 조준)
-    x2({ c, cx, cy, R, k, E, L, lit }) {
-      L(cx - E, cy, cx - R * 0.68, cy, 3.4 * k); L(cx + R * 0.68, cy, cx + E, cy, 3.4 * k); L(cx, cy + R * 0.68, cx, cy + E, 3.4 * k);
-      L(cx - R * 0.68, cy, cx - R * 0.2, cy, 1.2 * k); L(cx + R * 0.2, cy, cx + R * 0.68, cy, 1.2 * k); L(cx, cy + R * 0.2, cx, cy + R * 0.68, 1.6 * k);
-      lit(() => { c.lineWidth = 1.8 * k; c.beginPath(); c.arc(cx, cy, R * 0.15, 0, TAU); c.stroke(); c.beginPath(); c.arc(cx, cy, 2.3 * k, 0, TAU); c.fill(); });
-    },
-    // 3배: 붉은 말굽(아래가 트임) + 가운데 점 · 아래로 낙차 점·눈금(백 m)
-    x3({ c, cx, cy, R, k, E, L, D, T, lit, marks }) {
-      L(cx - E, cy, cx - R * 0.62, cy, 3.6 * k); L(cx + R * 0.62, cy, cx + E, cy, 3.6 * k); L(cx, cy + R * 0.62, cx, cy + E, 3.6 * k);
-      L(cx - R * 0.62, cy, cx - R * 0.13, cy, 1.1 * k); L(cx + R * 0.13, cy, cx + R * 0.62, cy, 1.1 * k); L(cx, cy + R * 0.11, cx, cy + R * 0.62, 1 * k);
-      marks(6 * k).forEach(([y, n], i) => { const w = R * Math.max(0.02, 0.05 - i * 0.008), s = i % 2 ? -1 : 1; L(cx - w, cy + y, cx + w, cy + y, 1.2 * k); D(cx, cy + y, 1.5 * k); T(n, cx + s * (w + 4 * k), cy + y, s > 0 ? 'left' : 'right'); });
-      lit(() => { c.lineWidth = 2.3 * k; c.beginPath(); c.arc(cx, cy, R * 0.075, Math.PI * 0.5 + 0.6, Math.PI * 2.5 - 0.6); c.stroke(); c.beginPath(); c.arc(cx, cy, 2 * k, 0, TAU); c.fill(); });
-    },
-    // 4배: 빛나는 쐐기(광섬유 주황) · 굵은 옆 기둥 · 아래 낙차 사다리(백 m, 멀수록 좁게)
-    x4({ c, cx, cy, R, k, E, L, T, lit, marks }) {
-      L(cx - E, cy, cx - R * 0.55, cy, 4 * k); L(cx + R * 0.55, cy, cx + E, cy, 4 * k); L(cx, cy + R * 0.66, cx, cy + E, 4 * k);
-      L(cx - R * 0.55, cy, cx - R * 0.09, cy, 1.1 * k); L(cx + R * 0.09, cy, cx + R * 0.55, cy, 1.1 * k); L(cx, cy + R * 0.075, cx, cy + R * 0.66, 1.2 * k);
-      marks(6 * k).forEach(([y, n], i) => { const w = R * Math.max(0.028, 0.075 - i * 0.011), s = i % 2 ? 1 : -1; L(cx - w, cy + y, cx + w, cy + y, 1.3 * k); T(n, cx + s * (w + 4 * k), cy + y, s > 0 ? 'left' : 'right'); });
-      lit(() => { c.lineWidth = 2.7 * k; c.lineJoin = 'miter'; c.beginPath(); c.moveTo(cx - R * 0.045, cy + R * 0.052); c.lineTo(cx, cy); c.lineTo(cx + R * 0.045, cy + R * 0.052); c.stroke(); c.lineWidth = 1.4 * k; c.beginPath(); c.moveTo(cx, cy + R * 0.012); c.lineTo(cx, cy + R * 0.05); c.stroke(); }, '#ff5a22');
-    },
-    // 6배: 밀 도트 듀플렉스 — 굵은 기둥 · 가는 십자 · 옆 · 위 팔마다 점(5밀 = 100m 에서 0.5m 간격, 앞지르기 어림) · 아래는 거리 눈금 · 가운데 붉은 점
-    x6({ c, cx, cy, R, k, E, L, D, T, lit, marks, F }) {
-      for (const [dx, dy] of ARMS) {
-        L(cx + dx * E, cy + dy * E, cx + dx * R * 0.46, cy + dy * R * 0.46, 4.4 * k); L(cx + dx * R * 0.46, cy + dy * R * 0.46, cx + dx * R * 0.012, cy + dy * R * 0.012, 1 * k);
-        if (dy <= 0) for (let i = 1; F * 0.005 * i < R * 0.44; i++) D(cx + dx * F * 0.005 * i, cy + dy * F * 0.005 * i, (i % 5 ? 1.6 : 2.3) * k);
-      }
-      marks(7 * k).forEach(([y, n], i) => { const w = R * 0.034, s = i % 2 ? -1 : 1; L(cx - w, cy + y, cx + w, cy + y, 1.2 * k); T(n, cx + s * (w + 4 * k), cy + y, s > 0 ? 'left' : 'right'); });
-      lit(() => { c.beginPath(); c.arc(cx, cy, 2 * k, 0, TAU); c.fill(); });
-    },
-    // 8배: 정밀 트리 — 옆 · 위 팔에 2밀 눈금(10밀마다 길게 + 숫자) · 아래로 거리 눈금마다 앞지르기 점(4밀 간격)이 늘어나는 트리 · 떠 있는 붉은 점 + 가는 고리
-    x8({ c, cx, cy, R, k, E, L, D, T, lit, marks, F }) {
-      for (const [dx, dy] of ARMS) {
-        L(cx + dx * E, cy + dy * E, cx + dx * R * 0.62, cy + dy * R * 0.62, 4 * k); L(cx + dx * R * 0.62, cy + dy * R * 0.62, cx + dx * R * 0.024, cy + dy * R * 0.024, 0.9 * k);
-        if (dy <= 0) for (let i = 1, u = F * 0.002; u * i < R * (dy ? 0.3 : 0.6); i++) {
-          const h = R * (i % 5 ? 0.011 : 0.026), x = cx + dx * u * i, y = cy + dy * u * i; L(x - dy * h, y - dx * h, x + dy * h, y + dx * h, (i % 5 ? 0.8 : 1.1) * k);
-          if (!(i % 5) && dx > 0) T(String(i * 2), x, y - R * 0.045, 'center');
-        }
-      }
-      marks(8 * k).forEach(([y, n], i) => {
-        const w = R * 0.026, u = F * 0.004; L(cx - w, cy + y, cx + w, cy + y, 1.1 * k); T(n, cx - R * 0.036 - u * (i + 1) - 3 * k, cy + y, 'right');
-        for (let j = 1; j <= i + 1; j++) for (const s of [-1, 1]) D(cx + s * (w + u * j * 0.999), cy + y, 1.05 * k);
-      });
-      lit(() => { c.beginPath(); c.arc(cx, cy, 1.8 * k, 0, TAU); c.fill(); c.globalAlpha = 0.8; c.lineWidth = 1.1 * k; c.beginPath(); c.arc(cx, cy, R * 0.022, 0, TAU); c.stroke(); }, '#ff3328');
-    },
-    // Win94 고전 듀플렉스: 바깥 굵은 기둥 + 가운데 가는 십자 (빛나는 점 없음)
-    w94({ cx, cy, R, k, E, L }) { for (const [dx, dy] of ARMS) { L(cx + dx * E, cy + dy * E, cx + dx * R * 0.3, cy + dy * R * 0.3, 5 * k); L(cx + dx * R * 0.3, cy + dy * R * 0.3, cx, cy, 1.1 * k); } },
-  };
-  function drawRet(key, R, id, zoom) {
-    const F = innerHeight / 2 / Math.tan(magFov(78, zoom) * DEG / 2), mx = ITEMS[id] && ITEMS[id].range ? ITEMS[id].range * 2.4 : 600;
-    const marks = (gap) => { const o = []; let last = 0; for (const n of [2, 3, 4, 5, 6, 7, 8, 10]) { const y = Bal.hold(id, n * 100) / (n * 100) * F; if (n * 100 > mx || y > R * 0.82) break; if (y - last < gap) continue; o.push([y, String(n)]); last = y; } return o; };
-    const cv = $('scopeRet'), dpr = Math.min(2, window.devicePixelRatio || 1), S = Math.ceil(R * 2.5);
-    cv.width = cv.height = Math.round(S * dpr); cv.style.width = cv.style.height = S + 'px';
-    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, S, S);
-    const ink = 'rgba(5,5,6,0.94)', cx = S / 2, cy = S / 2, k = Math.max(0.75, R / 300), E = R * 1.2; c.lineCap = 'butt';
-    const L = (x0, y0, x1, y1, w) => { c.strokeStyle = ink; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
-    const D = (x, y, r) => { c.fillStyle = ink; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
-    const T = (s, x, y, al) => { c.fillStyle = ink; c.font = '600 ' + Math.round(11 * k) + 'px "Saira Condensed", Arial, sans-serif'; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(s, x, y); };
-    const lit = (fn, col) => { c.save(); c.shadowColor = 'rgba(255,46,26,0.9)'; c.shadowBlur = 6 * k; c.strokeStyle = c.fillStyle = col || '#ff3b2f'; fn(); c.restore(); };
-    (RETICLES[key] || RETICLES.x4)({ c, cx, cy, R, k, E, L, D, T, lit, marks, F });
-  }
-  // 레드닷 · 홀로 (#reticle · 화면 높이 비례): 레드닷 = 또렷한 점 하나(번짐 + 뜨거운 가운데) · 홀로 = 원 + 위·옆 안쪽 눈금 + 아래 낙차 점 + 가운데 점, 홀로그램 잔 알갱이
-  function drawDot(key) {
-    const cv = $('reticle'), dpr = Math.min(2, window.devicePixelRatio || 1), H = window.innerHeight, S = Math.round(Math.max(110, H * 0.2));
-    cv.width = cv.height = Math.round(S * dpr); cv.style.width = cv.style.height = S + 'px';
-    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, S, S);
-    const x = S / 2, y = S / 2, k = Math.max(0.8, H / 720);
-    if (key === 'reddot') {
-      const r = 2.5 * k, bl = c.createRadialGradient(x, y, 0, x, y, r * 4.5); bl.addColorStop(0, 'rgba(255,70,40,0.5)'); bl.addColorStop(0.35, 'rgba(255,40,25,0.16)'); bl.addColorStop(1, 'rgba(255,30,20,0)');
-      c.fillStyle = bl; c.beginPath(); c.arc(x, y, r * 4.5, 0, TAU); c.fill();
-      c.shadowColor = 'rgba(255,40,25,0.95)'; c.shadowBlur = 4 * k; c.fillStyle = '#ff2b1c'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
-      c.shadowBlur = 0; c.fillStyle = 'rgba(255,214,190,0.95)'; c.beginPath(); c.arc(x, y, r * 0.42, 0, TAU); c.fill();
-      return;
-    }
-    const R = Math.max(18, H * 0.036), rnd = mulberry32(4117);
-    c.fillStyle = 'rgba(255,70,50,0.18)'; for (let i = 0; i < 160; i++) { const a = rnd() * TAU, d = R * (0.82 + rnd() * 0.36); c.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 0.9 * k, 0.9 * k); }
-    c.shadowColor = 'rgba(255,50,30,0.9)'; c.shadowBlur = 5 * k; c.strokeStyle = c.fillStyle = '#ff3d2e'; c.lineWidth = 1.7 * k; c.lineCap = 'round';
-    c.beginPath(); c.arc(x, y, R, 0, TAU); c.stroke();
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, -1]]) { c.beginPath(); c.moveTo(x + dx * R, y + dy * R); c.lineTo(x + dx * R * 0.76, y + dy * R * 0.76); c.stroke(); }
-    c.beginPath(); c.arc(x, y + R * 0.55, 1.5 * k, 0, TAU); c.fill(); c.beginPath(); c.arc(x, y, 1.9 * k, 0, TAU); c.fill();
-  }
+  // 조준경 속 조준선(#scopeRet · #reticle): 10_hud_reticle.js — 여기는 다시 그릴 때만 가리는 열쇠 (조준경 · 총 · 화면 크기 · 화소 · 글꼴)
+  let scopeKey = '', reticleKey = '', fontsIn = !document.fonts || document.fonts.status === 'loaded'; if (!fontsIn) document.fonts.ready.then(() => { fontsIn = true; });
 
   // ---------- 로비 ----------
   // 파티: 방장만 공통 설정(모드·팀 구성·시간대·난이도)을 바꾼다. 팀 구성은 파티 인원보다 작은 것을 고를 수 없다
@@ -74685,6 +74603,169 @@ ${S.lore || ''}`;
   // v26 회복 아이템 스킨: 다 쓴 순간 화면 가장자리가 스킨 색으로 한 번 맥박 (06·09 ItemFx.healDone)
   function skinPulse(col) { let d = $('skinPulse'); if (!d) { d = document.createElement('div'); d.id = 'skinPulse'; document.body.appendChild(d); } d.style.setProperty('--sp', '#' + (col >>> 0).toString(16).padStart(6, '0')); d.classList.remove('on'); void d.offsetWidth; d.classList.add('on'); }
   return { lobbyNote: (m, ms) => showLobbyNote(m, ms), goTab: (t) => setTab(t), news, skinPulse, whOpen: (cat, gun, skin) => { if (cat === 'veh' && gun) { if (VEH_SKIN_TYPES[gun]) whVeh = gun; gun = null; } if (/^m_/.test(cat || '')) { whMel = cat; cat = 'melee'; } else if (/^[th]_/.test(cat || '')) { const g = cat[0] === 't' ? 'throw' : 'heal'; whIt[g] = cat; cat = g; } if (whGroup(cat) === 'wear') whWear = cat; else if (whGroup(cat) === 'gear') whGear = cat; whCat = cat; if (gun) whGun = gun; setTab('custom'); renderWarehouse(); showcase(); if (gun) { const g = $('whGrid'), s = g && g.querySelector(`.wh-sec[data-gun="${gun}"]`); if (s) g.scrollTop = s.offsetTop; } if (gun && skin) Lobby.show({ kind: 'gun', gun, skin }); else if (cat === 'melee' && skin) Lobby.show({ kind: 'melee', melee: whMel.slice(2), skin }); }, skinIcon: (slot, c, k) => SKIN_ICON[slot](c, k), renderWarehouse, refreshWarehouse: () => { renderWarehouse(); showcase(); }, quick, closeQuick, spot, renderRanks, modalOpen, toast, damage, flash, hitmarker, killfeed, setLoot, focusItem, update, refreshInventory, renderInventory, openInv, closeInv, openMap, closeMap, skinKill, drawBig, renderSettings, renderLobby, setupLobby, showResult, reset() { MV.z = 1; MV.cx = MV.cz = 0; spotCallT = -99; TeamPing.reset(); document.body.classList.remove('driving', 'riding'); $('teamPanel').dataset.k = ''; $('teamPanel').innerHTML = ''; $('teamTags').innerHTML = ''; document.body.classList.remove('knocked', 'spectating', 'teammode'); $('killfeed').innerHTML = ''; $('toasts').innerHTML = ''; $('dmgRing').innerHTML = ''; closeQuick(); $('fuseHud').hidden = true; flashT = 0; $('flashFx').style.opacity = 0; $('fireVignette').style.opacity = 0; lastLootKey = ''; loot = []; $('lootList').innerHTML = ''; $('weaponPanel').dataset.k = ''; $('gearRow').dataset.k = ''; } };
+})();
+
+// ---------- 10_hud_reticle.js ----------
+// ============================================================
+// 10_hud_reticle.js — 조준경 속 조준선 (v44.6 새로 그림 · 10_hud.js 가 부름)
+//  · 배율 조준경(#scopeRet) = 유리에 새긴 검은 선 + 불 켜진 붉은 부분 / 홀로그램(#reticle) = 레이저 알갱이로 맺힌 원 · 점 / 레드닷은 예전 그대로
+//  · 모두 기기 화소로 그림: 가는 선 · 눈금은 화소에 딱 맞춰 칠하고(번짐 없음) 캔버스 짝 · 홀도 화면에 맞춤 → 휴대폰(3.5배 화소)에서도 또렷
+//  · 층: ① 새긴 선(INK) ② 그 가장자리에 맺힌 옅은 빛(어두운 곳에서도 선이 보임) ③ 붉은 불빛 — 가운데 가까운 검은 선에는 붉은 기가 스밈
+//  · 단위: R 렌즈 반지름 · k 선 굵기 · F 1 라디안의 화소 수 (모두 기기 화소). 1밀 = F/1000 = 100m 에서 10cm — 옆 눈금 · 거리 재기 곡선은 진짜 크기
+//  · marks(최소 간격, 시작) = 지금 든 총의 실제 탄낙(06_ballistics.js)에서 계산한 거리 눈금 [아래로 화소, 백 m]
+// ============================================================
+const Reticle = (() => {
+  const INK = 'rgba(6,6,8,0.97)', RED = '#ff1f0e', MAN = 1.8;   // MAN = 사람 키(m) — 거리 재기 눈금
+  const SIDES = [[1, 0], [-1, 0]], TBAR = [[1, 0], [-1, 0], [0, 1]], ARMS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const dpr = (max) => Math.min(max, Math.max(1, window.devicePixelRatio || 1));
+  // 캔버스 크기(기기 화소): 화면과 짝 · 홀을 맞춰 가운데 정렬해도 반 화소 어긋나지 않게
+  function fit(cv, S, d) {
+    const q = (full) => { const n = Math.ceil(S * d); return (Math.round(full * d) - n) % 2 ? n + 1 : n; }, w = q(innerWidth), h = q(innerHeight);
+    cv.width = w; cv.height = h; cv.style.width = w / d + 'px'; cv.style.height = h / d + 'px'; cv._hw = w / d / 2; cv._hh = h / d / 2; return [w, h];
+  }
+  const layer = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+  // ---------- 새긴 선 도구 (원점 = 조준점) ----------
+  function pen(c, X0, Y0, d) {
+    const px = (w) => Math.max(1, Math.round(w)), sx = (v) => Math.round(X0 + v) - X0, sy = (v) => Math.round(Y0 + v) - Y0;
+    const H = (x0, x1, y, w) => { w = px(w); const a = sx(Math.min(x0, x1)), b = sx(Math.max(x0, x1)); c.fillRect(a, sy(y - w / 2), Math.max(1, b - a), w); };
+    const V = (x, y0, y1, w) => { w = px(w); const a = sy(Math.min(y0, y1)), b = sy(Math.max(y0, y1)); c.fillRect(sx(x - w / 2), a, w, Math.max(1, b - a)); };
+    const at = (dx, dy, t, s) => [dx * t - dy * s, dy * t + dx * s];
+    return { H, V,
+      seg: (dx, dy, a, b, w) => (dx ? H(dx * a, dx * b, 0, w) : V(0, dy * a, dy * b, w)),                       // 팔을 따라 가는 선
+      tick: (dx, dy, t, l, w, o = -l) => (dx ? V(dx * t, o, l, w) : H(o, l, dy * t, w)),                        // 팔에 직각인 눈금 (o ~ l)
+      // 굵은 기둥: 가운데 쪽 끝은 가는 선 굵기에서 시작해 뾰족하게 굵어짐
+      post(dx, dy, a, b, w0, w1, tip) { c.beginPath(); [[a, -w0 / 2], [a + tip, -w1 / 2], [b, -w1 / 2], [b, w1 / 2], [a + tip, w1 / 2], [a, w0 / 2]].forEach(([t, s], i) => c[i ? 'lineTo' : 'moveTo'](...at(dx, dy, t, s))); c.fill(); },
+      // 속이 빈 기둥 (정밀 조준경)
+      hollow(dx, dy, a, b, w, t, tip) { c.lineWidth = px(t); c.lineJoin = 'miter'; c.beginPath(); [[b, -w / 2], [a + tip, -w / 2], [a, 0], [a + tip, w / 2], [b, w / 2]].forEach(([p, s], i) => c[i ? 'lineTo' : 'moveTo'](...at(dx, dy, p, s))); c.stroke(); },
+      dot(x, y, r) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); },
+      text(s, x, y, al, size) { c.font = '600 ' + Math.round(Math.max(8.5 * d, size)) + 'px "Saira Condensed", "Arial Narrow", Arial, sans-serif'; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(s, x, y + 0.5); } };
+  }
+  // 불빛 모양 목록 { p: Path2D, w: 선 굵기(없으면 채움) }
+  const arc = (r, a0, a1) => { const p = new Path2D(); p.arc(0, 0, r, a0, a1); return p; }, line = (...q) => { const p = new Path2D(); q.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); return p; }, disc = (r) => ({ p: arc(r, 0, TAU), r });
+  function light(c, L, k) {
+    const put = (col, f = 1) => { c.fillStyle = c.strokeStyle = col; for (const o of L) if (o.w) { c.lineWidth = o.w * f; c.stroke(o.p); } else c.fill(o.p); };
+    c.save(); c.lineJoin = 'miter'; c.lineCap = 'butt';
+    c.strokeStyle = 'rgba(16,2,0,0.5)'; for (const o of L) { c.lineWidth = (o.w || 0) + 1.5 * k; c.stroke(o.p); }   // 새긴 홈의 어두운 테 — 밝은 하늘 · 눈밭에서도 붉은빛이 또렷
+    c.shadowColor = 'rgba(255,34,10,0.6)'; c.shadowBlur = 8 * k; put(RED); c.shadowColor = 'rgba(255,58,26,0.85)'; c.shadowBlur = 2.2 * k; put(RED); c.shadowBlur = 0;
+    c.strokeStyle = 'rgba(255,118,78,0.5)'; for (const o of L) if (o.w) { c.lineWidth = o.w * 0.3; c.stroke(o.p); }   // 밝은 심
+    for (const o of L) if (o.r) { const g = c.createRadialGradient(0, 0, 0, 0, 0, o.r); g.addColorStop(0, 'rgba(255,190,160,0.95)'); g.addColorStop(0.7, 'rgba(255,90,56,0.4)'); g.addColorStop(1, 'rgba(255,40,20,0)'); c.fillStyle = g; c.fill(o.p); }
+    c.restore();
+  }
+
+  // ---------- 조준경마다 ----------
+  const DRAW = {
+    // 2배 (가까운 거리): 네 조각 붉은 원 + 안쪽 짧은 침 + 점 · 옆 10밀 눈금 · 뾰족한 기둥 셋(위는 비움)
+    x2({ P, R, k, E, F, lit }) {
+      for (const [dx, dy] of TBAR) { P.seg(dx, dy, R * 0.2, R * 0.6, k); P.post(dx, dy, R * 0.52, E, 1.2 * k, 5.6 * k, R * 0.16); }
+      for (const [dx, dy] of SIDES) for (let i = 1; F * 0.01 * i < R * 0.5; i++) if (F * 0.01 * i > R * 0.215) P.tick(dx, dy, F * 0.01 * i, R * (i % 5 ? 0.012 : 0.026), k);
+      const r = R * 0.155, g = 0.2; for (let i = 0; i < 4; i++) lit.push({ p: arc(r, i * Math.PI / 2 + g, (i + 1) * Math.PI / 2 - g), w: 2.4 * k });
+      for (const [dx, dy] of TBAR) lit.push({ p: line([dx * r * 0.66, dy * r * 0.66], [dx * r * 1.06, dy * r * 1.06]), w: 1.6 * k });
+      lit.push(disc(2.1 * k));
+    },
+    // 3배 (프리즘): 붉은 말굽 + 점 · 말굽 아래로 거리 눈금 사다리 · 옆 5밀 눈금 · 기둥 셋
+    x3({ P, R, k, E, F, lit, marks }) {
+      const r = R * 0.112;
+      for (const [dx, dy] of TBAR) { P.seg(dx, dy, dy ? R * 0.022 : r * 1.42, R * 0.66, k); P.post(dx, dy, R * 0.58, E, 1.2 * k, 6 * k, R * 0.16); }
+      for (const [dx, dy] of SIDES) for (let i = 1, t; (t = F * 0.005 * i) < R * 0.565; i++) if (t > r * 1.6) P.tick(dx, dy, t, R * (i % 2 ? 0.011 : i % 4 ? 0.02 : 0.03), k);
+      marks(4.4 * k, 3 * k).forEach(([y, n], i) => { const w = Math.max(3 * k, R * (0.036 - i * 0.004)), s = i % 2 ? -1 : 1; P.H(-w, w, y, 1.1 * k); P.text(n, s * (w + 2.4 * k), y, s > 0 ? 'left' : 'right', 10 * k); });
+      const o = 1.0; lit.push({ p: arc(r, Math.PI / 2 + o, Math.PI * 2.5 - o), w: 3 * k }); for (const [dx, dy] of SIDES) lit.push({ p: line([dx * r, dy * r], [dx * r * 1.34, dy * r * 1.34]), w: 1.7 * k }); lit.push(disc(1.9 * k));
+    },
+    // 4배 (야전): 속이 빈 붉은 쐐기(끝 = 조준점) · 거리 눈금 사다리 · 왼쪽 아래 거리 재기 곡선(발을 바닥 선에, 머리가 닿는 숫자 = 백 m) · 옆 5밀 눈금
+    x4({ c, P, R, k, E, F, lit, marks }) {
+      const h = R * 0.056, w = R * 0.05, t = 2.7 * k;
+      for (const [dx, dy] of TBAR) { P.seg(dx, dy, dy ? h * 1.15 : R * 0.085, R * 0.66, k); P.post(dx, dy, R * 0.6, E, 1.2 * k, 6.4 * k, R * 0.15); }
+      for (const [dx, dy] of SIDES) for (let i = 1, q; (q = F * 0.005 * i) < R * 0.585; i++) if (q > R * 0.1) { const l = R * (i % 2 ? 0.012 : 0.026); P.tick(dx, dy, q, i % 2 ? l : l, k, i % 2 ? 0 : -l); }
+      marks(4.6 * k, h + 1.6 * k).forEach(([y, n], i) => { const q = Math.max(3.4 * k, R * (0.05 - i * 0.007)), s = i % 2 ? 1 : -1; P.H(-q, q, y, 1.1 * k); P.text(n, s * (q + 2.4 * k), y, s > 0 ? 'left' : 'right', 10 * k); });
+      // 거리 재기: 바닥 선에서 위 곡선까지 = 그 거리에 선 사람 키
+      const x0 = -R * 0.6, x1 = -R * 0.2, y0 = R * 0.42, X = (m) => x0 + (x1 - x0) * Math.log(m / 100) / Math.log(4), Y = (m) => y0 - MAN / m * F;
+      P.H(x0, x1 + R * 0.02, y0, k); c.lineWidth = 1.1 * k; c.strokeStyle = INK; c.beginPath(); for (let m = 100; m <= 400; m += 10) c[m > 100 ? 'lineTo' : 'moveTo'](X(m), Y(m)); c.stroke();
+      for (const m of [100, 200, 300, 400]) { P.V(X(m), Y(m) - 2.4 * k, Y(m) + 1.2 * k, k); P.text(String(m / 100), X(m), Y(m) - 7.5 * k, 'center', 10 * k); }
+      for (const m of [150, 250, 350]) P.V(X(m), Y(m) - 1.4 * k, Y(m), k);
+      lit.push({ p: line([-w, h], [0, 0], [w, h], [w - t * 0.95, h], [0, t * 1.42], [-w + t * 0.95, h], [-w, h], [0, 0]) });
+    },
+    // 6배 (밀 도트): 뾰족한 기둥 넷 · 끊긴 가는 십자 · 5밀 점 + 사이 눈금 · 10밀 숫자 · 아래 거리 눈금 · 떠 있는 붉은 점
+    x6({ P, R, k, E, F, lit, marks }) {
+      for (const [dx, dy] of ARMS) {
+        P.seg(dx, dy, R * 0.032, R * 0.56, k); P.post(dx, dy, R * 0.5, E, 1.2 * k, (dy < 0 ? 4.4 : 7) * k, R * 0.12); if (dy > 0) continue;
+        for (let i = 1, t; (t = F * 0.0025 * i) < R * 0.49; i++) { const [x, y] = [dx * t, dy * t]; if (i % 2) { if (dx && t > R * 0.05) P.tick(dx, dy, t, R * 0.011, 0.8 * k); } else P.dot(x, y, (i % 4 ? 1.75 : 2.3) * k); if (i % 4 === 0 && dx) P.text(String(i / 4 * 10), x, y - R * 0.05, 'center', 9.5 * k); }
+      }
+      marks(6.4 * k, R * 0.04).forEach(([y, n], i) => { const w = R * Math.max(0.022, 0.044 - i * 0.004), s = i % 2 ? -1 : 1; P.H(-w, w, y, 1.1 * k); P.text(n, s * (w + 3 * k), y, s > 0 ? 'left' : 'right', 10.5 * k); });
+      lit.push(disc(2.1 * k));
+    },
+    // 8배 (정밀 나무): 속이 빈 기둥 셋 · 2밀 눈금 + 10밀 숫자 · 거리 눈금마다 넓어지는 바람 점 · 가운데 십자가 붉게 켜짐
+    x8({ P, R, k, E, F, lit, marks }) {
+      const u = F * 0.002, g = R * 0.022, on = u * 5.4, dn = Math.max(g * 1.6, u * 1.6);
+      for (const [dx, dy] of ARMS) {
+        const e = dy < 0 ? 0.52 : 0.7; P.seg(dx, dy, dy > 0 ? dn : on, R * e, 0.9 * k); if (dy < 0) P.post(dx, dy, R * 0.52, E, k, 3 * k, R * 0.1); else P.hollow(dx, dy, R * 0.7, E, 6.4 * k, 1.2 * k, R * 0.045);
+        if (dy > 0) continue;
+        for (let i = 1; u * i < R * (dy ? 0.42 : 0.68); i++) { const t = u * i, big = !(i % 5); if (t > g * 1.4) dx && big ? P.V(dx * t, -R * 0.032, R * 0.004, 1.1 * k) : P.tick(dx, dy, t, R * (big ? 0.03 : 0.012), (big ? 1.1 : 0.8) * k); if (big) dx ? P.text(String(i * 2), dx * t, -R * 0.056, 'center', 9.5 * k) : P.text(String(i * 2), R * 0.05, dy * t, 'left', 9.5 * k); }
+      }
+      marks(7.4 * k, R * 0.032).forEach(([y, n], i) => {
+        const w = R * 0.018, m = i + 2; P.H(-w, w, y, k);
+        for (const s of [-1, 1]) { for (let j = 1; j <= m; j++) { const x = s * u * 2 * j; if (j === m) { P.H(x - 2.2 * k, x + 2.2 * k, y, k); P.V(x, y - 2.2 * k, y + 2.2 * k, k); } else P.dot(x, y, 1.05 * k); } P.text(n, s * (u * 2 * m + 5 * k), y, s > 0 ? 'left' : 'right', 10 * k); }
+      });
+      for (const [dx, dy] of ARMS) { const e = dy > 0 ? dn : on; lit.push({ p: line([dx * g, dy * g], [dx * e, dy * e]), w: 1.3 * k }); } lit.push(disc(1.5 * k));
+    },
+    // Win94 (고전): 길고 뾰족한 쇠 기둥 넷 + 가는 철사 십자 · 아래 짧은 거리 철사 셋 (불빛 없음)
+    w94({ P, R, k, E, marks }) {
+      for (const [dx, dy] of ARMS) { P.seg(dx, dy, 0, R * 0.5, k); P.post(dx, dy, R * 0.26, E, 1.1 * k, 7.6 * k, R * 0.3); }
+      marks(4.6 * k, 3 * k).slice(0, 3).forEach(([y], i) => P.H(-R * (0.05 - i * 0.012), R * (0.05 - i * 0.012), y, k));
+    },
+  };
+  function scope(cv, key, R0, id, zoom) {
+    const d = dpr(4), [W, Hh] = fit(cv, R0 * 2.5, d), R = R0 * d, k = Math.max(0.75, R0 / 300) * d, F = innerHeight * d / 2 / Math.tan(magFov(78, zoom) * DEG / 2);
+    const mx = ITEMS[id] && ITEMS[id].range ? ITEMS[id].range * 2.4 : 600;
+    const marks = (gap, from = 0) => { const o = []; let last = from - gap; for (const n of [2, 3, 4, 5, 6, 7, 8, 10]) { const y = Bal.hold(id, n * 100) / (n * 100) * F; if (n * 100 > mx || y > R * 0.82) break; if (y < from || y - last < gap) continue; o.push([y, String(n)]); last = y; } return o; };
+    // 가는 선이 화소에 딱 앉는 가운데 (반 화소 안)
+    const f = Math.max(1, Math.round(k)), X0 = Math.round(W / 2 - f / 2) + f / 2, Y0 = Math.round(Hh / 2 - f / 2) + f / 2;
+    const A = layer(W, Hh), a = A.getContext('2d'), lit = []; a.translate(X0, Y0); a.fillStyle = a.strokeStyle = INK;
+    (DRAW[key] || DRAW.x4)({ c: a, P: pen(a, X0, Y0, d), R, k, E: R * 1.2, F, lit, marks });
+    if (lit.length) { a.globalCompositeOperation = 'source-atop'; const g = a.createRadialGradient(0, 0, 0, 0, 0, R * 0.2); g.addColorStop(0, 'rgba(190,18,4,0.85)'); g.addColorStop(0.5, 'rgba(130,12,4,0.45)'); g.addColorStop(1, 'rgba(90,8,4,0)'); a.fillStyle = g; a.fillRect(-R, -R, R * 2, R * 2); }
+    const B = layer(W, Hh), b = B.getContext('2d'); b.drawImage(A, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = '#dfe6ea'; b.fillRect(0, 0, W, Hh);
+    const c = cv.getContext('2d'), e = Math.max(1, Math.round(0.5 * d)); c.clearRect(0, 0, W, Hh); c.globalAlpha = 0.26; c.drawImage(B, e, e); c.globalAlpha = 1; c.drawImage(A, 0, 0);
+    if (lit.length) { c.translate(X0, Y0); light(c, lit, k); c.setTransform(1, 0, 0, 1, 0, 0); }
+  }
+  // 렌즈 원으로 자르기: 조준경이 흔들리면 자르는 원만 움직임 (조준선은 늘 탄착점)
+  function clip(cv) {
+    const z = Scope.S, st = 'circle(' + (z.ry * innerHeight / 2 * 0.985).toFixed(1) + 'px at ' + (cv._hw + z.cx * innerWidth / 2).toFixed(1) + 'px ' + (cv._hh - z.cy * innerHeight / 2).toFixed(1) + 'px)';
+    if (cv._clip !== st) cv.style.clipPath = cv._clip = st;
+  }
+
+  // ---------- 레드닷 (v38 그대로): 또렷한 점 하나(번짐 + 뜨거운 가운데) ----------
+  function red(cv) {
+    const d = dpr(2), H = innerHeight, S = Math.round(Math.max(110, H * 0.2)); cv.width = cv.height = Math.round(S * d); cv.style.width = cv.style.height = S + 'px';
+    const c = cv.getContext('2d'), x = S / 2, y = S / 2, k = Math.max(0.8, H / 720), r = 2.5 * k; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, S, S);
+    const bl = c.createRadialGradient(x, y, 0, x, y, r * 4.5); bl.addColorStop(0, 'rgba(255,70,40,0.5)'); bl.addColorStop(0.35, 'rgba(255,40,25,0.16)'); bl.addColorStop(1, 'rgba(255,30,20,0)');
+    c.fillStyle = bl; c.beginPath(); c.arc(x, y, r * 4.5, 0, TAU); c.fill();
+    c.shadowColor = 'rgba(255,40,25,0.95)'; c.shadowBlur = 4 * k; c.fillStyle = '#ff2b1c'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+    c.shadowBlur = 0; c.fillStyle = 'rgba(255,214,190,0.95)'; c.beginPath(); c.arc(x, y, r * 0.42, 0, TAU); c.fill();
+  }
+  // ---------- 홀로그램: 가는 원 + 바깥 네 눈금 + 작은 점 — 레이저 무늬(밝고 어두운 알갱이)로 맺히고, 눈이 움직이면 알갱이가 반짝임 ----------
+  const HO = { f: [], i: 0, t: 0, q: 0 };
+  function holoFrame(W, Hh, R, k, d, seed) {
+    const cv = layer(W, Hh), c = cv.getContext('2d'), rnd = mulberry32(seed), gs = () => (rnd() + rnd() + rnd() - 1.5) / 1.5, w = 1.6 * k, r = 1.75 * k, g = Math.max(1, d * 0.5); c.translate(W / 2, Hh / 2); c.lineCap = 'round';
+    const ring = new Path2D(); ring.arc(0, 0, R, 0, TAU); for (const [dx, dy] of ARMS) { ring.moveTo(dx * R, dy * R); ring.lineTo(dx * R * 1.25, dy * R * 1.25); }
+    c.strokeStyle = 'rgba(20,2,0,0.3)'; c.lineWidth = w + 1.4 * k; c.stroke(ring); c.fillStyle = 'rgba(20,2,0,0.3)'; c.beginPath(); c.arc(0, 0, r + 0.7 * k, 0, TAU); c.fill();
+    c.shadowColor = 'rgba(255,36,14,0.75)'; c.shadowBlur = 7 * k; c.strokeStyle = c.fillStyle = 'rgba(255,30,12,0.95)'; c.lineWidth = w; c.stroke(ring); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.shadowBlur = 0;
+    // 알갱이: 밝은 것(간섭으로 밝아진 곳) · 지워진 것(어두워진 곳)
+    const grain = (x, y) => { const t = rnd(); if (t < 0.3) { c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,' + (0.25 + rnd() * 0.45).toFixed(2) + ')'; } else { c.globalCompositeOperation = 'source-over'; c.fillStyle = (t < 0.88 ? 'rgba(255,72,40,' : 'rgba(255,188,156,') + (0.35 + rnd() * 0.6).toFixed(2) + ')'; } const s = g * (0.8 + rnd() * 0.7); c.fillRect(x - s / 2, y - s / 2, s, s); };
+    for (let i = Math.round(R * TAU / g * 1.5); i > 0; i--) { const a = rnd() * TAU, q = R + gs() * w * 0.62; grain(Math.cos(a) * q, Math.sin(a) * q); }
+    for (const [dx, dy] of ARMS) for (let i = Math.round(R * 0.25 / g * 1.5); i > 0; i--) { const t = R * (1 + rnd() * 0.27), s = gs() * w * 0.6; grain(dx * t - dy * s, dy * t + dx * s); }
+    c.globalCompositeOperation = 'source-over'; for (let i = 0; i < 90; i++) { const a = rnd() * TAU, q = R * (0.72 + Math.abs(gs()) * 0.95); c.fillStyle = 'rgba(255,64,36,' + (0.06 + rnd() * 0.16).toFixed(2) + ')'; c.fillRect(Math.cos(a) * q, Math.sin(a) * q, g, g); }   // 둘레에 흩어진 빛
+    const cg = c.createRadialGradient(0, 0, 0, 0, 0, r); cg.addColorStop(0, 'rgba(255,206,180,0.95)'); cg.addColorStop(1, 'rgba(255,60,34,0)'); c.fillStyle = cg; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+    return cv;
+  }
+  function holo(cv) {
+    const d = dpr(4), H = innerHeight, R = Math.max(12.5, H * 0.029), k = Math.max(0.8, H / 720) * d, [W, Hh] = fit(cv, R * 3.8, d); HO.f = []; for (let i = 0; i < 5; i++) HO.f.push(holoFrame(W, Hh, R * d, k, d, 4117 + i * 97)); HO.t = 0; shimmer(cv);
+  }
+  // 알갱이 반짝임: 시선이 움직이면 빠르게, 가만히 있으면 천천히 (작은 캔버스에 미리 그린 다섯 장을 바꿔 붙임)
+  function shimmer(cv) {
+    const now = performance.now(), Q = G.camera.quaternion, q = Q.x * 3 + Q.y * 5 + Q.z * 7 + Q.w, mv = Math.abs(q - HO.q) > 2e-4; if (HO.t && now - HO.t < (mv ? 60 : 210)) return;
+    HO.t = now; HO.q = q; HO.i = (HO.i + 1) % HO.f.length; const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(HO.f[HO.i], 0, 0);
+  }
+  const dot = (cv, key) => (key === 'holo' ? holo(cv) : red(cv));
+  return { scope, clip, dot, shimmer };
 })();
 
 // ---------- 10_hud_xhair.js ----------
@@ -91864,7 +91945,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { Scope, ScopeEye, Bal, BULLET, get drawNow() { return drawNow; }, Sky, Photo, DFX, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get LobbyGarage() { return LobbyGarage; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Face, RealBody, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Push, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, VehPaint, VehArt, PaintFx, Veh, Skid, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, SkyTower, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get BotSkin() { return BotSkin; }, get DMX() { return DMX; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Perf() { return Perf; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, DemoBox, LD_DEMO, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { Scope, ScopeEye, Reticle, Bal, BULLET, get drawNow() { return drawNow; }, Sky, Photo, DFX, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get LobbyGarage() { return LobbyGarage; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, get SETTINGS() { return SETTINGS; }, Body, Face, RealBody, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Push, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, VehPaint, VehArt, PaintFx, Veh, Skid, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, SkyTower, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get BotSkin() { return BotSkin; }, get DMX() { return DMX; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Perf() { return Perf; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, DemoBox, LD_DEMO, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { Face.tick(false); GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));
