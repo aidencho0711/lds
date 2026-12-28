@@ -3,6 +3,9 @@
 //  모든 표시값은 실제 게임 상태(G, 캐릭터, Zone)에서 매 프레임 읽어 온다.
 // ============================================================
 const $ = (id) => document.getElementById(id);
+// v45 길게 누르기 시계: 화면이 잠깐 멈추면(렉) 밀려 있던 '손 뗌' 보다 시계가 먼저 울려 짧게 누른 것이 길게 누른 것이 된다
+//  → 다 됐을 때 한 번 더 기다려(60ms) 밀린 손 뗌을 먼저 받는다. 돌려주는 함수를 부르면 멈춤
+function holdPress(ms, fn) { let t = setTimeout(() => { t = setTimeout(fn, 60); }, ms - 60); return () => clearTimeout(t); }
 const HUD = (() => {
   let loot = [], focusIdx = 0, lastHp = 100, lastLootKey = '', toastQ = [];
   const modals = ['devPanel', 'devCon', 'bdPanel', 'ntPanel', 'ntPop', 'ntZoom','mapPanel', 'invPanel', 'pausePanel', 'settingsPanel', 'helpPanel', 'resultPanel', 'layoutEditor', 'rankPanel', 'matchCfgPanel', 'mapPickPanel', 'acctPanel', 'friendPanel', 'oddsPanel', 'gachaRes', 'rnPanel', 'rjPanel', 'banPanel', 'tutAsk', 'tutDone', 'tutHub', 'tutTour'];
@@ -20,6 +23,7 @@ const HUD = (() => {
   function modalOpen() { return modals.some(id => !$(id).hidden); }
   function toast(msg, kind = '') {
     if (!msg) return;
+    if (InvUI.on) InvUI.say(msg, kind);   // v45 가방 창이 열려 있으면 창 아래쪽에도 (경기 화면 알림은 창 뒤에 가려짐)
     const box = $('toasts');
     if (toastQ.length && toastQ[toastQ.length - 1].msg === msg) return;
     const e = h('div', 'toast ' + kind, msg); box.appendChild(e);
@@ -136,27 +140,45 @@ const HUD = (() => {
   }
   // 줍기 목록 (v22): 상자 안 물건은 상자 이름 아래로 묶고, 주워야 할 것(자동 줍기 대상 · 지금보다 좋은 장비)은 노란색
   function setLoot(list) {
-    loot = list; const key = list.map(i => i.id + i.count + (i._want ? '*' : '') + (i.bx || '')).join(',');
-    if (focusIdx >= list.length) focusIdx = 0;
+    const fo = loot[focusIdx]; loot = list; focusIdx = Math.max(0, focusMan ? list.indexOf(fo) : 0); if (focusMan && list.indexOf(fo) < 0) focusMan = false;   // v45 휠로 고른 것은 목록이 바뀌어도 그 물건에
+    const p = G.player, W = p ? p.inv.weapons : [], both = !!(W[0] && W[1]), hk = p ? W.map((w) => (w ? w.id + Object.values(w.att).join('.') + Object.keys(w.lock || {}).join('') : '')).join('|') + p.inv.cur : '';
+    const key = focusIdx + '#' + hk + '#' + list.map(i => i.id + i.count + (i._want ? '*' : '') + (i.bx || '')).join(',');
     if (key === lastLootKey) return; lastLootKey = key;
     const box = $('lootList'); box.innerHTML = '';
-    let bx = null; const MAXL = IS_TOUCH ? 6 : 10;
+    let bx = null; const MAXL = IS_TOUCH ? (innerHeight < 390 ? 3 : 5) : 10, from = clamp(focusIdx - MAXL + 2, 0, Math.max(0, list.length - MAXL));   // 휠로 아래 것을 고르면 목록이 따라 내려감
     list.forEach((it, i) => {
-      if (i >= MAXL) return;
+      if (i < from || i >= from + MAXL) return;
       if (it.bx && it.bx !== bx && it.box) { const hd = h('div', 'loot-hd' + (it.box.dead ? '' : ' air')); hd.textContent = Crates.label(it.box); box.appendChild(hd); }
       bx = it.bx || null;
-      const b = h('button', 'loot' + (i === focusIdx ? ' focus' : '') + (it._want ? ' want' : '') + (it.bx ? ' inbox' : ''));
+      const d = ITEMS[it.id], b = h('button', 'loot' + (i === focusIdx ? ' focus' : '') + (it._want ? ' want' : '') + (it.bx ? ' inbox' : ''));
       b.appendChild(ico(it.id, it.inst && it.inst.att, wideItem(it.id) ? 'ico wide sm' : 'ico sm'));
-      b.appendChild(h('span', 'lt', itemLabel(it)));
-      if (ITEMS[it.id].only) { b.title = attOnlyText(it.id); b.appendChild(h('small', 'lonly', attOnlyText(it.id, true))); }   // v37.93 8배율: 장착 가능한 총(짧게)
-      const mk = h('span', 'micro'); if (i === 0) { if (IS_TOUCH) mk.innerHTML = Touch.icon('pickup'); else mk.textContent = 'F'; } b.appendChild(mk);
+      const lt = h('span', 'lt', d.type === 'weapon' ? gunShort(it.id) + (it.inst && it.inst.mag ? ` (${it.inst.mag}발)` : '') : itemLabel(it)), hn = p ? lootHint(p, it) : null;
+      const sw = IS_TOUCH && both && d.type === 'weapon' && d.slot !== 'secondary'; if (hn && hn.t && !sw) lt.appendChild(h('small', 'lh ' + hn.k, hn.t)); b.appendChild(lt);   // v45 어디에 쓰이는지 (→ M416 · ↔ AKM · 맞는 총 없음)
+      if (d.only) b.title = attOnlyText(it.id);   // v37.93 8배율: 장착 가능한 총
+      // v45 주무기 두 칸이 다 차 있으면 어느 총과 바꿀지 바로 고르기 (모바일)
+      if (sw) { const box2 = h('span', 'lsws'); lt.appendChild(box2); for (const k of [0, 1]) { const s = h('span', 'lsw' + (p.inv.cur === k ? ' cur' : ''), '↔' + (k + 1)); s.title = `${k + 1}번 ${gunShort(W[k].id)}와(과) 바꾸기`; s.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (it.alive && G.player) doPickup(G.player, it, { slot: k }); }); box2.appendChild(s); } }
+      const mk = h('span', 'micro'); if (i === focusIdx) { if (IS_TOUCH) mk.innerHTML = Touch.icon('pickup'); else mk.textContent = 'F'; } b.appendChild(mk);
       b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (it.alive && G.player) doPickup(G.player, it); });
       box.appendChild(b);
     });
     // 더 있으면 한 줄로 (누르면 가방 창 — 주변 아이템 전부)
-    if (list.length > MAXL) { const more = h('button', 'loot more', `+${list.length - MAXL}개 더 · ${IS_TOUCH ? '눌러서' : 'Tab'} 가방에서 보기`); more.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); openInv(); }); box.appendChild(more); }
-    if (!$('invPanel').hidden) renderInventory();
+    const rest = list.length - from - MAXL;
+    if (rest > 0) { const more = h('button', 'loot more', `+${rest}개 더 · ${IS_TOUCH ? '눌러서' : '휠 · Tab'} 가방에서 보기`); more.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); openInv(); }); box.appendChild(more); }
   }
+  // v45 휠로 목록에서 고르기 (PC) · 가방 창이 읽는 목록
+  let focusMan = false;
+  function focusMove(k) { if (loot.length < 2) return false; focusIdx = (focusIdx + k + loot.length) % loot.length; focusMan = true; setLoot(loot); return true; }
+  const lootList = () => loot;
+  // v45 바꿔 든 것 · 단 것을 잠깐 보여 주는 카드 — swap: 버린 총 → 든 총 · fit: 부착물 → 총
+  let gcT = null;
+  function gearCard(kind, a, b) {
+    let e = $('gearCard'); if (!e) { e = h('div'); e.id = 'gearCard'; $('hud').appendChild(e); }
+    e.className = kind; e.innerHTML = ''; const cell = (id, cls) => { const c = h('span', 'gc-c ' + cls); c.appendChild(ico(id, null, wideItem(id) ? 'ico wide sm' : 'ico sm')); c.appendChild(h('b', '', ITEMS[id].type === 'weapon' ? gunShort(id) : ITEMS[id].name)); return c; };
+    e.append(cell(a, 'a'), h('i', '', kind === 'swap' ? '▸' : '＋'), cell(b, 'b')); e.hidden = false; void e.offsetWidth; e.classList.add('on');
+    clearTimeout(gcT); gcT = setTimeout(() => { e.hidden = true; }, 1700);
+  }
+  // v45 든 무기 버리기: U 를 누르고 있는 동안 조준점 둘레에 차오르는 고리 (k 0~1 · 0 이면 숨김)
+  function dropRing(k, name) { let e = $('dropRing'); if (!e) { if (!k) return; e = h('div'); e.id = 'dropRing'; e.append(h('i'), h('span')); $('hud').appendChild(e); } e.hidden = !k; if (k) { e.style.setProperty('--k', (k * 360).toFixed(0) + 'deg'); if (e.lastChild.textContent !== name) e.lastChild.textContent = name; } }
   function focusItem() { return loot[focusIdx] && loot[focusIdx].alive ? loot[focusIdx] : null; }
 
   // ---------- 모바일 회복·투척 빠른 선택 (버튼 위에 펼침) ----------
@@ -192,6 +214,19 @@ const HUD = (() => {
       });
       pop.appendChild(b);
     }
+    placeQuick(pop, el);
+  }
+  // v45 모바일: 무기 칸을 길게 누르면 버리기 · 자리 바꾸기 · 부착물 (i: 0~2 총 · 3 근접 무기)
+  function gunMenu(i, el) {
+    const p = G.player, pop = $('qpop'); if (!p || !p.alive || p.knocked || G.state !== 'play' || modalOpen()) return; const inv = p.inv, id = i === 3 ? inv.melee : inv.weapons[i] && inv.weapons[i].id; if (!id) return;
+    pop.innerHTML = ''; pop.dataset.kind = 'gun' + i; const add = (ic, n, x, fn, cls) => { const b = h('button', 'qi gm' + (cls ? ' ' + cls : '')); b.type = 'button'; const s = h('span', 'gm-i'); s.innerHTML = Touch.icon(ic); b.append(s, h('span', 'qn', n), h('small', 'qx', x)); b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); closeQuick(); fn(); }); pop.appendChild(b); };
+    const nm = i === 3 ? ITEMS[id].name : gunShort(id);
+    add('discard', '버리기', nm, () => { dropFromInventory(p, G.scene, i === 3 ? { melee: true } : { weapon: i }); toast(nm + ' 버림'); }, 'dr');
+    if (i < 2) add('swapgun', '자리 바꾸기', '1번 ↔ 2번', () => { swapGuns(p); });
+    if (i < 3) add('bag', '부착물', '가방 열기', () => openInv());
+    placeQuick(pop, el);
+  }
+  function placeQuick(pop, el) {
     pop.hidden = false;
     // 버튼 바로 위에 가로로. 위 공간이 없으면(버튼이 화면 위쪽) 버튼 옆으로
     const r = el.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight, W = innerWidth, H = innerHeight;
@@ -328,6 +363,17 @@ const HUD = (() => {
   // 모바일(v21): HP 바 위 무기 실루엣 — 주무기 1·2 나란히, 그 위 오른쪽에 보조무기. 누르면 그 무기로 바꾸고, 지금 든 무기를 누르면 살펴보기
   //  실루엣 = 총 아이콘(부착물 포함)을 흰 그림자로. 지금 든 칸은 밝게 + 탄수 크게, 엡실론·EXCLUSIVE 스킨이면 테두리 색
   // 모바일 무기 칸: 총 구성(wkey)이 바뀔 때만 다시 만들고, 탄약 수는 아래 ammoText 가 글자만 바꾼다 (v22: 쏠 때마다 칸을 새로 만들던 것 → 렉)
+  // v45 길게 누르기 (0.42초 · 손가락이 움직이면 취소 — 끌면 화면이 도는 것은 그대로)
+  //  누르는 순간 무기가 바뀌어 칸이 새로 만들어지므로 손가락은 창(window)에서 따라가고, 메뉴는 그 자리에 있는 칸 위에
+  function longPress(el, fn) {
+    el.addEventListener('pointerdown', (e) => {
+      const id = e.pointerId, x = e.clientX, y = e.clientY; let stop = null;
+      const mv = (q) => { if (q.pointerId === id && Math.hypot(q.clientX - x, q.clientY - y) > 12) off(); }, end = (q) => { if (q.pointerId === id) off(); };
+      const off = () => { if (stop) stop(); window.removeEventListener('pointermove', mv, true); window.removeEventListener('pointerup', end, true); window.removeEventListener('pointercancel', end, true); };
+      window.addEventListener('pointermove', mv, true); window.addEventListener('pointerup', end, true); window.addEventListener('pointercancel', end, true);
+      stop = holdPress(420, () => { off(); const n = [...document.querySelectorAll('.ws-slot')].find((s) => { const r = s.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }); if (n) fn(n); });
+    });
+  }
   function touchWeapons(p, inv, wkey) {
     const pri = $('wsPri'), sec = $('wsSec'); if (!pri) return;
     if (pri.dataset.k !== wkey) {
@@ -337,7 +383,7 @@ const HUD = (() => {
       const cur = inv.cur < 0, mb = h('button', 'ws-slot melee' + (cur ? ' cur' : '')); mb.type = 'button';
       const im = h('img', 'ws-sil'); im.alt = ''; im.draggable = false; { const ms = meleeSkinSrc(p, inv.melee); if (ms) im.src = ms; else iconInto(im, inv.melee); } mb.appendChild(im);
       mb.appendChild(h('span', 'ws-n', '4')); mb.setAttribute('aria-label', ITEMS[inv.melee].name + (cur ? ' (든 무기)' : ' 들기'));
-      mb.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); try { Audio.init(); } catch (e) { /* 소리 없이도 */ } mb.classList.add('down'); setTimeout(() => mb.classList.remove('down'), 140); const P = G.player; Input.press(cur && P && !P.throwMode && KAnim.canInspect(P, P.inv.melee) ? 'inspect' : 'w4'); });   // v23: 전용 동작이 있는 근접 무기 스킨을 든 채 다시 누르면 살펴보기 (그 밖에는 예전처럼 4 — 투척 준비 취소 포함)
+      mb.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); try { Audio.init(); } catch (e) { /* 소리 없이도 */ } mb.classList.add('down'); setTimeout(() => mb.classList.remove('down'), 140); const P = G.player; Input.press(cur && P && !P.throwMode && KAnim.canInspect(P, P.inv.melee) ? 'inspect' : 'w4'); }); longPress(mb, (s) => gunMenu(3, s));   // v23: 전용 동작이 있는 근접 무기 스킨을 든 채 다시 누르면 살펴보기 (그 밖에는 예전처럼 4 — 투척 준비 취소 포함)
       Touch.dragLook(mb); sec.appendChild(mb);
     }
     for (const i of [0, 1, 2]) {
@@ -357,6 +403,7 @@ const HUD = (() => {
         b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 140);
         Input.press(cur ? 'inspect' : ['w1', 'w2', 'w3'][i]);
       });
+      if (w) longPress(b, (s) => gunMenu(i, s));
       Touch.dragLook(b);   // v22: 무기 칸을 누른 채 끌어도 화면이 돈다
       (i === 2 ? sec : pri).appendChild(b);
     }
@@ -736,77 +783,11 @@ const HUD = (() => {
     $('mapLegend').innerHTML = '<div><i style="background:#5aa2ff"></i>현재 안전 구역</div><div><i style="background:#fff"></i>다음 안전 구역</div><div><i style="background:#f0a43a"></i>나</div><div><i style="background:linear-gradient(90deg,#f2c94c 25%,#f2994a 25% 50%,#5ab8f0 50% 75%,#6fcf97 75%)"></i>마커·핑 (찍은 팀원 번호 색)</div><div><i style="background:#d8cfb0"></i>도로</div>';
   }
 
-  // ---------- 인벤토리 ----------
-  function btn(label, fn) { const b = h('button', '', label); b.addEventListener('click', (e) => { e.stopPropagation(); fn(); Audio.ui(); renderInventory(); }); return b; }
-  function row(name, sub, acts, icon) { const r = h('div', 'irow'); if (icon) r.appendChild(icon); const n = h('div', 'nm'); n.append(name); if (sub) n.appendChild(h('small', '', sub)); r.appendChild(n); const a = h('div', 'acts'); acts.forEach(x => a.appendChild(x)); r.appendChild(a); return r; }
-  function renderInventory() {
-    const p = G.player; if (!p) return; const inv = p.inv;
-    // 주변 아이템
-    const gbox = $('invGround'); gbox.innerHTML = '';
-    if (!loot.length) gbox.appendChild(h('div', 'micro', '주변에 아이템이 없습니다'));
-    loot.forEach(it => { const r = row(itemLabel(it), it.box ? Crates.label(it.box) : attOnlyText(it.id), [btn('줍기', () => doPickup(p, it))], ico(it.id, it.inst && it.inst.att, wideItem(it.id) ? 'ico wide' : 'ico')); if (it._want) r.classList.add('want'); gbox.appendChild(r); });
-    // 가방
-    const cap = inv.capacity(), wgt = inv.weight();
-    $('invCap').textContent = `${Math.round(wgt)} / ${cap}`; $('capBar').style.width = clamp(wgt / cap * 100, 0, 100) + '%';
-    const ibox = $('invItems'); ibox.innerHTML = '';
-    const ids = Object.keys(inv.items).sort((a, b) => ITEMS[a].type.localeCompare(ITEMS[b].type));
-    if (!ids.length) ibox.appendChild(h('div', 'micro', '비어 있음'));
-    for (const id of ids) {
-      const d = ITEMS[id], acts = [];
-      if (d.type === 'heal' || d.type === 'boost') acts.push(btn('사용', () => { useConsumable(p, id); closeInv(); }));
-      if (d.type === 'att') acts.push(btn('장착', () => { if (!attachFromBag(p, id)) toast(d.only ? `장착할 수 있는 무기가 없습니다 · ${attOnlyText(id)}` : '장착할 수 있는 무기가 없습니다', 'warn'); }));
-      if (d.type === 'throw') acts.push(btn(inv.throwSel === id ? '선택됨' : '선택', () => { inv.throwSel = id; }));
-      acts.push(btn('1개 버리기', () => dropFromInventory(p, G.scene, { item: id, count: 1 })));
-      if (inv.count(id) > 1) acts.push(btn('모두', () => dropFromInventory(p, G.scene, { item: id })));
-      ibox.appendChild(row(`${d.name} ×${inv.count(id)}`, `무게 ${(d.w * inv.count(id)).toFixed(1)}` + (d.only ? ' · ' + attOnlyText(id) : ''), acts, ico(id)));   // v37.93 8배율: 장착 가능한 총
-    }
-    // 장비
-    const gb = $('invGear'); gb.innerHTML = '';
-    for (const k of ['helmet', 'vest', 'bag']) {
-      const g = inv.gear[k], nm = { helmet: '헬멧', vest: '방탄조끼', bag: '가방' }[k];
-      if (!g) { gb.appendChild(row(nm + ' 없음', '', [], h('span', 'ico empty'))); continue; }
-      const d = ITEMS[g.id];
-      gb.appendChild(row(d.name, d.dur ? `내구도 ${Math.round(g.dur / d.dur * 100)}%` : `용량 ${d.cap}`, [btn('버리기', () => { const r = dropFromInventory(p, G.scene, { gear: k }); if (r && !r.ok) toast(r.msg, 'warn'); })], ico(g.id)));
-    }
-    // 무기
-    const wb = $('invWeapons'); wb.innerHTML = '';
-    inv.weapons.forEach((w, i) => {
-      const card = h('div', 'wcard' + (i === inv.cur ? ' cur' : ''));
-      const top = h('div', 'top');
-      if (!w) { top.append(`${i + 1}. ${i === 2 ? '보조 무기' : '주무기'} 비어 있음`); card.appendChild(top); wb.appendChild(card); return; }
-      const d = ITEMS[w.id];
-      top.append(`${i + 1}. ${d.name}`);
-      const acts = h('div', 'acts'); acts.style.display = 'flex'; acts.style.gap = '4px';
-      if (i !== inv.cur) acts.appendChild(btn('들기', () => switchWeapon(p, i)));
-      acts.appendChild(btn('버리기', () => dropFromInventory(p, G.scene, { weapon: i })));
-      top.appendChild(acts); card.appendChild(top);
-      card.appendChild(ico(w.id, w.att, 'ico wide big'));
-      card.appendChild(h("div", "micro", d.flare ? `신호탄 1발 · ${w.mag ? "장전됨" : "다 씀"} · 하늘 높이(35° 이상) 쏘면 그 자리로 BRDM 장갑차가 낙하산으로 떨어짐` : d.lob ? `60mm 박격포탄 · 장전 ${w.mag}/1 · 보유 ${inv.count(d.ammo)} · 조준점의 땅으로 ${d.rMin}~${d.rMax}m 포격 · 반경 ${d.blastR}m 폭발 · 하늘이 트인 곳에서만` : d.rocket ? `1회용 대전차 로켓 · ${w.mag ? "장전됨" : "빈 발사관"} · 직격하면 사람·차량 파괴 · 반경 ${d.blastR}m 폭발 · 보급 전용` : `${AMMO_NAMES[d.ammo]} · 탄창 ${w.mag}/${inv.magSize(w)} · 보유 ${inv.count(d.ammo)} · 피해 ${d.dmg}${d.pellets ? '×' + d.pellets : ''} · ${d.modes.map(m => modeName(w.id, m)).join('/')}${d.supply ? ' · 보급 전용' : ''}`));
-      const chips = h('div', 'chips');
-      for (const slot of ['scope', 'muzzle', 'mag', 'grip']) {
-        if (slot === 'scope' && d.fixedScope) { const c = h('button', 'chip'); c.disabled = true; c.title = '총에 붙어 있어 뗄 수 없음'; c.append(d.fixedScope.name); chips.appendChild(c); continue; }
-        const a = w.att[slot], c = h('button', 'chip' + (a ? '' : ' empty'));
-        if (a) c.appendChild(ico(a, null, 'ico xs'));
-        c.append(a ? ITEMS[a].name + ' ✕' : { scope: '조준경', muzzle: '총구', mag: '탄창', grip: '손잡이' }[slot]);
-        if (a) c.addEventListener('click', () => { dropFromInventory(p, G.scene, { att: { w: i, slot } }); renderInventory(); });
-        chips.appendChild(c);
-      }
-      card.appendChild(chips); wb.appendChild(card);
-    });
-    // v22 근접 무기 (하나만)
-    const mc = h('div', 'wcard melee' + (inv.melee && inv.cur < 0 ? ' cur' : '')), mt = h('div', 'top');
-    if (!inv.melee) { mt.append('4. 근접 무기 비어 있음'); mc.appendChild(mt); wb.appendChild(mc); return; }
-    const md = ITEMS[inv.melee]; mt.append(`4. ${md.name}`);
-    const ma = h('div', 'acts'); ma.style.display = 'flex'; ma.style.gap = '4px';
-    if (inv.cur >= 0) ma.appendChild(btn('들기', () => drawMelee(p, true)));
-    ma.appendChild(btn('버리기', () => dropFromInventory(p, G.scene, { melee: true })));
-    mt.appendChild(ma); mc.appendChild(mt); mc.appendChild(meleeIco(p, inv.melee, 'ico wide big'));
-    mc.appendChild(h('div', 'micro', `근접 무기 · 피해 ${md.dmg} (머리 1.5배) · 거리 ${md.reach}m · ${{ stab: '찌르기', slash: '베기 (이어 휘두르면 되베기)', bash: '크게 휘두르기', chop: '내려찍기' }[md.style]} · 하나만 들 수 있음`));
-    wb.appendChild(mc);
-  }
-  function refreshInventory() { if (!$('invPanel').hidden) renderInventory(); }
-  function openInv() { if (!G.player || G.player.mode !== 'ground') return; $('invPanel').hidden = false; releaseLock(); renderInventory(); Audio.ui(); }
-  function closeInv() { $('invPanel').hidden = true; Audio.ui(); }
+  // ---------- 인벤토리 (v45: 창은 10_inv.js InvUI) ----------
+  function renderInventory() { InvUI.render(true); }
+  function refreshInventory() { if (!$('invPanel').hidden) InvUI.render(); }
+  function openInv() { if (!G.player || G.player.mode !== 'ground' || !G.player.alive) return; closeQuick(); releaseLock(); InvUI.open(); Audio.ui(); }
+  function closeInv() { $('invPanel').hidden = true; InvUI.close(); Audio.ui(); }
   function openMap() {
     $('mapPanel').hidden = false; releaseLock();
     // 확대해 둔 상태면 내 위치(관전 중이면 팀원)를 가운데로
@@ -1551,5 +1532,5 @@ ${S.lore || ''}`;
   }
   // v26 회복 아이템 스킨: 다 쓴 순간 화면 가장자리가 스킨 색으로 한 번 맥박 (06·09 ItemFx.healDone)
   function skinPulse(col) { let d = $('skinPulse'); if (!d) { d = document.createElement('div'); d.id = 'skinPulse'; document.body.appendChild(d); } d.style.setProperty('--sp', '#' + (col >>> 0).toString(16).padStart(6, '0')); d.classList.remove('on'); void d.offsetWidth; d.classList.add('on'); }
-  return { lobbyNote: (m, ms) => showLobbyNote(m, ms), goTab: (t) => setTab(t), news, skinPulse, whOpen: (cat, gun, skin) => { if (cat === 'veh' && gun) { if (VEH_SKIN_TYPES[gun]) whVeh = gun; gun = null; } if (/^m_/.test(cat || '')) { whMel = cat; cat = 'melee'; } else if (/^[th]_/.test(cat || '')) { const g = cat[0] === 't' ? 'throw' : 'heal'; whIt[g] = cat; cat = g; } if (whGroup(cat) === 'wear') whWear = cat; else if (whGroup(cat) === 'gear') whGear = cat; whCat = cat; if (gun) whGun = gun; setTab('custom'); renderWarehouse(); showcase(); if (gun) { const g = $('whGrid'), s = g && g.querySelector(`.wh-sec[data-gun="${gun}"]`); if (s) g.scrollTop = s.offsetTop; } if (gun && skin) Lobby.show({ kind: 'gun', gun, skin }); else if (cat === 'melee' && skin) Lobby.show({ kind: 'melee', melee: whMel.slice(2), skin }); }, skinIcon: (slot, c, k) => SKIN_ICON[slot](c, k), renderWarehouse, refreshWarehouse: () => { renderWarehouse(); showcase(); }, quick, closeQuick, spot, renderRanks, modalOpen, toast, damage, flash, hitmarker, killfeed, setLoot, focusItem, update, refreshInventory, renderInventory, openInv, closeInv, openMap, closeMap, skinKill, drawBig, renderSettings, renderLobby, setupLobby, showResult, reset() { MV.z = 1; MV.cx = MV.cz = 0; spotCallT = -99; TeamPing.reset(); document.body.classList.remove('driving', 'riding'); $('teamPanel').dataset.k = ''; $('teamPanel').innerHTML = ''; $('teamTags').innerHTML = ''; document.body.classList.remove('knocked', 'spectating', 'teammode'); $('killfeed').innerHTML = ''; $('toasts').innerHTML = ''; $('dmgRing').innerHTML = ''; closeQuick(); $('fuseHud').hidden = true; flashT = 0; $('flashFx').style.opacity = 0; $('fireVignette').style.opacity = 0; lastLootKey = ''; loot = []; $('lootList').innerHTML = ''; $('weaponPanel').dataset.k = ''; $('gearRow').dataset.k = ''; } };
+  return { lobbyNote: (m, ms) => showLobbyNote(m, ms), goTab: (t) => setTab(t), news, skinPulse, whOpen: (cat, gun, skin) => { if (cat === 'veh' && gun) { if (VEH_SKIN_TYPES[gun]) whVeh = gun; gun = null; } if (/^m_/.test(cat || '')) { whMel = cat; cat = 'melee'; } else if (/^[th]_/.test(cat || '')) { const g = cat[0] === 't' ? 'throw' : 'heal'; whIt[g] = cat; cat = g; } if (whGroup(cat) === 'wear') whWear = cat; else if (whGroup(cat) === 'gear') whGear = cat; whCat = cat; if (gun) whGun = gun; setTab('custom'); renderWarehouse(); showcase(); if (gun) { const g = $('whGrid'), s = g && g.querySelector(`.wh-sec[data-gun="${gun}"]`); if (s) g.scrollTop = s.offsetTop; } if (gun && skin) Lobby.show({ kind: 'gun', gun, skin }); else if (cat === 'melee' && skin) Lobby.show({ kind: 'melee', melee: whMel.slice(2), skin }); }, skinIcon: (slot, c, k) => SKIN_ICON[slot](c, k), renderWarehouse, refreshWarehouse: () => { renderWarehouse(); showcase(); }, quick, closeQuick, spot, renderRanks, modalOpen, toast, damage, flash, hitmarker, killfeed, setLoot, focusItem, focusMove, lootList, gearCard, dropRing, meleeIco, update, refreshInventory, renderInventory, openInv, closeInv, openMap, closeMap, skinKill, drawBig, renderSettings, renderLobby, setupLobby, showResult, reset() { MV.z = 1; MV.cx = MV.cz = 0; spotCallT = -99; TeamPing.reset(); document.body.classList.remove('driving', 'riding'); $('teamPanel').dataset.k = ''; $('teamPanel').innerHTML = ''; $('teamTags').innerHTML = ''; document.body.classList.remove('knocked', 'spectating', 'teammode'); $('killfeed').innerHTML = ''; $('toasts').innerHTML = ''; $('dmgRing').innerHTML = ''; closeQuick(); $('fuseHud').hidden = true; flashT = 0; $('flashFx').style.opacity = 0; $('fireVignette').style.opacity = 0; lastLootKey = ''; loot = []; $('lootList').innerHTML = ''; $('weaponPanel').dataset.k = ''; $('gearRow').dataset.k = ''; } };
 })();

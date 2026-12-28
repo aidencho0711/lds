@@ -1062,6 +1062,12 @@ const Audio = (() => {
       }
     },
     attach() { if (!playBuf('attach', null, 0.6, { own: true })) api.pickup('att'); },
+    // v45 버린 물건이 바닥에 떨어지는 소리: 그 물건의 줍는 소리를 낮고 짧게 + 바닥에 닿는 묵직한 부딪힘 (총은 더 크게)
+    dropped(kind, pos) {
+      if (!ctx || !throttle('dropped', 0.05)) return; const gun = kind === 'gun' || kind === 'pistol';
+      playBuf('pk_' + (kind || 'att'), pos, 0.5, { range: 20, ref: 4, rate: 0.8, jitter: 0.1, vdur: 0.22, send: 0.1 });
+      playBuf(gun ? 'nadeBounce' : 'hull', pos, gun ? 0.5 : 0.22, { range: 22, ref: 4, rate: gun ? 0.72 : 0.8, jitter: 0.12, send: 0.1 });
+    },
     ui() { if (!ctx) return; const t = ctx.currentTime; tone(sfxBus, t, 0.05, 'triangle', 700, 760, 0.1); },
     // v23 로딩 화면 「위성 정찰 스캔」 (10_loading.js): tick 기록 한 줄(작은 전자음) · scan 구조물 식별(올라가는 쓸림) · lock 첫 자기장 표시(두 음) · stamp 도장(낮은 쿵 + 종이 소리)
     //  dl: 몇 초 뒤에 (화면 연출에 맞춰 WebAudio 시계로 예약 — 주 스레드가 바빠도 제때 남)

@@ -158,7 +158,7 @@
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v44.6</div>
+    <div class="bs-ver">v45</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -904,14 +904,7 @@
   </section>
 
   <!-- 인벤토리 -->
-  <section id="invPanel" class="overlay" hidden>
-    <div class="inv">
-      <button class="btn close" data-ui="closeInv">닫기 <kbd>Tab</kbd></button>
-      <div class="inv-col"><div class="eyebrow">주변</div><div id="invGround" class="list"></div></div>
-      <div class="inv-col"><div class="eyebrow">가방 <span id="invCap"></span></div><div class="bar"><i id="capBar"></i></div><div id="invItems" class="list"></div></div>
-      <div class="inv-col"><div class="eyebrow">장비</div><div id="invGear"></div><div class="eyebrow mt">무기</div><div id="invWeapons"></div></div>
-    </div>
-  </section>
+  <section id="invPanel" class="overlay iv-ov" hidden></section>
 
   <!-- v24.5 건의 게시판 (10_board.js · 서버 supabase/board.sql) -->
   <section id="bdPanel" class="overlay" hidden>
@@ -1099,7 +1092,7 @@
           <tr><td><kbd>Shift</kbd> (3·4·6배 조준 중)</td><td>숨 참기 — 조준경 흔들림 감소</td></tr>
           <tr><td><kbd>Shift</kbd></td><td>달리기</td></tr><tr><td><kbd>Space</kbd></td><td>점프 · 일어서기 · 창문·담 넘기 / 상자 오르기 (앞에 넘을 수 있는 턱이 있으면 자동)</td></tr>
           <tr><td><kbd>C</kbd> / <kbd>Z</kbd></td><td>앉기 / 엎드리기 — 그 자세로 천천히 이동 (달리기를 누르면 조금 빨라짐 · 다시 누르거나 점프하면 일어남)</td></tr><tr><td><kbd>Q</kbd> / <kbd>E</kbd></td><td>기울이기 — 누르는 동안 왼쪽 / 오른쪽으로 상체를 내밀어 벽 옆으로 보고 쏘기 (모바일: ◀기울 · 기울▶ 버튼)</td></tr><tr><td><kbd>R</kbd></td><td>재장전</td></tr><tr><td><kbd>N</kbd></td><td>살펴보기 — 총 · 근접 무기 스킨(스킨마다 전용 동작, 누를 때마다 다른 동작) (모바일: 든 무기 칸 다시 누르기)</td></tr><tr><td><kbd>B</kbd></td><td>사격 모드 (연사·단발·점사)</td></tr>
-          <tr><td><kbd>1 2 3 4</kbd> / <kbd>X</kbd></td><td>무기 선택 (<kbd>4</kbd> = 근접 무기 — 좌클릭으로 휘두르기, 머리는 1.5배) / 무기 집어넣기</td></tr>
+          <tr><td><kbd>1 2 3 4</kbd> / <kbd>X</kbd></td><td>무기 선택 (<kbd>4</kbd> = 근접 무기 — 좌클릭으로 휘두르기, 머리는 1.5배) / 무기 집어넣기</td></tr><tr><td><kbd>휠</kbd> / <kbd>U</kbd></td><td>무기 바꾸기 (주변에 물건이 둘 이상이면 줍기 목록에서 고르기) / 0.5초 누르고 있으면 든 무기 버리기 — 모바일은 무기 칸을 길게 누르면 버리기 · 자리 바꾸기</td></tr>
           <tr><td><kbd>F</kbd></td><td>줍기 · 강하 · 낙하산 · 차량 탑승/하차 · 기절한 팀원 부활(10초, 움직이면 취소) · 리콜 타워 단말기에서 리콜 등록(8초)</td></tr>
           <tr><td>리콜 (듀오·스쿼드)</td><td>탈락한 팀원의 리콜 카드를 주워 지도의 리콜 타워(하늘색 삼각형) 단말기 앞에서 <kbd>F</kbd> — 8초 등록하면 팀원이 수송기로 돌아와 강하합니다 (권총·붕대 지급 · 한 사람당 한 번 · 자기장 절반 단계까지)</td></tr>
           <tr><td>운전 중 <kbd>W S</kbd> / <kbd>A D</kbd></td><td>가속·브레이크·후진 / 조향 (<kbd>Space</kbd> 핸드브레이크, 마우스로 둘러보기)</td></tr><tr><td><kbd>G</kbd> / <kbd>T</kbd></td><td>투척 준비(궤적 표시, 다시 누르면 취소) / 가진 투척 무기 차례로 바꾸기 — 준비 중 좌클릭을 누르면 핀 뽑기, 떼면 투척. 핀을 뽑고 세열 수류탄 7초 · 연막탄 3초 · 자기장 수류탄 2.5초 · 섬광탄 2.2초 뒤 터지고, 화염병·충격 수류탄은 닿으면 바로 터짐 (화염병 9초 불바다 · 자기장 수류탄 10초 작은 자기장 · 섬광탄은 터지는 쪽을 보고 있으면 최대 5초 눈이 멂)</td></tr>
@@ -1108,7 +1101,7 @@
           <tr><td><kbd>H</kbd> / <kbd>J</kbd></td><td>회복(상황에 맞는 아이템 자동) / 부스트 — 에너지 드링크·진통제 (부스트가 낮으면 진통제부터) — 모바일은 회복·투척 버튼을 누르면 위에 아이템 선택이 뜹니다</td></tr>
           <tr><td>자동 줍기</td><td>지나가기만 해도 총(없을 때) · 가진 총에 맞는 탄 · 투척 무기 종류마다 2개 · 근접 무기 · 회복·부스트 아이템을 주움 (설정에서 끌 수 있음). 주워야 할 물건은 줍기 목록에서 노란색 · 처치한 적의 소지품은 시체 옆 상자에 모임</td></tr>
           <tr><td><kbd>Enter</kbd></td><td>경기 중 문자 (파티원·관전자가 있을 때) — 입력하고 <kbd>Enter</kbd> 로 보내기, <kbd>Esc</kbd> 닫기</td></tr>
-          <tr><td><kbd>Tab</kbd> / <kbd>M</kbd></td><td>인벤토리 / 지도 (미니맵 클릭으로도 열림 · 휠로 확대, 끌어서 이동)</td></tr><tr><td><kbd>V</kbd></td><td>1인칭 ↔ 3인칭</td></tr><tr><td><kbd>Esc</kbd></td><td>메뉴</td></tr>
+          <tr><td><kbd>Tab</kbd> / <kbd>M</kbd></td><td>가방 — 연 채로 걸을 수 있고, 끌어서 옮기기 · 오른쪽 클릭 버리기 · 물건 위에서 <kbd>1 2 3</kbd> 그 총에 / 지도 (미니맵 클릭으로도 열림 · 휠로 확대, 끌어서 이동)</td></tr><tr><td><kbd>V</kbd></td><td>1인칭 ↔ 3인칭</td></tr><tr><td><kbd>Esc</kbd></td><td>메뉴</td></tr>
         </table></div>
         <div><h3>모바일 (가로 화면)</h3><table class="keys">
           <tr><td>왼쪽 화면</td><td>조이스틱 이동 (위로 끝까지 밀면 달리기)</td></tr>

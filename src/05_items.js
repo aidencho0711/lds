@@ -135,6 +135,7 @@ class Inventory {
     this.items = {}; // id -> 수량 (탄약/회복/투척/여분 부착물)
     this.throwSel = 'frag';
     this.melee = null; // v22 근접 무기 id (하나만 · 총을 넣으면 든다)
+    this.keep = {}; // v45 직접 뗀 부착물 id → 1 (가방에 있는 동안 자동 장착이 다시 달지 않음 · 아래 autoFit)
   }
   // 가진 투척 무기 중 다음 것 (없으면 지금 것)
   nextThrow(from) { const k = THROWS.indexOf(from || this.throwSel); for (let i = 1; i <= THROWS.length; i++) { const id = THROWS[(k + i) % THROWS.length]; if (this.count(id)) return id; } return from || this.throwSel; }
@@ -147,7 +148,7 @@ class Inventory {
   weight() { let s = 0; for (const id in this.items) s += (ITEMS[id].w || 1) * this.items[id]; return s; }
   count(id) { return this.items[id] || 0; }
   room(id) { const w = ITEMS[id].w || 1; return Math.floor((this.capacity() - this.weight()) / w + 1e-6); }
-  add(id, n) { const k = Math.min(n, this.room(id)); if (k > 0) this.items[id] = (this.items[id] || 0) + k; return k; }
+  add(id, n) { const k = Math.min(n, this.room(id)); if (k > 0) { if (this.keep && !this.items[id]) delete this.keep[id]; this.items[id] = (this.items[id] || 0) + k; } return k; }
   take(id, n) { const k = Math.min(n, this.count(id)); this.items[id] = this.count(id) - k; if (!this.items[id]) delete this.items[id]; return k; }
   magSize(wi) { const d = ITEMS[wi.id]; return Math.round(d.mag * (wi.att.mag ? ITEMS[wi.att.mag].magMul : 1)); }
   bestHeal(hp) {
@@ -185,6 +186,116 @@ function attFits(attId, wid) {
 for (const k of ['m416', 'asm', 'vk9']) ITEMS[k].vgrip = true;
 ITEMS.m24.noExt = true;
 
+// ---------- v45 부착물 자리 · 점수 · 자동 장착 ----------
+//  자리 순서 = 총 옆모습(총구가 오른쪽 — 아이콘과 같은 방향)에서 뒤 → 앞. 가방 창(10_inv.js)의 부착물 칸도 이 순서
+//  그 자리에 다는 아이템이 하나도 없으면(개머리판은 v45.1 부터) 칸도 보이지 않는다
+const ATT_SLOTS = ['stock', 'mag', 'scope', 'grip', 'muzzle'];
+const ATT_SLOT_KO = { stock: '개머리판', mag: '탄창', scope: '조준경', grip: '손잡이', muzzle: '총구' };
+const ATT_IDS = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'att');
+const attSlots = () => ATT_SLOTS.filter((s) => ATT_IDS.some((k) => ITEMS[k].slot === s));
+const attSlotFits = (slot, wid) => ATT_IDS.some((k) => ITEMS[k].slot === slot && attFits(k, wid));   // 이 총에 이 자리가 있는가
+// 점수 (클수록 좋음 · 못 달면 -1). 조준경: 총 종류에 알맞은 배율까지는 높을수록, 그보다 높으면 조금씩 낮아진다
+//  (저격·지정사수 8배 · 돌격·경기관총 4배 · 기관단총·산탄총·권총 2배 — 그래서 6배율은 돌격소총보다 저격소총에 간다)
+const SCOPE_BEST = { SR: 8, DMR: 8, AR: 4, LMG: 4, SMG: 2, SG: 2, PISTOL: 2 };
+function attScore(id, wid) {
+  const a = ITEMS[id], d = ITEMS[wid]; if (!a || !d || a.type !== 'att' || !attFits(id, wid)) return -1;
+  if (a.slot === 'scope') { const b = SCOPE_BEST[d.cls] || 4; return a.zoom <= b ? a.zoom : b - (a.zoom - b) * 0.12; }
+  const r = a.rank; return r === undefined ? 1 : typeof r === 'number' ? r : r[wid] || r[d.cls] || r.x || 1;
+}
+//  손댄 자리(wi.lock[자리]): 플레이어가 직접 달거나 떼거나 바꾼 자리 — 그 총의 그 자리는 자동으로 달지도, 그 자리를 채우려고 자동으로 줍지도 않는다
+//   (총을 땅에 놓으면 풀림 · 가방 창의 '자동' 단추로도 풀림). 봇에는 없음
+const attLocked = (wi, slot) => !!(wi.lock && wi.lock[slot]);
+const attLock = (wi, slot) => { (wi.lock || (wi.lock = {}))[slot] = 1; };
+const attScoreOf = (wi, slot) => (wi.att[slot] ? attScore(wi.att[slot], wi.id) : 0);
+// 이 부착물로 지금보다 좋아지는 총 번호 (없으면 -1)
+function attBetter(c, id) {
+  const inv = c.inv, d = ITEMS[id]; let best = -1, bg = 1e-6;
+  for (const i of [inv.cur, 0, 1, 2]) { const w = i >= 0 && inv.weapons[i]; if (!w || attLocked(w, d.slot)) continue; const s = attScore(id, w.id); if (s < 0) continue; const g = s - attScoreOf(w, d.slot); if (g > bg) { bg = g; best = i; } }
+  return best;
+}
+// 한 자리의 부착물(가방 + 단 것 + extra)을 가진 총들에 나누는 가장 좋은 방법 — 어떤 총도 지금보다 나빠지지 않게, 든 총 먼저
+function attPlan(c, slot, extra) {
+  const inv = c.inv, gi = [], pool = {}, put = (id, n) => { pool[id] = (pool[id] || 0) + n; };
+  for (const i of [inv.cur, 0, 1, 2]) { const w = i >= 0 && inv.weapons[i]; if (w && !gi.includes(i) && !attLocked(w, slot) && attSlotFits(slot, w.id)) gi.push(i); }
+  if (!gi.length) return null;
+  for (const id in inv.items) if (ITEMS[id].type === 'att' && ITEMS[id].slot === slot && !(inv.keep && inv.keep[id])) put(id, inv.items[id]);
+  if (extra) put(extra, 1);
+  if (!Object.keys(pool).length && gi.length < 2) return null;
+  for (const i of gi) if (inv.weapons[i].att[slot]) put(inv.weapons[i].att[slot], 1);
+  let best = null, bs = -1; const cur = [];
+  const rec = (k, s) => {
+    if (k === gi.length) { if (s > bs + 1e-6) { bs = s; best = cur.slice(); } return; }
+    const w = inv.weapons[gi[k]], now = w.att[slot], ns = attScoreOf(w, slot), use = (id, v) => { pool[id]--; cur.push(id); rec(k + 1, s + v); cur.pop(); pool[id]++; };
+    if (now) { if (pool[now] > 0) use(now, ns); } else { cur.push(null); rec(k + 1, s); cur.pop(); }
+    for (const id in pool) if (pool[id] > 0 && id !== now) { const v = attScore(id, w.id); if (v > ns + 1e-6) use(id, v + 1e-3 * (gi.length - k)); }
+  };
+  rec(0, 0);
+  return best && gi.map((i, k) => [i, best[k]]).filter(([i, id]) => inv.weapons[i].att[slot] !== id);
+}
+// 탄창 크기가 줄면 넘치는 탄은 가방으로 (자리가 없으면 발밑에)
+function trimMag(c, wi) {
+  const inv = c.inv, m = inv.magSize(wi), over = wi.mag - m; if (over <= 0) return;
+  wi.mag = m; const am = ITEMS[wi.id].ammo; if (!am) return; const k = inv.add(am, over); if (over - k > 0) dropNear(c, am, over - k);
+}
+// 부착물을 가방에 (자리가 없으면 발밑에). keep: 플레이어가 직접 뗀 것
+function stashAtt(c, id, keep) {
+  if (c.inv.add(id, 1)) { if (keep && c.isPlayer) (c.inv.keep || (c.inv.keep = {}))[id] = 1; return true; }
+  dropNear(c, id, 1); return false;
+}
+// 자동 장착: 가방(+ 방금 주운 extra)의 부착물 중 더 좋은 것을 단다. 밀려난 것은 다른 총이나 가방으로
+//  반환 { used: extra 를 달았는가, ch: [{ w, slot, id, old }] }
+function autoFit(c, extra) {
+  const inv = c.inv, out = { used: false, ch: [] };
+  for (const slot of extra ? [ITEMS[extra].slot] : ATT_SLOTS) {
+    const plan = attPlan(c, slot, extra); if (!plan || !plan.length) continue;
+    const n = {}; if (extra) n[extra] = 1;
+    for (const [i, id] of plan) { const w = inv.weapons[i], old = w.att[slot]; if (old) n[old] = (n[old] || 0) + 1; if (id) n[id] = (n[id] || 0) - 1; w.att[slot] = id; out.ch.push({ w: i, slot, id, old }); }
+    if (extra) { if (n[extra] > 0) n[extra]--; else out.used = true; }
+    for (const id in n) if (n[id] < 0) inv.take(id, -n[id]);
+    for (const id in n) for (let k = 0; k < n[id]; k++) stashAtt(c, id);
+    if (slot === 'mag') for (const [i] of plan) trimMag(c, inv.weapons[i]);
+  }
+  if (out.ch.length) { c.setVisibleGear(); if (c.isPlayer) setTimeout(() => Audio.attach(), 180); }
+  return out;
+}
+const autoFitOn = (c) => !c.isPlayer || SETTINGS.autoAtt !== false;
+// 손으로 달기 — src: 없으면 가방에서 · { it: 바닥 물건 } · { w: 다른 총 번호 } (그 총에 맞으면 서로 바꿈)
+function attMount(c, w, id, src = {}) {
+  const inv = c.inv, wi = inv.weapons[w], d = ITEMS[id]; if (!wi || !d || d.type !== 'att') return { ok: false };
+  const wn = ITEMS[wi.id].name, slot = d.slot, old = wi.att[slot];
+  if (!attFits(id, wi.id)) return { ok: false, msg: `${wn}에는 달 수 없습니다${d.only ? ' · ' + attOnlyText(id) : ''}` };
+  if (src.w !== undefined) {
+    const o = inv.weapons[src.w]; if (src.w === w || !o || o.att[slot] !== id) return { ok: false };
+    const back = old && attFits(old, o.id) ? old : null; o.att[slot] = back; attLock(o, slot); wi.att[slot] = id;
+    if (old && !back) stashAtt(c, old, true);
+    if (slot === 'mag') trimMag(c, o);
+  } else if (src.it) {
+    const it = src.it; if (!it.alive || it.id !== id) return { ok: false, msg: '이미 사라진 아이템' };
+    if (it.count > 1) { it.count--; if (G.net) Net.itemCount(it); } else removeItem(it);
+    wi.att[slot] = id; if (old) stashAtt(c, old, true); c.pickT = PICK_T; c.pickId = id;
+  } else { if (!inv.take(id, 1)) return { ok: false }; wi.att[slot] = id; if (old) stashAtt(c, old, true); }
+  attLock(wi, slot); if (slot === 'mag') trimMag(c, wi);
+  c.setVisibleGear(); if (c.isPlayer) Audio.attach();
+  return { ok: true, msg: `${d.name} → ${wn}` };
+}
+// 손으로 떼기 (ground: 가방 대신 바닥에)
+function attOff(c, w, slot, ground) {
+  const wi = c.inv.weapons[w], id = wi && wi.att[slot]; if (!id) return { ok: false };
+  wi.att[slot] = null; attLock(wi, slot);
+  let bag = false; if (ground) dropNear(c, id, 1); else bag = stashAtt(c, id, true);
+  if (slot === 'mag') trimMag(c, wi);
+  c.setVisibleGear(); if (c.isPlayer) Audio.attach();
+  return { ok: true, bag, msg: `${ITEMS[id].name} ${bag ? '떼어 가방에 넣음' : '떼어 바닥에 놓음'}` };
+}
+// 손댄 자리를 다시 자동으로 (가방 창 '자동' 단추): 이 총의 잠금 + 이 총에 맞는 '직접 뗀 것' 표시를 풀고 바로 맞춰 단다
+function attAuto(c, w) {
+  const inv = c.inv, wi = inv.weapons[w]; if (!wi) return; wi.lock = null;
+  for (const id in inv.keep || {}) if (attFits(id, wi.id)) delete inv.keep[id];
+  return autoFit(c);
+}
+// 주무기 1번 ↔ 2번 자리 바꾸기 (든 총은 그대로 손에)
+function swapGuns(c) { const v = c.inv, W = v.weapons; if (!W[0] && !W[1]) return false; [W[0], W[1]] = [W[1], W[0]]; if (v.cur === 0 || v.cur === 1) { const k = 1 - v.cur; if (W[k]) v.cur = k; } c.setVisibleGear(); return true; }
+
 // ---------- 월드 아이템 ----------
 let GROUND = [];          // {id, count, inst, x, y, z, mesh, alive}
 const IG = 16; let IGN = Math.ceil(SIZE / IG);
@@ -203,6 +314,7 @@ function itemsNear(x, z, r, out) {
 // 메시는 플레이어 근처에 처음 들어올 때 만든다(itemMesh) → 대형 맵의 수천 개 아이템도 가볍게
 // bx (v22): 상자 key — 시체 상자·보급 상자 안의 물건 (바닥 모델 없이 상자 하나로 보이고, 줍기 목록에 상자 이름으로 묶인다)
 function spawnItem(scene, id, count, x, y, z, inst, uid, bx) {
+  if (inst && inst.lock) delete inst.lock;
   const it = { id, count, inst: inst || null, x, y, z, ry: Math.random() * TAU, alive: true, mesh: null, scene, bx: bx || null };
   GROUND.push(it); gridPush(itemGrid, itemCell(x, z), it);
   if (bx) Crates.track(it);
@@ -217,6 +329,46 @@ function itemMesh(it) {
   it.scene.add(it.mesh);
   return it.mesh;
 }
+// ---------- v45 버리기: 발밑이 아니라 바로 앞에 던져 놓는다 ----------
+//  앞쪽 0.8~1.1m 부채꼴에 번갈아(여러 개를 버려도 겹치지 않게) · 벽 · 낭떠러지 · 물이면 가까이(발밑) · 낮은 탁자 위도 됨 · 탄 차에서는 차 옆
+let dropSeq = 0; const DROP_FAN = [0, 0.42, -0.42, 0.84, -0.84, 0.2, -0.62];
+function dropSpot(c) {
+  const veh = c.veh, px = c.pos.x, pz = c.pos.z, wet = c.inWater, k = dropSeq++;
+  let a = (veh ? veh.yaw !== undefined ? veh.yaw + Math.PI / 2 : c.yaw : c.yaw) + DROP_FAN[k % DROP_FAN.length] * (veh ? 0.4 : 1), r = (veh ? 1.9 : 0.8) + (k % 3) * 0.15;
+  const base = wet ? c.pos.y : groundAt(px, pz, c.pos.y + 0.1), dx = Math.sin(a), dz = Math.cos(a), h = rayBoxes(px, base + 0.75, pz, dx, 0, dz, r + 0.25, true);
+  if (h.t < r + 0.25) r = Math.max(0, h.t - 0.25);
+  const x = px + dx * r, z = pz + dz * r, y = wet ? c.pos.y : groundAt(x, z, base);
+  if (!wet && (y < base - 1.3 || y < WATER_Y - 0.1) && r > 0.1) return { x: px + dx * 0.12, y: base, z: pz + dz * 0.12 };
+  return { x, y, z };
+}
+//  autoNo: 내가 버린 것은 내 자동 줍기가 다시 줍지 않는다 (손으로는 주울 수 있음 · 파티원의 자동 줍기는 주움)
+function dropNear(c, id, count, inst) {
+  const s = dropSpot(c), it = spawnItem(G.scene, id, count, s.x, s.y, s.z, inst);
+  if (c.isPlayer) it.autoNo = Infinity;
+  Toss.add(it, c); return it;
+}
+// 손에서 바닥까지 날아가는 동작 (가까운 것만 · 그리는 위치만 바뀌고 아이템 자리는 처음부터 바닥 — 같이 하기에서는 받은 기기가 가장 가까운 사람 손에서 던진 것으로 그림)
+const Toss = {
+  L: [],
+  add(it, c) {
+    if (it.bx || !G.camera || !c || Math.hypot(it.x - G.camera.position.x, it.z - G.camera.position.z) > 40) return;
+    const a = Math.atan2(it.x - c.pos.x, it.z - c.pos.z), h = c.veh ? 1 : c.stance === 'prone' ? 0.35 : c.stance === 'crouch' ? 0.75 : 1.12;
+    it.toss = { t: 0, T: 0.34 + Math.random() * 0.08, x: c.pos.x + Math.sin(a) * 0.3, y: c.pos.y + h, z: c.pos.z + Math.cos(a) * 0.3, s: (Math.random() < 0.5 ? -1 : 1) * (1.6 + Math.random() * 1.6), k: Math.random() - 0.5, own: !!c.isPlayer };
+    this.L.push(it);
+  },
+  near(it) { let b = null, bd = 2.6; for (const c of CHARS) if (c.alive && c.mode === 'ground') { const d = Math.hypot(c.pos.x - it.x, c.pos.z - it.z); if (d < bd && Math.abs(c.pos.y - it.y) < 1.6) { bd = d; b = c; } } if (b) this.add(it, b); },
+  update(dt) {
+    for (let i = this.L.length - 1; i >= 0; i--) {
+      const it = this.L[i], o = it.toss, m = it.alive && o ? itemMesh(it) : null; if (!m) { this.L.splice(i, 1); continue; }
+      o.t += dt; const u = Math.min(1, o.t / o.T), e = 1 - u;
+      m.visible = true; m.position.set(lerp(o.x, it.x, u), lerp(o.y, it.y + 0.004, u * u) + 0.22 * Math.sin(Math.PI * u) * e, lerp(o.z, it.z, u));
+      m.rotation.set(o.k * 1.6 * e, it.ry + o.s * e, o.k * -1.1 * e);
+      for (const k of m.children) if (k.material === Models.CLS.shadow) k.visible = u >= 1;
+      if (u >= 1) { m.rotation.set(0, it.ry, 0); it.toss = null; this.L.splice(i, 1); Audio.dropped(pickupKind(it.id), it); }
+    }
+  },
+  clear() { this.L.length = 0; },
+};
 function removeItem(it) {
   if (!it.alive) return;
   if (G.net) Net.itemRemoved(it);
@@ -359,7 +511,7 @@ function pickupItem(c, it, scene, opts = {}) {
 function pickupItemRaw(c, it, scene, opts = {}) {
   if (!it.alive) return { ok: false, msg: '이미 사라진 아이템' };
   const inv = c.inv, d = ITEMS[it.id];
-  const dropAt = (id, count, inst) => spawnItem(scene, id, count, c.pos.x + rnd(-0.6, 0.6), c.pos.y, c.pos.z + rnd(-0.6, 0.6), inst);
+  const dropAt = (id, count, inst) => dropNear(c, id, count, inst);
   if (d.type === 'gold') {
     // 내 캐릭터만 계정에 넣는다 (봇은 줍지 않음, 파티원은 자기 기기에서 처리)
     //  v24 탄피 복사 막기: 계정에 넣은 즉시 이어하기 상태도 저장 — 전에는 5초마다만 저장해, 줍고 곧바로 앱을 끄면 되살린 경기에 주머니가 다시 있었다
@@ -383,15 +535,22 @@ function pickupItemRaw(c, it, scene, opts = {}) {
     const old = inv.weapons[slot];
     if (old) { // 교체: 기존 무기 장전 탄은 회수 후 버림
       const oa = ITEMS[old.id].ammo, rec = oa ? inv.add(oa, old.mag) : 0; old.mag -= rec;   // 판처파우스트(탄약 없음)는 장전된 채 그대로 버림
-      // 부착물 이전
-      for (const k in old.att) if (old.att[k] && !inst.att[k] && attFits(old.att[k], inst.id)) { inst.att[k] = old.att[k]; old.att[k] = null; }
+      // 부착물 이전: 새 총에 맞고 더 좋은 것 (v45 — 예전에는 빈자리만) · 직접 달아 둔 것은 새 총에 달린 것보다 먼저, 손댄 표시도 따라간다
+      for (const k in old.att) {
+        const a = old.att[k]; if (!a || !attFits(a, inst.id)) continue;
+        const mine = c.isPlayer && attLocked(old, k); if (!mine && attScore(a, inst.id) <= attScoreOf(inst, k)) continue;
+        old.att[k] = inst.att[k] && attFits(inst.att[k], old.id) ? inst.att[k] : null; if (inst.att[k] && !old.att[k]) dropAt(inst.att[k], 1);
+        inst.att[k] = a; if (mine) attLock(inst, k);
+      }
+      if (old.mag > inv.magSize(old)) old.mag = inv.magSize(old);
       dropAt(old.id, 1, old);
     }
-    inv.weapons[slot] = inst; removeItem(it);
+    inv.weapons[slot] = inst; removeItem(it); trimMag(c, inst);
+    if (autoFitOn(c)) autoFit(c);   // v45 가방에 있던 부착물 중 이 총에 맞는 것
     // v23 자동 줍기로 두 번째 총을 주우면 손에 든 것은 그대로 (총이 하나도 없었을 때만 바로 든다)
     if (!(opts.auto && had && inv.cur !== slot) && (inv.cur < 0 || inv.cur === slot || !old)) { inv.cur = slot; c.equipT = 0.6; c.reloadT = 0; c.cycle = null; if (c.isPlayer) setTimeout(() => Audio.mech('equip', null, it.id, true), 260); }
     c.setVisibleGear();
-    return { ok: true, msg: d.name + ' 획득' };
+    return { ok: true, msg: d.name + (old ? ` 획득 (${ITEMS[old.id].name.split(' ')[0]} 버림)` : ' 획득'), slot, old: old ? old.id : null };
   }
   if (d.type === 'melee') {
     // v22 근접 무기는 하나만: 이미 있으면 바꿔 들고 헌 것은 발밑에 버림. 총을 들고 있지 않으면 바로 든다
@@ -413,36 +572,34 @@ function pickupItemRaw(c, it, scene, opts = {}) {
     removeItem(it); c.setVisibleGear();
     return { ok: true, msg: d.name + ' 장착' };
   }
-  if (d.type === 'att') { // 장착 가능한 무기에 바로 부착
-    const order = [inv.cur, 0, 1, 2].filter(i => i >= 0);
-    for (const i of order) {
-      const wi = inv.weapons[i]; if (!wi || !attFits(it.id, wi.id)) continue;
-      const cur = wi.att[d.slot];
-      if (!cur || (d.slot === 'scope' && (ITEMS[cur].zoom < d.zoom) && !opts.keep && !opts.auto)) {   // 자동 줍기는 빈자리에만 단다
-        if (cur) { if (!inv.add(cur, 1)) dropAt(cur, 1); }
-        wi.att[d.slot] = it.id; removeItem(it); c.setVisibleGear(); if (c.isPlayer) setTimeout(() => Audio.attach(), 180);
-        return { ok: true, msg: `${d.name} → ${ITEMS[wi.id].name}` };
-      }
+  if (d.type === 'att' && !opts.bag && autoFitOn(c)) {   // v45 더 좋아지는 총에 바로 단다 (빈자리 · 더 알맞은 것 · 손댄 자리는 건드리지 않음 — autoFit)
+    const r = autoFit(c, it.id);
+    if (r.used) {
+      if (it.count > 1) { it.count--; if (G.net) Net.itemCount(it); } else removeItem(it);
+      const on = r.ch.find((h) => h.id === it.id) || r.ch[0], out = r.ch.filter((h) => h !== on && h.id).map((h) => `${ITEMS[h.id].name} → ${ITEMS[inv.weapons[h.w].id].name.split(' ')[0]}`);
+      return { ok: true, fit: r.ch, msg: `${d.name} → ${ITEMS[inv.weapons[on.w].id].name}${out.length ? ' · ' + out.join(' · ') : on.old && inv.count(on.old) ? ` (${ITEMS[on.old].name}은(는) 가방에)` : ''}` };
     }
   }
   // 소모품/탄약/여분 부착물 (opts.max: 이만큼만 — 자동 줍기)
   const n = inv.add(it.id, opts.max !== undefined ? Math.min(it.count, opts.max) : it.count);
   if (n <= 0) return { ok: false, msg: '가방 공간이 부족합니다' };
+  if (opts.bag && d.type === 'att' && c.isPlayer) (inv.keep || (inv.keep = {}))[it.id] = 1;   // 가방에만 넣은 것도 자동으로 달지 않음
   it.count -= n;
   if (it.count <= 0) removeItem(it); else if (G.net) Net.itemCount(it);
   const only = d.type === 'att' && d.only && !inv.weapons.some((w) => w && attFits(it.id, w.id)) ? ' — ' + attOnlyText(it.id) : '';   // v37.93 8배율: 맞는 총이 없으면 알려 줌
   return { ok: true, msg: `${d.name} ${n > 1 ? '×' + n : ''} 획득${it.count > 0 ? ' (일부)' : ''}${only}` };
 }
 function dropFromInventory(c, scene, what) {
-  const inv = c.inv, x = c.pos.x + rnd(-0.5, 0.5), z = c.pos.z + rnd(-0.5, 0.5), y = c.pos.y;
-  // v23 내가 버린 것은 내 자동 줍기가 다시 줍지 않는다 (손으로는 주울 수 있음 · 파티원의 자동 줍기는 주움)
-  const put = (id, n, inst) => { const it = spawnItem(scene, id, n, x, y, z, inst); if (c.isPlayer) it.autoNo = Infinity; return it; };
+  const inv = c.inv, put = (id, n, inst) => dropNear(c, id, n, inst);
   if (what.weapon !== undefined) {
     const wi = inv.weapons[what.weapon]; if (!wi) return;
     inv.weapons[what.weapon] = null;
     put(wi.id, 1, wi);
-    if (inv.cur === what.weapon) { inv.cur = inv.weapons.findIndex(Boolean); c.cycle = null; }   // 버린 총의 볼트·펌프 동작이 다른 총으로 이어지지 않게 (장전은 아래 reloadT = 0이 끊음)
-    c.reloadT = 0;
+    // 버린 총의 볼트·펌프 동작이 다른 총으로 이어지지 않게 · v45 다음 총을 꺼내는 동작과 소리 (예전엔 곧바로 손에 나타남)
+    if (inv.cur === what.weapon) {
+      inv.cur = inv.weapons.findIndex(Boolean); c.cycle = null; c.reloadT = 0; c.aiming = false; c.burstQ = 0; c.equipT = inv.cur >= 0 ? 0.6 : 0.35;
+      if (c.isPlayer && inv.cur >= 0) Audio.mech('equip', null, inv.weapons[inv.cur].id, true); else if (c.isPlayer && inv.melee) Audio.melee('draw', inv.melee, null, true);
+    }
   } else if (what.melee) {
     if (!inv.melee) return; put(inv.melee, 1); inv.melee = null; c.swing = null;
   } else if (what.gear) {
@@ -453,10 +610,7 @@ function dropFromInventory(c, scene, what) {
     const n = inv.take(what.item, what.count || inv.count(what.item));
     if (n > 0) put(what.item, n);
   } else if (what.att) {
-    const wi = inv.weapons[what.att.w]; const id = wi && wi.att[what.att.slot]; if (!id) return;
-    wi.att[what.att.slot] = null;
-    if (!inv.add(id, 1)) put(id, 1);
-    if (what.att.slot === 'mag') { const m = inv.magSize(wi); if (wi.mag > m) { inv.add(ITEMS[wi.id].ammo, wi.mag - m); wi.mag = m; } }
+    return attOff(c, what.att.w, what.att.slot, what.att.ground);
   }
   c.setVisibleGear();
   return { ok: true };
@@ -465,7 +619,8 @@ function dropFromInventory(c, scene, what) {
 //  총: 빈 주무기 칸이 있으면 (v23 — 첫 총도, 두 번째 총도. 들고 있는 것과 같은 총은 또 줍지 않음) · 아무 총도 없으면 권총도
 //  탄: 가진 총에 맞는 것만 (총을 바꾸면 줍는 탄도 바뀜) · 투척 무기: 종류마다 2개 · 근접 무기: 없으면 1개
 //  회복: 붕대 5 · 드링크 2 · 구급상자 3 · 의료 키트 3 · 진통제 3
-//  v23 헬멧·조끼·가방: 없거나 더 높은 레벨 · 부착물: 가진 총의 빈자리에 맞는 것 (이미 단 것을 바꾸지는 않음)
+//  v23 헬멧·조끼·가방: 없거나 더 높은 레벨
+//  v45 부착물: 가진 총 중에 달 수 있고, 그 총이 지금보다 좋아질 때만 (총을 바꾸면 조건도 바뀜) · 직접 달거나 뗀 자리(손댄 자리)는 채우려 하지 않음
 const AUTO_KEEP = { bandage: 5, drink: 2, firstaid: 3, medkit: 3, pills: 3 }, AUTO_THROW = 2;
 const AUTO_AMMO = { a556: 180, a762: 150, a9: 150, a45: 120, a12: 40, a300: 30, a50: 20 };
 // 헬멧·조끼·가방이 지금 것보다 나은가: 없으면 무엇이든 · 더 높은 레벨(헬멧·조끼는 내구도 25% 이상) · 같은 레벨이면 내구도가 40%p 이상 많을 때
@@ -477,8 +632,6 @@ function gearBetter(c, it) {
   const nf = durF(it.inst, d);
   return d.lvl > gd.lvl ? nf >= 0.25 : d.lvl === gd.lvl && nf - durF(g, gd) >= 0.4;
 }
-// 이 부착물을 달 빈자리가 있는 총
-const attFree = (c, it) => { const d = ITEMS[it.id]; return c.inv.weapons.some((w) => w && attFits(it.id, w.id) && !w.att[d.slot]); };
 // 몇 개 주울지 (0 = 안 주움)
 function autoWant(c, it) {
   const inv = c.inv, d = ITEMS[it.id]; if (!d) return 0;
@@ -494,7 +647,7 @@ function autoWant(c, it) {
     case 'melee': return inv.melee ? 0 : 1;
     case 'heal': case 'boost': return Math.max(0, (AUTO_KEEP[it.id] || 0) - inv.count(it.id));
     case 'vest': case 'helmet': case 'bag': return gearBetter(c, it) ? 1 : 0;
-    case 'att': return attFree(c, it) ? 1 : 0;
+    case 'att': return attBetter(c, it.id) >= 0 && (autoFitOn(c) || (!inv.count(it.id) && inv.room(it.id) > 0)) ? 1 : 0;   // 자동 장착을 끄면 가방에 하나까지
     case 'gold': return it.count;
     case 'card': return Recall.canTake(c, it) ? 1 : 0;
   }
@@ -512,15 +665,29 @@ function lootWant(c, it) {
     const a = inv.weapons[0], b = inv.weapons[1]; if (!a || !b) return !((a || b) && (a || b).id === it.id);
     return weaponScore(it.inst || newWeapon(it.id)) > Math.min(weaponScore(a), weaponScore(b)) + 10;
   }
-  if (d.type === 'att') return inv.weapons.some((w) => w && attFits(it.id, w.id) && (!w.att[d.slot] || (d.slot === 'scope' && ITEMS[w.att.scope].zoom < d.zoom)));
-  return false;
+  return false;   // v45 부착물은 autoWant 와 같은 규칙 (지금보다 좋아질 때만)
 }
+const gunShort = (id) => (id === 'mortar' || id === 'pzf' || id === 'flare' ? ITEMS[id].name : ITEMS[id].name.replace(/ (돌격소총|기관단총|지정사수소총|저격소총|대물저격소총|산탄총|경기관총|권총|레버액션 소총)$/, '').replace(' Abakan', ''));
+// v45 줍기 목록에 붙는 짧은 설명 { t: 글자, k: 'up' 지금보다 좋아짐 · 'sw' 바꿔 듦 · 'no' 쓸 곳 없음 · '' }
+function lootHint(c, it) {
+  const inv = c.inv, d = ITEMS[it.id], W = inv.weapons, sn = (i) => gunShort(W[i].id);
+  switch (d.type) {
+    case 'att': {
+      const i = autoFitOn(c) ? attBetter(c, it.id) : -1; if (i >= 0) return { t: '→ ' + sn(i) + (W[i].att[d.slot] ? ' (더 좋음)' : ''), k: 'up' };
+      return W.some((w) => w && attFits(it.id, w.id)) ? { t: '배낭으로', k: '' } : { t: d.only ? attOnlyText(it.id, true) : '맞는 총 없음', k: 'no' };
+    }
+    case 'weapon': { if (d.slot === 'secondary') return W[2] ? { t: '↔ ' + sn(2), k: 'sw' } : { t: '', k: '' }; if (!W[0] || !W[1]) return { t: `${W[0] ? 2 : 1}번 칸으로`, k: 'up' }; return { t: '↔ ' + sn(inv.cur === 1 ? 1 : 0), k: 'sw' }; }
+    case 'ammo': { const u = [0, 1, 2].filter((i) => W[i] && ITEMS[W[i].id].ammo === it.id); return u.length ? { t: u.map(sn).join(' · '), k: '' } : { t: '맞는 총 없음', k: 'no' }; }
+    case 'vest': case 'helmet': case 'bag': { const g = inv.gear[d.type]; if (!g) return { t: '', k: 'up' }; return gearBetter(c, it) ? { t: `Lv${ITEMS[g.id].lvl} → Lv${d.lvl}`, k: 'up' } : { t: '지금 것이 나음', k: 'no' }; }
+    case 'melee': return inv.melee ? { t: '↔ ' + ITEMS[inv.melee].name, k: 'sw' } : { t: '', k: '' };
+  }
+  return { t: '', k: '' };
+}
+// 가방의 부착물을 손으로 달기: 든 총부터, 맞는 첫 총에
 function attachFromBag(c, attId) {
-  const inv = c.inv, d = ITEMS[attId];
+  const inv = c.inv;
   for (const i of [inv.cur, 0, 1, 2]) {
-    const wi = i >= 0 && inv.weapons[i]; if (!wi || !attFits(attId, wi.id)) continue;
-    const old = wi.att[d.slot]; inv.take(attId, 1); wi.att[d.slot] = attId; if (old) inv.add(old, 1);
-    c.setVisibleGear(); if (c.isPlayer) Audio.attach(); return true;
+    const wi = i >= 0 && inv.weapons[i]; if (wi && attFits(attId, wi.id)) return attMount(c, i, attId).ok;
   }
   return false;
 }

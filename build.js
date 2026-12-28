@@ -87,7 +87,7 @@ let html = tpl.replace('/*STYLE*/', () => css).replace('/*SCRIPT*/', () => `(() 
 //  match 경기 화면(HUD·터치·네트워크·관전·결과) · lobby 로비·상점·랭크·소셜 · lobby3d 로비 화면·파티·랭크 연출 · notes 업데이트 로그
 const partOf = (f) => f === '10_changelog.js' ? 'notes'
   : /^0[01]_/.test(f) ? 'core' : /^0[23]_/.test(f) ? 'world' : /^04_/.test(f) ? 'body' : /^05_models_g/.test(f) ? 'guns' : /^05_/.test(f) ? 'models' : /^0[6-9]_/.test(f) ? 'play'
-  : /^11_/.test(f) || /^10_(hud|touch|dm|training|watch|net|dev|victory|resume|loading)(_|\.)/.test(f) ? 'match'
+  : /^11_/.test(f) || /^10_(hud|inv|touch|dm|training|watch|net|dev|victory|resume|loading)(_|\.)/.test(f) ? 'match'
   : /^10_(lobbies|partyfx|rankfx)(_|\.)/.test(f) ? 'lobby3d' : 'lobby';
 const PARTS = ['core', 'world', 'body', 'models', 'guns', 'play', 'match', 'lobby', 'lobby3d', 'notes'];
 const hash = (t) => require('crypto').createHash('sha256').update(t).digest('hex').slice(0, 10);

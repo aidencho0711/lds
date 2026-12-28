@@ -280,7 +280,7 @@ class Brain {
       case 'melee': return inv.melee ? 0 : this.usableWeapons().length ? 8 : 30;   // v22 근접 무기 (맨손이면 꽤 원함)
       case 'vest': case 'helmet': { const g = inv.gear[d.type]; return !g ? 45 : (d.lvl > ITEMS[g.id].lvl ? 32 : 0); }
       case 'bag': { const g = inv.gear.bag; return !g ? 26 : (d.lvl > ITEMS[g.id].lvl ? 20 : 0); }
-      case 'att': return inv.weapons.some(w => w && attFits(it.id, w.id) && (!w.att[d.slot] || (d.slot === 'scope' && ITEMS[w.att.scope].zoom < d.zoom))) ? 12 : 0;
+      case 'att': return attBetter(this.c, it.id) >= 0 ? 12 : 0;   // v45 가진 총에 달았을 때 지금보다 좋아지는 것만
       case 'throw': return inv.count(it.id) < (it.id === 'frag' ? 2 : 1) && inv.room(it.id) > 0 ? (it.id === 'flash' ? 4 : 9) : 0;
       case 'card': return Recall.canTake(this.c, it) && Recall.useful(it) ? 70 : 0;   // 팀원 리콜 카드
     }

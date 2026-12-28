@@ -611,7 +611,7 @@ const Net = (() => {
       case 'pu': remotePunch(e); break;
       case 'rc': Recall.onNet(e, from); break;
       case 'sky': SkyTower.onNet(e, from); break;   // v36.6 칼덴 타워 단말기: 사용 요청(→방장) · 승인(방장→모두) · 거절   // 리콜: 등록 요청(→방장)·승인(방장→모두)·단말기 작동·거절
-      case 'gadd': { if (N.items.has(e.u)) break; N.applying++; spawnItem(G.scene, e.i, e.n, e.x, e.y, e.z, e.in || null, e.u, e.bx || null); N.applying--; break; }
+      case 'gadd': { if (N.items.has(e.u)) break; N.applying++; const it = spawnItem(G.scene, e.i, e.n, e.x, e.y, e.z, e.in || null, e.u, e.bx || null); N.applying--; if (!e.bx) Toss.near(it); break; }   // v45 버린 물건이 그 사람 손에서 떨어지는 동작
       case 'gdel': { const it = N.items.get(e.u); if (it && it.alive) { N.applying++; removeItem(it); N.applying--; } break; }
       case 'gcnt': { const it = N.items.get(e.u); if (it) it.count = e.n; break; }
       case 'vhit': { const v = N.vehs[e.n]; if (v && !vehRemote(v) && Number.isFinite(e.d)) Veh.damage(v, e.d, e.a >= 0 ? charById(e.a) : null, e.c); break; }   // 차량은 판처파우스트 직격(1e6)까지 받으므로 숫자인지만

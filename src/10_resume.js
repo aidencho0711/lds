@@ -29,14 +29,14 @@ const Resume = (() => {
   const clear = () => { try { localStorage.removeItem(STORE_PREFIX + KEY); } catch (e) { /* */ } };
 
   // ---------- 소지품 · 캐릭터 ----------
-  function encW(w) { return w ? [w.id, w.mag | 0, w.fm || 0, w.att.scope || 0, w.att.muzzle || 0, w.att.mag || 0, w.att.grip || 0] : 0; }
-  function decW(a) { if (!a || !ITEMS[a[0]]) return null; const w = newWeapon(a[0], a[1] | 0); w.fm = a[2] || 0; w.att = { scope: a[3] || null, muzzle: a[4] || null, mag: a[5] || null, grip: a[6] || null }; return w; }
-  function encInv(v) { const g = v.gear; return { w: v.weapons.map(encW), c: v.cur, m: v.melee || 0, i: Object.assign({}, v.items), h: g.helmet ? [g.helmet.id, r1(g.helmet.dur)] : 0, v: g.vest ? [g.vest.id, r1(g.vest.dur)] : 0, b: g.bag ? g.bag.id : 0, t: v.throwSel }; }
+  function encW(w) { return w ? [w.id, w.mag | 0, w.fm || 0, w.att.scope || 0, w.att.muzzle || 0, w.att.mag || 0, w.att.grip || 0, w.att.stock || 0, w.lock ? Object.keys(w.lock) : 0] : 0; }   // v45 끝에 개머리판 · 손댄 자리 (옛 저장에는 없음)
+  function decW(a) { if (!a || !ITEMS[a[0]]) return null; const w = newWeapon(a[0], a[1] | 0); w.fm = a[2] || 0; w.att = { scope: a[3] || null, muzzle: a[4] || null, mag: a[5] || null, grip: a[6] || null, stock: a[7] || null }; if (a[8] && a[8].length) for (const s of a[8]) attLock(w, s); return w; }
+  function encInv(v) { const g = v.gear; return { w: v.weapons.map(encW), c: v.cur, m: v.melee || 0, i: Object.assign({}, v.items), h: g.helmet ? [g.helmet.id, r1(g.helmet.dur)] : 0, v: g.vest ? [g.vest.id, r1(g.vest.dur)] : 0, b: g.bag ? g.bag.id : 0, t: v.throwSel, kp: Object.keys(v.keep || {}) }; }
   function decInv(c, o) {
     const v = c.inv; v.weapons = [0, 1, 2].map((i) => decW(o.w && o.w[i])); v.cur = o.c >= 0 && v.weapons[o.c] ? o.c : -1;
     v.melee = o.m && ITEMS[o.m] ? o.m : null; v.items = {}; for (const k in o.i || {}) if (ITEMS[k] && o.i[k] > 0) v.items[k] = o.i[k];
     v.gear = { helmet: o.h && ITEMS[o.h[0]] ? { id: o.h[0], dur: o.h[1] } : null, vest: o.v && ITEMS[o.v[0]] ? { id: o.v[0], dur: o.v[1] } : null, bag: o.b && ITEMS[o.b] ? { id: o.b } : null };
-    if (o.t && ITEMS[o.t]) v.throwSel = o.t;
+    if (o.t && ITEMS[o.t]) v.throwSel = o.t; v.keep = {}; for (const k of o.kp || []) if (v.items[k]) v.keep[k] = 1;
   }
   // vi: 탄 차량 → 번호 (혼자: 저장할 때 붙인 순서 · 같이 하기: 차량 번호 nid)
   function encChar(c, vi) {

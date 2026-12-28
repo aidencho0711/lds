@@ -993,22 +993,23 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
   let iconScene = null, iconCam = null, iconRT = null;
   const VIEW = { gold: [0.7, 0.9, 1.1], weapon: [-1, 0.14, -0.05], att: [-1, 0.42, 0.4], ammo: [0.75, 0.9, 1.1], heal: [0.65, 1.0, 1.0], boost: [0.6, 0.35, 1.0], vest: [0.4, 0.22, 1], helmet: [0.85, 0.45, 1], bag: [0.6, 0.3, 1], throw: [0.7, 0.55, 1], bandage: [0.25, 1.4, 0.6], firstaid: [0.5, 0.9, 1], card: [0.2, 1.5, 0.75],
     melee: [-1, 0.32, -0.04], pan: [-0.35, 1, -0.08], molotov: [0.7, 0.4, 1], pills: [0.6, 0.45, 1] };
+  let iconKeyL = null;
   function setupIcon() {
     iconScene = new THREE.Scene();
     iconScene.add(new THREE.HemisphereLight(0xe2ebf3, 0x2a2622, 0.6));
-    const key = new THREE.DirectionalLight(0xfff2e2, 1.55); key.position.set(-3, 5, 4); iconScene.add(key);
+    const key = new THREE.DirectionalLight(0xfff2e2, 1.55); key.position.set(-3, 5, 4); iconScene.add(key); iconKeyL = key;
     const fill = new THREE.DirectionalLight(0xbcd2ff, 0.5); fill.position.set(4, 1, 3); iconScene.add(fill);
     const rim = new THREE.DirectionalLight(0xffffff, 0.95); rim.position.set(0.5, 3, -5); iconScene.add(rim);
     iconCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 40);
   }
   const _v = new THREE.Vector3(), _col = new THREE.Color();
   // 아이콘 3D 렌더: 렌더 타깃에 그리고 크기·복원 함수를 돌려준다 (픽셀 읽기는 아래 동기/비동기)
-  function iconShot(obj, W, H, dir) {
+  function iconShot(obj, W, H, dir, fr) {   // fr: 재지 않고 정해 둔 틀 { cy: 가운데 높이, h: 보이는 높이 } — 서 있는 인물 (뼈로 움직이는 몸은 크기를 재면 어긋남)
     if (!iconScene) setupIcon();
     const S = 2, rw = W * S, rh = H * S;
     if (!iconRT || iconRT.width !== rw || iconRT.height !== rh) { if (iconRT) iconRT.dispose(); iconRT = new THREE.WebGLRenderTarget(rw, rh); }
     iconScene.add(obj); obj.updateMatrixWorld(true);
-    _box.setFromObject(obj); _box.getCenter(_c);
+    if (fr) _c.set(0, fr.cy, 0); else { _box.setFromObject(obj); _box.getCenter(_c); }
     const dv = new THREE.Vector3().fromArray(dir).normalize();
     iconCam.position.copy(_c).addScaledVector(dv, 10); iconCam.up.set(0, 1, 0); iconCam.lookAt(_c); iconCam.updateMatrixWorld(true);
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -1019,8 +1020,10 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
     let w = x1 - x0, h = y1 - y0; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, asp = W / H;
     if (w / h > asp) h = w / asp; else w = h * asp;
     w *= 1.08; h *= 1.08;
-    iconCam.left = cx - w / 2; iconCam.right = cx + w / 2; iconCam.top = cy + h / 2; iconCam.bottom = cy - h / 2; iconCam.updateProjectionMatrix();
+    if (fr) { h = fr.h; w = h * asp; } const ox = fr ? 0 : cx, oy = fr ? 0 : cy;
+    iconCam.left = ox - w / 2; iconCam.right = ox + w / 2; iconCam.top = oy + h / 2; iconCam.bottom = oy - h / 2; iconCam.updateProjectionMatrix();
     const prevRT = R.getRenderTarget(), prevA = R.getClearAlpha(); R.getClearColor(_col);
+    iconKeyL.intensity = fr ? 1.05 : 1.55;   // 사람 살색은 물건보다 약한 빛에서
     R.setRenderTarget(iconRT); R.setClearColor(0x000000, 0); R.clear(); R.render(iconScene, iconCam);
     return { rw, rh, W, H, done() { R.setRenderTarget(prevRT); R.setClearColor(_col, prevA); iconScene.remove(obj); } };
   }
@@ -1036,9 +1039,9 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
   }
   // 화면(GL)이 끊긴 동안은 빈 그림만 나온다 → null (부른 쪽이 저장하지 않고 나중에 다시 — icon · 10_shop.js thumb)
   const glOff = () => R.getContext().isContextLost();
-  function renderIcon(obj, W, H, dir) {
+  function renderIcon(obj, W, H, dir, fr) {
     if (glOff()) return null;
-    const s = iconShot(obj, W, H, dir), px = new Uint8Array(s.rw * s.rh * 4);
+    const s = iconShot(obj, W, H, dir, fr), px = new Uint8Array(s.rw * s.rh * 4);
     R.readRenderTargetPixels(iconRT, 0, 0, s.rw, s.rh, px); s.done();
     if (glOff()) return null;   // 그리는 사이에 끊김
     return iconCanvas(px, s.rw, s.rh, W, H).toDataURL('image/png');
@@ -1046,10 +1049,10 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
   // v22 비동기 아이콘 (경기 중): 픽셀 읽기를 GPU 가 끝낼 때까지 기다리지 않고(WebGL2 PBO + fence) 다음 프레임들에서 받아 오고,
   //  PNG 인코딩도 toBlob(다른 스레드)으로 — 경기 중 부착물을 주우면 화면이 잠깐 멈추던 것(아이콘 하나에 PC 30~60ms, 태블릿은 몇 배)
   let rd = null;   // 읽는 중: { sync, buf, rw, rh, W, H, cb, back, t0 } — back: 화면(GL)이 끊겨 버릴 때 다시 줄에
-  function renderIconAsync(obj, W, H, dir, cb, back) {
+  function renderIconAsync(obj, W, H, dir, cb, back, fr) {
     const gl = R.getContext();
-    if (!R.capabilities.isWebGL2 || typeof gl.fenceSync !== 'function') { cb(renderIcon(obj, W, H, dir)); return; }
-    const s = iconShot(obj, W, H, dir), buf = gl.createBuffer();
+    if (!R.capabilities.isWebGL2 || typeof gl.fenceSync !== 'function') { cb(renderIcon(obj, W, H, dir, fr)); return; }
+    const s = iconShot(obj, W, H, dir, fr), buf = gl.createBuffer();
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf); gl.bufferData(gl.PIXEL_PACK_BUFFER, s.rw * s.rh * 4, gl.STREAM_READ);
     gl.readPixels(0, 0, s.rw, s.rh, gl.RGBA, gl.UNSIGNED_BYTE, 0);
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
@@ -1100,9 +1103,13 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
     return ICON[key];
   }
   // 경기 중 매 프레임 (11_game.js loop): 미룬 아이콘을 0.35초에 하나씩, GPU 를 기다리지 않고 그린다
+  let figQ = null;   // v45 가방 창 가운데의 인물 (10_inv.js) — 줄 맨 앞에
+  function figure(obj, W, H, cb) { figQ = { obj, W, H, cb }; }
   function idle() {
-    if (!R || glOff() || !readDone() || !later.size) return;
-    const t = performance.now(); if (t - laterT < 350) return; laterT = t;
+    if (!R || glOff() || !readDone()) return;
+    if (figQ) { const q = figQ; figQ = null; renderIconAsync(q.obj, q.W, q.H, [0, 0.07, 1], q.cb, () => { if (!figQ) figQ = q; }, { cy: 0.94, h: 2.02 }); return; }
+    if (!later.size) return;
+    const t = performance.now(); if (t - laterT < (InvUI.on ? 40 : 350)) return; laterT = t;   // v45 가방 창을 열고 있으면 그림을 먼저
     const [key, e] = later.entries().next().value; later.delete(key);
     if (ICON[key] !== undefined) { finish(key, e, ICON[key]); return; }
     inflight.set(key, e);
@@ -1188,6 +1195,6 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
   }
   const scopeInfo = (id) => SC[id] || null;
   const kit = { A, BX, CY, RB, PF, SPH, TOR, PL, rail, tube, flip, M, cart, rrShape };
-  return { gq: Q, gdPatch, init, buildGun, ground, display: buildDisplay, icon, iconKey, prewarm, pump, idle, glLost, hand, sleeve, casing, scopeInfo, cluster, M, crate, deathCrate, canopy, kit, _render: renderIcon, get env() { return ENV; }, GUNS, CLS, ITEMB };
+  return { gq: Q, gdPatch, init, buildGun, ground, display: buildDisplay, icon, iconKey, prewarm, pump, idle, figure, glLost, hand, sleeve, casing, scopeInfo, cluster, M, crate, deathCrate, canopy, kit, _render: renderIcon, get env() { return ENV; }, GUNS, CLS, ITEMB };
 })();
 function buildGunMesh(id, att, skin, lod) { return Models.buildGun(id, att, skin, lod); }

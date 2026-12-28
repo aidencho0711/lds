@@ -101,6 +101,8 @@ const DEFAULT_SETTINGS = {
   arena: 'random',          // v22: 데스매치·대결 아레나 (무작위 · 컨테이너 야드 · 녹슨 공장 · 모래 사원 · 골목 마을)
   watchOk: true,            // v22: 친구가 내 경기를 관전할 수 있음 (10_watch.js · 설정 '친구 · 관전')
   autoPick: true,           // v22: 자동 줍기 (09_player.js autoPickup)
+  invSort: 'kind',          // v45 배낭 목록 순서: kind 종류 · new 최근에 주운 것 먼저
+  autoAtt: true,            // v45: 부착물 자동 장착 (05_items.js autoFit — 주운 것 중 더 좋은 것을 바로 단다)
   autoDoor: true,           // v33.3: 문 자동 열기 (08_doors.js — 가까이 가면 열림)
   autoPerf: true,           // v34.1: 자동 성능 조절 (10_perf.js — 경기 중 프레임이 모자라면 해상도·먼 경치를 낮춤 · 이 기기에만)
   healChain: true,          // v33.3: 붕대 이어 쓰기 (09_player.js — 2개 이상 · 체력 75% 이하면 계속)

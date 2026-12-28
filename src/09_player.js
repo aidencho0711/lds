@@ -14,7 +14,14 @@ const INSPECT_DUR = 2.4;   // 총 살펴보기 길이(초)
 
 function setupInput(canvas) {
   const inGame = () => G.state === 'play' && !G.paused && !HUD.modalOpen();
-  window.addEventListener('wheel', (e) => { if (inGame() && G.player && G.player.mdep) Mortar.wheel(e.deltaY); }, { passive: true });   // v31.1 설치한 박격포: 휠 = 거리
+  // v31.1 설치한 박격포: 휠 = 거리 · v45 주변 물건이 둘 이상이면 줍기 목록에서 고르기 · 아니면 무기 바꾸기
+  let whA = 0, whT = 0;
+  window.addEventListener('wheel', (e) => {
+    const p = G.player; if (!inGame() || !p) return; if (p.mdep) { Mortar.wheel(e.deltaY); return; }
+    if (!Input.locked && !Input.lockFailed) return; const t = performance.now(); if (t - whT > 220) whA = 0; whA += Math.sign(e.deltaY) * Math.min(120, Math.abs(e.deltaY) || 0); if (Math.abs(whA) < 60 || t - whT < 70) return;
+    const k = whA > 0 ? 1 : -1; whA = 0; whT = t; if (p.veh || p.knocked || p.mode !== 'ground' || p.dance) return;
+    if (!HUD.focusMove(k)) Input.press(k > 0 ? 'weaponCycle' : 'weaponBack');
+  }, { passive: true });
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
     // 경기 중 문자 (10_chat.js): Enter 로 입력창 — 받을 파티원·관전자가 있을 때만
@@ -505,10 +512,10 @@ function updatePlayer(dt) {
   if (Input.consume('reload')) { if (p.throwMode) exitThrow(p, true); startReload(p); }
   for (const [k, i] of [['w1', 0], ['w2', 1], ['w3', 2]]) if (Input.consume(k)) { if (p.throwMode) exitThrow(p, true); switchWeapon(p, i); }
   if (Input.consume('w4')) { if (p.throwMode) exitThrow(p, true); drawMelee(p, true); }   // v22 근접 무기 (4)
-  if (Input.consume('weaponCycle')) {
-    if (p.throwMode) exitThrow(p, true);
-    else { const order = [0, 1, 2].filter(i => p.inv.weapons[i]); if (p.inv.melee) order.push(-1); if (order.length) { const nx = order[(order.indexOf(p.inv.cur) + 1) % order.length]; if (nx < 0) drawMelee(p); else switchWeapon(p, nx); } }
-  }
+  { const nf = Input.consume('weaponCycle'), nb = Input.consume('weaponBack');   // v45 휠을 위로 = 앞 무기
+    if (nf || nb) { if (p.throwMode) exitThrow(p, true);
+      else { const order = [0, 1, 2].filter(i => p.inv.weapons[i]); if (p.inv.melee) order.push(-1); if (order.length) { const n = order.length, at = order.indexOf(p.inv.cur), nx = order[at < 0 ? 0 : (at + (nb && !nf ? n - 1 : 1)) % n]; if (nx < 0) drawMelee(p); else switchWeapon(p, nx); } } } }
+  dropHold(p, dt);
   if (Input.consume('holster')) { if (p.throwMode) exitThrow(p, true); if (p.inv.melee) drawMelee(p); else { p.inv.cur = -1; p.reloadT = 0; p.cycle = null; p.setVisibleGear(); } }
   if (Input.consume('heal')) usePlayerHeal(p);
   if (Input.consume('drink')) useBoost(p);
@@ -973,13 +980,25 @@ function autoPickup(p, dt) {
   if (!r.ok) { best.autoNo = G.time + 4; return; }
   autoT = 0.2;
   const got = best.alive ? before - best.count : before;
-  const nm = d.type === 'gold' || d.type === 'card' ? r.msg : d.short || d.name; autoMsg.set(nm, (autoMsg.get(nm) || 0) + (d.type === 'gold' || d.type === 'card' ? 1 : Math.max(1, got))); autoMsgT = 0.8;
+  { const f = r.fit && r.fit.find((q) => q.id === best.id); if (f) HUD.gearCard('fit', best.id, p.inv.weapons[f.w].id); }   // v45 자동으로 단 부착물
+  const nm = d.type === 'gold' || d.type === 'card' ? r.msg : d.type === 'att' && r.fit ? r.msg : d.short || d.name; autoMsg.set(nm, (autoMsg.get(nm) || 0) + (d.type === 'gold' || d.type === 'card' ? 1 : Math.max(1, got))); autoMsgT = 0.8;
   if (d.type === 'weapon' && p.weapon && p.weapon.mag === 0) startReload(p);
   HUD.refreshInventory();
 }
-function doPickup(p, it) {
+// v45 든 무기 버리기 (PC: U 를 0.45초 누르고 있으면 — 잘못 누르지 않게 · 모바일은 무기 칸을 길게 누르면 메뉴)
+let dropH = 0;
+function dropHold(p, dt) {
+  const i = p.inv.cur, id = i >= 0 ? p.inv.weapons[i] && p.inv.weapons[i].id : p.inv.melee;
+  if (!Input.keys.KeyU || !id || p.throwMode || p.rl || p.heal || p.mdep || p.nadeQ) { if (dropH) { dropH = Input.keys.KeyU && dropH < 0 ? -1 : 0; HUD.dropRing(0); } return; }
+  if (dropH < 0) return; dropH += dt; const nm = i >= 0 ? gunShort(id) : ITEMS[id].name;
+  if (dropH < 0.45) { HUD.dropRing(dropH / 0.45, nm + ' 버리기'); return; }
+  dropH = -1; HUD.dropRing(0); dropFromInventory(p, G.scene, i >= 0 ? { weapon: i } : { melee: true }); HUD.toast(nm + ' 버림');
+}
+function doPickup(p, it, opts) {
   if (p.knocked || !p.alive) return;
-  const r = pickupItem(p, it, G.scene);
+  const r = pickupItem(p, it, G.scene, opts);
+  if (r.ok && r.old && r.old !== it.id) HUD.gearCard('swap', r.old, it.id);   // v45 바꿔 든 총을 그림으로
+  else { const f = r.ok && r.fit && r.fit.find((q) => q.id === it.id); if (f) HUD.gearCard('fit', it.id, p.inv.weapons[f.w].id); }
   HUD.toast(r.msg, r.ok ? 'ok' : 'warn');
   if (r.ok && p.weapon && p.weapon.mag === 0 && ITEMS[it.id].type === 'weapon') startReload(p);
   HUD.refreshInventory();
