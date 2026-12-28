@@ -4478,7 +4478,7 @@ body.touch #qpop .gm .qn { display: block; } body.touch #qpop .gm { width: 74px;
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v45.1</div>
+    <div class="bs-ver">v45.2</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -6022,6 +6022,7 @@ const Audio = (() => {
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     applyVolumes();
+    if (api._st) api._st.init(ctx, bank);   // 바닥별 발소리(01_audio_step.js)
     if (api._rl) api._rl.init(ctx, bank);   // 장전 소리(01_audio_rl.js): 필요할 때 바로 만들 수 있게
     renderBank().catch((e) => console.warn('사운드 뱅크 렌더 실패, 실시간 합성으로 대체', e))
       .then(() => { if (api._rl) api._rl.pump(); });   // 총성 뱅크가 끝나면(실패해도) 장전 소리 차례 — 워커가 없으면 여기서부터 쉬는 틈에
@@ -6071,6 +6072,7 @@ const Audio = (() => {
     if (n >= TIER[tier][0]) { if (!lo || lo.pri > pri || (lo.pri === pri && pri < 9)) return false; lo.kill(); V.splice(V.indexOf(lo), 1); }
     V.push({ end: t + dur + 0.06, pri, kill }); return true;
   }
+  const STEP_ROOM = { wood: 0.1, stone: 0.1, concrete: 0.09, tile: 0.09, metal: 0.12, ice: 0.08, asphalt: 0.05 }, STEP_OLD = { asphalt: 'hard', concrete: 'hard', stone: 'hard', wood: 'hard', metal: 'hard', tile: 'hard', ice: 'hard', puddle: 'water', swim: 'water' }; let stepLR = 0.05;   // 내 발소리: 왼발 · 오른발
   function throttle(key, gap) { const t = now(); if (lastPlay[key] && t - lastPlay[key] < gap) return false; lastPlay[key] = t; return true; }
   function geom(pos) {
     const dx = pos.x - listener.x, dz = pos.z - listener.z, dy = (pos.y || 0) - listener.y;
@@ -6097,7 +6099,7 @@ const Audio = (() => {
     if (pos && !o.own) {
       const r = geom(pos); d = r.d; pan = r.pan;
       const range = o.range || 60; if (d > range) return false;
-      g = gain / (1 + d / (o.ref || 12)) * Math.pow(1 - d / range, 0.5);
+      g = gain / (1 + d / (o.ref || 12)) * Math.pow(1 - d / range, o.fall || 0.5);
       cutoff = clamp(20000 / (1 + d / (o.lpRef || 40)), 450, 20000);
       if (o.sonic) delay = Math.min(d / 343, 1.8);
     }
@@ -6106,7 +6108,7 @@ const Audio = (() => {
     const rate = (o.rate || 1) * (1 + (Math.random() - 0.5) * (o.jitter !== undefined ? o.jitter : 0.06));
     let out = null, src = null; const at = delay + (o.at || 0), cut = Math.min(buf.duration, o.vdur || 9) / rate;
     const kill = () => { if (!src) return; const t = ctx.currentTime; try { out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0, t, 0.012); src.stop(t + 0.07); } catch (e) { /* 이미 끝남 */ } };
-    if (!voice(cut + at, o.own ? 9 : g, kill)) return false;
+    if (!voice(cut + at, o.pri || (o.own ? 9 : g), kill)) return false;
     src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
     src.connect(out = chain(g, pan, cutoff, o.send || 0, o.room, delay));
     const t0 = ctx.currentTime + at; src.start(t0);
@@ -7026,8 +7028,11 @@ const Audio = (() => {
     hitmarker() { if (!ctx) return; const t = ctx.currentTime; tone(sfxBus, t, 0.06, 'square', 1800, 1500, 0.08); },
     headshot() { if (!ctx) return; const t = ctx.currentTime; tone(sfxBus, t, 0.09, 'square', 2600, 2200, 0.09); },
     hurt() { if (!ctx || !throttle('hurt', 0.12)) return; const t = ctx.currentTime; noise(sfxBus, t, 0.18, 'lowpass', 400, 1, 0.5); },
+    //  v45.2 surface = 02_world_step.js 가 알려 준 바닥 (grass · dirt · gravel · wood …) — 바닥마다 소리는 달라도 크기와 들리는 거리(30m)는 같다. 실내에서는 방 울림을 조금
     step(pos, surface, isOwn, loud) {
-      if (!ctx || !voice(0.08)) return;
+      if (!ctx) return; const L = loud || 1, k = 'st_' + surface;
+      if (bank[k] && bank[k].length) { const s = STEP_ROOM[surface] || (listener.indoor > 0.5 ? 0.03 : 0); playBuf(k, isOwn ? null : pos, (isOwn ? 0.07 : 0.12) * L, { own: isOwn, mono: true, pan: isOwn ? (stepLR = -stepLR) : 0, pri: isOwn ? 0.5 : 0, range: 30, ref: 14, fall: 1, send: listener.indoor > 0.5 ? s * 2.5 : s, room: listener.indoor > 0.5, jitter: 0.12, rate: L < 0.5 ? 0.92 : 1 }); return; }
+      if (!voice(0.08)) return; surface = STEP_OLD[surface] || surface;
       const out = spatial(isOwn ? null : pos, (isOwn ? 0.12 : 0.35) * (loud || 1), 30); if (!out) return;
       const t = ctx.currentTime;
       if (surface === 'hard') noise(out, t, 0.06, 'bandpass', 1800, 2, 0.8);
@@ -7172,7 +7177,7 @@ const Audio = (() => {
       if (!playBuf(name, own ? null : pos, own ? 0.55 : 0.5, { own, range: 18, ref: 3, send: 0.06, room: listener.indoor > 0.5, jitter: 0.04 }) && own) { const t = ctx.currentTime; noise(sfxBus, t, 0.3, 'bandpass', 2400, 1, 0.12); }
     },
     vault(pos, own = true) { if (!ctx) return; playBuf('vault', own ? null : pos, own ? 0.55 : 0.5, { own, range: 25, ref: 3, send: 0.05 }); },
-    land(pos, own, k) { if (!ctx) return; playBuf(k > 1.2 ? 'roll' : 'land', own ? null : pos, (own ? 0.4 : 0.5) * clamp(k, 0.4, 1.4), { own, range: 30, ref: 4, send: 0.05 }); },
+    land(pos, own, k, surface) { if (!ctx) return; if (surface) api.step(pos, surface, own, clamp(1.1 + k * 0.9, 1.2, 2.4)); playBuf(k > 1.2 ? 'roll' : 'land', own ? null : pos, (own ? 0.4 : 0.5) * clamp(k, 0.4, 1.4), { own, range: 30, ref: 4, send: 0.05 }); },
     death(pos) { if (!ctx) return; const out = spatial(pos, 0.5, 80); if (!out) return; const t = ctx.currentTime; tone(out, t, 0.4, 'sine', 180, 60, 0.4); },
     win() { if (!ctx) return; const t = ctx.currentTime; [523, 659, 784, 1046].forEach((f, i) => tone(sfxBus, t + i * 0.14, 0.5, 'triangle', f, f, 0.2)); },
     // 상점 뽑기: start(상자 울림) · tick(빛 단계 상승) · open(뚜껑 터짐 + 등급만큼 화음) · show(결과) · small(작은 보상)
@@ -8860,6 +8865,83 @@ const RlSnd = (() => {
 })();
 Audio._rl = RlSnd;
 
+// ---------- 01_audio_step.js ----------
+// ============================================================
+// 01_audio_step.js — 바닥마다 다른 발소리 (v45.2)
+//  · 풀 · 낙엽 · 흙 · 진흙 · 모래 · 자갈 · 눈 · 얼음 · 돌 · 아스팔트 · 콘크리트 · 나무 · 쇠 · 기와 · 물웅덩이 · 얕은 물 · 헤엄 — 종류마다 4가지씩, 녹음 없이 전부 코드로 합성
+//  · 한 걸음 = 뒤꿈치가 닿는 소리 + 앞꿈치로 구르는 소리. 재료는 세 가지: 거른 잡음(쓸림) · 알갱이(자갈 · 눈 · 잎 · 물방울) · 울림(나무판 · 쇠판)
+//  · 음압을 종류마다 똑같이 맞춤 → 어느 바닥이든 들리는 거리가 같다 (경기에 유리한 바닥 · 불리한 바닥이 생기지 않게)
+//  · 소리를 켤 때 한꺼번에 만들지 않고 하나씩 쉬엄쉬엄(한 번에 1~3ms) · 아직 없으면 예전 발소리로 · 어느 바닥인지는 02_world_step.js
+// ============================================================
+const StepSnd = (() => {
+  const SR = 32000, NV = 4, TAU2 = Math.PI * 2;
+  const r = (a, b) => a + Math.random() * (b - a), lr = (a, b) => a * Math.pow(b / a, Math.random());
+  // 거른 잡음 한 번: 차오름 at → 잦아듦 (dur 끝에서 -60dB) · 주파수 f0 → f1 · ty 0 저역 1 대역 2 고역
+  function nb(x, t, dur, ty, f0, f1, q, g, at = 0.001) {
+    const i0 = Math.max(0, Math.round(t * SR)), n = Math.min(x.length - i0, Math.round(dur * SR)), na = Math.max(1, at * SR), kd = Math.exp(-6.9 / Math.max(1, dur * SR - na)), k = 1 / q; let e = 1, z1 = 0, z2 = 0, gg = 0, a1 = 0, a2 = 0, a3 = 0;
+    for (let i = 0; i < n; i++) {
+      if (!(i & 15)) { const f = Math.min(f0 * Math.pow(f1 / f0, i / n), SR * 0.45); gg = Math.tan(Math.PI * f / SR); a1 = 1 / (1 + gg * (gg + k)); a2 = gg * a1; a3 = gg * a2; }
+      const v0 = Math.random() * 2 - 1, v3 = v0 - z2, v1 = a1 * z1 + a2 * v3, v2 = z2 + a2 * z1 + a3 * v3; z1 = 2 * v1 - z1; z2 = 2 * v2 - z2;
+      if (i > na) e *= kd; x[i0 + i] += (ty === 0 ? v2 : ty === 1 ? v1 * k : v0 - k * v1 - v2) * g * (i < na ? i / na : e);
+    }
+  }
+  // 울림 하나: 잦아드는 사인 (dec = -60dB 까지 초 · f1 = 끝 주파수)
+  function md(x, t, f, dec, g, f1 = f) {
+    const i0 = Math.round(t * SR), n = Math.min(x.length - i0, Math.round(dec * SR)), kd = Math.exp(-6.9 / (dec * SR)); let p = r(0, 0.6), e = 1;
+    for (let i = 0; i < n; i++) { p += TAU2 * (f + (f1 - f) * i / n) / SR; x[i0 + i] += Math.sin(p) * g * e * Math.min(1, i / 24); e *= kd; }
+  }
+  // 알갱이: dur 동안 n 개가 흩어져 부딪힘 (가운데가 짙음 · 큰 것은 드물게) · len = 한 알의 길이 · q 가 크면 돌처럼 맑고 작으면 바스락
+  function gr(x, t, dur, n, f0, f1, q, g, len = 0.006) { for (let i = 0; i < n; i++) { const u = (Math.random() + Math.random() * 0.7) / 1.7, a = Math.pow(Math.random(), 2.2) * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, u * 1.25))), f = lr(f0, f1); nb(x, t + u * dur, len * r(0.6, 1.6), 1, f, f * r(0.8, 1.1), q, g * (0.12 + a), 0.0003); } }
+  // 물방울 · 거품: 음이 올라가는 짧은 사인
+  function bb(x, t, dur, n, f0, f1, g) { for (let i = 0; i < n; i++) { const f = lr(f0, f1), d = r(0.018, 0.05) * Math.pow(600 / f, 0.35); md(x, t + Math.random() * dur, f, d, g * r(0.3, 1), f * r(1.25, 1.9)); } }
+  // 뒤꿈치 · 앞꿈치: 두 번에 나눠 (앞꿈치가 조금 작게)
+  const two = (gap, k, fn) => { fn(0.004, 1); fn(0.004 + gap * r(0.85, 1.15), k); };
+  const thud = (x, t, f, g) => { md(x, t, f * r(0.92, 1.08), 0.07, g, f * 0.6); nb(x, t, 0.035, 0, f * 4, f * 2, 0.7, g * 0.7); };
+  const K = {
+    grass: [0.34, (x) => { thud(x, 0.004, 95, 0.3); two(0.1, 0.8, (t, k) => { nb(x, t, 0.15, 1, r(2100, 2800), r(3600, 4600), 0.7, 0.42 * k, 0.03); gr(x, t, 0.12, 16, 2600, 7200, 1.6, 0.42 * k, 0.005); }); }],
+    leaf: [0.38, (x) => { thud(x, 0.004, 90, 0.3); two(0.11, 0.85, (t, k) => { nb(x, t, 0.12, 1, r(2600, 3200), 2200, 0.8, 0.2 * k, 0.015); gr(x, t, 0.15, 34, 1900, 8200, 2.2, 0.85 * k, 0.006); }); if (Math.random() < 0.5) { const t = r(0.02, 0.12); nb(x, t, 0.02, 1, 1500, 1100, 3, 0.9); md(x, t, r(700, 1000), 0.03, 0.2); } }],
+    dirt: [0.26, (x) => { two(0.085, 0.6, (t, k) => { thud(x, t, 105, 0.36 * k); nb(x, t, 0.08, 1, r(760, 980), 520, 0.7, 0.95 * k, 0.003); gr(x, t + 0.006, 0.085, 13, 1500, 4400, 1.8, 0.5 * k); }); }],
+    mud: [0.4, (x) => { thud(x, 0.004, 80, 0.3); nb(x, 0.004, 0.13, 1, 420, 1000, 1.4, 0.95, 0.012); nb(x, 0.15, 0.17, 1, 520, 1700, 2.4, 0.55, 0.07); bb(x, 0.03, 0.22, 9, 260, 900, 0.2); gr(x, 0.15, 0.14, 14, 900, 2600, 2.5, 0.35, 0.008); }],
+    sand: [0.36, (x) => { thud(x, 0.004, 85, 0.24); two(0.12, 0.9, (t, k) => { nb(x, t, 0.17, 1, r(1500, 1900), r(1000, 1300), 0.55, 0.62 * k, 0.035); gr(x, t, 0.14, 22, 3000, 9000, 1.2, 0.2 * k, 0.004); }); }],
+    gravel: [0.34, (x) => { thud(x, 0.004, 110, 0.3); two(0.1, 0.8, (t, k) => { nb(x, t, 0.08, 1, 1700, 1200, 0.8, 0.28 * k, 0.004); gr(x, t, 0.13, 26, 1300, 5600, 7, 1.15 * k, 0.011); gr(x, t, 0.1, 6, 700, 1500, 6, 0.8 * k, 0.014); }); }],
+    snow: [0.4, (x) => {   // 뽀드득: 눈 알갱이가 눌려 부서지는 소리 + 1초에 150번쯤 붙었다 미끄러지는 떨림
+      thud(x, 0.004, 75, 0.2); const y = new Float32Array(x.length); nb(y, 0.008, 0.2, 1, r(1000, 1300), r(1900, 2400), 1.3, 0.9, 0.05); nb(y, 0.17, 0.17, 1, r(1500, 1800), r(1000, 1200), 1.5, 0.6, 0.05);
+      let p = 0; const f0 = r(120, 170), f1 = r(190, 260); for (let i = 0; i < x.length; i++) { p += (f0 + (f1 - f0) * i / x.length) / SR; const s = p % 1; x[i] += y[i] * (0.25 + 1.1 * Math.exp(-s * 5)); }
+      gr(x, 0.01, 0.3, 46, 1100, 4600, 2.6, 0.5, 0.006); }],
+    ice: [0.32, (x) => { two(0.09, 0.45, (t, k) => { nb(x, t, 0.012, 1, 3600, 2400, 1, 1.0 * k); for (const f of [1320, 2210, 3480, 5150]) md(x, t, f * r(0.96, 1.04), r(0.04, 0.09), 0.2 * k); md(x, t, r(170, 210), 0.09, 0.4 * k); }); nb(x, 0.03, 0.18, 1, r(3800, 4600), 6200, 1.1, 0.16, 0.05); gr(x, 0.03, 0.16, 7, 3200, 8000, 5, 0.3); }],
+    stone: [0.24, (x) => { two(0.085, 0.55, (t, k) => { nb(x, t, 0.02, 1, r(2300, 2900), 1500, 1.1, 1.15 * k); md(x, t, r(820, 980), 0.028, 0.3 * k); md(x, t, r(1650, 1900), 0.02, 0.2 * k); thud(x, t, 150, 0.25 * k); }); nb(x, 0.03, 0.08, 1, 3000, 4200, 0.8, 0.13, 0.02); gr(x, 0.02, 0.1, 5, 2400, 5200, 5, 0.25); }],
+    asphalt: [0.24, (x) => { two(0.085, 0.6, (t, k) => { nb(x, t, 0.028, 1, r(1350, 1700), 900, 0.8, 1.0 * k); thud(x, t, 125, 0.28 * k); nb(x, t + 0.012, 0.07, 1, r(2600, 3200), 2200, 0.7, 0.26 * k, 0.012); }); gr(x, 0.01, 0.12, 13, 2400, 6200, 2.4, 0.26, 0.004); }],
+    concrete: [0.22, (x) => { two(0.08, 0.5, (t, k) => { nb(x, t, 0.024, 1, r(1700, 2100), 1200, 0.9, 1.1 * k); md(x, t, r(430, 520), 0.04, 0.34 * k); thud(x, t, 140, 0.3 * k); }); nb(x, 0.025, 0.06, 1, 2500, 3400, 0.8, 0.14, 0.015); }],
+    wood: [0.32, (x) => { const f = r(118, 150); two(0.09, 0.6, (t, k) => { md(x, t, f, 0.15, 0.42 * k, f * 0.94); md(x, t, f * 2.6, 0.11, 0.5 * k); md(x, t, f * 4.3, 0.075, 0.42 * k); md(x, t, f * 6.9, 0.045, 0.24 * k); nb(x, t, 0.026, 1, r(900, 1200), 650, 1, 1.2 * k); nb(x, t, 0.012, 1, 2600, 2000, 1, 0.5 * k); });
+      if (Math.random() < 0.4) { const y = new Float32Array(x.length); nb(y, 0.09, 0.17, 1, r(620, 800), r(820, 1000), 9, 1.3, 0.06); let p = 0; for (let i = 0; i < x.length; i++) { p += (70 + 60 * i / x.length) / SR; x[i] += y[i] * Math.exp(-(p % 1) * 4) * 0.8; } } }],   // 가끔 삐걱
+    metal: [0.46, (x) => { const f = r(215, 265); two(0.085, 0.5, (t, k) => { for (const [m, d, a] of [[1, 0.3, 0.42], [2.32, 0.34, 0.34], [3.87, 0.27, 0.32], [5.63, 0.2, 0.26], [8.21, 0.14, 0.14], [11.4, 0.09, 0.09]]) md(x, t, f * m * r(0.99, 1.01), d * r(0.8, 1.2), a * k); nb(x, t, 0.012, 1, 3200, 2200, 1, 0.8 * k); }); gr(x, 0.03, 0.12, 4, 1800, 4200, 9, 0.3, 0.014); }],
+    tile: [0.3, (x) => { two(0.08, 0.6, (t, k) => { for (const f of [1180, 1960, 3120]) md(x, t, f * r(0.94, 1.06), r(0.03, 0.05), 0.3 * k); nb(x, t, 0.014, 1, 2600, 1900, 1.2, 0.9 * k); thud(x, t, 165, 0.35 * k); }); gr(x, 0.03, 0.13, 6, 1400, 3400, 8, 0.6, 0.012); }],
+    puddle: [0.46, (x) => { nb(x, 0.004, 0.02, 1, 1700, 1100, 0.9, 0.55); thud(x, 0.004, 120, 0.3); nb(x, 0.006, 0.19, 1, r(1300, 1700), r(3200, 4200), 0.7, 0.75, 0.012); nb(x, 0.03, 0.26, 2, 4200, 5200, 0.7, 0.16, 0.05); bb(x, 0.03, 0.2, 9, 600, 2400, 0.16); gr(x, 0.09, 0.3, 22, 2600, 7600, 3, 0.4, 0.005); }],
+    water: [0.62, (x) => { nb(x, 0.004, 0.3, 1, r(480, 620), r(1300, 1700), 0.7, 0.95, 0.04); nb(x, 0.05, 0.36, 1, 2400, 3400, 0.7, 0.26, 0.09); nb(x, 0.27, 0.3, 1, 900, 520, 0.8, 0.45, 0.1); bb(x, 0.06, 0.42, 20, 280, 1300, 0.2); gr(x, 0.14, 0.36, 18, 2200, 6400, 3, 0.26, 0.006); }],
+    swim: [0.85, (x) => { nb(x, 0.004, 0.5, 1, 360, 900, 0.7, 0.9, 0.12); nb(x, 0.14, 0.52, 1, 1600, 2600, 0.6, 0.24, 0.16); bb(x, 0.1, 0.6, 26, 220, 950, 0.2); gr(x, 0.3, 0.4, 12, 2000, 5200, 3, 0.18, 0.006); }],
+  };
+  // 음압 맞추기: 귀가 둔한 저역(300Hz 아래)을 덜 세고, 가장 큰 90ms 의 평균 크기를 같게 — 뾰족한 끝은 부드럽게 눌러 넣음
+  const WIN = Math.round(SR * 0.09), LOUD = 0.105;
+  function level(x) { const a = Math.exp(-TAU2 * 300 / SR); let l = 0, s = 0, m = 0; const q = new Float32Array(x.length); for (let i = 0; i < x.length; i++) { l = l * a + x[i] * (1 - a); const h = x[i] - l * 0.92; q[i] = h * h; s += q[i]; if (i >= WIN) s -= q[i - WIN]; if (s > m) m = s; } return Math.sqrt(m / WIN); }
+  function make(kind) {
+    const [sec, fn] = K[kind], n = Math.round(sec * SR), x = new Float32Array(n); fn(x);
+    const nf = Math.round(SR * 0.012); for (let i = 0; i < nf; i++) x[n - 1 - i] *= i / nf;
+    for (let k = 0; k < 2; k++) { const g = LOUD / Math.max(1e-6, level(x)); for (let i = 0; i < n; i++) { const v = x[i] * g; x[i] = Math.abs(v) < 0.6 ? v : Math.sign(v) * (0.6 + 0.38 * Math.tanh((Math.abs(v) - 0.6) / 0.38)); } }
+    return x;
+  }
+  // 하나씩 쉬엄쉬엄 (자주 밟는 것부터 · 종류마다 하나씩 먼저)
+  const ORDER = ['grass', 'dirt', 'asphalt', 'concrete', 'wood', 'stone', 'gravel', 'leaf', 'sand', 'puddle', 'water', 'snow', 'metal', 'tile', 'mud', 'ice', 'swim'];
+  let on = false;
+  function init(ctx, bank) {
+    if (on) return; on = true; const Q = []; for (let v = 0; v < NV; v++) for (const k of ORDER) Q.push(k);
+    const later = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 400 }) : (f) => setTimeout(f, 35);
+    const step = () => { const k = Q.shift(); if (!k) return; try { const x = make(k), b = ctx.createBuffer(1, x.length, SR); b.getChannelData(0).set(x); (bank['st_' + k] || (bank['st_' + k] = [])).push(b); } catch (e) { console.warn('발소리 만들기 실패', k, e); } later(step); };
+    setTimeout(step, 60);
+  }
+  return { init, make, level, K, ORDER, SR };
+})();
+Audio._st = StepSnd;
+
 // ---------- 02_sky.js ----------
 // ============================================================
 // 02_sky.js — 하늘 (v44.3 현실적인 하늘)
@@ -8938,11 +9020,14 @@ void main() {
     const m = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 16), new THREE.ShaderMaterial({ uniforms: U, vertexShader: V, fragmentShader: F, side: THREE.BackSide, depthWrite: false, fog: false }));
     m.material.color = U.color.value;   // 로비 연출이 하늘 밝기를 바꿀 때 (10_partyfx.js · 재질의 color)
     m.renderOrder = 1000; m.frustumCulled = false; const st = { on: !!D[id], t: 0 };
-    m.onBeforeRender = (r, sc) => { tick(U, st, id); if (sc.fog) U.uFog.value.copy(sc.fog.color); };
+    m.onBeforeRender = (r, sc) => { tick(U, st, id); if (cur) tick(cur, cur.st, cur.id); if (sc.fog) U.uFog.value.copy(sc.fog.color); };
     m.userData.sky = id;
     return m;
   }
-  return { load, dome, uniforms, tick, LOOK, get ready() { return Object.keys(D); }, tex: (id) => D[id] || null };
+  // 경기 하나가 함께 쓰는 하늘 유니폼 (땅 · 도로의 고인 물 — 02_world_photo_map.js) · 하늘 메시가 그려질 때마다 함께 나타남
+  let cur = null;
+  function share(t) { cur = null; if (!t || !t.sky || !SKIES[t.sky]) return null; cur = uniforms(t); Object.defineProperty(cur, 'st', { value: { on: !!D[t.sky], t: 0 } }); Object.defineProperty(cur, 'id', { value: t.sky }); return cur; }
+  return { load, dome, uniforms, tick, share, get cur() { return cur; }, LOOK, get ready() { return Object.keys(D); }, tex: (id) => D[id] || null };
 })();
 // 하늘 메시: t.sky 가 있으면 사진 하늘, 없으면 예전 색 띠 (자기 하늘 색을 정한 로비 화면)
 function skyDome(t, R = 1500) {
@@ -9056,7 +9141,7 @@ class Batch {
     const P = this.pos, N = this.nor, C = this.col, I = this.idx;
     if (this.tex) { // 면마다 세계 좌표 기준 uv (uo = 집 기준점 → 숫자가 작아 휴대폰 GPU 정밀도에서도 무늬가 깨지지 않음)
       if (this.pho) pat = Photo.of(pat); const R = (pat || HTX.P.plain).r, sx = (pat || HTX.P.plain).sx, sy = (pat || HTX.P.plain).sy, ox = uo ? uo[0] : 0, oy = uo ? uo[1] : 0, oz = uo ? uo[2] : 0;
-      const U = this.uv, RC = this.rc, f = (x, y, z, k) => { if (k < 2) U.push((z - oz) / sx, -(y - oy) / sy); else if (k < 4) U.push((x - ox) / sx, (z - oz) / sy); else U.push((x - ox) / sx, -(y - oy) / sy); RC.push(R[0], R[1], R[2], R[3]); };
+      const U = this.uv, RC = this.rc, rot = !!(pat && pat.rot), f = (x, y, z, k) => { if (rot) { if (k < 2) U.push(-(y - oy) / sy, (z - oz) / sx); else if (k < 4) U.push((z - oz) / sy, (x - ox) / sx); else U.push(-(y - oy) / sy, (x - ox) / sx); } else if (k < 2) U.push((z - oz) / sx, -(y - oy) / sy); else if (k < 4) U.push((x - ox) / sx, (z - oz) / sy); else U.push((x - ox) / sx, -(y - oy) / sy); RC.push(R[0], R[1], R[2], R[3]); };
       const V = [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y0, z1], [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0]];
       for (let i = 0; i < 24; i++) f(V[i][0], V[i][1], V[i][2], Math.floor(i / 4));
     }
@@ -9098,7 +9183,7 @@ class Batch {
     const sh = ny > 0.25 ? 0.9 + 0.12 * ny : ny < -0.25 ? 0.62 : 0.84 + 0.08 * Math.abs(nx);
     for (let i = 0; i < W.length; i++) {
       this.pos.push(W[i][0], W[i][1], W[i][2]); this.nor.push(nx, ny, nz); this.col.push(c.r * sh, c.g * sh, c.b * sh);
-      if (this.tex) { const p0 = pat || HTX.P.plain, q = this.pho ? Photo.of(pat) : p0, R = q.r; this.uv.push(uv ? uv[i][0] * p0.sx / q.sx : 0, uv ? uv[i][1] * p0.sy / q.sy : 0); this.rc.push(R[0], R[1], R[2], R[3]); }
+      if (this.tex) { const p0 = pat || HTX.P.plain, q = this.pho ? Photo.of(pat) : p0, R = q.r; const uu = uv ? uv[i][0] * p0.sx / q.sx : 0, vv = uv ? uv[i][1] * p0.sy / q.sy : 0; if (q.rot) this.uv.push(vv, uu); else this.uv.push(uu, vv); this.rc.push(R[0], R[1], R[2], R[3]); }
       if (this.lit) this.ph.push(pat || 0);
     }
     this.idx.push(b, b + 1, b + 2); if (W.length > 3) this.idx.push(b, b + 2, b + 3);
@@ -9364,7 +9449,7 @@ async function generateWorld(mapId, scene, progress) {
       }
       if (TR) {
         const inR = (x0, x1, z0, z1) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
-        if (rdist < 4.6 || inR(49, 57, 134, 202)) s = 4;   // v44.3 inR(49…): 사진 무늬 구역의 길
+        if (rdist < 4.6 || inR(49, 57, 134, 202)) s = 4;   // v44.3 inR(49…): 마을 길 (02_world_photo.js)
         else if (h < 1.1) s = 3;
         else if (inR(47, 59, 139, 201)) s = 5;
         else if (inR(59, 71, 141, 176) || inR(33, 46, 142, 155)) s = 1;
@@ -9404,8 +9489,9 @@ async function generateWorld(mapId, scene, progress) {
   // 대형 맵: 구역(500m)별 물체 목록 → 카메라에서 먼 구역은 숨김
   w.chunkObjs = new Map();
   const regChunk = (k, obj) => { if (!big) return; let e = w.chunkObjs.get(k); if (!e) { const ci = k % CH, cj = Math.floor(k / CH); e = { x: -HALF + (ci + 0.5) * SIZE / CH, z: -HALF + (cj + 0.5) * SIZE / CH, objs: [] }; w.chunkObjs.set(k, e); } e.objs.push(obj); };
-  let pho = false;   // v44.3 켜면 무늬 묶음을 사진 재질로 (훈련장 「사진 무늬 구역」의 집 — 02_world_photo.js)
-  const getBatch = (x, z, key = 'solid') => { if (pho && key === 'tex') key = 'pho'; const c = chunk(x, z), k = key + c; if (!batches.has(k)) batches.set(k, { key, b: new Batch(key), c }); return batches.get(k).b; };
+  //  v45.2 무늬 묶음 'tex' 는 짝이 되는 사진이 있으면(pat) 사진 재질로 — 간판 · 선물 · 얼음 같은 그림은 그대로 (02_world_photo.js)
+  const PHL = Photo.on(); if (PHL) Photo.start(mapId); else Photo.dispose();   // 사진은 월드를 만드는 동안 받음
+  const getBatch = (x, z, key = 'solid', pat) => { if (PHL && key === 'tex' && Photo.has(pat)) key = 'pho'; const c = chunk(x, z), k = key + c; if (!batches.has(k)) batches.set(k, { key, b: new Batch(key), c }); return batches.get(k).b; };
   function addCollider(x0, y0, z0, x1, y1, z1, o = {}) {
     const b = { x0, y0, z0, x1, y1, z1, soft: !!o.soft, nav: !!o.nav, _q: 0, kind: o.kind || 'solid' };
     w.boxes.push(b);
@@ -9417,8 +9503,8 @@ async function generateWorld(mapId, scene, progress) {
   }
   function addBox(x0, y0, z0, x1, y1, z1, color, o = {}) {
     if (x0 > x1) [x0, x1] = [x1, x0]; if (z0 > z1) [z0, z1] = [z1, z0];
-    if (!o.invisible) getBatch((x0 + x1) / 2, (z0 + z1) / 2, o.mat).box(x0, y0, z0, x1, y1, z1, color, o.pat, o.uo);
-    if (!o.noCollide) return addCollider(x0, y0, z0, x1, y1, z1, o);
+    if (!o.invisible) getBatch((x0 + x1) / 2, (z0 + z1) / 2, o.mat, o.pat).box(x0, y0, z0, x1, y1, z1, color, o.pat, o.uo);
+    if (!o.noCollide) { const b = addCollider(x0, y0, z0, x1, y1, z1, o); b.mt = stepMat(o.pat, color); return b; }   // mt: 밟았을 때의 발소리 (02_world_step.js)
     return null;
   }
   // v32 문 (w.doorsOn): 벽 출입구(DOOR)마다 닫힌 문 충돌 상자 + 문 목록 — 여닫기·부서짐·문짝 모양은 08_doors.js (월드 난수를 쓰지 않음)
@@ -9472,7 +9558,7 @@ async function generateWorld(mapId, scene, progress) {
         let wax, wdir;
         if (ax === 'z') { wax = (rot === 0 || rot === 2) ? 'z' : 'x'; wdir = (rot === 0 || rot === 1) ? 1 : -1; }
         else { wax = (rot === 0 || rot === 2) ? 'x' : 'z'; wdir = (rot === 0 || rot === 3) ? 1 : -1; }
-        addRamp(a[0], a[1], b[0], b[1], by + ly0, by + ly1, wax, wdir);
+        const rp = addRamp(a[0], a[1], b[0], b[1], by + ly0, by + ly1, wax, wdir); if (stepColor !== undefined) rp.mt = stepMat(null, stepColor);
         if (stepColor !== undefined) { // 계단 시각 요소
           const steps = Math.max(4, Math.round((ly1 - ly0) / 0.3));
           for (let s = 0; s < steps; s++) {
@@ -9881,7 +9967,7 @@ async function generateWorld(mapId, scene, progress) {
       // 경사로 하나: lo = 낮은 끝 x · hi = 높은 끝 x (서쪽이면 hi < lo) · h 높이 · 받침은 계단 상자(위는 경사면보다 0.08m 낮게)
       const slope = (lo, hi, z0, z1, by, h, col) => {
         const x0 = Math.min(lo, hi), x1 = Math.max(lo, hi), up = hi < lo ? -1 : 1;   // up: 높아지는 방향(+x 면 1)
-        const r = addRamp(x0, z0, x1, z1, by, by + h, 'x', up);
+        const r = addRamp(x0, z0, x1, z1, by, by + h, 'x', up); r.mt = stepMat(null, col);
         wedge(x0, x1, z0, z1, by, up < 0 ? h : 0, up < 0 ? 0 : h, col);
         const n = Math.max(4, Math.round(Math.abs(hi - lo) / 1.2));
         for (let k = 0; k < n; k++) {
@@ -9930,8 +10016,8 @@ async function generateWorld(mapId, scene, progress) {
       if (F) buildHouse(F, 10, 9, 2, PAL.house[0], { balcony: true, tier: 'low' });
       w.mapRects.push([92, 118, 115, 128]); poi('장애물 코스', 112, 125);
     }
-    // 7) v44.3 사진 무늬 구역 (무기고 동쪽 · 02_world_photo.js)
-    photoCorner({ w, y: gy(53, 165), addBox, frame, placeLot, buildHouse, getBatch, setPho: (v) => { pho = v; }, PAL, sign, poi });
+    // 7) v44.3 마을 길 (무기고 동쪽 · 처음엔 사진 무늬를 시험하던 구역 · 02_world_photo.js)
+    photoCorner({ w, y: gy(53, 165), addBox, frame, placeLot, buildHouse, getBatch, PAL, sign, poi });
   }
 
   // ----- 데스매치 아레나: 72×72m 컨테이너 야드 -----
@@ -10179,7 +10265,7 @@ async function generateWorld(mapId, scene, progress) {
   if (XM) Object.assign(SC, { 0: [0.86, 0.89, 0.93], 1: [0.62, 0.6, 0.58], 2: [0.56, 0.58, 0.62], 3: [0.66, 0.67, 0.69], 4: [0.3, 0.31, 0.33], 5: [0.6, 0.61, 0.64], 6: [0.84, 0.87, 0.91], 7: [0.8, 0.84, 0.89], 8: [0.8, 0.84, 0.9], 9: [0.7, 0.82, 0.9] });
   if (w.snowy) Object.assign(SC, { 0: [0.86, 0.89, 0.93], 1: [0.78, 0.82, 0.87], 5: [0.6, 0.61, 0.64], 8: [0.82, 0.86, 0.91] });   // v37 빙판 호수: 눈밭
   if (M.layout === 'quarry') SC[2] = [0.31, 0.27, 0.24];   // v44 용암 채석장: 검은 갈색 절벽
-  const terrMat = KD ? kdTerrainMat() : M.derby ? derbyGroundMat(w) : new THREE.MeshLambertMaterial({ vertexColors: true });   // 칼덴: 비탈 바위·눈·얼룩 셰이더 (02_world_kd.js)
+  let terrMat = KD ? kdTerrainMat() : M.derby ? derbyGroundMat(w) : new THREE.MeshLambertMaterial({ vertexColors: true }), PHT = false;   // PHT: v45.2 사진 무늬 땅 (buildTerrain 이 정함 — 꼭짓점 색은 얼룩만, 표면 색은 셰이더가)   // 칼덴: 비탈 바위·눈·얼룩 셰이더 (02_world_kd.js)
   const TCH = big ? (M.tch || 16) : KD ? 8 : 4, per = (HF_N - 1) / TCH;   // M.tch: 지형 청크 수 (높이맵 칸 수가 나누어떨어지게)
   function terrainChunk(ci, cj) {
     const pos = new Float32Array((per + 1) * (per + 1) * 3), col = new Float32Array((per + 1) * (per + 1) * 3), idx = [], i0 = ci * per, j0 = cj * per;
@@ -10187,7 +10273,7 @@ async function generateWorld(mapId, scene, progress) {
     for (let j = 0; j <= per; j++) for (let i = 0; i <= per; i++) {
       const gi = i0 + i, gj = j0 + j, k = gj * HF_N + gi, x = -HALF + gi * HF_RES, z = -HALF + gj * HF_RES, h = w.hf[k];
       pos[v] = x; pos[v + 1] = h; pos[v + 2] = z;
-      const s = w.surf[k], c = SC[s], nv = 0.88 + fbm(n2, x * 0.07, z * 0.07, 2) * 0.22, hv = s === 2 ? 1 : (s === 0 || s === 8 ? 0.9 + clamp(h / 60, 0, 0.2) : 1);
+      const s = w.surf[k], c = PHT ? PH_ONE : SC[s], nv = 0.88 + fbm(n2, x * 0.07, z * 0.07, 2) * 0.22, hv = s === 2 ? 1 : (s === 0 || s === 8 ? 0.9 + clamp(h / 60, 0, 0.2) : 1);
       const under = h < -0.2 ? 0.75 : 1;
       col[v] = c[0] * nv * hv * under; col[v + 1] = c[1] * nv * hv * under; col[v + 2] = c[2] * nv * under; v += 3;
     }
@@ -10199,6 +10285,7 @@ async function generateWorld(mapId, scene, progress) {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     if (KD) { const nat = new Float32Array((per + 1) * (per + 1)); let q = 0; for (let j = 0; j <= per; j++) for (let i = 0; i <= per; i++) nat[q++] = kdNatural(w.surf[(j0 + j) * HF_N + i0 + i]); g.setAttribute('kdN', new THREE.BufferAttribute(nat, 1)); }
+    if (PHT) PhotoMap.attrs(g, (per + 1) * (per + 1), (v) => w.surf[(j0 + Math.floor(v / (per + 1))) * HF_N + i0 + v % (per + 1)]);
     g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, terrMat); m.receiveShadow = true;
     return m;
@@ -10213,6 +10300,10 @@ async function generateWorld(mapId, scene, progress) {
   // v42.6 지형 메시는 도로 다듬기(아래 roadRework — 식생 뒤)가 높이맵을 고친 다음에 만든다
   function buildTerrain() {
   w.terrain = [];
+  if (PHL) {   // v45.2 표면이 다 정해진 뒤: 땅 · 도로 · 소품 재질에 사진 무늬 (02_world_photo_map.js)
+    PhotoMap.setup(w, M, TIMES[SETTINGS.time] || TIMES.day, SC); if (M.derby) PhotoMap.derby(terrMat, M.layout); else { PHT = true; PhotoMap.terrain(terrMat); }
+    PhotoMap.road(roadMats.road, 'road'); PhotoMap.road(roadMats.dirt, 'dirt'); PhotoMap.line(roadMats.line); PhotoMap.prop(vegMat); for (const m of w.phoVeg || []) PhotoMap.prop(m); delete w.phoVeg;
+  }
   if (!big) { for (let cj = 0; cj < TCH; cj++) for (let ci = 0; ci < TCH; ci++) { const m = terrainChunk(ci, cj); w.objects.add(m); w.terrain.push(m); farTerrain(m); } }
   else {
     const live = new Map(), cs = SIZE / TCH;
@@ -10345,13 +10436,13 @@ async function generateWorld(mapId, scene, progress) {
   roadRibbons(w, w.roadCurves, RV, roadMats);
 
   // ----- 병합 메시 확정 -----
-  const solidMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const solidMat = new THREE.MeshLambertMaterial({ vertexColors: true }); if (PHL) PhotoMap.prop(solidMat, true);
   const fenceMat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.45, depthWrite: false });
   //  v44.1 묶음은 작은 칸으로 다시 나눠 시야 · 거리로 거른다 — 예전엔 작은 섬도 250m 칸이 통째로 늘 그려졌다 (칼덴 「낮음」 한 화면 50만~80만 삼각형)
   //   모든 정점이 세계 좌표라 행렬은 늘 단위 행렬 → stat 묶음은 행렬 갱신도 쉼
   let phoMat = null; const stat = new THREE.Group(), PT = w.parts = []; stat.updateMatrixWorld = () => {}; w.objects.add(stat);
-  for (const [, v] of batches) for (const pb of v.b.parts(125, v.key === 'fence' || v.key === 'lit' ? 0 : 62.5)) { const m = pb.build(v.key === 'fence' ? fenceMat : v.key === 'tex' ? HTX.mat() : v.key === 'texo' ? HTX.matOff() : v.key === 'pho' ? (phoMat = phoMat || Photo.wall(w.photo.y)) : v.key === 'lit' ? HTX.lit() : solidMat); if (m) { if (v.key === 'fence' || v.key === 'lit') m.castShadow = false; if (v.key === 'lit') m.receiveShadow = false; m.matrixAutoUpdate = false; stat.add(m); const s = m.geometry.boundingSphere; PT.push({ m, x: s.center.x, z: s.center.z, r: s.radius, fine: pb.fine }); } }
-  if (w.photo) w.objects.add(Photo.ground(w.photo.spec, w.photo.y, TIMES[SETTINGS.time] || TIMES.day));   // v44.3 사진 무늬 구역의 바닥
+  for (const [, v] of batches) for (const pb of v.b.parts(125, v.key === 'fence' || v.key === 'lit' ? 0 : 62.5)) { const m = pb.build(v.key === 'fence' ? fenceMat : v.key === 'tex' ? HTX.mat() : v.key === 'texo' ? HTX.matOff() : v.key === 'pho' ? (phoMat = phoMat || Photo.wall()) : v.key === 'lit' ? HTX.lit() : solidMat); if (m) { if (v.key === 'pho') Photo.foot(m.geometry); if (v.key === 'fence' || v.key === 'lit') m.castShadow = false; if (v.key === 'lit') m.receiveShadow = false; m.matrixAutoUpdate = false; stat.add(m); const s = m.geometry.boundingSphere; PT.push({ m, x: s.center.x, z: s.center.z, r: s.radius, fine: pb.fine }); } }
+  if (w.photo) w.objects.add(Photo.ground(w.photo.spec, w.photo.y, TIMES[SETTINGS.time] || TIMES.day));   // v44.3 마을 길의 바닥
   // 생성용 임시 자료 해제 (스트리밍 클로저가 이 함수 범위를 붙잡고 있어 직접 비워야 GC된다)
   batches.clear(); fpGrid.length = 0; w.footprints.length = 0;
   // 대형 맵 구역 숨김 (카메라 거리 기준)
@@ -10369,6 +10460,7 @@ async function generateWorld(mapId, scene, progress) {
   buildMinimapImage(w);
   await yieldUI(0.86, '경로 탐색망 구축');
   Nav.build(w);
+  if (PHL && !(TR && G.tut) && !Photo.ready) { await yieldUI(0.93, '사진 무늬 입히기'); await Photo.wait(TR ? 5000 : 3500); }   // 늦으면 평균 색으로 시작 — 오면 바뀜
   await yieldUI(0.95, '준비 완료');
   return w;
 }
@@ -10443,7 +10535,7 @@ function buildArenaLayout(K) {
   //  보이는 계단 + 아래 받침(옆에서 못 지나가게) — 컨테이너 야드 전망대 경사로와 같은 방식 (반쪽 틀은 회전 0·2 뿐)
   const stairs = (F, ax, l0, l1, m0, m1, h0, h1, dirL, col) => {
     const p0 = ax === 'x' ? F.pt(l0, m0) : F.pt(m0, l0), p1 = ax === 'x' ? F.pt(l1, m1) : F.pt(m1, l1), dirW = F.rot === 2 ? -dirL : dirL;
-    addRamp(Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), G0 + h0, G0 + h1, ax, dirW);
+    addRamp(Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), G0 + h0, G0 + h1, ax, dirW).mt = M.layout === 'ruins' ? 'stone' : stepMat(null, col);
     const dh = h1 - h0, n = Math.max(5, Math.round(dh / 0.28)), L = l1 - l0;
     for (let k = 0; k < n; k++) {
       const t0 = k / n, t1 = (k + 1) / n, y = h0 + dh * (dirL > 0 ? t1 : 1 - t0), yb = h0 + dh * (dirL > 0 ? t0 : 1 - t1) - 0.08, a = l0 + L * t0, b = l0 + L * t1;
@@ -11227,7 +11319,7 @@ function hdPoly(C, pts, color, out, pat, uv) {
     const wx = Math.abs((q1[1] - q0[1]) * (q2[2] - q0[2]) - (q1[2] - q0[2]) * (q2[1] - q0[1])), wy = Math.abs((q1[2] - q0[2]) * (q2[0] - q0[0]) - (q1[0] - q0[0]) * (q2[2] - q0[2])), wz = Math.abs((q1[0] - q0[0]) * (q2[1] - q0[1]) - (q1[1] - q0[1]) * (q2[0] - q0[0]));
     uv = W.map((p) => (wy > wx && wy > wz ? [(p[0] - ox) / P.sx, (p[2] - oz) / P.sy] : wx > wz ? [(p[2] - oz) / P.sx, -(p[1] - oy) / P.sy] : [(p[0] - ox) / P.sx, -(p[1] - oy) / P.sy]));
   }
-  C.DX.getBatch(F.cx, F.cz, P ? 'tex' : undefined).poly(W, color, P, uv);
+  C.DX.getBatch(F.cx, F.cz, P ? 'tex' : undefined, P).poly(W, color, P, uv);
 }
 // 전구 (빛나는 팔면체)
 function hdBulb(C, x, y, z, s, color) { const F = C.F, q = F.pt(x, z); C.DX.getBatch(F.cx, F.cz, 'lit').oct(q[0], F.by + y, q[1], s, color, C.S.r() * TAU); }
@@ -11927,9 +12019,12 @@ const KD_TERRAIN_GLSL = `
   vec3 kRock = vec3(0.43, 0.41, 0.38) * (0.8 + 0.2 * kSt + 0.08 * kSt2) * (0.74 + 0.4 * kC.g) * (0.9 + 0.2 * kD.a);
   kRock = mix(kRock, kRock * vec3(1.1, 0.98, 0.86), smoothstep(0.5, 0.8, kB.g) * 0.6);
   kRock = mix(kRock, vec3(0.31, 0.36, 0.23), smoothstep(0.62, 0.84, kB.a) * 0.45 * (1.0 - smoothstep(55.0, 85.0, vKW.y)));
+  /*PH_ROCK*/
   kc = mix(kc, kRock, kRk);
   float kSn = smoothstep(80.0, 92.0, vKW.y + (kB.r - 0.5) * 16.0 + (kA.b - 0.5) * 12.0) * (1.0 - smoothstep(0.45, 0.74, kSl - (kC.r - 0.5) * 0.16));
-  kc = mix(kc, vec3(0.9, 0.93, 0.97) * (0.93 + 0.07 * kC.b), kSn * mix(0.6, 1.0, kNat));
+  vec3 kSw = vec3(0.9, 0.93, 0.97) * (0.93 + 0.07 * kC.b);
+  /*PH_SNOW*/
+  kc = mix(kc, kSw, kSn * mix(0.6, 1.0, kNat));
   kc *= 1.0 - (1.0 - smoothstep(0.15, 1.5, vKW.y)) * 0.3 * kNat;
   diffuseColor.rgb = kc;
 }
@@ -12187,7 +12282,7 @@ async function kdVegetation(K) {
 // ---------- 메시: 나무는 가까이/멀리 두 단계 · 덤불·바위·통나무도 카메라를 따라 시야 안 것만 다시 고름 (kdUpdate) ----------
 function kdMeshes(K, trees, rocks, bushes, logs) {
   const w = K.w, U = w.kdU, Q = QUALITY[SETTINGS.quality] || QUALITY.medium, low = SETTINGS.quality === 'low';
-  const treeMat = kdVegMat(w, 1.0, 0.0016), bushMat = kdVegMat(w, 0.2, 0.05), solidMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const treeMat = kdVegMat(w, 1.0, 0.0016), bushMat = kdVegMat(w, 0.2, 0.05), solidMat = new THREE.MeshLambertMaterial({ vertexColors: true }); w.phoVeg = [treeMat, bushMat, solidMat];   // v45.2 사진 무늬 (02_world.js buildTerrain)
   const dummy = new THREE.Object3D(), col = new THREE.Color();
   // v32 덤불·바위·통나무: 종류마다 인스턴스 메시 하나 · kdUpdate 가 카메라를 따라 거리·방향으로 고른다
   //  예전엔 333m 구역 묶음이라 보이지 않는 먼 덤불·바위 수천 개(약 25만 삼각형)를 늘 그렸다 · dK: 품질 시야 × 비율(0 = 안개 끝까지) · ex: 이 거리 안은 방향과 상관없이(그림자)
@@ -12350,8 +12445,9 @@ function kdFences(K, H) {
 
 // ---------- 02_world_photo.js ----------
 // ============================================================
-// 02_world_photo.js — 벽 · 땅 사진 재질 (v44.3 훈련장 「사진 무늬 구역」)
-//  · 진짜 벽돌 · 회벽 · 돌 · 나무 · 풀 · 진흙 · 아스팔트 … 사진 13가지 (Poly Haven CC0 — assets/photo/README.md) 를 tools/photo_bake.py 로 구운 WebP (모두 약 3.7 MB · 훈련장에 들어갈 때만 받음)
+// 02_world_photo.js — 벽 · 땅 사진 재질 (v44.3 훈련장 구석에서 시작 · v45.2 모든 맵 — 땅 · 도로 · 소품은 02_world_photo_map.js)
+//  · 진짜 벽돌 · 회벽 · 돌 · 나무 · 풀 · 진흙 · 아스팔트 · 모래 · 눈 · 바위 … 사진 20가지 (Poly Haven CC0 — assets/photo/README.md) 를 tools/photo_bake.py 로 구운 WebP
+//    맵마다 쓰는 것만(SETS) 월드를 만드는 동안 받음 (약 3.5 ~ 5 MB · 서비스 워커가 캐시) · 그 맵에 없는 사진은 비슷한 것(FB)으로
 //    색(틈의 그늘 포함) + 법선 · 거칠기 · 높이 → 텍스처 배열(WebGL2) 두 장에 층으로 — 재질 하나로 온 구역을 그려 그리기 횟수가 늘지 않음
 //  · 벽: 집 짓기 코드(buildHouse · houseDeco)는 그대로 두고, 무늬 묶음 'tex' 를 'pho' 로 바꿔 받는다 → 무늬(HTX) 이름마다 짝이 되는 사진 (of)
 //    정점 trect = [층, 색 섞기, 0, 0] — 층 -2 는 사진 없이 정점 색만 · 색 섞기 0 = 사진 색 그대로 · 1 = 정점 색에 사진의 결만
@@ -12359,38 +12455,55 @@ function kdFences(K, H) {
 //  · 품질 「낮음」: 색 사진만 (법선 · 반사 없이) · WebGL1 · 데이터 절약 · 파일로 연 한 파일판: 예전 무늬 그대로 (on() 거짓)
 // ============================================================
 const Photo = (() => {
-  const ADDR = /*LD_PHOTO*/{"asphalt_c":"c/photo-asphalt_c.6382505694.webp","asphalt_n":"c/photo-asphalt_n.2af02331dd.webp","brick_c":"c/photo-brick_c.d068956a16.webp","brick_n":"c/photo-brick_n.a43b10f6f5.webp","concrete_c":"c/photo-concrete_c.1979dc72b9.webp","concrete_n":"c/photo-concrete_n.8c642d37ed.webp","floor_c":"c/photo-floor_c.6b04ae7782.webp","floor_n":"c/photo-floor_n.54620514c8.webp","grass_c":"c/photo-grass_c.a30f20b3b0.webp","grass_n":"c/photo-grass_n.e4a9f1c02a.webp","gravel_c":"c/photo-gravel_c.473270a86a.webp","gravel_n":"c/photo-gravel_n.de79248ab9.webp","metal_c":"c/photo-metal_c.82ca90be65.webp","metal_n":"c/photo-metal_n.58d3acd3a4.webp","mud_c":"c/photo-mud_c.662d72c29a.webp","mud_n":"c/photo-mud_n.73bf5ed151.webp","pave_c":"c/photo-pave_c.ce11ff5451.webp","pave_n":"c/photo-pave_n.01309ab483.webp","plank_c":"c/photo-plank_c.043d990870.webp","plank_n":"c/photo-plank_n.26f4fe5496.webp","plaster_c":"c/photo-plaster_c.d7135c9ddf.webp","plaster_n":"c/photo-plaster_n.61976d4358.webp","stone_c":"c/photo-stone_c.95797003d2.webp","stone_n":"c/photo-stone_n.fdc8539a62.webp","tile_c":"c/photo-tile_c.5a8cae575a.webp","tile_n":"c/photo-tile_n.cacb67d645.webp"};   // build.js 가 { brick_c: 'c/photo-brick_c.해시.webp', … } 로 채움 (assets/photo/*.webp 모두)
+  const ADDR = /*LD_PHOTO*/{"asphalt_c":"c/photo-asphalt_c.6382505694.webp","asphalt_n":"c/photo-asphalt_n.2af02331dd.webp","brick_c":"c/photo-brick_c.d068956a16.webp","brick_n":"c/photo-brick_n.a43b10f6f5.webp","concrete_c":"c/photo-concrete_c.1979dc72b9.webp","concrete_n":"c/photo-concrete_n.8c642d37ed.webp","floor_c":"c/photo-floor_c.6b04ae7782.webp","floor_n":"c/photo-floor_n.54620514c8.webp","forest_c":"c/photo-forest_c.e602344094.webp","forest_n":"c/photo-forest_n.3faf6f274c.webp","grass_c":"c/photo-grass_c.a30f20b3b0.webp","grass_n":"c/photo-grass_n.e4a9f1c02a.webp","gravel_c":"c/photo-gravel_c.473270a86a.webp","gravel_n":"c/photo-gravel_n.de79248ab9.webp","metal_c":"c/photo-metal_c.82ca90be65.webp","metal_n":"c/photo-metal_n.58d3acd3a4.webp","mud_c":"c/photo-mud_c.662d72c29a.webp","mud_n":"c/photo-mud_n.73bf5ed151.webp","pave_c":"c/photo-pave_c.ce11ff5451.webp","pave_n":"c/photo-pave_n.01309ab483.webp","plank_c":"c/photo-plank_c.043d990870.webp","plank_n":"c/photo-plank_n.26f4fe5496.webp","plaster_c":"c/photo-plaster_c.d7135c9ddf.webp","plaster_n":"c/photo-plaster_n.61976d4358.webp","rock_c":"c/photo-rock_c.d8f041b8a8.webp","rock_n":"c/photo-rock_n.b55e7daebc.webp","sand_c":"c/photo-sand_c.2ddafc5b70.webp","sand_n":"c/photo-sand_n.ddb888c32c.webp","siding_c":"c/photo-siding_c.0974b0c231.webp","siding_n":"c/photo-siding_n.8740c2c206.webp","slate_c":"c/photo-slate_c.4fb41d6c2a.webp","slate_n":"c/photo-slate_n.518525e7c3.webp","snow_c":"c/photo-snow_c.fa2a9e786d.webp","snow_n":"c/photo-snow_n.ff90a94e59.webp","stone_c":"c/photo-stone_c.95797003d2.webp","stone_n":"c/photo-stone_n.fdc8539a62.webp","thatch_c":"c/photo-thatch_c.2970fbc570.webp","thatch_n":"c/photo-thatch_n.da0742a865.webp","tile_c":"c/photo-tile_c.5a8cae575a.webp","tile_n":"c/photo-tile_n.cacb67d645.webp"};   // build.js 가 { brick_c: 'c/photo-brick_c.해시.webp', … } 로 채움 (assets/photo/*.webp 모두)
   // 층 순서 · 한 장의 실제 크기(m) · 사진의 평균 색(tools/photo_bake.py 출력 — 도착하기 전에도 이 색으로 보임) · 집 무늬로 쓸 때 색 섞기
-  const L = [
-    ['brick', 1.4, [135, 97, 76], 0.3], ['plaster', 3.2, [141, 138, 135], 1], ['stone', 2.0, [146, 131, 110], 0.5], ['plank', 1.8, [93, 73, 56], 0.5], ['concrete', 2.7, [139, 131, 110], 0.8],
+  const ALL = [
+    ['brick', 1.4, [135, 97, 76], 0.6], ['plaster', 3.2, [141, 138, 135], 1], ['stone', 2.0, [146, 131, 110], 0.5], ['plank', 1.8, [93, 73, 56], 0.5], ['concrete', 2.7, [139, 131, 110], 0.8],
     ['floor', 1.7, [122, 92, 63], 0.3], ['tile', 3.5, [84, 70, 49], 0.75], ['metal', 2.7, [83, 82, 76], 0.9], ['grass', 2.0, [124, 108, 73], 0], ['mud', 1.3, [86, 72, 44], 0],
     ['asphalt', 3.0, [78, 77, 73], 0], ['gravel', 2.0, [133, 130, 122], 0], ['pave', 2.0, [122, 117, 107], 0],
+    ['sand', 2.5, [124, 115, 105], 0], ['snow', 2.0, [128, 128, 129], 1], ['rock', 2.7, [123, 98, 75], 0], ['forest', 2.0, [93, 87, 61], 0], ['thatch', 1.4, [68, 64, 59], 0.85], ['slate', 1.5, [92, 94, 93], 0.9], ['siding', 1.5, [69, 68, 63], 1],
   ];
-  const N = L.length, ID = {}, P = {}; L.forEach(([n, s, , k], i) => { ID[n] = i; P[n] = { pho: 1, r: [i, k, 0, 0], sx: s, sy: s }; });
-  const own = (n, k = 0) => ({ pho: 1, r: [ID[n], k, 0, 0], sx: P[n].sx, sy: P[n].sy });   // 색 섞기를 직접 정한 무늬
+  const BASE = ALL.slice(0, 13).map((e) => e[0]), HOUSE = BASE.concat('slate', 'siding');
+  // 맵 → 쓰는 사진 (없는 맵 = 집이 있는 큰 맵)
+  const SETS = {
+    norden: HOUSE.concat('sand', 'rock', 'forest'), kalden: HOUSE.concat('sand', 'rock', 'forest', 'snow'), kinaru: BASE.concat('sand', 'rock', 'forest', 'thatch'), xmas: HOUSE.concat('snow', 'rock'), training: HOUSE.concat('sand', 'forest'),
+    ruins: BASE.concat('sand', 'rock'), arena: BASE.concat('forest'), factory: BASE.concat('forest'), town: BASE.concat('forest', 'slate'),
+    bowl: ['concrete', 'metal', 'plank', 'mud', 'grass', 'forest', 'rock', 'gravel'], quarry: ['concrete', 'metal', 'plank', 'stone', 'mud', 'rock', 'gravel', 'grass'], icelake: ['concrete', 'metal', 'plank', 'stone', 'snow', 'rock', 'gravel', 'grass', 'mud'],
+  };
+  const FB = { thatch: 'tile', slate: 'tile', siding: 'plank', sand: 'gravel', rock: 'stone', snow: 'gravel', forest: 'grass', floor: 'plank', brick: 'stone', plaster: 'concrete', tile: 'metal', asphalt: 'gravel', pave: 'concrete', stone: 'rock' };
+  let L = ALL.slice(0, 13), N = L.length; const ID = {}, P = {};
+  for (const [n, , , k] of ALL) P[n] = { pho: 1, r: [0, k, 0, 0], sx: 1, sy: 1, rot: n === 'siding' ? 1 : 0 };   // rot: 사진은 세로 널, 집 무늬는 가로 → 90도 돌려 입힘
+  P.log = { pho: 1, r: [0, 0.6, 0, 0], sx: 1, sy: 1, rot: 1, as: 'plank' };
+  function use(names) {
+    L = ALL.filter((e) => names.includes(e[0])); N = L.length; const at = (n, d = 0) => { const i = L.findIndex((e) => e[0] === n); return i >= 0 ? i : d > 6 ? 0 : at(FB[n] || 'concrete', d + 1); };
+    for (const n in P) { const i = at(P[n].as || n); if (!P[n].as) ID[n] = i; P[n].r[0] = i; P[n].sx = P[n].sy = L[i][1]; }
+  }
+  use(BASE);
+  const own = (n, k = 0) => ({ pho: 1, nm: n, r: [ID[n], k, 0, 0], sx: P[n].sx, sy: P[n].sy });   // 색 섞기를 직접 정한 무늬
   const PLAIN = { pho: 1, r: [-2, 1, 0, 0], sx: 1, sy: 1 };
   // 집 무늬 → 사진
   let MAPOF = null;
   const of = (pat) => {
     if (!pat) return PLAIN; if (pat.pho) return pat;
-    if (!MAPOF) { MAPOF = new Map(); const A = { brick: 'brick', stucco: 'plaster', stone: 'stone', log: 'plank', plank: 'plank', siding: 'plank', concrete: 'concrete', tile: 'tile', shingle: 'tile', slate: 'tile', thatch: 'tile', metal: 'metal', floor: 'floor' }; for (const k in A) MAPOF.set(HTX.P[k], P[A[k]]); }
+    if (!MAPOF) { MAPOF = new Map(); const A = { brick: 'brick', stucco: 'plaster', stone: 'stone', log: 'log', plank: 'plank', siding: 'siding', concrete: 'concrete', tile: 'tile', shingle: 'slate', slate: 'slate', thatch: 'thatch', metal: 'metal', floor: 'floor' }; for (const k in A) MAPOF.set(HTX.P[k], P[A[k]]); }
     return MAPOF.get(pat) || PLAIN;
   };
+  const has = (pat) => !!pat && of(pat) !== PLAIN;   // 짝이 되는 사진이 있나 (간판 · 선물 · 사탕 · 얼음 · 눈은 코드로 그린 무늬 그대로)
   const on = () => !!ADDR && !!G.renderer && G.renderer.capabilities.isWebGL2 && location.protocol !== 'file:' && !(navigator.connection && navigator.connection.saveData);
-  const low = () => SETTINGS.quality === 'low', fineC = () => !IS_TOUCH && (SETTINGS.quality === 'high' || SETTINGS.quality === 'ultra');
+  const low = () => SETTINGS.quality === 'low', fineC = () => !IS_TOUCH && (SETTINGS.quality === 'high' || SETTINGS.quality === 'extra');
 
   // ---------- 텍스처 배열 ----------
   let T = null, gen = 0, done = null;   // T = { c: 색 배열, n: 법선 배열(낮음이면 없음), done }
   function arr(data, s) {
     const t = new THREE.DataTexture2DArray(data, s, s, N); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = low() ? 1 : Math.min(fineC() ? 8 : 4, G.renderer.capabilities.getMaxAnisotropy()); t.onUpdate = () => { if (s > 4) t.image.data = null; };   // 올린 뒤 메인 메모리의 사본은 버림 (화면이 끊기면 restore 가 다시 받음)
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = low() ? 1 : Math.min(fineC() ? 8 : IS_TOUCH ? 2 : 4, G.renderer.capabilities.getMaxAnisotropy()); t.onUpdate = () => { if (s > 4) t.image.data = null; };   // 올린 뒤 메인 메모리의 사본은 버림 (화면이 끊기면 restore 가 다시 받음)
     t.needsUpdate = true; return t;
   }
   function flat(rgb) { const d = new Uint8Array(4 * 4 * 4 * N); for (let i = 0; i < N; i++) for (let k = 0; k < 16; k++) { const o = (i * 16 + k) * 4, c = rgb(i); d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = c[3]; } return d; }
   const uC = { value: null }, uN = { value: null };
   // 받기 시작 — 다 오면 배열을 통째로 바꿈 (그 전에는 평균 색 판)
-  function start() {
-    if (T) return; const my = ++gen; T = { c: arr(flat((i) => L[i][2].concat(255)), 4), n: low() ? null : arr(flat(() => [128, 128, 200, 128]), 4), done: false }; uC.value = T.c; uN.value = T.n;
+  function start(map) {
+    if (map) { if (T) dispose(); use(SETS[map] || SETS.norden); } if (T) return; const my = ++gen; T = { c: arr(flat((i) => L[i][2].concat(255)), 4), n: low() ? null : arr(flat(() => [128, 128, 200, 128]), 4), done: false }; uC.value = T.c; uN.value = T.n;
     const sc = low() ? 256 : fineC() ? 1024 : 512, sn = 512, names = L.map((e) => e[0]);
     const img = (u, n = 0) => { const im = new Image(); im.decoding = 'async'; im.src = u; return im.decode().then(() => im, (e) => { if (n >= 4 || my !== gen) throw e; return new Promise((r) => setTimeout(r, 600 * 2 ** n)).then(() => img(u, n + 1)); }); };   // 받지 못하면 조금 쉬었다 다시 (네 번까지)
     const cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true });
@@ -12415,37 +12528,44 @@ const Photo = (() => {
 
   // ---------- 셰이더 ----------
   const mats = [];
-  const HEAD = `precision highp sampler2DArray;
-uniform sampler2DArray uPC; uniform sampler2DArray uPN; uniform vec3 uPM[${N}]; varying vec3 vPW;
+  const HEAD = () => `precision highp sampler2DArray;
+uniform sampler2DArray uPC; uniform sampler2DArray uPN; uniform vec3 uPM[${N}]; uniform highp mat4 projectionMatrix; varying vec3 vPW;
 float phH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float phV(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(phH(i), phH(i + vec2(1.0, 0.0)), f.x), mix(phH(i + vec2(0.0, 1.0)), phH(i + vec2(1.0)), f.x), f.y); }
 `;
   const vert = (sh, extra, body) => { sh.vertexShader = 'varying vec3 vPW;\n' + extra + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vPW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n' + body); };
   const means = () => L.map((e) => new THREE.Vector3(e[2][0] / 255, e[2][1] / 255, e[2][2] / 255));
   function base(o) { const m = low() ? new THREE.MeshLambertMaterial(o) : new THREE.MeshStandardMaterial(Object.assign({ roughness: 1, metalness: 0 }, o)); mats.push(m); return m; }
-  // 벽 (묶음 'pho')
-  function wall(gy) {
-    const lo = low(), m = base({ vertexColors: true });
-    m.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, { uPC: uC, uPN: uN, uPM: { value: means() }, uPG: { value: gy } });
-      vert(sh, 'attribute vec4 trect; varying vec2 vPh; varying vec2 vPu;\n', '  vPh = trect.xy; vPu = uv;');
-      let f = HEAD + 'varying vec2 vPh; varying vec2 vPu; uniform float uPG; float phR; vec2 phNr;\n' + sh.fragmentShader;
-      f = f.replace('#include <map_fragment>', `
-  float phL = floor(vPh.x + 0.5); vec2 phDx = dFdx(vPu), phDy = dFdy(vPu); phR = 0.8; phNr = vec2(0.0); vec3 phA = vColor;
+  // 벽 (묶음 'pho') — trect = [층, 색 섞기, 그 꼭짓점 자리의 땅 높이, 0] (땅 높이는 월드를 다 만든 뒤 foot 이 채움 → 벽 아래쪽 흙때)
+  //  컴퓨터 「높음 · 엑스트라」: 픽셀마다 빛 (Standard) · 그 밖: 꼭짓점 빛에 요철만 곱함 (02_world_photo_map.js hook — 휴대폰) · 「낮음」: 색만
+  function wall() {
+    const lo = low(), std = !lo && fineC();
+    const vx = 'attribute vec4 trect; varying vec3 vPh; varying vec2 vPu;\n', vb = '  vPh = trect.xyz; vPu = uv;\n', fx = 'varying vec3 vPh; varying vec2 vPu;\n';
+    const main = `
+  float phL = floor(vPh.x + 0.5), phRr = 0.85, phDs = distance(cameraPosition, vPW) * min(1.0, 1.35 / projectionMatrix[1][1]); vec2 phDx = dFdx(vPu), phDy = dFdy(vPu), phNr = vec2(0.0); vec3 phA = vColor;
   if (phL >= 0.0) {
     vec3 mn = uPM[int(phL)]; phA = textureGrad(uPC, vec3(vPu, phL), phDx, phDy).rgb; phA *= mix(vec3(1.0), vColor / mn, vPh.y);
-    ${lo ? '' : 'vec4 n = textureGrad(uPN, vec3(vPu, phL), phDx, phDy); phNr = (n.xy * 2.0 - 1.0) * (1.0 - smoothstep(30.0, 110.0, length(vViewPosition))); phR = n.z;'}
+    ${lo ? '' : 'if (phDs < 110.0) { vec4 n = textureGrad(uPN, vec3(vPu, phL), phDx, phDy); phNr = (n.xy * 2.0 - 1.0) * (1.0 - smoothstep(30.0, 110.0, phDs)); phRr = n.z; }'}
   }
-  float phD = 1.0 - smoothstep(0.0, 1.5, vPW.y - uPG - phV(vPW.xz * 1.7 + vPW.y) * 0.9);   // 벽 아래쪽 흙때
-  phA *= mix(vec3(1.0), vec3(0.72, 0.68, 0.6), phD * 0.75) * (0.93 + 0.14 * phV(vec2(vPW.x + vPW.z, vPW.y) * 0.55));
-  diffuseColor.rgb *= phA;`).replace('#include <color_fragment>', '');
-      if (!lo) f = f.replace('#include <roughnessmap_fragment>', '  float roughnessFactor = clamp(phR, 0.25, 1.0);').replace('#include <normal_fragment_maps>', `
-  { vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition), a = cross(q1, normal), b = cross(normal, q0), t = a * phDx.x + b * phDy.x, u = a * phDx.y + b * phDy.y;
-    float d = max(dot(t, t), dot(u, u)); if (d > 0.0) { float k = inversesqrt(d); normal = normalize(t * (phNr.x * k * 1.25) - u * (phNr.y * k * 1.25) + normal * sqrt(max(0.05, 1.0 - dot(phNr, phNr)))); } }`);
-      sh.fragmentShader = f;
+  { vec2 q = vec2(vPW.x + vPW.z, vPW.y); float d = 1.0 - smoothstep(0.0, 1.5, vPW.y - vPh.z - texture2D(uNz, q * 0.052).r * 0.9); d *= step(-0.6, vPW.y - vPh.z);   // 벽 아래쪽 흙때
+    phA *= mix(vec3(1.0), vec3(0.72, 0.68, 0.6), d * 0.75) * (0.92 + 0.16 * texture2D(uNz, q * 0.0172).g); }
+  diffuseColor.rgb *= phA;`;
+    const bump = (N, q0, q1) => `
+  { vec3 q0 = ${q0}, q1 = ${q1}, a = cross(q1, ${N}), b = cross(${N}, q0), t = a * phDx.x + b * phDy.x, u = a * phDx.y + b * phDy.y; float d = max(dot(t, t), dot(u, u));
+    if (d > 0.0) { float k = inversesqrt(d); vec3 nn = normalize(t * (phNr.x * k * 1.25) - u * (phNr.y * k * 1.25) + ${N} * sqrt(max(0.05, 1.0 - dot(phNr, phNr)))); `;
+    if (!std) {
+      const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+      return PhotoMap.hook(m, 'wall', { vx, vb, fx, main: main + (lo ? '' : '\n  vec3 pN = normalize(vPNn);' + bump('pN', 'dFdx(vPW)', 'dFdy(vPW)') + 'phLit(pN, nn - pN, phRr, 1.0); } }'), late: (f) => f.replace('#include <color_fragment>', '') });
+    }
+    const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, vertexColors: true }); mats.push(m);
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, { uPC: uC, uPN: uN, uPM: { value: means() }, uNz: { value: kdNoiseTex() } }); vert(sh, vx, vb);
+      sh.fragmentShader = (HEAD() + 'uniform sampler2D uNz;\n' + fx + sh.fragmentShader).replace('#include <map_fragment>', main).replace('#include <color_fragment>', '')
+        .replace('#include <roughnessmap_fragment>', '  float roughnessFactor = clamp(phRr, 0.25, 1.0);').replace('#include <normal_fragment_maps>', bump('normal', 'dFdx(-vViewPosition)', 'dFdy(-vViewPosition)') + 'normal = nn; } }');
     };
-    return m;
+    const ck = 'phWall' + N; m.customProgramCacheKey = () => ck; return m;
   }
+  function foot(g) { const p = g.attributes.position.array, t = g.attributes.trect.array; for (let i = 0, a = 0; i < t.length; i += 4, a += 3) t[i + 2] = heightAt(p[a], p[a + 2]); }
 
   // ---------- 바닥 판 ----------
   let MASK = null;
@@ -12463,7 +12583,7 @@ float phV(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
       Object.assign(sh.uniforms, SU, { uPC: uC, uPN: uN, uPM: { value: means() }, uMA: { value: MASK[0] }, uMB: { value: MASK[1] }, uRc: { value: new THREE.Vector4(spec.x0, spec.z0, 1 / (spec.x1 - spec.x0), 1 / (spec.z1 - spec.z0)) }, uRd: { value: new THREE.Vector4(R.x, R.hw, R.z0, R.z1) }, uRw: { value: new THREE.Vector3(R.walk[0], R.walk[1], R.stop) } });
       vert(sh, '', '');
       const S = (n) => (1 / P[n].sx).toFixed(4);
-      let f = HEAD + (sky ? Sky.LOOK : '') + `
+      let f = HEAD() + (sky ? Sky.LOOK : '') + `
 uniform sampler2D uMA; uniform sampler2D uMB; uniform vec4 uRc; uniform vec4 uRd; uniform vec3 uRw; float phR; vec3 phNw; float phWet; float phPud;
 const float GS[5] = float[5](${S('grass')}, ${S('asphalt')}, ${S('pave')}, ${S('mud')}, ${S('gravel')});
 const float GL[5] = float[5](${ID.grass}.0, ${ID.asphalt}.0, ${ID.pave}.0, ${ID.mud}.0, ${ID.gravel}.0);
@@ -12510,13 +12630,15 @@ const float GL[5] = float[5](${ID.grass}.0, ${ID.asphalt}.0, ${ID.pave}.0, ${ID.
   }
   // 다 올 때까지 (길어야 ms) — 로딩 화면에서
   const wait = (ms) => (T && !T.done && done ? Promise.race([done, new Promise((r) => setTimeout(r, ms))]) : Promise.resolve());
-  return { on, start, wait, restore, dispose, of, own, P, wall, ground, get ready() { return !!T && T.done; } };
+  // 02_world_photo_map.js 가 쓰는 속 도구
+  const inner = { n: () => N, low, id: (l) => ID[l], uniforms: () => ({ uPC: uC, uPN: uN, uPM: { value: means() } }), mats };
+  return { on, start, wait, restore, dispose, of, has, own, P, wall, foot, ground, inner, get names() { return L.map((e) => e[0]); }, get live() { return !!T; }, get ready() { return !!T && T.done; } };
 })();
 
-// ---------- 훈련장 「사진 무늬 구역」 (무기고 동쪽 x 29~74 · z 129~200) ----------
-//  마을 길 한 토막: 아스팔트 길 · 돌바닥 인도 · 벽돌집(사진 무늬)과 같은 집(지금 방식) · 회벽 시골집 · 판자 헛간 · 돌담 · 컨테이너 · 무너진 벽돌 벽 · 방호벽 — 모두 엄폐물로 쓸 수 있는 진짜 충돌 상자
-//  아래 숫자의 x 는 길(x=53)을 축으로 뒤집은 값 (MX) — 견줄 두 집의 앞면이 햇빛(동남쪽)을 받게
-//  C = { w, y(땅 높이), addBox, frame, placeLot, buildHouse, getBatch, setPho, PAL, sign, poi } (02_world.js buildTraining 이 부름 · 훈련장 전용이라 다른 맵의 난수와 상관없음)
+// ---------- 훈련장 「마을 길」 (v44.3 「사진 무늬 구역」 · 무기고 동쪽 x 29~74 · z 129~200) ----------
+//  마을 길 한 토막: 아스팔트 길 · 돌바닥 인도 · 벽돌집 · 돌집 · 회벽 시골집 · 판자 헛간 · 돌담 · 컨테이너 · 무너진 벽돌 벽 · 방호벽 — 모두 엄폐물로 쓸 수 있는 진짜 충돌 상자
+//  아래 숫자의 x 는 길(x=53)을 축으로 뒤집은 값 (MX) — 두 집의 앞면이 햇빛(동남쪽)을 받게
+//  C = { w, y(땅 높이), addBox, frame, placeLot, buildHouse, getBatch, PAL, sign, poi } (02_world.js buildTraining 이 부름 · 훈련장 전용이라 다른 맵의 난수와 상관없음)
 function photoCorner(C) {
   const { w, y, PAL } = C, on = Photo.on(), POST = 0x4b4f52, occ = [], MX = (x) => 106 - x;   // occ: 벽 그늘을 드리우는 자리
   const addBox = (x0, y0, z0, x1, y1, z1, col, o) => C.addBox(MX(x0), y0, z0, MX(x1), y1, z1, col, o), sign = (x, sy, z, ry, a, b, wd, ht) => C.sign(MX(x), sy, z, -ry, a, b, wd, ht);
@@ -12529,15 +12651,15 @@ function photoCorner(C) {
     return addBox(x0, y + h0, z0, x1, y + h1, z1, o.col !== undefined ? o.col : on ? 0xffffff : OLD[n][1], Object.assign(q, o));
   };
   const post = (x, z, h) => addBox(x - 0.05, y - 0.2, z - 0.05, x + 0.05, y + h, z + 0.05, POST);
-  // 1) 집 셋: 길 서쪽에 같은 벽돌집 둘(북쪽 = 사진 무늬 · 남쪽 = 지금 방식) · 동쪽에 회벽 시골집
-  const house = (x, z, rot, wd, dp, fl, pho, o) => {
-    const F = C.placeLot(MX(x), z, rot, wd, dp, 'house', 3, 0.5, 0.5); if (!F) return; if (pho && on) C.setPho(true);
-    try { C.buildHouse(F, wd, dp, fl, PAL.house[0], Object.assign({ tier: 'low' }, o)); } finally { C.setPho(false); }
+  // 1) 집 셋: 길 서쪽에 벽돌집 · 돌집 · 동쪽에 회벽 시골집
+  const house = (x, z, rot, wd, dp, fl, o) => {
+    const F = C.placeLot(MX(x), z, rot, wd, dp, 'house', 3, 0.5, 0.5); if (!F) return;
+    C.buildHouse(F, wd, dp, fl, PAL.house[0], Object.assign({ tier: 'low' }, o));
     const a = F.pt(-wd / 2 - 0.1, -dp / 2 - 0.1), b = F.pt(wd / 2 + 0.1, dp / 2 + 0.1); occ.push([MX(Math.max(a[0], b[0])), Math.min(a[1], b[1]), MX(Math.min(a[0], b[0])), Math.max(a[1], b[1])]);
   };
-  house(66.5, 166, 3, 10, 9, 2, true, { balcony: true, style: 'brick', look: [145, 80] });
-  house(66.5, 184, 3, 10, 9, 2, false, { balcony: true, style: 'brick', look: [145, 80] });
-  house(40.5, 185, 1, 9, 8, 1, true, { style: 'cottage', look: [61, 27] });
+  house(66.5, 166, 3, 10, 9, 2, { balcony: true, style: 'brick', look: [145, 80] });
+  house(66.5, 184, 3, 10, 9, 2, { balcony: true, style: 'stone', look: [131, 64] });
+  house(40.5, 185, 1, 9, 8, 1, { style: 'cottage', look: [61, 27] });
   // 2) 판자 헛간 (길 쪽이 트임 · 함석 지붕이 뒤로 기움)
   B('plank', 36, -0.3, 165.5, 36.2, 2.6, 173.5); B('plank', 36.2, -0.3, 165.5, 43, 2.6, 165.7); B('plank', 36.2, -0.3, 173.3, 43, 2.6, 173.5);
   for (const z of [165.5, 169.4, 173.3]) B('plank', 42.8, -0.3, z, 43, 3.1, z + 0.2);
@@ -12564,10 +12686,8 @@ function photoCorner(C) {
   for (const [x, z] of [[50.2, 146.5], [54.0, 154.5]]) { B('concrete', x, -0.1, z, x + 2.4, 0.3, z + 0.6); B('concrete', x + 0.02, 0.3, z + 0.16, x + 2.38, 0.95, z + 0.44); }
   for (const [x, z, s] of [[48.0, 158.5, 1], [58.1, 175.5, -1]]) { addBox(x - 0.07, y - 0.2, z - 0.07, x + 0.07, y + 5.2, z + 0.07, POST); addBox(Math.min(x, x + s * 1.6), y + 5.1, z - 0.04, Math.max(x, x + s * 1.6), y + 5.2, z + 0.04, POST, { noCollide: true }); addBox(x + s * 1.2 - 0.3, y + 5.02, z - 0.13, x + s * 1.2 + 0.3, y + 5.12, z + 0.13, 0xe8e4d4, { noCollide: true }); }
   // 6) 안내판
-  for (const z of [155.4, 159.2]) post(74.8, z, 2.3); sign(74.8, y + 2.75, 157.3, Math.PI / 2, '사진 무늬 구역 →', '벽 · 땅에 진짜 사진 무늬를 입힌 시험 구역', 4.6, 1.1);
-  post(59.2, 159.6, 1.7); sign(59.2, y + 2.05, 159.6, -Math.PI / 2, '사진 무늬', '벽돌 · 나무 · 돌 모두 사진', 2.4, 0.8);
-  post(59.2, 177.4, 1.7); sign(59.2, y + 2.05, 177.4, -Math.PI / 2, '지금 방식', '같은 집 · 코드로 그린 무늬', 2.4, 0.8);
-  C.poi('사진 무늬 구역', 53, 168); w.mapRects.push([67.6, 143.2, 70, 149.3], [60, 151.4, 65.6, 153.8], [63, 165.5, 70, 173.5], [34, 143, 44, 143.4], [34, 143, 34.4, 152]);
+  for (const z of [155.4, 159.2]) post(74.8, z, 2.3); sign(74.8, y + 2.75, 157.3, Math.PI / 2, '마을 길 →', '벽돌집 · 돌집 · 헛간 · 컨테이너 — 시가전 연습', 4.6, 1.1);
+  C.poi('마을 길', 53, 168); w.mapRects.push([67.6, 143.2, 70, 149.3], [60, 151.4, 65.6, 153.8], [63, 165.5, 70, 173.5], [34, 143, 44, 143.4], [34, 143, 34.4, 152]);
   if (!on) return;
   // 7) 바닥
   const n = makeNoise(mulberry32(4402)), fb = (x, z, s, k = 0) => fbm(n, x * s + k, z * s + k, 3), RX = 53, HW = 3.5;
@@ -12590,6 +12710,176 @@ function photoCorner(C) {
   } };
   w.photo = { spec, y };   // 바닥 판은 월드를 다 만든 뒤 (02_world.js — 하늘 유니폼에 시간대가 필요)
 }
+
+// ---------- 02_world_photo_map.js ----------
+// ============================================================
+// 02_world_photo_map.js — 사진 무늬를 모든 맵에 (v45.2 · 재질 배열과 벽은 02_world_photo.js)
+//  · 땅: 표면 번호(풀 · 흙 · 바위 · 모래 · 갓길 · 포장 · 밭 · 숲 · 논 · 흙길 · 눈)마다 짝이 되는 사진 — 꼭짓점마다 표면을 싣고, 픽셀에서 가장 진한 두 가지를 잡음 · 높이로 섞음(칸 모양이 보이지 않게)
+//    색은 맵의 표면 색(SC) 그대로 + 사진의 결 → 미니맵 · 계절과 어긋나지 않음 · 가까이는 잔무늬, 멀리는 5배 큰 무늬로 되풀이가 덜 보임 · 170m 밖은 색만(사진을 읽지 않음)
+//  · 도로 리본: 아스팔트 · 가장자리 닳음 · 흰 옆줄 · 바퀴 자국 / 흙길: 바퀴 골 · 가운데 풀 · 눈 맵: 길가의 눈
+//  · 고인 물: 잡음 텍스처(kdNoiseTex) 한 장으로 자리를 정함 → 셰이더와 발소리(02_world_step.js)가 같은 자리를 봄 · 하늘을 비춤
+//  · 소품(나무 · 바위 · 원기둥 …): 색을 보고 잎 · 나무껍질 · 바위의 결을 입힘 (75m 안)
+//  · 빛: 원래의 Lambert(꼭짓점 빛 + 그림자)에 법선 사진의 요철을 햇빛 방향으로 곱함 — 픽셀마다 빛을 다시 계산하는 재질보다 가벼움 (휴대폰)
+// ============================================================
+// 표면 번호 → [사진, 결의 세기, 바탕 젖음, 물 고임 정도, 밭고랑]
+const PH_SURF = [['grass', 0.9], ['mud', 0.75, 0, 0.8], ['rock', 0.85], ['sand', 0.8], ['gravel', 0.8, 0, 1], ['pave', 0.85, 0, 1], ['grass', 0.9, 0, 0, 1], ['grass', 0.9, 0, 0, 1], ['forest', 0.9], ['mud', 0.6, 0.92], ['grass', 0.9, 0.3], ['gravel', 0.75, 0, 1], ['concrete', 0.9, 0, 1]];   // 12 = 군사기지 · 공장의 포장 (표면 번호는 5 그대로)
+const PH_SNOW = { 0: ['snow', 0.4], 1: ['mud', 0.6], 3: ['gravel', 0.45], 4: ['gravel', 0.5], 5: ['pave', 0.6], 6: ['snow', 0.4, 0, 0, 1], 7: ['snow', 0.4, 0, 0, 1], 8: ['snow', 0.4], 9: ['snow', 0.3, 0.6] };
+const PH_ONE = [1, 1, 1], PH_HARD = new Set(['military', 'base', 'industrial', 'depot', 'radar', 'docks', 'gas', 'power', 'prison', 'hospital', 'school']);
+const PhotoMap = (() => {
+  let cfg = null;   // { w, M, t, SC, slots, of: 표면 → 자리, pud: 물 고임 문턱(0 = 없음), sky, key }
+  let FAR = 170;   // 사진을 읽는 거리 — 휴대폰 · 중간 아래는 110m (setup)
+  // 고인 물: 셰이더와 같은 식 (kdNoiseTex 의 값을 이중 선형으로 읽음)
+  const nz = (u, v, ch) => { const d = kdNoiseTex().image.data, N = 256, x = u * N - 0.5, y = v * N - 0.5, i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, g = (p, q) => d[((((q % N) + N) % N) * N + (((p % N) + N) % N)) * 4 + ch] / 255; return lerp(lerp(g(i, j), g(i + 1, j), a), lerp(g(i, j + 1), g(i + 1, j + 1), a), b); };
+  const pudN = (x, z) => nz(x * 0.0137, z * 0.0137, 1) * 0.68 + nz(x * 0.0613, z * 0.0613, 2) * 0.32;
+  // (x, z) 에 고인 물이 있나 0~1 (사진 무늬가 켜져 있을 때만)
+  function puddle(x, z) {
+    if (!cfg || !cfg.pud || !Photo.live) return 0; const s = surfaceAt(x, z), k = (PH_SURF[s] || [])[3] || 0; if (!k) return 0;
+    const e = 1, gx = heightAt(x + e, z) - heightAt(x - e, z), gz = heightAt(x, z + e) - heightAt(x, z - e); if (gx * gx + gz * gz > 0.022) return 0;
+    return sstep(cfg.pud + 0.02, cfg.pud + 0.06, pudN(x, z)) * k;
+  }
+
+  // ---------- 셰이더 조각 ----------
+  const f1 = (v) => { const s = String(+v.toFixed(5)); return /[.e]/.test(s) ? s : s + '.0'; }, V3 = (c) => `vec3(${f1(c[0])}, ${f1(c[1])}, ${f1(c[2])})`;
+  // 공통: P 자리 · dx dy 화면 미분 · N 법선 · D 카메라 거리 → 결(평균 1 의 곱셈 색) · 법선 흔들림 o · 거칠기 r · 높이 h
+  const LIB = (N, lo) => `precision highp sampler2DArray;
+uniform sampler2DArray uPC; ${lo ? '' : 'uniform sampler2DArray uPN;'} uniform vec3 uPM[${N}]; uniform highp mat4 projectionMatrix; uniform sampler2D uNz; uniform vec3 uSunD; varying vec3 vPW; varying vec3 vPNn;
+vec3 phCam; float phRD = 1.0, phRI = 1.0, phSp = 0.0, phPud = 0.0; vec3 phN2;
+void phTex(float l, float s, float ct, bool steep, vec3 P, vec3 dx, vec3 dy, vec3 N, float D, out vec3 c, out vec3 o, out float r, out float h) {
+  vec2 q = P.xz, a = dx.xz, b = dy.xz; int ax = 0;
+  if (steep) { if (abs(N.x) > abs(N.z)) { q = vec2(P.z, -P.y); a = vec2(dx.z, -dx.y); b = vec2(dy.z, -dy.y); ax = 1; } else { q = vec2(P.x, -P.y); a = vec2(dx.x, -dx.y); b = vec2(dy.x, -dy.y); ax = 2; } }
+  float f = smoothstep(12.0, 42.0, D); vec3 t = vec3(0.0); vec4 n = vec4(0.5, 0.5, 0.9, 0.5);
+  if (f < 0.99) { t += textureGrad(uPC, vec3(q * s, l), a * s, b * s).rgb * (1.0 - f); ${lo ? '' : 'n = textureGrad(uPN, vec3(q * s, l), a * s, b * s);'} }
+  if (f > 0.01) { float z = s * 0.19; t += textureGrad(uPC, vec3(q * z + 0.37, l), a * z, b * z).rgb * f; }
+  vec3 mn = uPM[int(l)]; const vec3 W = vec3(0.3, 0.5, 0.2); c = mix(vec3(1.0), mix(vec3(dot(t, W) / dot(mn, W)), t / mn, 0.42), ct); h = ${lo ? 'clamp(dot(c, vec3(0.17)), 0.0, 1.0)' : 'n.w'}; r = n.z;
+  vec2 m = (n.xy * 2.0 - 1.0) * (1.0 - smoothstep(16.0, 60.0, D)); o = ax == 0 ? vec3(m.x, 0.0, -m.y) : ax == 1 ? vec3(0.0, m.y, m.x) : vec3(m.x, m.y, 0.0);
+}
+// 요철: 햇빛을 받는 정도의 비 · 하늘빛은 위를 볼수록 조금 밝게 · 옅은 반짝임
+void phLit(vec3 N, vec3 o, float r, float k) {
+  phN2 = normalize(N + o * k); float a = dot(N, uSunD), b = max(dot(phN2, uSunD), 0.0);
+  phRD = clamp(b / max(a, 0.22), 0.0, 1.8); phRI = 1.0 + clamp(dot(phN2 - N, vec3(0.25, 0.7, 0.18)), -0.4, 0.4);
+  phSp = pow(max(dot(phN2, normalize(uSunD + normalize(cameraPosition - vPW))), 0.0), 40.0) * (1.0 - r) * 0.8;
+}
+float phPudN(vec2 p) { return texture2D(uNz, p * 0.0137).g * 0.68 + texture2D(uNz, p * 0.0613).b * 0.32; }
+`;
+  const VERT = '#include <project_vertex>\n#ifdef USE_INSTANCING\n  vPW = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz; vPNn = mat3(modelMatrix) * (mat3(instanceMatrix) * normal);\n#else\n  vPW = (modelMatrix * vec4(position, 1.0)).xyz; vPNn = mat3(modelMatrix) * normal;\n#endif\n';
+  const LIT = `#include <aomap_fragment>
+  { vec3 lit = reflectedLight.directDiffuse / max(diffuseColor.rgb, vec3(0.03)); reflectedLight.directDiffuse = reflectedLight.directDiffuse * phRD + lit * phSp; reflectedLight.indirectDiffuse *= phRI; }`;
+  // 고인 물이 하늘을 비춤 (phPud 0~1)
+  const REFL = (sky) => sky ? `
+  if (phPud > 0.003) { vec3 V = normalize(cameraPosition - vPW), n = normalize(vPNn), R = reflect(-V, vec3(0.0, 1.0, 0.0)); float F = 0.03 + 0.97 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
+    totalEmissiveRadiance += skyLook(normalize(vec3(R.x, max(R.y, 0.02), R.z))) * min(1.0, F * 1.3 + 0.06) * phPud; diffuseColor.rgb *= 1.0 - min(F, 0.9) * phPud; phSp += pow(max(dot(vec3(0.0, 1.0, 0.0), normalize(uSunD + V)), 0.0), 500.0) * phPud * 2.0; }` : '';
+  // 재질에 끼움: vx 꼭짓점 앞에 붙일 것 · vb 꼭짓점 본문 · fx 조각 앞에 붙일 것 · sky 하늘 반사를 쓰나
+  //  three r128 은 Lambert 재질에 cameraPosition 을 넣어 주지 않는다 → 보기 행렬에서 구한 phCam 으로 바꿔 씀
+  const CAM = 'void main() {\n  phCam = -(viewMatrix[3].xyz * mat3(viewMatrix));';
+  function hook(m, key, { vx = '', vb = '', fx = '', main = '', after = '', sky = false, late = null }) {
+    const I = Photo.inner, pk = m.customProgramCacheKey(), pre = m.onBeforeCompile, lib = LIB(I.n(), I.low()), S = sky && Sky.cur;
+    m.onBeforeCompile = (sh, r) => {
+      if (pre) pre.call(m, sh, r);
+      Object.assign(sh.uniforms, I.uniforms(), { uNz: { value: kdNoiseTex() }, uSunD: { value: cfg ? cfg.sun : new THREE.Vector3(0, 1, 0) } }); if (S) for (const k of ['uSky', 'uEl', 'uAz', 'uMix', 'uTint', 'uTop', 'uHor']) sh.uniforms[k] = S[k];
+      sh.vertexShader = 'varying vec3 vPW; varying vec3 vPNn;\n' + vx + sh.vertexShader.replace('#include <project_vertex>', VERT + vb);
+      let f = lib + (S ? Sky.LOOK : '') + fx + sh.fragmentShader;
+      if (main) f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + main); if (after) f = f.replace('#include <color_fragment>', '#include <color_fragment>\n' + after);
+      f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + REFL(!!S)).replace('#include <aomap_fragment>', LIT); if (late) f = late(f);
+      sh.fragmentShader = f.replace(/\bcameraPosition\b/g, 'phCam').replace('void main() {', CAM);
+    };
+    const ck = 'ph-' + key + '|' + pk + '|' + I.n() + (I.low() ? 'l' : '') + (S ? 's' : '') + '|' + vx + vb + fx + main + after; m.customProgramCacheKey = () => ck; I.mats.push(m); return m;
+  }
+  //  pD: 눈에서의 거리 — 배율 조준경 렌즈 안에서는 확대한 만큼 가까운 것으로 (먼 땅의 무늬도 보이게)
+  const AX = '  vec3 pN = normalize(vPNn), pX = dFdx(vPW), pY = dFdy(vPW); float pD = distance(cameraPosition, vPW) * min(1.0, 1.35 / projectionMatrix[1][1]);\n';
+
+  // ---------- 맵 하나의 준비 (표면이 다 정해진 뒤 · SC = 표면 색) ----------
+  const conc = (w, M) => !!(M.training || M.arena && M.layout !== 'town' || w.v2 === 'jungle'), hardPois = (w) => w.phoHard || (w.phoHard = w.pois.filter((p) => PH_HARD.has(p.type)).map((p) => [p.x, p.z, (p.r + 6) * (p.r + 6)]));
+  // (x, z) 의 포장이 콘크리트인가 (사진을 끈 기기에서도 — 발소리)
+  const hardAt = (w, x, z) => conc(w, MAPS[w.mapId] || {}) || hardPois(w).some((h) => (x - h[0]) * (x - h[0]) + (z - h[1]) * (z - h[1]) < h[2]);
+  function setup(w, M, t, SC) {
+    const seen = new Uint8Array(16); for (let i = 0; i < w.surf.length; i++) seen[w.surf[i]] = 1;
+    const snow = !!(w.xmas || w.snowy), L = Math.hypot(t.dir[0], t.dir[1], t.dir[2]) || 1, slots = [], of = new Uint8Array(16), con = conc(w, M);
+    //  군사기지 · 공장 · 창고 · 항구의 포장은 콘크리트 (도시 · 마을은 돌바닥)
+    const hard = con ? [] : hardPois(w); if (hard.length && seen[5]) seen[12] = 1;
+    Sky.share(t); FAR = IS_TOUCH || SETTINGS.quality === 'low' || SETTINGS.quality === 'medium' ? 110 : 170;
+    for (let s = 0; s < 13; s++) if (seen[s]) {
+      let d = (snow && PH_SNOW[s]) || PH_SURF[s]; if (s === 5 && con) d = ['concrete', 0.9, 0, 1]; if (s === 4 && (M.arena || M.training)) d = ['asphalt', 0.9, 0, 1];
+      const c = s === 4 && !M.arena && !M.training ? (snow ? [0.62, 0.64, 0.68] : [0.42, 0.395, 0.35]) : SC[s === 12 ? 5 : s]; of[s] = slots.length; slots.push({ s, l: d[0], ct: d[1], wet: d[2] || 0, pud: d[3] || 0, row: d[4] || 0, c });   // 4 = 도로 밑 땅: 리본 밖으로 드러나는 자갈 갓길
+    }
+    if (slots.length < 2) slots.push(Object.assign({}, slots[0]));
+    cfg = { w, M, t, slots, of, snow, hard, kd: !!w.v2 && w.v2 === 'kalden', sun: new THREE.Vector3(t.dir[0] / L, t.dir[1] / L, t.dir[2] / L), pud: snow || M.derby || M.layout === 'ruins' ? 0 : w.v2 === 'jungle' ? 0.6 : 0.66, sky: !Photo.inner.low() && !!Sky.cur };
+    return cfg;
+  }
+  // ---------- 땅 ----------
+  function terrain(m) {
+    const { slots, snow, kd, pud } = cfg, n = slots.length, nA = Math.ceil(n / 4), I = Photo.inner, id = (l) => f1(I.id(l)), arr = (ty, f) => `${ty}[${n}](${slots.map(f).join(', ')})`;
+    let vx = '', vb = '', vary = ''; for (let k = 0; k < nA; k++) { vx += `attribute vec4 sf${k}; `; vary += `varying vec4 vS${k}; `; vb += `  vS${k} = sf${k};\n`; } vx += vary + '\n';
+    const fx = vary + `
+const float GL[${n}] = ${arr('float', (s) => id(s.l))}; const float GS[${n}] = ${arr('float', (s) => f1(1 / Photo.P[s.l].sx))}; const float GC[${n}] = ${arr('float', (s) => f1(s.ct))};
+const vec3 GT[${n}] = ${arr('vec3', (s) => V3(s.c))}; const float GW[${n}] = ${arr('float', (s) => f1(s.wet))}; const float GP[${n}] = ${arr('float', (s) => f1(s.pud))}; const float GR[${n}] = ${arr('float', (s) => f1(s.row))};
+`;
+    const main = AX + `  float w[${n}]; ${slots.map((s, i) => `w[${i}] = vS${i >> 2}.${'xyzw'[i & 3]};`).join(' ')}
+  int i0 = 0, i1 = 1; if (w[1] > w[0]) { i0 = 1; i1 = 0; }
+  for (int i = 2; i < ${n}; i++) { if (w[i] > w[i0]) { i1 = i0; i0 = i; } else if (w[i] > w[i1]) i1 = i; }
+  vec2 pw = vPW.xz; vec4 z1 = texture2D(uNz, pw * 0.0213), z2 = texture2D(uNz, pw * 0.13); float w0 = w[i0], w1 = w[i1], pr = 0.9, ph = 0.5; vec3 c0 = vec3(1.0), po = vec3(0.0);
+  bool near = pD < ${f1(FAR)}, two = w1 > 0.05;
+  if (near) phTex(GL[i0], GS[i0], GC[i0], GL[i0] == ${id('rock')} && pN.y < 0.76, vPW, pX, pY, pN, pD, c0, po, pr, ph);
+  vec3 pc = c0 * GT[i0]; float pk = 1.0, wt = GW[i0], pp = GP[i0], rw = GR[i0];
+  if (two) {   // 두 표면의 경계: 잡음과 높이(돌은 위로 · 흙은 틈으로)로 들쭉날쭉하게
+    vec3 c1 = vec3(1.0), o1 = vec3(0.0); float r1 = 0.9, h1 = 0.5; if (near) phTex(GL[i1], GS[i1], GC[i1], GL[i1] == ${id('rock')} && pN.y < 0.76, vPW, pX, pY, pN, pD, c1, o1, r1, h1);
+    float ww = mix(0.13, 0.6, smoothstep(15.0, 90.0, pD)); pk = smoothstep(-ww, ww, (w0 - w1) + ((z2.r - 0.5) * 1.1 + (ph - h1) * 0.6) * smoothstep(0.05, 0.4, w1)); pc = mix(c1 * GT[i1], pc, pk); po = mix(o1, po, pk); pr = mix(r1, pr, pk); ph = mix(h1, ph, pk); wt = mix(GW[i1], wt, pk); pp = mix(GP[i1], pp, pk); rw = mix(GR[i1], rw, pk);
+  }
+  pc *= ${snow ? '0.84 + 0.12 * z1.b * (0.55 + 0.9 * z2.g)' : '0.86 + 0.28 * z1.b * (0.55 + 0.9 * z2.g)'};   // 넓은 얼룩
+  if (rw > 0.01 && pD < 120.0) { float q = sin(pw.x * 7.4 + (z2.r - 0.5) * 1.6); pc *= mix(1.0, ${snow ? '0.95 + 0.06' : '0.9 + 0.12'} * q, rw * (1.0 - smoothstep(45.0, 120.0, pD))); po.x += cos(pw.x * 7.4) * 0.16 * rw * (1.0 - smoothstep(20.0, 60.0, pD)); }
+` + (snow || kd ? '' : `  { float sh = 1.0 - smoothstep(0.1, 1.1, vPW.y - ${f1(WATER_Y)} + (z2.r - 0.5) * 0.7); pc *= mix(1.0, 0.6, sh); pr = mix(pr, 0.35, sh * 0.8); }   // 물가: 젖은 땅
+`) + (pud ? `  if (pp > 0.01 && pD < 220.0) { float fl = smoothstep(0.9955, 0.9985, pN.y) * pp, v = phPudN(pw) - ph * 0.02, q = smoothstep(${f1(pud - 0.05)}, ${f1(pud + 0.03)}, v) * fl; phPud = smoothstep(${f1(pud + 0.02)}, ${f1(pud + 0.05)}, v) * fl; pc *= mix(1.0, 0.62, q); pr = mix(pr, 0.4, q * 0.7); }
+` : '') + `  if (wt > 0.01) { phPud = max(phPud, wt * smoothstep(0.62, 0.3, ph * 0.6 + (1.0 - wt) * 0.5)); }   // 논 · 얼음
+  pc = mix(pc, pc * ${snow ? 'vec3(0.86, 0.95, 1.05)' : 'vec3(0.55, 0.53, 0.5)'}, phPud); po *= 1.0 - phPud; phLit(pN, po, pr, ${snow ? '0.8' : '1.1'});
+  diffuseColor.rgb = pc;`;
+    // 칼덴: 비탈의 바위에도 사진 (kdTerrainMat 의 GLSL 이 kRock 을 정한 다음)
+    const late = kd ? (f) => f.replace('/*PH_ROCK*/', `if (kRk > 0.01 && pD < ${f1(FAR)}) { vec3 rc, ro; float rr, rh; phTex(${id('rock')}, ${f1(1 / 3.4)}, 0.95, pN.y < 0.76, vPW, pX, pY, pN, pD, rc, ro, rr, rh); kRock *= rc * 1.05; po = mix(po, ro, kRk); phLit(pN, po, 0.9, 1.3); phPud *= 1.0 - kRk; }`)
+      .replace('/*PH_SNOW*/', `if (kSn > 0.01 && pD < ${f1(FAR)}) { vec3 rc, ro; float rr, rh; phTex(${id('snow')}, ${f1(1 / Photo.P.snow.sx)}, 0.4, false, vPW, pX, pY, pN, pD, rc, ro, rr, rh); kSw *= rc * 0.88; phLit(pN, mix(po, ro, kSn), 0.85, 0.8); phPud *= 1.0 - kSn; }`) : null;   // 이글피크 꼭대기의 눈
+    return hook(m, 'terr' + (cfg.M.name || ''), { vx, vb, fx, main, sky: cfg.sky && (pud > 0 || slots.some((s) => s.wet)), late });
+  }
+  // 지형 칸의 꼭짓점: 표면 자리(sf0 …) — nx × nz 꼭짓점, at(i, j) = 표면 번호
+  const isHard = (x, z) => { for (const h of cfg.hard) if ((x - h[0]) * (x - h[0]) + (z - h[1]) * (z - h[1]) < h[2]) return true; return false; };
+  function attrs(g, cnt, surfAt) {
+    const P = g.attributes.position.array;
+    const nA = Math.ceil(cfg.slots.length / 4), A = []; for (let k = 0; k < nA; k++) A.push(new Uint8Array(cnt * 4));
+    for (let v = 0; v < cnt; v++) { const s = surfAt(v), j = cfg.of[s === 5 && isHard(P[v * 3], P[v * 3 + 2]) ? 12 : s]; A[j >> 2][v * 4 + (j & 3)] = 255; }
+    A.forEach((a, k) => g.setAttribute('sf' + k, new THREE.BufferAttribute(a, 4, true)));
+  }
+  // ---------- 도로 ---------- (리본 꼭짓점 rl = [가운데에서 옆으로 m, 반폭 — 갈림길 가까이는 99 = 가장자리 꾸밈 없음, 옆줄 1/0])
+  function road(m, kind) {
+    const { snow, pud } = cfg, I = Photo.inner, id = (l) => f1(I.id(l)), S = (l, k = 1) => f1(1 / (Photo.P[l].sx * k)), dirt = kind === 'dirt', base = cfg.w.xmas ? [0.33, 0.35, 0.38] : [0.285, 0.283, 0.27], sn = cfg.slots.find((s) => s.l === 'snow'), gr = cfg.slots.find((s) => s.s === 0) || cfg.slots[0];
+    const vx = 'attribute vec3 rl; varying vec3 vRl;\n', fx = 'varying vec3 vRl;\n';
+    const main = AX + `  vec2 pw = vPW.xz; vec4 z1 = texture2D(uNz, pw * 0.0213), z2 = texture2D(uNz, pw * 0.13); vec3 pc, po; float pr = 0.9, ph = 0.5, o = abs(vRl.x), hw = vRl.y, ed = hw - o, fw = max(0.012, fwidth(vRl.x));
+  if (ed < 0.42 * z2.r * ${dirt ? '1.6' : '0.9'} - 0.02 + (texture2D(uNz, pw * 0.61).a - 0.5) * 0.12) discard;   // 들쭉날쭉한 가장자리
+  pc = vec3(1.0); po = vec3(0.0); if (pD < ${f1(FAR)}) phTex(${id(dirt ? 'mud' : 'asphalt')}, ${S(dirt ? 'mud' : 'asphalt', dirt ? 1.5 : 1)}, ${dirt ? '0.8' : '0.95'}, false, vPW, pX, pY, pN, pD, pc, po, pr, ph);
+  pc *= ${dirt ? 'diffuse * 1.12' : V3(base)}; pc *= 0.86 + 0.28 * z1.b * (0.55 + 0.9 * z2.g);
+` + (dirt ? `  if (hw < 50.0) { float rt = exp(-pow((o - 1.05) * 2.6, 2.0)); pc *= 1.0 - 0.24 * rt; pr = mix(pr, 0.55, rt * 0.5);
+    float mg = smoothstep(0.42, 0.7, z2.g + z1.r * 0.25 - o * 0.55) + smoothstep(0.75, 0.1, ed) * smoothstep(0.35, 0.75, z2.b); if (mg > 0.02 && pD < 120.0) { vec3 gc, go; float r1, h1; phTex(${id(gr.l)}, ${S(gr.l)}, ${f1(gr.ct)}, false, vPW, pX, pY, pN, pD, gc, go, r1, h1); mg = smoothstep(0.15, 0.95, mg + (h1 - ph) * 0.6) * 0.85; pc = mix(pc, gc * ${V3(gr.c)} * 0.86, mg); po = mix(po, go, mg); pr = mix(pr, r1, mg); } }
+` : `  if (hw < 50.0) { float tr = exp(-pow((abs(o - hw * 0.5) - 0.78) * 2.8, 2.0)); pc *= 1.0 - 0.1 * tr;   // 바퀴가 지나는 자리
+    pc = mix(pc, ${V3(snow ? [0.6, 0.62, 0.66] : [0.36, 0.33, 0.28])} * (0.7 + 0.6 * ph), smoothstep(0.75, 0.1, ed) * smoothstep(0.3, 0.7, z2.b) * 0.65);   // 길가의 흙먼지
+    float ln = vRl.z * (1.0 - smoothstep(0.055 - fw * 0.5, 0.055 + fw * 0.5, abs(ed - 0.42))) * smoothstep(0.14, 0.5, z2.a * 0.6 + ph * 0.45); pc = mix(pc, vec3(0.78, 0.77, 0.72) * (0.8 + 0.35 * ph), ln * 0.85); }
+`) + (sn ? `  { float s = smoothstep(0.5, 0.75, z2.r * 0.6 + z1.g * 0.4 + (hw < 50.0 ? 0.32 * smoothstep(1.3, 0.2, ed) - 0.12 : 0.0)); if (s > 0.01) { vec3 gc, go; float r1, h1; phTex(${id('snow')}, ${S('snow')}, 0.4, false, vPW, pX, pY, pN, pD, gc, go, r1, h1); pc = mix(pc, gc * ${V3(sn.c)}, s); po = mix(po, go, s); } }   // 쌓인 눈
+` : '') + (pud ? `  if (pD < 220.0) { float fl = smoothstep(0.9955, 0.9985, pN.y), v = phPudN(pw) - ph * 0.02, q = smoothstep(${f1(pud - 0.05)}, ${f1(pud + 0.03)}, v) * fl; phPud = smoothstep(${f1(pud + 0.02)}, ${f1(pud + 0.05)}, v) * fl; pc *= mix(1.0, 0.6, q); pr = mix(pr, 0.4, q * 0.7); }
+` : '') + `  pc = mix(pc, pc * vec3(0.55, 0.53, 0.5), phPud); po *= 1.0 - phPud; phLit(pN, po, pr, 1.0); diffuseColor.rgb = pc;`;
+    return hook(m, 'road-' + kind + snow, { vx, vb: '  vRl = rl;\n', fx, main, sky: cfg.sky && pud > 0 });
+  }
+  // 가운데 점선: 닳은 칠
+  function line(m) { return hook(m, 'line', { main: AX + '  { vec4 z2 = texture2D(uNz, vPW.xz * 0.13), z3 = texture2D(uNz, vPW.xz * 0.61); if (pD < 90.0 && z2.a * 0.6 + z3.a * 0.4 < 0.3) discard; diffuseColor.rgb *= 0.78 + 0.4 * z3.g; }' }); }
+  // ---------- 소품 ---------- (색으로 갈래를 정함: 풀빛 = 잎 · 갈색 = 나무 · 나머지 = 바위 / 콘크리트) · hard = 바위 대신 콘크리트
+  function prop(m, hard) {
+    const I = Photo.inner, id = (l) => f1(I.id(l)), S = (l, k = 1) => f1(1 / (Photo.P[l].sx * k));
+    return hook(m, 'prop' + (hard ? 'h' : ''), { after: AX + `  if (pD < 75.0) { vec3 bc = diffuseColor.rgb; float mx = max(bc.r, max(bc.g, bc.b)), mn = min(bc.r, min(bc.g, bc.b)), st = (mx - mn) / max(mx, 0.01), l = ${id(hard ? 'concrete' : 'rock')}, s = ${S(hard ? 'concrete' : 'rock')}, ct = ${hard ? '0.7' : '0.85'}, k = ${hard ? '0.8' : '1.2'};
+    if (${hard ? 'bc.g > bc.r * 1.15 && bc.b < bc.g * 0.62' : 'bc.g > bc.r * 1.03 && bc.g >= bc.b * 1.02 && st > 0.3'}) { l = ${id('grass')}; s = ${S('grass', 0.8)}; ct = 0.95; k = 1.5; }
+    else if (mx < 0.62 && bc.r > bc.b * 1.3 && bc.g > bc.r * 0.57 && st < 0.68) { l = ${id('plank')}; s = ${S('plank', 0.7)}; ct = 0.7; k = 0.9; }
+    else if (st > 0.42) { ${hard ? `l = ${id('metal')}; s = ${S('metal')};` : ''} ct *= 0.6; } else if (mn > 0.78) ct *= 0.35;   // 칠한 것 · 눈처럼 흰 것은 옅게
+    vec3 pc, po; float pr, ph; phTex(l, s, ct * (1.0 - smoothstep(48.0, 75.0, pD)), abs(pN.y) < 0.72, vPW, pX, pY, pN, pD, pc, po, pr, ph); diffuseColor.rgb = bc * pc; phLit(pN, po, 0.95, k); }` });
+  }
+  // 차량 난투 바닥: 그려 둔 경기장 무늬에 사진의 결을 곱함
+  function derby(m, kind) {
+    const I = Photo.inner, l = { bowl: 'mud', quarry: 'rock', icelake: 'snow' }[kind] || 'mud', id = f1(I.id(l));
+    return hook(m, 'derby' + kind, { after: AX + `  if (pD < ${f1(FAR)}) { vec3 pc, po; float pr, ph; phTex(${id}, ${f1(1 / (Photo.P[l].sx * 1.6))}, ${l === 'snow' ? '0.3' : '0.7'}, pN.y < 0.72, vPW, pX, pY, pN, pD, pc, po, pr, ph); diffuseColor.rgb *= pc; phLit(pN, po, ${l === 'snow' ? '0.5' : '0.9'}, ${l === 'snow' ? '0.5' : '1.0'}); }` });
+  }
+  return { setup, hook, terrain, attrs, road, line, prop, derby, puddle, pudN, hardAt, get cfg() { return cfg; }, end() { cfg = null; } };
+})();
 
 // ---------- 02_world_road.js ----------
 // ============================================================
@@ -13166,16 +13456,31 @@ function roadRework(C) {
 }
 
 // ---------- 도로 리본: 곡선 점마다 폭 방향 7점 · 높이는 지형 그대로(+4cm) · 지형이 삼각형을 뚫고 나오면 그만큼 올림 · 법선은 지형 기울기 · 지도 칸마다 메시 ----------
+// v45.2 점마다 다른 도로의 길바닥과 겹치나 (갈림길 · 네거리 · 나란히 붙은 길) → 가장자리 닳음 · 옆줄을 그리지 않는다 · 끝과 끝이 곧게 이어지는 도로는 겹침이 아님
+function roadMeets(curves) {
+  const C = 8, H = new Map(), key = (x, z) => Math.floor(x / C) * 65536 + Math.floor(z / C), dir = (c, k) => { const a = Math.max(0, k - 1), b = Math.min(c.n - 1, k + 1), x = c.x[b] - c.x[a], z = c.z[b] - c.z[a], l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
+  curves.forEach((c, i) => { for (let k = 0; k < c.n; k++) { const q = key(c.x[k], c.z[k]); let l = H.get(q); if (!l) H.set(q, l = []); l.push(i, k); } });
+  return curves.map((c, i) => {
+    const o = new Uint8Array(c.n);
+    for (let k = 0; k < c.n; k++) for (let dx = -1; dx <= 1 && !o[k]; dx++) for (let dz = -1; dz <= 1 && !o[k]; dz++) {
+      const l = H.get(key(c.x[k] + dx * C, c.z[k] + dz * C)); if (!l) continue;
+      for (let q = 0; q < l.length; q += 2) { if (l[q] === i) continue; const d = curves[l[q]], j = l[q + 1]; if (Math.hypot(d.x[j] - c.x[k], d.z[j] - c.z[k]) > c.hw + d.hw + 0.4) continue;
+        const e0 = Math.min(k, c.n - 1 - k), e1 = Math.min(j, d.n - 1 - j); if (e0 < 6 && e1 < 6) { const a = dir(c, k), b = dir(d, j); if (Math.abs(a[0] * b[0] + a[1] * b[1]) > 0.94 && Math.abs(c.hw - d.hw) < 0.1) continue; }
+        o[k] = 1; break; }
+    }
+    return o;
+  });
+}
 function roadRibbons(w, curves, RV, mats) {
-  const t0 = performance.now();
+  const t0 = performance.now(), meets = Photo.live ? roadMeets(curves) : null;
   const cell = Math.max(400, SIZE / 10), CN = Math.ceil(SIZE / cell), bins = new Map(), hA = heightAt, e = HF_RES * 0.5;
-  const bin = (mat, x, z) => { const k = mat.id * 100000 + clamp(Math.floor((z + HALF) / cell), 0, CN - 1) * CN + clamp(Math.floor((x + HALF) / cell), 0, CN - 1); let b = bins.get(k); if (!b) bins.set(k, b = { mat, p: [], nr: [], i: [] }); return b; };
+  const bin = (mat, x, z) => { const k = mat.id * 100000 + clamp(Math.floor((z + HALF) / cell), 0, CN - 1) * CN + clamp(Math.floor((x + HALF) / cell), 0, CN - 1); let b = bins.get(k); if (!b) bins.set(k, b = { mat, p: [], nr: [], i: [], rl: meets && mat !== mats.line ? [] : null }); return b; };
   const nrm = (x, z) => { const gx = hA(x + e, z) - hA(x - e, z), gz = hA(x, z + e) - hA(x, z - e), l = Math.hypot(gx, 2 * e, gz); return [-gx / l, 2 * e / l, -gz / l]; };
   const OF = [-1, -2 / 3, -1 / 3, 0, 1 / 3, 2 / 3, 1], NO = OF.length, MID = 3;
   // 삼각형 안 시험점 (무게중심 좌표): 가운데 · 세 변 가운데
   const TP = [[1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5]];
-  for (const c of curves) {
-    const n = c.n, hw = c.hw, mat = c.kind === 'dirt' ? mats.dirt : mats.road, TX = new Float32Array(n), TZ = new Float32Array(n), LL = new Float32Array(n).fill(hw), LR = new Float32Array(n).fill(hw), ok = new Uint8Array(n);
+  for (let ci = 0; ci < curves.length; ci++) {
+    const c = curves[ci], MT = meets && meets[ci], n = c.n, hw = c.hw, mat = c.kind === 'dirt' ? mats.dirt : mats.road, TX = new Float32Array(n), TZ = new Float32Array(n), LL = new Float32Array(n).fill(hw), LR = new Float32Array(n).fill(hw), ok = new Uint8Array(n);
     for (let k = 0; k < n; k++) {
       const a = Math.max(0, k - 1), b = Math.min(n - 1, k + 1); let tx = c.x[b] - c.x[a], tz = c.z[b] - c.z[a]; const l = Math.hypot(tx, tz) || 1; TX[k] = tx / l; TZ[k] = tz / l;
       if (c.ra[k] < hw + 0.6) (c.sd[k] > 0 ? LL : LR)[k] = Math.max(0.25 * hw, c.ra[k] - 0.6);   // 원호 안쪽: 반지름이 폭 절반보다 작으면 안쪽 가장자리를 줄임 (접히지 않게)
@@ -13188,8 +13493,8 @@ function roadRibbons(w, curves, RV, mats) {
     // 줄 솎기: 앞뒤 남긴 줄 사이를 곧게 이어도 가운데 줄들이 2cm(높이) · 3cm(자리) 안이고 방향이 2° 안 · 12m 안이면 뺀다
     const KR = [0], S = new Float32Array(n); for (let k = 1; k < n; k++) S[k] = S[k - 1] + Math.hypot(c.x[k] - c.x[k - 1], c.z[k] - c.z[k - 1]);
     const fits = (a, b) => {
-      if (ok[b] !== ok[a] || S[b] - S[a] > 12 || Math.abs(Math.atan2(TX[a] * TZ[b] - TZ[a] * TX[b], TX[a] * TX[b] + TZ[a] * TZ[b])) > 0.035) return false;
-      for (let k = a + 1; k < b; k++) { if (ok[k] !== ok[a]) return false; const f = (S[k] - S[a]) / (S[b] - S[a] || 1); for (let q = 0; q < NO; q++) { const va = a * NO + q, vb = b * NO + q, v = k * NO + q; if (Math.abs(PY[v] - lerp(PY[va], PY[vb], f)) > 0.02 || Math.hypot(PX[v] - lerp(PX[va], PX[vb], f), PZ[v] - lerp(PZ[va], PZ[vb], f)) > 0.03) return false;
+      if (ok[b] !== ok[a] || MT && MT[b] !== MT[a] || S[b] - S[a] > 12 || Math.abs(Math.atan2(TX[a] * TZ[b] - TZ[a] * TX[b], TX[a] * TX[b] + TZ[a] * TZ[b])) > 0.035) return false;
+      for (let k = a + 1; k < b; k++) { if (ok[k] !== ok[a] || MT && MT[k] !== MT[a]) return false; const f = (S[k] - S[a]) / (S[b] - S[a] || 1); for (let q = 0; q < NO; q++) { const va = a * NO + q, vb = b * NO + q, v = k * NO + q; if (Math.abs(PY[v] - lerp(PY[va], PY[vb], f)) > 0.02 || Math.hypot(PX[v] - lerp(PX[va], PX[vb], f), PZ[v] - lerp(PZ[va], PZ[vb], f)) > 0.03) return false;
           if (q < NO - 1) { const x = (PX[v] + PX[v + 1]) / 2, z = (PZ[v] + PZ[v + 1]) / 2; if (Math.abs(hA(x, z) + RD.off - lerp((PY[va] + PY[va + 1]) / 2, (PY[vb] + PY[vb + 1]) / 2, f)) > 0.02) return false; } } }   // 줄 사이 · 열 사이 땅도
       return true;
     };
@@ -13199,7 +13504,7 @@ function roadRibbons(w, curves, RV, mats) {
     for (let r = 0; r < KR.length - 1; r++) { const k0 = KR[r], k1 = KR[r + 1]; if (ok[k0] && ok[k1]) for (let q = 0; q < NO - 1; q++) { const a = k0 * NO + q, b = a + 1, d = k1 * NO + q, f = d + 1; tri(a, b, d); tri(b, f, d); } }
     for (let v = 0; v < PY.length; v++) PY[v] += UP[v];
     let lastB = null, lastR = null;   // 줄 k 는 칸이 바뀔 때만 다시 만든다
-    const row = (b, k) => { const r = []; for (let q = 0; q < NO; q++) { const v = k * NO + q, nv = nrm(PX[v], PZ[v]); b.p.push(PX[v], PY[v], PZ[v]); b.nr.push(nv[0], nv[1], nv[2]); r.push(b.p.length / 3 - 1); } return r; };
+    const row = (b, k) => { const r = []; for (let q = 0; q < NO; q++) { const v = k * NO + q, nv = nrm(PX[v], PZ[v]); b.p.push(PX[v], PY[v], PZ[v]); b.nr.push(nv[0], nv[1], nv[2]); if (b.rl) { const o = OF[q]; b.rl.push(o * (o > 0 ? LL[k] : LR[k]), MT[k] ? 99 : hw, c.kind === 'main' && !MT[k] ? 1 : 0); } r.push(b.p.length / 3 - 1); } return r; };
     for (let r = 0; r < KR.length - 1; r++) {
       const k0 = KR[r], k1 = KR[r + 1], b = bin(mat, (c.x[k0] + c.x[k1]) / 2, (c.z[k0] + c.z[k1]) / 2), r0 = b === lastB ? lastR : row(b, k0), r1 = row(b, k1);
       if (ok[k0] && ok[k1]) for (let q = 0; q < NO - 1; q++) b.i.push(r0[q], r0[q + 1], r1[q], r0[q + 1], r1[q + 1], r1[q]);
@@ -13220,12 +13525,53 @@ function roadRibbons(w, curves, RV, mats) {
   const meshes = [];
   for (const b of bins.values()) {
     if (!b.i.length) continue;
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nr, 3));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nr, 3)); if (b.rl) g.setAttribute('rl', new THREE.Float32BufferAttribute(b.rl, 3));
     g.setIndex(b.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(b.i, 1) : new THREE.Uint16BufferAttribute(b.i, 1)); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, b.mat); m.receiveShadow = true; w.objects.add(m); meshes.push(m);
   }
   w.roadMeshes = meshes; if (w.roadStat) { w.roadStat.msRib = Math.round(performance.now() - t0); w.roadStat.tris = meshes.reduce((a, m) => a + m.geometry.index.count / 3, 0); w.roadStat.meshes = meshes.length; }
   return meshes;
+}
+
+// ---------- 02_world_step.js ----------
+// ============================================================
+// 02_world_step.js — 발밑이 무엇인지 (v45.2 · 소리는 01_audio_step.js)
+//  · 상자 · 경사로 위면 그 재질(만들 때의 무늬 · 색 → mt), 아니면 땅의 표면 번호 · 사진 무늬가 그린 물웅덩이 · 바다와 강의 얕은 물 · 훈련장 마을 길의 바닥 판
+//  · 사진 무늬를 끈 기기에서도 같은 소리 (물웅덩이만 그때는 없음 — 보이지 않으니까)
+// ============================================================
+let STEP_PAT = null;   // 집 무늬 → 소리
+// 상자의 소리: 무늬가 있으면 무늬로, 없으면 색으로 (갈색 = 나무 · 초록 = 풀 · 선명한 색 = 칠한 쇠 · 나머지 = 콘크리트)
+function stepMat(pat, color) {
+  if (pat) {
+    if (!STEP_PAT) { STEP_PAT = new Map(); const A = { brick: 'stone', stucco: 'concrete', stone: 'stone', log: 'wood', plank: 'wood', siding: 'wood', concrete: 'concrete', tile: 'tile', shingle: 'tile', slate: 'tile', thatch: 'leaf', metal: 'metal', floor: 'wood', ice: 'ice', snow: 'snow' }; for (const k in A) { if (HTX.P[k]) STEP_PAT.set(HTX.P[k], A[k]); } const B = { brick: 'stone', plaster: 'concrete', stone: 'stone', plank: 'wood', concrete: 'concrete', floor: 'wood', tile: 'tile', metal: 'metal', grass: 'grass', mud: 'dirt', asphalt: 'asphalt', gravel: 'gravel', pave: 'stone', sand: 'sand', snow: 'snow', rock: 'stone', forest: 'leaf', thatch: 'leaf', slate: 'tile', siding: 'wood', log: 'wood' }; STEP_PAT.names = B; for (const k in B) if (Photo.P[k]) STEP_PAT.set(Photo.P[k], B[k]); }
+    const m = STEP_PAT.get(pat) || STEP_PAT.names[pat.nm]; if (m) return m;
+  }
+  if (typeof color !== 'number') return 'concrete';
+  const r = (color >> 16 & 255) / 255, g = (color >> 8 & 255) / 255, b = (color & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), st = (mx - mn) / Math.max(mx, 0.01);
+  if (g > r * 1.15 && b < g * 0.72) return st > 0.3 ? 'grass' : 'metal';
+  if (r > b * 1.3 && g > r * 0.5 && g < r * 0.92 && st < 0.72 && mx < 0.78) return 'wood';
+  return st > 0.42 ? 'metal' : 'concrete';
+}
+const STEP_KIND = { rock: 'stone', tree: 'wood', fence: 'wood', tower: 'metal', door: 'wood' };
+const STEP_SURF = ['grass', 'dirt', 'stone', 'sand', 'asphalt', 'stone', 'leaf', 'leaf', 'leaf', 'puddle', 'mud', 'dirt'], STEP_SNOW = { 0: 'snow', 3: 'gravel', 6: 'snow', 7: 'snow', 8: 'snow', 9: 'ice' };
+function stepGround(x, z, h) {
+  const w = W, s = surfaceAt(x, z), M = MAPS[w.mapId] || {};
+  if (h < WATER_Y - 0.12) return 'water'; if (h < WATER_Y - 0.01) return 'puddle';
+  if (w.photo && w.photo.spec) { const q = w.photo.spec; if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) { const v = q.at(x, z); if (v.e > 0.5) { if (v.w > 0.6) return 'puddle'; if (v.a > 0.5) return 'asphalt'; if (v.p > 0.5) return 'stone'; if (v.g > 0.45) return 'gravel'; if (v.m > 0.5) return 'dirt'; return 'grass'; } } }
+  if (M.derby) return M.layout === 'icelake' ? (s === 5 ? 'ice' : 'snow') : M.layout === 'quarry' ? 'gravel' : 'dirt';
+  if (PhotoMap.puddle(x, z) > 0.55) return 'puddle';
+  if ((w.xmas || w.snowy) && STEP_SNOW[s]) return STEP_SNOW[s];
+  if (w.v2 === 'kalden' && h > 86 && s !== 4) return 'snow';   // 이글피크 꼭대기 (02_world_kd.js 의 눈 경계 80 ~ 92m)
+  if (s === 4 && w.roadDist && !w.isArena && !w.isTraining && w.roadDist(x, z) > 4.1) return 'gravel';   // 갓길
+  if (s === 5 && PhotoMap.hardAt(w, x, z)) return 'concrete';
+  return STEP_SURF[s] || 'grass';
+}
+// (x, z) 에서 발 높이 y 로 서 있을 때 밟은 것
+function stepFloor(x, z, y) {
+  const h = heightAt(x, z), c = cellIndex(x, z), top = y + 0.12; let g = h + 0.03, m = null;
+  for (const b of W.grid[c]) if (b.y1 > g && b.y1 <= top && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) { g = b.y1; m = b.mt || STEP_KIND[b.kind] || 'concrete'; }
+  for (const r of W.rgrid[c]) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) { const v = rampYAt(r, x, z); if (v > g - 0.02 && v <= top) { g = v; m = r.mt || 'concrete'; } }
+  return m || stepGround(x, z, h);
 }
 
 // ---------- 02_world_v2.js ----------
@@ -13949,7 +14295,7 @@ function v2Build(K, p) {
         const s = S[k] / 2, y0 = k ? k * 2.4 : -1.5, y1 = (k + 1) * 2.4;
         O.box(-s, y0, -s, s, y1, s, st[k], k === 3 ? { nav: true } : {});
         const L = k ? 4 : 4.5;
-        for (const F of [O, O2]) F.ramp(-2, -s - L, 2, -s, k * 2.4, y1, 'z', V2_PAL.stoneD);
+        for (const F of [O, O2]) { F.ramp(-2, -s - L, 2, -s, k * 2.4, y1, 'z', V2_PAL.stoneD); w.ramps[w.ramps.length - 1].mt = 'stone'; }
         if (k) { O.loot(-s + 1.6, y0 + 0.02, -s - 2, 'high'); O.loot(s - 1.6, y0 + 0.02, s + 2, 'high'); }
       }
       v2ClaimL(K, O, -17, -22, 17, 22);
@@ -14531,7 +14877,7 @@ async function xmVegetation(K) {
     bushes.push({ x, z, y: h, sc: R(0.6, 1.3) });
   }
   await tick(0.85);
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });   // 열린 원뿔(밑면 없음)도 아래에서 보이게 — 삼각형 수를 줄임
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); (w.phoVeg = w.phoVeg || []).push(mat);   // 열린 원뿔(밑면 없음)도 아래에서 보이게 — 삼각형 수를 줄임
   // 전나무: 줄기 + 잎 3단 + 단마다 눈 (높이 약 7.2m — 충돌 상자 6.5m×크기)
   const pineParts = [[new THREE.CylinderGeometry(0.16, 0.28, 2.2, 5, 1, true).translate(0, 1.0, 0), 0x5a4330]];   // 나무 한 그루 52 삼각형
   for (const [r, h, y] of [[2.1, 2.8, 1.5], [1.6, 2.5, 3.2], [1.05, 2.3, 4.8]]) { pineParts.push([xmCone(r, h, 7, y), 0x1f4a32]); pineParts.push([xmCone(r * 0.7, h * 0.6 + 0.05, 7, y + h * 0.4), 0xf2f6fa]); }
@@ -18656,7 +19002,7 @@ function landImpact(c, v) {
   if (!c.alive) return;
   if (v > 11.5 && (hs > 1.8 || v > 15) && c.stance !== 'prone' && !c.knocked && !c.inWater) { c.rollT = ROLL_T; c.rollYaw = hs > 1 ? Math.atan2(c.vel.x, c.vel.z) : c.bodyYaw; }
   else a.land = Math.max(a.land, v > 9 ? 1 : 0.55);
-  Audio.land(c.pos, c.isPlayer, v / 11);
+  Audio.land(c.pos, c.isPlayer, v / 11, stepFloor(c.pos.x, c.pos.z, groundAt(c.pos.x, c.pos.z, c.pos.y)));
   if (c.isPlayer && v > 10) G.shake = Math.max(G.shake || 0, clamp((v - 10) / 12, 0.15, 0.6));
 }
 // ---------- 넘기 / 오르기 ----------
@@ -18742,7 +19088,7 @@ function updateVault(c, dt) {
     if (V.kind === 'vault') { c.vel.set(V.dx * 3.2, V.land ? 0 : -1.5, V.dz * 3.2); c.onGround = V.land; }
     else { c.vel.set(0, 0, 0); c.onGround = true; if (V.crouch) c.stance = 'crouch'; }
     collideChar(c);
-    if (V.land) Audio.land(c.pos, c.isPlayer, 0.6);
+    if (V.land) Audio.land(c.pos, c.isPlayer, 0.6, stepFloor(c.pos.x, c.pos.z, c.pos.y));
   }
 }
 // 캐릭터끼리 겹침 방지
@@ -63908,6 +64254,16 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v45.2', d: '2026-12-29', t: '중간 업데이트 — 진짜 사진 무늬를 모든 맵에 · 바닥마다 다른 발소리', items: [
+    '훈련장 한 구석에서 시험하던 사진 무늬를 모든 맵으로 넓혔습니다 — 칼덴 · 노르덴 · 키나루 · 크리스마스 맵 · 훈련장 · 팀 데스매치 경기장 · 차량 난투 경기장까지, 땅 · 도로 · 벽 · 지붕 · 바위 · 나무에 결과 요철이 보입니다',
+    '땅은 풀 · 흙 · 모래 · 바위 · 자갈 · 숲 바닥 · 눈이 저마다 다르게 보이고 서로 자연스럽게 섞입니다. 도로에는 금 간 아스팔트와 흰 옆줄, 자갈 갓길이, 흙길에는 바퀴 자국이, 밭에는 고랑이 생겼습니다',
+    '도로와 공터의 움푹한 곳에 하늘이 비치는 물웅덩이가 생겼습니다 (눈 덮인 맵과 폐허 · 차량 난투 경기장에는 없습니다)',
+    '걸을 때 발밑에 따라 소리가 다릅니다 — 풀은 사각사각, 숲의 낙엽은 바스락, 눈은 뽀드득, 자갈은 자그락, 물웅덩이와 얕은 물은 첨벙. 흙 · 진흙 · 모래 · 돌 · 아스팔트 · 콘크리트 · 나무 마루 · 쇠판 · 기와 · 얼음도 모두 다른 소리가 납니다',
+    '뛰어내려 착지할 때도 바닥에 맞는 소리가 나고, 헤엄칠 때 물 가르는 소리가 생겼습니다 · 실내의 딱딱한 바닥은 방 울림이 조금 섞입니다',
+    '어느 바닥이든 발소리의 크기와 들리는 거리(30m)는 같습니다 — 바닥에 따라 더 잘 들키지 않습니다. 내 발소리는 예전보다 조금 크게 들립니다',
+    '훈련장의 「사진 무늬 구역」은 「마을 길」이 되었습니다 — 비교용 옛 집은 돌집으로 바뀌었습니다',
+    '사진은 맵에 처음 들어갈 때 한 번만 받습니다 (맵마다 3 ~ 5MB · 화면 품질 「낮음」은 그 절반) · 휴대폰의 데이터 절약 모드에서는 받지 않고 예전 모습으로 나옵니다',
+  ] },
   { v: 'v45.1', d: '2026-12-29', t: '중간 업데이트 — 친구와 여럿이 할 때 렉 줄이기', items: [
     '같이 하기는 한 사람의 기기가 「서버」 역할을 합니다 — 이제 파티장이 아니라 파티에서 가장 좋은 기기가 자동으로 그 역할을 맡습니다. 왕관과 설정 고르기는 그대로 파티장 것입니다',
     '인터넷이 느린 사람이 서버 역할을 할 때 모두의 화면이 몇 초씩 늦어지던 것을 줄였습니다 — 가까운 적과 친구부터 먼저 보내고, 멀리 있는 것은 드물게 보냅니다. 밀리면 양을 스스로 줄입니다',
@@ -85174,7 +85530,7 @@ const SetUI = (() => {
     { id: 'info', n: '정보', ico: svg('<circle cx="12" cy="12" r="9"/><path d="M12 10.5v6.5M12 7v.6"/>'), items: [
       { t: 'head', n: '이 게임은', d: 'Last Drop Royale 은 배틀그라운드(PUBG: BATTLEGROUNDS)를 모방해 만든 비공식 팬 게임입니다. 하늘에서 뛰어내려 무기와 장비를 줍고, 좁아지는 자기장 안에서 마지막 한 명(한 팀)이 남을 때까지 싸우는 배틀로얄 방식을 그대로 따릅니다.' },
       { t: 'head', n: '공식 게임과의 관계', d: 'KRAFTON · PUBG STUDIOS 와 아무 관계가 없고, 그 회사들의 허락이나 후원을 받지 않았습니다. 「배틀그라운드」 · 「PUBG」 이름과 상표는 각 권리자의 것입니다.' },
-      { t: 'head', n: '직접 만든 것', d: '원작의 로고 · 그림 · 3D 모델 · 소리 · 지도는 하나도 가져오지 않았습니다. 섬과 지명 · 건물 · 총 · 차량 · 캐릭터 · 효과음은 이 게임에서 직접 만들었고(대부분 코드로 생성), 사람 얼굴 · 몸의 바탕과 하늘 · 훈련장 「사진 무늬 구역」의 사진에는 누구나 자유롭게 쓸 수 있는 공개 자료(CC0)를, 실제 차를 본뜬 차량 스킨에는 제작자가 공개한 3D 모델(CC BY)을 썼습니다 — 아래 크레딧.' },
+      { t: 'head', n: '직접 만든 것', d: '원작의 로고 · 그림 · 3D 모델 · 소리 · 지도는 하나도 가져오지 않았습니다. 섬과 지명 · 건물 · 총 · 차량 · 캐릭터 · 효과음은 이 게임에서 직접 만들었고(대부분 코드로 생성), 사람 얼굴 · 몸의 바탕과 하늘 · 땅 · 벽의 사진에는 누구나 자유롭게 쓸 수 있는 공개 자료(CC0)를, 실제 차를 본뜬 차량 스킨에는 제작자가 공개한 3D 모델(CC BY)을 썼습니다 — 아래 크레딧.' },
       { t: 'head', n: '수익 없음', d: '이 게임으로는 돈을 일절 벌지 않습니다. 누구나 무료로 하고, 광고 · 유료 아이템 · 결제 · 후원이 없습니다. 골드 탄피 같은 게임 안 재화는 경기 · 미션으로만 얻으며 현금으로 사거나 바꿀 수 없습니다.' },
       { t: 'head', n: '정리하면', d: '게임 방식은 원작을 본떴지만, 원작의 자산을 쓰지 않고, 공식과 무관하며, 어떤 수익도 내지 않는 비영리 팬 프로젝트입니다. 원작 권리자가 문제를 알려 오면 바로 고치거나 내리겠습니다.' },
       // v41.6 크레딧: 내려받은 자료(제작자 · 출처 · 라이선스 · 고친 것)와 실제 차 브랜드 — 새 자료를 넣으면 여기에도 (assets/*/README.md 와 같은 내용)
@@ -85194,7 +85550,7 @@ const SetUI = (() => {
       { t: 'head', n: '크레딧 · 911 TURBO 3D 모델', d: '엡실론 차량 911 TURBO(V020)의 모델은 Lionsharp Studios이 Sketchfab 에 공개한 「FREE 1975 Porsche 911 (930) Turbo」를 썼습니다 (라이선스 CC BY 4.0). 게임에 맞게 고친 것: 번호판 · 스티커 · 안테나 · 방향제를 지움 · 4k 텍스처 대신 재질 색으로 · 삼각형 수를 줄임 · 색 · 빛 · 도색을 게임 방식으로 바꿈.', act: ['원본 보기', () => window.open('https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e', '_blank', 'noopener')] },
       { t: 'head', n: '크레딧 · CYBERTRUCK 3D 모델', d: '엡실론 차량 CYBERTRUCK(V021)의 모델은 vasyl.yarmola 님이 Sketchfab 에 공개한 「Tesla Cybertruck」를 썼습니다 (라이선스 CC BY 4.0). 게임에 맞게 고친 것: 번호판 글자를 지움 · 텍스처 색을 조각마다 뽑아 차체 · 램프 · 바퀴로 나눔 · 삼각형 수를 줄임 · 빛 · 도색을 게임 방식으로 바꿈.', act: ['원본 보기', () => window.open('https://sketchfab.com/3d-models/tesla-cybertruck-936a6e7c4e6f46e1a3b270c93c8ea2ee', '_blank', 'noopener')] },
       { t: 'head', n: '크레딧 · URUS 3D 모델', d: '엡실론 차량 URUS(V005)의 모델은 Kai Xiang(kirikom9000) 님이 Sketchfab 에 공개한 「Lamborghini Urus 2018」를 썼습니다 (라이선스 CC BY 4.0). 게임에 맞게 고친 것: 방패 배지 · 휠 가운데 로고를 지움 · 텍스처 색을 조각마다 뽑아 차체 · 램프 · 바퀴로 나눔 · SUV 크기에 맞춰 줄임 · 삼각형 수를 줄임 · 빛 · 도색을 게임 방식으로 바꿈.', act: ['원본 보기', () => window.open('https://sketchfab.com/3d-models/lamborghini-urus-2018-32964087f5d24c3e90482724ddfc2fef', '_blank', 'noopener')] },
-      { t: 'head', n: '크레딧 · 하늘과 무늬 사진', d: '하늘 사진 두 장(Greg Zaal · Jarod Guest)과 훈련장 「사진 무늬 구역」의 벽 · 땅 사진 13가지(Rob Tuytel · Charlotte Baglioni · Dario Barresi · Dimitrios Savva · Rico Cilliers · Jenelle van Heerden · Sergej Majboroda)는 Poly Haven 이 공개한 자료입니다 (CC0 · 퍼블릭 도메인). 게임에 맞게 크기를 줄이고 색을 다듬었습니다.', act: ['Poly Haven', () => window.open('https://polyhaven.com', '_blank', 'noopener')] },
+      { t: 'head', n: '크레딧 · 하늘과 무늬 사진', d: '하늘 사진 두 장(Greg Zaal · Jarod Guest)과 땅 · 도로 · 벽 · 지붕 사진 20가지(Rob Tuytel · Charlotte Baglioni · Dario Barresi · Dimitrios Savva · Rico Cilliers · Jenelle van Heerden · Sergej Majboroda)는 Poly Haven 이 공개한 자료입니다 (CC0 · 퍼블릭 도메인). 게임에 맞게 크기를 줄이고 색을 다듬었습니다.', act: ['Poly Haven', () => window.open('https://polyhaven.com', '_blank', 'noopener')] },
       { t: 'head', n: '크레딧 · 라이선스', d: 'CC BY 4.0 — 제작자를 밝히면 누구나 고쳐 쓰고 나눌 수 있는 라이선스입니다. 사람 얼굴 · 몸의 바탕은 MakeHuman 프로젝트의 기본 자료(CC0 · 퍼블릭 도메인)입니다.', act: ['CC BY 4.0', () => window.open('https://creativecommons.org/licenses/by/4.0/deed.ko', '_blank', 'noopener')] },
       { t: 'head', n: '실제 자동차 브랜드', d: 'McLaren · 765LT · P1 은 McLaren Automotive, Bugatti · Chiron 은 Bugatti Automobiles, Lamborghini · Sesto Elemento · Revuelto 는 Automobili Lamborghini, Koenigsegg · CC850 · Gemera 는 Koenigsegg Automotive, Countach · Gallardo · Urus 도 Automobili Lamborghini, Chevrolet · Corvette · Stingray 는 General Motors, Rolls-Royce · Ghost 는 Rolls-Royce Motor Cars, Porsche · 911 · Turbo 는 Dr. Ing. h.c. F. Porsche AG, Tesla · Cybertruck 은 Tesla, Inc. 의 상표입니다. 이 게임은 이 회사들과 아무 관계가 없고 허락이나 후원을 받지 않았으며, 실제 차의 모습을 본뜬 팬 모델을 보여 줄 뿐입니다 (차 로고는 지움). 상표권자가 문제를 알려 오면 바로 고치거나 내리겠습니다.' },
     ] },
@@ -88226,10 +88582,9 @@ const Training = (() => {
     VM.hemi.color.setHex(t.hemiS); VM.hemi.groundColor.setHex(t.hemiG); VM.dir.color.setHex(t.sun); VM.dir.intensity = t.sunI * 0.8; VM.hemi.intensity = t.hemiI * 0.9;
     G.focusRing = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.36, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf0c060, transparent: true, opacity: 0.6, depthWrite: false }));
     G.focusRing.visible = false; sc.add(G.focusRing);
-    setMapSize('training'); if (Photo.on()) Photo.start();   // v44.3 사진 무늬 구역의 무늬를 월드를 만드는 동안 받음
+    setMapSize('training');
     try { await generateWorld('training', sc, prog); }
     catch (e) { console.error(e); Loading.hideNow(); fatal('훈련장 생성 중 오류: ' + e.message); return; }
-    if (!G.tut) await Photo.wait(5000);
     prog(0.97, '무기고 정리');
     Veh.init(sc); FX.init(sc); ThrowViz.init(sc); PROJ = []; SMOKES = []; ROCKETS = []; PathQ.clear(); G.myNade = null;
     Zone.cur = Zone.next = null; Zone.state = 'wait'; Airdrop.init(sc); FlareDrop.init(sc); G.plane = null;
@@ -92288,7 +92643,7 @@ function disposeMatch() {
   if (W && W.ownTex) for (const t of W.ownTex) t.dispose();
   for (const c of CHARS) if (c.rig && c.rig.skel) c.rig.skel.dispose();   // 뼈대 텍스처(GPU) 해제
   if (G.botLooks) { const ml = myLook(); BotSkin.purge(G.botLooks, CHARS.filter((c) => c.human || c.isPlayer).map((c) => c.look).concat([Body.makeLook(ml.eq, ml.body)])); G.botLooks = null; }   // 봇 옷 묶음 몸 메시(CPU) 정리
-  Photo.dispose();   // v44.3 훈련장 사진 재질 (그래픽 메모리)
+  Photo.dispose(); PhotoMap.end();   // v45.2 사진 무늬 (그래픽 메모리)
   // 끝난 경기를 붙잡고 있던 것들을 놓는다 — 예전엔 카메라(장면 전체) · 팀 목록(캐릭터) · 길 찾기(월드)가 다음 경기를 다 만들 때까지 쥐고 있어
   //  두 판 분량이 메모리에 함께 있었다 (메모리가 적은 휴대폰에서 화면(WebGL)이 끊기는 가장 큰 고비)
   //  장면에서 물체를 모두 떼어 낸다 — 어느 모듈이 물체 하나(햇빛 · 카메라 …)를 쥐고 있어도 장면 전체가 딸려 남지 않게
@@ -92662,6 +93017,10 @@ G.update = function (dt) {
   else if (G.over) { G.endT -= dt; if (G.endT <= 0 && G.state === 'play') { if (G.dm) DM.end(); else endMatch(); } }
 };
 function footsteps(c, dt) {
+  if (c.inWater && c.alive && c.mode === 'ground' && !c.veh) {   // v45.2 헤엄치는 물소리 (봇이 듣는 소리에는 넣지 않음 — 예전 그대로)
+    const sp = Math.hypot(c.vel.x, c.vel.z); c.swimS = (c.swimS || 0) + dt * (sp > 0.8 ? 1 : 0.35); if (c.swimS < 1.05) return; c.swimS = 0;
+    if (G.player && (c.isPlayer || Math.hypot(c.pos.x - G.player.pos.x, c.pos.z - G.player.pos.z) < 30)) Audio.step(c.pos, 'swim', c.isPlayer, sp > 0.8 ? 0.8 : 0.35); return;
+  }
   if (!c.alive || c.mode !== 'ground' || !c.onGround || c.veh) return;
   const sp = Math.hypot(c.vel.x, c.vel.z); if (sp < 0.8) return;
   // 발소리는 발이 땅에 닿는 순간(걸음 위상 π마다)에 맞춘다. 화면 밖(애니메이션 생략) 캐릭터는 거리로 근사
@@ -92670,8 +93029,7 @@ function footsteps(c, dt) {
   else { a.stepAcc += sp * dt; if (a.stepAcc < (c.stance === 'prone' ? 1.2 : 1.4)) return; a.stepAcc = 0; }
   const loud = c.stance === 'crouch' || c.stance === 'prone' ? 0.25 : sp > 5.5 ? 1.4 : 0.8;
   if (G.player && (c.isPlayer || Math.hypot(c.pos.x - G.player.pos.x, c.pos.z - G.player.pos.z) < 30)) {
-    const s = surfaceAt(c.pos.x, c.pos.z), hard = s === 4 || s === 5 || c.pos.y - heightAt(c.pos.x, c.pos.z) > 0.1;
-    Audio.step(c.pos, c.inWater ? 'water' : hard ? 'hard' : 'soft', c.isPlayer, loud);
+    Audio.step(c.pos, stepFloor(c.pos.x, c.pos.z, c.pos.y), c.isPlayer, loud);   // v45.2 바닥마다 다른 소리 (02_world_step.js · 01_audio_step.js)
   }
   if (loud > 0.3) G.noises.push({ x: c.pos.x, y: c.pos.y, z: c.pos.z, t: G.time, r: sp > 5.5 ? 32 : 18, by: c, kind: 'step' });
 }
@@ -92868,7 +93226,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { InvUI, Toss, Scope, ScopeEye, Reticle, Bal, BULLET, get drawNow() { return drawNow; }, Sky, Photo, DFX, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get LobbyGarage() { return LobbyGarage; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, NetPow, BgHost, get SETTINGS() { return SETTINGS; }, Body, Face, RealBody, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Push, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, VehPaint, VehArt, PaintFx, Veh, Skid, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, SkyTower, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get BotSkin() { return BotSkin; }, get DMX() { return DMX; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Perf() { return Perf; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, DemoBox, LD_DEMO, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, attBetter, attScore, attMount, attOff, attAuto, autoFit, swapGuns, lootHint, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __step: stepFloor, __fs: footsteps, __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { InvUI, Toss, Scope, ScopeEye, Reticle, Bal, BULLET, get drawNow() { return drawNow; }, Sky, Photo, PhotoMap, DFX, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get LobbyGarage() { return LobbyGarage; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, NetPow, BgHost, get SETTINGS() { return SETTINGS; }, Body, Face, RealBody, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Push, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, VehPaint, VehArt, PaintFx, Veh, Skid, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, SkyTower, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get BotSkin() { return BotSkin; }, get DMX() { return DMX; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Perf() { return Perf; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, DemoBox, LD_DEMO, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, attBetter, attScore, attMount, attOff, attAuto, autoFit, swapGuns, lootHint, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { Face.tick(false); GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));

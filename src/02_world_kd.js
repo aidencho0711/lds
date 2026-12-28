@@ -301,9 +301,12 @@ const KD_TERRAIN_GLSL = `
   vec3 kRock = vec3(0.43, 0.41, 0.38) * (0.8 + 0.2 * kSt + 0.08 * kSt2) * (0.74 + 0.4 * kC.g) * (0.9 + 0.2 * kD.a);
   kRock = mix(kRock, kRock * vec3(1.1, 0.98, 0.86), smoothstep(0.5, 0.8, kB.g) * 0.6);
   kRock = mix(kRock, vec3(0.31, 0.36, 0.23), smoothstep(0.62, 0.84, kB.a) * 0.45 * (1.0 - smoothstep(55.0, 85.0, vKW.y)));
+  /*PH_ROCK*/
   kc = mix(kc, kRock, kRk);
   float kSn = smoothstep(80.0, 92.0, vKW.y + (kB.r - 0.5) * 16.0 + (kA.b - 0.5) * 12.0) * (1.0 - smoothstep(0.45, 0.74, kSl - (kC.r - 0.5) * 0.16));
-  kc = mix(kc, vec3(0.9, 0.93, 0.97) * (0.93 + 0.07 * kC.b), kSn * mix(0.6, 1.0, kNat));
+  vec3 kSw = vec3(0.9, 0.93, 0.97) * (0.93 + 0.07 * kC.b);
+  /*PH_SNOW*/
+  kc = mix(kc, kSw, kSn * mix(0.6, 1.0, kNat));
   kc *= 1.0 - (1.0 - smoothstep(0.15, 1.5, vKW.y)) * 0.3 * kNat;
   diffuseColor.rgb = kc;
 }
@@ -561,7 +564,7 @@ async function kdVegetation(K) {
 // ---------- 메시: 나무는 가까이/멀리 두 단계 · 덤불·바위·통나무도 카메라를 따라 시야 안 것만 다시 고름 (kdUpdate) ----------
 function kdMeshes(K, trees, rocks, bushes, logs) {
   const w = K.w, U = w.kdU, Q = QUALITY[SETTINGS.quality] || QUALITY.medium, low = SETTINGS.quality === 'low';
-  const treeMat = kdVegMat(w, 1.0, 0.0016), bushMat = kdVegMat(w, 0.2, 0.05), solidMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const treeMat = kdVegMat(w, 1.0, 0.0016), bushMat = kdVegMat(w, 0.2, 0.05), solidMat = new THREE.MeshLambertMaterial({ vertexColors: true }); w.phoVeg = [treeMat, bushMat, solidMat];   // v45.2 사진 무늬 (02_world.js buildTerrain)
   const dummy = new THREE.Object3D(), col = new THREE.Color();
   // v32 덤불·바위·통나무: 종류마다 인스턴스 메시 하나 · kdUpdate 가 카메라를 따라 거리·방향으로 고른다
   //  예전엔 333m 구역 묶음이라 보이지 않는 먼 덤불·바위 수천 개(약 25만 삼각형)를 늘 그렸다 · dK: 품질 시야 × 비율(0 = 안개 끝까지) · ex: 이 거리 안은 방향과 상관없이(그림자)

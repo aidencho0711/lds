@@ -572,16 +572,31 @@ function roadRework(C) {
 }
 
 // ---------- 도로 리본: 곡선 점마다 폭 방향 7점 · 높이는 지형 그대로(+4cm) · 지형이 삼각형을 뚫고 나오면 그만큼 올림 · 법선은 지형 기울기 · 지도 칸마다 메시 ----------
+// v45.2 점마다 다른 도로의 길바닥과 겹치나 (갈림길 · 네거리 · 나란히 붙은 길) → 가장자리 닳음 · 옆줄을 그리지 않는다 · 끝과 끝이 곧게 이어지는 도로는 겹침이 아님
+function roadMeets(curves) {
+  const C = 8, H = new Map(), key = (x, z) => Math.floor(x / C) * 65536 + Math.floor(z / C), dir = (c, k) => { const a = Math.max(0, k - 1), b = Math.min(c.n - 1, k + 1), x = c.x[b] - c.x[a], z = c.z[b] - c.z[a], l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
+  curves.forEach((c, i) => { for (let k = 0; k < c.n; k++) { const q = key(c.x[k], c.z[k]); let l = H.get(q); if (!l) H.set(q, l = []); l.push(i, k); } });
+  return curves.map((c, i) => {
+    const o = new Uint8Array(c.n);
+    for (let k = 0; k < c.n; k++) for (let dx = -1; dx <= 1 && !o[k]; dx++) for (let dz = -1; dz <= 1 && !o[k]; dz++) {
+      const l = H.get(key(c.x[k] + dx * C, c.z[k] + dz * C)); if (!l) continue;
+      for (let q = 0; q < l.length; q += 2) { if (l[q] === i) continue; const d = curves[l[q]], j = l[q + 1]; if (Math.hypot(d.x[j] - c.x[k], d.z[j] - c.z[k]) > c.hw + d.hw + 0.4) continue;
+        const e0 = Math.min(k, c.n - 1 - k), e1 = Math.min(j, d.n - 1 - j); if (e0 < 6 && e1 < 6) { const a = dir(c, k), b = dir(d, j); if (Math.abs(a[0] * b[0] + a[1] * b[1]) > 0.94 && Math.abs(c.hw - d.hw) < 0.1) continue; }
+        o[k] = 1; break; }
+    }
+    return o;
+  });
+}
 function roadRibbons(w, curves, RV, mats) {
-  const t0 = performance.now();
+  const t0 = performance.now(), meets = Photo.live ? roadMeets(curves) : null;
   const cell = Math.max(400, SIZE / 10), CN = Math.ceil(SIZE / cell), bins = new Map(), hA = heightAt, e = HF_RES * 0.5;
-  const bin = (mat, x, z) => { const k = mat.id * 100000 + clamp(Math.floor((z + HALF) / cell), 0, CN - 1) * CN + clamp(Math.floor((x + HALF) / cell), 0, CN - 1); let b = bins.get(k); if (!b) bins.set(k, b = { mat, p: [], nr: [], i: [] }); return b; };
+  const bin = (mat, x, z) => { const k = mat.id * 100000 + clamp(Math.floor((z + HALF) / cell), 0, CN - 1) * CN + clamp(Math.floor((x + HALF) / cell), 0, CN - 1); let b = bins.get(k); if (!b) bins.set(k, b = { mat, p: [], nr: [], i: [], rl: meets && mat !== mats.line ? [] : null }); return b; };
   const nrm = (x, z) => { const gx = hA(x + e, z) - hA(x - e, z), gz = hA(x, z + e) - hA(x, z - e), l = Math.hypot(gx, 2 * e, gz); return [-gx / l, 2 * e / l, -gz / l]; };
   const OF = [-1, -2 / 3, -1 / 3, 0, 1 / 3, 2 / 3, 1], NO = OF.length, MID = 3;
   // 삼각형 안 시험점 (무게중심 좌표): 가운데 · 세 변 가운데
   const TP = [[1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5]];
-  for (const c of curves) {
-    const n = c.n, hw = c.hw, mat = c.kind === 'dirt' ? mats.dirt : mats.road, TX = new Float32Array(n), TZ = new Float32Array(n), LL = new Float32Array(n).fill(hw), LR = new Float32Array(n).fill(hw), ok = new Uint8Array(n);
+  for (let ci = 0; ci < curves.length; ci++) {
+    const c = curves[ci], MT = meets && meets[ci], n = c.n, hw = c.hw, mat = c.kind === 'dirt' ? mats.dirt : mats.road, TX = new Float32Array(n), TZ = new Float32Array(n), LL = new Float32Array(n).fill(hw), LR = new Float32Array(n).fill(hw), ok = new Uint8Array(n);
     for (let k = 0; k < n; k++) {
       const a = Math.max(0, k - 1), b = Math.min(n - 1, k + 1); let tx = c.x[b] - c.x[a], tz = c.z[b] - c.z[a]; const l = Math.hypot(tx, tz) || 1; TX[k] = tx / l; TZ[k] = tz / l;
       if (c.ra[k] < hw + 0.6) (c.sd[k] > 0 ? LL : LR)[k] = Math.max(0.25 * hw, c.ra[k] - 0.6);   // 원호 안쪽: 반지름이 폭 절반보다 작으면 안쪽 가장자리를 줄임 (접히지 않게)
@@ -594,8 +609,8 @@ function roadRibbons(w, curves, RV, mats) {
     // 줄 솎기: 앞뒤 남긴 줄 사이를 곧게 이어도 가운데 줄들이 2cm(높이) · 3cm(자리) 안이고 방향이 2° 안 · 12m 안이면 뺀다
     const KR = [0], S = new Float32Array(n); for (let k = 1; k < n; k++) S[k] = S[k - 1] + Math.hypot(c.x[k] - c.x[k - 1], c.z[k] - c.z[k - 1]);
     const fits = (a, b) => {
-      if (ok[b] !== ok[a] || S[b] - S[a] > 12 || Math.abs(Math.atan2(TX[a] * TZ[b] - TZ[a] * TX[b], TX[a] * TX[b] + TZ[a] * TZ[b])) > 0.035) return false;
-      for (let k = a + 1; k < b; k++) { if (ok[k] !== ok[a]) return false; const f = (S[k] - S[a]) / (S[b] - S[a] || 1); for (let q = 0; q < NO; q++) { const va = a * NO + q, vb = b * NO + q, v = k * NO + q; if (Math.abs(PY[v] - lerp(PY[va], PY[vb], f)) > 0.02 || Math.hypot(PX[v] - lerp(PX[va], PX[vb], f), PZ[v] - lerp(PZ[va], PZ[vb], f)) > 0.03) return false;
+      if (ok[b] !== ok[a] || MT && MT[b] !== MT[a] || S[b] - S[a] > 12 || Math.abs(Math.atan2(TX[a] * TZ[b] - TZ[a] * TX[b], TX[a] * TX[b] + TZ[a] * TZ[b])) > 0.035) return false;
+      for (let k = a + 1; k < b; k++) { if (ok[k] !== ok[a] || MT && MT[k] !== MT[a]) return false; const f = (S[k] - S[a]) / (S[b] - S[a] || 1); for (let q = 0; q < NO; q++) { const va = a * NO + q, vb = b * NO + q, v = k * NO + q; if (Math.abs(PY[v] - lerp(PY[va], PY[vb], f)) > 0.02 || Math.hypot(PX[v] - lerp(PX[va], PX[vb], f), PZ[v] - lerp(PZ[va], PZ[vb], f)) > 0.03) return false;
           if (q < NO - 1) { const x = (PX[v] + PX[v + 1]) / 2, z = (PZ[v] + PZ[v + 1]) / 2; if (Math.abs(hA(x, z) + RD.off - lerp((PY[va] + PY[va + 1]) / 2, (PY[vb] + PY[vb + 1]) / 2, f)) > 0.02) return false; } } }   // 줄 사이 · 열 사이 땅도
       return true;
     };
@@ -605,7 +620,7 @@ function roadRibbons(w, curves, RV, mats) {
     for (let r = 0; r < KR.length - 1; r++) { const k0 = KR[r], k1 = KR[r + 1]; if (ok[k0] && ok[k1]) for (let q = 0; q < NO - 1; q++) { const a = k0 * NO + q, b = a + 1, d = k1 * NO + q, f = d + 1; tri(a, b, d); tri(b, f, d); } }
     for (let v = 0; v < PY.length; v++) PY[v] += UP[v];
     let lastB = null, lastR = null;   // 줄 k 는 칸이 바뀔 때만 다시 만든다
-    const row = (b, k) => { const r = []; for (let q = 0; q < NO; q++) { const v = k * NO + q, nv = nrm(PX[v], PZ[v]); b.p.push(PX[v], PY[v], PZ[v]); b.nr.push(nv[0], nv[1], nv[2]); r.push(b.p.length / 3 - 1); } return r; };
+    const row = (b, k) => { const r = []; for (let q = 0; q < NO; q++) { const v = k * NO + q, nv = nrm(PX[v], PZ[v]); b.p.push(PX[v], PY[v], PZ[v]); b.nr.push(nv[0], nv[1], nv[2]); if (b.rl) { const o = OF[q]; b.rl.push(o * (o > 0 ? LL[k] : LR[k]), MT[k] ? 99 : hw, c.kind === 'main' && !MT[k] ? 1 : 0); } r.push(b.p.length / 3 - 1); } return r; };
     for (let r = 0; r < KR.length - 1; r++) {
       const k0 = KR[r], k1 = KR[r + 1], b = bin(mat, (c.x[k0] + c.x[k1]) / 2, (c.z[k0] + c.z[k1]) / 2), r0 = b === lastB ? lastR : row(b, k0), r1 = row(b, k1);
       if (ok[k0] && ok[k1]) for (let q = 0; q < NO - 1; q++) b.i.push(r0[q], r0[q + 1], r1[q], r0[q + 1], r1[q + 1], r1[q]);
@@ -626,7 +641,7 @@ function roadRibbons(w, curves, RV, mats) {
   const meshes = [];
   for (const b of bins.values()) {
     if (!b.i.length) continue;
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nr, 3));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nr, 3)); if (b.rl) g.setAttribute('rl', new THREE.Float32BufferAttribute(b.rl, 3));
     g.setIndex(b.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(b.i, 1) : new THREE.Uint16BufferAttribute(b.i, 1)); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, b.mat); m.receiveShadow = true; w.objects.add(m); meshes.push(m);
   }

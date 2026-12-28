@@ -32,7 +32,7 @@ function buildArenaLayout(K) {
   //  보이는 계단 + 아래 받침(옆에서 못 지나가게) — 컨테이너 야드 전망대 경사로와 같은 방식 (반쪽 틀은 회전 0·2 뿐)
   const stairs = (F, ax, l0, l1, m0, m1, h0, h1, dirL, col) => {
     const p0 = ax === 'x' ? F.pt(l0, m0) : F.pt(m0, l0), p1 = ax === 'x' ? F.pt(l1, m1) : F.pt(m1, l1), dirW = F.rot === 2 ? -dirL : dirL;
-    addRamp(Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), G0 + h0, G0 + h1, ax, dirW);
+    addRamp(Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), G0 + h0, G0 + h1, ax, dirW).mt = M.layout === 'ruins' ? 'stone' : stepMat(null, col);
     const dh = h1 - h0, n = Math.max(5, Math.round(dh / 0.28)), L = l1 - l0;
     for (let k = 0; k < n; k++) {
       const t0 = k / n, t1 = (k + 1) / n, y = h0 + dh * (dirL > 0 ? t1 : 1 - t0), yb = h0 + dh * (dirL > 0 ? t0 : 1 - t1) - 0.08, a = l0 + L * t0, b = l0 + L * t1;

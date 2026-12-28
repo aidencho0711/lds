@@ -1,5 +1,5 @@
-# tools/photo_bake.py — 벽 · 땅 사진 재질을 게임용 WebP 로 굽기 (v44.3 훈련장 「사진 무늬 구역」)
-#  쓰는 법: py -X utf8 tools/photo_bake.py <원본 폴더> assets/photo
+# tools/photo_bake.py — 벽 · 땅 사진 재질을 게임용 WebP 로 굽기 (v44.3 훈련장 「사진 무늬 구역」 · v45.2 모든 맵)
+#  쓰는 법: py -X utf8 tools/photo_bake.py <원본 폴더> assets/photo [이름 …]   (이름을 주면 그것만 — 나머지 파일의 해시를 바꾸지 않게)
 #  원본: Poly Haven 의 CC0 재질 1K jpg — <이름>__Diffuse · nor_gl · Rough · AO · Displacement .jpg (저장소에 싣지 않음 · 목록은 assets/photo/README.md)
 #  재질마다 두 장:
 #   · <이름>_c.webp  색 1024 (틈의 그늘 AO 를 곱해 둠)
@@ -11,6 +11,7 @@ MATS = {  # 게임 이름: (원본, AO 세기)
   'brick': ('red_brick', 0.7), 'plaster': ('plastered_wall_04', 0.5), 'stone': ('stone_wall', 0.75), 'plank': ('weathered_brown_planks', 0.6), 'concrete': ('concrete_wall_008', 0.5),
   'floor': ('wood_floor', 0.5), 'tile': ('ceramic_roof_01', 0.7), 'metal': ('corrugated_iron_02', 0.5), 'grass': ('leafy_grass', 0.7), 'mud': ('brown_mud_leaves_01', 0.7),
   'asphalt': ('asphalt_02', 0.5), 'gravel': ('gravel_floor_02', 0.7), 'pave': ('cobblestone_floor_08', 0.7),
+  'sand': ('aerial_beach_01', 0.5), 'snow': ('snow_02', 0.5), 'rock': ('rock_face_03', 0.8), 'forest': ('forrest_ground_01', 0.7), 'thatch': ('thatch_roof_angled', 0.7), 'slate': ('grey_roof_tiles_02', 0.6), 'siding': ('wood_planks_grey', 0.6),   # v45.2
 }
 JS = """async ([src, ao]) => {
   const im = async (k) => { const i = new Image(); i.src = src + '__' + k + '.jpg'; try { await i.decode(); return i; } catch (e) { return null; } };
@@ -26,13 +27,14 @@ JS = """async ([src, ao]) => {
   return { c: out(c, 1024, 0.72), n: out(q, 1024, 0.78), mean: m.map((v) => Math.round(v / (1024 * 1024))) };
 }"""
 def main():
-    src, dst = sys.argv[1], sys.argv[2]; os.makedirs(dst, exist_ok=True); tot = 0
+    src, dst, only = sys.argv[1], sys.argv[2], sys.argv[3:]; os.makedirs(dst, exist_ok=True); tot = 0
     H = functools.partial(type('Q', (http.server.SimpleHTTPRequestHandler,), {'log_message': lambda *a: None}), directory=src)
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start(); base = f'http://127.0.0.1:{srv.server_address[1]}/'
     open(os.path.join(src, 'blank.html'), 'w').write('<!doctype html>')
     with sync_playwright() as p:
         b = p.chromium.launch(channel='chrome'); pg = b.new_page(); pg.goto(base + 'blank.html')
         for k, (s, ao) in MATS.items():
+            if only and k not in only: continue
             r = pg.evaluate(JS, [base + s, ao]); kb = []
             for e in 'cn':
                 d = base64.b64decode(r[e].split(',')[1]); open(os.path.join(dst, f'{k}_{e}.webp'), 'wb').write(d); kb.append(round(len(d) / 1024)); tot += len(d)

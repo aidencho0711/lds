@@ -718,7 +718,7 @@ function v2Build(K, p) {
         const s = S[k] / 2, y0 = k ? k * 2.4 : -1.5, y1 = (k + 1) * 2.4;
         O.box(-s, y0, -s, s, y1, s, st[k], k === 3 ? { nav: true } : {});
         const L = k ? 4 : 4.5;
-        for (const F of [O, O2]) F.ramp(-2, -s - L, 2, -s, k * 2.4, y1, 'z', V2_PAL.stoneD);
+        for (const F of [O, O2]) { F.ramp(-2, -s - L, 2, -s, k * 2.4, y1, 'z', V2_PAL.stoneD); w.ramps[w.ramps.length - 1].mt = 'stone'; }
         if (k) { O.loot(-s + 1.6, y0 + 0.02, -s - 2, 'high'); O.loot(s - 1.6, y0 + 0.02, s + 2, 'high'); }
       }
       v2ClaimL(K, O, -17, -22, 17, 22);

@@ -75,11 +75,14 @@ void main() {
     const m = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 16), new THREE.ShaderMaterial({ uniforms: U, vertexShader: V, fragmentShader: F, side: THREE.BackSide, depthWrite: false, fog: false }));
     m.material.color = U.color.value;   // 로비 연출이 하늘 밝기를 바꿀 때 (10_partyfx.js · 재질의 color)
     m.renderOrder = 1000; m.frustumCulled = false; const st = { on: !!D[id], t: 0 };
-    m.onBeforeRender = (r, sc) => { tick(U, st, id); if (sc.fog) U.uFog.value.copy(sc.fog.color); };
+    m.onBeforeRender = (r, sc) => { tick(U, st, id); if (cur) tick(cur, cur.st, cur.id); if (sc.fog) U.uFog.value.copy(sc.fog.color); };
     m.userData.sky = id;
     return m;
   }
-  return { load, dome, uniforms, tick, LOOK, get ready() { return Object.keys(D); }, tex: (id) => D[id] || null };
+  // 경기 하나가 함께 쓰는 하늘 유니폼 (땅 · 도로의 고인 물 — 02_world_photo_map.js) · 하늘 메시가 그려질 때마다 함께 나타남
+  let cur = null;
+  function share(t) { cur = null; if (!t || !t.sky || !SKIES[t.sky]) return null; cur = uniforms(t); Object.defineProperty(cur, 'st', { value: { on: !!D[t.sky], t: 0 } }); Object.defineProperty(cur, 'id', { value: t.sky }); return cur; }
+  return { load, dome, uniforms, tick, share, get cur() { return cur; }, LOOK, get ready() { return Object.keys(D); }, tex: (id) => D[id] || null };
 })();
 // 하늘 메시: t.sky 가 있으면 사진 하늘, 없으면 예전 색 띠 (자기 하늘 색을 정한 로비 화면)
 function skyDome(t, R = 1500) {

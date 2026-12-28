@@ -325,7 +325,7 @@ function landImpact(c, v) {
   if (!c.alive) return;
   if (v > 11.5 && (hs > 1.8 || v > 15) && c.stance !== 'prone' && !c.knocked && !c.inWater) { c.rollT = ROLL_T; c.rollYaw = hs > 1 ? Math.atan2(c.vel.x, c.vel.z) : c.bodyYaw; }
   else a.land = Math.max(a.land, v > 9 ? 1 : 0.55);
-  Audio.land(c.pos, c.isPlayer, v / 11);
+  Audio.land(c.pos, c.isPlayer, v / 11, stepFloor(c.pos.x, c.pos.z, groundAt(c.pos.x, c.pos.z, c.pos.y)));
   if (c.isPlayer && v > 10) G.shake = Math.max(G.shake || 0, clamp((v - 10) / 12, 0.15, 0.6));
 }
 // ---------- 넘기 / 오르기 ----------
@@ -411,7 +411,7 @@ function updateVault(c, dt) {
     if (V.kind === 'vault') { c.vel.set(V.dx * 3.2, V.land ? 0 : -1.5, V.dz * 3.2); c.onGround = V.land; }
     else { c.vel.set(0, 0, 0); c.onGround = true; if (V.crouch) c.stance = 'crouch'; }
     collideChar(c);
-    if (V.land) Audio.land(c.pos, c.isPlayer, 0.6);
+    if (V.land) Audio.land(c.pos, c.isPlayer, 0.6, stepFloor(c.pos.x, c.pos.z, c.pos.y));
   }
 }
 // 캐릭터끼리 겹침 방지

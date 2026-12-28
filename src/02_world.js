@@ -97,7 +97,7 @@ class Batch {
     const P = this.pos, N = this.nor, C = this.col, I = this.idx;
     if (this.tex) { // 면마다 세계 좌표 기준 uv (uo = 집 기준점 → 숫자가 작아 휴대폰 GPU 정밀도에서도 무늬가 깨지지 않음)
       if (this.pho) pat = Photo.of(pat); const R = (pat || HTX.P.plain).r, sx = (pat || HTX.P.plain).sx, sy = (pat || HTX.P.plain).sy, ox = uo ? uo[0] : 0, oy = uo ? uo[1] : 0, oz = uo ? uo[2] : 0;
-      const U = this.uv, RC = this.rc, f = (x, y, z, k) => { if (k < 2) U.push((z - oz) / sx, -(y - oy) / sy); else if (k < 4) U.push((x - ox) / sx, (z - oz) / sy); else U.push((x - ox) / sx, -(y - oy) / sy); RC.push(R[0], R[1], R[2], R[3]); };
+      const U = this.uv, RC = this.rc, rot = !!(pat && pat.rot), f = (x, y, z, k) => { if (rot) { if (k < 2) U.push(-(y - oy) / sy, (z - oz) / sx); else if (k < 4) U.push((z - oz) / sy, (x - ox) / sx); else U.push(-(y - oy) / sy, (x - ox) / sx); } else if (k < 2) U.push((z - oz) / sx, -(y - oy) / sy); else if (k < 4) U.push((x - ox) / sx, (z - oz) / sy); else U.push((x - ox) / sx, -(y - oy) / sy); RC.push(R[0], R[1], R[2], R[3]); };
       const V = [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y0, z1], [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0]];
       for (let i = 0; i < 24; i++) f(V[i][0], V[i][1], V[i][2], Math.floor(i / 4));
     }
@@ -139,7 +139,7 @@ class Batch {
     const sh = ny > 0.25 ? 0.9 + 0.12 * ny : ny < -0.25 ? 0.62 : 0.84 + 0.08 * Math.abs(nx);
     for (let i = 0; i < W.length; i++) {
       this.pos.push(W[i][0], W[i][1], W[i][2]); this.nor.push(nx, ny, nz); this.col.push(c.r * sh, c.g * sh, c.b * sh);
-      if (this.tex) { const p0 = pat || HTX.P.plain, q = this.pho ? Photo.of(pat) : p0, R = q.r; this.uv.push(uv ? uv[i][0] * p0.sx / q.sx : 0, uv ? uv[i][1] * p0.sy / q.sy : 0); this.rc.push(R[0], R[1], R[2], R[3]); }
+      if (this.tex) { const p0 = pat || HTX.P.plain, q = this.pho ? Photo.of(pat) : p0, R = q.r; const uu = uv ? uv[i][0] * p0.sx / q.sx : 0, vv = uv ? uv[i][1] * p0.sy / q.sy : 0; if (q.rot) this.uv.push(vv, uu); else this.uv.push(uu, vv); this.rc.push(R[0], R[1], R[2], R[3]); }
       if (this.lit) this.ph.push(pat || 0);
     }
     this.idx.push(b, b + 1, b + 2); if (W.length > 3) this.idx.push(b, b + 2, b + 3);
@@ -405,7 +405,7 @@ async function generateWorld(mapId, scene, progress) {
       }
       if (TR) {
         const inR = (x0, x1, z0, z1) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
-        if (rdist < 4.6 || inR(49, 57, 134, 202)) s = 4;   // v44.3 inR(49…): 사진 무늬 구역의 길
+        if (rdist < 4.6 || inR(49, 57, 134, 202)) s = 4;   // v44.3 inR(49…): 마을 길 (02_world_photo.js)
         else if (h < 1.1) s = 3;
         else if (inR(47, 59, 139, 201)) s = 5;
         else if (inR(59, 71, 141, 176) || inR(33, 46, 142, 155)) s = 1;
@@ -445,8 +445,9 @@ async function generateWorld(mapId, scene, progress) {
   // 대형 맵: 구역(500m)별 물체 목록 → 카메라에서 먼 구역은 숨김
   w.chunkObjs = new Map();
   const regChunk = (k, obj) => { if (!big) return; let e = w.chunkObjs.get(k); if (!e) { const ci = k % CH, cj = Math.floor(k / CH); e = { x: -HALF + (ci + 0.5) * SIZE / CH, z: -HALF + (cj + 0.5) * SIZE / CH, objs: [] }; w.chunkObjs.set(k, e); } e.objs.push(obj); };
-  let pho = false;   // v44.3 켜면 무늬 묶음을 사진 재질로 (훈련장 「사진 무늬 구역」의 집 — 02_world_photo.js)
-  const getBatch = (x, z, key = 'solid') => { if (pho && key === 'tex') key = 'pho'; const c = chunk(x, z), k = key + c; if (!batches.has(k)) batches.set(k, { key, b: new Batch(key), c }); return batches.get(k).b; };
+  //  v45.2 무늬 묶음 'tex' 는 짝이 되는 사진이 있으면(pat) 사진 재질로 — 간판 · 선물 · 얼음 같은 그림은 그대로 (02_world_photo.js)
+  const PHL = Photo.on(); if (PHL) Photo.start(mapId); else Photo.dispose();   // 사진은 월드를 만드는 동안 받음
+  const getBatch = (x, z, key = 'solid', pat) => { if (PHL && key === 'tex' && Photo.has(pat)) key = 'pho'; const c = chunk(x, z), k = key + c; if (!batches.has(k)) batches.set(k, { key, b: new Batch(key), c }); return batches.get(k).b; };
   function addCollider(x0, y0, z0, x1, y1, z1, o = {}) {
     const b = { x0, y0, z0, x1, y1, z1, soft: !!o.soft, nav: !!o.nav, _q: 0, kind: o.kind || 'solid' };
     w.boxes.push(b);
@@ -458,8 +459,8 @@ async function generateWorld(mapId, scene, progress) {
   }
   function addBox(x0, y0, z0, x1, y1, z1, color, o = {}) {
     if (x0 > x1) [x0, x1] = [x1, x0]; if (z0 > z1) [z0, z1] = [z1, z0];
-    if (!o.invisible) getBatch((x0 + x1) / 2, (z0 + z1) / 2, o.mat).box(x0, y0, z0, x1, y1, z1, color, o.pat, o.uo);
-    if (!o.noCollide) return addCollider(x0, y0, z0, x1, y1, z1, o);
+    if (!o.invisible) getBatch((x0 + x1) / 2, (z0 + z1) / 2, o.mat, o.pat).box(x0, y0, z0, x1, y1, z1, color, o.pat, o.uo);
+    if (!o.noCollide) { const b = addCollider(x0, y0, z0, x1, y1, z1, o); b.mt = stepMat(o.pat, color); return b; }   // mt: 밟았을 때의 발소리 (02_world_step.js)
     return null;
   }
   // v32 문 (w.doorsOn): 벽 출입구(DOOR)마다 닫힌 문 충돌 상자 + 문 목록 — 여닫기·부서짐·문짝 모양은 08_doors.js (월드 난수를 쓰지 않음)
@@ -513,7 +514,7 @@ async function generateWorld(mapId, scene, progress) {
         let wax, wdir;
         if (ax === 'z') { wax = (rot === 0 || rot === 2) ? 'z' : 'x'; wdir = (rot === 0 || rot === 1) ? 1 : -1; }
         else { wax = (rot === 0 || rot === 2) ? 'x' : 'z'; wdir = (rot === 0 || rot === 3) ? 1 : -1; }
-        addRamp(a[0], a[1], b[0], b[1], by + ly0, by + ly1, wax, wdir);
+        const rp = addRamp(a[0], a[1], b[0], b[1], by + ly0, by + ly1, wax, wdir); if (stepColor !== undefined) rp.mt = stepMat(null, stepColor);
         if (stepColor !== undefined) { // 계단 시각 요소
           const steps = Math.max(4, Math.round((ly1 - ly0) / 0.3));
           for (let s = 0; s < steps; s++) {
@@ -922,7 +923,7 @@ async function generateWorld(mapId, scene, progress) {
       // 경사로 하나: lo = 낮은 끝 x · hi = 높은 끝 x (서쪽이면 hi < lo) · h 높이 · 받침은 계단 상자(위는 경사면보다 0.08m 낮게)
       const slope = (lo, hi, z0, z1, by, h, col) => {
         const x0 = Math.min(lo, hi), x1 = Math.max(lo, hi), up = hi < lo ? -1 : 1;   // up: 높아지는 방향(+x 면 1)
-        const r = addRamp(x0, z0, x1, z1, by, by + h, 'x', up);
+        const r = addRamp(x0, z0, x1, z1, by, by + h, 'x', up); r.mt = stepMat(null, col);
         wedge(x0, x1, z0, z1, by, up < 0 ? h : 0, up < 0 ? 0 : h, col);
         const n = Math.max(4, Math.round(Math.abs(hi - lo) / 1.2));
         for (let k = 0; k < n; k++) {
@@ -971,8 +972,8 @@ async function generateWorld(mapId, scene, progress) {
       if (F) buildHouse(F, 10, 9, 2, PAL.house[0], { balcony: true, tier: 'low' });
       w.mapRects.push([92, 118, 115, 128]); poi('장애물 코스', 112, 125);
     }
-    // 7) v44.3 사진 무늬 구역 (무기고 동쪽 · 02_world_photo.js)
-    photoCorner({ w, y: gy(53, 165), addBox, frame, placeLot, buildHouse, getBatch, setPho: (v) => { pho = v; }, PAL, sign, poi });
+    // 7) v44.3 마을 길 (무기고 동쪽 · 처음엔 사진 무늬를 시험하던 구역 · 02_world_photo.js)
+    photoCorner({ w, y: gy(53, 165), addBox, frame, placeLot, buildHouse, getBatch, PAL, sign, poi });
   }
 
   // ----- 데스매치 아레나: 72×72m 컨테이너 야드 -----
@@ -1220,7 +1221,7 @@ async function generateWorld(mapId, scene, progress) {
   if (XM) Object.assign(SC, { 0: [0.86, 0.89, 0.93], 1: [0.62, 0.6, 0.58], 2: [0.56, 0.58, 0.62], 3: [0.66, 0.67, 0.69], 4: [0.3, 0.31, 0.33], 5: [0.6, 0.61, 0.64], 6: [0.84, 0.87, 0.91], 7: [0.8, 0.84, 0.89], 8: [0.8, 0.84, 0.9], 9: [0.7, 0.82, 0.9] });
   if (w.snowy) Object.assign(SC, { 0: [0.86, 0.89, 0.93], 1: [0.78, 0.82, 0.87], 5: [0.6, 0.61, 0.64], 8: [0.82, 0.86, 0.91] });   // v37 빙판 호수: 눈밭
   if (M.layout === 'quarry') SC[2] = [0.31, 0.27, 0.24];   // v44 용암 채석장: 검은 갈색 절벽
-  const terrMat = KD ? kdTerrainMat() : M.derby ? derbyGroundMat(w) : new THREE.MeshLambertMaterial({ vertexColors: true });   // 칼덴: 비탈 바위·눈·얼룩 셰이더 (02_world_kd.js)
+  let terrMat = KD ? kdTerrainMat() : M.derby ? derbyGroundMat(w) : new THREE.MeshLambertMaterial({ vertexColors: true }), PHT = false;   // PHT: v45.2 사진 무늬 땅 (buildTerrain 이 정함 — 꼭짓점 색은 얼룩만, 표면 색은 셰이더가)   // 칼덴: 비탈 바위·눈·얼룩 셰이더 (02_world_kd.js)
   const TCH = big ? (M.tch || 16) : KD ? 8 : 4, per = (HF_N - 1) / TCH;   // M.tch: 지형 청크 수 (높이맵 칸 수가 나누어떨어지게)
   function terrainChunk(ci, cj) {
     const pos = new Float32Array((per + 1) * (per + 1) * 3), col = new Float32Array((per + 1) * (per + 1) * 3), idx = [], i0 = ci * per, j0 = cj * per;
@@ -1228,7 +1229,7 @@ async function generateWorld(mapId, scene, progress) {
     for (let j = 0; j <= per; j++) for (let i = 0; i <= per; i++) {
       const gi = i0 + i, gj = j0 + j, k = gj * HF_N + gi, x = -HALF + gi * HF_RES, z = -HALF + gj * HF_RES, h = w.hf[k];
       pos[v] = x; pos[v + 1] = h; pos[v + 2] = z;
-      const s = w.surf[k], c = SC[s], nv = 0.88 + fbm(n2, x * 0.07, z * 0.07, 2) * 0.22, hv = s === 2 ? 1 : (s === 0 || s === 8 ? 0.9 + clamp(h / 60, 0, 0.2) : 1);
+      const s = w.surf[k], c = PHT ? PH_ONE : SC[s], nv = 0.88 + fbm(n2, x * 0.07, z * 0.07, 2) * 0.22, hv = s === 2 ? 1 : (s === 0 || s === 8 ? 0.9 + clamp(h / 60, 0, 0.2) : 1);
       const under = h < -0.2 ? 0.75 : 1;
       col[v] = c[0] * nv * hv * under; col[v + 1] = c[1] * nv * hv * under; col[v + 2] = c[2] * nv * under; v += 3;
     }
@@ -1240,6 +1241,7 @@ async function generateWorld(mapId, scene, progress) {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     if (KD) { const nat = new Float32Array((per + 1) * (per + 1)); let q = 0; for (let j = 0; j <= per; j++) for (let i = 0; i <= per; i++) nat[q++] = kdNatural(w.surf[(j0 + j) * HF_N + i0 + i]); g.setAttribute('kdN', new THREE.BufferAttribute(nat, 1)); }
+    if (PHT) PhotoMap.attrs(g, (per + 1) * (per + 1), (v) => w.surf[(j0 + Math.floor(v / (per + 1))) * HF_N + i0 + v % (per + 1)]);
     g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, terrMat); m.receiveShadow = true;
     return m;
@@ -1254,6 +1256,10 @@ async function generateWorld(mapId, scene, progress) {
   // v42.6 지형 메시는 도로 다듬기(아래 roadRework — 식생 뒤)가 높이맵을 고친 다음에 만든다
   function buildTerrain() {
   w.terrain = [];
+  if (PHL) {   // v45.2 표면이 다 정해진 뒤: 땅 · 도로 · 소품 재질에 사진 무늬 (02_world_photo_map.js)
+    PhotoMap.setup(w, M, TIMES[SETTINGS.time] || TIMES.day, SC); if (M.derby) PhotoMap.derby(terrMat, M.layout); else { PHT = true; PhotoMap.terrain(terrMat); }
+    PhotoMap.road(roadMats.road, 'road'); PhotoMap.road(roadMats.dirt, 'dirt'); PhotoMap.line(roadMats.line); PhotoMap.prop(vegMat); for (const m of w.phoVeg || []) PhotoMap.prop(m); delete w.phoVeg;
+  }
   if (!big) { for (let cj = 0; cj < TCH; cj++) for (let ci = 0; ci < TCH; ci++) { const m = terrainChunk(ci, cj); w.objects.add(m); w.terrain.push(m); farTerrain(m); } }
   else {
     const live = new Map(), cs = SIZE / TCH;
@@ -1386,13 +1392,13 @@ async function generateWorld(mapId, scene, progress) {
   roadRibbons(w, w.roadCurves, RV, roadMats);
 
   // ----- 병합 메시 확정 -----
-  const solidMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const solidMat = new THREE.MeshLambertMaterial({ vertexColors: true }); if (PHL) PhotoMap.prop(solidMat, true);
   const fenceMat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.45, depthWrite: false });
   //  v44.1 묶음은 작은 칸으로 다시 나눠 시야 · 거리로 거른다 — 예전엔 작은 섬도 250m 칸이 통째로 늘 그려졌다 (칼덴 「낮음」 한 화면 50만~80만 삼각형)
   //   모든 정점이 세계 좌표라 행렬은 늘 단위 행렬 → stat 묶음은 행렬 갱신도 쉼
   let phoMat = null; const stat = new THREE.Group(), PT = w.parts = []; stat.updateMatrixWorld = () => {}; w.objects.add(stat);
-  for (const [, v] of batches) for (const pb of v.b.parts(125, v.key === 'fence' || v.key === 'lit' ? 0 : 62.5)) { const m = pb.build(v.key === 'fence' ? fenceMat : v.key === 'tex' ? HTX.mat() : v.key === 'texo' ? HTX.matOff() : v.key === 'pho' ? (phoMat = phoMat || Photo.wall(w.photo.y)) : v.key === 'lit' ? HTX.lit() : solidMat); if (m) { if (v.key === 'fence' || v.key === 'lit') m.castShadow = false; if (v.key === 'lit') m.receiveShadow = false; m.matrixAutoUpdate = false; stat.add(m); const s = m.geometry.boundingSphere; PT.push({ m, x: s.center.x, z: s.center.z, r: s.radius, fine: pb.fine }); } }
-  if (w.photo) w.objects.add(Photo.ground(w.photo.spec, w.photo.y, TIMES[SETTINGS.time] || TIMES.day));   // v44.3 사진 무늬 구역의 바닥
+  for (const [, v] of batches) for (const pb of v.b.parts(125, v.key === 'fence' || v.key === 'lit' ? 0 : 62.5)) { const m = pb.build(v.key === 'fence' ? fenceMat : v.key === 'tex' ? HTX.mat() : v.key === 'texo' ? HTX.matOff() : v.key === 'pho' ? (phoMat = phoMat || Photo.wall()) : v.key === 'lit' ? HTX.lit() : solidMat); if (m) { if (v.key === 'pho') Photo.foot(m.geometry); if (v.key === 'fence' || v.key === 'lit') m.castShadow = false; if (v.key === 'lit') m.receiveShadow = false; m.matrixAutoUpdate = false; stat.add(m); const s = m.geometry.boundingSphere; PT.push({ m, x: s.center.x, z: s.center.z, r: s.radius, fine: pb.fine }); } }
+  if (w.photo) w.objects.add(Photo.ground(w.photo.spec, w.photo.y, TIMES[SETTINGS.time] || TIMES.day));   // v44.3 마을 길의 바닥
   // 생성용 임시 자료 해제 (스트리밍 클로저가 이 함수 범위를 붙잡고 있어 직접 비워야 GC된다)
   batches.clear(); fpGrid.length = 0; w.footprints.length = 0;
   // 대형 맵 구역 숨김 (카메라 거리 기준)
@@ -1410,6 +1416,7 @@ async function generateWorld(mapId, scene, progress) {
   buildMinimapImage(w);
   await yieldUI(0.86, '경로 탐색망 구축');
   Nav.build(w);
+  if (PHL && !(TR && G.tut) && !Photo.ready) { await yieldUI(0.93, '사진 무늬 입히기'); await Photo.wait(TR ? 5000 : 3500); }   // 늦으면 평균 색으로 시작 — 오면 바뀜
   await yieldUI(0.95, '준비 완료');
   return w;
 }

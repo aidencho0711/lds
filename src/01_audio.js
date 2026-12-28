@@ -43,6 +43,7 @@ const Audio = (() => {
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     applyVolumes();
+    if (api._st) api._st.init(ctx, bank);   // 바닥별 발소리(01_audio_step.js)
     if (api._rl) api._rl.init(ctx, bank);   // 장전 소리(01_audio_rl.js): 필요할 때 바로 만들 수 있게
     renderBank().catch((e) => console.warn('사운드 뱅크 렌더 실패, 실시간 합성으로 대체', e))
       .then(() => { if (api._rl) api._rl.pump(); });   // 총성 뱅크가 끝나면(실패해도) 장전 소리 차례 — 워커가 없으면 여기서부터 쉬는 틈에
@@ -92,6 +93,7 @@ const Audio = (() => {
     if (n >= TIER[tier][0]) { if (!lo || lo.pri > pri || (lo.pri === pri && pri < 9)) return false; lo.kill(); V.splice(V.indexOf(lo), 1); }
     V.push({ end: t + dur + 0.06, pri, kill }); return true;
   }
+  const STEP_ROOM = { wood: 0.1, stone: 0.1, concrete: 0.09, tile: 0.09, metal: 0.12, ice: 0.08, asphalt: 0.05 }, STEP_OLD = { asphalt: 'hard', concrete: 'hard', stone: 'hard', wood: 'hard', metal: 'hard', tile: 'hard', ice: 'hard', puddle: 'water', swim: 'water' }; let stepLR = 0.05;   // 내 발소리: 왼발 · 오른발
   function throttle(key, gap) { const t = now(); if (lastPlay[key] && t - lastPlay[key] < gap) return false; lastPlay[key] = t; return true; }
   function geom(pos) {
     const dx = pos.x - listener.x, dz = pos.z - listener.z, dy = (pos.y || 0) - listener.y;
@@ -118,7 +120,7 @@ const Audio = (() => {
     if (pos && !o.own) {
       const r = geom(pos); d = r.d; pan = r.pan;
       const range = o.range || 60; if (d > range) return false;
-      g = gain / (1 + d / (o.ref || 12)) * Math.pow(1 - d / range, 0.5);
+      g = gain / (1 + d / (o.ref || 12)) * Math.pow(1 - d / range, o.fall || 0.5);
       cutoff = clamp(20000 / (1 + d / (o.lpRef || 40)), 450, 20000);
       if (o.sonic) delay = Math.min(d / 343, 1.8);
     }
@@ -127,7 +129,7 @@ const Audio = (() => {
     const rate = (o.rate || 1) * (1 + (Math.random() - 0.5) * (o.jitter !== undefined ? o.jitter : 0.06));
     let out = null, src = null; const at = delay + (o.at || 0), cut = Math.min(buf.duration, o.vdur || 9) / rate;
     const kill = () => { if (!src) return; const t = ctx.currentTime; try { out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0, t, 0.012); src.stop(t + 0.07); } catch (e) { /* 이미 끝남 */ } };
-    if (!voice(cut + at, o.own ? 9 : g, kill)) return false;
+    if (!voice(cut + at, o.pri || (o.own ? 9 : g), kill)) return false;
     src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
     src.connect(out = chain(g, pan, cutoff, o.send || 0, o.room, delay));
     const t0 = ctx.currentTime + at; src.start(t0);
@@ -1047,8 +1049,11 @@ const Audio = (() => {
     hitmarker() { if (!ctx) return; const t = ctx.currentTime; tone(sfxBus, t, 0.06, 'square', 1800, 1500, 0.08); },
     headshot() { if (!ctx) return; const t = ctx.currentTime; tone(sfxBus, t, 0.09, 'square', 2600, 2200, 0.09); },
     hurt() { if (!ctx || !throttle('hurt', 0.12)) return; const t = ctx.currentTime; noise(sfxBus, t, 0.18, 'lowpass', 400, 1, 0.5); },
+    //  v45.2 surface = 02_world_step.js 가 알려 준 바닥 (grass · dirt · gravel · wood …) — 바닥마다 소리는 달라도 크기와 들리는 거리(30m)는 같다. 실내에서는 방 울림을 조금
     step(pos, surface, isOwn, loud) {
-      if (!ctx || !voice(0.08)) return;
+      if (!ctx) return; const L = loud || 1, k = 'st_' + surface;
+      if (bank[k] && bank[k].length) { const s = STEP_ROOM[surface] || (listener.indoor > 0.5 ? 0.03 : 0); playBuf(k, isOwn ? null : pos, (isOwn ? 0.07 : 0.12) * L, { own: isOwn, mono: true, pan: isOwn ? (stepLR = -stepLR) : 0, pri: isOwn ? 0.5 : 0, range: 30, ref: 14, fall: 1, send: listener.indoor > 0.5 ? s * 2.5 : s, room: listener.indoor > 0.5, jitter: 0.12, rate: L < 0.5 ? 0.92 : 1 }); return; }
+      if (!voice(0.08)) return; surface = STEP_OLD[surface] || surface;
       const out = spatial(isOwn ? null : pos, (isOwn ? 0.12 : 0.35) * (loud || 1), 30); if (!out) return;
       const t = ctx.currentTime;
       if (surface === 'hard') noise(out, t, 0.06, 'bandpass', 1800, 2, 0.8);
@@ -1193,7 +1198,7 @@ const Audio = (() => {
       if (!playBuf(name, own ? null : pos, own ? 0.55 : 0.5, { own, range: 18, ref: 3, send: 0.06, room: listener.indoor > 0.5, jitter: 0.04 }) && own) { const t = ctx.currentTime; noise(sfxBus, t, 0.3, 'bandpass', 2400, 1, 0.12); }
     },
     vault(pos, own = true) { if (!ctx) return; playBuf('vault', own ? null : pos, own ? 0.55 : 0.5, { own, range: 25, ref: 3, send: 0.05 }); },
-    land(pos, own, k) { if (!ctx) return; playBuf(k > 1.2 ? 'roll' : 'land', own ? null : pos, (own ? 0.4 : 0.5) * clamp(k, 0.4, 1.4), { own, range: 30, ref: 4, send: 0.05 }); },
+    land(pos, own, k, surface) { if (!ctx) return; if (surface) api.step(pos, surface, own, clamp(1.1 + k * 0.9, 1.2, 2.4)); playBuf(k > 1.2 ? 'roll' : 'land', own ? null : pos, (own ? 0.4 : 0.5) * clamp(k, 0.4, 1.4), { own, range: 30, ref: 4, send: 0.05 }); },
     death(pos) { if (!ctx) return; const out = spatial(pos, 0.5, 80); if (!out) return; const t = ctx.currentTime; tone(out, t, 0.4, 'sine', 180, 60, 0.4); },
     win() { if (!ctx) return; const t = ctx.currentTime; [523, 659, 784, 1046].forEach((f, i) => tone(sfxBus, t + i * 0.14, 0.5, 'triangle', f, f, 0.2)); },
     // 상점 뽑기: start(상자 울림) · tick(빛 단계 상승) · open(뚜껑 터짐 + 등급만큼 화음) · show(결과) · small(작은 보상)

@@ -347,7 +347,7 @@ async function xmVegetation(K) {
     bushes.push({ x, z, y: h, sc: R(0.6, 1.3) });
   }
   await tick(0.85);
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });   // 열린 원뿔(밑면 없음)도 아래에서 보이게 — 삼각형 수를 줄임
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); (w.phoVeg = w.phoVeg || []).push(mat);   // 열린 원뿔(밑면 없음)도 아래에서 보이게 — 삼각형 수를 줄임
   // 전나무: 줄기 + 잎 3단 + 단마다 눈 (높이 약 7.2m — 충돌 상자 6.5m×크기)
   const pineParts = [[new THREE.CylinderGeometry(0.16, 0.28, 2.2, 5, 1, true).translate(0, 1.0, 0), 0x5a4330]];   // 나무 한 그루 52 삼각형
   for (const [r, h, y] of [[2.1, 2.8, 1.5], [1.6, 2.5, 3.2], [1.05, 2.3, 4.8]]) { pineParts.push([xmCone(r, h, 7, y), 0x1f4a32]); pineParts.push([xmCone(r * 0.7, h * 0.6 + 0.05, 7, y + h * 0.4), 0xf2f6fa]); }

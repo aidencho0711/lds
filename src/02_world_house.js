@@ -231,7 +231,7 @@ function hdPoly(C, pts, color, out, pat, uv) {
     const wx = Math.abs((q1[1] - q0[1]) * (q2[2] - q0[2]) - (q1[2] - q0[2]) * (q2[1] - q0[1])), wy = Math.abs((q1[2] - q0[2]) * (q2[0] - q0[0]) - (q1[0] - q0[0]) * (q2[2] - q0[2])), wz = Math.abs((q1[0] - q0[0]) * (q2[1] - q0[1]) - (q1[1] - q0[1]) * (q2[0] - q0[0]));
     uv = W.map((p) => (wy > wx && wy > wz ? [(p[0] - ox) / P.sx, (p[2] - oz) / P.sy] : wx > wz ? [(p[2] - oz) / P.sx, -(p[1] - oy) / P.sy] : [(p[0] - ox) / P.sx, -(p[1] - oy) / P.sy]));
   }
-  C.DX.getBatch(F.cx, F.cz, P ? 'tex' : undefined).poly(W, color, P, uv);
+  C.DX.getBatch(F.cx, F.cz, P ? 'tex' : undefined, P).poly(W, color, P, uv);
 }
 // 전구 (빛나는 팔면체)
 function hdBulb(C, x, y, z, s, color) { const F = C.F, q = F.pt(x, z); C.DX.getBatch(F.cx, F.cz, 'lit').oct(q[0], F.by + y, q[1], s, color, C.S.r() * TAU); }
