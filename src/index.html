@@ -158,7 +158,7 @@
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v45.5</div>
+    <div class="bs-ver">v45.51</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -448,8 +448,9 @@
     </script>
   </div>
   <!-- 웹 글꼴 CSS 는 부팅 화면 뒤에: 이 <link> 는 뒤에 오는 스크립트를 그 CSS 가 올 때까지 막는다 — 앞에 있으면 부팅 화면 스크립트까지 Google Fonts 답을 기다렸다 (막히거나 느린 망에선 멈춘 화면)
-       로비·게임 스크립트는 예전처럼 이 CSS 뒤에 돈다 (아이콘 미리 그리기가 글꼴을 기다리는 것도 그대로) · 부팅 화면은 글꼴이 오기 전엔 대체 글꼴 -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+       v45.51 media="print" 로 받아 뒤의 스크립트를 막지 않음 — 구글 글꼴 서버가 답하지 않는 망에서는 게임 받기 코드가 아예 돌지 않아 로딩 화면에 멈췄다 · 오면 all 로 바꿈
+       게임 시작은 맨 아래 받기 코드가 이 CSS 를 2.5초까지 기다림 (아이콘 미리 그리기가 글꼴을 기다리는 것은 그대로) · 부팅 화면은 글꼴이 오기 전엔 대체 글꼴 -->
+  <link rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" onload="this.media='all';window.__ldFont=1;window.__ldGo&&window.__ldGo()" onerror="window.__ldFont=1;window.__ldGo&&window.__ldGo()">
   <canvas id="gl"></canvas>
 
   <!-- 로비: 상단 탭·아이콘 / 왼쪽 위 오퍼레이터 / 왼쪽 아래 소식·맵·출격 / 가운데 캐릭터 -->
@@ -1177,7 +1178,7 @@
 //  v30.3 게임 파일 나누기: dist/index.html 은 게임 코드를 c/ 의 묶음 파일 여러 개(공용·월드·모델·플레이·경기·로비·업데이트 로그…)로 받는다 — build.js 가 run 자리에 null, parts 자리에 목록
 //   · 이름에 내용 해시가 붙어 있어 배포 때 바뀐 묶음만 새로 받고 나머지는 캐시 그대로 (예전엔 한 글자만 바뀌어도 6MB 전체) · <head> 의 preload 로 HTML 과 함께 나란히 받기 시작
 //   · 묶음 파일은 파일별 코드를 글자열로 window.__LDC 에 넣기만 한다 → 모두 오고 three 도 오면 원래 순서대로 이어 붙여 예전 한 덩어리와 글자 하나 다르지 않은 함수로 실행 (변수 범위·실행 순서 그대로)
-//   · 묶음 하나를 받지 못하면 1.5초 뒤 한 번 더 → 그래도 안 되면 새로고침 한 번 (새 배포로 옛 묶음이 사라진 경우 · 1분 안에 또 실패하면 안내) · dist/last-drop.html 은 예전처럼 한 파일(run = 코드)
+//   · 받지 못함 · 엉뚱한 내용 · 답이 없음은 아래 「묶음 · CSS 받기」 → 그래도 안 되면 새로고침 한 번 (새 배포로 옛 묶음이 사라진 경우 · 1분 안에 또 실패하면 안내) · dist/last-drop.html 은 예전처럼 한 파일(run = 코드)
 (function (run, parts) {
   const src = ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js', 'https://unpkg.com/three@0.128.0/build/three.min.js'];
   const SRI = 'sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu';   // 세 곳 공통 — 맨 위 preload 의 integrity 와 같게
@@ -1188,9 +1189,14 @@
   // 안내 화면: msg 가 없으면 three.js 를 받지 못함 · sub: 아래 작은 글 (다시 받는 중)
   const fatal = (on, msg, sub) => {
     const f = document.getElementById('fatal'); shown = on; if (boot()) boot().fail(on); if (!f) return; f.hidden = !on; if (!on) return;
-    f.innerHTML = '<div><p class="eyebrow">실행 오류</p><p></p><p class="micro"></p><button class="btn" type="button">새로고침</button></div>';
+    f.innerHTML = '<div><p class="eyebrow">실행 오류</p><p></p><p class="micro"></p><button class="btn" type="button">새로고침</button><p class="micro"></p></div>';
     const p = f.getElementsByTagName('p'); p[1].textContent = msg || '3D 라이브러리(three.js)를 불러오지 못했습니다. 네트워크 연결을 확인하세요.'; p[2].textContent = sub || ''; p[2].hidden = !sub;
-    f.getElementsByTagName('button')[0].onclick = () => location.reload();
+    { const v = document.querySelector('.bs-ver'), u = navigator.userAgent, b = /(SamsungBrowser|KAKAOTALK|Edg\w*|OPR|CriOS|FxiOS|Firefox|Chrome|Version)\/[\d.]+/.exec(u), o = /Android [\d.]+|(?:iPhone )?OS [\d_]+|Windows NT [\d.]+|Mac OS X [\d_.]+/.exec(u); p[3].textContent = [v && v.textContent, b && b[0], o && o[0]].filter(Boolean).join(' · '); }   // 캡처해 알려 줄 때 어느 기기인지
+    // 새로고침: 인터넷이 되면 이 기기에 저장된 게임 파일부터 비운다 (저장본이 잘못돼 열리지 않을 수 있으므로)
+    f.getElementsByTagName('button')[0].onclick = () => {
+      const go = () => location.reload(); setTimeout(go, 1500);
+      try { if (navigator.onLine === false || !window.caches) { go(); return; } caches.keys().then((ks) => Promise.all(ks.filter((k) => k.indexOf('ldr-') === 0).map((k) => caches.delete(k)))).then(go, go); } catch (e) { go(); }
+    };
   };
   // slow: 방금 받기 시작한 곳이 15초 넘게 답이 없음 · last: 마지막 곳이 끝났는데 THREE 가 없음 (그 앞의 곳들은 이미 15초를 넘겼거나 실패)
   const next = (slow, last) => {
@@ -1206,45 +1212,104 @@
   };
   // 처음부터 다시 — 세 곳을 모두 해 보고 안내가 떠 있을 때만 (안내는 그대로 두고 아래에 '다시 받는 중…')
   //  3초 뒤 한 번은 받는 중인 곳이 없을 때 · 인터넷이 다시 연결되거나 화면이 다시 보일 때(now)는 답이 없던 곳이 남아 있어도 (먼저 온 것을 씀)
-  const again = (now) => { if (done || !shown || n < src.length || (wait && now !== true)) return; n = 0; fatal(true, '', '다시 받는 중…'); next(false); };
+  const again = (now) => { if (done || three || !shown || n < src.length || (wait && now !== true)) return; n = 0; fatal(true, '', '다시 받는 중…'); next(false); };
   window.addEventListener('online', () => again(true));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) again(true); });
-  // three 와 게임 코드(나눈 묶음이면 모두)가 다 왔을 때 한 번 시작
-  let three = false, pend = parts ? parts.src.length : 0;
+  // three 와 게임 코드 · CSS 가 다 왔을 때 한 번 시작 (웹 글꼴 CSS 는 2.5초까지만 기다림 — 구글 글꼴 서버가 막힌 망에서 게임이 멈추지 않게)
+  //  item: 묶음 · CSS 하나 { u 주소, i 묶음 번호(-1 = CSS), ok 받음, n 다시 받은 횟수, f 다시 받는 중, gone 404 횟수 }
+  const items = parts ? parts.src.map((u, i) => ({ u: u, i: i, n: 0, gone: 0 })).concat((parts.css || []).map((u) => ({ u: u, i: -1, n: 0, gone: 0 }))) : [];
+  let three = false, pend = items.length, font = 0;
   const start = () => {
     if (done || !three || pend > 0) return;
-    if (!run) { const L = window.__LDC || {}; if (parts.files.some((f) => typeof L[f] !== 'string')) { partFail(); return; } }   // 묶음이 왔는데 내용이 없음(로그인 화면 등이 대신 옴)
-    done = true; fatal(false);
+    if (!window.__ldFont) { if (!font) { font = 1; setTimeout(() => { font = 2; start(); }, 2500); } if (font < 2) return; }
+    done = true; fatal(false); clearInterval(watchT);
     const T3 = window.THREE, go = () => {
       try {
         // 나눈 묶음: 원래 파일 순서대로 이어 붙여 build.js 의 한 덩어리와 똑같은 코드 → 함수 하나 (글자열은 바로 놓아 메모리를 비움)
         if (!run) { const L = window.__LDC; run = new Function('THREE', '(() => {\n' + parts.files.map((f) => L[f]).join('\n') + '\n})();\n//# sourceURL=last-drop.js'); try { delete window.__LDC; } catch (e) { window.__LDC = undefined; } }
         run(T3);
-      } catch (e) { fatal(true, '게임을 시작하지 못했습니다: ' + String((e && e.message) || e).slice(0, 200)); throw e; }   // 다시 던져 콘솔·오류 보고에도 그대로
+      } catch (e) { fatal(true, '게임을 시작하지 못했습니다: ' + String((e && e.message) || e).slice(0, 200), e instanceof SyntaxError ? '브라우저가 오래된 것일 수 있습니다 — 브라우저를 업데이트하거나 최신 Chrome 으로 열어 주세요.' : ''); throw e; }   // 다시 던져 콘솔·오류 보고에도 그대로
     };
     // 게임을 시작하면 1~3초 메인 스레드가 막힌다 — 부팅 화면의 '게임 데이터 준비 중' 을 먼저 한 번 그려 두면 그동안은 합성 스레드에서 계속 움직임 (rAF 두 번 · 숨은 탭은 120ms)
-    const begin = () => { if (boot()) { boot().step(0.6, '게임 데이터 준비 중'); boot().after(go); } else go(); if (parts) setTimeout(prune, 20000); };
+    const begin = () => { crashMark(); if (boot()) { boot().step(0.6, '게임 데이터 준비 중'); boot().after(go); } else go(); if (parts) setTimeout(prune, 20000); };
     // 데모 빌드: 데모 부팅 화면의 출입 확인(window.LDGate — src/demo/boot.html · 개발자 · 부개발자만)을 통과해야 게임 코드를 돌린다 · 운영 빌드에는 없어 바로 시작
     const gate = window.LDGate;
     if (gate && typeof gate.then === 'function') { if (boot()) boot().step(0.55, '출입 확인 기다리는 중'); gate.then(begin); } else begin();
   };
-  // 묶음을 끝내 받지 못함: 새 배포로 옛 묶음이 사라졌을 수 있으니 새로고침 한 번 (네트워크 먼저라 새 HTML·새 묶음을 받음) · 1분 안에 또면 안내
-  const partFail = () => {
-    let t = 0; try { t = +sessionStorage.getItem('ldr.partReload') || 0; } catch (e) { /* 없음 */ }
-    if (Date.now() - t > 60000) { try { sessionStorage.setItem('ldr.partReload', String(Date.now())); } catch (e) { /* 없음 */ } location.reload(); return; }
-    fatal(true, '게임 파일을 받지 못했습니다. 네트워크 연결을 확인하세요.');
+  window.__ldGo = start;
+  // v45.51 켜는 도중 브라우저가 튕김(메모리 부족 등): 켜기 시작할 때 표시를 남기고, 로비가 뜨고 10초 뒤(11_game.js 가 __ldBootOk) · 페이지를 정상으로 떠날 때 지운다
+  //  → 표시가 남아 있으면 지난번은 튕긴 것 — 한 시간 안에 두 번이면 window.__ldSafe: 가벼운 화면으로 켠다 (11_game.js boot)
+  const crashMark = () => {
+    const K = 'lastdrop.bootTry', clear = () => { try { localStorage.removeItem(K); } catch (e) { /* 없음 */ } };
+    try {
+      const o = JSON.parse(localStorage.getItem(K) || 'null'), n = o && Date.now() - o.t < 36e5 ? o.n : 0;
+      window.__ldSafe = n >= 2; localStorage.setItem(K, JSON.stringify({ n: n + 1, t: Date.now() }));
+      window.addEventListener('pagehide', clear);
+    } catch (e) { /* 저장소를 못 쓰면 표시 없이 */ }
+    window.__ldBootOk = clear;
   };
-  const tried = {};
-  const part = (u) => {
-    const s = document.createElement('script'); s.src = u;
-    s.onload = () => {
-      pend--; const N = parts.src.length;
-      if (boot()) { if (pend) boot().step(0.38 - 0.3 * pend / N, '게임 파일 받는 중 (' + (N - pend) + '/' + N + ')'); else if (!three) boot().step(0.4, '3D 엔진 불러오는 중'); }
-      start();
-    };
-    s.onerror = () => { s.remove(); if (!tried[u]) { tried[u] = 1; setTimeout(() => part(u), 1500); } else partFail(); };
+  // ---------- v45.51 묶음 · CSS 받기 ----------
+  //  처음엔 <script> · <link> (preload 한 사본을 씀) → 실패 · 엉뚱한 내용(공용 와이파이 로그인 화면이 200 으로 옴)이면 fetch 로 캐시를 건너뛰고 다시 (네 번까지)
+  //   · 엉뚱한 내용이 기기 캐시(immutable · 서비스 워커)에 남으면 예전엔 새로고침해도 늘 그것을 써서 그 기기만 영영 열리지 않았다 → 캐시에서 지우고 cache: 'reload' 로 새로 받아 덮어씀
+  //   · 25초 동안 하나도 끝나지 않으면(연결이 걸린 채 답이 없음) 남은 것을 하나씩 따로 다시 받음 — 먼저 온 것을 쓴다 (예전엔 끝없이 기다림)
+  const has = (it) => { if (it.i < 0) return !!it.css; const L = window.__LDC || {}; return parts.own[it.i].every((k) => typeof L[parts.files[k]] === 'string'); };
+  let lastT = Date.now(), viaPull = false, failed = false, watchT = 0;
+  const got = (it, pull) => {
+    if (it.ok) return true; if (!has(it)) return false;
+    it.ok = true; pend--; lastT = Date.now(); viaPull = !!pull; if (it.ac && !pull) try { it.ac.abort(); } catch (e) { /* 없음 */ }
+    const N = items.length;
+    if (boot()) { if (pend) boot().step(0.38 - 0.3 * pend / N, '게임 파일 받는 중 (' + (N - pend) + '/' + N + ')'); else if (!three) boot().step(0.4, '3D 엔진 불러오는 중'); }
+    start(); return true;
+  };
+  const tag = (it) => {
+    const s = document.createElement(it.i < 0 ? 'link' : 'script');
+    s.onload = () => { if (done) { if (window.__LDC) try { delete window.__LDC; } catch (e) { window.__LDC = undefined; } return; } if (it.i < 0) it.css = 1; if (!got(it)) retry(it); };
+    s.onerror = () => { s.remove(); retry(it); };
+    if (it.i < 0) { s.rel = 'stylesheet'; s.href = it.u; } else s.src = it.u;
     document.head.appendChild(s);
   };
+  const retry = (it) => {
+    if (it.ok || it.f || done || failed) return;
+    if (it.n >= 4 || it.gone >= 2) { partFail(); return; }
+    it.f = 1; setTimeout(() => pull(it), [300, 1500, 4000, 8000][it.n++]);
+  };
+  // 두 캐시(서비스 워커 · 브라우저)를 건너뛰고 받아 내용을 확인한 뒤 실행 · 20초 동안 한 바이트도 안 오면 끊고 다시
+  const pull = (it) => {
+    if (it.ok || done) { it.f = 0; return; }
+    const ac = typeof AbortController === 'function' ? new AbortController() : null; it.ac = ac; let t = 0;
+    const alive = () => { clearTimeout(t); t = setTimeout(() => { if (ac) ac.abort(); }, 20000); };
+    alive();
+    drop(it.u).then(() => fetch(it.u, { cache: 'reload', signal: ac ? ac.signal : undefined })).then((r) => {
+      if (r.status === 404) it.gone++;
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (!r.body || !r.body.getReader || typeof TextDecoder !== 'function') return r.text();
+      const rd = r.body.getReader(), td = new TextDecoder(); let s = '';
+      const next1 = () => rd.read().then((q) => { alive(); if (q.done) return s + td.decode(); s += td.decode(q.value, { stream: true }); return next1(); });
+      return next1();
+    }).then((s) => {
+      clearTimeout(t); it.f = 0; if (it.ok || done) return;
+      if (/^\s*</.test(s)) throw new Error('게임 파일이 아님');
+      if (it.i < 0) { const c = document.createElement('style'); c.textContent = s; document.head.appendChild(c); it.css = 1; } else new Function(s)();
+      if (!got(it, true)) throw new Error('내용이 모자람');
+    }).catch((e) => { clearTimeout(t); it.f = 0; if (!it.ok && !done) { console.warn('게임 파일 다시 받기 실패', it.u, e && e.message); retry(it); } });
+  };
+  const drop = (u) => new Promise((ok) => { setTimeout(ok, 1000); try { caches.open('ldr-v1').then((c) => c.delete(u, { ignoreVary: true })).then(ok, ok); } catch (e) { ok(); } });
+  const watch = () => {
+    if (failed || Date.now() - lastT < (viaPull ? 0 : 25000) || items.some((q) => q.f)) return;
+    const it = items.find((q) => !q.ok); if (!it) return;
+    lastT = Date.now(); viaPull = false; if (boot()) boot().step(0.01, '연결이 느려 다시 받는 중'); retry(it);
+  };
+  // 끝내 받지 못함: 새 배포로 옛 묶음이 사라졌을 수 있으니 새로고침 한 번 (네트워크 먼저라 새 HTML·새 묶음을 받음) · 1분 안에 또면 안내
+  //  안내가 떠 있는 동안에도 15초마다 · 인터넷이 다시 연결되거나 화면이 다시 보이면 남은 것만 다시 받아, 다 오면 저절로 시작
+  const partFail = () => {
+    if (failed || done) return; failed = true;
+    let t = Date.now(); try { t = +sessionStorage.getItem('ldr.partReload') || 0; sessionStorage.setItem('ldr.partReload', String(Date.now())); } catch (e) { t = Date.now(); }   // 저장소를 못 쓰면 새로고침하지 않음 (끝없이 되풀이되지 않게)
+    if (Date.now() - t > 60000) { location.reload(); return; }
+    fatal(true, '게임 파일을 받지 못했습니다. 네트워크 연결을 확인하세요.', '연결되면 저절로 이어서 받습니다.'); setTimeout(revive, 15000);
+  };
+  const revive = () => { if (!failed || done) return; failed = false; lastT = Date.now(); for (const it of items) if (!it.ok) { it.n = it.gone = 0; retry(it); } };
+  window.addEventListener('online', revive);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) revive(); });
   // 서비스 워커 캐시(sw.js 'ldr-v1')에서 지금 쓰지 않는 옛 묶음을 지운다 — 배포마다 쌓이지 않게 (시작하고 20초 뒤 · 실패는 무시)
   //  이 페이지의 묶음 폴더(운영 /c/ · 데모 /demo/c/)만 — 같은 사이트의 다른 판 묶음은 그 판이 정리한다
   const prune = () => {
@@ -1253,7 +1318,7 @@
       caches.open('ldr-v1').then((c) => c.keys().then((ks) => ks.forEach((k) => { const p = new URL(k.url).pathname; if (p.indexOf(dir) === 0 && /\/c\/[^/]+$/.test(p) && !keep.has(p)) c.delete(k); }))).catch(() => 0);
     } catch (e) { /* 없음 */ }
   };
-  if (parts) { parts.src.forEach(part); if (boot()) boot().step(0.05, '게임 파일 받는 중'); }
+  if (parts) { items.forEach(tag); watchT = setInterval(watch, 1000); if (boot()) boot().step(0.05, '게임 파일 받는 중'); }
   else if (boot()) boot().step(0.4, '3D 엔진 불러오는 중');
   next(false);
 })((function (THREE) {

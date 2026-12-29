@@ -190,7 +190,7 @@ const VehEvo = (() => {
         o.matte.add(V.aurShape([...base, ...tp.reverse()], 0.01, 'zy', 0.003), mtx(-0.005, 0, 0), CB); }
       // 액티브 윙 2단 (피벗 국소 좌표): 위 플랩 · 큰 카본 엔드플레이트 · 플랩 금 거니 · 받침 둘
       //  (v41.x 후면 개편: 날개 시위 0.44 → 0.42 · 뒷전 국소 z −0.55 → −0.50 — 플랩 · 엔드플레이트 · 받침을 뒷전 따라 dz 만큼 옮김)
-      const w = { metal: new VB(), matte: new VB(), chrome: new VB(), gloss: new VB() }, F0 = wing.FOIL, yTE = wing.yTE, yHi = Math.max(...F0.map((p) => p[1])), yLo = Math.min(...F0.map((p) => p[1])), dz = (wing.zTE ?? -0.55) + 0.55;
+      const w = { metal: new VB(), matte: new VB(), chrome: new VB(), gloss: new VB() }, F0 = wing.FOIL, yTE = wing.yTE, yHi = Math.max(...F0.map((p) => p[1])), yLo = Math.min(...F0.map((p) => p[1])), dz = (wing.zTE == null ? -0.55 : wing.zTE) + 0.55;
       const FL = V.aurAirfoil(0.15, 0.1, 0.06).map(([z, y]) => [z - 0.58 + dz, y + yTE + 0.035 + (0.075 - z) * 0.45]), fTE = FL[18], SP = wing.span || 0.68, X3 = (wing.epX || 0.708) + 0.008;
       //  날개 끝 휨 (v41.3 새 날개: 끝으로 갈수록 3.5 cm 뒤 · 1.2 cm 아래 — 예전 곧은 날개는 0)
       const bz = wing.wSec ? -0.035 : 0, by = wing.wSec ? -0.012 : 0, bend = (x) => (x / SP) ** 2, xs = Array.from({ length: 13 }, (_, i) => lerp(-SP, SP, i / 12));

@@ -105,8 +105,12 @@ const RUN = /\(function \(THREE\) \{\r?\n\/\*SCRIPT\*\/\r?\n\}\)/;
 if (!RUN.test(tpl) || tpl.indexOf('/*PARTS*/null') < 0 || tpl.indexOf('<style>/*STYLE*/</style>') < 0) { console.error('빌드 실패 — src/index.html 에 /*SCRIPT*/ · /*PARTS*/null · <style>/*STYLE*/</style> 자리가 없음'); process.exit(1); }
 // 데모는 묶음 주소를 /demo/ 로 시작 (/demo 처럼 끝 / 없이 열어도 운영 묶음을 받지 않게)
 const at = (u) => (DEMO ? DEMO_BASE + u : u);
-const splitHtml = tpl.replace('<style>/*STYLE*/</style>', '').replace(RUN, 'null').replace('/*PARTS*/null', () => '/*PARTS*/' + JSON.stringify({ files, src: partSrc.map(at), css: [at(cssUrl)], as: Object.values(ASSET).map(at).concat(Object.values(CARS), PICS) }));
-const splitHead = '<link rel="stylesheet" href="' + at(cssUrl) + '">' + partSrc.map((u) => '<link rel="preload" href="' + at(u) + '" as="script">').join('');
+const splitHtml = tpl.replace('<style>/*STYLE*/</style>', '').replace(RUN, 'null').replace('/*PARTS*/null', () => '/*PARTS*/' + JSON.stringify({ files, own: PARTS.map((n) => files.map((f, i) => (partOf(f) === n ? i : -1)).filter((i) => i >= 0)).filter((a) => a.length), src: partSrc.map(at), css: [at(cssUrl)], as: Object.values(ASSET).map(at).concat(Object.values(CARS), PICS) }));
+// v45.51 CSS 는 <head> 의 stylesheet 가 아니라 preload 만 — 받기 코드가 묶음처럼 붙이고(실패 · 멈춤이면 다시) 다 온 뒤 게임을 시작한다
+//  (예전: CSS 가 답하지 않으면 까만 화면에서 멈춤 · 실패하면 모양이 깨진 채 열림) · CSS 가 오기 전 부팅 화면 · 오류 안내에 필요한 것만 head 에 (style.css 앞부분과 같은 값)
+const CRIT = '[hidden]{display:none!important}:root{--ink:#0d1113;--sand:#e9e2cf;--amber:#f0a43a;--f-display:"Saira Condensed","IBM Plex Sans KR","Arial Narrow",sans-serif;--f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);color-scheme:dark}'
+  + 'html,body{height:100%}body{margin:0;background:var(--ink);color:var(--sand);font-family:var(--f-body);overflow:hidden}#app{position:fixed;inset:0;overflow:hidden}.svg-defs{position:absolute;width:0;height:0;overflow:hidden}#fatal{position:absolute;inset:0;z-index:60;background:var(--ink);padding:24px;display:grid;place-items:center;text-align:center}';
+const splitHead = '<style>' + CRIT + '</style><link rel="preload" href="' + at(cssUrl) + '" as="style">' + partSrc.map((u) => '<link rel="preload" href="' + at(u) + '" as="script">').join('');
 // 문법 검사: 페이지의 인라인 <script> 를 모두 파싱만 한다(실행 안 함). 오류 줄은 '// ---------- 파일 ----------' 머리로 원래 파일·줄로 되돌린다
 const syntaxErrors = (doc) => {
   const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi; const errs = []; let m;

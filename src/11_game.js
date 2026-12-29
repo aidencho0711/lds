@@ -31,7 +31,9 @@ const G = {
 // ---------- 렌더러 ----------
 function initRenderer() {
   const canvas = $('gl');
-  const r = new THREE.WebGLRenderer({ canvas, antialias: SETTINGS.quality !== 'low', powerPreference: 'high-performance' });
+  // v45.51 만들지 못하면(그래픽 메모리 부족 · 고성능 GPU 를 못 씀) 가벼운 조건으로 다시
+  let r = null, er = null; for (const o of [{ antialias: SETTINGS.quality !== 'low', powerPreference: 'high-performance' }, { antialias: false }, { antialias: false, powerPreference: 'low-power' }]) try { r = new THREE.WebGLRenderer(Object.assign({ canvas }, o)); break; } catch (e) { er = er || e; }
+  if (!r) throw er;
   r.setPixelRatio(renderPR());
   r.setSize(window.innerWidth, window.innerHeight, false);
   r.shadowMap.enabled = SHADOW_SIZE[SETTINGS.shadows] > 0; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1207,7 +1209,7 @@ function startErrText(e) {
   const ln = fr.match(/:(\d+):\d+\)?$/)[1], fn = (fr.match(/^at ([^\s(]+) \(/) || fr.match(/^([^@\s]+)@/) || [])[1] || '?';
   return `${m} [${fn}:${ln}]`;
 }
-function fatal(msg) { if (window.LDBoot) window.LDBoot.fail(true); const f = $('fatal'); f.hidden = false; f.innerHTML = ''; const d = document.createElement('div'); d.innerHTML = '<p class="eyebrow">실행 오류</p>'; const p = document.createElement('p'); p.textContent = msg; d.appendChild(p); const b = document.createElement('button'); b.className = 'btn'; b.textContent = '새로고침'; b.onclick = () => location.reload(); d.appendChild(b); f.appendChild(d); }
+function fatal(msg) { if (window.LDBoot) window.LDBoot.fail(true); const f = $('fatal'); f.hidden = false; f.innerHTML = ''; const d = document.createElement('div'); d.innerHTML = '<p class="eyebrow">실행 오류</p>'; const p = document.createElement('p'); p.textContent = msg; d.appendChild(p); const b = document.createElement('button'); b.className = 'btn'; b.textContent = '새로고침'; b.onclick = () => location.reload(); d.appendChild(b); const w = document.createElement('p'); w.className = 'micro'; w.textContent = [(/v[\d.]+/.exec((CHANGELOG[0] && CHANGELOG[0].v) || '') || [])[0], navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 120)].filter(Boolean).join(' · '); d.appendChild(w); f.appendChild(d); }
 
 // ---------- 루프 ----------
 //  FPS 제한(설정 30·60·120, 0 = 제한 없음 → 화면 주사율까지): 일정 기반 — 다음 프레임 목표 시각을 정해 두고, 그보다 일찍 온 화면 갱신은 건너뛴다.
@@ -1273,13 +1275,20 @@ function loop(ts) {
   } catch (e) { console.error(e); if (!G._errShown) { G._errShown = true; HUD.toast('오류: ' + e.message, 'warn'); } }
 }
 
+let bootN = 0;
 function boot() {
   // three.js 는 index.html 이 cdnjs → jsdelivr → unpkg 순서로 받은 뒤에야 이 코드를 시작한다 (모두 실패하면 거기서 안내) — 여기는 마지막 확인
   if (typeof THREE === 'undefined') { fatal('3D 라이브러리(three.js)를 불러오지 못했습니다. 네트워크 연결을 확인하세요.'); return; }
   const test = document.createElement('canvas'), tgl = test.getContext('webgl') || test.getContext('experimental-webgl');
-  if (!tgl) { fatal('이 브라우저/기기에서 WebGL을 사용할 수 없습니다.'); return; }
+  if (!tgl) {
+    // v45.51 GPU 가 막 튕겼거나 다른 탭이 쥐고 있으면 잠깐 뒤에 되기도 한다 → 0.7초마다 네 번 더
+    if (bootN++ < 4) { setTimeout(() => { try { boot(); } catch (e) { fatal('게임을 시작하지 못했습니다: ' + String((e && e.message) || e).slice(0, 200)); throw e; } }, 700); return; }
+    fatal('3D 화면(WebGL)을 켜지 못했습니다. 다른 탭과 앱을 닫고 브라우저를 완전히 껐다 켜 주세요. 그래도 안 되면 브라우저를 업데이트하거나 최신 Chrome 으로 열어 주세요 (PC 는 브라우저 설정의 「하드웨어 가속」을 켜 주세요).'); return;
+  }
   { const x = tgl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }   // 확인용 컨텍스트는 바로 놓는다 (휴대폰의 GL 메모리·동시 컨텍스트 수)
   if (IS_TOUCH) document.body.classList.add('touch');
+  // v45.51 켜다가 두 번 튕긴 기기(맨 아래 받기 코드 crashMark): 가벼운 화면으로 — 설정에서 다시 올릴 수 있음
+  if (window.__ldSafe) { SETTINGS.quality = 'low'; SETTINGS.shadows = 'off'; SETTINGS.resScale = Math.min(SETTINGS.resScale || 1, 0.7); saveSettings(); }
   applyCssVars();
   initRenderer();
   Models.init(G.renderer);
@@ -1287,9 +1296,11 @@ function boot() {
   Lobby.init();
   setupInput($('gl'));
   setupTouch($('touch'));
-  HUD.setupLobby(); Training.setupLobby(); RoomUI.setup(); Social.setup(); Chat.setup(); Watch.setup(); Shop.setup(); Pass.setup(); Ladder.setup(); Dev.setup(); DevCon.setup(); Prof.setup(); RankFx.setup(); Resume.setup(); Tutorial.setup(); Ver.setup(); Cloud.setup(); App.setup(); Notice.setup(); Push.setup();
+  HUD.setupLobby();
+  // v45.51 곁 기능 하나가 어떤 기기에서 오류가 나도 게임은 열리게 — 하나씩 따로 (예전엔 하나만 실패해도 게임 전체가 시작되지 않았다)
+  for (const [n, f] of [['훈련장', () => Training.setupLobby()], ['초대 방', () => RoomUI.setup()], ['친구', () => Social.setup()], ['문자', () => Chat.setup()], ['관전', () => Watch.setup()], ['상점', () => Shop.setup()], ['패스', () => Pass.setup()], ['랭킹', () => Ladder.setup()], ['개발자', () => Dev.setup()], ['콘솔', () => DevCon.setup()], ['프로필', () => Prof.setup()], ['랭크 연출', () => RankFx.setup()], ['이어하기', () => Resume.setup()], ['튜토리얼', () => Tutorial.setup()], ['버전', () => Ver.setup()], ['계정', () => Cloud.setup()], ['앱 설치', () => App.setup()], ['공지', () => Notice.setup()], ['알림', () => Push.setup()]]) try { f(); } catch (e) { console.error(n + ' 준비 실패 — 이 기능 없이 켬', e); }
   // 이어하기: 로그인 복원이 끝난 뒤(계정 기록을 불러온 다음) 지난 경기가 남아 있으면 묻는다 · 나중에 로그인할 때도 (10_resume.js)
-  Promise.resolve(Cloud.init()).catch((e) => console.warn(e)).then(() => Resume.check());
+  { let q = null; try { q = Cloud.init(); } catch (e) { q = Promise.reject(e); } Promise.resolve(q).catch((e) => console.warn(e)).then(() => Resume.check()); }
   { const prev = G.onAuth; G.onAuth = (on) => { if (prev) try { prev(on); } catch (e) { console.warn(e); } if (on) setTimeout(() => Resume.check(), 0); }; }
   $('rotateDismiss').addEventListener('click', () => { G.rotateDismissed = true; $('rotateHint').hidden = true; });
   G.onResize();
@@ -1298,6 +1309,8 @@ function boot() {
   //  첫 프레임 다음 화면 갱신에 done → 0 m 착지 → 사라짐 · 부팅 화면이 없으면 예전처럼 바로
   //  window.LDBoot 을 지역 변수에 담지 말 것: boot() 안의 오래 사는 함수들(이벤트 리스너 등)이 같은 클로저를 공유해, 끝난 부팅 화면(캔버스 포함)이 통째로 메모리에 남는다
   if (window.LDBoot) { window.LDBoot.step(0.9, '로비 입장 중'); window.LDBoot.after(() => { requestAnimationFrame(() => { if (window.LDBoot) window.LDBoot.done(); }); loop(); }); } else loop();
+  setTimeout(() => { if (window.__ldBootOk) window.__ldBootOk(); }, 10000);   // 무사히 켜짐 — 튕김 표시 지움
+  if (window.__ldSafe) setTimeout(() => HUD.lobbyNote('지난번에 켜다가 멈춰서 화면 품질을 낮춰 열었습니다 — 설정에서 다시 올릴 수 있어요', 12000), 3000);
   // 인벤토리 사진(아이콘)은 글꼴이 준비된 뒤 로비에서 조금씩 미리 렌더
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);

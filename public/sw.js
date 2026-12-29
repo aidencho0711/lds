@@ -49,14 +49,20 @@ self.addEventListener('fetch', (e) => {
 // 모두 네트워크를 먼저 (lib 만 저장본 먼저) — 캐시를 열지 못해도 네트워크 응답은 그대로 간다
 async function page(e, u) {
   const p = u.origin + u.pathname, home = p === HOME || p === HOME + 'index.html';
-  try { const r = await fetch(e.request); return home ? keep(e, HOME, r) : r; }
-  catch (err) { const h = await hit(HOME); if (h) return h; throw err; }
+  // v45.51 10초 넘게 답이 없으면 저장본으로 켠다 (연결이 걸린 채 흰 화면으로 기다리지 않게 — 늦게 온 새 페이지는 저장만 해 두고 다음에 씀)
+  const net = fetch(e.request).then((r) => (home ? keep(e, HOME, r) : r)); let t = 0;
+  const late = new Promise((res) => { t = setTimeout(() => { hit(HOME).then((h) => { if (h) res(h); }); }, 10000); }); e.waitUntil(net.catch(() => 0));
+  try { return await Promise.race([net, late]); }
+  catch (err) { const h = await hit(HOME); if (h) return h; throw err; } finally { clearTimeout(t); }
 }
 async function net(e, q) {
   try { return keep(e, q, await fetch(q)); }
   catch (err) { const h = await hit(q); if (h) return h; throw err; }
 }
-async function lib(e, q) { return (await hit(q)) || keep(e, q, await fetch(q)); }
+// v45.51 엉뚱한 내용(공용 와이파이 로그인 화면 등이 200 으로 온 HTML)은 저장하지도, 이미 저장돼 있어도 쓰지도 않는다 — 한 번 저장되면 그 기기만 늘 열리지 않았다
+//  받기 코드가 캐시를 건너뛰고 다시 받을 때(cache: 'reload')는 저장본을 쓰지 않고 새로 받아 덮어씀
+const junk = (r) => /text\/html/i.test((r && r.headers.get('content-type')) || '');
+async function lib(e, q) { if (q.cache !== 'reload') { const h = await hit(q); if (h && !junk(h)) return h; } const r = await fetch(q); return junk(r) ? r : keep(e, q, r); }
 // 구글 글꼴 CSS: cors 로 받아 저장 (구글은 Access-Control-Allow-Origin: * · 쿠키 없이) → 안 되면 저장본 → 그것도 없으면 페이지의 원래 요청 그대로 (저장 안 함)
 async function css(e, q) {
   try { return keep(e, q.url, await fetch(q.url, { mode: 'cors', credentials: 'omit' })); }
