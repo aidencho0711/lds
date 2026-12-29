@@ -9,8 +9,11 @@ let HF_N = SIZE / HF_RES + 1;       // 281
 const CG = 8;                       // 충돌 그리드 셀 크기 (m)
 let CGN = Math.ceil(SIZE / CG);     // 88
 // 맵에 맞춰 크기 관련 값 일괄 변경 (월드 생성 전에 호출)
-function setMapSize(mapId) {
-  const M = MAPS[mapId] || MAPS.kalden;
+let ARENA_EXT = 0;                  // v45.5 지금 경기장을 넓힌 폭 (초대 방 인원 — 00_core.js arenaExtOf)
+// 맵 정의: 넓힌 경기장이면 담 · 땅 크기만 바꾼 사본 (나머지는 MAPS 그대로)
+function mapDef(mapId) { const M = MAPS[mapId] || MAPS.kalden, e = M.arena ? ARENA_EXT : 0; return e ? Object.assign({}, M, { ext: e, wall: (M.wall || 36) + e, half: M.half + Math.ceil(e / 25) * 25 }) : M; }
+function setMapSize(mapId, an) {
+  ARENA_EXT = arenaExtOf(mapId, an); const M = mapDef(mapId);
   HALF = M.half || 350; SIZE = HALF * 2; HF_RES = M.hfRes || 2.5;
   HF_N = Math.round(SIZE / HF_RES) + 1; CGN = Math.ceil(SIZE / CG); IGN = Math.ceil(SIZE / IG);
 }
@@ -186,7 +189,7 @@ class Batch {
 
 // ---------- 월드 생성 ----------
 async function generateWorld(mapId, scene, progress) {
-  const M = MAPS[mapId];
+  const M = mapDef(mapId);
   const rng = mulberry32(M.seed);
   const R = (a = 0, b = 1) => a + rng() * (b - a);
   const RI = (a, b) => Math.floor(R(a, b + 1));
@@ -981,7 +984,7 @@ async function generateWorld(mapId, scene, progress) {
   // 가운데 2층 전망대(경사로 2개) · 양쪽 창고 · 컨테이너 · 낮은 벽(넘기 가능) · 출발 구역 앞 가림벽
   function buildArena() {
     const G0 = heightAt(0, 0);
-    const A = w.arena = { half: 36, spawns: [[], []], G0 };
+    const E = M.ext || 0, RW = 36 + E, RO = 37.2 + E, A = w.arena = { half: RW, spawns: [[], []], G0 }, ring = E ? arenaRing({ w, M, A, frame, addRamp, PAL, DOOR, WIN, buildHouse, buildCar, G0 }) : null;   // E: 인원만큼 넓힘 (02_world_arena_ext.js)
     w.mapRects = [];
     const WALL = 0x8b8a84, TRIM = 0x5d5f5a, BAR = 0x6f7369, DECK = 0x6e6c66, STEP = 0x7d7a72, CRATE = 0x7a5c35, CRATE2 = 0x8a6a3f, SANDC = PAL.sand;
     const TEAMC = [0x6f7a84, 0x86716c];   // 출발 구역 바닥: 옅은 파랑 / 옅은 빨강 콘크리트
@@ -1002,13 +1005,14 @@ async function generateWorld(mapId, scene, progress) {
     };
     halves.forEach((F, side) => {
       // 1) 외곽 담 (높이 5m) — 남쪽 담 + 동·서 담의 남쪽 절반
-      F.box(-37.2, -1, 36, 37.2, 5, 37.2, WALL); F.box(-37.2, 5, 36, 37.2, 5.3, 37.2, TRIM);
-      F.box(-37.2, -1, 0, -36, 5, 36, WALL); F.box(-37.2, 5, 0, -36, 5.3, 36, TRIM);
-      F.box(36, -1, 0, 37.2, 5, 36, WALL); F.box(36, 5, 0, 37.2, 5.3, 36, TRIM);
+      F.box(-RO, -1, RW, RO, 5, RO, WALL); F.box(-RO, 5, RW, RO, 5.3, RO, TRIM);
+      F.box(-RO, -1, 0, -RW, 5, RW, WALL); F.box(-RO, 5, 0, -RW, 5.3, RW, TRIM);
+      F.box(RW, -1, 0, RO, 5, RW, WALL); F.box(RW, 5, 0, RO, 5.3, RW, TRIM);
       // 2) 출발 구역: 바닥 색 + 가림벽(높이 2.4m, 넘을 수 없음, 틈 3곳) + 틈 뒤 차단벽
-      F.box(-36, -0.2, 25.4, 36, 0.03, 36, TEAMC[side], { noCollide: true });
-      for (const [a, b] of [[-36, -23], [-17, -4.5], [4.5, 17], [23, 36]]) { F.box(a, -0.5, 24.75, b, 2.4, 25.25, BAR); F.box(a, 2.4, 24.7, b, 2.55, 25.3, TRIM); }
-      F.box(-3.2, -0.5, 28.2, 3.2, 2.4, 28.7, BAR); F.box(-21.8, -0.5, 28.2, -18.2, 2.4, 28.7, BAR); F.box(18.2, -0.5, 28.2, 21.8, 2.4, 28.7, BAR);
+      F.box(-RW, -0.2, 25.4 + E, RW, 0.03, RW, TEAMC[side], { noCollide: true });
+      for (const [a, b] of [[-36, -23], [-17, -4.5], [4.5, 17], [23, 36], ...arenaExtBars(E)]) { F.box(a, -0.5, 24.75 + E, b, 2.4, 25.25 + E, BAR); F.box(a, 2.4, 24.7 + E, b, 2.55, 25.3 + E, TRIM); }
+      for (const [a, b] of [[-3.2, 3.2], [-21.8, -18.2], [18.2, 21.8], ...arenaExtBlocks(E)]) F.box(a, -0.5, 28.2 + E, b, 2.4, 28.7 + E, BAR);
+      if (ring) ring(F, side);
       // 3) 가운데 전망대 (반쪽): 바닥판 3.2m, 기둥, 난간(1.1m 엄폐), 아래층 낮은 벽, 동쪽 경사로
       F.box(-7, 3.2, 0, 7, 3.45, 5, DECK);
       for (const x of [-6.6, 6.6]) F.box(x - 0.35, -0.3, 4.25, x + 0.35, 3.2, 4.95, TRIM);
@@ -1045,12 +1049,13 @@ async function generateWorld(mapId, scene, progress) {
       crate(-30, 20, 2); crate(-28.7, 20, 1); crate(-24, 18.5, 1); crate(-12, 16, 2); crate(-10.7, 16.3, 1);
       crate(12, 18, 1); crate(13.3, 18, 2); crate(24, 12, 1); crate(20, 4, 2); crate(-22, 2, 1); crate(5, 9, 1);
       // 7) 출발 지점 (북쪽을 바라봄; 반대편은 남쪽)
-      for (const z of [30.5, 33.5]) for (const x of [-31, -26, -14, -9, 9, 14, 26, 31]) { const q = F.pt(x, z); A.spawns[side].push({ x: q[0], z: q[1], yaw: side ? 0 : Math.PI }); }
+      for (const z of [30.5, 33.5]) for (const x of [-31, -26, -14, -9, 9, 14, 26, 31]) { const q = F.pt(x, z + E); A.spawns[side].push({ x: q[0], z: q[1], yaw: side ? 0 : Math.PI }); }
+      for (const z of [30.5, 33.5]) for (const x of arenaExtSpawns(E)) { const q = F.pt(x, z + E); A.spawns[side].push({ x: q[0], z: q[1], yaw: side ? 0 : Math.PI }); }
     });
     // 전체 지도: 외곽 담·가림벽 표시
-    for (const s of [1, -1]) { w.mapRects.push([-37.2, s > 0 ? 36 : -37.2, 37.2, s > 0 ? 37.2 : -36]); w.mapRects.push([s > 0 ? 36 : -37.2, -37.2, s > 0 ? 37.2 : -36, 37.2]); for (const [a, b] of [[-36, -23], [-17, -4.5], [4.5, 17], [23, 36]]) w.mapRects.push([s > 0 ? a : -b, s > 0 ? 24.75 : -25.25, s > 0 ? b : -a, s > 0 ? 25.25 : -24.75]); }
+    for (const s of [1, -1]) { w.mapRects.push([-RO, s > 0 ? RW : -RO, RO, s > 0 ? RO : -RW]); w.mapRects.push([s > 0 ? RW : -RO, -RO, s > 0 ? RO : -RW, RO]); for (const [a, b] of [[-36, -23], [-17, -4.5], [4.5, 17], [23, 36], ...arenaExtBars(E)]) w.mapRects.push([s > 0 ? a : -b, s > 0 ? 24.75 + E : -25.25 - E, s > 0 ? b : -a, s > 0 ? 25.25 + E : -24.75 - E]); }
     w.mapRects.push([-7, -5, 7, 5]);
-    w.pois.push({ type: 'arena', name: '전망대', x: 0, z: 0, r: 8, h: G0 }, { type: 'arena', name: '블루 출발', x: 0, z: 31, r: 6, h: G0 }, { type: 'arena', name: '레드 출발', x: 0, z: -31, r: 6, h: G0 });
+    w.pois.push({ type: 'arena', name: '전망대', x: 0, z: 0, r: 8, h: G0 }, { type: 'arena', name: '블루 출발', x: 0, z: 31 + E, r: 6, h: G0 }, { type: 'arena', name: '레드 출발', x: 0, z: -31 - E, r: 6, h: G0 });
   }
   if (TR) buildTraining();
   if (AR) { if (M.layout) buildArenaLayout({ w, M, frame, addBox, addRamp, PAL, DOOR, WIN, buildHouse, buildCar, getBatch }); else buildArena(); }   // v22: 아레나 3곳 추가 (02_world_arena.js)

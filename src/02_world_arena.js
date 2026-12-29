@@ -8,7 +8,7 @@
 // ============================================================
 function buildArenaLayout(K) {
   const { w, M, frame, addBox, addRamp, PAL, DOOR, WIN, buildHouse, buildCar, getBatch } = K;
-  const G0 = heightAt(0, 0), A = w.arena = { half: M.wall || 36, spawns: [[], []], G0, props: [] };
+  const G0 = heightAt(0, 0), A = w.arena = { half: M.wall || 36, spawns: [[], []], G0, props: [] }, E = M.ext || 0, ring = E && !M.derby ? arenaRing({ w, M, A, frame, addRamp, PAL, DOOR, WIN, buildHouse, buildCar, G0 }) : null;   // E: 인원만큼 넓힘 (02_world_arena_ext.js)
   w.mapRects = [];
   const P = HTX.P, T = (pat, o) => Object.assign({ mat: 'tex', pat: P[pat] }, o || {});
   const halves = [frame(0, 0, 0, G0), frame(0, 0, 2, G0)];
@@ -50,16 +50,18 @@ function buildArenaLayout(K) {
   };
   // 공통: 바깥 담(높이 H) · 출발 구역 바닥 · 출발 지점 16곳 · 가림벽(틈 3곳)과 틈 뒤 차단벽
   const shell = (F, side, S) => {
-    const H = S.wallH || 5, wo = S.wallO;
-    F.box(-37.2, -1, 36, 37.2, H, 37.2, S.wall, wo); F.box(-37.2, H, 36, 37.2, H + 0.3, 37.2, S.trim);
-    F.box(-37.2, -1, 0, -36, H, 36, S.wall, wo); F.box(-37.2, H, 0, -36, H + 0.3, 36, S.trim);
-    F.box(36, -1, 0, 37.2, H, 36, S.wall, wo); F.box(36, H, 0, 37.2, H + 0.3, 36, S.trim);
-    F.box(-36, -0.2, 25.4, 36, 0.03, 36, S.team[side], { noCollide: true });
-    for (const [a, b] of [[-36, -22], [-16, -4], [4, 16], [22, 36]]) { F.box(a, -0.5, 24.75, b, S.barH, 25.25, S.bar, S.barO); F.box(a, S.barH, 24.7, b, S.barH + 0.15, 25.3, S.trim); rect(F, a, 24.75, b, 25.25); }
-    for (const [a, b] of [[-2.8, 2.8], [-20.8, -17.2], [17.2, 20.8]]) { F.box(a, -0.5, 28.2, b, S.blockH || S.barH, 28.7, S.block || S.bar, S.blockO || S.barO); rect(F, a, 28.2, b, 28.7); }
-    for (const z of [30.5, 33.5]) for (const x of [-31, -26, -14, -9, 9, 14, 26, 31]) { const q = F.pt(x, z); A.spawns[side].push({ x: q[0], z: q[1], yaw: side ? 0 : Math.PI }); }
-    rect(F, -37.2, 36, 37.2, 37.2); rect(F, -37.2, 0, -36, 37.2); rect(F, 36, 0, 37.2, 37.2);
-    poi(F, side ? '레드 출발' : '블루 출발', 0, 31, 6);
+    const H = S.wallH || 5, wo = S.wallO, RW = 36 + E, RO = 37.2 + E;
+    F.box(-RO, -1, RW, RO, H, RO, S.wall, wo); F.box(-RO, H, RW, RO, H + 0.3, RO, S.trim);
+    F.box(-RO, -1, 0, -RW, H, RW, S.wall, wo); F.box(-RO, H, 0, -RW, H + 0.3, RW, S.trim);
+    F.box(RW, -1, 0, RO, H, RW, S.wall, wo); F.box(RW, H, 0, RO, H + 0.3, RW, S.trim);
+    F.box(-RW, -0.2, 25.4 + E, RW, 0.03, RW, S.team[side], { noCollide: true });
+    for (const [a, b] of [[-36, -22], [-16, -4], [4, 16], [22, 36], ...arenaExtBars(E)]) { F.box(a, -0.5, 24.75 + E, b, S.barH, 25.25 + E, S.bar, S.barO); F.box(a, S.barH, 24.7 + E, b, S.barH + 0.15, 25.3 + E, S.trim); rect(F, a, 24.75 + E, b, 25.25 + E); }
+    for (const [a, b] of [[-2.8, 2.8], [-20.8, -17.2], [17.2, 20.8], ...arenaExtBlocks(E)]) { F.box(a, -0.5, 28.2 + E, b, S.blockH || S.barH, 28.7 + E, S.block || S.bar, S.blockO || S.barO); rect(F, a, 28.2 + E, b, 28.7 + E); }
+    for (const z of [30.5, 33.5]) for (const x of [-31, -26, -14, -9, 9, 14, 26, 31]) { const q = F.pt(x, z + E); A.spawns[side].push({ x: q[0], z: q[1], yaw: side ? 0 : Math.PI }); }
+    for (const z of [30.5, 33.5]) for (const x of arenaExtSpawns(E)) { const q = F.pt(x, z + E); A.spawns[side].push({ x: q[0], z: q[1], yaw: side ? 0 : Math.PI }); }
+    if (ring) ring(F, side);
+    rect(F, -RO, RW, RO, RO); rect(F, -RO, 0, -RW, RO); rect(F, RW, 0, RO, RO);
+    poi(F, side ? '레드 출발' : '블루 출발', 0, 31 + E, 6);
   };
 
   // ---------- 녹슨 공장: 가운데 지붕 작업장(프레스·컨베이어) · 서쪽 저장 탱크 · 동쪽 2층 사무동 · 지게차·팔레트 ----------
@@ -105,7 +107,7 @@ function buildArenaLayout(K) {
     const SA = 0xc8ad7f, SB = 0xb89c6e, SC = 0xd4bc90, STEP = 0xbfa475, sO = T('stone');
     shell(F, side, { wall: 0xc2a77c, wallO: sO, trim: 0x9e8560, bar: SA, barO: sO, barH: 2.8, block: SB, blockO: sO, blockH: 2.2, team: [0x9aa3a6, 0xab9384] });
     // 가림벽 틈 위 아치(머리 위 2.3m 부터)
-    for (const [a, b] of [[-22, -16], [-4, 4], [16, 22]]) F.box(a, 2.35, 24.75, b, 2.8, 25.25, SA, sO);
+    for (const [a, b] of [[-22, -16], [-4, 4], [16, 22]]) F.box(a, 2.35, 24.75 + E, b, 2.8, 25.25 + E, SA, sO);
     // 1) 제단: 1단(1.5m, 16×16m) · 2단(3m, 8×8m) · 계단 — 1단: 동쪽(x방향)·남서쪽(z방향) · 2단: 동쪽 (반대편은 180° 돌아 서쪽·북동쪽)
     F.box(-8, -0.3, 0, 8, 1.5, 8, SB, sO); F.box(-8.15, 1.5, 7.85, 8.15, 1.62, 8.15, SC, { noCollide: true });
     F.box(-4, 1.5, 0, 4, 3.0, 4, SA, sO); F.box(-4.12, 3.0, 3.88, 4.12, 3.1, 4.12, SC, { noCollide: true });
@@ -203,9 +205,10 @@ function buildArenaLayout(K) {
     }
     // v44 8 대 8: 출발 지점 두 줄 8곳씩 (팀 색 띠 · 출발선은 바닥 그림 — 02_world_derby.js)
     for (let k = 0; k < 2; k++) for (let i = 0; i < 8; i++) { const q = F.pt((i - 3.5) * 13 + (k ? 6.5 : 0) - 3.25, R - 8 - k * 8); A.spawns[side].push({ x: q[0], z: q[1], yaw: side ? 0 : Math.PI }); }
+    if (E) for (let k = 0; k < 2; k++) for (const i of [-1, 8, -2, 9, -3, 10, -4, 11]) { const x = (i - 3.5) * 13 + (k ? 6.5 : 0) - 3.25; if (Math.abs(x) > R - 20) continue; const q = F.pt(x, R - 8 - k * 8); A.spawns[side].push({ x: q[0], z: q[1], yaw: side ? 0 : Math.PI }); }   // 넓힌 경기장: 출발 줄도 길게
     poi(F, side ? '레드 출발' : '블루 출발', 0, R - 7.5, 6);
   };
   // v44 차량 난투 경기장 3곳은 02_world_derby.js (넓힘 · 다시 꾸밈)
   const DB = M.derby ? derbyLayouts({ w, M, A, G0, T, rect, poi, cyl, prop, dpick, dpad, dshell }) : null, L = DB ? DB[M.layout] : { factory, ruins, town }[M.layout];
-  halves.forEach((F, side) => L(F, side)); if (DB) DB.finish();
+  halves.forEach((F, side) => { L(F, side); if (DB && E) DB.ring(F, side); }); if (DB) DB.finish();
 }

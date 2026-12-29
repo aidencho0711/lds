@@ -155,7 +155,7 @@ const Ladder = (() => {
     let last = performance.now(), frac = 0, unsaved = 0;
     setInterval(() => {
       const now = performance.now(), dt = Math.min(5, Math.max(0, (now - last) / 1000)); last = now;
-      if (G.state !== 'play' || G.training || G.paused || document.visibilityState === 'hidden') return;
+      if (G.state !== 'play' || G.training || G.paused || roomMatch() || document.visibilityState === 'hidden') return;
       frac += dt; const w = Math.floor(frac); if (!w) return;
       frac -= w; STATS.pt = (STATS.pt || 0) + w; unsaved += w;
       if (unsaved >= 60) { unsaved = 0; store.set('stats', STATS); }

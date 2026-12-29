@@ -1033,7 +1033,7 @@ const killCauseOf = (t, by, cause, kn) => kn && by && by === t.knockedBy && KO_E
 function countMeleeKill(t, by, rc) {
   if (!by || by === t || !isMeleeCause(rc)) return;
   by.meleeKills = (by.meleeKills || 0) + 1;
-  if (by === G.player && by.meleeKills === SHRED_N && G.state === 'play' && !G.training && !G.dm && !((STATS.meleeBest || 0) >= SHRED_N)) HUD.toast(`칭호 「파쇄기」 — 이번 경기 근접 처치 ${SHRED_N}명! 경기가 끝나면 계정에 기록됩니다`, 'ok');
+  if (by === G.player && by.meleeKills === SHRED_N && G.state === 'play' && !G.training && !G.dm && !roomMatch() && !((STATS.meleeBest || 0) >= SHRED_N)) HUD.toast(`칭호 「파쇄기」 — 이번 경기 근접 처치 ${SHRED_N}명! 경기가 끝나면 계정에 기록됩니다`, 'ok');
 }
 function killChar(t, attacker, cause) {
   if (!t.alive) return;

@@ -44,12 +44,13 @@ const DM = (() => {
     document.body.classList.remove('training');
     Audio.music(false);
     $('lobby').hidden = true; $('resultPanel').hidden = true; $('hud').hidden = true; Shop.closeAll();
-    const duel = isDuel(type) ? GAME_TYPES[type].duel : 0, TSZ = dmTeamSize(type);
-    const MX = DMX.get(type), R = dmRules(type);   // v35 난투전·차량 난투 (10_dm_modes.js) · 모드별 킬·시간
+    const duel = isDuel(type) ? GAME_TYPES[type].duel : 0, TC = cfg.room ? [0, 1].map((t) => cfg.roster.filter((r) => r.team === t).length) : null, TSZ = TC ? Math.max(...TC) : dmTeamSize(type);   // TC: 초대 방 — 두 팀 사람 수 (전원 사람)
+    const MX = DMX.get(type), R = dmRules(type); if (cfg.kt > 0) R.killTarget = Math.min(400, cfg.kt | 0);   // kt: 초대 방은 인원만큼 목표 킬도 늘린다 (10_room.js makeCfg)
+      // v35 난투전·차량 난투 (10_dm_modes.js) · 모드별 킬·시간
     const arenaId = cfg.arena && MAPS[cfg.arena] && MAPS[cfg.arena].arena && modeArenas(type).includes(cfg.arena) ? cfg.arena : arenaResolve(arenaPick(type), null, type);   // v22: 아레나 4곳 (같이 하기는 방장이 정한 곳) · v37 차량 난투는 전용 경기장 3곳 중
     // v23 로딩 화면 (10_loading.js): 아레나 이름 + 게임 종류 · 인원 · 시점
-    Loading.show({ title: MAPS[arenaId].name, sub: `${GAME_TYPES[type].name} · ${TSZ} 대 ${TSZ} · ${SETTINGS.view === 'fpp' ? '1인칭' : '3인칭'}`, mapId: arenaId, kind: 'dm',
-      tip: MX ? MX.tip : duel ? `${GAME_TYPES[type].name}: 라운드마다 모두 같은 무작위 총으로 싸웁니다. 죽으면 그 라운드는 관전, 먼저 ${DUEL_RULES.win}라운드를 이기는 팀이 승리합니다.`
+    Loading.show({ title: MAPS[arenaId].name, sub: `${TC ? '초대 방 · ' : ''}${GAME_TYPES[type].name} · ${TC ? TC.join(' 대 ') : `${TSZ} 대 ${TSZ}`} · ${SETTINGS.view === 'fpp' ? '1인칭' : '3인칭'}`, mapId: arenaId, an: cfg.an, kind: 'dm',
+      tip: MX ? MX.tip.replace(/\d+킬/, R.killTarget + '킬') : duel ? `${GAME_TYPES[type].name}: 라운드마다 모두 같은 무작위 총으로 싸웁니다. 죽으면 그 라운드는 관전, 먼저 ${DUEL_RULES.win}라운드를 이기는 팀이 승리합니다.`
         : type === 'tdm' ? `팀 데스매치: 모두 같은 총으로 싸웁니다. 먼저 ${R.killTarget}킬 하는 팀이 이깁니다.` : `웨폰 데스매치: 적을 처치할 때마다 총과 스코프가 바뀝니다. 먼저 ${R.killTarget}킬 하는 팀이 이깁니다.` });
     const prog = Loading.prog;
     disposeMatch();
@@ -66,7 +67,7 @@ const DM = (() => {
     VM.hemi.color.setHex(t.hemiS); VM.hemi.groundColor.setHex(t.hemiG); VM.dir.color.setHex(t.sun); VM.dir.intensity = t.sunI * 0.8; VM.hemi.intensity = t.hemiI * 0.9;
     G.focusRing = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.36, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf0c060, transparent: true, opacity: 0.6, depthWrite: false }));
     G.focusRing.visible = false; sc.add(G.focusRing);
-    setMapSize(arenaId);
+    setMapSize(arenaId, cfg.an);
     try { await generateWorld(arenaId, sc, prog); }
     catch (e) { console.error(e); Loading.hideNow(); fatal('맵 생성 중 오류: ' + e.message); return; }
     prog(0.98, '부대 배치');
@@ -78,7 +79,7 @@ const DM = (() => {
     G.teamSize = TSZ; G.teams = [{ id: 0, members: [], place: 0 }, { id: 1, members: [], place: 0 }];
     const seed = cfg.seed || ((Math.random() * 1e9) | 0);
     const rand = mulberry32(seed);
-    S = { type, seed, rand, arena: arenaId, score: [0, 0], over: false, winner: null, loadout: null, myDeaths: 0, net: !!cfg.roster && !cfg.resume, duel, round: duel ? { n: 1, ph: 'prep', t0: 0 } : null, lastWin: null, R, mx: MX };
+    S = { type, seed, rand, arena: arenaId, score: [0, 0], over: false, winner: null, loadout: null, myDeaths: 0, room: !!cfg.room, net: !!cfg.roster && !cfg.resume, duel, round: duel ? { n: 1, ph: 'prep', t0: 0 } : null, lastWin: null, R, mx: MX };
     if (MX) MX.setup(S);   // 봇 판단(S.bot) · 차량 난투: 내릴 수 없음(S.vehLock) · 담 피해(S.wallK) · 수리 렌치
     S.loadout = cfg.loadout || (type === 'tdm' || duel ? loadout(rand, TDM_GUNS, null) : null);
     G.dm = S; G.frozen = !!duel;
@@ -138,8 +139,9 @@ const DM = (() => {
   const mine = (c) => !c.net || c.net.mine;
 
   // ---------- 부활 ----------
-  function spawnPoint(c) {
+  function spawnPoint(c, first) {
     const list = W.arena.spawns[c.team]; let best = list[0], bs = -1e9;
+    if (first && S.room) return list[c.slot % list.length];   // 초대 방: 처음에는 기기마다 자기 캐릭터만 알고 있어(남은 자리가 안 보임) 팀 안 번호대로 — 30명이 같은 자리에 겹치지 않게
     for (const sp of list) {
       let md = 999, crowd = 0;
       for (const o of CHARS) {
@@ -153,7 +155,7 @@ const DM = (() => {
     return best;
   }
   function spawn(c, first) {
-    const sp = spawnPoint(c), y = groundAt(sp.x, sp.z, heightAt(sp.x, sp.z) + 0.3);
+    const sp = spawnPoint(c, first), y = groundAt(sp.x, sp.z, heightAt(sp.x, sp.z) + 0.3);
     if (c.veh) Veh.exit(c, false, true);
     c.alive = true; c.knocked = false; c.hp = 100; c.boost = 0; c.mode = 'ground'; c.stance = 'stand';
     c.pos.set(sp.x + rnd(-0.4, 0.4), y, sp.z + rnd(-0.4, 0.4)); c.vel.set(0, 0, 0); c.yaw = c.bodyYaw = sp.yaw; c.pitch = 0; c.onGround = true;
@@ -275,7 +277,7 @@ const DM = (() => {
     const my = G.player ? G.player.team : 0;
     if (e.ph === 'prep') {
       if (e.lo) S.loadout = e.lo; Bal.clear();   // 지난 라운드에 쏜 탄이 새 라운드에 맞지 않게
-      for (const c of CHARS) if (mine(c)) spawn(c, true);
+      for (const c of CHARS) if (mine(c) && !c.out) spawn(c, true);
       banner(`라운드 ${R.n} · ${loName(S.loadout)}`, 'prep');
     } else if (e.ph === 'fight') {
       for (const c of CHARS) if (mine(c) && c.alive) c.spawnProt = 0;
@@ -293,9 +295,16 @@ const DM = (() => {
     b.textContent = text; b.className = cls || ''; b.hidden = false; bannerT = G.time + (cls === 'prep' ? DUEL_RULES.prep : 2.2);
   }
 
+  // 초대 방: 한 팀이 모두 나가면 남은 팀 승리 (봇으로 채우지 않음 — 10_net.js outize)
+  function emptyTeam(dt) {
+    if (S.over || G.time <= 8 || !auth()) return; const n = [0, 0]; for (const c of CHARS) if (!c.out) n[c.team]++;
+    S.emT = n[0] && n[1] ? 0 : (S.emT || 0) + dt; if (S.emT > 4) { HUD.toast('상대 팀이 모두 나갔습니다', 'info'); finish(n[0] ? 0 : 1); bcastScore(); }
+  }
+
   // ---------- 매 프레임 ----------
   function update(dt) {
     if (!S) return;
+    if (S.room) emptyTeam(dt);
     if (S.duel) { duelUpdate(dt); return; }
     if (S.mx) S.mx.update(dt);
     for (const c of CHARS) {
@@ -363,6 +372,7 @@ const DM = (() => {
     if (!S) return;
     const p = G.player, my = p.team, en = 1 - my, win = S.winner === my, draw = S.winner < 0;
     G.state = 'result'; Resume.clear();   // 결과가 났으니 이어하기 저장은 지운다
+    if (S.room) { G.lastXp = 0; G.statsSaved = false; showResult(win, draw); return; }   // 초대 방: 재미로 — 경험치 · 전적 · 배틀패스 · 최근 경기를 남기지 않는다
     const xp = Math.round(40 + p.kills * 15 + (win ? 120 : draw ? 40 : 0) + (S.duel ? S.score[my] * 15 : 0));
     G.lastXp = xp;
     STATS.xp += xp;
@@ -376,17 +386,17 @@ const DM = (() => {
   }
   function showResult(win, draw) {
     const p = G.player, my = p.team, en = 1 - my;
-    $('resultPanel').hidden = false; releaseLock();
+    $('resultPanel').hidden = false; resAgain(); releaseLock();
     $('resKicker').textContent = GAME_TYPES[S.type].name;
     if (S.duel) {
       // 대결 결과: 라운드 점수 · 양 팀 명단(처치·데스)
       const vs = (t) => G.teams[t].members.map((m) => `${m.isPlayer ? '나' : m.name} ${m.kills}킬 ${m.dmDeaths || 0}데스`).join(', ');
       $('resTitle').textContent = draw ? '무승부' : win ? `승리! ${S.score[my]}라운드 선취` : `패배 — ${TEAM_NAMES[en]} 팀이 ${S.score[en]}라운드 선취`;
-      $('resNote').textContent = `${TEAM_NAMES[my]}(우리): ${vs(my)} / ${TEAM_NAMES[en]}: ${vs(en)} · ${S.round.n}라운드 — ${G.statsSaved ? '기록이 저장되었습니다.' : '이 브라우저에서는 기록이 저장되지 않았습니다.'}`;
+      $('resNote').textContent = `${TEAM_NAMES[my]}(우리): ${vs(my)} / ${TEAM_NAMES[en]}: ${vs(en)} · ${S.round.n}라운드 — ${S.room ? ROOM_NOTE : G.statsSaved ? '기록이 저장되었습니다.' : '이 브라우저에서는 기록이 저장되지 않았습니다.'}`;
     } else {
       $('resTitle').textContent = draw ? '무승부' : win ? `승리! ${TEAM_NAMES[my]} 팀이 먼저 ${S.score[my] >= S.R.killTarget ? S.R.killTarget + '킬' : '앞섰습니다'}` : `패배 — ${TEAM_NAMES[en]} 팀 승리`;
-      const mates = G.teams[my].members.slice().sort((a, b) => b.kills - a.kills);
-      $('resNote').textContent = `팀 처치 순위: ${mates.map((m) => `${m.isPlayer ? '나' : m.name} ${m.kills}`).join(' · ')} — ${G.statsSaved ? '기록이 저장되었습니다.' : '이 브라우저에서는 기록이 저장되지 않았습니다.'}`;
+      const mates = G.teams[my].members.slice().sort((a, b) => b.kills - a.kills).slice(0, 8);
+      $('resNote').textContent = `팀 처치 순위: ${mates.map((m) => `${m.isPlayer ? '나' : m.name} ${m.kills}`).join(' · ')} — ${S.room ? ROOM_NOTE : G.statsSaved ? '기록이 저장되었습니다.' : '이 브라우저에서는 기록이 저장되지 않았습니다.'}`;
     }
     $('resRank').textContent = `${S.score[my]} : ${S.score[en]}`; $('resOf').textContent = S.duel ? '라운드' : '';
     setResLabels(true);

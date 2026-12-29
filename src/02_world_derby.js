@@ -7,7 +7,7 @@
 // ============================================================
 function derbyLayouts(H) {
   const { w, M, A, G0, T, rect, poi, cyl, prop, dpick, dpad, dshell } = H;
-  const R = A.half, FL = A.floor = { kind: M.layout, R, draw: [] }, crowd = [], boards = [], fence = [];
+  const R = A.half, EX = M.ext || 0, FL = A.floor = { kind: M.layout, R, draw: [] }, crowd = [], boards = [], fence = [];
   A.hazards = []; A.jpads = []; A.tex = [];
   const rng = (seed) => { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647); };
   const NC = { noCollide: true }, INV = { invisible: true };
@@ -102,9 +102,9 @@ function derbyLayouts(H) {
     for (let x = -(R - 9.4); x <= R - 9.4; x += 0.98) tire(x, R - 0.42); for (let z = 0.49; z <= R - 9.4; z += 0.98) { tire(-(R - 0.42), z); tire(R - 0.42, z); }
     // 담 위 철망 · 담 안쪽 광고판
     for (const s of [[-R, R, 's'], [0, R, 'w'], [0, R, 'e']]) { const n = Math.round((s[1] - s[0]) / 8); for (let i = 0; i < n; i++) { const a = s[0] + (s[1] - s[0]) * i / n, b = s[0] + (s[1] - s[0]) * (i + 1) / n, y = 1.9; const p = s[2] === 's' ? [F.pt(a, R + 0.5), F.pt(b, R + 0.5)] : s[2] === 'w' ? [F.pt(-R - 0.5, a), F.pt(-R - 0.5, b)] : [F.pt(R + 0.5, a), F.pt(R + 0.5, b)]; fence.push([p[0][0], p[0][1], p[1][0], p[1][1], G0 + y, 2.6]); const q = s[2] === 's' ? [a, R + 0.5] : s[2] === 'w' ? [-R - 0.5, a] : [R + 0.5, a]; F.box(q[0] - 0.05, y, q[1] - 0.05, q[0] + 0.05, y + 2.7, q[1] + 0.05, 0x8a9096, NC); } }
-    for (let x = -88, i = 0; x <= 88; x += 11, i++) board(F, x, 1.42, R - 0.93, 9.6, 0.92, Math.PI, (i + side * 3) % 8); for (let z = 6, i = 2; z <= 90; z += 12, i++) { board(F, -(R - 0.93), 1.42, z, 9.6, 0.92, Math.PI / 2, (i + side) % 8); board(F, R - 0.93, 1.42, z, 9.6, 0.92, -Math.PI / 2, (i + 4) % 8); }
+    for (let x = -(R - 16), i = 0; x <= R - 16; x += 11, i++) board(F, x, 1.42, R - 0.93, 9.6, 0.92, Math.PI, (i + side * 3) % 8); for (let z = 6, i = 2; z <= R - 14; z += 12, i++) { board(F, -(R - 0.93), 1.42, z, 9.6, 0.92, Math.PI / 2, (i + side) % 8); board(F, R - 0.93, 1.42, z, 9.6, 0.92, -Math.PI / 2, (i + 4) % 8); }
     // 관중석: 남 · 서 (반대 반쪽이 북 · 동)
-    tribune(F, 's', 0, 150, 11, { roof: 0x6d757c, sec: 7, gift: true, fascia: side ? 0x9a342c : 0x2c5a94 }); tribune(F, 'w', 0, 140, 9, { sec: 7, gift: true, c1: 0x7f858b, c2: 0x6f757b });
+    tribune(F, 's', 0, 150 + EX * 1.6, 11, { roof: 0x6d757c, sec: 7 + Math.round(EX / 14), gift: true, fascia: side ? 0x9a342c : 0x2c5a94 }); tribune(F, 'w', 0, 140 + EX * 1.6, 9, { sec: 7 + Math.round(EX / 14), gift: true, c1: 0x7f858b, c2: 0x6f757b });
     for (const x of [-R - 9, R + 9]) tower(F, x, R + 9, 27, x < 0 ? Math.PI * 0.75 : -Math.PI * 0.75);
     // 가운데: 충돌 기둥 + 네 면 전광판 탑
     if (!side) {
@@ -316,7 +316,7 @@ function derbyLayouts(H) {
     }
     // 먼 산 (안개에 다 묻히지 않게 안개를 62%까지만) — 채석장: 검은 산 + 연기 나는 화산 · 호수: 눈 덮인 산맥 · 크래시 볼: 도시 불빛 언덕
     {
-      const K = M.layout, n = makeNoise(mulberry32(K === 'quarry' ? 91 : K === 'icelake' ? 92 : 93)), SEG = 120, ROW = 6, R0 = 214, R1 = 262, pos = [], col = [], idx = [], cc = new THREE.Color(), c2 = new THREE.Color();
+      const K = M.layout, n = makeNoise(mulberry32(K === 'quarry' ? 91 : K === 'icelake' ? 92 : 93)), SEG = 120, ROW = 6, R0 = 214 + EX, R1 = 262 + EX, pos = [], col = [], idx = [], cc = new THREE.Color(), c2 = new THREE.Color();
       const P = K === 'icelake' ? { h: 78, lo: 0x6f8496, hi: 0xf4f8fc, snow: 0.34 } : K === 'quarry' ? { h: 66, lo: 0x2e2623, hi: 0x54453c, snow: 9 } : { h: 26, lo: 0x4a5a42, hi: 0x6a7a58, snow: 9 };
       for (let i = 0; i <= SEG; i++) { const a = i / SEG * TAU, cx = Math.cos(a), cz = Math.sin(a); let H0 = P.h * (0.42 + Math.abs(n(cx * 2.1 + 5, cz * 2.1)) * 0.9 + Math.abs(n(cx * 6, cz * 6 + 3)) * 0.42); let vol = 0; if (K === 'quarry') for (const va of [0.9, 0.9 + Math.PI]) { const d = Math.abs(Math.atan2(Math.sin(a - va), Math.cos(a - va))); vol = Math.max(vol, clamp(1 - d / 0.42, 0, 1)); } if (vol) H0 = Math.max(H0, Math.min(112, 40 + vol * 96));
         for (let j = 0; j <= ROW; j++) { const t = j / ROW, y = H0 * Math.pow(t, 1.25) * (1 + (j && j < ROW ? n(cx * 9 + j, cz * 9) * 0.22 : 0)), rr = lerp(R0, R1, t) + n(cx * 7, cz * 7 + j) * 9; pos.push(cx * rr, G0 - 6 + y, cz * rr); cc.setHex(P.lo).lerp(c2.setHex(P.hi), clamp((y / P.h - P.snow * (0.8 + n(cx * 14, cz * 14 + j) * 0.7)) * 5, 0, 1)); if (P.snow > 1) cc.setHex(P.lo).lerp(c2, t * 0.8); cc.multiplyScalar(0.86 + n(cx * 22, cz * 22 + j * 2) * 0.34); if (vol > 0.72 && t > 0.5) cc.lerp(c2.setHex(0xff6a1a), clamp((t - 0.5) * 2, 0, 1) * clamp(Math.sin(a * 90) * 1.6 - 0.2, 0, 1)); col.push(cc.r, cc.g, cc.b); } }
@@ -332,7 +332,20 @@ function derbyLayouts(H) {
     if (A.beamAt) { const mt = new THREE.MeshBasicMaterial({ color: 0xfff2c0, vertexColors: true, transparent: true, opacity: (TIMES[SETTINGS.time] || {}).sunI > 1 ? 0.05 : 0.15, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }), g = new THREE.Group(); for (const s of [0, Math.PI]) { const q = new THREE.CylinderGeometry(9, 0.7, 90, 14, 3, true).rotateX(Math.PI / 2).translate(0, 0, 45), p = q.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const k = Math.pow(1 - p.getZ(i) / 90, 1.4); c.push(k, k, k); } q.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.add(new THREE.Mesh(q.rotateX(0.1).rotateY(s), mt)); } g.position.set(...A.beamAt); w.objects.add(g); A.lamp = g; }
     A.tick = (t) => { ut.value = t; if (A.lamp) A.lamp.rotation.y = t * 0.55; };
   }
-  return { bowl, quarry, icelake, finish };
+  // ---------- v45.5 넓힌 경기장의 바깥 띠: 장애물을 서로 15m 넘게 띄워 놓음 (두 반쪽이 같은 난수 → 180° 대칭) · 렌치 · 부스트 · 발사대도 띠에 더 ----------
+  function ring(F, side) {
+    const r = rng(5501 + EX * 17), q = rng(77 + side), B = R - EX - 10, S = [], K = M.layout, X1 = R - 13, Z1 = R - 27, far = (x, z, d) => S.every((s) => Math.hypot(s[0] - x, s[1] - z) > d && Math.hypot(s[0] + x, s[1] + z) > d);
+    const spot = (d) => { for (let t = 0; t < 300; t++) { const x = (r() * 2 - 1) * X1, z = 7 + r() * (Z1 - 7); if ((Math.abs(x) < B && z < B - 6) || !far(x, z, d)) continue; S.push([x, z]); return [x, z]; } return null; };
+    const ROCKC = 0x5a4f46, big = (x, z, s, cols) => { for (let i = 0; i < 3; i++) F.geo(lump(q, s * (0.8 + q() * 0.4), s * (0.6 + q() * 0.4), s * (0.8 + q() * 0.4), 1, K === 'icelake' ? 0.24 : 0.45), x + (i - 1) * s * 0.55, s * 0.3, z + (q() - 0.5) * s * 0.5, cols[i % cols.length], q() * 6); wallBox(F, x - s * 1.2, z - s * 0.85, x + s * 1.2, z + s * 0.85, s * 0.8); };
+    const pair = (kind, x, z, a, h, col) => { for (const [u, v] of [[-0.8, 0], [0.7, 0.4], [-0.1, 1.3]]) prop(F, side, kind, x + u - a, z + v - a, x + u + a, z + v + a, h, col); };
+    const L = K === 'bowl' ? [(x, z) => wreck(F, x, z, r() * 1.4, CARS[Math.floor(r() * 8)], q), (x, z) => bars(F, side, x - 6, x + 6, z, 4, 0x9a968c), (x, z) => pair('tire', x, z, 0.6, 1.0, 0x1e1f21), (x, z) => container(F, x - 6.1, z - 1.25, x + 6.1, z + 1.25, 1, [[0x2f5a8a, 0x9a4a34, 0x4a6b4a][Math.floor(r() * 3)]]), (x, z) => barsZ(F, side, x, z - 5, z + 5, 4, 0x9a968c), (x, z) => wreck(F, x, z, r() * 1.4, CARS[Math.floor(r() * 8)], q, { van: true }), (x, z) => pair('drum', x, z, 0.34, 0.95, 0xb8352c)]
+      : K === 'quarry' ? [(x, z) => big(x, z, 3.2, [0x3b3430, ROCKC, 0x2c2724]), (x, z) => pair('rock', x, z, 0.75, 1.1, ROCKC), (x, z) => bars(F, side, x - 5, x + 5, z, 3, 0x8a8178), (x, z) => pair('drum', x, z, 0.34, 0.95, 0xb8352c), (x, z) => big(x, z, 2.4, [ROCKC, 0x3b3430]), (x, z) => barsZ(F, side, x, z - 5, z + 5, 3, 0x8a8178)]
+        : [(x, z) => big(x, z, 2.8, [0xeef3f8, 0xd8e2ec]), (x, z) => pair('snow', x, z, 0.55, 1.7, 0xeef3f8), (x, z) => bars(F, side, x - 5, x + 5, z, 3, 0xa4cfe4, 'ice', 1), (x, z) => big(x, z, 2.1, [0xeef3f8, 0xd8e2ec]), (x, z) => barsZ(F, side, x, z - 5, z + 5, 3, 0xa4cfe4, 'ice', 1)];
+    for (let i = 0; i < EX / 12; i++) { const p = spot(24); if (p) dpick(F, p[0], p[1]); const b = spot(24); if (b) dpad(F, b[0], b[1]); } if (EX >= 24) { const p = spot(26); if (p) jpad(F, p[0], p[1]); }
+    for (let i = 0; i < EX * 0.75; i++) { const p = spot(15); if (!p) break; L[i % L.length](p[0], p[1]); }
+    paint(side, (g) => { const u = rng(911 + side), c = { bowl: ['rgba(46,33,22,', 0.32], quarry: ['rgba(24,19,16,', 0.36], icelake: ['rgba(232,243,249,', 0.45] }[K]; track(g, u, EX * 4, 1.5, 0.24, c[0], c[1]); });
+  }
+  return { bowl, quarry, icelake, ring, finish };
 }
 
 // ---------- 경기장 바닥 재질: 지형 메시 그대로 · 경기장 안은 전체 그림(약 10cm/점) × 잔무늬 · 밖은 정점 색 × 잔무늬 ----------
@@ -366,5 +379,5 @@ function derbyGroundMat(w) {
       .replace('#include <fog_fragment>', `${K === 'icelake' ? '#ifdef USE_FOG\n  vec3 dV = normalize(cameraPosition - dW); float dF = pow(1.0 - clamp(dV.y, 0.0, 1.0), 4.0); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * (0.9 + d1 * 0.2), dI * (0.1 + 0.62 * dF));\n  #endif' : ''}${K === 'quarry' ? 'gl_FragColor.rgb += dM * dG * 0.85;' : ''}
   #include <fog_fragment>`);
   };
-  m.customProgramCacheKey = () => 'derbyG-' + K; return m;
+  m.customProgramCacheKey = () => 'derbyG-' + K + F.R; return m;   // F.R: 넓힌 경기장은 셰이더 속 크기 숫자가 다르다
 }

@@ -552,6 +552,7 @@ function pickupItemRaw(c, it, scene, opts = {}) {
     // 내 캐릭터만 계정에 넣는다 (봇은 줍지 않음, 파티원은 자기 기기에서 처리)
     //  v24 탄피 복사 막기: 계정에 넣은 즉시 이어하기 상태도 저장 — 전에는 5초마다만 저장해, 줍고 곧바로 앱을 끄면 되살린 경기에 주머니가 다시 있었다
     const n = it.count; removeItem(it);
+    if (c.isPlayer && roomMatch()) return { ok: true, msg: `${GOLD_NAME} — 초대 방 경기에서는 모이지 않습니다` };
     if (c.isPlayer) { c.goldN = (c.goldN || 0) + 1; c.goldAmt = (c.goldAmt || 0) + n; Eco.found(n); if (Audio.gacha) Audio.gacha('small', 2); try { Resume.save(); } catch (e) { /* */ } }
     return { ok: true, msg: `${GOLD_NAME} +${n}` };
   }

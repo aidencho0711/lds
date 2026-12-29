@@ -70,7 +70,7 @@ const Loading = (() => {
     e.ldSat.className = 'ld-sat acq';
     e.ldTitle.textContent = String(o.title || '').replace(/\s*\(.*\)$/, '');
     e.ldSub.textContent = o.sub || '';
-    const M = o.mapId && MAPS[o.mapId]; e.ldKm.textContent = !M ? '' : M.arena ? (M.wall ? `${M.wall * 2}×${M.wall * 2}m` : '72×72m') : mapKm(o.mapId); e.ldKm.hidden = !M;
+    const M = o.mapId && MAPS[o.mapId]; e.ldKm.textContent = !M ? '' : M.arena ? `${arenaSide(o.mapId, o.an)}×${arenaSide(o.mapId, o.an)}m` : mapKm(o.mapId); e.ldKm.hidden = !M;
     e.ldOp.textContent = 'OP-' + String(((M ? M.seed : 4093) * 7 + 1009) % 10000).padStart(4, '0');
     e.ldLog.textContent = ''; e.ldPois.textContent = ''; e.ldTag.textContent = ''; e.ldPos.textContent = 'X +000 · Z +000'; e.ldGsd.textContent = 'GSD —';
     e.ldPhase.textContent = '위성 연결 중'; e.ldPct.textContent = '0'; e.ldRule.style.transform = 'scaleX(0)'; e.ldCancel.hidden = true;
@@ -122,7 +122,7 @@ const Loading = (() => {
   // 맵을 알게 됨: 보이는 범위(아레나는 72m 경기장만 크게) · 지형 캔버스 크기 = 보이는 높이맵 칸 수(96~512) · 열/줄 → 높이맵 칸 번호
   function attach(w) {
     S.w = w; S.pal = null;   // 색표는 첫 줄을 칠할 때 (paint)
-    const M = MAPS[w.mapId] || {}, span = M.arena ? (M.wall ? M.wall * 2 + 24 : 100) : SIZE, x0 = -span / 2;
+    const M = MAPS[w.mapId] || {}, span = M.arena ? (M.wall ? M.wall * 2 + 24 : 100) + ARENA_EXT * 2 : SIZE, x0 = -span / 2;
     S.view = { x0, z0: x0, span }; E.ldSat.classList.toggle('zoom', !!M.arena);   // zoom: 아레나 — 미니맵 뒤에도 구조물 표시를 남김 (미니맵만으로는 바닥 무늬에 묻힘)
     const R = S.R = Math.round(clamp(Math.ceil(span / HF_RES) + 1, 96, 512));
     E.ldTerr.width = E.ldTerr.height = R; E.ldTree.width = E.ldTree.height = R; S.treeImg = null; S.treeN = 0; S.py = 0;

@@ -158,7 +158,7 @@
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v45.4</div>
+    <div class="bs-ver">v45.5</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -586,7 +586,8 @@
         </div>
         <div class="lb-launch">
           <div class="news-card" id="newsCard" role="button" tabindex="0" aria-label="소식"><span class="news-img" id="newsImg"></span><span class="news-shade"></span><span class="news-body" id="newsBody"><span class="news-tag" id="newsTag">업데이트</span><b class="news-h" id="newsTitle"></b><span class="news-s" id="newsSub"></span></span><span class="news-nav"><i id="newsPrev" role="button" aria-label="이전 소식">‹</i><em id="newsCnt"></em><i id="newsNext" role="button" aria-label="다음 소식">›</i></span><span class="news-cta" id="newsCta"></span><span class="news-bar"><i id="newsBar"></i></span></div>
-          <button class="train-btn" id="trainBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg><span><b>훈련장</b><small>에임 연습 · 모든 총기 · 모든 차량</small></span><i>›</i></button>
+          <div class="lb-duo"><button class="train-btn" id="trainBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg><span><b>훈련장</b><small>모든 총 · 차 연습</small></span><i>›</i></button>
+            <button class="train-btn room-btn" id="roomBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12c0-.9-.8-1.5-1.8-1.5h-4.9L9.9 3H7.6l2.3 7.5H5.8L4.2 8.4H2.4L3.5 12l-1.1 3.6h1.8l1.6-2.1h4.1L7.6 21h2.3l4.9-7.5h4.9c1 0 1.8-.6 1.8-1.5z"/></svg><span><b>초대 방</b><small>코드로 최대 30명</small></span><i>›</i></button></div>
           <button class="map-card" id="mapCard" type="button" data-ui="mapPick">
             <span class="mc-img" id="mcImg"></span>
             <span class="mc-top" id="mcTop">솔로 · 3인칭</span>
@@ -618,6 +619,9 @@
     <div id="partyBar" class="party-bar" hidden></div>
     <div id="inviteBox" class="invite-box"></div>
   </section>
+
+  <!-- v45.5 초대 방 (10_roomui.js 가 안을 그림) -->
+  <section id="roomPanel" class="overlay rm" hidden></section>
 
   <!-- 계정 (로그인 / 회원가입) -->
   <section id="acctPanel" class="overlay" hidden>

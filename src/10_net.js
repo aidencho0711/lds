@@ -16,6 +16,9 @@
 //  리콜(08_recall.js): 'rc' — 등록 요청은 방장에게, 방장이 확인해 승인을 모두에게. 되살리기는 그 캐릭터의 주인 기기
 //  팀 핑(09_player_ping.js, v23): 'pg' — 찍은 사람의 핑·마커 상태 통째로, 같은 팀 사람마다(to) + 방장(팀원 봇). 방장이 받는 사람에게 넘긴다
 //   (옛 화면은 모르는 사건을 버릴 뿐 깨지지 않아 NET_VER 는 올리지 않음 — 서로 핑만 안 보인다)
+//  초대 방(v45.5 · cfg.room — 10_room.js): 최대 30명. 연결은 방이 로비부터 갖고 있고(별 모양) 경기마다 그 위에 r·u 채널만 새로 연다 · 방장(서버 역할)이 바뀌는 것도 방이 정한다
+//   · 상태는 숫자 바이트(10_netbin.js) · 가까울수록 자주(20·10·5·2번) · 총 쏘기·휘두르기는 상태 묶음에 · 사건은 초당 30번까지 묶어 보낸다
+//   · 전원 사람: 나간 사람 자리를 봇으로 채우지 않는다 (outize)
 //  채널 서명(v24): 채널(파티·로비·매칭)은 들어온 누구나 읽고 보내며 보낸 사람(from)도 보내는 화면이 적는다 → 직접 연결이 열리면 그 연결로만
 //   서로 무작위 키(ky)를 건네고, 중계('g')·매칭 채널 'bye' 에 그 키로 만든 서명을 붙인다 (아래 '채널 메시지 서명')
 //  기기 키(v24.3): 온라인 매칭은 기기마다 ECDH 공개 키를 서버가 주인을 보증하는 줄 표(mm_join)·경기 설정(mm_cfg)에 두고, 두 사람만 만드는 키로
@@ -27,7 +30,7 @@
 //  5 = v32 새 칼덴 섬(아이언리지를 합침 — 월드가 다름) · 문·울타리 'dz' (welcome·rjs·rsy 의 dz 상태)
 //  8 = v37 차량 난투 경기장 3곳(cfg.arena) · 말 · 새 'dmx' 신호(불화살 ar · 최후의 돌격 ls · 관중 선물 gf)
 //  17 = v44 차량 난투 8 대 8 · 넓어진 경기장 · 새 차 셋 · 새 'dmx' 신호(작살 hk · 얼음 구멍 dp · 얼음 깨짐 tw)
-const NET_VER = 20 + (LD_DEMO ? 1000 : 0);   // 데모 빌드(00_channel.js)는 +1000 — 매칭 대기열 · 경기 설정이 운영 화면과 섞이지 않게 · v45.3: 20 — 새 부착물 16종(바닥 전리품 · 부착물 목록이 다름) · v44.5: 19 — 총알이 날아감(탄속 · 탄낙 — 'shot' 이 닿은 곳 대신 쏜 방향을 보냄)으로 옛 화면과 나눔 · v44.21: 18 — 도로 마무리(도로 밑 · 길 옆 땅 높이 · 산길 굽이) · 기지 철조망 문 · 차 놓는 자리가 달라져 옛 화면과 나눔 · v42.6: 16 — 도로 다듬기(02_world_road.js — 도로 밑 높이맵 · 표면이 달라져 같은 자리 땅 높이가 다름)로 옛 화면과 나눔 · v42.1: 15 — 새 차종 2인승 세단(옛 화면은 coupe 를 몰라 차량 목록이 어긋남)으로 옛 화면과 나눔 · v42: 14 — 새 차종 버기(옛 화면은 buggy 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v40: 13 — 새 차종 자전거(옛 화면은 bike 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v37.5: 12 — 같이 하기 경기의 개발자 치트('dv' 사건 · 자기장 멈춤 fz)로 옛 화면과 나눔 · v37.4: 11 — 세단 · UAZ · 픽업 강화(받는 피해 · 기절 · 불 — 기기마다 자기 차 피해)로 옛 화면과 나눔 · v37.3: 10 — 말 내구도 · 번개 질주(번개 자국 · 천둥 폭음 — 기기마다 자기 차 피해)가 달라져 옛 화면과 나눔 · v37.1: 9 — 말 천둥 창(새 사건 th) · 말 능력치가 달라져 옛 화면과 나눔 · v35: 6 — 새 게임 종류(난투전)를 옛 화면이 받으면 경기를 열지 못하므로 버전을 나눔
+const NET_VER = 21 + (LD_DEMO ? 1000 : 0);   // 데모 빌드(00_channel.js)는 +1000 — 매칭 대기열 · 경기 설정이 운영 화면과 섞이지 않게 · v45.5: 21 — 초대 방(cfg.room · 인원만큼 넓힌 경기장)으로 옛 화면과 나눔 · v45.3: 20 — 새 부착물 16종(바닥 전리품 · 부착물 목록이 다름) · v44.5: 19 — 총알이 날아감(탄속 · 탄낙 — 'shot' 이 닿은 곳 대신 쏜 방향을 보냄)으로 옛 화면과 나눔 · v44.21: 18 — 도로 마무리(도로 밑 · 길 옆 땅 높이 · 산길 굽이) · 기지 철조망 문 · 차 놓는 자리가 달라져 옛 화면과 나눔 · v42.6: 16 — 도로 다듬기(02_world_road.js — 도로 밑 높이맵 · 표면이 달라져 같은 자리 땅 높이가 다름)로 옛 화면과 나눔 · v42.1: 15 — 새 차종 2인승 세단(옛 화면은 coupe 를 몰라 차량 목록이 어긋남)으로 옛 화면과 나눔 · v42: 14 — 새 차종 버기(옛 화면은 buggy 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v40: 13 — 새 차종 자전거(옛 화면은 bike 를 몰라 차량 목록이 어긋남)로 옛 화면과 나눔 · v37.5: 12 — 같이 하기 경기의 개발자 치트('dv' 사건 · 자기장 멈춤 fz)로 옛 화면과 나눔 · v37.4: 11 — 세단 · UAZ · 픽업 강화(받는 피해 · 기절 · 불 — 기기마다 자기 차 피해)로 옛 화면과 나눔 · v37.3: 10 — 말 내구도 · 번개 질주(번개 자국 · 천둥 폭음 — 기기마다 자기 차 피해)가 달라져 옛 화면과 나눔 · v37.1: 9 — 말 천둥 창(새 사건 th) · 말 능력치가 달라져 옛 화면과 나눔 · v35: 6 — 새 게임 종류(난투전)를 옛 화면이 받으면 경기를 열지 못하므로 버전을 나눔
 // 받은 피해('hit')의 상한 = 이 게임에서 한 번에 줄 수 있는 가장 큰 피해 — 불러올 때 표에서 계산 (판처파우스트 직격 ITEMS.pzf.dmg 가 가장 큼)
 //  보내는 값은 머리(×2.1)·기절 중 머리(×1.5)·방어구를 셈하기 전 피해(맞은 쪽 applyDamage 가 곱함)라 그 전 값끼리 견준다:
 //  총 ITEMS dmg(산탄은 한 알씩 · 거리 감쇠 ≤ 1 · pzf = 직격) · 근접 무기 ITEMS dmg(머리는 ×0.72 로 줄여 보냄) · 주먹 PUNCH · 폭발 BLAST_DMG ·
@@ -323,7 +326,7 @@ const Net = (() => {
     if (N) close(true);
     if (G.state === 'play' || G.state === 'result') { $('resultPanel').hidden = true; disposeMatch(); G.state = 'lobby'; }
     // 이번 경기만 방장 설정 (저장하지 않음). 온라인 매칭은 모르는 사람의 설정이므로 끝나면 내 설정으로 되돌린다
-    const own = cfg.mm ? Object.assign({ game: SETTINGS.game }, ...Object.keys(cfg.s).map((k) => ({ [k]: SETTINGS[k] }))) : null;
+    const own = cfg.mm || cfg.room ? Object.assign({ game: SETTINGS.game }, ...Object.keys(cfg.s).map((k) => ({ [k]: SETTINGS[k] }))) : null;
     for (const k in cfg.s) SETTINGS[k] = cfg.s[k];
     SETTINGS.map = mapIdOf(SETTINGS.map);   // v32 없어진 맵 id (아이언리지) → 칼덴 섬
     SETTINGS.game = cfg.game;
@@ -331,14 +334,14 @@ const Net = (() => {
     N = { cfg, host: cfg.host === Cloud.uid, me: Cloud.uid, myIdx, peers: new Map(), quiet: 0, applying: 0, seq: 0, uidBase: (myIdx + 1) * 1e7, uidN: 0, own,
       items: new Map(), vehs: [], outB: [], tickT: 0, zoneT: 0, t0: now(), welcomed: false, ended: false, ready: false, hiT: 0, gone: new Set(), byeU: new Set(), epoch: 0, mig: false, claimN: 0, claimT: 0, lost: 0, lostDt: 0, lostQ: 0, lostTold: false, stats: { tx: 0, rx: 0, bad: 0, xb: 0 }, myKeys: [],
       x: rj && rj.x && rj.x.mid === cfg.mid && rj.x.me === Cloud.uid ? rj.x : xNew(Cloud.uid, cfg.mid) };   // gone: 나간 사람 · epoch·mig: 방장 넘겨받은 횟수 · claim: 새 방장 알림 · lost: 파티원 — 방장이 아직 경기 중인 내 캐릭터를 봇에게 넘긴 시각('own' · 0 = 아님) · stats.bad: 서명이 안 맞아 버린 채널 메시지 (xb: 그중 봉투) · myKeys: 방장에게 쓴 내 키들 (다시 들어오기 증명 — rjKeys) · x: v24.3 봉투 문맥 (다시 들어오기는 방장을 찾을 때 만든 것 — probe)
-    lastX = N.x;
+    lastX = N.x; if (cfg.room) { N.room = cfg.room; N.bm = new Map(); N.fxB = []; N.flT = 0; }   // bm: 받은 숫자 묶음의 마지막 드문 칸·자리 (10_netbin.js) · fxB: 이번 틱에 보낼 보이기 사건
     // v24.3 기기 키: cfg.ek 의 내 칸이 이 기기 키면 상대마다 두 사람 키를 만든다(비동기 · 몇 ms) — 그동안 온 채널 메시지는 모아 두었다가(kq) 만든 뒤 차례로 (확인 없이 먼저 받지 않게)
     if (!N.x.K.size && cfg.ek && DK && oget(cfg.ek, N.me) === DK.pub) {
       const n0 = N; n0.kq = [];
       xKeys(n0.x, cfg, DK).then(() => { if (N !== n0 || !n0.kq) return; const q = n0.kq; n0.kq = null; for (const [f, m] of q) { try { f(m); } catch (e) { console.warn('신호 처리', e); } } if (n0.hiW) { n0.hiW = false; hi(); } });
     }
     // 돌아온 사람: 'hi'를 방장이 offer 할 때까지 되풀이(mig) · 파티 경기는 파티 채널에 없으므로 신호를 로비 채널로(lob)
-    if (rj) { N.rj = rj; N.hold = true; N.mig = true; N.epoch = rj.ep || 0; N.lob = !cfg.mm; }
+    if (rj) { N.rj = rj; N.hold = true; N.mig = !cfg.room; N.epoch = rj.ep || 0; N.lob = !cfg.mm && !cfg.room; }
     G.net = N; G.netAuthority = () => !N || N.host;
     // 온라인 매칭: 이 경기 채널로 신호. 방장은 파티원이 '들어왔다(hi)'고 알릴 때 연결을 시작한다 (채널에 늦게 들어온 사람이 신호를 놓치지 않게)
     if (cfg.mm) MM.chOpen(cfg.mm, onMM, () => { if (N && !N.host) hi(); });
@@ -354,6 +357,7 @@ const Net = (() => {
   // 신호·중계 보내기: 온라인 매칭은 경기 채널, 파티는 파티 채널
   //  v23: 파티 경기에 다시 들어온 사람(파티 채널에 없음)과는 로비 채널로 — 받는 사람(to)이 그런 사람이거나 내가 돌아온 사람이면
   function bus(k, d) {
+    if (N && N.room) return Room.bus(k, d);   // 초대 방: 중계('g')만 — 신호는 방이 따로 (10_room.js)
     if (N && !viaMM()) {
       const to = d && d.to;
       if (to) { const p = N.peers.get(to); if (N.lob || (p && p.lob)) return lobSend(to, k, d); }
@@ -394,7 +398,7 @@ const Net = (() => {
     const host = cfg.host, me = Cloud.uid;
     const roster = cfg.roster.map((r) => { const o = Object.assign({}, r); if (r.human) o.net = charNet(r.uid); else if (host !== me) o.net = charNet(host); return o; });
     const mr = cfg.roster.find((r) => r.uid === me);
-    return { type: cfg.game, seed: cfg.seed, arena: cfg.arena, roster, loadout: cfg.loadout, myId: mr ? mr.id : 0 };
+    return { type: cfg.game, seed: cfg.seed, arena: cfg.arena, roster, loadout: cfg.loadout, myId: mr ? mr.id : 0, room: !!cfg.room, an: cfg.an, kt: cfg.kt };
   }
   // 배틀로얄 캐릭터의 net 정보
   function charNet(owner) { return { owner, mine: owner === Cloud.uid, buf: [], life: -1 }; }
@@ -413,6 +417,7 @@ const Net = (() => {
   function newPeer(uid, offerer, defer) {
     const p = { uid, pc: null, r: null, u: null, open: false, relay: false, t0: now(), lastRx: now(), pend: [], oid: 0, offerT: 0, name: (N.cfg.humans.find((h) => h.uid === uid) || {}).name || '?',
       ks: newKey(), tn: 0, kr: null, rb: 0, rm: 0, rs: null, dcRx: 0 };
+    if (N.room) { const n0 = N; setTimeout(() => { if (N === n0 && N.peers.get(uid) === p) roomDc(p); }, 0); return p; }
     if (!defer) makePc(p, offerer);
     return p;
   }
@@ -430,19 +435,48 @@ const Net = (() => {
       } else pc.ondatachannel = (e) => { if (p.pc !== pc) return; if (e.channel.label === 'r') p.r = e.channel; else p.u = e.channel; setupDc(p, e.channel); };
     } catch (e) { console.warn('WebRTC 사용 불가', e); p.relay = true; p.needHello = true; }
   }
+  // ---------- 초대 방 연결 (v45.5 · 10_room.js) ----------
+  //  방이 가진 연결(RTCPeerConnection) 위에 이 경기 채널 둘을 연다 — 다시 신호를 주고받지 않으므로 서버 실시간 메시지를 쓰지 않는다
+  //  · 방장이 열고(r|경기 · u|경기) 파티원은 받은 채널을 잡는다. 방의 연결이 끊겼다 다시 이어지면 방이 roomLink 를 불러 새 채널로 바꾼다
+  function roomDc(p) {
+    const L = Room.link(p.uid); if (!L) return;
+    if (L.relay) { if (!p.relay) { p.relay = true; hello(p); linkUp(p); } return; }
+    if (!L.pc || p.lk === L.pc) return;
+    const drop = p.r; if (drop) { for (const d of [p.r, p.u]) if (d) { d.onopen = d.onclose = d.onmessage = null; try { d.close(); } catch (e) { /* */ } } p.r = p.u = null; if (N.host) p.miss = true; }   // miss: 끊긴 사이 못 받은 사건이 있을 수 있음 → 다시 열리면 지금 상태를 통째로 (resync)
+    p.open = false; p.relay = false; p.lk = L.pc; p.t0 = p.lastRx = now();
+    if (N.host) {
+      try { p.r = L.pc.createDataChannel('r|' + N.cfg.mid, { ordered: true }); p.u = L.pc.createDataChannel('u|' + N.cfg.mid, { ordered: false, maxRetransmits: 0 }); setupDc(p, p.r); setupDc(p, p.u); }
+      catch (e) { console.warn('경기 채널', e); p.lk = null; }
+    } else Room.take(p.uid, N.cfg.mid, (ch, buf) => { if (!N || p.lk !== L.pc) return; if (ch.label[0] === 'r') p.r = ch; else p.u = ch; setupDc(p, ch); if (ch.readyState === 'open') ch.onopen(); for (const d of buf) recv(p, d, true); });
+  }
+  // 방이 알림: 그 사람과의 연결이 (다시) 생김 · fresh: 새로 연 화면(새로고침 등)이라 경기를 처음부터 다시 만든다 → 지금 상태를 통째로 (다시 들어오기와 같은 길)
+  function roomLink(uid, fresh) {
+    if (!N || !N.room || N.ended) return; let p = N.peers.get(uid);
+    if (fresh && N.host) { if (!N.cfg.humans.some((h) => h.uid === uid)) return; if (p) closePeer(p); p = newPeer(uid, true, true); p.rj = true; p.rjAt = now(); N.peers.set(uid, p); N.gone.delete(uid); N.rjKeep = now() + 40; return; }
+    if (p) { if (p.lk && Room.link(uid) && p.lk !== Room.link(uid).pc) p.miss = N.host; roomDc(p); }
+  }
+  // 돌아온 사람이 지금 상태를 못 받았다고 함 (그사이 방장이 바뀜) → 한 번 더
+  function roomRj(uid) {
+    if (!N || !N.room || !N.host || !N.ready || N.ended) return; const p = N.peers.get(uid); if (!p) { roomLink(uid, true); return; }
+    if (now() - (p.rjT || -9) < 4) return; p.rjT = now(); p.rj = true; p.left = p.bye = false; N.gone.delete(uid); N.rjKeep = now() + 40; if (p.open || p.relay) welcome(p);
+  }
+  // 방이 알림: 그 사람이 경기에서 나감 (방을 나감 · 끊긴 채 돌아오지 않음)
+  function roomGone(uid, sure) { if (!N || !N.room || uid === N.cfg.host) return; const p = N.peers.get(uid); if (p && sure) p.bye = true; peerLeft(uid, undefined, sure); }
+  // 방이 알림: 서버 역할 기기가 바뀜 → 경기 방장도 그 기기로 (Net 이 스스로 고르지 않는다 — 방의 서버 역할 기기 = 경기 방장)
+  function roomHost(uid) { if (!N || !N.room || N.ended || N.cfg.host === uid) return; const old = N.cfg.host; N.gone.add(old); if (uid === N.me) takeOver(old); else follow(uid, old); }
   // 방장: (다시) 연결 시작
   function offer(p) { try { if (p.pc) p.pc.close(); } catch (e) { /* */ } p.oid++; p.offerT = now(); p.pend = []; p.r = p.u = null; makePc(p, true); }
   function setupDc(p, dc) {
     // 열리면 먼저 이 연결로 내 키를 건넨다 (v24 채널 서명 — 이 뒤 중계·'bye' 를 상대가 확인할 수 있게)
     //  openT: 열린 때 (키 없는 상대의 늦게 온 중계를 1.5초 동안은 받는다 — relayOk) · held: 중계 틱을 기다리던 사건은 이 연결로 바로 (중계가 끝나 다음 중계 틱이 오지 않으므로 — 전에는 사라졌다)
-    dc.onopen = () => { if (!N) return; if (p.r && p.r.readyState === 'open') { p.open = true; p.openT = now(); if (p.relay) { p.relay = false; } sendTo(p, { ky: [p.ks, p.tn] }, true); if (p.held && p.held.length) sendTo(p, { e: p.held.splice(0) }, true); hello(p); linkUp(p); } };   // N 없음: 나간 뒤 0.4초 안에 열린 연결 (곧 닫힘)
-    dc.onmessage = (e) => recv(p, e.data, true);
-    dc.onclose = () => { if (p.open) { p.open = false; if (N && !N.ended) toRelay(p, 'closed'); } };
+    dc.onopen = () => { if (!N) return; if (p.r && p.r.readyState === 'open') { p.open = true; p.openT = now(); if (p.relay) { p.relay = false; } sendTo(p, { ky: [p.ks, p.tn] }, true); if (p.held && p.held.length) sendTo(p, { e: p.held.splice(0) }, true); hello(p); linkUp(p); if (N.room && N.host && p.miss && !p.rj && p.helloSeen) resync(p); } };   // N 없음: 나간 뒤 0.4초 안에 열린 연결 (곧 닫힘)
+    dc.onmessage = (e) => recv(p, e.data, true); if (N && N.room) dc.binaryType = 'arraybuffer';
+    dc.onclose = () => { if (p.open) { p.open = false; if (N && !N.ended) { if (N.room) p.miss = N.host; else toRelay(p, 'closed'); } } };   // 초대 방: 방이 다시 잇는다
   }
   // 중계로 바꾸지 않는 연결: 나간 사람(left — 'bye' · 20초 끊김 · 파티 채널 알림 · 버전 다름 · 넘겨받을 때 봇이던 사람) · 지금 자리가 아닌 지난 연결(다시 들어오기·방장 넘겨받기로 바뀐 자리에 늦게 온 닫힘 알림)
   //  예전엔 나간 사람의 연결이 닫히면 중계로 바꿔 「서버 중계로 전환」 알림을 띄우고 경기 끝까지 0.2초마다 보냈다 (실시간 메시지 한도 = 프로젝트 전체 초당 100개)
   //  예외: 'bye' 없이 나간 것으로 본 사람이 중계로 보내오면(peer-relay — 잠깐 끊겼다 돌아옴) 바꾼다 · 알림 없이 (곧 unbotize 의 「다시 연결되었습니다」)
-  function toRelay(p, why) { if (p.relay || p.bad || !N || N.peers.get(p.uid) !== p || (p.left && (p.bye || why !== 'peer-relay'))) return; p.relay = true; console.warn('중계 전환', p.uid, why); if (!N.ended) { if (!p.left) HUD.toast(`${p.name}님과 직접 연결이 안 되어 서버 중계로 전환합니다 (움직임이 덜 부드러울 수 있음)`, 'warn'); hello(p); linkUp(p); } }
+  function toRelay(p, why) { if (N && N.room && !(Room.link(p.uid) || {}).relay) return; if (p.relay || p.bad || !N || N.peers.get(p.uid) !== p || (p.left && (p.bye || why !== 'peer-relay'))) return; p.relay = true; console.warn('중계 전환', p.uid, why); if (!N.ended) { if (!p.left) HUD.toast(`${p.name}님과 직접 연결이 안 되어 서버 중계로 전환합니다 (움직임이 덜 부드러울 수 있음)`, 'warn'); hello(p); linkUp(p); } }
   // 연결이 생기면: 밀린 사건 전송, 방장은 인사를 받았던 파티원에게 현재 상태
   function linkUp(p) {
     if (p.q && p.q.length) { const q = p.q.splice(0); for (const m of q) sendTo(p, m, true); }
@@ -515,7 +549,7 @@ const Net = (() => {
     }
   }
   function sendTo(p, obj, reliable) {
-    if (!p.open && !p.relay) { if (reliable) { (p.q || (p.q = [])).push(obj); if (p.q.length > 300) p.q.shift(); } return; } // 아직 연결 전: 중요한 것만 모아 둔다
+    if (!p.open && !p.relay) { if (reliable) { (p.q || (p.q = [])).push(obj); if (p.q.length > 300) { p.q.shift(); p.miss = N.host; } } return; } // 아직 연결 전: 중요한 것만 모아 둔다
     const s = typeof obj === 'string' ? obj : JSON.stringify(obj);
     N.stats.tx += s.length;
     if (p.open && !p.relay) {
@@ -551,7 +585,8 @@ const Net = (() => {
 
   // ---------- 사건(이벤트) 큐 ----------
   // to: 받을 사람 uid (없으면 모두). 파티원은 방장에게만 보내고, 방장이 받는 사람에게 넘긴다
-  function ev(e, to) { if (!N) return; if (to && to === N.me) { handle(e, N.me); return; } e.to = to || undefined; N.outB.push(e); }
+  function ev(e, to) { if (!N) return; if (to && to === N.me) { handle(e, N.me); return; } if (N.room && !to && FXK.has(e.k)) { if (N.fxB.length < 200) N.fxB.push(e); return; } e.to = to || undefined; N.outB.push(e); }
+  const FXK = new Set(['shot', 'pu']);   // 초대 방: 보이기만 하는 사건 — 상태 묶음에 숫자로 (10_netbin.js · tick)
   // 나간 사람(left)에게 보내지 않을 때(quiet): 'bye' 를 보낸 사람 · 중계 · 연결이 닫힌 사람 (파티원 기기는 방장이 left 면 늘)
   //  'bye' 없이 나간 것으로 본 사람(20초 끊김 · 파티 채널 알림 · 넘겨받을 때 봇이던 사람)과 데이터 채널이 아직 열려 있으면 그대로 보낸다 — 데이터 채널은 실시간 한도와 상관없고,
   //  화면만 멈췄던(받기는 그대로) 그 기기가 아이템·보급·주인 바뀜을 놓치지 않고, 받은 지 20초 판정으로 방장을 넘겨받지도 않게
@@ -560,6 +595,7 @@ const Net = (() => {
   function flush(force) {
     if (!N || !N.outB.length) return;
     const list = N.outB.splice(0);
+    if (N.host && N.room) { flushRoom(list, force); return; }
     if (N.host) {
       // 나간 사람(left): 조용한 사람(quiet)에게는 'bye' 사건만 (한 번씩이라 중계여도 바로 — 'bye' 없이 나간 것으로 본 사람이 돌아오면 그사이 나간 사람·나가는 방장이 고른 다음 방장을 안다) · 'bye' 를 보낸 사람에게는 아무것도
       //  데이터 채널이 열린 사람에게는 다 보내되 그 사람 캐릭터의 'own'(botize · 넘겨받은 방장의 adopt)만 뺀다 → 그 기기는 자기 캐릭터를 계속 움직여 상태를 보내고 방장이 그 상태로 unbotize
@@ -569,14 +605,31 @@ const Net = (() => {
     } else { const p = N.peers.get(N.cfg.host); if (p && !p.left) { if (p.relay && !force) { (p.held || (p.held = [])).push(...list); return; } sendTo(p, { e: list }, true); } }
   }
 
+  // 초대 방 방장: 사건마다 글자를 한 번만 만들어 받는 사람마다 이어 붙인다 (30명이면 같은 사건을 28번 JSON 으로 만들던 것) · 보낸 사람은 uid 대신 명단 번호(fi)로
+  function flushRoom(list, force) {
+    const S = list.map((e) => { if (e.from === undefined) return JSON.stringify(e); const o = Object.assign({}, e), i = N.cfg.humans.findIndex((h) => h.uid === e.from); delete o.from; if (i >= 0) o.fi = i; else o.from = e.from; return JSON.stringify(o); });
+    for (const [uid, p] of N.peers) {
+      const q = quiet(p); let s = '', n = 0;
+      const put = () => { if (n) { const m = '{"e":[' + s.slice(1) + ']}'; if (p.open || p.relay) sendTo(p, m, true); else { (p.q || (p.q = [])).push(m); if (p.q.length > 300) { p.q.shift(); p.miss = true; } } } s = ''; n = 0; };
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i]; if ((e.to && e.to !== uid) || e.from === uid) continue;
+        if (!e.rs && (q ? !(e.k === 'bye' && !p.bye) : p.left && e.k === 'own' && humanOf(e.c) === uid)) { if (q && !p.bye) p.miss = true; continue; }
+        if (p.relay && !force && !p.left) { (p.held || (p.held = [])).push(e); continue; }
+        s += ',' + S[i]; n++; if (s.length > 14000) put();
+      }
+      put();
+    }
+  }
+
   // ---------- 받기 ----------
   // dc: 직접 연결(데이터 채널)로 옴 — 상대 키(ky)는 이렇게 온 것만 받는다 (중계는 채널이라 모두가 읽는다)
   const HOST_EV = new Set(['fdrop', 'fdno', 'vadd']);
   function recv(p, data, dc) {
     if (!N || p.bad) return;   // bad: 게임 버전이 달라 내보낸 사람 (verDrop)
-    let m; try { m = typeof data === 'string' ? JSON.parse(data) : data; } catch (e) { return; }
+    let m; const bin = data instanceof ArrayBuffer;
+    try { m = bin ? (N.room ? NetBin.unpack(data, N.bm) : null) : typeof data === 'string' ? JSON.parse(data) : data; } catch (e) { return; }
     if (!m || typeof m !== 'object') return;
-    p.lastRx = now(); N.stats.rx += (data && data.length) || 0;
+    p.lastRx = now(); N.stats.rx += (data && (data.byteLength || data.length)) || 0;
     if (m.s || m.w) p.up = true;   // 경기 상태를 보내기 시작함 = 다 불러옴
     if (dc) { p.dcRx = p.lastRx; if (m.ky) setKey(p, m.ky); }   // 맵을 만드는 중(아래 rj)이어도 키는 먼저
     if (N.rj && !N.ready) return;   // 다시 들어오는 중 · 아직 맵을 만드는 중: 버림 (인사한 뒤 방장이 지금 상태를 통째로 보낸다 — 그 전 사건을 적용하면 아이템 칸이 없어 오류)
@@ -586,6 +639,8 @@ const Net = (() => {
     if (m.v) { const A = ages(m.q); for (const a of m.v) applyVeh(a, A ? T - (A.get(a[0]) || 0) : T); }
     if (m.w) applyWorld(m.w);
     if (m.e) for (const e of m.e) {
+      if (N.room && !N.host && e.fi !== undefined) { const h = N.cfg.humans[e.fi]; e.from = h ? h.uid : p.uid; }
+      if (bin || (N.room && FXK.has(e.k))) { const c = charById(e.c); if (!c || (N.host && ownerOf(c) !== p.uid)) continue; e.from = N.host ? p.uid : ownerOf(c); if (N.host && N.fxB.length < 400) N.fxB.push(e); handle(e, p.uid); continue; }   // 초대 방 보이기 사건 — 자기 캐릭터 것만 (방장: 다음 틱에 다른 사람들에게)
       e.from = N.host ? p.uid : e.from || p.uid;   // 보낸 사람: 방장은 실제로 보낸 파티원으로 (파티원은 남의 사건을 넘기지 않음 — v23 핑처럼 보낸 사람을 믿는 사건을 다른 사람 이름으로 꾸며 넘기지 못하게)
       if (N.host && e.k === 'bye') e.uid = p.uid;   // 'bye' 를 넘길 때 나간 사람(uid)도 실제로 보낸 파티원으로 — 이번 업데이트 전 화면(파티원)은 e.uid 를 읽으므로 꾸민 이름이 그대로 넘어가지 않게
       if (N.host && HOST_EV.has(e.k)) continue;   // v31 방장만 보내는 사건을 파티원이 꾸며 보냄 → 넘기지도 처리하지도 않음
@@ -867,7 +922,7 @@ const Net = (() => {
     let c = charById(a[0]); if (!c) return;
     // 나간 것으로 봤지만 봇에게 넘긴 캐릭터가 없던 사람(경기를 만드는 동안 온 파티 채널 알림 등)이 자기 캐릭터 상태를 보냄 → 다시 같이 하는 사람으로 (unbotize 처럼 — 안 그러면 경기 내내 left 로 남아 보내지 않음)
     if (N.host && p && p.left && !p.bye && !c.botized && c.uid === p.uid && N.peers.get(p.uid) === p) { p.left = false; p.gone = false; N.gone.delete(p.uid); N.byeU.delete(p.uid); resync(p); HUD.toast(`${p.name}님이 다시 연결되었습니다`, 'ok'); }
-    if (N.host && p && c.botized && !p.bye && (c.uid || c.origOwner) === p.uid) { if (c.alive || !(a[6] & FL.alive)) unbotize(c, p); else if (!G.dm || G.dm.duel) lostAgain(c, p); }  // 잠깐 끊겼던 파티원 · 나갔다가 다시 들어온 사람이 돌아옴 (v23: 방장이 바뀌었어도 캐릭터의 사람 uid 로) · 'bye' 를 보낸 연결(p.bye)이 그 뒤에 늦게 도착한 상태로는 되돌리지 않음 (순서 없는 채널 — 다시 들어오면 새 연결) · v24 봇이 맡은 사이 죽은 캐릭터는 살아 있다는 상태로는 돌려주지 않음 (그 사람 기기가 이 사망을 받기 전에 보낸 상태 — 받으면 죽은 상태를 보내 그때 돌려준다 · 그 사망을 놓친 기기에는 다시 보냄 lostAgain · 팀·웨폰 데스매치는 3초 뒤 봇이 부활하면 돌려줌)
+    if (N.host && p && c.botized && !p.bye && (c.uid || c.origOwner) === p.uid) { if (c.alive || (c.out && G.dm) || !(a[6] & FL.alive)) unbotize(c, p); else if (!G.dm || G.dm.duel) lostAgain(c, p); }  // 잠깐 끊겼던 파티원 · 나갔다가 다시 들어온 사람이 돌아옴 (v23: 방장이 바뀌었어도 캐릭터의 사람 uid 로) · 'bye' 를 보낸 연결(p.bye)이 그 뒤에 늦게 도착한 상태로는 되돌리지 않음 (순서 없는 채널 — 다시 들어오면 새 연결) · v24 봇이 맡은 사이 죽은 캐릭터는 살아 있다는 상태로는 돌려주지 않음 (그 사람 기기가 이 사망을 받기 전에 보낸 상태 — 받으면 죽은 상태를 보내 그때 돌려준다 · 그 사망을 놓친 기기에는 다시 보냄 lostAgain · 팀·웨폰 데스매치는 3초 뒤 봇이 부활하면 돌려줌)
     if (!N.host && c.isPlayer) { N.meT = now(); N.meA = a; if (!N.lost) N.lost = N.meT; }   // v24 방장이 내 캐릭터 상태를 보냄 = 방장 기기에서 봇이 움직이는 중 (방장은 주인이 움직이는 캐릭터를 그 주인에게 보내지 않는다 — tick EO) → lost 시작('own' 은 데이터 채널이 열린 나간 사람에게 방장이 보내지 않으므로 — flush) · tick 의 lost 끝내기 · 마지막 상태는 lost 사망 때 몸 자리
     if (mine(c)) return;
     if (N.host && p && ownerOf(c) !== p.uid) return;                // 남의 캐릭터를 대신 보내는 것은 무시
@@ -1176,7 +1231,7 @@ const Net = (() => {
     // 온라인 매칭 파티원: 방장의 offer 가 올 때까지 'hi'를 2.5초마다 다시 (방장이 채널에 늦게 들어온 경우)
     //  v24: offer 를 한 번도 못 받은 채 중계가 됐어도(방장이 12초 안에 offer 하지 못함 → 방장 중계를 받아 이쪽도 중계) 6초마다 5번까지 — 방장이 처음 offer 를 보낸다 (onHi)
     //   · 키를 받은 연결은 묻지 않음 · 5번: 이미 offer 했던 방장 · 이번 업데이트 전 방장은 중계 자리에 offer 하지 않으므로 경기 내내 채널 메시지를 쓰지 않게
-    if ((viaMM() || N.mig) && !N.host) { const hp = N.peers.get(N.cfg.host); if (hp && !hp.open && !hp.kr && !hp.oid && (!hp.relay || (hp.hiR || 0) < 5 || xWait(hp)) && t - N.hiT > (hp.relay ? 6 : 2.5)) { if (hp.relay) hp.hiR = (hp.hiR || 0) + 1; hi(); } }
+    if ((viaMM() || N.mig) && !N.host && !N.room) { const hp = N.peers.get(N.cfg.host); if (hp && !hp.open && !hp.kr && !hp.oid && (!hp.relay || (hp.hiR || 0) < 5 || xWait(hp)) && t - N.hiT > (hp.relay ? 6 : 2.5)) { if (hp.relay) hp.hiR = (hp.hiR || 0) + 1; hi(); } }
     // v24 파티원: 방장이 내 캐릭터를 봇에게 넘긴 채 경기 시간으로 2.5초 (내 상태가 방장에게 닿지 않는 중) → 한 번 알림. 곧 돌려받으면 알리지 않는다
     //  (파티 채널만 잠깐 끊김 · 앱을 바꿨다 돌아옴 — 화면이 멈춘 동안은 세지 않아 돌아오자마자 돌려받으면 조용히)
     //  v24: 방장과는 주고받는데 방장이 내 캐릭터 상태를 1.5초째 보내지 않으면(= 방장 기기에서 더는 봇이 아님) lost 를 끝냄 — 돌려준다는 'own' 을 놓쳤거나 새 방장이 내 캐릭터를 넘겨받지 않은 경우
@@ -1191,11 +1246,12 @@ const Net = (() => {
     // 방장을 넘겨받은 기기: 3초마다 5번 '내가 방장' 알림 (다른 사람을 고른 파티원도 이쪽으로)
     //  v24.53: 그 뒤에도(처음 방장 포함) 'bye' 없이 끊겨 봇이 맡은 사람이 있는 동안 6초마다 — 그 사람 기기가 멈췄다 돌아와 혼자 방장이 되어 있으면(예전 방장 · 혼자 넘겨받은 파티원) 이 알림을 듣고 이 경기로 돌아온다 (rivalHost)
     //   n: 지금 주고받는 사람 수 (서명에는 넣지 않음 — 이번 업데이트 전 화면이 봉투를 그대로 확인하게)
-    if (N.host && !N.ended && t - N.claimT > (N.claimN > 0 ? 3 : 6) && (N.claimN > 0 || strays())) { const c = { uid: N.me, ep: N.epoch, mid: N.cfg.mid, n: talkers(t), r: N.claimN > 0 ? undefined : 1 }; if (N.claimN > 0) N.claimN--; N.claimT = t; c.x = sealAll('host', hostBody(c)); bus('host', c); }   // mid: 이 경기 알림 (v24 — 파티 채널을 두 경기가 함께 쓸 때) · x: v24.3 봉투 (기기 키가 있는 사람마다)
+    if (N.host && !N.room && !N.ended && t - N.claimT > (N.claimN > 0 ? 3 : 6) && (N.claimN > 0 || strays())) { const c = { uid: N.me, ep: N.epoch, mid: N.cfg.mid, n: talkers(t), r: N.claimN > 0 ? undefined : 1 }; if (N.claimN > 0) N.claimN--; N.claimT = t; c.x = sealAll('host', hostBody(c)); bus('host', c); }   // mid: 이 경기 알림 (v24 — 파티 채널을 두 경기가 함께 쓸 때) · x: v24.3 봉투 (기기 키가 있는 사람마다)
     // 연결 시간 초과 → 중계
     for (const p of N.peers.values()) {
       if (!p.open && !p.relay && t - p.t0 > 12) toRelay(p, 'timeout');
-      if ((p.open || p.relay) && t - p.lastRx > (p.up ? 20 : 45) && !p.gone && t - N.t0 > 30) { p.gone = true; peerLeft(p.uid); }
+      if (N.room && !N.host) continue;   // 초대 방 파티원: 방장이 끊긴 것은 방이 알아내 다음 기기를 정한다 (roomHost)
+      if ((p.open || p.relay || N.room) && t - p.lastRx > (p.up ? 20 : 45) && !p.gone && t - N.t0 > 30) { p.gone = true; peerLeft(p.uid); }
     }
     N.tickT -= dt;
     const anyRelay = [...N.peers.values()].some((p) => p.relay && !p.left);   // 나간 사람(아래에서 건너뜀)은 세지 않음
@@ -1214,24 +1270,29 @@ const Net = (() => {
       //  · 바뀌지 않은 것(가만히 선 봇 · 시체)은 0.3초 동안만 매번 보내고 그 뒤 초당 4번(살아 있음) · 1번(시체) — 예전엔 죽은 사람 수십 명을 끝까지 초당 20번씩 보냈다
       //  · 수송기 안: 자리는 수송기를 따라가므로 초당 2.5번 · 차량도 거리로 고르고, 파티원이 모는 차를 다른 파티원에게 넘긴다 (예전엔 넘기지 않아 남의 화면에서는 차가 제자리였다)
       const tn = N.tickN, tm = Math.round(t * 1000), IT = [], me0 = G.player;
-      const item = (o, s, id, a, x) => { if (o._ns !== s) { o._ns = s; o._nc = tn; } x.s = s; x.id = id; x.a = a; x.idle = tn - (o._nc || 0); IT.push(x); };
-      for (const c of mineS) { if (N.hold && c.isPlayer) continue; item(c, JSON.stringify(encChar(c)), c.id, 0, { c }); }   // 돌아오는 중: 방장 상태를 맞추기 전에는 내 캐릭터를 보내지 않음
-      for (const c of others) if (c.net.lastA) item(c, JSON.stringify(c.net.lastA), c.id, Math.max(0, (t - (c.net.sT || t)) * 1000), { c, own: ownerOf(c) });
+      const rm = !!N.room, item = (o, arr, id, a, x) => { const s = JSON.stringify(arr); if (o._ns !== s) { o._ns = s; o._nc = tn; } x.s = s; x.id = id; x.a = a; x.idle = tn - (o._nc || 0); if (rm) x.b = x.v ? NetBin.veh(arr, a) : NetBin.char(o, arr, a, tn); IT.push(x); };   // 초대 방(rm): 숫자 바이트 b (10_netbin.js) · 중계로 붙은 사람에게만 글자 s
+      for (const c of mineS) { if ((N.hold && c.isPlayer) || c.out) continue; item(c, encChar(c), c.id, 0, { c }); }   // 돌아오는 중: 방장 상태를 맞추기 전에는 내 캐릭터를 보내지 않음
+      for (const c of others) if (c.net.lastA) item(c, c.net.lastA, c.id, Math.max(0, (t - (c.net.sT || t)) * 1000), { c, own: ownerOf(c) });
       for (const v of N.vehs) {
         if (!v) continue;
-        if (!vehRemote(v)) { if (v.awake || v.burnT > 0 || v.netDirty) { if (v.awake || v.netDirty === true) v.netDirty = 12; else v.netDirty--; item(v, JSON.stringify(encVeh(v)), v.nid, 0, { v }); } }   // 멈춘 뒤에도 12틱(0.6초) 동안 — 마지막 자리가 한 번 빠져도 맞게
-        else if (N.host && v.lastV && t - v.lastVt < 0.7) item(v, JSON.stringify(v.lastV), v.nid, Math.max(0, (t - v.lastVt) * 1000), { v, own: vehOwner(v) });
+        if (!vehRemote(v)) { if (v.awake || v.burnT > 0 || v.netDirty) { if (v.awake || v.netDirty === true) v.netDirty = 12; else v.netDirty--; item(v, encVeh(v), v.nid, 0, { v }); } }   // 멈춘 뒤에도 12틱(0.6초) 동안 — 마지막 자리가 한 번 빠져도 맞게
+        else if (N.host && v.lastV && t - v.lastVt < 0.7) item(v, v.lastV, v.nid, Math.max(0, (t - v.lastVt) * 1000), { v, own: vehOwner(v) });
       }
       const wj = w ? ',"w":' + JSON.stringify(w) : '', fj = !N.host && me0 && !me0.alive && G.spec ? ',"f":' + G.spec.id : !N.host && N.fSent ? ',"f":-1' : ''; N.fSent = !N.host && !!me0 && !me0.alive && !!G.spec;
+      const fx = rm && N.fxB.length ? N.fxB.splice(0).map((e) => ({ b: NetBin.fx(e), from: e.from, c: charById(e.c), e })) : [];
+      if (fx.length && anyRelay) for (const p of N.peers.values()) if (p.relay && !p.left) {   // 중계로 붙은 사람: 다음 중계 틱에 글자로 (가까운 것만 · 한 번에 24개까지)
+        const pc = charById2(p.uid), X = p.rfx || (p.rfx = []); for (const f of fx) if (X.length < 24 && f.from !== p.uid && !(N.host && pc && f.c && Math.hypot(f.c.pos.x - pc.pos.x, f.c.pos.z - pc.pos.z) > 150)) X.push(f.e);
+      }
       for (const p of N.peers.values()) {
         if (quiet(p)) continue;   // 나간 사람: 'bye' 를 보냄 · 중계 · 연결이 닫힘 → 보내지 않음 (데이터 채널이 열린 사람은 그대로 — quiet)
         if (!(p.open || p.relay) || (p.relay && (!relayTick || xWait(p)))) continue;   // xWait: v24.3 기기 키가 있는데 그 사람 기기를 아직 모름 — 중계 틱(held 사건 포함)을 미룬다
-        sendState(p, pickState(p, IT, tn), '{"t":' + tm, wj + fj);
+        if (rm && !p.relay) sendBin(p, pickState(p, IT, tn), tm, w, !N.host && me0 && !me0.alive && G.spec ? G.spec.id : !N.host ? -1 : undefined, fx);
+        else { if (p.rfx && p.rfx.length) { (p.held || (p.held = [])).push(...p.rfx); p.rfx = []; } sendState(p, pickState(p, IT, tn), '{"t":' + tm, wj + fj); }
       }
       // 방장: 자기장 1초마다
       if (N.host && !G.dm && Zone.cur) { N.zoneT -= 0.05; if (N.zoneT <= 0) { N.zoneT = 1; ev({ k: 'zone', z: zoneSnap() }); } }
     }
-    flush(!anyRelay);
+    if (!N.room || t >= N.flT) { N.flT = t + 0.03; flush(!anyRelay); }   // 초대 방: 초당 30번까지 묶어서 (받는 사람이 많아 묶음 수가 곧 부담)
     // 경기가 끝났는데 다른 사람이 아직 하는 중: 별다른 처리 없음
   }
   // 이 사람에게 이번 틱에 보낼 것: 받는 사람(관전 중이면 보고 있는 캐릭터도)에서 100m 안 = 초당 20번 · 260m = 10번 · 그 밖 = 2번 (멀면 작게 보이고, 받는 쪽이 간격만큼 늦춰 매끄럽게 잇는다)
@@ -1242,9 +1303,9 @@ const Net = (() => {
     for (const x of IT) {
       if (x.own === p.uid) continue;
       const q = (x.c || x.v).pos; let d = pc ? Math.hypot(q.x - pc.pos.x, q.z - pc.pos.z) : 0; if (fc) d = Math.min(d, Math.hypot(q.x - fc.pos.x, q.z - fc.pos.z));
-      let per = d <= 100 ? 1 : d <= 260 ? 2 : 10;
+      let per = N.room ? (d <= 45 ? 1 : d <= 95 ? 2 : d <= 260 ? 4 : 10) : d <= 100 ? 1 : d <= 260 ? 2 : 10;   // 초대 방: 사람이 많아 더 가까이만 자주 (받는 쪽이 간격만큼 늦춰 매끄럽게 잇는다)
       if (x.c) {
-        if (x.c.mode === 'plane' && x.c.alive) per = 8;
+        if (x.c.mode === 'plane' && x.c.alive) per = N.room ? 10 : 8;
         else if (x.idle > 5) per = Math.max(per, x.c.alive ? 5 : 20);
         else if (!x.c.alive) per = 1;
       }
@@ -1273,6 +1334,26 @@ const Net = (() => {
     let i = 0, first = true;
     do { let j = i, m = first ? 60 + tail.length : 20; while (j < L.length && (j === i || m + L[j].s.length + 9 <= 1080)) m += L[j++].s.length + 9; sendTo(p, head + packOf(L, i, j) + (first ? tail : '') + '}', false); i = j; first = false; } while (i < L.length);
   }
+  // 초대 방: 숫자 묶음 (10_netbin.js) — 한 조각 1.1KB 안으로 나누고, 밀리면 이 사람에게 보내는 양(bub 바이트/틱)을 줄여 가까운 것 먼저 (sendState 와 같은 규칙)
+  //  fx: 보이기 사건 — 보낸 사람 것은 빼고 400m 안의 것만
+  function sendBin(p, L, tm, w, f, fx) {
+    const dc = p.u && p.u.readyState === 'open' ? p.u : p.r; if (!dc || dc.readyState !== 'open') return;
+    const bf = dc.bufferedAmount || 0; if (p.bub === undefined) p.bub = 3600;
+    if (bf > 2500) { p.bub = Math.max(300, p.bub * 0.75); if (bf > 5000) { p.sk = (p.sk || 0) + 1; return; } } else if (p.bub < 3600) p.bub = Math.min(3600, p.bub * 1.02 + 8);
+    let n = 0; for (const x of L) n += x.b.length;
+    if (n > p.bub) {
+      const S = p.lt || (p.lt = new Map()), tn = N.tickN; for (const x of L) { x.k = x.v ? 'v' + x.id : x.id; x.r = ((x.d || 0) + 5) / Math.min(20, tn - (S.get(x.k) || tn - 20)); }
+      L = L.slice().sort((a, b) => a.r - b.r); let m = 0, k = 0; while (k < L.length && (m += L[k].b.length) <= p.bub) S.set(L[k++].k, tn);
+      L.length = Math.max(1, k);
+    } else if (p.lt) p.lt = null;
+    const pc = fx.length ? charById2(p.uid) : null, X = []; for (const e of fx) if (e.from !== p.uid && !(pc && e.c && Math.hypot(e.c.pos.x - pc.pos.x, e.c.pos.z - pc.pos.z) > 400) && X.length < 40) X.push(e.b);
+    let i = 0, first = true;
+    do {
+      const C = [], V = []; let m = 24; while (i < L.length && m + L[i].b.length <= 1100) { (L[i].v ? V : C).push(L[i].b); m += L[i++].b.length; }
+      const F = []; while (X.length && m + X[0].length <= 1100) { m += X[0].length; F.push(X.shift()); }
+      const b = NetBin.pack(tm, first ? w : undefined, first ? f : undefined, C, V, F); N.stats.tx += b.byteLength; try { dc.send(b); } catch (e) { console.warn(e); return; } first = false;
+    } while (i < L.length || X.length);
+  }
   function packOf(L, i = 0, j = L.length) {
     let s = '', o = '', v = '', q = '';
     for (; i < j; i++) { const x = L[i], a = x.a >= 1 ? ',' + x.id + ',' + Math.round(x.a) : ''; if (x.v) { v += ',' + x.s; q += a; } else { s += ',' + x.s; o += a; } }
@@ -1293,16 +1374,16 @@ const Net = (() => {
     if (N.gone.has(uid)) return;
     N.gone.add(uid);
     const hm = N.cfg.humans.find((h) => h.uid === uid);
-    if (!N.host && uid === N.cfg.host) { migrate(uid, next); return; }   // 방장이 나감 → 경기는 계속, 다음 사람이 방장
+    if (!N.host && uid === N.cfg.host) { if (N.room) { N.gone.delete(uid); if (p) p.left = false; return; } migrate(uid, next); return; }   // 초대 방: 다음 방장은 방이 정한다 (roomHost)   // 방장이 나감 → 경기는 계속, 다음 사람이 방장
     if (N.host && hm) {
       // 떠난 파티원 캐릭터는 봇이 이어받는다
       const c = CHARS.find((x) => x.net && x.net.owner === uid && !x.botized);
-      if (c) botize(c);
+      if (c) { if (N.room) outize(c); else botize(c); }
       // v24: 정말 나갔으면(sure) 다른 파티원 기기에도 알림 — 연결 'bye' · 서명이 맞는 매칭 채널 'bye'(파티원은 다른 파티원의 채널 'bye' 를 확인할 수 없어 버림 — byeOk) · 버전 다름
       //  → 파티원 N.gone 도 방장과 같아 방장이 바뀔 때 같은 사람을 고른다 · 이번 업데이트 전 화면은 uid 를 읽음. 연결 끊김(20초)·파티 채널 알림으로는 보내지 않는다 —
       //  잠깐 끊긴 사람이 모두의 N.gone 에 들어가면 그사이 방장이 바뀔 때 새 방장이 그 사람 자리를 만들지 않아 돌아와도 붙지 못한다 (keepGone 이 넣지 않는 것과 같은 까닭)
       if (sure) ev({ k: 'bye', uid, from: uid });
-      HUD.toast(`${hm.name}님이 경기를 떠났습니다${c && c.alive ? ' — 봇이 이어서 합니다' : ''}`, 'warn');
+      HUD.toast(`${hm.name}님이 경기를 떠났습니다${!N.room && c && c.alive ? ' — 봇이 이어서 합니다' : ''}`, 'warn');
     }
   }
   // 파티 채널(10_social.js — 파티를 나감 · 접속 표시가 5초 사라짐)이 알린 사람. 파티원 기기에서는 방장이 아닌 사람이 아직 자기 캐릭터를 움직이면
@@ -1341,7 +1422,7 @@ const Net = (() => {
     if (!nh) { hostGone(); return; }
     if (nh === N.me) takeOver(oldHost); else follow(nh, oldHost);
   }
-  function closePeer(p) { try { if (p.pc) p.pc.close(); } catch (e) { /* */ } }
+  function closePeer(p) { try { if (p.pc) p.pc.close(); if (p.lk) for (const d of [p.r, p.u]) if (d) { d.onclose = null; d.close(); } } catch (e) { /* */ } }   // 초대 방(lk): 연결은 방 것 — 이 경기 채널만 닫는다
   function takeOver(oldHost) {
     N.host = true; N.cfg.host = N.me; N.mig = true; N.epoch++; N.lost = 0; N.lostDt = 0; N.lostQ = 0; N.lostTold = false;   // 이제 내가 방장 — 내 캐릭터를 맡을 다른 방장은 없다
     G.netAuthority = () => !N || N.host;
@@ -1358,10 +1439,11 @@ const Net = (() => {
     for (const hm of N.cfg.humans) if (hm.uid !== N.me && !N.gone.has(hm.uid)) { const p = newPeer(hm.uid, true, true); if (CHARS.some((c) => c.human && c.uid === hm.uid && c.botized)) p.left = true; N.peers.set(hm.uid, p); }
     N.zoneT = 0; N.claimN = 5; N.claimT = 0; N.t0 = now();
     if (G.state === 'result') G.bgSim = true;   // 결과 화면에 있던 사람이 넘겨받으면 뒤에서 경기를 돌린다
-    HUD.toast('방장이 나가서 이 기기가 경기를 이어받았습니다 — 경기는 계속됩니다', 'ok');
+    HUD.toast(N.room ? '이 기기가 경기 연결을 이어받았습니다 — 경기는 계속됩니다' : '방장이 나가서 이 기기가 경기를 이어받았습니다 — 경기는 계속됩니다', 'ok');
   }
   // 봇·나간 사람 캐릭터를 이 기기가 맡음 (다른 기기에는 지금 든 총·장비만 보였으므로 예비 탄약·붕대를 채워 준다)
   function adopt(c) {
+    if (N.room) { outize(c); return; }   // 초대 방은 모두 사람 — 새 방장이 나간 사람 캐릭터를 맡아도 봇으로 움직이지 않는다
     if (c.human) { c.origOwner = c.uid || c.net.owner; c.botized = true; }
     c.net = { owner: N.me, mine: true, buf: [], life: c.net.life };
     ev({ k: 'own', c: c.id, o: N.me });
@@ -1386,6 +1468,7 @@ const Net = (() => {
     for (const p of N.peers.values()) closePeer(p);
     N.peers.clear(); const np = newPeer(nh, false); N.peers.set(nh, np); N.myKeys.push(np.ks); if (N.myKeys.length > 8) N.myKeys.shift(); N.hiT = 0; N.t0 = now();   // myKeys: 새 방장에게 쓸 내 키도 다시 들어오기 증명에
     try { Resume.keys(N.cfg.mid, N.myKeys.slice(-4)); } catch (e) { /* */ }   // 이어하기 기록에 바로 (화면이 숨겨져 5초 저장이 없는 사이 탭이 정리돼도 새 방장에게 증명할 수 있게)
+    if (N.room) { HUD.toast('경기 연결을 맡던 기기가 나가 다른 기기로 옮깁니다 — 경기는 계속됩니다', 'warn'); return; }
     hi();
     HUD.toast(`방장이 나가서 ${(N.cfg.humans.find((h) => h.uid === nh) || {}).name || '다른 사람'}님이 경기를 이어받습니다 — 경기는 계속됩니다`, 'warn');
   }
@@ -1418,7 +1501,7 @@ const Net = (() => {
   }
   function unbotize(c, p) {
     N.gone.delete(p.uid); N.byeU.delete(p.uid);
-    c.botized = false; c.brain = null; c.net = charNet(p.uid); p.gone = false; p.left = false; c.botDeath = null; c.lostRs = 0;
+    c.botized = false; c.brain = null; c.out = false; c.net = charNet(p.uid); p.gone = false; p.left = false; c.botDeath = null; c.lostRs = 0;
     ev({ k: 'own', c: c.id, o: p.uid });
     resync(p);
     HUD.toast(`${p.name}님이 다시 연결되었습니다`, 'ok');
@@ -1440,6 +1523,12 @@ const Net = (() => {
       const b = new Brain(c, 'normal'); b.state = c.mode === 'ground' ? 'EXPLORE' : 'LANDING'; b.landT = c.mode === 'ground' ? G.time - 999 : G.time; b.dropTarget = { x: c.pos.x, z: c.pos.z }; b.chuteH = 90; b.jumpAt = 0;   // (이미 내렸으면 착지 뒤 파밍 우선을 다시 주지 않게)
     }
   }
+  // 초대 방: 전원 사람 — 나간 사람 자리를 봇으로 채우지 않는다. 캐릭터는 쓰러뜨리고(배틀로얄 = 탈락) 데스매치에서는 다시 나오지 않게(out — DM.update) · 돌아오면 unbotize 가 돌려준다
+  function outize(c) {
+    c.origOwner = c.net ? c.net.owner : null; c.botized = true; c.net = { owner: N.cfg.host, mine: true, buf: [], life: c.net ? c.net.life : 0 }; c.botDeath = null; c.lostRs = 0;
+    ev({ k: 'own', c: c.id, o: N.cfg.host });
+    if (c.alive) killChar(c, null, 'left'); c.out = true; c.respawnAt = 0;
+  }
   function hostGone() {
     if (!N || N.ended) return;
     N.ended = true;
@@ -1460,7 +1549,7 @@ const Net = (() => {
     const n0 = N, mm = n0.cfg.mm; setTimeout(() => { closePeers(n0); if (mm) MM.chClose(mm); }, 400);
     N = null; G.net = null; restoreOwn(n0);
   }
-  function closePeers(n0) { for (const p of n0.peers.values()) { try { p.pc && p.pc.close(); } catch (e) { /* */ } } }
+  function closePeers(n0) { for (const p of n0.peers.values()) closePeer(p); }
   function close(quiet) { if (!N) return; if (!quiet) leave(); else { const n0 = N; closePeers(n0); if (n0.cfg.mm) MM.chClose(n0.cfg.mm); N = null; G.net = null; restoreOwn(n0); } }
   // 방장이 로비로 나가려 할 때 아직 살아 있는 파티원이 있는지
   function othersPlaying() { if (!N || !N.host) return false; return (N.rjKeep || 0) > now() || N.cfg.humans.some((hm) => hm.uid !== N.me && CHARS.some((c) => c.net && c.net.owner === hm.uid && c.alive && !c.botized)); }   // rjKeep: 다시 들어오는 사람을 기다리는 동안 (40초)
@@ -1474,6 +1563,6 @@ const Net = (() => {
   // v32 문·울타리 사건 (08_doors.js): 문 피해 'h' 는 방장에게만, 나머지는 모두에게 (방장이 넘김)
   function dz(e) { if (!N) return; e.k = 'dz'; ev(e, e.t === 'h' && !N.host ? N.cfg.host : undefined); }
   return { makeConfig, join, ready, onParty, onLobby, probe, tick, active, isHost, isGuest, mine, held, ownerOf, dz, charNet, updateProxy, indexVehicles, vehSlot, vehAt: (i) => (N ? N.vehs[i] || null : null), vehRemote, vehOwnerOf: vehOwner, vehInterp, vehHit, encVeh,
-    vadd, remoteHit, killReq, sendKnock, sendDeath, sendRevive, sendShot, sendThrow, sendPunch, itemAdded, itemRemoved, itemCount, seeded, baseline, peerLeft: partyLeft, leave, close, othersPlaying, waiting, status, ev, flush, zoneSnap, applyZone,
+    vadd, remoteHit, killReq, sendKnock, sendDeath, sendRevive, sendShot, sendThrow, sendPunch, itemAdded, itemRemoved, itemCount, seeded, baseline, peerLeft: partyLeft, roomLink, roomRj, roomGone, roomHost, leave, close, othersPlaying, waiting, status, ev, flush, zoneSnap, applyZone,
     playing, hmac, rjKeys, devKey, ekOk, dkSave, get state() { return N; } };   // playing: 파티 채널 'bye' 확인 (10_social.js) · hmac: 채널 서명 (시험용) · rjKeys: 이어하기 저장에 남길 다시 들어오기 증명 키 (10_resume.js) · devKey·ekOk: v24.3 기기 키 (10_mm.js 줄 표) · dkSave: 이어하기 저장에 남길 그 경기 기기 키
 })();

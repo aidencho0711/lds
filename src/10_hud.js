@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 function holdPress(ms, fn) { let t = setTimeout(() => { t = setTimeout(fn, 60); }, ms - 60); return () => clearTimeout(t); }
 const HUD = (() => {
   let loot = [], focusIdx = 0, lastHp = 100, lastLootKey = '', toastQ = [];
-  const modals = ['devPanel', 'devCon', 'bdPanel', 'ntPanel', 'ntPop', 'ntZoom','mapPanel', 'invPanel', 'pausePanel', 'settingsPanel', 'helpPanel', 'resultPanel', 'layoutEditor', 'rankPanel', 'matchCfgPanel', 'mapPickPanel', 'acctPanel', 'friendPanel', 'oddsPanel', 'gachaRes', 'rnPanel', 'rjPanel', 'banPanel', 'tutAsk', 'tutDone', 'tutHub', 'tutTour'];
+  const modals = ['devPanel', 'devCon', 'bdPanel', 'ntPanel', 'ntPop', 'ntZoom','mapPanel', 'invPanel', 'pausePanel', 'settingsPanel', 'helpPanel', 'resultPanel', 'layoutEditor', 'rankPanel', 'matchCfgPanel', 'mapPickPanel', 'roomPanel', 'acctPanel', 'friendPanel', 'oddsPanel', 'gachaRes', 'rnPanel', 'rjPanel', 'banPanel', 'tutAsk', 'tutDone', 'tutHub', 'tutTour'];
   // 아이콘 칸 — 경기 중 처음 보는 부착물 조합은 기본 아이콘을 먼저 보여 주고 다 그려지면 바꾼다 (v22, 05_models.js idle)
   const ico = (id, att, cls = 'ico') => { const w = h('span', cls), im = h('img'); im.alt = ''; im.draggable = false; const src = Models.icon(id, att, (u) => { if (!u) return; im.src = u; if (!im.parentNode) w.appendChild(im); }); if (src) { im.src = src; w.appendChild(im); } return w; };
   const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -305,13 +305,13 @@ const HUD = (() => {
     panel.hidden = !on; tags.hidden = !on; if (!on) { TeamPing.hud(p); return; }   // 솔로: 내 지도 마커만
     const ms = G.teams[p.team].members;
     if (panel.dataset.k !== String(ms.length)) {
-      panel.dataset.k = String(ms.length); panel.classList.toggle('many', ms.length > 5); panel.innerHTML = ''; tags.innerHTML = '';
+      panel.dataset.k = String(ms.length); panel.classList.toggle('many', ms.length > 5); const crowd = ms.length > 8; panel.classList.toggle('crowd', crowd); tags.classList.toggle('crowd', crowd); panel.innerHTML = ''; tags.innerHTML = '';
       const hd = h('div', 'tord'); hd.appendChild(h('span', 'tol', '따라오기'));
       const x = h('button', 'tox', '✕'); x.type = 'button'; x.title = '지시 취소 (모여)';
       x.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (G.teamOrder) setTeamOrder({ kind: 'follow' }); });
       hd.appendChild(x); panel.appendChild(hd);
       for (const m of ms) {
-        const r = h('div', 'tm'); r.style.setProperty('--tc', teamColor(m));
+        const r = h('div', 'tm' + (m.isPlayer ? ' me' : '')); r.style.setProperty('--tc', teamColor(m));
         r.appendChild(h('b', 'tn', String(m.slot + 1))); const nm = h('span', 'tnm', m.isPlayer ? '나' : m.name), di = dvEl(m); if (di) nm.prepend(di); r.appendChild(nm);   // v36.32 기기 표시
         const bar = h('div', 'thp'); bar.appendChild(h('i')); r.appendChild(bar); panel.appendChild(r);
         if (!m.isPlayer) { const t = h('div', 'ttag'); t.style.setProperty('--tc', teamColor(m)); t.appendChild(h('b', '', String(m.slot + 1))); const di = dvEl(m); if (di) t.appendChild(di); t.appendChild(h('span')); tags.appendChild(t); }   // 이름 span 이 늘 마지막 (아래 lastChild)
@@ -326,7 +326,7 @@ const HUD = (() => {
     hd.className = 'tord' + (ord ? ' on ' + ord.kind : '');
     ms.forEach((m, i) => {
       const r = panel.children[i + 1], st = !m.alive ? 'dead' : m.knocked ? 'down' : m.revivedBy && m.revivedBy.revive ? 'down rev' : '';
-      const cls = 'tm ' + st + (m === G.spec ? ' spec' : '');
+      const cls = 'tm ' + st + (m.isPlayer ? ' me' : '') + (m === G.spec ? ' spec' : '');
       if (r.className !== cls) r.className = cls;
       const cv = G.dm && G.dm.vehLock && m.veh;   // 차량 난투: 사람 대신 차의 내구도
       r.lastChild.firstChild.style.width = (m.alive ? clamp(cv ? cv.hp / cv.T.hp * 100 : m.hp, 0, 100) : 0) + '%';
@@ -342,7 +342,7 @@ const HUD = (() => {
           const vc = G.viewChar(), d = Math.round(Math.hypot(m.pos.x - vc.pos.x, m.pos.z - vc.pos.z));
           const txt = (m.knocked ? '✚ 기절 · ' : '') + m.name + (d > 25 ? ` ${d}m` : '');
           if (t.lastChild.textContent !== txt) t.lastChild.textContent = txt;
-          t.classList.toggle('down', m.knocked);
+          t.classList.toggle('down', m.knocked); if (ms.length > 8) t.classList.toggle('far', d > 28 && !m.knocked);   // v45.5 초대 방 큰 팀(9명부터): 먼 사람은 번호만 (이름표가 화면을 덮지 않게)
         }
       } else t.hidden = true;
     });
@@ -1330,6 +1330,7 @@ ${S.lore || ''}`;
     $('playBtn').classList.toggle('ranked', ranked); $('playBtn').classList.toggle('hc', hc); $('playBtn').querySelector('span').textContent = hc ? '하드코어 출격' : ranked ? '랭크 출격' : '출격';
     $('playSub').textContent = dm ? `${GT.name} · ${SETTINGS.game === 'derby' ? VEH_TYPES[DMX.derby.myCar()].name + ' · ' + arenaLabel(arenaPick()) : arenaLabel(arenaPick())}` : ranked ? `${MAPS[SETTINGS.map].name} · ${rs.label}` : `${sqName} · ${MAPS[SETTINGS.map].name} · ${DIFFICULTY_NAMES[SETTINGS.difficulty]}`;
     if (lock) Party.decoratePlay();
+    RoomUI.lobby();   // v45.5 초대 방 버튼 · 방에 있으면 출격 버튼 아래 글
     MM.decorate();   // 온라인 매칭 켬/끔 · 매칭 중이면 '매칭 취소' (10_mm.js)
     setTab(lobbyTab);
     EvBR.lobby();   // 이벤트: 돌아오기 링크·경기 중 받은 탈출 알림 처리 + 빨간 점
@@ -1338,6 +1339,7 @@ ${S.lore || ''}`;
   // 소식 카드: 6초마다 바뀜, 누르면 해당 화면으로
   let newsI = 0, newsT = null, rankBanner = null;
   const NEWS = [
+    { tag: 'v45.5 초대 방', h: '6자리 코드로 최대 30명', title: '초대 방 — 숫자 6자리 코드로 최대 30명이 모여 한 판 · 난투전 · 차량 난투는 사람 수에 맞춰 넓어지는 경기장에서 반반으로 · 기록은 남지 않는 재미용 (방 열기)', img: () => LOBBY_ART.ruins || LOBBY_ART.arena, act: () => RoomUI.open() },
     { tag: 'v42.7 저격 스킨', h: '새 UPGRADE 저격 스킨', title: 'UPGRADE 저격 스킨 둘 — Win94 「ABYSS TIDE」 접쇠 강철과 소용돌이 · AWM 「ROSE NOIR」 검은 장미와 가시덩굴 — LEVEL 7 까지 미리 보기 (UPGRADE LAB)', img: () => { try { return Shop.gunThumb('awm', 'up_awm_rose_l5') || Shop.gunThumb('win94', 'up_win94_tide_l5'); } catch (e) { return LOBBY_ART.vehicles; } }, act: () => UpgLab.open(Math.random() < 0.5 ? 'up_awm_rose' : 'up_win94_tide') },
     { tag: 'v36.1 알림', h: '휴대폰 · PC 알림 받기', s: '새 업데이트 · 공지 · 내 건의 글 답변, 가끔 보상 · 전투 소식을 알림으로 — 눌러서 켜기 (설정 › 기타)', img: () => Push.banner(), act: () => Push.openAsk() },
     { tag: 'v44 차량 난투', h: '8 대 8 · 새 차 셋', title: '차량 난투 8 대 8 — 넓어진 경기장 세 곳 · 새 차 자전거 · 버기 · 2인승 세단 · 차를 높이 쏘아 올리는 발사대 · 꽁꽁 얼어붙는 얼음 구멍 (모드 고르기)', img: () => LOBBY_ART.icelake || LOBBY_ART.bowl, act: () => G.ui('mapPick') },
@@ -1481,7 +1483,7 @@ ${S.lore || ''}`;
       ok ? `현재 ${hcur.label} · ${H.rp} RP · 최고 ${Rank.hcTierOf(H.peak || 0).label} · 하드코어 ${H.games || 0}판 ${H.wins || 0}승` : `잠김 — 일반 랭크 최고 ${Rank.placed() ? Rank.peakTier().label : '배치고사 전'}`].forEach((t) => hl.appendChild(h('li', '', t)));
   }
   function showResult(win, p, total) {
-    $('resultPanel').hidden = false; releaseLock();
+    $('resultPanel').hidden = false; resAgain(); releaseLock();
     const team = G.teamSize > 1, place = win ? 1 : G.place;
     $('resKicker').textContent = win ? (team ? '최후의 팀' : '최후의 1인') : (team ? '팀 탈락' : '탈락');
     $('resTitle').textContent = win ? (team ? (p.alive ? '우승! 팀이 마지막까지 살아남았습니다' : '팀 우승! 팀원이 끝까지 버텼습니다') : '우승! 마지막까지 살아남았습니다') : (place <= Math.max(2, Math.round(total / 5)) ? '아깝습니다. 상위권 생존' : '다음 강하에서 다시 도전하세요');
@@ -1489,11 +1491,12 @@ ${S.lore || ''}`;
     $('resKills').textContent = p.kills; $('resTime').textContent = fmtTime(p.alive ? G.matchT || G.time : p.deathTime);   // v23 우승 축하 시간은 빼고
     $('resDmg').textContent = Math.round(p.damageDealt); $('resAcc').textContent = accText(); $('resXp').textContent = '+' + G.lastXp;
     let note = G.statsSaved ? '기록이 저장되었습니다.' : '이 브라우저에서는 기록이 저장되지 않았습니다 (게임은 계속 가능).';
+    if (roomMatch()) note = ROOM_NOTE;
     if (team) { const ms = G.teams[p.team].members; note = `팀 처치 ${ms.reduce((a, m) => a + m.kills, 0)} · 내가 기절시킴 ${p.knocks} · 부활시킴 ${p.revives} — ` + note; }
     if (G.hostGone) note = '방장의 연결이 끊겨 경기가 끝났습니다. ' + note;
     if (p.goldAmt) note = `${GOLD_NAME} +${p.goldAmt} 주움 · ` + note;
-    if (Eco.claimable()) note += ' 미션 탭에서 받을 보상이 있습니다.';
-    { const B = Eco.bpLast; if (B && B.xp) note = `배틀패스 +${B.xp}` + (B.lv > B.lv0 ? ` (${B.lv}단계 달성 · 보상 지급)` : '') + ' · ' + note; }
+    if (Eco.claimable() && !roomMatch()) note += ' 미션 탭에서 받을 보상이 있습니다.';
+    { const B = roomMatch() ? null : Eco.bpLast; if (B && B.xp) note = `배틀패스 +${B.xp}` + (B.lv > B.lv0 ? ` (${B.lv}단계 달성 · 보상 지급)` : '') + ' · ' + note; }
     $('resNote').textContent = note;
     // 랭크 결과
     const R = G.rankResult, box = $('resRanked'); box.hidden = !R; box.classList.remove('promo', 'series', 'ok', 'fail');

@@ -310,8 +310,9 @@ const Party = (() => {
   function send(k, data) { if (!ch || !chOk) return false; ch.send({ type: 'broadcast', event: 'm', payload: Object.assign({}, data || {}, { k, from: me() }) }); return true; }   // k·from 은 data 뒤에 (v24 — data 가 보낸 사람을 덮지 못하게)
 
   // ---------- 만들기 · 초대 · 참가 ----------
+  const inRoom = () => { if (!Room.active()) return false; HUD.lobbyNote('초대 방에 있는 동안은 파티를 할 수 없습니다 — 방에서 나온 뒤 다시 해 주세요'); return true; };   // v45.5
   function create(then) {
-    if (keep) return;   // v24: 파티에서 빠진 뒤 경기 끝까지 둔 채널(closeKeep)이 있으면 새 파티를 열지 않는다 — 열면 그 채널을 닫아 지금 경기 신호·중계가 끊긴다 (초대 예약 checkRsv 등)
+    if (inRoom() || keep) return;   // v24: 파티에서 빠진 뒤 경기 끝까지 둔 채널(closeKeep)이 있으면 새 파티를 열지 않는다 — 열면 그 채널을 닫아 지금 경기 신호·중계가 끊긴다 (초대 예약 checkRsv 등)
     P = { id: uuid(), leader: me(), members: [memberInfo()], s: shared(), v: 1 };
     lastShared = JSON.stringify(P.s);
     open(P.id, then); Social.track(); renderAll();
@@ -330,7 +331,7 @@ const Party = (() => {
   function accept(v) {
     // 게임 버전이 다른 초대(안내 카드)는 수락할 수 없음 (10_ver.js) · 파티 번호(pid)가 없는 초대도 — 들어갈 파티가 없다 (버전 안내뿐)
     if (v.nv !== undefined || !v.pid) { if (v.nv !== undefined) Ver.tell(v.nv, v.from.name); return; }
-    if (keep) return;   // v24: 경기 끝까지 둔 채널이 있음 (create 와 같은 까닭)
+    if (inRoom() || keep) return;   // v24: 경기 끝까지 둔 채널이 있음 (create 와 같은 까닭)
     if (P) leave(true);
     joining = { pid: v.pid, leader: v.from, t: Date.now() };
     open(v.pid, () => send('hello', { m: memberInfo() }));

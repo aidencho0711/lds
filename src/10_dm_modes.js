@@ -1765,7 +1765,7 @@ const DMX = (() => {
     },
     update(dt) {
       if (!D) return;
-      if (W.arena.tick) W.arena.tick(G.time); if (W.arena.score && G.dm) W.arena.score(G.dm.score, dmRules('derby').killTarget);   // v44 관중 들썩임 · 전광판 점수
+      if (W.arena.tick) W.arena.tick(G.time); if (W.arena.score && G.dm) W.arena.score(G.dm.score, G.dm.R.killTarget);   // v44 관중 들썩임 · 전광판 점수
       propsUpdate(dt); extrasUpdate(dt); hazardUpdate(dt); eruptUpdate(dt); giftUpdate(dt); blizUpdate(dt);   // v37 경기장 효과
       // 수리 렌치: 빙글빙글 · 차가 지나가면 수리
       for (const p of D.picks) {

@@ -151,7 +151,7 @@ const Resume = (() => {
 
   // ---------- 저장 ----------
   //  저장하는 경기인가 — 밖에서도 can 으로 (11_game.js GLX: 새로고침 안내에 '이어서 할 수 있음'을 붙일지)
-  const want = () => G.state === 'play' && !!G.scene && !!G.player && !G.training && !G.island && !G.quit && !(G.dm && G.dm.over) && !G.rjHold && !busy;
+  const want = () => G.state === 'play' && !!G.scene && !!G.player && !G.training && !G.island && !G.quit && !(G.dm && G.dm.over) && !G.rjHold && !busy && !roomMatch();   // 초대 방 경기는 방(10_room.js resume)으로 돌아온다
   function snapBr() {
     const rps = Recall.snapPlanes(), vh = vehSnap(), pl = G.plane, vi = (v) => v.rsI;
     return { kind: 'br', seed: G.mseed, bd: G.bd || '', nb: CHARS.length - 1, ts: G.teamSize, rk: G.ranked ? 1 : 0, hc: G.hc ? 1 : 0, t: r2(G.time),

@@ -191,6 +191,10 @@ const MAPS = {
   quarry:  { name: '용암 채석장', seed: 7853, desc: '200×200m 노천 광산 · 용암 웅덩이 5곳(밀어 넣으면 불타 터짐) · 굴착기 · 광석 운반 띠 · 발사대 6 · 효과: 용암 분화 — 불덩이가 떨어짐', arena: true, half: 200, mountain: 0, layout: 'quarry', wall: 100, derby: true },
   icelake: { name: '빙판 호수', seed: 7919, desc: '200×200m 얼어붙은 호수(미끄러움) · 얼음 구멍 5곳(빠지면 물기둥에 튕겨 나와 꽁꽁) · 등대 · 갇힌 배 · 발사대 6 · 효과: 눈보라', arena: true, half: 200, mountain: 0, layout: 'icelake', wall: 100, derby: true },
 };
+// v45.5 초대 방: 인원에 맞춰 경기장을 넓히는 폭 (담이 바깥으로 나가는 m · 한쪽) — 넓이가 인원에 비례하게: 아레나 8명 72m → 20명 120m → 30명 144m · 차량 난투 16명 208m → 20명 232m → 30명 280m
+//  기본 인원 이하는 0 = 기존 맵 그대로 (12m 칸 단위 — 02_world_arena_ext.js)
+const arenaExtOf = (id, an) => { const M = MAPS[id]; return !M || !M.arena || !(an > 0) ? 0 : M.derby ? (an <= 16 ? 0 : an <= 20 ? 12 : an <= 25 ? 24 : 36) : an <= 8 ? 0 : an <= 14 ? 12 : an <= 22 ? 24 : 36; };
+const arenaSide = (id, an) => (((MAPS[id] || {}).wall || 36) + arenaExtOf(id, an)) * 2;
 // 게임 종류: 배틀로얄 / 팀 데스매치 / 웨폰 데스매치
 const GAME_TYPES = {
   br:  { name: '배틀로얄', short: '배틀로얄', desc: '자기장 · 파밍 · 최후의 1인(팀)' },
