@@ -4579,7 +4579,7 @@ body.touch #qpop .gm .qn { display: block; } body.touch #qpop .gm { width: 74px;
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v45.52</div>
+    <div class="bs-ver">v45.53</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -17600,6 +17600,8 @@ const Face = (() => {
 
   // ---------- 지오메트리 (얼굴 모양마다 한 번 · 몸 바인드 자세 좌표 · 머리/목 뼈 무게) ----------
   const GEO = new Map(), GEO_MAX = 40;
+  // 화면 밖 판정(경계 구)은 몸과 같은 넉넉한 구 — 꼭짓점은 선 자세의 머리 자리(y 1.6)라, 그대로 재면 엎드렸을 때 머리를 비추는 좁은 화면에서 얼굴이 통째로 빠졌다
+  const POSE_BALL = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
   const EYE_SEG = [18, 12];
   function geometry(f) {
     const key = shapeKey(f); let g = GEO.get(key);
@@ -17664,7 +17666,7 @@ const Face = (() => {
     idx.set(D.idx.subarray(0, D.nSkin)); idx.set(neckIdx, D.nSkin); idx.set(D.idx.subarray(D.nSkin, D.nSkin + D.nLash), nS); idx.set(eyeIdx, nS + D.nLash);
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     g.addGroup(0, nS, 0); g.addGroup(nS, D.nLash, 1); g.addGroup(nS + D.nLash, eyeIdx.length, 2);
-    g.computeBoundingSphere(); g.boundingSphere.radius += 0.05;
+    g.boundingSphere = POSE_BALL;
     g.userData.eyes = eyes; g.userData.P = P; g.userData.N = N;
     GEO.set(key, g);
     // 오래 안 쓴 모양은 GPU 버퍼를 놓음 (아직 쓰는 캐릭터가 있으면 three 가 다음 그릴 때 다시 올림)
@@ -17907,7 +17909,7 @@ const Face = (() => {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('bpos', new THREE.BufferAttribute(bp, 3));
     g.setAttribute('ahw', new THREE.BufferAttribute(hw, 1));   // (데모 고침: 예전엔 빠져 있어 셰이더가 0 으로 읽고 껍질 대부분을 깎아 버렸음)
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
-    g.setIndex(tri); g.computeBoundingSphere(); g.boundingSphere.radius += 0.05; g.userData.src = fg;
+    g.setIndex(tri); g.boundingSphere = POSE_BALL; g.userData.src = fg;
     if (HGEO.has(key)) HGEO.get(key).dispose(); HGEO.set(key, g);
     while (HGEO.size > GEO_MAX) { const k = HGEO.keys().next().value, o = HGEO.get(k); HGEO.delete(k); o.dispose(); }
     return g;
@@ -65495,6 +65497,9 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v45.53', d: '2026-12-30', t: '작은 수정 — 엎드린 캐릭터의 얼굴이 사라지던 것', items: [
+    '엎드리거나 기절한 캐릭터를 가까이에서 보거나 조준경으로 당겨 보면 얼굴과 머리카락이 통째로 사라지던 것 — 이제 어떤 자세에서도 그대로 보입니다',
+  ] },
   { v: 'v45.52', d: '2026-12-30', t: '작은 수정 — 총을 두 손으로 제대로 잡음', items: [
     '3인칭에서 왼손이 총 앞쪽에 닿지 않고 떠 있던 것 — 이제 모든 총에서 총열 덮개나 앞 손잡이를 잡습니다. 서기 · 앉기 · 엎드리기 · 걷기 · 조준 모두, 부착물과 총기 스킨을 바꿔도 그 모양에 맞춰 쥡니다',
     '긴 총은 실제 사격 자세처럼 왼 어깨를 앞으로 내밀고 몸을 살짝 옆으로 틉니다. 겨누는 방향과 맞는 자리(피격 판정)는 그대로입니다',
