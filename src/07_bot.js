@@ -22,6 +22,7 @@ const BOT_SEE = Math.max(...Object.values(DIFF).map((d) => d.view));
 // 배율 조준경으로 조준할 때 캐릭터를 그리는 거리(m): 봇 시야의 1.6배(320m) — 모든 품질에서 같다(카메라 끝이 더 가까우면 거기까지).
 //  봇은 이 거리에서 나를 못 보므로 더 멀리 그리면 맞받아 쏘지 못하는 봇을 위험 없이 저격하게 되고, 품질(PC·휴대폰)에 따라 사람끼리 보이는 거리가 달라진다
 const BOT_SCOPE = Math.round(BOT_SEE * 1.6);
+const _lieP = new THREE.Vector3();
 const isTopBot = (d) => d.key === 'hard' || d.key === 'extreme';
 const STATE_KO = { LANDING: '착지', EXPLORE: '탐색', LOOT: '파밍', MOVE: '이동', DETECT: '적 탐지', COMBAT: '전투', COVER: '엄폐', RETREAT: '후퇴', HEAL: '회복', ZONE: '안전구역 복귀', DEAD: '탈락', TOVEH: '차량으로', DRIVE: '운전', BOARD: '동승하러', RIDE: '동승', KNOCKED: '기절', REVIVE: '부활', REGROUP: '합류', HOLD: '엄폐 대기', FOLLOW: '따라가기', ORDER: '지시 이동', DANGER: '위험 경계' };
 
@@ -240,7 +241,11 @@ class Brain {
       if (!wish && !this.wantPath) this.crawlGoal = null;
     }
     if (this.wet() && !c.revivedBy) wish = this.swimWish();   // v36.4 기절한 채 물에 빠져도 뭍으로 기어(헤엄쳐) 나감
-    if (wish && (wish[0] || wish[1])) c.yaw += angleDiff(c.yaw, Math.atan2(wish[0], wish[1])) * clamp(dt * 3, 0, 1);
+    if (wish && (wish[0] || wish[1])) {
+      c.yaw += angleDiff(c.yaw, Math.atan2(wish[0], wish[1])) * clamp(dt * 3, 0, 1);
+      // v45.6 좁은 문 · 모퉁이에 몸이 걸려 1.5초 넘게 못 가면 잠깐 발 자리로만 부딪히게 (04_lie.js)
+      const o = this.crawlP || (this.crawlP = { x: 0, z: 0, t: 0 }); if (Math.hypot(o.x - c.pos.x, o.z - c.pos.z) > 0.4 || G.time - o.t > 5) { o.x = c.pos.x; o.z = c.pos.z; o.t = G.time; } else if (G.time - o.t > 1.5) { c.lieFree = G.time + 2.5; o.t = G.time; }
+    }
     stepPhysics(c, dt, wish ? wish[0] : 0, wish ? wish[1] : 0, c.revivedBy ? 0 : CRAWL_SPEED * (c.inWater ? 1.6 : 1), false);
   }
 
@@ -768,7 +773,8 @@ class Brain {
       return null;
     }
     const pts = this.path.pts;
-    while (this.pathI < pts.length && Math.hypot(pts[this.pathI][0] - c.pos.x, pts[this.pathI][1] - c.pos.z) < 0.9) this.pathI++;
+    const lie = c.stance === 'prone' && c.anim.prone > 0.5 ? Lie.point(c, 1.2, 0, _lieP) : c.pos;   // v45.6 엎드린 몸은 가슴이 먼저 닿음 (벽 앞 모퉁이에서 발은 못 닿는 자리)
+    while (this.pathI < pts.length && (Math.hypot(pts[this.pathI][0] - c.pos.x, pts[this.pathI][1] - c.pos.z) < 0.9 || lie !== c.pos && Math.hypot(pts[this.pathI][0] - lie.x, pts[this.pathI][1] - lie.z) < 0.8)) this.pathI++;
     if (this.pathI >= pts.length) {
       if (!this.path.complete && this.goal && Math.hypot(this.goal.x - c.pos.x, this.goal.z - c.pos.z) > 3) {
         // v22: 끝까지 못 가는 목표(막힌 곳)면 부분 경로가 제자리에서 끝나 매 프레임 다시 찾던 것(봇 하나에 프레임마다 수 ms) —
@@ -1102,6 +1108,7 @@ class Brain {
     else if (this.shore) this.shore = null;
     // 자세 (엎드리기/앉기)
     if (c.stance !== wantStance && !c.inWater) {
+      if (wantStance === 'prone' && ((c.noLie || 0) > G.time || !Lie.start(c))) { wantStance = 'crouch'; if (!(c.noLie > G.time)) c.noLie = G.time + 2; }   // v45.6 몸이 들어갈 자리가 없으면 앉아서 (04_lie.js)
       if (wantStance !== 'stand' || Nav.isFree(c.pos.x, c.pos.z) || c.stance === 'prone') c.stance = wantStance;
     }
     this.lastStance = c.stance;

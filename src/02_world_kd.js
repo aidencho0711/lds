@@ -535,7 +535,7 @@ async function kdVegetation(K) {
     const bg = rng() < 0.12, slab = rng() < 0.35, sx = bg ? R(2.6, 4.4) : R(0.9, 2.4), sy = bg ? R(1.8, 3.2) : R(0.6, 1.7), sz = bg ? R(2.6, 4.4) : R(0.9, 2.4);
     rocks.push({ x, z, y: h - 0.15 - Math.min(sl * 0.6, sy * 0.45), sx, sy, sz, rot: R(0, TAU), tx: R(-0.25, 0.25), tz: R(-0.25, 0.25), slab });
     K.claim(x - sx * 0.7, z - sz * 0.7, x + sx * 0.7, z + sz * 0.7);
-    K.addCollider(x - sx * 0.68, h - 0.6, z - sz * 0.68, x + sx * 0.68, h + sy * (slab ? 0.5 : 0.78), z + sz * 0.68, { kind: 'rock' });
+    K.addCollider(x - sx * 0.68, h - 0.6, z - sz * 0.68, x + sx * 0.68, h + sy * (slab ? 0.5 : 0.78), z + sz * 0.68, { kind: 'rock' }).rk = rocks[rocks.length - 1];
   }
   // 쓰러진 통나무: 숲바닥 평평한 곳 (축 방향으로 눕힘 → 충돌 상자와 일치). 0.55m 이하라 넘어 다닐 수 있다
   for (let t = 0; t < 3000 && logs.length < 70; t++) {
@@ -578,7 +578,7 @@ function kdMeshes(K, trees, rocks, bushes, logs) {
     DYN.push({ im, M, CO, X, Z, n: c, dK, ex });
   };
   const rockG = [kdRockGeo(false), kdRockGeo(true)];
-  for (const sl of [false, true]) dyn(rockG[sl ? 1 : 0], solidMat, rocks.filter((r) => r.slab === sl), (r, d, c) => { d.position.set(r.x, r.y + r.sy * 0.22, r.z); d.scale.set(r.sx, r.sy, r.sz); d.rotation.set(r.tx, r.rot, r.tz); const g = 0.86 + kdHash(r.x, r.z, 1) * 0.28; c.setRGB(g, g * 0.99, g * 0.96); }, true, 0, 30);
+  for (const sl of [false, true]) dyn(rockG[sl ? 1 : 0], solidMat, rocks.filter((r) => r.slab === sl), (r, d, c) => { d.position.set(r.x, r.y + r.sy * 0.22, r.z); d.scale.set(r.sx, r.sy, r.sz); d.rotation.set(r.tx, r.rot, r.tz); Lie.keep(r, d, rockG[sl ? 1 : 0]); const g = 0.86 + kdHash(r.x, r.z, 1) * 0.28; c.setRGB(g, g * 0.99, g * 0.96); }, true, 0, 30);
   const FLC = [null, kdCol(0.95, 0.92, 0.85, 0.05), kdCol(0.95, 0.55, 0.7, 0.05), kdCol(0.98, 0.85, 0.3, 0.05)];
   for (let f = 0; f < 4; f++) dyn(kdBushGeo(FLC[f]), bushMat, bushes.filter((b) => b.fl === f), (b, d, c) => { d.position.set(b.x, b.y - 0.1, b.z); d.scale.set(b.sc, b.sc, b.sc); d.rotation.set(0, b.rot, 0); const g = 0.85 + kdHash(b.x, b.z, 2) * 0.3; c.setRGB(g * (0.95 + kdHash(b.z, b.x, 3) * 0.15), g, g * 0.9); }, !low, 0.42, 25);
   dyn(kdLogGeo(), solidMat, logs, (l, d, c) => { d.position.set(l.x, l.y, l.z); d.scale.set(l.L, 1, 1); d.rotation.set(0, l.ax ? 0 : Math.PI / 2, 0); c.setRGB(1, 1, 1); }, true, 0.5, 25);

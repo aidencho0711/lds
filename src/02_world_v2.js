@@ -897,7 +897,7 @@ async function v2Vegetation(K) {
     const sx = R(1.0, 2.6), sy = R(0.7, 1.9), sz = R(1.0, 2.6);
     rocks.push({ x, z, y: h, sx, sy, sz, rot: R(0, TAU) });
     K.claim(x - sx * 0.7, z - sz * 0.7, x + sx * 0.7, z + sz * 0.7);
-    K.addCollider(x - sx * 0.68, h - 0.6, z - sz * 0.68, x + sx * 0.68, h + sy * 0.85, z + sz * 0.68, { kind: 'rock' });
+    K.addCollider(x - sx * 0.68, h - 0.6, z - sz * 0.68, x + sx * 0.68, h + sy * 0.85, z + sz * 0.68, { kind: 'rock' }).rk = rocks[rocks.length - 1];
   }
   const bushT = JG ? 11000 : 12000;
   for (let t = 0; t < bushT * 5 && bushes.length < bushT; t++) {
@@ -945,7 +945,8 @@ async function v2Vegetation(K) {
     w.objects.traverse((o) => { if (o.isInstancedMesh && o.geometry === fernG) o.castShadow = false; });
     for (const p of palms) trees.push(p);
   }
-  mk(new THREE.DodecahedronGeometry(1, 0), vegMat, rocks, (r, d, c) => { d.position.set(r.x, r.y + r.sy * 0.25, r.z); d.scale.set(r.sx, r.sy, r.sz); d.rotation.set(rng() * 0.4, r.rot, rng() * 0.4); if (JG) c.setRGB(0.36 + rng() * 0.06, 0.42 + rng() * 0.06, 0.32); else { const g = 0.42 + rng() * 0.12; c.setRGB(g, g * 0.98, g * 0.93); } });
+  const dodeG = new THREE.DodecahedronGeometry(1, 0);
+  mk(dodeG, vegMat, rocks, (r, d, c) => { d.position.set(r.x, r.y + r.sy * 0.25, r.z); d.scale.set(r.sx, r.sy, r.sz); d.rotation.set(rng() * 0.4, r.rot, rng() * 0.4); Lie.keep(r, d, dodeG); if (JG) c.setRGB(0.36 + rng() * 0.06, 0.42 + rng() * 0.06, 0.32); else { const g = 0.42 + rng() * 0.12; c.setRGB(g, g * 0.98, g * 0.93); } });
   mk(new THREE.IcosahedronGeometry(0.9, 0), vegMat, bushes, (b, d, c) => { d.position.set(b.x, b.y + 0.35 * b.sc, b.z); d.scale.set(b.sc, b.sc * 0.75, b.sc); d.rotation.set(0, rng() * 3, 0); c.setHSL(0.25 + rng() * 0.06, JG ? 0.5 : 0.4, (JG ? 0.18 : 0.22) + rng() * 0.06); });
   w.trees = trees; w.rocks = rocks; w.deco = [bushes, palms, bamboo, ferns];   // v42.6 도로 다듬기(02_world_road.js)가 피해 가고 밑 지형을 건드리지 않을 장식
 }

@@ -337,7 +337,7 @@ async function xmVegetation(K) {
     const sx = R(1.0, 2.4), sy = R(0.7, 1.7), sz = R(1.0, 2.4);
     rocks.push({ x, z, y: h, sx, sy, sz, rot: R(0, TAU) });
     K.claim(x - sx * 0.7, z - sz * 0.7, x + sx * 0.7, z + sz * 0.7);
-    K.addCollider(x - sx * 0.68, h - 0.6, z - sz * 0.68, x + sx * 0.68, h + sy * 0.85, z + sz * 0.68, { kind: 'rock' });
+    K.addCollider(x - sx * 0.68, h - 0.6, z - sz * 0.68, x + sx * 0.68, h + sy * 0.85, z + sz * 0.68, { kind: 'rock' }).rk = rocks[rocks.length - 1];
   }
   const bushT = 1800;
   for (let t = 0; t < bushT * 5 && bushes.length < bushT; t++) {
@@ -359,7 +359,7 @@ async function xmVegetation(K) {
   const tint = (c) => { const v = 0.92 + rng() * 0.12; c.setRGB(v, v, v * 1.02); };
   mk(pineG, mat, trees.filter((t) => t.pine), (t, d, c) => { d.position.set(t.x, t.y - 0.2, t.z); d.scale.set(t.sc, t.sc * 0.92, t.sc); d.rotation.set(0, t.rot, 0); tint(c); });
   mk(broadG, mat, trees.filter((t) => !t.pine), (t, d, c) => { d.position.set(t.x, t.y - 0.2, t.z); d.scale.set(t.sc, t.sc, t.sc); d.rotation.set(0, t.rot, 0); tint(c); });
-  mk(rockG, mat, rocks, (r, d, c) => { d.position.set(r.x, r.y + r.sy * 0.25, r.z); d.scale.set(r.sx, r.sy, r.sz); d.rotation.set(rng() * 0.3, r.rot, rng() * 0.3); tint(c); });
+  mk(rockG, mat, rocks, (r, d, c) => { d.position.set(r.x, r.y + r.sy * 0.25, r.z); d.scale.set(r.sx, r.sy, r.sz); d.rotation.set(rng() * 0.3, r.rot, rng() * 0.3); Lie.keep(r, d, rockG); tint(c); });
   mk(bushG, mat, bushes, (b, d, c) => { d.position.set(b.x, b.y + 0.35 * b.sc, b.z); d.scale.set(b.sc, b.sc * 0.75, b.sc); d.rotation.set(0, rng() * 3, 0); tint(c); });
   w.trees = trees; w.rocks = rocks; w.deco = [bushes];   // v42.6 도로 다듬기(02_world_road.js)가 피해 가고 밑 지형을 건드리지 않을 장식
 }

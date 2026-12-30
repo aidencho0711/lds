@@ -24,6 +24,8 @@ const Body = (() => {
     ['hip' + k, 'hips', s * 0.088, -0.05, 0.005], ['knee' + k, 'hip' + k, 0, -0.415, 0],
     ['foot' + k, 'knee' + k, 0, -0.42, -0.01], ['toe' + k, 'foot' + k, 0, -0.06, 0.128]);
   const BI = {}; DEF.forEach((d, i) => { BI[d[0]] = i; });
+  // 화면 밖 판정(경계 구): 뼈대 메시는 자세를 모르고 선 자세 자리로만 판정하므로, 엎드리거나 기울어 누운 몸까지 담는 넉넉한 구를 몸 · 얼굴 · 머리카락 · 옷이 같이 쓴다
+  const BALL = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.45);
   // 기본 각도: 엄지는 손바닥 앞쪽 아래로. 바인드(메시를 만드는 자세)는 팔을 45° 벌린 A 자세
   const REST = { thumb1L: [-0.75, 0, -0.32], thumb1R: [-0.75, 0, 0.32] };
   const APOSE = { shL: [0, 0, 0.75], shR: [0, 0, -0.75] };
@@ -540,7 +542,7 @@ const Body = (() => {
       const N = g.attributes.normal;
       for (const [a, b] of this.seam) { const x = N.getX(a) + N.getX(b), y = N.getY(a) + N.getY(b), z = N.getZ(a) + N.getZ(b), l = Math.hypot(x, y, z) || 1; N.setXYZ(a, x / l, y / l, z / l); N.setXYZ(b, x / l, y / l, z / l); }
       // 자세에 따라 몸이 뼈대 밖으로 나가므로(엎드림·구르기) 넉넉한 경계구
-      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
+      g.boundingSphere = BALL;
       g.boundingBox = new THREE.Box3(new THREE.Vector3(-2.2, -1.3, -2.2), new THREE.Vector3(2.2, 3.1, 2.2));
       return g;
     }
@@ -1824,6 +1826,6 @@ const Body = (() => {
     m.bind(skel, IDENT); m.castShadow = false; m.frustumCulled = false;
     return { B, list, skel, mesh: m };
   }
-  return { DEF, BI, REST, LEN, SIDES, SLOTS, SKINS, DEFAULT_LOOK, PLAYER_BODY, TONES, makeLook, normEquip, randomBody, lookKey, geometry, armsGeometry, instance, armsInstance, material, rigidMaterial, hatMesh, bindPose, headPoint, decoGeo, decoSurf, collarGeo, HC, HAIRLINE, cellUV,
+  return { DEF, BALL, BI, REST, LEN, SIDES, SLOTS, SKINS, DEFAULT_LOOK, PLAYER_BODY, TONES, makeLook, normEquip, randomBody, lookKey, geometry, armsGeometry, instance, armsInstance, material, rigidMaterial, hatMesh, bindPose, headPoint, decoGeo, decoSurf, collarGeo, HC, HAIRLINE, cellUV,
     get atlas() { return ATLAS; }, get emissive() { return EMI; }, get cache() { return GEO; }, fogMax: FOGMAX, charFog, farColor, NECK: NECK_M, neckOf: (sex) => SEXP[sex === 'f' ? 'f' : 'm'].NECK };
 })();

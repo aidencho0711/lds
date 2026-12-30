@@ -219,8 +219,7 @@ const Face = (() => {
 
   // ---------- 지오메트리 (얼굴 모양마다 한 번 · 몸 바인드 자세 좌표 · 머리/목 뼈 무게) ----------
   const GEO = new Map(), GEO_MAX = 40;
-  // 화면 밖 판정(경계 구)은 몸과 같은 넉넉한 구 — 꼭짓점은 선 자세의 머리 자리(y 1.6)라, 그대로 재면 엎드렸을 때 머리를 비추는 좁은 화면에서 얼굴이 통째로 빠졌다
-  const POSE_BALL = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
+  // 화면 밖 판정(경계 구)은 몸과 같은 넉넉한 구 Body.BALL — 꼭짓점은 선 자세의 머리 자리(y 1.6)라, 그대로 재면 엎드렸을 때 머리를 비추는 좁은 화면에서 얼굴이 통째로 빠졌다
   const EYE_SEG = [18, 12];
   function geometry(f) {
     const key = shapeKey(f); let g = GEO.get(key);
@@ -285,7 +284,7 @@ const Face = (() => {
     idx.set(D.idx.subarray(0, D.nSkin)); idx.set(neckIdx, D.nSkin); idx.set(D.idx.subarray(D.nSkin, D.nSkin + D.nLash), nS); idx.set(eyeIdx, nS + D.nLash);
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     g.addGroup(0, nS, 0); g.addGroup(nS, D.nLash, 1); g.addGroup(nS + D.nLash, eyeIdx.length, 2);
-    g.boundingSphere = POSE_BALL;
+    g.boundingSphere = Body.BALL;
     g.userData.eyes = eyes; g.userData.P = P; g.userData.N = N;
     GEO.set(key, g);
     // 오래 안 쓴 모양은 GPU 버퍼를 놓음 (아직 쓰는 캐릭터가 있으면 three 가 다음 그릴 때 다시 올림)
@@ -528,7 +527,7 @@ const Face = (() => {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('bpos', new THREE.BufferAttribute(bp, 3));
     g.setAttribute('ahw', new THREE.BufferAttribute(hw, 1));   // (데모 고침: 예전엔 빠져 있어 셰이더가 0 으로 읽고 껍질 대부분을 깎아 버렸음)
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
-    g.setIndex(tri); g.boundingSphere = POSE_BALL; g.userData.src = fg;
+    g.setIndex(tri); g.boundingSphere = Body.BALL; g.userData.src = fg;
     if (HGEO.has(key)) HGEO.get(key).dispose(); HGEO.set(key, g);
     while (HGEO.size > GEO_MAX) { const k = HGEO.keys().next().value, o = HGEO.get(k); HGEO.delete(k); o.dispose(); }
     return g;

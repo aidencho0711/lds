@@ -151,7 +151,7 @@ const RealBody = (() => {
     g.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
     g.setAttribute('aat', new THREE.BufferAttribute(D.AT, 4, true)); g.setAttribute('als', new THREE.BufferAttribute(D.LS, 2));
     g.setIndex(new THREE.BufferAttribute(D.I, 1));
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);   // 자세에 따라 팔이 바인드 자리 밖으로 나가므로 몸과 같은 넉넉한 경계구
+    g.boundingSphere = Body.BALL;   // 자세에 따라 팔이 바인드 자리 밖으로 나가므로 몸과 같은 넉넉한 경계구
     g.userData = { hs, bind: fingerBind(hs), Q, N, SI, SW, gar: new Map(), fg };
     GEO.set(key, g);
     while (GEO.size > GEO_MAX) { const k = GEO.keys().next().value, o = GEO.get(k); GEO.delete(k); for (const c of o.userData.gar.values()) { c.geo.dispose(); if (c.collar) c.collar.dispose(); for (const s of c.skin.values()) s.dispose(); } o.dispose(); }
@@ -556,7 +556,7 @@ const RealBody = (() => {
     g.setAttribute('color', new THREE.Float32BufferAttribute(OC2, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UVa, 2));
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(OI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(OW, 4));
     g.setIndex(OP.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(OIDX, 1) : new THREE.Uint16BufferAttribute(OIDX, 1));
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
+    g.boundingSphere = Body.BALL;
     // 피부: 옷이 깊이 덮는 삼각형 · 바지 속 · (1인칭) 팔이 아닌 곳은 뺌
     return { geo: g, collar: CG, skinIdx: skinIdx((a) => deep[a], armsOnly, 1.06), skin: new Map() };
   }

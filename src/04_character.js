@@ -179,12 +179,12 @@ class Character {
   forward(out) { out.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)); return out; }
   eye(out) {
     const a = this.anim;
-    if (a.prone > 0.5) out.set(this.pos.x + Math.sin(this.bodyYaw) * 1.45, this.pos.y + 0.42, this.pos.z + Math.cos(this.bodyYaw) * 1.45);
+    if (a.prone > 0.5) Lie.point(this, 1.45, 0.42, out);   // v45.6 땅 기울기를 따라 누운 몸 (04_lie.js)
     else { const lk = this.leanA || 0; out.set(this.pos.x - Math.cos(this.yaw) * lk * LEAN_EYE, this.pos.y + 1.64 - a.crouch * 0.44 - Math.abs(lk) * 0.06, this.pos.z + Math.sin(this.yaw) * lk * LEAN_EYE); }
     return out;
   }
   chest(out) {
-    if (this.anim.prone > 0.5) return out.set(this.pos.x + Math.sin(this.bodyYaw) * 1.05, this.pos.y + 0.28, this.pos.z + Math.cos(this.bodyYaw) * 1.05);
+    if (this.anim.prone > 0.5) return Lie.point(this, 1.05, 0.28, out);
     const lk = (this.leanA || 0) * LEAN_EYE * 0.6; return out.set(this.pos.x - Math.cos(this.yaw) * lk, this.pos.y + 1.25 - this.anim.crouch * 0.36, this.pos.z + Math.sin(this.yaw) * lk);
   }
   // 이 캐릭터가 이 총에 입힌 스킨 (사람: 장착 목록 glook, 봇: 없음)
@@ -237,11 +237,10 @@ function hitSpheres(c, out) {
   out.length = 0; if (!c.alive || c.mode === 'plane') return out;
   const a = c.anim, x = c.pos.x, y = c.pos.y, z = c.pos.z;
   if (a.prone > 0.5) {
-    const fx = Math.sin(c.bodyYaw), fz = Math.cos(c.bodyYaw);
-    out.push({ x: x + fx * 1.62, y: y + 0.3, z: z + fz * 1.62, r: 0.15, part: 'head' });
-    out.push({ x: x + fx * 1.15, y: y + 0.26, z: z + fz * 1.15, r: 0.27, part: 'body' });
-    out.push({ x: x + fx * 0.75, y: y + 0.24, z: z + fz * 0.75, r: 0.25, part: 'body' });
-    out.push({ x: x + fx * 0.3, y: y + 0.2, z: z + fz * 0.3, r: 0.22, part: 'legs' });
+    out.push(Lie.point(c, 1.62, 0.3, { x: 0, y: 0, z: 0, r: 0.15, part: 'head' }));   // v45.6 땅 기울기를 따라 (04_lie.js)
+    out.push(Lie.point(c, 1.15, 0.26, { x: 0, y: 0, z: 0, r: 0.27, part: 'body' }));
+    out.push(Lie.point(c, 0.75, 0.24, { x: 0, y: 0, z: 0, r: 0.25, part: 'body' }));
+    out.push(Lie.point(c, 0.3, 0.2, { x: 0, y: 0, z: 0, r: 0.22, part: 'legs' }));
   } else {
     const k = a.crouch, lk = (c.leanA || 0) * LEAN_EYE, lx = -Math.cos(c.yaw) * lk, lz = Math.sin(c.yaw) * lk;   // 기울이면 머리·윗몸 판정도 옆으로
     out.push({ x: x + lx, y: y + 1.66 - k * 0.45 - Math.abs(lk) * 0.12, z: z + lz, r: 0.15, part: 'head' });
@@ -296,6 +295,7 @@ function stepPhysics(c, dt, wx, wz, speed, jump) {
     else { c.vel.y = 5.6; c.onGround = false; }
   }
   // 이동 (큰 dt는 분할)
+  const lx0 = c.pos.x, lz0 = c.pos.z;
   const sub = Math.max(1, Math.ceil(Math.hypot(c.vel.x, c.vel.z) * dt / 0.25));
   for (let s = 0; s < sub; s++) { c.pos.x += c.vel.x * dt / sub; c.pos.z += c.vel.z * dt / sub; collideChar(c); }
   // 수직
@@ -315,6 +315,7 @@ function stepPhysics(c, dt, wx, wz, speed, jump) {
   } else if (c.onGround && c.vel.y <= 0 && c.pos.y - g2 < 0.5) { c.pos.y = g2; c.vel.y = 0; }
   else c.onGround = false;
   c.airT = c.onGround ? 0 : c.airT + dt;
+  if (c.stance === 'prone') Lie.step(c, lx0, lz0);   // v45.6 엎드린 몸 전체가 벽 · 바위에 부딪힘 (04_lie.js)
 }
 // 착지: 낙하 속도(m/s)에 따라 가볍게 굽힘 → 크게 웅크림 → 앞구르기. 피해는 약 4.5m(13.5m/s)부터, 예전보다 완만하게
 //  (예전: 3.6m부터 ×7 → 2층 지붕에서 뛰어내려도 28 피해. 지금: 6.4m 약 11, 10m 약 29, 20m 약 66, 30m 약 95)

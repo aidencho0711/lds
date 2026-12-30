@@ -356,8 +356,9 @@ function updateCamera(dt) {
     const rx = -Math.cos(yaw), rz = Math.sin(yaw);
     // 기울이기: 오른쪽이면 어깨 너머 카메라가 더 바깥으로, 왼쪽이면 왼쪽 어깨 너머로 넘어간다. 그 사이에 벽이 있으면 벽 앞에서 멈춤
     if (p.leanA) { side += p.leanA * (p.leanA > 0 ? 0.6 : 1.5); up -= Math.abs(p.leanA) * 0.05; const sd = side < 0 ? -1 : 1, hs = rayBoxes(p.pos.x, p.pos.y + up, p.pos.z, rx * sd, 0, rz * sd, Math.abs(side) + 0.25, true); if (hs.t < Math.abs(side) + 0.25) side = sd * Math.max(0, hs.t - 0.25); }
-    _cv.set(p.pos.x + rx * side, p.pos.y + up, p.pos.z + rz * side);
-    if (p.anim.prone > 0.5) { _cv.x += Math.sin(p.bodyYaw) * 0.9; _cv.z += Math.cos(p.bodyYaw) * 0.9; }
+    const pr = p.anim.prone > 0.5; if (pr) { Lie.point(p, 0.9, up, _cv); if (!p.leanA) { const hs = rayBoxes(_cv.x, _cv.y, _cv.z, rx, 0, rz, side + 0.25, true); if (hs.t < side + 0.25) side = Math.max(0, hs.t - 0.25); } }   // v45.6 엎드려 벽에 붙으면 어깨 너머 카메라가 벽을 넘어가지 않게
+    else _cv.set(p.pos.x, p.pos.y + up, p.pos.z);
+    _cv.x += rx * side; _cv.z += rz * side;
     // 카메라 충돌: 벽/지형 안쪽으로 들어가지 않도록
     const bx = -_cf.x, by = -_cf.y, bz = -_cf.z;
     let d = dist;
@@ -510,7 +511,7 @@ function updatePlayer(dt) {
   Input.lookX = Input.lookY = 0;
   // 단발 입력
   if (Input.consume('crouch') && !p.mdep) p.stance = p.stance === 'crouch' ? 'stand' : 'crouch';   // v31.1 박격포를 설치한 동안은 무릎 꿇은 그대로
-  if (Input.consume('prone') && !p.mdep) { if (p.stance === 'prone') p.stance = 'crouch'; else if (!p.inWater) p.stance = 'prone'; }
+  if (Input.consume('prone') && !p.mdep) { if (p.stance === 'prone') p.stance = 'crouch'; else if (!p.inWater) { if (Lie.start(p)) p.stance = 'prone'; else HUD.toast('엎드릴 자리가 없습니다 — 벽이나 바위에서 조금 떨어져 주세요', 'info'); } }   // v45.6 몸이 들어갈 자리가 있을 때만 (04_lie.js)
   if (Input.consume('reload')) { if (p.throwMode) exitThrow(p, true); startReload(p); }
   for (const [k, i] of [['w1', 0], ['w2', 1], ['w3', 2]]) if (Input.consume(k)) { if (p.throwMode) exitThrow(p, true); switchWeapon(p, i); }
   if (Input.consume('w4')) { if (p.throwMode) exitThrow(p, true); drawMelee(p, true); }   // v22 근접 무기 (4)

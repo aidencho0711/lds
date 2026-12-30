@@ -4579,7 +4579,7 @@ body.touch #qpop .gm .qn { display: block; } body.touch #qpop .gm { width: 74px;
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v45.53</div>
+    <div class="bs-ver">v45.6</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -10581,7 +10581,7 @@ async function generateWorld(mapId, scene, progress) {
     const sx = R(1.0, 2.6), sy = R(0.7, 1.9), sz = R(1.0, 2.6);
     rocks.push({ x, z, y: h, sx, sy, sz, rot: R(0, TAU) });
     claim(x - sx * 0.7, z - sz * 0.7, x + sx * 0.7, z + sz * 0.7);
-    addCollider(x - sx * 0.68, h - 0.6, z - sz * 0.68, x + sx * 0.68, h + sy * 0.85, z + sz * 0.68, { kind: 'rock' });
+    addCollider(x - sx * 0.68, h - 0.6, z - sz * 0.68, x + sx * 0.68, h + sy * 0.85, z + sz * 0.68, { kind: 'rock' }).rk = rocks[rocks.length - 1];   // rk: 보이는 바위 (04_lie.js)
   }
   for (let t = 0; t < (V2 ? 0 : big ? 60000 : 4000) && bushes.length < (big ? 14000 : 700); t++) {
     const x = R(-HALF * 0.88, HALF * 0.88), z = R(-HALF * 0.88, HALF * 0.88), h = heightAt(x, z), s = surfaceAt(x, z);
@@ -10622,7 +10622,8 @@ async function generateWorld(mapId, scene, progress) {
   mk(pineG, vegMat, trees.filter(t => t.pine), (t, d, c) => { d.position.set(t.x, t.y, t.z); d.scale.set(t.sc, t.sc, t.sc); d.rotation.set(0, t.rot, 0); c.setHSL(0.3 + rng() * 0.04, 0.35, 0.2 + rng() * 0.06); });
   const leafG = new THREE.IcosahedronGeometry(2.4, 0); leafG.translate(0, 5.0, 0);
   mk(leafG, vegMat, trees.filter(t => !t.pine), (t, d, c) => { d.position.set(t.x, t.y, t.z); d.scale.set(t.sc * R(0.9, 1.2), t.sc, t.sc * R(0.9, 1.2)); d.rotation.set(0, t.rot, 0); c.setHSL(0.22 + rng() * 0.07, 0.42, 0.26 + rng() * 0.08); });
-  mk(new THREE.DodecahedronGeometry(1, 0), vegMat, rocks, (r, d, c) => { d.position.set(r.x, r.y + r.sy * 0.25, r.z); d.scale.set(r.sx, r.sy, r.sz); d.rotation.set(rng() * 0.4, r.rot, rng() * 0.4); const g = 0.42 + rng() * 0.12; c.setRGB(g, g * 0.98, g * 0.93); });
+  const dodeG = new THREE.DodecahedronGeometry(1, 0);
+  mk(dodeG, vegMat, rocks, (r, d, c) => { d.position.set(r.x, r.y + r.sy * 0.25, r.z); d.scale.set(r.sx, r.sy, r.sz); d.rotation.set(rng() * 0.4, r.rot, rng() * 0.4); Lie.keep(r, d, dodeG); const g = 0.42 + rng() * 0.12; c.setRGB(g, g * 0.98, g * 0.93); });
   mk(new THREE.IcosahedronGeometry(0.9, 0), vegMat, bushes, (b, d, c) => { d.position.set(b.x, b.y + 0.35 * b.sc, b.z); d.scale.set(b.sc, b.sc * 0.75, b.sc); d.rotation.set(0, rng() * 3, 0); c.setHSL(0.25 + rng() * 0.06, 0.4, 0.22 + rng() * 0.06); });
   if (Q.grass > 0 && !big && !KD && !M.derby) {   // 칼덴은 카메라 주변 풀 (02_world_kd.js)
     // 풀(충돌 없음)은 품질마다 수가 달라 생성 난수를 쓰지 않는다: 지금 자리에서 갈라진 복제본(gr) — '중간'은 예전과 같은 자리·색
@@ -12571,7 +12572,7 @@ async function kdVegetation(K) {
     const bg = rng() < 0.12, slab = rng() < 0.35, sx = bg ? R(2.6, 4.4) : R(0.9, 2.4), sy = bg ? R(1.8, 3.2) : R(0.6, 1.7), sz = bg ? R(2.6, 4.4) : R(0.9, 2.4);
     rocks.push({ x, z, y: h - 0.15 - Math.min(sl * 0.6, sy * 0.45), sx, sy, sz, rot: R(0, TAU), tx: R(-0.25, 0.25), tz: R(-0.25, 0.25), slab });
     K.claim(x - sx * 0.7, z - sz * 0.7, x + sx * 0.7, z + sz * 0.7);
-    K.addCollider(x - sx * 0.68, h - 0.6, z - sz * 0.68, x + sx * 0.68, h + sy * (slab ? 0.5 : 0.78), z + sz * 0.68, { kind: 'rock' });
+    K.addCollider(x - sx * 0.68, h - 0.6, z - sz * 0.68, x + sx * 0.68, h + sy * (slab ? 0.5 : 0.78), z + sz * 0.68, { kind: 'rock' }).rk = rocks[rocks.length - 1];
   }
   // 쓰러진 통나무: 숲바닥 평평한 곳 (축 방향으로 눕힘 → 충돌 상자와 일치). 0.55m 이하라 넘어 다닐 수 있다
   for (let t = 0; t < 3000 && logs.length < 70; t++) {
@@ -12614,7 +12615,7 @@ function kdMeshes(K, trees, rocks, bushes, logs) {
     DYN.push({ im, M, CO, X, Z, n: c, dK, ex });
   };
   const rockG = [kdRockGeo(false), kdRockGeo(true)];
-  for (const sl of [false, true]) dyn(rockG[sl ? 1 : 0], solidMat, rocks.filter((r) => r.slab === sl), (r, d, c) => { d.position.set(r.x, r.y + r.sy * 0.22, r.z); d.scale.set(r.sx, r.sy, r.sz); d.rotation.set(r.tx, r.rot, r.tz); const g = 0.86 + kdHash(r.x, r.z, 1) * 0.28; c.setRGB(g, g * 0.99, g * 0.96); }, true, 0, 30);
+  for (const sl of [false, true]) dyn(rockG[sl ? 1 : 0], solidMat, rocks.filter((r) => r.slab === sl), (r, d, c) => { d.position.set(r.x, r.y + r.sy * 0.22, r.z); d.scale.set(r.sx, r.sy, r.sz); d.rotation.set(r.tx, r.rot, r.tz); Lie.keep(r, d, rockG[sl ? 1 : 0]); const g = 0.86 + kdHash(r.x, r.z, 1) * 0.28; c.setRGB(g, g * 0.99, g * 0.96); }, true, 0, 30);
   const FLC = [null, kdCol(0.95, 0.92, 0.85, 0.05), kdCol(0.95, 0.55, 0.7, 0.05), kdCol(0.98, 0.85, 0.3, 0.05)];
   for (let f = 0; f < 4; f++) dyn(kdBushGeo(FLC[f]), bushMat, bushes.filter((b) => b.fl === f), (b, d, c) => { d.position.set(b.x, b.y - 0.1, b.z); d.scale.set(b.sc, b.sc, b.sc); d.rotation.set(0, b.rot, 0); const g = 0.85 + kdHash(b.x, b.z, 2) * 0.3; c.setRGB(g * (0.95 + kdHash(b.z, b.x, 3) * 0.15), g, g * 0.9); }, !low, 0.42, 25);
   dyn(kdLogGeo(), solidMat, logs, (l, d, c) => { d.position.set(l.x, l.y, l.z); d.scale.set(l.L, 1, 1); d.rotation.set(0, l.ax ? 0 : Math.PI / 2, 0); c.setRGB(1, 1, 1); }, true, 0.5, 25);
@@ -14792,7 +14793,7 @@ async function v2Vegetation(K) {
     const sx = R(1.0, 2.6), sy = R(0.7, 1.9), sz = R(1.0, 2.6);
     rocks.push({ x, z, y: h, sx, sy, sz, rot: R(0, TAU) });
     K.claim(x - sx * 0.7, z - sz * 0.7, x + sx * 0.7, z + sz * 0.7);
-    K.addCollider(x - sx * 0.68, h - 0.6, z - sz * 0.68, x + sx * 0.68, h + sy * 0.85, z + sz * 0.68, { kind: 'rock' });
+    K.addCollider(x - sx * 0.68, h - 0.6, z - sz * 0.68, x + sx * 0.68, h + sy * 0.85, z + sz * 0.68, { kind: 'rock' }).rk = rocks[rocks.length - 1];
   }
   const bushT = JG ? 11000 : 12000;
   for (let t = 0; t < bushT * 5 && bushes.length < bushT; t++) {
@@ -14840,7 +14841,8 @@ async function v2Vegetation(K) {
     w.objects.traverse((o) => { if (o.isInstancedMesh && o.geometry === fernG) o.castShadow = false; });
     for (const p of palms) trees.push(p);
   }
-  mk(new THREE.DodecahedronGeometry(1, 0), vegMat, rocks, (r, d, c) => { d.position.set(r.x, r.y + r.sy * 0.25, r.z); d.scale.set(r.sx, r.sy, r.sz); d.rotation.set(rng() * 0.4, r.rot, rng() * 0.4); if (JG) c.setRGB(0.36 + rng() * 0.06, 0.42 + rng() * 0.06, 0.32); else { const g = 0.42 + rng() * 0.12; c.setRGB(g, g * 0.98, g * 0.93); } });
+  const dodeG = new THREE.DodecahedronGeometry(1, 0);
+  mk(dodeG, vegMat, rocks, (r, d, c) => { d.position.set(r.x, r.y + r.sy * 0.25, r.z); d.scale.set(r.sx, r.sy, r.sz); d.rotation.set(rng() * 0.4, r.rot, rng() * 0.4); Lie.keep(r, d, dodeG); if (JG) c.setRGB(0.36 + rng() * 0.06, 0.42 + rng() * 0.06, 0.32); else { const g = 0.42 + rng() * 0.12; c.setRGB(g, g * 0.98, g * 0.93); } });
   mk(new THREE.IcosahedronGeometry(0.9, 0), vegMat, bushes, (b, d, c) => { d.position.set(b.x, b.y + 0.35 * b.sc, b.z); d.scale.set(b.sc, b.sc * 0.75, b.sc); d.rotation.set(0, rng() * 3, 0); c.setHSL(0.25 + rng() * 0.06, JG ? 0.5 : 0.4, (JG ? 0.18 : 0.22) + rng() * 0.06); });
   w.trees = trees; w.rocks = rocks; w.deco = [bushes, palms, bamboo, ferns];   // v42.6 도로 다듬기(02_world_road.js)가 피해 가고 밑 지형을 건드리지 않을 장식
 }
@@ -15185,7 +15187,7 @@ async function xmVegetation(K) {
     const sx = R(1.0, 2.4), sy = R(0.7, 1.7), sz = R(1.0, 2.4);
     rocks.push({ x, z, y: h, sx, sy, sz, rot: R(0, TAU) });
     K.claim(x - sx * 0.7, z - sz * 0.7, x + sx * 0.7, z + sz * 0.7);
-    K.addCollider(x - sx * 0.68, h - 0.6, z - sz * 0.68, x + sx * 0.68, h + sy * 0.85, z + sz * 0.68, { kind: 'rock' });
+    K.addCollider(x - sx * 0.68, h - 0.6, z - sz * 0.68, x + sx * 0.68, h + sy * 0.85, z + sz * 0.68, { kind: 'rock' }).rk = rocks[rocks.length - 1];
   }
   const bushT = 1800;
   for (let t = 0; t < bushT * 5 && bushes.length < bushT; t++) {
@@ -15207,7 +15209,7 @@ async function xmVegetation(K) {
   const tint = (c) => { const v = 0.92 + rng() * 0.12; c.setRGB(v, v, v * 1.02); };
   mk(pineG, mat, trees.filter((t) => t.pine), (t, d, c) => { d.position.set(t.x, t.y - 0.2, t.z); d.scale.set(t.sc, t.sc * 0.92, t.sc); d.rotation.set(0, t.rot, 0); tint(c); });
   mk(broadG, mat, trees.filter((t) => !t.pine), (t, d, c) => { d.position.set(t.x, t.y - 0.2, t.z); d.scale.set(t.sc, t.sc, t.sc); d.rotation.set(0, t.rot, 0); tint(c); });
-  mk(rockG, mat, rocks, (r, d, c) => { d.position.set(r.x, r.y + r.sy * 0.25, r.z); d.scale.set(r.sx, r.sy, r.sz); d.rotation.set(rng() * 0.3, r.rot, rng() * 0.3); tint(c); });
+  mk(rockG, mat, rocks, (r, d, c) => { d.position.set(r.x, r.y + r.sy * 0.25, r.z); d.scale.set(r.sx, r.sy, r.sz); d.rotation.set(rng() * 0.3, r.rot, rng() * 0.3); Lie.keep(r, d, rockG); tint(c); });
   mk(bushG, mat, bushes, (b, d, c) => { d.position.set(b.x, b.y + 0.35 * b.sc, b.z); d.scale.set(b.sc, b.sc * 0.75, b.sc); d.rotation.set(0, rng() * 3, 0); tint(c); });
   w.trees = trees; w.rocks = rocks; w.deco = [bushes];   // v42.6 도로 다듬기(02_world_road.js)가 피해 가고 밑 지형을 건드리지 않을 장식
 }
@@ -15574,6 +15576,8 @@ const Body = (() => {
     ['hip' + k, 'hips', s * 0.088, -0.05, 0.005], ['knee' + k, 'hip' + k, 0, -0.415, 0],
     ['foot' + k, 'knee' + k, 0, -0.42, -0.01], ['toe' + k, 'foot' + k, 0, -0.06, 0.128]);
   const BI = {}; DEF.forEach((d, i) => { BI[d[0]] = i; });
+  // 화면 밖 판정(경계 구): 뼈대 메시는 자세를 모르고 선 자세 자리로만 판정하므로, 엎드리거나 기울어 누운 몸까지 담는 넉넉한 구를 몸 · 얼굴 · 머리카락 · 옷이 같이 쓴다
+  const BALL = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.45);
   // 기본 각도: 엄지는 손바닥 앞쪽 아래로. 바인드(메시를 만드는 자세)는 팔을 45° 벌린 A 자세
   const REST = { thumb1L: [-0.75, 0, -0.32], thumb1R: [-0.75, 0, 0.32] };
   const APOSE = { shL: [0, 0, 0.75], shR: [0, 0, -0.75] };
@@ -16090,7 +16094,7 @@ const Body = (() => {
       const N = g.attributes.normal;
       for (const [a, b] of this.seam) { const x = N.getX(a) + N.getX(b), y = N.getY(a) + N.getY(b), z = N.getZ(a) + N.getZ(b), l = Math.hypot(x, y, z) || 1; N.setXYZ(a, x / l, y / l, z / l); N.setXYZ(b, x / l, y / l, z / l); }
       // 자세에 따라 몸이 뼈대 밖으로 나가므로(엎드림·구르기) 넉넉한 경계구
-      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
+      g.boundingSphere = BALL;
       g.boundingBox = new THREE.Box3(new THREE.Vector3(-2.2, -1.3, -2.2), new THREE.Vector3(2.2, 3.1, 2.2));
       return g;
     }
@@ -17374,7 +17378,7 @@ const Body = (() => {
     m.bind(skel, IDENT); m.castShadow = false; m.frustumCulled = false;
     return { B, list, skel, mesh: m };
   }
-  return { DEF, BI, REST, LEN, SIDES, SLOTS, SKINS, DEFAULT_LOOK, PLAYER_BODY, TONES, makeLook, normEquip, randomBody, lookKey, geometry, armsGeometry, instance, armsInstance, material, rigidMaterial, hatMesh, bindPose, headPoint, decoGeo, decoSurf, collarGeo, HC, HAIRLINE, cellUV,
+  return { DEF, BALL, BI, REST, LEN, SIDES, SLOTS, SKINS, DEFAULT_LOOK, PLAYER_BODY, TONES, makeLook, normEquip, randomBody, lookKey, geometry, armsGeometry, instance, armsInstance, material, rigidMaterial, hatMesh, bindPose, headPoint, decoGeo, decoSurf, collarGeo, HC, HAIRLINE, cellUV,
     get atlas() { return ATLAS; }, get emissive() { return EMI; }, get cache() { return GEO; }, fogMax: FOGMAX, charFog, farColor, NECK: NECK_M, neckOf: (sex) => SEXP[sex === 'f' ? 'f' : 'm'].NECK };
 })();
 
@@ -17600,8 +17604,7 @@ const Face = (() => {
 
   // ---------- 지오메트리 (얼굴 모양마다 한 번 · 몸 바인드 자세 좌표 · 머리/목 뼈 무게) ----------
   const GEO = new Map(), GEO_MAX = 40;
-  // 화면 밖 판정(경계 구)은 몸과 같은 넉넉한 구 — 꼭짓점은 선 자세의 머리 자리(y 1.6)라, 그대로 재면 엎드렸을 때 머리를 비추는 좁은 화면에서 얼굴이 통째로 빠졌다
-  const POSE_BALL = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
+  // 화면 밖 판정(경계 구)은 몸과 같은 넉넉한 구 Body.BALL — 꼭짓점은 선 자세의 머리 자리(y 1.6)라, 그대로 재면 엎드렸을 때 머리를 비추는 좁은 화면에서 얼굴이 통째로 빠졌다
   const EYE_SEG = [18, 12];
   function geometry(f) {
     const key = shapeKey(f); let g = GEO.get(key);
@@ -17666,7 +17669,7 @@ const Face = (() => {
     idx.set(D.idx.subarray(0, D.nSkin)); idx.set(neckIdx, D.nSkin); idx.set(D.idx.subarray(D.nSkin, D.nSkin + D.nLash), nS); idx.set(eyeIdx, nS + D.nLash);
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     g.addGroup(0, nS, 0); g.addGroup(nS, D.nLash, 1); g.addGroup(nS + D.nLash, eyeIdx.length, 2);
-    g.boundingSphere = POSE_BALL;
+    g.boundingSphere = Body.BALL;
     g.userData.eyes = eyes; g.userData.P = P; g.userData.N = N;
     GEO.set(key, g);
     // 오래 안 쓴 모양은 GPU 버퍼를 놓음 (아직 쓰는 캐릭터가 있으면 three 가 다음 그릴 때 다시 올림)
@@ -17909,7 +17912,7 @@ const Face = (() => {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('bpos', new THREE.BufferAttribute(bp, 3));
     g.setAttribute('ahw', new THREE.BufferAttribute(hw, 1));   // (데모 고침: 예전엔 빠져 있어 셰이더가 0 으로 읽고 껍질 대부분을 깎아 버렸음)
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
-    g.setIndex(tri); g.boundingSphere = POSE_BALL; g.userData.src = fg;
+    g.setIndex(tri); g.boundingSphere = Body.BALL; g.userData.src = fg;
     if (HGEO.has(key)) HGEO.get(key).dispose(); HGEO.set(key, g);
     while (HGEO.size > GEO_MAX) { const k = HGEO.keys().next().value, o = HGEO.get(k); HGEO.delete(k); o.dispose(); }
     return g;
@@ -18298,7 +18301,7 @@ const RealBody = (() => {
     g.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
     g.setAttribute('aat', new THREE.BufferAttribute(D.AT, 4, true)); g.setAttribute('als', new THREE.BufferAttribute(D.LS, 2));
     g.setIndex(new THREE.BufferAttribute(D.I, 1));
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);   // 자세에 따라 팔이 바인드 자리 밖으로 나가므로 몸과 같은 넉넉한 경계구
+    g.boundingSphere = Body.BALL;   // 자세에 따라 팔이 바인드 자리 밖으로 나가므로 몸과 같은 넉넉한 경계구
     g.userData = { hs, bind: fingerBind(hs), Q, N, SI, SW, gar: new Map(), fg };
     GEO.set(key, g);
     while (GEO.size > GEO_MAX) { const k = GEO.keys().next().value, o = GEO.get(k); GEO.delete(k); for (const c of o.userData.gar.values()) { c.geo.dispose(); if (c.collar) c.collar.dispose(); for (const s of c.skin.values()) s.dispose(); } o.dispose(); }
@@ -18703,7 +18706,7 @@ const RealBody = (() => {
     g.setAttribute('color', new THREE.Float32BufferAttribute(OC2, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UVa, 2));
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(OI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(OW, 4));
     g.setIndex(OP.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(OIDX, 1) : new THREE.Uint16BufferAttribute(OIDX, 1));
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
+    g.boundingSphere = Body.BALL;
     // 피부: 옷이 깊이 덮는 삼각형 · 바지 속 · (1인칭) 팔이 아닌 곳은 뺌
     return { geo: g, collar: CG, skinIdx: skinIdx((a) => deep[a], armsOnly, 1.06), skin: new Map() };
   }
@@ -19176,12 +19179,12 @@ class Character {
   forward(out) { out.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)); return out; }
   eye(out) {
     const a = this.anim;
-    if (a.prone > 0.5) out.set(this.pos.x + Math.sin(this.bodyYaw) * 1.45, this.pos.y + 0.42, this.pos.z + Math.cos(this.bodyYaw) * 1.45);
+    if (a.prone > 0.5) Lie.point(this, 1.45, 0.42, out);   // v45.6 땅 기울기를 따라 누운 몸 (04_lie.js)
     else { const lk = this.leanA || 0; out.set(this.pos.x - Math.cos(this.yaw) * lk * LEAN_EYE, this.pos.y + 1.64 - a.crouch * 0.44 - Math.abs(lk) * 0.06, this.pos.z + Math.sin(this.yaw) * lk * LEAN_EYE); }
     return out;
   }
   chest(out) {
-    if (this.anim.prone > 0.5) return out.set(this.pos.x + Math.sin(this.bodyYaw) * 1.05, this.pos.y + 0.28, this.pos.z + Math.cos(this.bodyYaw) * 1.05);
+    if (this.anim.prone > 0.5) return Lie.point(this, 1.05, 0.28, out);
     const lk = (this.leanA || 0) * LEAN_EYE * 0.6; return out.set(this.pos.x - Math.cos(this.yaw) * lk, this.pos.y + 1.25 - this.anim.crouch * 0.36, this.pos.z + Math.sin(this.yaw) * lk);
   }
   // 이 캐릭터가 이 총에 입힌 스킨 (사람: 장착 목록 glook, 봇: 없음)
@@ -19234,11 +19237,10 @@ function hitSpheres(c, out) {
   out.length = 0; if (!c.alive || c.mode === 'plane') return out;
   const a = c.anim, x = c.pos.x, y = c.pos.y, z = c.pos.z;
   if (a.prone > 0.5) {
-    const fx = Math.sin(c.bodyYaw), fz = Math.cos(c.bodyYaw);
-    out.push({ x: x + fx * 1.62, y: y + 0.3, z: z + fz * 1.62, r: 0.15, part: 'head' });
-    out.push({ x: x + fx * 1.15, y: y + 0.26, z: z + fz * 1.15, r: 0.27, part: 'body' });
-    out.push({ x: x + fx * 0.75, y: y + 0.24, z: z + fz * 0.75, r: 0.25, part: 'body' });
-    out.push({ x: x + fx * 0.3, y: y + 0.2, z: z + fz * 0.3, r: 0.22, part: 'legs' });
+    out.push(Lie.point(c, 1.62, 0.3, { x: 0, y: 0, z: 0, r: 0.15, part: 'head' }));   // v45.6 땅 기울기를 따라 (04_lie.js)
+    out.push(Lie.point(c, 1.15, 0.26, { x: 0, y: 0, z: 0, r: 0.27, part: 'body' }));
+    out.push(Lie.point(c, 0.75, 0.24, { x: 0, y: 0, z: 0, r: 0.25, part: 'body' }));
+    out.push(Lie.point(c, 0.3, 0.2, { x: 0, y: 0, z: 0, r: 0.22, part: 'legs' }));
   } else {
     const k = a.crouch, lk = (c.leanA || 0) * LEAN_EYE, lx = -Math.cos(c.yaw) * lk, lz = Math.sin(c.yaw) * lk;   // 기울이면 머리·윗몸 판정도 옆으로
     out.push({ x: x + lx, y: y + 1.66 - k * 0.45 - Math.abs(lk) * 0.12, z: z + lz, r: 0.15, part: 'head' });
@@ -19293,6 +19295,7 @@ function stepPhysics(c, dt, wx, wz, speed, jump) {
     else { c.vel.y = 5.6; c.onGround = false; }
   }
   // 이동 (큰 dt는 분할)
+  const lx0 = c.pos.x, lz0 = c.pos.z;
   const sub = Math.max(1, Math.ceil(Math.hypot(c.vel.x, c.vel.z) * dt / 0.25));
   for (let s = 0; s < sub; s++) { c.pos.x += c.vel.x * dt / sub; c.pos.z += c.vel.z * dt / sub; collideChar(c); }
   // 수직
@@ -19312,6 +19315,7 @@ function stepPhysics(c, dt, wx, wz, speed, jump) {
   } else if (c.onGround && c.vel.y <= 0 && c.pos.y - g2 < 0.5) { c.pos.y = g2; c.vel.y = 0; }
   else c.onGround = false;
   c.airT = c.onGround ? 0 : c.airT + dt;
+  if (c.stance === 'prone') Lie.step(c, lx0, lz0);   // v45.6 엎드린 몸 전체가 벽 · 바위에 부딪힘 (04_lie.js)
 }
 // 착지: 낙하 속도(m/s)에 따라 가볍게 굽힘 → 크게 웅크림 → 앞구르기. 피해는 약 4.5m(13.5m/s)부터, 예전보다 완만하게
 //  (예전: 3.6m부터 ×7 → 2층 지붕에서 뛰어내려도 28 피해. 지금: 6.4m 약 11, 10m 약 29, 20m 약 66, 30m 약 95)
@@ -19429,6 +19433,224 @@ function separateChars() {
 }
 
 // 애니메이션은 04_motion.js
+
+// ---------- 04_lie.js ----------
+// ============================================================
+// 04_lie.js — 엎드린 몸 (v45.6)
+//  예전: 엎드려도 충돌은 발 자리(반지름 0.34m)만 봤다. 몸은 앞으로 1.8m 뻗으므로 벽을 보고 엎드리면 머리와 눈이 벽을 지나갔고,
+//   바위는 충돌 상자가 보이는 바위보다 작아서 옆이나 위에 엎드리면 몸이 바위 속에 묻혀 보이지 않았다
+//  지금: · 발에서 머리까지 긴 몸 전체가 벽 · 문 · 나무 · 서 있는 차 · 바위(보이는 겉면)에 부딪힌다 — 밀려나거나, 자리가 없으면 엎드리지 못한다
+//        · 몸이 땅 · 계단 · 바위 겉면의 기울기를 따라 눕는다 (sl 기울기 · up 들림) — 눈 · 맞는 자리(hitSpheres)도 같이
+//  자리와 몸 방향만 있으면 어느 기기에서나 같은 값이 나오므로 주고받는 것은 없다. 자리를 미는 것은 그 캐릭터를 움직이는 기기만
+// ============================================================
+const Lie = (() => {
+  const HEAD = 1.62, R = 0.27, TIP = 1.75, SS = [0, 0.45, 0.9, 1.35, TIP], UP = 1, DN = 0.62;   // 머리 가운데 · 몸 반지름 · 머리 끝 · 땅을 재는 자리 · 기울기 한도(오르막 45° · 내리막 32°)
+  const own = (c) => !c.net || c.net.mine;
+  let on = true;   // 끄면 예전처럼 발 자리만 (비교 · 문제가 생겼을 때)
+
+  // ---------- 보이는 바위 ----------
+  //  만들 때(02_world*.js) 적어 둔 자리 · 기울기 · 모형으로 월드 삼각형을 처음 가까이 갔을 때 한 번 만든다
+  const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3();
+  const keep = (r, d, g) => { r.rx = d.rotation.x; r.rz = d.rotation.z; r.py = d.position.y; r.geo = g; };
+  function tris(r) {
+    const P = r.geo.attributes.position, I = r.geo.index, n = I ? I.count : P.count, a = new Float32Array(n * 3); let far = 0;
+    _m.compose(_p.set(r.x, r.py, r.z), _q.setFromEuler(_e.set(r.rx, r.rot, r.rz)), _s.set(r.sx, r.sy, r.sz));
+    for (let i = 0; i < n; i++) { _p.fromBufferAttribute(P, I ? I.getX(i) : i).applyMatrix4(_m); a[i * 3] = _p.x; a[i * 3 + 1] = _p.y; a[i * 3 + 2] = _p.z; far = Math.max(far, Math.hypot(_p.x - r.x, _p.z - r.z)); }
+    r.far = far; return (r.tri = a);
+  }
+  // (x, z) 에서 바위의 윗면 · 아랫면 높이 → _sp (바위 밖이면 false)
+  const _sp = { top: 0, bot: 0 };
+  function span(r, x, z) {
+    const T = r.tri || tris(r); if ((x - r.x) ** 2 + (z - r.z) ** 2 > r.far * r.far) return false;
+    let top = -1e9, bot = 1e9;
+    for (let i = 0; i < T.length; i += 9) {
+      const ax = T[i] - x, az = T[i + 2] - z, bx = T[i + 3] - x, bz = T[i + 5] - z, cx = T[i + 6] - x, cz = T[i + 8] - z;
+      const u = bx * cz - bz * cx, v = cx * az - cz * ax, w = ax * bz - az * bx;
+      if (!((u >= 0 && v >= 0 && w >= 0) || (u <= 0 && v <= 0 && w <= 0))) continue;
+      const s = u + v + w; if (Math.abs(s) < 1e-9) continue;
+      const y = (u * T[i + 1] + v * T[i + 4] + w * T[i + 7]) / s; if (y > top) top = y; if (y < bot) bot = y;
+    }
+    _sp.top = top; _sp.bot = bot; return top > -1e8;
+  }
+  // 몸 둘레의 충돌 상자 · 바위 모으기 (바위는 보이는 크기가 상자보다 커서 넓게)
+  const _bx = [], _rk = []; let foot = null;   // foot: 딛고 선 바위
+  function gather(x, y, z, fx, fz) {
+    const mx = x + fx * 0.9, mz = z + fz * 0.9; queryBoxes(mx - 4.5, mz - 4.5, mx + 4.5, mz + 4.5, _bx); _rk.length = 0; foot = null; let n = 0;
+    for (const b of _bx) {
+      if (b.rk && b.rk.geo) {
+        const r = b.rk; if (!r.tri) tris(r);
+        if (Math.hypot(r.x - mx, r.z - mz) < r.far + 1.6) { _rk.push(r); if (Math.abs(y - b.y1) < 0.1 && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) foot = r; }
+      }
+      if (b.x1 > mx - 2.2 && b.x0 < mx + 2.2 && b.z1 > mz - 2.2 && b.z0 < mz + 2.2) _bx[n++] = b;
+    }
+    _bx.length = n;
+  }
+
+  // ---------- 땅에 맞추기: 몸 줄 높이 = y + up + sl × (발에서 앞으로 간 거리) ----------
+  const F = { sl: 0, up: 0 }, _g = new Float64Array(SS.length);
+  function fit(x, y, z, fx, fz) {
+    let g = y, last = 0;
+    for (let i = 0; i < SS.length; i++) {
+      const px = x + fx * SS[i], pz = z + fz * SS[i]; let h = i ? groundAt(px, pz, g) : y;
+      for (const r of _rk) if ((i || r === foot) && span(r, px, pz) && _sp.top > h && _sp.bot < h + 0.45 && (r === foot || _sp.top - g <= STEP_H)) {
+        h = _sp.top;
+        if (r === foot) for (const s of [-0.2, 0.2]) if (span(r, px - fz * s, pz + fx * s)) h = Math.max(h, _sp.top - 0.1);   // 옆으로 기운 면: 몸 옆이 묻히지 않게
+      }
+      _g[i] = h; if (last === i - 1 && g - h <= STEP_H) { last = i; g = h; }   // 0.6m 넘게 꺼지면 그 앞은 허공 (지붕 끝 · 바위 끝) — 거기까지로만 기울기를 잰다
+      else if (h > g) g = h;
+    }
+    const N = SS.length - 1, sl = last ? clamp((_g[last] - _g[0]) / SS[last] * (last / N), -DN, UP) : 0; let up = 0;
+    for (let i = 0; i <= N; i++) up = Math.max(up, _g[i] - y - sl * SS[i]);
+    F.sl = sl; F.up = up; return F;
+  }
+
+  // ---------- 부딪힘 ----------
+  // 밀어 볼 몸: collideChar(04_character.js) 가 읽는 값만 가진 빈 캐릭터
+  const Q = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), height: STANCE_H.prone, veh: null, mode: 'ground' };
+  const _c = [0, 0, 0, 0, 0, 0], _d = [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 0], [0, 0]];
+  // 몸(발 → 앞으로 L, 반지름 R)과 네모(가운데 cx·cz, 반폭 hx·hz, 옆축 ux·uz): 겹치면 Q.pos 를 가장 조금 미는 쪽으로 — 단 발이 네모를 건너가는 쪽은 안 됨. 0 안 겹침 · 1 밀었음 · -1 길이 없음
+  function box(cx, cz, hx, hz, ux, uz, fx, fz, L, test) {
+    const dx = Q.pos.x - cx, dz = Q.pos.z - cz, ax = dx * ux + dz * uz, az = dz * ux - dx * uz, gx = fx * ux + fz * uz, gz = fz * ux - fx * uz, bx = ax + gx * L, bz = az + gz * L;
+    _c[0] = Math.max(ax, bx) + hx + R; _c[1] = hx + R - Math.min(ax, bx); _c[2] = Math.max(az, bz) + hz + R; _c[3] = hz + R - Math.min(az, bz);
+    const nx = -gz, nz = gx, t = ax * nx + az * nz, w = hx * Math.abs(nx) + hz * Math.abs(nz) + R; _c[4] = w - t; _c[5] = w + t; _d[4][0] = nx; _d[4][1] = nz; _d[5][0] = -nx; _d[5][1] = -nz;
+    for (let i = 0; i < 6; i++) if (_c[i] <= 1e-3) return 0;
+    if (test) return 1;
+    const inn = Math.abs(ax) < hx && Math.abs(az) < hz; let best = -1;
+    for (let i = 0; i < 6; i++) {
+      if (best >= 0 && _c[i] >= _c[best]) continue;
+      if (!inn) {   // 발이 가는 길이 네모를 지나는지
+        const sx = _d[i][0] * _c[i], sz = _d[i][1] * _c[i]; let t0 = 0, t1 = 1;
+        for (const [p, d, h] of [[ax, sx, hx - 0.02], [az, sz, hz - 0.02]]) { if (Math.abs(d) < 1e-9) { if (Math.abs(p) > h) t1 = -1; } else { const u = (-h - p) / d, v = (h - p) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } }
+        if (t0 < t1) continue;
+      }
+      best = i;
+    }
+    if (best < 0) return -1;
+    const k = _c[best] + 2e-3, lx = _d[best][0] * k, lz = _d[best][1] * k; Q.pos.x += lx * ux - lz * uz; Q.pos.z += lx * uz + lz * ux; return 1;
+  }
+  // 바위 겉면이 몸보다 0.3m(가운데는 0.5m) 넘게 솟은 자리가 있는지 → 거기까지의 거리(없으면 -1)
+  function inRock(r, x, z, fx, fz, L, y) {
+    for (let s = Math.min(L + 0.13, TIP); s > 0.15; s -= 0.3) for (let k = -1; k < 2; k++) {
+      const w = (s > 1.45 ? 0.12 : 0.22) * k, yl = y + F.up + F.sl * s;
+      if (span(r, x + fx * s - fz * w, z + fz * s + fx * w) && _sp.top > yl + (k ? 0.3 : 0.5) && _sp.bot < yl + 0.42) return s;
+    }
+    return -1;
+  }
+  function rock(r, fx, fz, L, test) {
+    const x = Q.pos.x, z = Q.pos.z, y = Q.pos.y, s = inRock(r, x, z, fx, fz, L, y); if (s < 0) return 0; if (test) return 1;
+    let ox = x + fx * s - r.x, oz = z + fz * s - r.z, o = Math.hypot(ox, oz) || 1; ox /= o; oz /= o;
+    let qx = x - r.x, qz = z - r.z; o = Math.hypot(qx, qz) || 1; qx /= o; qz /= o;
+    const D = [[ox, oz], [-fz, fx], [fz, -fx], [qx, qz], [-fx, -fz]];
+    for (let t = 0.04; t < 2.2; t += t < 0.3 ? 0.04 : 0.1) for (const [dx, dz] of D) {
+      if (dx * qx + dz * qz < -0.3) continue;   // 바위 가운데 쪽으로는 밀지 않음
+      if (inRock(r, x + dx * t, z + dz * t, fx, fz, L, y) < 0) { Q.pos.x = x + dx * t; Q.pos.z = z + dz * t; return 1; }
+    }
+    return -1;
+  }
+  // 한 바퀴: Q.pos 의 몸이 닿는 것마다 밀기. 0 닿는 것 없음 · 1 밀었음(다시 볼 것) · -1 막힘 (test: 밀지 않고 닿는지만)
+  const _vh = [];
+  function pass(fx, fz, L, test) {
+    gather(Q.pos.x, Q.pos.y, Q.pos.z, fx, fz); fit(Q.pos.x, Q.pos.y, Q.pos.z, fx, fz); let hit = 0;
+    for (const b of _bx) {
+      const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, hx = (b.x1 - b.x0) / 2, hz = (b.z1 - b.z0) / 2;
+      const s = clamp((clamp(Q.pos.x + fx * L / 2, b.x0, b.x1) - Q.pos.x) * fx + (clamp(Q.pos.z + fz * L / 2, b.z0, b.z1) - Q.pos.z) * fz, 0, L), yl = Q.pos.y + F.up + F.sl * s;
+      if (b.y0 >= yl + 0.55 || b.y1 <= yl + (Math.min(hx, hz) >= 0.5 ? STEP_H : 0.3)) continue;   // 0.6m 까지의 넓은 단은 타고 오르고, 얇은 턱은 0.3m 까지만
+      if (b.rk && b.rk === foot) continue;
+      const k = box(cx, cz, hx, hz, 1, 0, fx, fz, L, test); if (k < 0) return -1; if (k) { hit = 1; if (test) return 1; }
+    }
+    for (const r of _rk) { if (r === foot) continue; const k = rock(r, fx, fz, L, test); if (k < 0) return -1; if (k) { hit = 1; if (test) return 1; } }
+    if (Veh.active) for (const v of Veh.near(Q.pos.x, Q.pos.z, 6, _vh)) {
+      const T = v.T; if (v.dead && T.animal || Math.hypot(v.vx, v.vz) > 1.5) continue;   // 달리는 차는 예전대로 (치임 판정은 08_vehicle.js)
+      const yl = Q.pos.y + F.up; if (yl > v.pos.y + T.H - 0.2 || yl + 0.6 < v.pos.y + 0.3) continue;
+      const sx = Math.sin(v.yaw), cz = Math.cos(v.yaw), k = box(v.pos.x + sx * T.zc, v.pos.z + cz * T.zc, T.hw, T.hl, cz, -sx, fx, fz, L, test); if (k < 0) return -1; if (k) { hit = 1; if (test) return 1; }
+    }
+    return hit;
+  }
+  // 밀려난 자리(Q.pos)로 옮겨도 되는지: 너무 멀거나 · 아래로 떨어지거나 · 그 사이에 벽이 있으면 안 됨
+  function reach(c) {
+    const dx = Q.pos.x - c.pos.x, dz = Q.pos.z - c.pos.z, d = Math.hypot(dx, dz); if (d < 0.02) return true;
+    if (d > 2.3 || c.pos.y - Q.pos.y > 0.7) return false;
+    const h = rayBoxes(c.pos.x, c.pos.y + STEP_H + 0.05, c.pos.z, dx / d, 0, dz / d, d, true); return h.t >= d;
+  }
+  const land = (c) => { if (c.onGround) Q.pos.y = groundAt(Q.pos.x, Q.pos.z, Q.pos.y); };
+  // c 를 yaw 쪽으로 길이 k(0~1)만큼 눕혔을 때 들어갈 자리 → Q.pos (없으면 false)
+  function solve(c, yaw, k) {
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), L = HEAD * k; Q.pos.copy(c.pos); Q.vel.set(0, 0, 0);
+    for (let i = 0; i < 7; i++) { const r = pass(fx, fz, L); if (!r) return reach(c); if (r < 0) break; collideChar(Q); land(c); }
+    // 그래도 걸리면 뒤로 물러난다 (정면의 벽 · 벽 모서리)
+    for (let t = 0.12; t <= 2.2; t += 0.12) {
+      const x = c.pos.x - fx * t, z = c.pos.z - fz * t; Q.pos.set(x, c.pos.y, z); collideChar(Q); if (Math.hypot(Q.pos.x - x, Q.pos.z - z) > 0.3) return false;
+      land(c); if (!pass(fx, fz, L, true)) return reach(c);
+    }
+    return false;
+  }
+  const fits = (c, yaw) => { Q.pos.copy(c.pos); return !pass(Math.sin(yaw), Math.cos(yaw), HEAD - 0.12, true); };
+  // yaw 에서 가까운 방향부터 들어갈 자리를 찾음 (n 칸 × 15°) → 방향 · 없으면 null
+  function around(c, yaw, n, ok) { for (let i = 0; i <= n; i++) for (const s of i && i < 12 ? [1, -1] : [1]) if (ok(yaw + s * i * Math.PI / 12)) return yaw + s * i * Math.PI / 12; return null; }
+
+  // ---------- 쓰는 곳 ----------
+  const take = (c) => {
+    const dx = Q.pos.x - c.pos.x, dz = Q.pos.z - c.pos.z, d = Math.hypot(dx, dz);
+    if (d > 1e-4) { const v = (c.vel.x * dx + c.vel.z * dz) / d; if (v < 0) { c.vel.x -= dx / d * v; c.vel.z -= dz / d * v; } }
+    c.pos.x = Q.pos.x; c.pos.z = Q.pos.z; if (c.onGround) c.pos.y = Q.pos.y;
+  };
+  // lieFree: 기절한 봇이 좁은 곳에 걸렸을 때 잠깐 끔 (07_bot.js updateKnocked)
+  const down = (c) => on && c.stance === 'prone' && c.alive && !c.veh && !c.inWater && c.mode === 'ground' && !(c.lieFree > G.time), len = (c) => Math.min(1, c.anim.prone * 2);
+  // 엎드려도 되는지 (보는 쪽 → 안 되면 좌우 60° 까지) · 눕는 동안 그쪽으로 몸을 돌림
+  function start(c) {
+    if (!on || !c.onGround) return true;
+    const y = around(c, c.yaw, 4, (a) => solve(c, a, 1)); if (y === null) return false;
+    c.lieYaw = y; if (!c.root.visible && !c.isPlayer) c.bodyYaw = y; return true;
+  }
+  // 움직인 뒤 (stepPhysics 끝 · 이 기기가 움직이는 캐릭터) — px·pz: 움직이기 전 자리
+  function step(c, px, pz) {
+    if (!down(c)) return; const k = len(c), A = c.lieA || (c.lieA = { x: 0, z: 0, y: 0, w: 0, k: -1, t: 0 });
+    if (k < 0.05 || (A.x === c.pos.x && A.z === c.pos.z && A.y === c.pos.y && A.w === c.bodyYaw && A.k === k && G.time < A.t)) return;   // 가만히 있으면 0.25초마다만 (문 · 차)
+    if (solve(c, c.bodyYaw, k)) take(c);
+    else {
+      const x = c.pos.x, z = c.pos.z; c.pos.x = px; c.pos.z = pz; c.vel.x = c.vel.z = 0;
+      if (solve(c, c.bodyYaw, k)) take(c);
+      else if (c.lieYaw == null) {
+        if (c.knocked) { c.pos.x = x; c.pos.z = z; const y = around(c, c.bodyYaw, 12, (a) => solve(c, a, 1)); if (y !== null) { c.lieYaw = y; take(c); } }   // 기절: 못 일어나므로 몸이 들어가는 방향으로 돌림
+        else { c.stance = 'crouch'; c.noLie = G.time + 2; }
+      }
+    }
+    A.x = c.pos.x; A.z = c.pos.z; A.y = c.pos.y; A.w = c.bodyYaw; A.k = k; A.t = G.time + 0.25;
+  }
+  // 몸 방향 돌리기 (animateChar) — yaw: 이번 프레임에 돌리려는 방향. 막히면 그대로
+  function turn(c, yaw, dt) {
+    if (!down(c)) { c.lieYaw = null; c.bodyYaw = yaw; return; }
+    const k = len(c), mine = own(c);
+    if (c.lieYaw != null) {
+      const d = angleDiff(c.bodyYaw, c.lieYaw); c.bodyYaw += d * clamp(dt * (c.knocked ? 9 : 25), 0, 1); if (mine && solve(c, c.bodyYaw, k)) take(c);
+      if (Math.abs(d) < 0.03 && c.anim.prone > 0.9) c.lieYaw = null; return;
+    }
+    if (Math.abs(angleDiff(c.bodyYaw, yaw)) < 1e-4) return;
+    if (k < 0.05) { c.bodyYaw = yaw; return; }
+    if ((c.lieWait || 0) > G.time && G.time > c.lieWait - 0.2) return;
+    // 한 번에 0.6m 넘게 비켜야 하면 순간이동처럼 보이므로 돌지 않음
+    if (mine) { if (solve(c, yaw, k) && Math.hypot(Q.pos.x - c.pos.x, Q.pos.z - c.pos.z) < 0.6) { take(c); c.bodyYaw = yaw; } else c.lieWait = G.time + 0.1; return; }
+    // 다른 기기의 캐릭터: 자리는 그 기기가 정함 → 들어가는 방향으로만 돌린다
+    if (fits(c, yaw)) c.bodyYaw = yaw; else { if (!fits(c, c.bodyYaw)) { const y = around(c, c.yaw, 12, (a) => fits(c, a)); if (y !== null) c.lieYaw = y; } c.lieWait = G.time + 0.1; }
+  }
+  // 땅에 맞춘 기울기 · 들림을 캐릭터에 (매 프레임 · dt 없으면 바로)
+  function update(c, dt) {
+    if (!(c.anim.prone > 0.02)) { c.lsl = c.lup = 0; return; } if (!c.alive && c.lsl !== undefined) return;
+    if (!on || c.veh || c.inWater || c.mode !== 'ground') { c.lsl = c.lup = 0; return; }
+    const B = c.lieB || (c.lieB = { x: 1e9, y: 0, z: 0, w: 0, sl: 0, up: 0 });
+    if (Math.abs(B.x - c.pos.x) + Math.abs(B.z - c.pos.z) + Math.abs(B.y - c.pos.y) + Math.abs(B.w - c.bodyYaw) > 0.004) {
+      const fx = Math.sin(c.bodyYaw), fz = Math.cos(c.bodyYaw); gather(c.pos.x, c.pos.y, c.pos.z, fx, fz); fit(c.pos.x, c.pos.y, c.pos.z, fx, fz);
+      B.x = c.pos.x; B.y = c.pos.y; B.z = c.pos.z; B.w = c.bodyYaw; B.sl = F.sl; B.up = F.up;
+    }
+    const q = dt === undefined || c.anim.prone < 0.25 ? 1 : clamp(dt * 12, 0, 1); c.lsl = lerp(c.lsl || 0, B.sl, q); c.lup = lerp(c.lup || 0, B.up, q);
+  }
+  // 엎드린 몸 위의 점: 발에서 몸을 따라 s, 몸 위로 h
+  function point(c, s, h, out) {
+    const sl = c.lsl || 0, n = 1 / Math.sqrt(1 + sl * sl), f = (s - h * sl) * n;
+    out.x = c.pos.x + Math.sin(c.bodyYaw) * f; out.y = c.pos.y + (c.lup || 0) + (s * sl + h) * n; out.z = c.pos.z + Math.cos(c.bodyYaw) * f; return out;
+  }
+  return { keep, start, step, turn, update, point, solve, span, fits, get on() { return on; }, set on(v) { on = !!v; }, get fit() { return F; }, Q };
+})();
 
 // ---------- 04_motion.js ----------
 // ============================================================
@@ -19718,7 +19940,7 @@ function placeGun(c, r, a, aimYaw, aimPitch, A, prone, rw = 1, lim = 1) {
   let yaw = lerp(aimYaw + angleDiff(aimYaw, by + 0.36), aimYaw, rd), pitch = lerp(-0.46, aimPitch, rd), roll = lerp(0.1, 0, rd);
   if (pistol) { yaw = lerp(by + 0.1, aimYaw, rd); pitch = lerp(-0.95, aimPitch, rd); roll = 0; }
   if (spr > 0.001) { yaw = lerp(yaw, by + (pistol ? 0.2 : 0.95), spr); pitch = lerp(pitch, pistol ? -1.1 : 0.42, spr); roll = lerp(roll, pistol ? 0 : 0.65, spr); }
-  if (prone) { pitch = lerp(pitch, clamp(aimPitch, -0.25, 0.35), prone); roll = lerp(roll, 0, prone); }
+  if (prone) { const ls = Math.atan(c.lsl || 0); pitch = lerp(pitch, clamp(aimPitch, ls - 0.25, ls + 0.35), prone); roll = lerp(roll, 0, prone); }
   if (carry > 0.001) { yaw = lerp(yaw, by + 0.15, carry); pitch = lerp(pitch, -1.15, carry); roll = lerp(roll, 0.2, carry); }
   _eu2.set(-pitch, yaw, roll); _gq.setFromEuler(_eu2);
   // 왼손이 닿게 몸통·어깨를 맞춤 (장전 기울임은 빼고 — 장전하는 동안 몸이 손을 따라 흔들리지 않게)
@@ -20059,7 +20281,9 @@ function animateChar(c, dt) {
   if (rv) targetYaw = Math.atan2(rv.pos.x - c.pos.x, rv.pos.z - c.pos.z);
   if (V) targetYaw = Math.atan2(V.dx, V.dz); else if (c.rollT > 0) targetYaw = c.rollYaw;
   if (a.dep > 0.05) targetYaw = a.dAz;   // v31.1 설치한 박격포 쪽으로
-  c.bodyYaw += angleDiff(c.bodyYaw, targetYaw) * clamp(dt * (a.prone > 0.5 ? 4 : V || c.rollT > 0 ? 20 : 11), 0, 1);
+  const yaw1 = c.bodyYaw + angleDiff(c.bodyYaw, targetYaw) * clamp(dt * (a.prone > 0.5 ? 4 : V || c.rollT > 0 ? 20 : 11), 0, 1);
+  if (a.prone > 0.02 || c.stance === 'prone') Lie.turn(c, yaw1, dt); else c.bodyYaw = yaw1;   // v45.6 엎드린 몸은 벽 · 바위에 막히면 돌지 않음 (04_lie.js)
+  Lie.update(c, dt); const lieP = Math.atan(c.lsl || 0) * a.prone;   // 땅에 맞춘 몸 기울기 (오르막 +)
   c.root.position.copy(c.pos); c.root.rotation.set(0, c.bodyYaw, 0);
   resetPose(r);
   const pitch = c.alive ? clamp(c.pitch, -1.3, 1.3) : 0;
@@ -20089,8 +20313,8 @@ function animateChar(c, dt) {
   r.chest.rotation.set(-pitch * 0.2 * (1 - a.prone) * (armed > 0.5 ? 1 : 0.4) + 0.012 * Math.sin(T * 1.7), blade * 0.5 - r.hips.rotation.y * 0.3, -hRoll * 0.25);
   // 머리: 바라보는 방향 (몸 회전과 차이만큼 목을 돌림)
   const look = clamp(angleDiff(c.bodyYaw + blade, c.yaw), -1.1, 1.1) * (1 - a.prone * 0.6) * (c.alive ? 1 : 0);
-  r.neck.rotation.set(-pitch * 0.3 * (1 - a.prone) - a.prone * 0.55, look * 0.45, 0);
-  r.head.rotation.set(-pitch * 0.25 * (1 - a.prone) - a.prone * 0.55 + a.aim * 0.08, look * 0.55, -a.aim * 0.12 * armed);
+  r.neck.rotation.set(-pitch * 0.3 * (1 - a.prone) - a.prone * 0.55 + lieP * 0.5, look * 0.45, 0);
+  r.head.rotation.set(-pitch * 0.25 * (1 - a.prone) - a.prone * 0.55 + lieP * 0.4 + a.aim * 0.08, look * 0.55, -a.aim * 0.12 * armed);
   // 기울이기: 발은 그대로 두고 허리·가슴을 옆으로 꺾는다(머리는 반대로 조금 세워 눈이 수평에 가깝게)
   // v36.4 헤엄: 허리는 곧게(바라보는 위아래를 따라 꺾지 않음) · 자유형은 고개를 들어 앞을 보고 숨 쉴 때 옆으로 돌림
   if (swim > 0.01) {
@@ -20108,7 +20332,7 @@ function animateChar(c, dt) {
   }
   // ----- 몸 전체 회전: 엎드림 / 자유낙하 / 사망 / 구르기 / 넘기 기울임 -----
   const fallP = a.fall * (Math.PI * 0.46 + 0.5 * clamp((-c.vel.y - 36) / 12, 0, 1));
-  let bx = a.prone * Math.PI / 2 + fallP, by = a.prone * 0.12, bz = 0;
+  let bx = a.prone * Math.PI / 2 + fallP - lieP, by = a.prone * (0.12 + (c.lup || 0)), bz = 0;
   r.body.rotation.z = a.knock * 0.3 * a.prone + (V && !climb ? 0.28 * vk : 0) + (a.fall > 0.01 ? clamp(-lvx * 0.5, -0.5, 0.5) * a.fall * clamp(sp / 8, 0, 1) : 0);
   if (a.dead > 0 && a.prone < 0.5) { const d = smoothstep01(clamp(a.dead * 1.15 - 0.15, 0, 1)); bx = lerp(bx, -Math.PI / 2, d); by = lerp(by, 0.16, d); }
   if (c.rollT > 0 && c.alive) { const th = TAU * sstep(0.08, 0.88, ru), pv = 0.5; bx += th; by += pv - pv * Math.cos(th); bz = -pv * Math.sin(th); }
@@ -53291,6 +53515,7 @@ const BOT_SEE = Math.max(...Object.values(DIFF).map((d) => d.view));
 // 배율 조준경으로 조준할 때 캐릭터를 그리는 거리(m): 봇 시야의 1.6배(320m) — 모든 품질에서 같다(카메라 끝이 더 가까우면 거기까지).
 //  봇은 이 거리에서 나를 못 보므로 더 멀리 그리면 맞받아 쏘지 못하는 봇을 위험 없이 저격하게 되고, 품질(PC·휴대폰)에 따라 사람끼리 보이는 거리가 달라진다
 const BOT_SCOPE = Math.round(BOT_SEE * 1.6);
+const _lieP = new THREE.Vector3();
 const isTopBot = (d) => d.key === 'hard' || d.key === 'extreme';
 const STATE_KO = { LANDING: '착지', EXPLORE: '탐색', LOOT: '파밍', MOVE: '이동', DETECT: '적 탐지', COMBAT: '전투', COVER: '엄폐', RETREAT: '후퇴', HEAL: '회복', ZONE: '안전구역 복귀', DEAD: '탈락', TOVEH: '차량으로', DRIVE: '운전', BOARD: '동승하러', RIDE: '동승', KNOCKED: '기절', REVIVE: '부활', REGROUP: '합류', HOLD: '엄폐 대기', FOLLOW: '따라가기', ORDER: '지시 이동', DANGER: '위험 경계' };
 
@@ -53509,7 +53734,11 @@ class Brain {
       if (!wish && !this.wantPath) this.crawlGoal = null;
     }
     if (this.wet() && !c.revivedBy) wish = this.swimWish();   // v36.4 기절한 채 물에 빠져도 뭍으로 기어(헤엄쳐) 나감
-    if (wish && (wish[0] || wish[1])) c.yaw += angleDiff(c.yaw, Math.atan2(wish[0], wish[1])) * clamp(dt * 3, 0, 1);
+    if (wish && (wish[0] || wish[1])) {
+      c.yaw += angleDiff(c.yaw, Math.atan2(wish[0], wish[1])) * clamp(dt * 3, 0, 1);
+      // v45.6 좁은 문 · 모퉁이에 몸이 걸려 1.5초 넘게 못 가면 잠깐 발 자리로만 부딪히게 (04_lie.js)
+      const o = this.crawlP || (this.crawlP = { x: 0, z: 0, t: 0 }); if (Math.hypot(o.x - c.pos.x, o.z - c.pos.z) > 0.4 || G.time - o.t > 5) { o.x = c.pos.x; o.z = c.pos.z; o.t = G.time; } else if (G.time - o.t > 1.5) { c.lieFree = G.time + 2.5; o.t = G.time; }
+    }
     stepPhysics(c, dt, wish ? wish[0] : 0, wish ? wish[1] : 0, c.revivedBy ? 0 : CRAWL_SPEED * (c.inWater ? 1.6 : 1), false);
   }
 
@@ -54037,7 +54266,8 @@ class Brain {
       return null;
     }
     const pts = this.path.pts;
-    while (this.pathI < pts.length && Math.hypot(pts[this.pathI][0] - c.pos.x, pts[this.pathI][1] - c.pos.z) < 0.9) this.pathI++;
+    const lie = c.stance === 'prone' && c.anim.prone > 0.5 ? Lie.point(c, 1.2, 0, _lieP) : c.pos;   // v45.6 엎드린 몸은 가슴이 먼저 닿음 (벽 앞 모퉁이에서 발은 못 닿는 자리)
+    while (this.pathI < pts.length && (Math.hypot(pts[this.pathI][0] - c.pos.x, pts[this.pathI][1] - c.pos.z) < 0.9 || lie !== c.pos && Math.hypot(pts[this.pathI][0] - lie.x, pts[this.pathI][1] - lie.z) < 0.8)) this.pathI++;
     if (this.pathI >= pts.length) {
       if (!this.path.complete && this.goal && Math.hypot(this.goal.x - c.pos.x, this.goal.z - c.pos.z) > 3) {
         // v22: 끝까지 못 가는 목표(막힌 곳)면 부분 경로가 제자리에서 끝나 매 프레임 다시 찾던 것(봇 하나에 프레임마다 수 ms) —
@@ -54371,6 +54601,7 @@ class Brain {
     else if (this.shore) this.shore = null;
     // 자세 (엎드리기/앉기)
     if (c.stance !== wantStance && !c.inWater) {
+      if (wantStance === 'prone' && ((c.noLie || 0) > G.time || !Lie.start(c))) { wantStance = 'crouch'; if (!(c.noLie > G.time)) c.noLie = G.time + 2; }   // v45.6 몸이 들어갈 자리가 없으면 앉아서 (04_lie.js)
       if (wantStance !== 'stand' || Nav.isFree(c.pos.x, c.pos.z) || c.stance === 'prone') c.stance = wantStance;
     }
     this.lastStance = c.stance;
@@ -60732,8 +60963,9 @@ function updateCamera(dt) {
     const rx = -Math.cos(yaw), rz = Math.sin(yaw);
     // 기울이기: 오른쪽이면 어깨 너머 카메라가 더 바깥으로, 왼쪽이면 왼쪽 어깨 너머로 넘어간다. 그 사이에 벽이 있으면 벽 앞에서 멈춤
     if (p.leanA) { side += p.leanA * (p.leanA > 0 ? 0.6 : 1.5); up -= Math.abs(p.leanA) * 0.05; const sd = side < 0 ? -1 : 1, hs = rayBoxes(p.pos.x, p.pos.y + up, p.pos.z, rx * sd, 0, rz * sd, Math.abs(side) + 0.25, true); if (hs.t < Math.abs(side) + 0.25) side = sd * Math.max(0, hs.t - 0.25); }
-    _cv.set(p.pos.x + rx * side, p.pos.y + up, p.pos.z + rz * side);
-    if (p.anim.prone > 0.5) { _cv.x += Math.sin(p.bodyYaw) * 0.9; _cv.z += Math.cos(p.bodyYaw) * 0.9; }
+    const pr = p.anim.prone > 0.5; if (pr) { Lie.point(p, 0.9, up, _cv); if (!p.leanA) { const hs = rayBoxes(_cv.x, _cv.y, _cv.z, rx, 0, rz, side + 0.25, true); if (hs.t < side + 0.25) side = Math.max(0, hs.t - 0.25); } }   // v45.6 엎드려 벽에 붙으면 어깨 너머 카메라가 벽을 넘어가지 않게
+    else _cv.set(p.pos.x, p.pos.y + up, p.pos.z);
+    _cv.x += rx * side; _cv.z += rz * side;
     // 카메라 충돌: 벽/지형 안쪽으로 들어가지 않도록
     const bx = -_cf.x, by = -_cf.y, bz = -_cf.z;
     let d = dist;
@@ -60886,7 +61118,7 @@ function updatePlayer(dt) {
   Input.lookX = Input.lookY = 0;
   // 단발 입력
   if (Input.consume('crouch') && !p.mdep) p.stance = p.stance === 'crouch' ? 'stand' : 'crouch';   // v31.1 박격포를 설치한 동안은 무릎 꿇은 그대로
-  if (Input.consume('prone') && !p.mdep) { if (p.stance === 'prone') p.stance = 'crouch'; else if (!p.inWater) p.stance = 'prone'; }
+  if (Input.consume('prone') && !p.mdep) { if (p.stance === 'prone') p.stance = 'crouch'; else if (!p.inWater) { if (Lie.start(p)) p.stance = 'prone'; else HUD.toast('엎드릴 자리가 없습니다 — 벽이나 바위에서 조금 떨어져 주세요', 'info'); } }   // v45.6 몸이 들어갈 자리가 있을 때만 (04_lie.js)
   if (Input.consume('reload')) { if (p.throwMode) exitThrow(p, true); startReload(p); }
   for (const [k, i] of [['w1', 0], ['w2', 1], ['w3', 2]]) if (Input.consume(k)) { if (p.throwMode) exitThrow(p, true); switchWeapon(p, i); }
   if (Input.consume('w4')) { if (p.throwMode) exitThrow(p, true); drawMelee(p, true); }   // v22 근접 무기 (4)
@@ -65497,6 +65729,13 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v45.6', d: '2026-12-30', t: '중간 업데이트 — 엎드리기 개편: 벽을 뚫거나 돌 속에 숨을 수 없음', items: [
+    '벽 가까이에서 엎드리면 머리와 몸이 벽을 지나가던 것 — 이제 발끝에서 머리까지 온몸이 벽 · 문 · 나무 · 세워 둔 차에 막힙니다. 벽을 보고 엎드리면 몸이 뒤로 물러나며 눕습니다',
+    '바위 옆이나 위에서 엎드린 뒤 몸을 돌려 돌 속이나 돌 사이에 숨을 수 있던 것 — 이제 눈에 보이는 바위 겉면에 몸이 부딪혀 밀려납니다. 바위 뒤에 엎드려 엄폐하는 것은 그대로 됩니다',
+    '비탈 · 계단 · 경사로 · 바위 위에서는 몸이 바닥 기울기를 따라 눕습니다. 1인칭 눈높이와 맞는 자리(피격 판정)도 함께 기울어집니다',
+    '몸이 들어갈 자리가 없는 좁은 곳에서는 엎드리지 않고 알려 줍니다. 엎드린 채 몸을 돌리다 막히면 돌 자리가 있는 쪽으로 몸이 조금 비켜납니다',
+    '엎드려 벽에 붙었을 때 3인칭 화면이 벽 너머를 비추지 않습니다. 기절해 기어갈 때와 봇에게도 똑같이 적용됩니다',
+  ] },
   { v: 'v45.53', d: '2026-12-30', t: '작은 수정 — 엎드린 캐릭터의 얼굴이 사라지던 것', items: [
     '엎드리거나 기절한 캐릭터를 가까이에서 보거나 조준경으로 당겨 보면 얼굴과 머리카락이 통째로 사라지던 것 — 이제 어떤 자세에서도 그대로 보입니다',
   ] },
@@ -95108,6 +95347,7 @@ G.update = function (dt) {
       //  탄 퍼짐(weaponSpread)이 이 값을 읽는다. 예전엔 그리는 캐릭터만 갱신돼 방장 화면 밖에서 엎드린 다른 기기 사람을 방장 봇이 선 키로 보고 맞혔다
       const a = c.anim, t = dt + (c._animAcc || 0); c._animAcc = 0;
       a.speed = lerp(a.speed, Math.hypot(c.vel.x, c.vel.z), clamp(t * 10, 0, 1)); a.crouch = lerp(a.crouch, c.stance === 'crouch' ? 1 : 0, clamp(t * 9, 0, 1)); a.prone = lerp(a.prone, c.stance === 'prone' ? 1 : 0, clamp(t * 6, 0, 1));
+      if (a.prone > 0.02 || c.stance === 'prone') { Lie.turn(c, a.prone < 0.1 ? c.yaw : c.bodyYaw + angleDiff(c.bodyYaw, c.yaw) * clamp(t * 4, 0, 1), t); Lie.update(c); }   // v45.6 엎드린 몸의 방향 · 기울기도 (04_lie.js) — 예전엔 그리지 않는 동안 몸 방향이 굳어 있었다
     }
     if (c.rig.ofx.length && c.alive && c.root.visible && !(c.isPlayer && VM.active)) { const d = G.camera.position.distanceTo(c.pos); if (d < 40) OutfitFx.update(c.rig, dt, d < 15 ? 1 : 0.5); }   // EXCLUSIVE 옷 효과
     footsteps(c, dt);
@@ -95415,7 +95655,7 @@ function boot() {
   const warm = () => Models.prewarm();
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(warm); else setTimeout(warm, 500);
   // 테스트/디버그용 핸들 — 로컬 파일·개발 주소이거나 서버가 확인한 관리자 계정일 때만 window 에 붙는다 (10_dev.js Dev.hooks · 배포 사이트의 콘솔 치트 막기)
-  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __step: stepFloor, __fs: footsteps, __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { InvUI, Toss, Scope, ScopeEye, Reticle, Bal, BULLET, get drawNow() { return drawNow; }, Sky, Photo, PhotoMap, DFX, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get LobbyGarage() { return LobbyGarage; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, NetPow, NetBin, Room, RoomUI, BgHost, get SETTINGS() { return SETTINGS; }, Body, Face, RealBody, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Push, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, VehPaint, VehArt, PaintFx, Veh, Skid, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, SkyTower, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get BotSkin() { return BotSkin; }, get DMX() { return DMX; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Perf() { return Perf; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, DemoBox, LD_DEMO, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, attBetter, attScore, attMount, attOff, attAuto, autoFit, swapGuns, lootHint, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
+  Dev.hooks(() => ({ __gh: (x, z) => groundAt(x, z, 999), __step: stepFloor, __fs: footsteps, __spawn: (id, x, z) => { const d = ITEMS[id]; return spawnItem(G.scene, id, d.type === 'ammo' ? d.stack : 1, x, groundAt(x, z, 999), z, d.type === 'weapon' ? newWeapon(id, d.mag) : (d.dur ? { id, dur: d.dur } : (d.type === 'bag' ? { id } : null))); }, __LD: { InvUI, Toss, Scope, ScopeEye, Reticle, Bal, BULLET, get drawNow() { return drawNow; }, Sky, Photo, PhotoMap, DFX, get LobbyTheme() { return LobbyTheme; }, get LOBBIES() { return LOBBIES; }, get LOBBY_FX() { return LOBBY_FX; }, get LOBBY_PIC() { return LOBBY_PIC; }, get LobbyGarage() { return LobbyGarage; }, get Evo() { return typeof Evo !== 'undefined' ? Evo : null; }, get EvoLab() { return typeof EvoLab !== 'undefined' ? EvoLab : null; }, get VehEvo() { return typeof VehEvo !== 'undefined' ? VehEvo : null; }, KAnim, MeleeSkin, ItemSkin, IAnim, ItemFx, ISHAPE, ThrowFx, ThrowLab, get SMOKES() { return SMOKES; }, get MSHAPE() { return MSHAPE; }, FrameGate, FpsBox, GLX, Boom, FX, MM, Island, Net, NetPow, NetBin, Room, RoomUI, BgHost, get SETTINGS() { return SETTINGS; }, Body, Face, RealBody, Lie, Gear, buildRig, Lobby, Eco, EvBR, BR_EVENT, Shop, Cutscene, VSKINS, BOXES, RARITY, GSKINS, GunSkin, GunParts, SkinFx, GunUpg, RlFx, UPGM, Upg, UpgLab, UpgCrate, Crates, killChar, MeleeFx, Dev, DevCon, Board, Notice, Push, Ladder, VehFx, get animateChar() { return typeof animateChar !== 'undefined' ? animateChar : null; }, playerPing, setTeamOrder, TeamPing, startRevive, cancelRevive, nearestKnockedMate, knockChar, killChar, Models, VehModels, VehPaint, VehArt, PaintFx, Veh, Skid, VEH_TYPES, VM, Cam, Touch, TOUCH_BTNS, Audio, Brain, PathQ, Airdrop, Recall, RECALL, SkyTower, jumpOut, Rank, RANK_TIERS, RankFx, Hunt, HUNT, Pace, PACE, get Training() { return Training; }, get BotSkin() { return BotSkin; }, get DMX() { return DMX; }, get Cloud() { return Cloud; }, get DM() { return DM; }, get Net() { return Net; }, get Party() { return Party; }, get PartyFx() { return PartyFx; }, get Social() { return Social; }, get Prof() { return Prof; }, get Watch() { return Watch; }, get Chat() { return Chat; }, get Resume() { return Resume; }, get Doors() { return Doors; }, get Perf() { return Perf; }, get Loading() { return Loading; }, get Ver() { return Ver; }, App, NET_VER, NET_HIT_MAX, DemoBox, LD_DEMO, get Victory() { return Victory; }, fns: { FlareDrop, MortarMark, Mortar, DropFx, PlaneModel, PlaneSkin, mortarAim, mortarSky, fireWeapon, newWeapon, explode, get ROCKETS() { return ROCKETS; }, buildGunMesh, vaultPlan, startVault, enterThrow, exitThrow, ThrowViz, useConsumable, usePlayerHeal, mortarBoom, doPickup, pickupItem, Crates, Hazard, queueThrow, swingMelee, autoWant, lootWant, autoPickup, gearBetter, spawnItem, drawMelee, corpseK, throwItem, detonate, get PROJ() { return PROJ; }, FUSE, losClear, rayBoxes, rayTerrain, stepPhysics, animateChar, raycastAll, updateCharTimers, separateChars, footsteps, attFits, attBetter, attScore, attMount, attOff, attAuto, autoFit, swapGuns, lootHint, newWeapon, startReload, fireWeapon, weaponSpread, sightInfo, fireMode, cycleFireMode, modeName, dropFromInventory, applyDamage, weaponAnim, itemsNear, get GROUND() { return GROUND; }, heightAt, groundAt }, G, get CHARS() { return CHARS; }, get W() { return W; }, Zone, Nav, ITEMS, Input, HUD, CV, FarDots,
     setXp(x) { STATS.xp = x; saveStats(); HUD.renderLobby(); }, get stats() { return STATS; },
     sim(n, dt = 1 / 30) { for (let i = 0; i < n && G.state === 'play'; i++) { Face.tick(false); GunSkin.update(dt); G.update(dt); } },
     states() { const s = {}; for (const c of CHARS) if (c.brain) s[c.brain.state] = (s[c.brain.state] || 0) + 1; return s; } } }));

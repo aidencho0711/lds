@@ -285,7 +285,7 @@ function placeGun(c, r, a, aimYaw, aimPitch, A, prone, rw = 1, lim = 1) {
   let yaw = lerp(aimYaw + angleDiff(aimYaw, by + 0.36), aimYaw, rd), pitch = lerp(-0.46, aimPitch, rd), roll = lerp(0.1, 0, rd);
   if (pistol) { yaw = lerp(by + 0.1, aimYaw, rd); pitch = lerp(-0.95, aimPitch, rd); roll = 0; }
   if (spr > 0.001) { yaw = lerp(yaw, by + (pistol ? 0.2 : 0.95), spr); pitch = lerp(pitch, pistol ? -1.1 : 0.42, spr); roll = lerp(roll, pistol ? 0 : 0.65, spr); }
-  if (prone) { pitch = lerp(pitch, clamp(aimPitch, -0.25, 0.35), prone); roll = lerp(roll, 0, prone); }
+  if (prone) { const ls = Math.atan(c.lsl || 0); pitch = lerp(pitch, clamp(aimPitch, ls - 0.25, ls + 0.35), prone); roll = lerp(roll, 0, prone); }
   if (carry > 0.001) { yaw = lerp(yaw, by + 0.15, carry); pitch = lerp(pitch, -1.15, carry); roll = lerp(roll, 0.2, carry); }
   _eu2.set(-pitch, yaw, roll); _gq.setFromEuler(_eu2);
   // 왼손이 닿게 몸통·어깨를 맞춤 (장전 기울임은 빼고 — 장전하는 동안 몸이 손을 따라 흔들리지 않게)
@@ -626,7 +626,9 @@ function animateChar(c, dt) {
   if (rv) targetYaw = Math.atan2(rv.pos.x - c.pos.x, rv.pos.z - c.pos.z);
   if (V) targetYaw = Math.atan2(V.dx, V.dz); else if (c.rollT > 0) targetYaw = c.rollYaw;
   if (a.dep > 0.05) targetYaw = a.dAz;   // v31.1 설치한 박격포 쪽으로
-  c.bodyYaw += angleDiff(c.bodyYaw, targetYaw) * clamp(dt * (a.prone > 0.5 ? 4 : V || c.rollT > 0 ? 20 : 11), 0, 1);
+  const yaw1 = c.bodyYaw + angleDiff(c.bodyYaw, targetYaw) * clamp(dt * (a.prone > 0.5 ? 4 : V || c.rollT > 0 ? 20 : 11), 0, 1);
+  if (a.prone > 0.02 || c.stance === 'prone') Lie.turn(c, yaw1, dt); else c.bodyYaw = yaw1;   // v45.6 엎드린 몸은 벽 · 바위에 막히면 돌지 않음 (04_lie.js)
+  Lie.update(c, dt); const lieP = Math.atan(c.lsl || 0) * a.prone;   // 땅에 맞춘 몸 기울기 (오르막 +)
   c.root.position.copy(c.pos); c.root.rotation.set(0, c.bodyYaw, 0);
   resetPose(r);
   const pitch = c.alive ? clamp(c.pitch, -1.3, 1.3) : 0;
@@ -656,8 +658,8 @@ function animateChar(c, dt) {
   r.chest.rotation.set(-pitch * 0.2 * (1 - a.prone) * (armed > 0.5 ? 1 : 0.4) + 0.012 * Math.sin(T * 1.7), blade * 0.5 - r.hips.rotation.y * 0.3, -hRoll * 0.25);
   // 머리: 바라보는 방향 (몸 회전과 차이만큼 목을 돌림)
   const look = clamp(angleDiff(c.bodyYaw + blade, c.yaw), -1.1, 1.1) * (1 - a.prone * 0.6) * (c.alive ? 1 : 0);
-  r.neck.rotation.set(-pitch * 0.3 * (1 - a.prone) - a.prone * 0.55, look * 0.45, 0);
-  r.head.rotation.set(-pitch * 0.25 * (1 - a.prone) - a.prone * 0.55 + a.aim * 0.08, look * 0.55, -a.aim * 0.12 * armed);
+  r.neck.rotation.set(-pitch * 0.3 * (1 - a.prone) - a.prone * 0.55 + lieP * 0.5, look * 0.45, 0);
+  r.head.rotation.set(-pitch * 0.25 * (1 - a.prone) - a.prone * 0.55 + lieP * 0.4 + a.aim * 0.08, look * 0.55, -a.aim * 0.12 * armed);
   // 기울이기: 발은 그대로 두고 허리·가슴을 옆으로 꺾는다(머리는 반대로 조금 세워 눈이 수평에 가깝게)
   // v36.4 헤엄: 허리는 곧게(바라보는 위아래를 따라 꺾지 않음) · 자유형은 고개를 들어 앞을 보고 숨 쉴 때 옆으로 돌림
   if (swim > 0.01) {
@@ -675,7 +677,7 @@ function animateChar(c, dt) {
   }
   // ----- 몸 전체 회전: 엎드림 / 자유낙하 / 사망 / 구르기 / 넘기 기울임 -----
   const fallP = a.fall * (Math.PI * 0.46 + 0.5 * clamp((-c.vel.y - 36) / 12, 0, 1));
-  let bx = a.prone * Math.PI / 2 + fallP, by = a.prone * 0.12, bz = 0;
+  let bx = a.prone * Math.PI / 2 + fallP - lieP, by = a.prone * (0.12 + (c.lup || 0)), bz = 0;
   r.body.rotation.z = a.knock * 0.3 * a.prone + (V && !climb ? 0.28 * vk : 0) + (a.fall > 0.01 ? clamp(-lvx * 0.5, -0.5, 0.5) * a.fall * clamp(sp / 8, 0, 1) : 0);
   if (a.dead > 0 && a.prone < 0.5) { const d = smoothstep01(clamp(a.dead * 1.15 - 0.15, 0, 1)); bx = lerp(bx, -Math.PI / 2, d); by = lerp(by, 0.16, d); }
   if (c.rollT > 0 && c.alive) { const th = TAU * sstep(0.08, 0.88, ru), pv = 0.5; bx += th; by += pv - pv * Math.cos(th); bz = -pv * Math.sin(th); }

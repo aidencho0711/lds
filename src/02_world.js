@@ -1331,7 +1331,7 @@ async function generateWorld(mapId, scene, progress) {
     const sx = R(1.0, 2.6), sy = R(0.7, 1.9), sz = R(1.0, 2.6);
     rocks.push({ x, z, y: h, sx, sy, sz, rot: R(0, TAU) });
     claim(x - sx * 0.7, z - sz * 0.7, x + sx * 0.7, z + sz * 0.7);
-    addCollider(x - sx * 0.68, h - 0.6, z - sz * 0.68, x + sx * 0.68, h + sy * 0.85, z + sz * 0.68, { kind: 'rock' });
+    addCollider(x - sx * 0.68, h - 0.6, z - sz * 0.68, x + sx * 0.68, h + sy * 0.85, z + sz * 0.68, { kind: 'rock' }).rk = rocks[rocks.length - 1];   // rk: 보이는 바위 (04_lie.js)
   }
   for (let t = 0; t < (V2 ? 0 : big ? 60000 : 4000) && bushes.length < (big ? 14000 : 700); t++) {
     const x = R(-HALF * 0.88, HALF * 0.88), z = R(-HALF * 0.88, HALF * 0.88), h = heightAt(x, z), s = surfaceAt(x, z);
@@ -1372,7 +1372,8 @@ async function generateWorld(mapId, scene, progress) {
   mk(pineG, vegMat, trees.filter(t => t.pine), (t, d, c) => { d.position.set(t.x, t.y, t.z); d.scale.set(t.sc, t.sc, t.sc); d.rotation.set(0, t.rot, 0); c.setHSL(0.3 + rng() * 0.04, 0.35, 0.2 + rng() * 0.06); });
   const leafG = new THREE.IcosahedronGeometry(2.4, 0); leafG.translate(0, 5.0, 0);
   mk(leafG, vegMat, trees.filter(t => !t.pine), (t, d, c) => { d.position.set(t.x, t.y, t.z); d.scale.set(t.sc * R(0.9, 1.2), t.sc, t.sc * R(0.9, 1.2)); d.rotation.set(0, t.rot, 0); c.setHSL(0.22 + rng() * 0.07, 0.42, 0.26 + rng() * 0.08); });
-  mk(new THREE.DodecahedronGeometry(1, 0), vegMat, rocks, (r, d, c) => { d.position.set(r.x, r.y + r.sy * 0.25, r.z); d.scale.set(r.sx, r.sy, r.sz); d.rotation.set(rng() * 0.4, r.rot, rng() * 0.4); const g = 0.42 + rng() * 0.12; c.setRGB(g, g * 0.98, g * 0.93); });
+  const dodeG = new THREE.DodecahedronGeometry(1, 0);
+  mk(dodeG, vegMat, rocks, (r, d, c) => { d.position.set(r.x, r.y + r.sy * 0.25, r.z); d.scale.set(r.sx, r.sy, r.sz); d.rotation.set(rng() * 0.4, r.rot, rng() * 0.4); Lie.keep(r, d, dodeG); const g = 0.42 + rng() * 0.12; c.setRGB(g, g * 0.98, g * 0.93); });
   mk(new THREE.IcosahedronGeometry(0.9, 0), vegMat, bushes, (b, d, c) => { d.position.set(b.x, b.y + 0.35 * b.sc, b.z); d.scale.set(b.sc, b.sc * 0.75, b.sc); d.rotation.set(0, rng() * 3, 0); c.setHSL(0.25 + rng() * 0.06, 0.4, 0.22 + rng() * 0.06); });
   if (Q.grass > 0 && !big && !KD && !M.derby) {   // 칼덴은 카메라 주변 풀 (02_world_kd.js)
     // 풀(충돌 없음)은 품질마다 수가 달라 생성 난수를 쓰지 않는다: 지금 자리에서 갈라진 복제본(gr) — '중간'은 예전과 같은 자리·색
