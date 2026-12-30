@@ -4579,7 +4579,7 @@ body.touch #qpop .gm .qn { display: block; } body.touch #qpop .gm { width: 74px;
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v45.51</div>
+    <div class="bs-ver">v45.52</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -19061,7 +19061,7 @@ function buildRig(look) {
   if (L.hat) { const hm = Body.hatMesh(L.hat); if (hm) hat.add(hm); }
   const chute = Gear.canopy(L.chute); chute.visible = false; root.add(chute);
   const rig = { root, body, hips: B.hips, spine: B.spine, chest: B.chest, neck: B.neck, head: B.head, armL: arm('L'), armR: arm('R'), legL: leg('L'), legR: leg('R'),
-    gunMount, backGuns, backKey: ['', ''], meleeHip, meleeKey: '', chute, helmet, vest, pack, vestL, vestR, hat, mesh: I.hi, meshLo: I.lo, skel: I.skel, bones: I.list, look: L, gunId: null, gunObj: null, gearKey: '', lod: 0, shadow: true,
+    gunMount, reachP: 0, reachK: new THREE.Vector3(0, -1, 0), backGuns, backKey: ['', ''], meleeHip, meleeKey: '', chute, helmet, vest, pack, vestL, vestR, hat, mesh: I.hi, meshLo: I.lo, skel: I.skel, bones: I.list, look: L, gunId: null, gunObj: null, gearKey: '', lod: 0, shadow: true,
     ofx: typeof OutfitFx !== 'undefined' ? OutfitFx.kindsOf(L) : [],   // EXCLUSIVE 옷 효과 종류 (08_outfitfx.js)
     // 장비 단계(0 = 없음): 바뀔 때만 메시 교체 · v23 헬멧·가방 스킨(look.helmet·look.pack) · 멀리(lod 1)는 간략 모델 · 가방은 조끼 레벨에 맞춰 뒤로
     gearLv: [0, 0, 0],
@@ -19585,16 +19585,30 @@ function anchorAdj(info, out) {
   if (b) { out.x += b[0] * kb; out.y += b[1] * kb; out.z += b[2] * kb; }
   return out;
 }
+// v45.52 3인칭 왼손: fore·foreOpen·vfore 자리에만 F(foreAdj)를, 다른 부품으로 옮겨 가는 동안은 섞은 만큼
+const FORE_N = { fore: 1, foreOpen: 1, vfore: 1 }, FORE_V = { vfore: 1 };
+const ancW = (info, S) => ((S[info.a] ? 1 - info.k : 0) + (S[info.b] ? info.k : 0)) * (info.kc > 0 ? 1 - info.kc : 1);   // 손이 S 자리들에 있는 정도
+function foreAdd(info, F, out) { const k = ancW(info, FORE_N); out.x += F[0] * k; out.y += F[1] * k; out.z += F[2] * k; return out; }
 function gripFing(info) {
   const fa = FING[ANCHOR_FING[info.a] || 'grip'], fb = FING[ANCHOR_FING[info.b] || 'grip'], o = mixFing(fa, fb, info.k);
   if (info.kc > 0) { const fc = FING[ANCHOR_FING[info.c] || 'grip']; for (let i = 0; i < 5; i++) o[i] = lerp(o[i], fc[i], info.kc); }   // v30.9 세 번째 자세(c)로 kc 만큼 (고급 스킨 장전 모션: 탁 치기 · 총 놓기)
   return o;
 }
-// 총 개머리판 끝(총 좌표 z 최솟값) — 총 모델별로 한 번 계산
-const _bb = new THREE.Box3();
+// 총 개머리판 끝(총 좌표 z 최솟값) — 만든 총마다 한 번 계산
+//  v45.52: 부품마다 총 좌표에서 바로 잰다 (예전: 비스듬히 든 총을 감싼 월드 상자를 총 좌표로 되돌려 쟀기 때문에 상자가 부풀어
+//  개머리판이 7~10cm 더 긴 것으로 나옴 → 총이 어깨에서 그만큼 앞으로 떠 있었고 왼손이 앞손잡이에 닿지 못함)
+const _bb = new THREE.Box3(), _bb1 = new THREE.Box3(), _bbM = new THREE.Matrix4();
+function gunBox(o, M, all) {
+  for (const k of o.children) {
+    if (!all && !k.visible) continue;
+    k.updateMatrix(); const W = new THREE.Matrix4().multiplyMatrices(M, k.matrix);
+    if (k.isMesh && k.geometry.attributes.position) { if (!k.geometry.boundingBox) k.geometry.computeBoundingBox(); if (!k.geometry.boundingBox.isEmpty()) _bb.union(_bb1.copy(k.geometry.boundingBox).applyMatrix4(W)); }
+    gunBox(k, W, all);
+  }
+}
 function gunButt(gun) {
   const m = gun.userData.meta; if (m.buttZ !== undefined) return m.buttZ;
-  _bb.setFromObject(gun); const inv = new THREE.Matrix4().copy(gun.matrixWorld).invert(); _bb.applyMatrix4(inv);
+  _bb.makeEmpty(); gunBox(gun, _bbM.identity(), false); if (_bb.isEmpty()) gunBox(gun, _bbM, true);
   m.buttZ = isFinite(_bb.min.z) ? _bb.min.z : -0.3; m.muzZ = isFinite(_bb.max.z) ? _bb.max.z : 0.4; return m.buttZ;
 }
 
@@ -19620,14 +19634,84 @@ function footPath(u, S, df, lift, run) {
 
 // ---------- 총 자세 ----------
 // 가슴 뼈 로컬: 오른쪽 어깨 개머리판 자리 / 질주 때 가슴 앞
-const POCKET = new THREE.Vector3(-0.135, 0.165, 0.11), PORT = new THREE.Vector3(0.0, 0.02, 0.27);
+//  v45.52: 개머리판 길이를 바로 재면서 어깨 살 표면으로 옮김 (POCKET0 로우 레디 · POCKET 조준) — 예전 자리(-0.135, 0.165, 0.11)는 부풀려 잰 길이에 맞춘 값
+const POCKET0 = new THREE.Vector3(-0.147, 0.225, 0.16), POCKET = new THREE.Vector3(-0.137, 0.27, 0.11), PORT = new THREE.Vector3(0.0, 0.02, 0.27);
 const _gqD = new THREE.Quaternion(), _gpD = new THREE.Vector3(), _gq = new THREE.Quaternion(), _gq2 = new THREE.Quaternion(), _gp = new THREE.Vector3(), _gp2 = new THREE.Vector3(), _gb = new THREE.Vector3(), _cw = new THREE.Quaternion();
-// c: 캐릭터, r: 리그, a: 애니메이션 상태, aimYaw/aimPitch: 겨눌 방향(월드), A: weaponAnim 결과
-function placeGun(c, r, a, aimYaw, aimPitch, A, prone) {
+// ---------- v45.52 왼손 닿기 ----------
+//  긴 총은 팔(0.55m)만으로 앞손잡이에 닿지 않음 → 모자란 만큼만 ① 왼 어깨를 목표 쪽으로 내밀고 ② 허리·가슴을 왼 어깨가 앞으로 나오게 비튼다
+//   (실제 사격 자세의 옆으로 선 몸 — 엎드리면 같은 식으로 어깨선이 땅 위에서 비스듬해짐). 총은 겨눈 방향 그대로, 머리는 비튼 만큼 되돌려 그대로 앞을 본다
+//  총과 어깨 자리는 모두 가슴에 붙어 있어 가슴의 '회전'만으로 거리가 정해짐 → 행렬을 다시 만들지 않고 벡터 몇 개로 푼 뒤 뼈는 한 번만 돌린다
+const FORE_GAP = 0.009;             // 손바닥 기준점(PALM)에서 손바닥 살 표면까지
+const REACH_K = 0.955, CLAV_MAX = 0.5, PSI_MIN = 0.28;   // 팔을 쭉 펴지 않는 길이 비율 · 어깨뼈를 더 돌릴 수 있는 각 · 어깨선과 총 사이에 남길 각
+const _zqI = new THREE.Quaternion(), _zrc = new THREE.Quaternion(), _zrb = new THREE.Quaternion(), _zrn = new THREE.Vector3(), _zrk = new THREE.Vector3(), _zrv = new THREE.Vector3(), _zrf = new THREE.Vector3(), _zrt = new THREE.Vector3(), _zrs = new THREE.Vector3(), _zro = new THREE.Vector3(), _zrx = new THREE.Vector3(), _zry = new THREE.Vector3();
+const foreUp = (m) => !!m.foreShape && Math.abs(m.foreShape.a[1]) > 0.7;   // 앞손잡이를 세로로 쥐는 총 (수직 손잡이 · AUG)
+// 총의 실제 면을 재서 손바닥이 닿을 높이: up=false 밑면(-y 쪽) · true 왼쪽 면(+x 쪽). P = 모양표(foreShape)로 어림한 닿는 점 → 그 둘레 점들에서 면이 얼마나 더 나와 있는지의 평균(m)
+//  (표의 상자는 부착 손잡이 · 덮개 아래 레일 · 스킨 조각을 모름 — 손이 1~3cm 묻혔음). 같은 총 · 손잡이 · 스킨이면 한 번만 잰다
+const _foreD = new Map(), _zq3 = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+function foreSurf(gun, up, P) {
+  const U = gun.userData, key = U.id + '|' + ((U.att && U.att.grip) || '') + '|' + (U.skin ? U.skin.id : ''); if (_foreD.has(key)) return _foreD.get(key);
+  const T = _zq3, pu = [], pv = [], bh = [], h0 = up ? P[0] : -P[1];
+  for (const a of [-0.02, -0.01, 0, 0.01, 0.02]) for (const b of [-0.01, 0, 0.01]) { pu.push(up ? P[1] + a : P[0] + b); pv.push(P[2] + (up ? b : a)); bh.push(-9); }
+  const scan = (o, M) => { for (const k of o.children) {
+    if (!k.visible) continue; k.updateMatrix(); const W = new THREE.Matrix4().multiplyMatrices(M, k.matrix); scan(k, W);
+    if (!k.isMesh || !k.geometry.attributes.position || (k.material && k.material.transparent)) continue;
+    const A = k.geometry.attributes.position, I = k.geometry.index, n = I ? I.count : A.count;
+    for (let i = 0; i + 2 < n; i += 3) {
+      for (let c = 0; c < 3; c++) { _zrx.fromBufferAttribute(A, I ? I.getX(i + c) : i + c).applyMatrix4(W); T[c * 3] = up ? _zrx.y : _zrx.x; T[c * 3 + 1] = _zrx.z; T[c * 3 + 2] = up ? _zrx.x : -_zrx.y; }
+      const D = (T[4] - T[7]) * (T[0] - T[6]) + (T[6] - T[3]) * (T[1] - T[7]); if (Math.abs(D) < 1e-12) continue;
+      for (let q = 0; q < pu.length; q++) {
+        const du = pu[q] - T[6], dv = pv[q] - T[7], l1 = ((T[4] - T[7]) * du + (T[6] - T[3]) * dv) / D, l2 = ((T[7] - T[1]) * du + (T[0] - T[6]) * dv) / D; if (l1 < 0 || l2 < 0 || l1 + l2 > 1) continue;
+        const h = l1 * T[2] + l2 * T[5] + (1 - l1 - l2) * T[8]; if (h > bh[q] && h < h0 + 0.12) bh[q] = h;
+      }
+    }
+  } };
+  scan(gun, new THREE.Matrix4()); let sum = 0, m = 0; for (const h of bh) if (h > h0 - 0.03) { sum += h - h0; m++; }
+  const d = m > 4 ? sum / m : 0; _foreD.set(key, d); return d;
+}
+// 3인칭 왼손 자리 meta.fore3: 총열 덮개는 바로 밑면, 세로 손잡이는 왼쪽 면에 손바닥이 닿게 (meta.forePos 에서의 차이 — 1인칭은 예전 자리 그대로)
+function foreAdj(gun) {
+  const m = gun.userData.meta, s = m.foreShape, f = m.forePos; if (!s || m.pistol || m.tube) return m.fore3 = m.vfore ? [0, 0, 0] : ANCHOR_ADJ.fore;
+  const cyl = s.k === 'cyl', up = foreUp(m), P = up ? [s.c[0] + (cyl ? s.r : s.s[0]), f[1], s.c[2] - 0.01] : [s.c[0], s.c[1] - (cyl ? s.r : s.s[1]), f[2] - clamp(f[2] - gunButt(gun) - 0.86, 0, 0.02)];   // 아주 긴 총(AMR)은 덮개의 2cm 뒤쪽을 받침
+  const d = foreSurf(gun, up, P) + FORE_GAP; return m.fore3 = up ? [P[0] + d - f[0], 0, P[2] - f[2]] : [P[0] - f[0], P[1] - d - f[1], P[2] - f[2]];
+}
+// 월드 축 n 둘레로 뼈를 돌림 (부모 회전 pq 는 돌리기 전 값이어도 됨 — 같은 축이라 차례로 돌려도 축이 그대로)
+function turnBone(b, n, ang) { worldQuat(b.parent, _qp).invert(); _qb.setFromAxisAngle(_zry.copy(n).applyQuaternion(_qp), ang); b.quaternion.premultiply(_qb); }
+const ownWorld = (b) => { b.updateMatrix(); b.matrixWorld.multiplyMatrices(b.parent.matrixWorld, b.matrix); };
+//  gq: 총 월드 회전(장전 기울임 앞) — 로우 레디에서는 비틀 몫 일부를 총이 나눠 짐 · pl: 총 기준점의 가슴 로컬 자리 · gb: 그 점의 총 좌표 · ew: 월드에서 더할 몫(권총) · rd: 조준 · w: 세기 · lim: 비틀 수 있는 가장 큰 각
+function gunReach(r, meta, gq, pl, gb, ew, rd, w, lim, prone) {
+  const Ar = r.armL; r.reachP = 0; if (w < 0.01) return;
+  const F = meta.fore3, up = foreUp(meta) || meta.vfore, f = meta.forePos, R = (UA + FA) * REACH_K;
+  // 손목 목표 - 기준점 (월드)
+  _zrt.set(f[0] + F[0], f[1] + F[1], f[2] + F[2]).sub(_zrx.copy(PALM.L).applyQuaternion(GQ[up ? 'vforeL' : 'foreL'])).sub(gb).applyQuaternion(gq); if (ew) _zrt.add(ew);
+  worldQuat(r.chest, _zrc);
+  // 어깨 (가슴 로컬): 쇄골 기본 각은 handsOnGun 과 같게
+  _zrb.setFromEuler(_eu.set(0, -0.22 * rd * w, 0.06 * w)); _zro.copy(Ar.sh.position).applyQuaternion(_zrb);
+  _zrs.copy(Ar.clav.position).sub(pl);
+  _zrv.copy(_zrs).add(_zro).applyQuaternion(_zrc); if (_zrv.distanceTo(_zrt) <= R) return;
+  // 어깨뼈를 돌릴 축(가슴 로컬): 어깨가 목표 쪽으로 가게
+  _zrk.copy(_zrt).sub(_zrv).applyQuaternion(_zqI.copy(_zrc).invert()); _zrk.crossVectors(_zro, _zrk); if (_zrk.lengthSq() < 1e-8) return; _zrk.normalize();
+  // 몸통을 비틀 축(월드): 왼쪽(어깨선) → 총구 쪽
+  _zrx.set(1, 0, 0).applyQuaternion(_zrc); _zrf.set(0, 0, 1).applyQuaternion(gq); _zrn.crossVectors(_zrx, _zrf); const sn = _zrn.length(); if (sn < 0.05) return; _zrn.divideScalar(sn);
+  const tm = clamp(Math.atan2(sn, _zrx.dot(_zrf)) - PSI_MIN, 0, lim);
+  const need = (t) => _zrv.copy(_zro).applyAxisAngle(_zrk, CLAV_MAX * Math.min(1, t * 2)).add(_zrs).applyQuaternion(_zrc).applyAxisAngle(_zrn, tm * t).distanceTo(_zrt);
+  let lo = 0, hi = 1; if (need(1) < R) for (let i = 0; i < 9; i++) { const k = (lo + hi) / 2; if (need(k) > R) lo = k; else hi = k; }
+  const th = tm * hi * w, gs = th * 0.45 * (1 - rd), bs = th - gs;
+  r.reachP = CLAV_MAX * Math.min(1, hi * 2) * w; r.reachK.copy(_zrk);
+  if (gs > 1e-4) gq.premultiply(_qb.setFromAxisAngle(_zrn, -gs));
+  if (bs > 1e-4) {
+    const hs = bs * 0.45 * prone, cs = (bs - hs) * 0.5;   // 엎드리면 골반·다리도 함께 비스듬히 (허리만 꺾이지 않게 · 땅에 붙게 수직축으로)
+    if (hs > 1e-4) { turnBone(r.hips, _zrx.set(0, _zrn.y < 0 ? -1 : 1, 0), hs); ownWorld(r.hips); ownWorld(r.spine); ownWorld(r.chest); }
+    turnBone(r.neck, _zrn, -bs * 0.45); turnBone(r.head, _zrn, -bs * 0.55); turnBone(r.chest, _zrn, cs); turnBone(r.spine, _zrn, cs);
+    ownWorld(r.spine); ownWorld(r.chest);
+  }
+}
+// c: 캐릭터, r: 리그, a: 애니메이션 상태, aimYaw/aimPitch: 겨눌 방향(월드), A: weaponAnim 결과 · rw: 왼손 닿기 세기(두 손이 총을 잡은 정도) · lim: 몸통을 비틀 수 있는 각
+const _zrp = new THREE.Vector3(), _zrg = new THREE.Vector3(), _zre = new THREE.Vector3();
+function placeGun(c, r, a, aimYaw, aimPitch, A, prone, rw = 1, lim = 1) {
   const gun = r.gunObj, meta = gun.userData.meta, pistol = !!meta.pistol;
-  const by = c.bodyYaw;
+  const by = c.bodyYaw; if (!meta.fore3) foreAdj(gun);
   // 자세 가중치: 조준·준비(rd) / 로우 레디 / 질주(sp) / 들고 이동(넘기)
-  const rd = a.ready || 0, spr = (a.sprint || 0) * (1 - rd), carry = a.carry || 0;
+  const rd = a.ready || 0, spr = (a.sprint || 0) * (1 - rd), carry = a.carry || 0, pr2 = clamp(prone * 2 - 1, 0, 1);   // pr2: 엎드림 (어깨 자리를 5cm 당김 — 엎드리면 가슴의 위쪽이 총구 쪽이라 총이 앞으로 밀림)
   // 방향
   let yaw = lerp(aimYaw + angleDiff(aimYaw, by + 0.36), aimYaw, rd), pitch = lerp(-0.46, aimPitch, rd), roll = lerp(0.1, 0, rd);
   if (pistol) { yaw = lerp(by + 0.1, aimYaw, rd); pitch = lerp(-0.95, aimPitch, rd); roll = 0; }
@@ -19635,6 +19719,13 @@ function placeGun(c, r, a, aimYaw, aimPitch, A, prone) {
   if (prone) { pitch = lerp(pitch, clamp(aimPitch, -0.25, 0.35), prone); roll = lerp(roll, 0, prone); }
   if (carry > 0.001) { yaw = lerp(yaw, by + 0.15, carry); pitch = lerp(pitch, -1.15, carry); roll = lerp(roll, 0.2, carry); }
   _eu2.set(-pitch, yaw, roll); _gq.setFromEuler(_eu2);
+  // 왼손이 닿게 몸통·어깨를 맞춤 (장전 기울임은 빼고 — 장전하는 동안 몸이 손을 따라 흔들리지 않게)
+  if (pistol) { _zrp.set(-0.04, lerp(0.2 - (1 - rd) * 0.28, 0.2, rd), lerp(0.24 + rd * 0.24, 0, rd)); _zre.set(Math.sin(aimYaw) * Math.cos(aimPitch), Math.sin(aimPitch), Math.cos(aimYaw) * Math.cos(aimPitch)).multiplyScalar(0.5 * rd); _zrg.fromArray(meta.gripPos); }
+  else {
+    _zrp.copy(POCKET0).lerp(POCKET, rd); _zrp.y -= 0.05 * pr2; _zrp.lerp(PORT, spr).lerp(_t2.set(-0.2, -0.32, 0.06), carry); _zre.set(0, 0, 0);
+    _zrg.set(0, (meta.boreY || 0.03) - 0.02, gunButt(gun) + 0.01).lerp(_t2.set(0, -0.03, (gunButt(gun) + (meta.muzZ || 0.5)) * 0.5 - 0.05), spr).lerp(_t3.fromArray(meta.gripPos), carry);
+  }
+  gunReach(r, meta, _gq, _zrp, _zrg, _zre, rd, rw * (1 - (a.dep || 0)), lim + 0.4 * pr2, pr2);
   // 장전 중 기울임(총 좌표 축) — 손잡이를 중심으로
   if (A && (A.tiltX || A.tiltZ)) { _eu.set(A.tiltX, 0, A.tiltZ); _gq2.setFromEuler(_eu); _gq.multiply(_gq2); }
   // 기준점
@@ -19645,8 +19736,8 @@ function placeGun(c, r, a, aimYaw, aimPitch, A, prone) {
     if (rd > 0.01) { _gp2.set(Math.sin(aimYaw) * Math.cos(aimPitch), Math.sin(aimPitch), Math.cos(aimYaw) * Math.cos(aimPitch)); _t1.set(-0.04, 0.2, 0.0).applyMatrix4(r.chest.matrixWorld); _gp.lerp(_t1.addScaledVector(_gp2, 0.5), rd); }
     _gb.fromArray(meta.gripPos);
   } else {
-    _gp.copy(POCKET); if (spr > 0.001) _gp.lerp(PORT, spr);
-    if (A && A.tiltZ) _gp.lerp(_t1.set(-0.06, 0.08, 0.16), Math.min(1, A.tiltZ * 1.6));   // 장전: 몸 쪽으로 끌어옴
+    _gp.copy(POCKET0).lerp(POCKET, rd); _gp.y -= 0.05 * pr2; if (spr > 0.001) _gp.lerp(PORT, spr);
+    if (A && A.tiltZ > 0) _gp.lerp(_t1.set(-0.06, 0.08, 0.16), Math.min(1, A.tiltZ * 1.6));   // 장전: 몸 쪽으로 끌어옴 (v45.52 반대로 기울이는 볼트·레버 총은 어깨에 그대로 — 예전에는 음수로 섞여 밀려났음)
     _gp.applyMatrix4(r.chest.matrixWorld);
     _gb.set(0, (meta.boreY || 0.03) - 0.02, gunButt(gun) + 0.01);
     if (spr > 0.001) _gb.lerp(_t2.set(0, -0.03, (gunButt(gun) + (meta.muzZ || 0.5)) * 0.5 - 0.05), spr);
@@ -19674,21 +19765,35 @@ function depHands(c, A, meta, w) {
 // 두 손을 총의 anchor(weaponAnim 결과 A)로: 총 월드 회전 gq, 섞기 w
 function handsOnGun(r, gun, A, gq, w, fine, rd, prone) {
   for (const [Ar, anc, info, P] of [[r.armR, A.right, A.ri, PALM.R], [r.armL, A.left, A.li, PALM.L]]) {
-    const s = Ar.side;
+    const s = Ar.side, meta = gun.userData.meta;
+    // v45.52 왼손: 앞손잡이 모양(meta.foreShape)의 표면에 손바닥을 — 세로 손잡이(AUG)는 세로로 쥠
+    if (s > 0 && foreUp(meta)) { if (info.a === 'fore') info.a = 'vfore'; if (info.b === 'fore') info.b = 'vfore'; }
     gripQuat(_hq, info, s, gq);
-    anchorAdj(info, _t1.copy(anc)).applyMatrix4(gun.matrixWorld);
+    (s > 0 ? foreAdd(info, meta.fore3, _t1.copy(anc)) : _t1.copy(anc)).applyMatrix4(gun.matrixWorld);
     _t2.copy(P).applyQuaternion(_hq); _t1.sub(_t2);                       // 손바닥 가운데 → 손목
-    // 팔이 닿지 않으면(긴 총) 왼손을 총열을 따라 뒤로
+    // 어깨뼈 먼저 (예전: 어깨를 내밀기 전 자리로 닿는지 재서 닿는 총도 손을 뒤로 밀었음)
+    Ar.clav.rotation.set(0, s > 0 ? -0.22 * rd * w : (meta.pistol ? 0.08 * rd : -0.05) * w, (s > 0 ? 0.06 : meta.pistol ? -0.06 : 0.12) * w);
+    if (s > 0 && r.reachP > 1e-4) Ar.clav.quaternion.premultiply(_qb.setFromAxisAngle(r.reachK, r.reachP));   // v45.52 어깨를 내밂 (gunReach)
+    Ar.clav.updateMatrixWorld(true);
+    // v45.52 방아쇠가 개머리판에서 먼 총(AUG · Groza · DBS …): 오른손이 닿을 만큼만 오른 어깨를 앞으로
+    if (s < 0 && !meta.pistol) for (let it = 0, k = -0.05; it < 4 && k < 0.5; it++) {
+      const dd = _t1.distanceTo(_S.setFromMatrixPosition(Ar.sh.matrixWorld)) - (UA + FA) * 0.99; if (dd < 5e-4) break;
+      k = Math.min(0.5, k + dd * 9); Ar.clav.rotation.y = k * w; Ar.clav.updateMatrixWorld(true);
+    }
+    // 그래도 닿지 않으면(거의 수직으로 겨눔 등) 왼손을 총열을 따라 뒤로
     if (s > 0 && info.a === 'fore' && info.b === 'fore') {
-      _S.setFromMatrixPosition(Ar.sh.matrixWorld); const reach = (UA + FA) * 0.97;
+      _S.setFromMatrixPosition(Ar.sh.matrixWorld); const reach = (UA + FA) * 0.985;
       _t3.set(0, 0, -1).applyQuaternion(gq); for (let it = 0; it < 3; it++) { const dd = _t1.distanceTo(_S); if (dd <= reach) break; _t1.addScaledVector(_t3, dd - reach + 0.01); }
     }
     // 팔꿈치: 아래·바깥쪽 (오른팔은 조준할 때 들림)
-    chestPt(r, s * 0.45, s > 0 ? -0.35 : lerp(-0.3, -0.12, rd), s > 0 ? 0.05 : -0.05, _t3);
+    if (s > 0 || meta.pistol) chestPt(r, s * 0.45, s > 0 ? -0.35 : lerp(-0.3, -0.12, rd), s > 0 ? 0.05 : -0.05, _t3);
+    else chestPt(r, -0.9, -0.1, -0.1, _t3);   // v45.52 어깨총: 오른 어깨를 조금 뒤로, 팔꿈치는 바깥으로 (개머리판이 위팔에, 위팔이 조끼에 묻히지 않게)
     if (prone > 0.5) bodyPt(r, s * 0.5, 1.1, -0.6, _t3);
-    Ar.clav.rotation.set(0, -s * (s > 0 ? 0.22 : 0.08) * rd * w, s * 0.06 * w); Ar.clav.updateMatrixWorld(true);
     armIK(Ar, _t1, _t3, _hq, w);
-    if (fine) setFingers(Ar, gripFing(info), w);
+    if (fine) {
+      const P = gripFing(info), kv = s > 0 ? ancW(info, FORE_V) : 0; if (kv > 0) { P[2] = lerp(P[2], 1.3, kv); P[3] = lerp(P[3], 1.2, kv); }   // v45.52 세로 손잡이는 검지까지 감아쥠 (예전: 방아쇠 손처럼 펴 있었음)
+      setFingers(Ar, P, w);
+    }
   }
 }
 // 로비·창고: 편하게 선 자세 + 총은 로우 레디 (root 위치는 부른 쪽에서)
@@ -20111,10 +20216,10 @@ function animateChar(c, dt) {
     if (near && (c.rl || c.cycle || c.slideKick > 0 || (c.weapon && c.weapon.mag === 0))) { A = weaponAnim(c, gun.userData.meta); if (c.rl) GunSkin.rlMo(gun, A, c); applyParts(gun, A); gun.userData.posed = true; }
     else { if (gun.userData.posed) { applyParts(gun, weaponAnim({ rl: null, cycle: null, weapon: c.weapon, slideKick: 0 }, gun.userData.meta)); gun.userData.posed = false; } A = weaponAnim({ rl: null, cycle: null, weapon: c.weapon, slideKick: 0, fireCd: 0 }, gun.userData.meta); if (gun.userData.meta.openBolt) applyParts(gun, A); }
     const aimYaw = c.isPlayer || c.aiming || c.combatFacing || c.fireHold ? c.yaw : c.bodyYaw;
-    const gq = placeGun(c, r, a, aimYaw, pitch, A, a.prone > 0.5 ? a.prone : 0);
+    const wL = armed * (1 - Math.max(a.fall, a.chute));
+    const gq = placeGun(c, r, a, aimYaw, pitch, A, a.prone > 0.5 ? a.prone : 0, wL);
     if (a.dep > 0.01) depHands(c, A, gun.userData.meta, a.dep);   // v31.1 땅에 놓은 박격포: 두 손이 관을 잡음
     // 손 → 총 (anchor = 손바닥 가운데)
-    const wL = armed * (1 - Math.max(a.fall, a.chute));
     if (wL > 0.01) handsOnGun(r, gun, A, gq, wL, fine, a.ready, a.prone);
   }
   // ----- 손 동작 (IK): 줍기·회복·투척·넘기·오르기·부활·스카이다이빙·낙하산·무기 꺼내기 -----
@@ -20349,7 +20454,7 @@ function poseRider(c, v, dt) {
   if (shoot) {
     a.ready = 1; a.sprint = 0; a.carry = 0;
     const gun = r.gunObj, A = weaponAnim({ rl: c.rl, cycle: c.cycle, weapon: c.weapon, slideKick: c.slideKick || 0, fireCd: c.fireCd || 0 }, gun.userData.meta);
-    const gq = placeGun(c, r, a, c.yaw, clamp(c.pitch || 0, -1, 1), A, 0);
+    const gq = placeGun(c, r, a, c.yaw, clamp(c.pitch || 0, -1, 1), A, 0, 1, 0.55);
     handsOnGun(r, gun, A, gq, 1, true, 1, 0);
     return;
   }
@@ -65390,6 +65495,13 @@ const Board = (() => {
 // ============================================================
 const CHANGELOG = [
   // 데모 채널(미출시): 데모에 올린 것은 v: '데모' 로 맨 위에 쌓고, 메인(운영)으로 옮길 때 다음 버전(v39) 한 항목으로 합친다 — CLAUDE.md 「데모 채널」
+  { v: 'v45.52', d: '2026-12-30', t: '작은 수정 — 총을 두 손으로 제대로 잡음', items: [
+    '3인칭에서 왼손이 총 앞쪽에 닿지 않고 떠 있던 것 — 이제 모든 총에서 총열 덮개나 앞 손잡이를 잡습니다. 서기 · 앉기 · 엎드리기 · 걷기 · 조준 모두, 부착물과 총기 스킨을 바꿔도 그 모양에 맞춰 쥡니다',
+    '긴 총은 실제 사격 자세처럼 왼 어깨를 앞으로 내밀고 몸을 살짝 옆으로 틉니다. 겨누는 방향과 맞는 자리(피격 판정)는 그대로입니다',
+    '개머리판이 어깨 앞에 떠 있던 것 — 어깨에 붙입니다. 두꺼운 조끼를 입었을 때 오른팔이 조끼 속에 묻히던 것도 줄었습니다',
+    'AUG · DBS · Groza 처럼 방아쇠가 앞쪽에 있는 총에서 오른손이 손잡이에 닿지 않던 것',
+    '차에 함께 탄 사람도 총을 두 손으로 잡습니다 (긴 저격총은 앉은 채로 앞까지 닿지 않아 조금 뒤를 잡습니다). 1인칭 화면은 그대로입니다',
+  ] },
   { v: 'v45.51', d: '2026-12-30', t: '긴급 수정 — 몇몇 기기에서 로딩 화면에 멈추거나 게임이 열리지 않던 것', items: [
     '게임 파일을 받다가 연결이 걸리면 「게임 파일 받는 중」에서 끝없이 기다리던 것 — 이제 답이 없는 파일만 따로 다시 받습니다',
     '공용 와이파이 로그인 화면 같은 엉뚱한 내용이 게임 파일로 기기에 저장되면, 인터넷이 정상이 된 뒤 새로고침해도 그 기기에서는 계속 열리지 않던 것 — 이제 잘못된 파일을 알아채고 새로 받습니다. 이미 그런 기기도 저절로 고쳐집니다',
