@@ -60,6 +60,10 @@ const HUD = (() => {
     xstar: '<path d="M12 1.5l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.6l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z"/>',
     xsnow: '<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M12 2l-2.4 2.6M12 2l2.4 2.6M12 22l-2.4-2.6M12 22l2.4-2.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
     xgift: '<path d="M3 10h18v3H3zM4.5 13h15v8h-15z"/><path d="M12 10v11" stroke="#000" stroke-opacity=".35" stroke-width="2"/><path d="M12 10C9 5 5 6 6.5 8.5 7.6 10 12 10 12 10zm0 0c3-5 7-4 5.5-1.5C16.4 10 12 10 12 10z"/>',
+    // 새해 EXCLUSIVE: 능선 위로 떠오르는 해 · 말린 뿔 한 쌍 · 범종
+    nysun: '<path d="M5.2 15a6.8 6.8 0 0 1 13.6 0z"/><path d="M12 1.6v3.6M3.4 5.4l2.6 2.6M20.6 5.4L18 8M.8 13h3.2M20 13h3.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M1 21.6l5.4-4.4 3 2.2 3-2.8 3 2.8 2.8-2.2 4.8 4.4z"/>',
+    nyram: '<path d="M10.6 6.2C6.8 2.6 1 4.8 1.2 10.4c.2 4.6 4.6 6.4 7 4.2 2-1.9.8-5-1.5-4.6-1.5.3-1.7 2-.6 2.5M13.4 6.2C17.2 2.6 23 4.8 22.8 10.4c-.2 4.6-4.6 6.4-7 4.2-2-1.9-.8-5 1.5-4.6 1.5.3 1.7 2 .6 2.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M9.6 7h4.8l-.7 10.4L12 22l-1.7-4.6z"/>',
+    nybell: '<path d="M9.6 4.4a2.4 2.4 0 1 1 4.8 0" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M6.6 6.2C7.6 4.6 16.4 4.6 17.4 6.2c.9 4.6.9 9.2 2.2 13.2-4.6 1.6-10.6 1.6-15.2 0 1.3-4 1.3-8.6 2.2-13.2z"/><circle cx="12" cy="14.2" r="2.6" fill="#000" fill-opacity=".4"/><path d="M6.4 9.2h11.2" stroke="#000" stroke-opacity=".4" stroke-width="1.5"/>',
     // v21 판처파우스트: 블랙홀(검은 구 + 기울어진 원반) · 산타 모자
     horizon: '<ellipse cx="12" cy="12" rx="10.6" ry="3.8" fill="none" stroke="currentColor" stroke-width="2.2" transform="rotate(-18 12 12)"/><circle cx="12" cy="12" r="4.6"/>',
     xsanta: '<path d="M3.5 17.5c1-6.5 4.6-12 10.4-12.8 2.8-.4 4.7 1.2 5.6 3.4l-2.8 1c-.8-1.4-2-2-3.3-1.8C9.8 8 7.6 12 7 17.5z"/><rect x="2" y="16.6" width="12.4" height="4.4" rx="2.2"/><circle cx="19.8" cy="9.4" r="2.4"/>',
@@ -78,6 +82,8 @@ const HUD = (() => {
     'm-neon': '<path d="M5.4 19.4 16 5.6 21.2 2.8l-2.6 5.2L7.6 21.2z"/><path d="M2.2 22.4l2.3-2.6 1.6 1.4-2.4 2.4z"/><path d="M9.2 13.4H5.8v-3M14.2 15.6v3.6h3.4" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5.8" cy="9.2" r="1.4"/><circle cx="18.8" cy="19.2" r="1.4"/>',
     'm-frost': '<path d="M12 1.4l2.7 6.3-1 12.6-1.7 2.3-1.7-2.3-1-12.6z"/><path d="M5 6.4l3.8 3.3.5 8.1-3.8-6.6z" opacity=".72"/><path d="M19 6.4l-3.8 3.3-.5 8.1 3.8-6.6z" opacity=".72"/><path d="M20.6 15.4l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z"/>',
     'm-golden': '<path fill-rule="evenodd" d="M9.5 5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zm0 2.6a4.9 4.9 0 1 1 0 9.8 4.9 4.9 0 0 1 0-9.8z"/><circle cx="9.5" cy="12.5" r="3.4" opacity=".55"/><path d="M15.4 8.4l5.7-4.5 1.6 2-5.7 4.5z"/><path d="M19.6 13.6l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"/>',
+    // 새해 해돋이 환도: 수평선에 반쯤 떠오른 해를 가로지르는 휜 칼
+    'm-hwando': '<path d="M6.2 15.4a5.8 5.8 0 0 1 11.6 0z" opacity=".75"/><path d="M12 4.2v3.2M4.6 7.4l2.2 2.2M19.4 7.4l-2.2 2.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".75"/><path d="M1.2 21.8l2-2.2 1.6 1.4-2 1.8zM4 18.2l3 2.8-.9 1L3 19.2zM5.9 18.9C12 18 18.6 13.6 22.8 5.6c.1 7-6.6 13.4-15.6 14.5z"/>',
     // v26 뇌격 쇠지레: 갈고리 쇠지레 + 내리꽂는 번개 · 화덕 팬: 팬 + 바닥에서 오르는 불꽃 세 갈래
     'm-storm': '<path d="M4.2 21.6l9.6-13.4c.4-.6.2-1.4-.4-1.8l-1.8-1c-1-.6-1.2-1.9-.4-2.7.8-.8 2-.8 2.8 0l2.6 2.4c1 1 1 2.6.2 3.7L7 22.6z"/><path d="M18.6 9.4l-3.2 5.2h2.8l-2.6 6.2 6-7.4h-2.8l2.2-4z"/>',
     'm-hearth': '<path fill-rule="evenodd" d="M10 9.2a6.4 6.4 0 1 0 0 12.8 6.4 6.4 0 0 0 0-12.8zm0 2.4a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/><path d="M15.4 13.2l6.4-3 .9 1.8-6.4 3z"/><path d="M10 2c1.6 1.8 1.4 3.2.4 4.6-.6-1-1.4-1.4-2.2-1.4.8-1 1.4-1.8 1.8-3.2zM6.4 4.4c.9 1 .8 1.9.2 2.7-.4-.5-.9-.8-1.4-.8.5-.5.9-1 1.2-1.9zM13.6 4.6c.8 1 .7 1.9.1 2.6-.4-.4-.8-.7-1.3-.7.5-.5.9-1.1 1.2-1.9z"/>',
@@ -185,7 +191,7 @@ const HUD = (() => {
   const QUICK = { heal: ['bandage', 'firstaid', 'medkit', 'drink', 'pills'], throw: THROWS };
   const SHORT = { bandage: '붕대', firstaid: '구급상자', medkit: '의료 키트', drink: '드링크', pills: '진통제' };
   for (const id of THROWS) SHORT[id] = ITEMS[id].short;
-  const THROW_INFO = { frag: '7초 신관', smoke: '3초 신관', impact: '닿으면 폭발', molotov: '불바다 9초', zonegren: '자기장 10초', flash: '눈멀게' };
+  const THROW_INFO = { frag: '7초 신관', smoke: '3초 신관', impact: '닿으면 폭발', molotov: '불바다 9초', zonegren: '자기장 10초', flash: '눈멀게', fwork: '불꽃 6발 · 위치 드러남' };
   let quickT = 0;
   function closeQuick() { const q = $('qpop'); if (q && !q.hidden) { q.hidden = true; q.dataset.kind = ''; } quickT = 0; }
   function quick(kind, el) {
@@ -281,7 +287,7 @@ const HUD = (() => {
     const fh = $('fuseHud'), tm = p.alive && p.throwMode, nd = G.myNade;
     let left = null, total = 7, txt = '', imp = false;
     if (tm) { imp = !!ITEMS[tm.type].impact; total = FUSE[tm.type]; left = tm.pin && !imp ? FUSE[tm.type] - tm.cook : total; txt = IS_TOUCH ? (tm.pin ? '떼면 투척' : '누르면 핀 뽑기') : tm.pin ? `${ITEMS[tm.type].name} · 버튼을 떼면 투척` : `${ITEMS[tm.type].name} · 좌클릭: 누르면 핀 뽑기, 떼면 투척 · T 바꾸기 · G 취소`; }
-    else if (nd && PROJ.includes(nd) && !ITEMS[nd.type].impact) { total = FUSE[nd.type]; left = nd.fuse - nd.t; txt = ({ frag: '폭발까지', smoke: '연막까지', zonegren: '자기장까지', flash: '섬광까지' })[nd.type] || '터지기까지'; }
+    else if (nd && PROJ.includes(nd) && !ITEMS[nd.type].impact) { total = FUSE[nd.type]; left = nd.fuse - nd.t; txt = ({ frag: '폭발까지', smoke: '연막까지', zonegren: '자기장까지', flash: '섬광까지', fwork: '불꽃까지' })[nd.type] || '터지기까지'; }
     fh.hidden = left === null; if (left === null) return;
     const v = imp ? '충격' : Math.max(0, left).toFixed(1); if ($('fuseNum').textContent !== v) $('fuseNum').textContent = v;
     if ($('fuseTxt').textContent !== txt) $('fuseTxt').textContent = txt;
@@ -845,6 +851,13 @@ const HUD = (() => {
     const eq = Body.normEquip(SETTINGS.look); eq[slot] = id; SETTINGS.look = eq; saveSettings();
     Lobby.setLook(SETTINGS.look); renderWarehouse(); showcase(); Audio.init(); Audio.ui();   // 근접 무기 진열대도 바로 새 모양으로
   }
+  // v46 한 벌(SKIN_SET) 모두 입기 — 가진 것만
+  function wearSet(id) {
+    const own = Eco.ownedSkins(), eq = Body.normEquip(SETTINGS.look), L = Object.values(SKIN_SET).find((a) => a.includes(id)) || []; for (const k of L) if (own.has(k)) eq[Body.SKINS[k].slot] = k;
+    SETTINGS.look = eq; saveSettings(); Lobby.setLook(SETTINGS.look); renderWarehouse(); showcase(); Audio.init(); Audio.ui();
+  }
+  const EXCL_OF = (S) => (S.box === 'hv' ? '중화기' : S.box === 'ny27' ? '첫 해' : '크리스마스');
+  const limBadge = (d) => (limitedSkin(d) ? h('i', 'lim-badge', BOXES[d.box].limited) : null);   // v46 판매가 끝난 상자의 스킨
   // 무늬 옷은 SVG 패턴(index.html의 pt-*)으로 칠한다
   const skinFill = (S) => (S.ico ? `url(#${S.ico})` : hexs(S.color !== undefined ? S.color : (S.colors ? S.colors[0] : 0x888888)));
   // v42.9 차량 도색 바 (#vpDock): 창고 › 차량에서 진열한 차 바로 아래 — 첫 줄 색상 · 무늬, 둘째 줄 고급 도색, 견본을 누르면 바로 적용 (예전엔 차 목록 위 판이라 차를 고를 자리를 가렸음)
@@ -988,6 +1001,8 @@ const HUD = (() => {
       if (mt) b.appendChild(h('em', 'wh-perk', mt === 2 ? '처치 효과 · 킬 로그' : '약한 처치 효과'));
       const ip = slot.item && S ? Shop.itemPerk(id) : '';   // v26 투척·회복 스킨 혜택: 울트라레어 = 전용 동작 · 슈퍼레어 = 살펴보기
       if (ip) b.appendChild(h('em', 'wh-perk', ip));
+      if (S && limitedSkin(S)) b.appendChild(limBadge(S));
+      if (S && S.set) { const L = Object.values(SKIN_SET).find((a) => a.includes(id)) || [], all = L.every((k) => (eq[Body.SKINS[k].slot] || null) === k || !own.has(k)), sb = h('span', 'wh-set' + (all ? ' on' : ''), all ? '한 벌 입음' : '한 벌 입기'); if (!all) { sb.setAttribute('role', 'button'); sb.addEventListener('click', (e) => { e.stopPropagation(); wearSet(id); }); } b.appendChild(sb); }   // v46 EXCLUSIVE 한 벌
       if (slot.item && id) { const tb = ThrowLab.btn(id); if (tb) b.appendChild(tb); }   // v30.8 투척 스킨: 던질 때·터질 때 효과 보기
       b.title = S ? `${S.name} — ${S.desc || ''}` + (slot.gear ? ' (경기에서 주운 모든 레벨의 ' + slot.name + '에 적용)' : slot.item ? ` (경기에서 ${slot.name}을 들면 이 모양 · 사용 시간·효과·범위는 같음)` : slot.melee ? ` (경기에서 ${slot.name}을 들면 이 모양 · 피해·거리는 같음${mt === 2 ? ' · 처치하면 쓰러진 자리에 전용 효과 · 꾸민 킬 로그 · 조준점 휘장' : mt === 1 ? ' · 처치하면 스킨 색의 약한 효과' : ''})` : '') : base ? `기본 ${slot.name} 모습` : `${slot.name} 벗기`;
       b.addEventListener('click', () => { if (!on) equipSkin(slot.id, id || null); });
@@ -1014,7 +1029,8 @@ const HUD = (() => {
         const meta = h('span', 'wh-meta'); if (on) meta.appendChild(eqPill()); meta.appendChild(h('em', '', R ? R.name : '기본 모습')); if (S && S.fx) meta.appendChild(h('em', 'wh-tag', '효과')); b.appendChild(meta);
         b.title = S ? GunSkin.name(id) + (S.desc ? ' — ' + S.desc : '') : GunSkin.short(gun) + ' 기본';   // 기본 도움말 — 엡실론 · UPGRADE 는 아래에서 자기 것으로 바꿈
         if (S && S.tester) { b.appendChild(h('i', 'beta-badge', 'β' + (S.no || ''))); b.appendChild(h('em', 'excl', 'EXCLUSIVE — NEVER AVAILABLE AGAIN')); }   // 베타 테스터 한정 컬렉션
-        if (S && S.rar === 8) { b.appendChild(h('i', 'xm-badge', '✦' + (S.no || ''))); b.appendChild(h('em', 'excl xm', `EXCLUSIVE · ${S.box === 'hv' ? '중화기' : '크리스마스'} · 소유 #${Eco.serialOf(id)}`)); }   // 크리스마스 · 중화기 EXCLUSIVE
+        if (S && S.rar === 8) { b.appendChild(h('i', 'xm-badge', '✦' + (S.no || ''))); b.appendChild(h('em', 'excl xm', `EXCLUSIVE · ${EXCL_OF(S)} · 소유 #${Eco.serialOf(id)}`)); }   // 크리스마스 · 중화기 · 첫 해 EXCLUSIVE
+        if (S && limitedSkin(S)) b.appendChild(limBadge(S));
         if (S && S.rar === 7) { b.appendChild(h('i', 'eps-badge', 'ε' + (S.no || ''))); b.appendChild(h('em', 'excl eps', `EPSILON · Ε-${S.no} · 소유 #${Eco.serialOf(id)}`)); b.title = `${GunSkin.name(id)} — EPSILON Ε-${S.no} · 소유 번호 #${Eco.serialOf(id)}
 ${S.lore || ''}
 ${S.desc || ''}`; }   // 엡실론: 컬렉션 번호 + 계정마다 다른 소유 번호
@@ -1068,7 +1084,8 @@ ${S.lore || ''}`;
         const ico = h('i', 'wh-ico'), src = V ? Shop.vehThumb(id) : Shop.vehBaseThumb(whVeh); if (src) { const im = h('img'); im.src = src; im.alt = ''; if (V) im.dataset.vth = id; ico.appendChild(im); }
         b.appendChild(ico); b.appendChild(h('b', '', V ? V.name : `기본 ${VEH_SKIN_TYPES[whVeh]}`));
         const meta = h('span', 'wh-meta'); if (on) meta.appendChild(eqPill()); if (rnd && id && vl[whVeh] === id) meta.appendChild(h('em', 'wh-rnow', '이번 경기')); meta.appendChild(h('em', '', R ? R.name : '기본 모습')); if (V && V.brand) meta.appendChild(h('em', 'wh-tag', V.brand)); else if (V && VCLS_NAME[V.cls]) meta.appendChild(h('em', 'wh-tag', VCLS_NAME[V.cls])); if (V && VehPaint.has(id)) meta.appendChild(h('em', 'wh-tag', '도색')); b.appendChild(meta);   // v41.6 실제 차: 브랜드 · v42.4 주석이 줄 가운데 있어 뒤(도색 표시 · 카드에 붙이기)가 주석이 되어 차량 카드에 장착 중 · 레어도 · 브랜드가 안 보이던 것
-        if (V && V.rar === 8) { b.appendChild(h('i', 'xm-badge', '✦')); b.appendChild(h('em', 'excl xm', `EXCLUSIVE · ${V.box === 'hv' ? '중화기' : '크리스마스'} · 소유 #${Eco.serialOf(id)}`)); b.title = `${V.name} — ${V.desc || ''}`; }
+        if (V && V.rar === 8) { b.appendChild(h('i', 'xm-badge', '✦')); b.appendChild(h('em', 'excl xm', `EXCLUSIVE · ${EXCL_OF(V)} · 소유 #${Eco.serialOf(id)}`)); b.title = `${V.name} — ${V.desc || ''}`; }
+        if (V && limitedSkin(V)) b.appendChild(limBadge(V));
         if (V && V.rar === 9 && typeof Evo !== 'undefined' && Evo.has(id)) { const L = Evo.lv(id); b.classList.add('upgrade'); b.appendChild(h('i', 'up-badge', 'LV' + L)); b.appendChild(h('em', 'excl up', `LEVEL ${L}/${Evo.maxLv(id)}` + (V.eps ? ` · EP-${V.no} · 소유 #${Eco.serialOf(id)}` : '') + (Evo.canUpgrade(id).ok ? ' · 업그레이드 가능' : ''))); b.title = `${V.name} — ${V.desc || ''} (창고 › 공방소에서 업그레이드)`; }   // v27 업그레이드 스킨
         if (V && V.rar === 7) { b.appendChild(h('i', 'eps-badge', 'ε' + V.no)); b.appendChild(h('em', 'excl eps', `EPSILON · EP-${V.no} · 소유 #${Eco.serialOf(id)}`)); b.title = `${V.name} — ${V.desc || ''}`; }   // 엡실론 차량
         b.addEventListener('click', () => { if (!on) { Eco.equipVeh(whVeh, id); renderWarehouse(); showcase(); Audio.init(); Audio.ui(); } });
@@ -1095,7 +1112,7 @@ ${S.lore || ''}`;
       subBar(MS.map((s) => [s.id, s.name, per[s.id] || 0]), slot.id, (k) => { if (mel) whMel = k; else whIt[whCat] = k; });
       eqLine(slot, ids.length);
       const l = list(); l.appendChild(card(slot, null)); for (const id of ids) l.appendChild(card(slot, id));
-      if (!ids.length) l.appendChild(empty(`아직 가진 ${slot.name} 스킨이 없습니다. 상점의 상자(${mel ? '크리스마스·배틀로얄·스페셜·보급' : '폭풍과 불씨·배틀로얄·스페셜·보급'})에서 얻을 수 있습니다.`));
+      if (!ids.length) l.appendChild(empty(`아직 가진 ${slot.name} 스킨이 없습니다. 상점의 상자(${mel ? '첫 해·배틀로얄·스페셜·보급' : '폭풍과 불씨·배틀로얄·스페셜·보급'})에서 얻을 수 있습니다.`));
     } else {
       // 의상(전체 · 부위) · 장비(헬멧 · 가방): 선택 슬롯은 '없음'(장비는 '기본') 카드가 먼저, 그 뒤 레어도 높은 순
       if (whCat === 'helmet' || whCat === 'pack') {
@@ -1116,7 +1133,7 @@ ${S.lore || ''}`;
         const l = list(box);
         if (slot.optional) l.appendChild(card(slot, null));
         for (const id of ids) l.appendChild(card(slot, id));
-        if (whCat === slot.id && !ids.length) l.appendChild(empty(`아직 가진 ${slot.name} 스킨이 없습니다. 상점의 상자(크리스마스·배틀로얄·스페셜·보급)에서 얻을 수 있습니다.`));
+        if (whCat === slot.id && !ids.length) l.appendChild(empty(`아직 가진 ${slot.name} 스킨이 없습니다. 상점의 상자(첫 해·배틀로얄·스페셜·보급)에서 얻을 수 있습니다.`));
       }
     }
     // 레일·목록 위치 되돌리기 (다 그린 뒤) · 공방소 비용 칸에서 왔으면 얻는 방법의 그 카드를 위로
@@ -1193,7 +1210,7 @@ ${S.lore || ''}`;
     // 경기 설정 창
     seg('segMode', Object.entries(MODES).map(([k, v]) => [k, v.name]), 'mode');
     seg('segSquad', Object.entries(TEAM_MODES).map(([k, v]) => [k, `${v.name}${v.size > 1 ? ' (' + v.size + '인)' : ''}`]), 'squad');
-    seg('segTime', [['day', '낮'], ['dusk', '저녁']], 'time', () => Lobby.applyTime());
+    seg('segTime', [['day', '낮'], ['dusk', '저녁'], ['dawn', '첫 해돋이']], 'time', () => Lobby.applyTime());
     seg('segView', [['tpp', '3인칭'], ['fpp', '1인칭']], 'view');
     seg('segDiff', Object.entries(DIFFICULTY_NAMES), 'difficulty');
     const MP = MAPS[SETTINGS.map], maxB = mapMaxBots(SETTINGS.map);
@@ -1335,10 +1352,11 @@ ${S.lore || ''}`;
     setTab(lobbyTab);
     EvBR.lobby();   // 이벤트: 돌아오기 링크·경기 중 받은 탈출 알림 처리 + 빨간 점
   }
-  const TIMES_KO = { day: '낮', dusk: '저녁' };
+  const TIMES_KO = { day: '낮', dusk: '저녁', dawn: '첫 해돋이' };
   // 소식 카드: 6초마다 바뀜, 누르면 해당 화면으로
   let newsI = 0, newsT = null, rankBanner = null;
   const NEWS = [
+    { tag: 'v46 새해', h: '첫 해돋이', title: '새해 업데이트 「첫 해돋이」 — 밤에 내려 해돋이에 끝나는 경기 · 출발 섬 종각의 새해 카운트다운과 불꽃놀이 · 새해 로비 · 새해 폭죽 · 7일 새해 출석과 칭호 「2027 첫 해」 (업데이트 로그 보기)', img: () => NY.banner(), act: () => ChangeLog.open() },
     { tag: 'v45.5 초대 방', h: '6자리 코드로 최대 30명', title: '초대 방 — 숫자 6자리 코드로 최대 30명이 모여 한 판 · 난투전 · 차량 난투는 사람 수에 맞춰 넓어지는 경기장에서 반반으로 · 기록은 남지 않는 재미용 (방 열기)', img: () => LOBBY_ART.ruins || LOBBY_ART.arena, act: () => RoomUI.open() },
     { tag: 'v42.7 저격 스킨', h: '새 UPGRADE 저격 스킨', title: 'UPGRADE 저격 스킨 둘 — Win94 「ABYSS TIDE」 접쇠 강철과 소용돌이 · AWM 「ROSE NOIR」 검은 장미와 가시덩굴 — LEVEL 7 까지 미리 보기 (UPGRADE LAB)', img: () => { try { return Shop.gunThumb('awm', 'up_awm_rose_l5') || Shop.gunThumb('win94', 'up_win94_tide_l5'); } catch (e) { return LOBBY_ART.vehicles; } }, act: () => UpgLab.open(Math.random() < 0.5 ? 'up_awm_rose' : 'up_win94_tide') },
     { tag: 'v36.1 알림', h: '휴대폰 · PC 알림 받기', s: '새 업데이트 · 공지 · 내 건의 글 답변, 가끔 보상 · 전투 소식을 알림으로 — 눌러서 켜기 (설정 › 기타)', img: () => Push.banner(), act: () => Push.openAsk() },
@@ -1357,10 +1375,10 @@ ${S.lore || ''}`;
     { tag: 'v22 온라인 매칭', title: '온라인 매칭 · 스타트 섬 — 같은 모드를 고른 사람끼리 한 경기로, 빈자리는 AI · 시작 전 25초 스타트 섬 (업데이트 로그 보기)', img: () => LOBBY_ART.kalden, act: () => ChangeLog.open() },
     { tag: 'v21 판처파우스트 스킨', title: "핵탄두 · SANTA'S DELIVERY · EVENT HORIZON — 터지면 버섯구름 · 큰 선물 상자 · 큰 블랙홀 (업데이트 로그 보기)", img: () => { try { return Shop.gunThumb('pzf', 'e_pzf_horizon') || Models.icon('pzf'); } catch (e) { return LOBBY_ART.vehicles; } }, act: () => ChangeLog.open() },
     { tag: 'v21 무기', title: '판처파우스트 — 보급상자에서만 나오는 1회용 대전차 로켓 · 직격하면 사람·차량을 한 번에 파괴 (업데이트 로그 보기)', img: () => { try { return Models.icon('pzf') || LOBBY_ART.vehicles; } catch (e) { return LOBBY_ART.vehicles; } }, act: () => ChangeLog.open() },
-    { tag: '크리스마스', title: '크리스마스 상자 — 겨울 옷·총기·차량 스킨 · 새 등급 EXCLUSIVE (루돌프 썰매 · 전용 처치 효과 총 · 빛나는 옷)', img: () => { try { return Shop.crateThumb('xmas'); } catch (e) { return LOBBY_ART.vehicles; } }, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=gacha]'); if (b) b.click(); } },
+    { tag: '새해', title: '첫 해 상자 — EXCLUSIVE 옷 세 벌(FIRST LIGHT · RED RAM · MIDNIGHT) · 단청 · 나전칠기 · 붉은 양 · 새해 총기와 차량', img: () => { try { return Shop.crateThumb('ny27'); } catch (e) { return LOBBY_ART.vehicles; } }, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=gacha]'); if (b) b.click(); } },
     { tag: '콜라보 이벤트', title: `THE BACKROOMS 탈출 이벤트 — 어떤 방법으로든 탈출 1회 → 골드 탄피 ${BR_EVENT.gold.toLocaleString()} + 칭호 ‘${BR_EVENT.title}’ (계정마다 1번)`, img: () => EvBR.banner(), act: () => EvBR.open() },
     { tag: '이벤트', title: '골드 탄피 이벤트 — 골드 러시 · 행운의 골드 상자 · 매치 보너스 · 주간 챌린지 · 현상금', img: () => LOBBY_ART.vehicles, act: () => { setTab('shop'); const b = document.querySelector('#shopTabs [data-st=event]'); if (b) b.click(); } },
-    { tag: '상점', title: '상점 — 총기·옷·차량·크리스마스 상자 · 교환소 · 미션·출석 보상', img: () => LOBBY_ART.vehicles, act: () => setTab('shop') },
+    { tag: '상점', title: '상점 — 총기·옷·차량·첫 해 상자 · 교환소 · 미션·출석 보상', img: () => LOBBY_ART.vehicles, act: () => setTab('shop') },
     { tag: '친구·파티', title: '친구·파티 — 친구와 같은 팀으로 출격 (로그인 후 친구 버튼)', img: () => LOBBY_ART.kalden, act: () => Social.openPanel() },
     { tag: '모드', title: '팀 데스매치 · 웨폰 데스매치 — 4 대 4, 먼저 40킬', img: () => LOBBY_ART.arena, act: () => G.ui('mapPick') },
     { tag: '차량', title: '말부터 오토바이까지 여러 차량 — 팀원과 함께 타고 동승석에서 사격', img: () => LOBBY_ART.vehicles, act: () => G.ui('help') },
@@ -1537,5 +1555,5 @@ ${S.lore || ''}`;
   }
   // v26 회복 아이템 스킨: 다 쓴 순간 화면 가장자리가 스킨 색으로 한 번 맥박 (06·09 ItemFx.healDone)
   function skinPulse(col) { let d = $('skinPulse'); if (!d) { d = document.createElement('div'); d.id = 'skinPulse'; document.body.appendChild(d); } d.style.setProperty('--sp', '#' + (col >>> 0).toString(16).padStart(6, '0')); d.classList.remove('on'); void d.offsetWidth; d.classList.add('on'); }
-  return { lobbyNote: (m, ms) => showLobbyNote(m, ms), goTab: (t) => setTab(t), news, skinPulse, whOpen: (cat, gun, skin) => { if (cat === 'veh' && gun) { if (VEH_SKIN_TYPES[gun]) whVeh = gun; gun = null; } if (/^m_/.test(cat || '')) { whMel = cat; cat = 'melee'; } else if (/^[th]_/.test(cat || '')) { const g = cat[0] === 't' ? 'throw' : 'heal'; whIt[g] = cat; cat = g; } if (whGroup(cat) === 'wear') whWear = cat; else if (whGroup(cat) === 'gear') whGear = cat; whCat = cat; if (gun) whGun = gun; setTab('custom'); renderWarehouse(); showcase(); if (gun) { const g = $('whGrid'), s = g && g.querySelector(`.wh-sec[data-gun="${gun}"]`); if (s) g.scrollTop = s.offsetTop; } if (gun && skin) Lobby.show({ kind: 'gun', gun, skin }); else if (cat === 'melee' && skin) Lobby.show({ kind: 'melee', melee: whMel.slice(2), skin }); }, skinIcon: (slot, c, k) => SKIN_ICON[slot](c, k), renderWarehouse, refreshWarehouse: () => { renderWarehouse(); showcase(); }, quick, closeQuick, spot, renderRanks, modalOpen, toast, damage, flash, hitmarker, killfeed, setLoot, focusItem, focusMove, lootList, gearCard, dropRing, meleeIco, update, refreshInventory, renderInventory, openInv, closeInv, openMap, closeMap, skinKill, drawBig, renderSettings, renderLobby, setupLobby, showResult, reset() { MV.z = 1; MV.cx = MV.cz = 0; spotCallT = -99; TeamPing.reset(); document.body.classList.remove('driving', 'riding'); $('teamPanel').dataset.k = ''; $('teamPanel').innerHTML = ''; $('teamTags').innerHTML = ''; document.body.classList.remove('knocked', 'spectating', 'teammode'); $('killfeed').innerHTML = ''; $('toasts').innerHTML = ''; $('dmgRing').innerHTML = ''; closeQuick(); $('fuseHud').hidden = true; flashT = 0; $('flashFx').style.opacity = 0; $('fireVignette').style.opacity = 0; lastLootKey = ''; loot = []; $('lootList').innerHTML = ''; $('weaponPanel').dataset.k = ''; $('gearRow').dataset.k = ''; } };
+  return { wearSet, lobbyNote: (m, ms) => showLobbyNote(m, ms), goTab: (t) => setTab(t), news, skinPulse, whOpen: (cat, gun, skin) => { if (cat === 'veh' && gun) { if (VEH_SKIN_TYPES[gun]) whVeh = gun; gun = null; } if (/^m_/.test(cat || '')) { whMel = cat; cat = 'melee'; } else if (/^[th]_/.test(cat || '')) { const g = cat[0] === 't' ? 'throw' : 'heal'; whIt[g] = cat; cat = g; } if (whGroup(cat) === 'wear') whWear = cat; else if (whGroup(cat) === 'gear') whGear = cat; whCat = cat; if (gun) whGun = gun; setTab('custom'); renderWarehouse(); showcase(); if (gun) { const g = $('whGrid'), s = g && g.querySelector(`.wh-sec[data-gun="${gun}"]`); if (s) g.scrollTop = s.offsetTop; } if (gun && skin) Lobby.show({ kind: 'gun', gun, skin }); else if (cat === 'melee' && skin) Lobby.show({ kind: 'melee', melee: whMel.slice(2), skin }); }, skinIcon: (slot, c, k) => SKIN_ICON[slot](c, k), renderWarehouse, refreshWarehouse: () => { renderWarehouse(); showcase(); }, quick, closeQuick, spot, renderRanks, modalOpen, toast, damage, flash, hitmarker, killfeed, setLoot, focusItem, focusMove, lootList, gearCard, dropRing, meleeIco, update, refreshInventory, renderInventory, openInv, closeInv, openMap, closeMap, skinKill, drawBig, renderSettings, renderLobby, setupLobby, showResult, reset() { MV.z = 1; MV.cx = MV.cz = 0; spotCallT = -99; TeamPing.reset(); document.body.classList.remove('driving', 'riding'); $('teamPanel').dataset.k = ''; $('teamPanel').innerHTML = ''; $('teamTags').innerHTML = ''; document.body.classList.remove('knocked', 'spectating', 'teammode'); $('killfeed').innerHTML = ''; $('toasts').innerHTML = ''; $('dmgRing').innerHTML = ''; closeQuick(); $('fuseHud').hidden = true; flashT = 0; $('flashFx').style.opacity = 0; $('fireVignette').style.opacity = 0; lastLootKey = ''; loot = []; $('lootList').innerHTML = ''; $('weaponPanel').dataset.k = ''; $('gearRow').dataset.k = ''; } };
 })();

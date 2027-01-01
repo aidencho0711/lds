@@ -12,6 +12,8 @@
 const GOLD_NAME = '골드 탄피', COIN_NAME = '차량 교환 코인', GCOIN_NAME = '총기 교환 코인';
 // 상점 진열 순서 = 이 순서 (총기 상자 → 옷 상자 → 차량)
 const BOXES = {
+  // v46 첫 해 상자: 새해 모음 — EXCLUSIVE 옷 세 벌(일곱 점이 통째로) · 옷·장비·근접 무기·총기·차량 (확률은 크리스마스 상자와 같은 XMAS_P · 스킨은 *_ny.js)
+  ny27: { name: '첫 해 상자', theme: '새해 옷 · 헬멧 · 가방 · 근접 무기 · 총기 · 차량 스킨 — EXCLUSIVE 옷은 일곱 점 한 벌이 통째로', cost: 300, accent: '#ffb84a', hex: 0xc2242c, isNew: true, ny: true },
   // v28.9 공방 금고: UPGRADE 총기 스킨 5종(rar 9 · v42.7 Win94 · AWM) + EPSILON EVOLUTION 재화·재료 (확률은 FORGE_P · 보증은 FORGE_PITY). gun 은 붙이지 않음(총기 교환 코인·교환소와 무관)
   // v30 로비 상자: 로비 화면 4종(꽃잎 정원 · 네온 옥상 · 오로라 빙원 · 용암 요새 — 10_lobbies.js) + 골드 탄피 (확률은 LOBBY_P). 이미 가진 로비는 골드 탄피로
   // v31 중화기 상자: 박격포·플레어건 총기 스킨 + BRDM 차량 스킨 (확률은 HV_P) · 이미 가진 총기 스킨은 골드 탄피, 차량 스킨은 차량 교환 코인으로 돌려받음
@@ -21,7 +23,8 @@ const BOXES = {
   // v26 폭풍과 불씨: 두 테마 라인(⚡ 폭풍선 · 🔥 불씨 공방) — 투척 무기·회복 아이템·총기·근접 무기 스킨을 섞음 (확률은 SS_P)
   ss: { name: '폭풍과 불씨 상자', theme: '폭풍선·불씨 공방 투척 무기·회복 아이템·총기·근접 무기 스킨', cost: 300, accent: '#ff9a4a', hex: 0x35507a, isNew: true, mix: true },
   // v20 크리스마스: 겨울 테마 옷·총기·차량 스킨 + EXCLUSIVE (확률은 XMAS_P)
-  xmas: { name: '크리스마스 상자', theme: '겨울 테마 옷·헬멧·가방·근접 무기·총기·차량 스킨', cost: 300, accent: '#e8384a', hex: 0xc8202e, isNew: true, xmas: true },
+  //  v46 closed = 판매 종료(리미티드): 열 수 없고(Eco.pull) 이 상자의 스킨은 오늘의 스킨 · 보상 · 교환 어디에서도 나오지 않음(limitedSkin) — 상점에는 잠긴 카드로 남아 내용물 · 그때의 확률만 봄. 가진 스킨 · 번호 · 단계 · 킬 로그는 그대로
+  xmas: { name: '크리스마스 상자', theme: '2026 크리스마스 한정 — 판매가 끝나 다시 나오지 않습니다', cost: 300, accent: '#e8384a', hex: 0xc8202e, xmas: true, closed: '판매 종료', limited: 'LIMITED 2026' },
   g1: { name: '아스널 상자', theme: '전술 테마 총기 스킨', cost: 200, accent: '#d9a441', hex: 0x8a6a2a, gun: true, isNew: true },
   g2: { name: '네온 상자', theme: '사이버 테마 총기 스킨', cost: 200, accent: '#ff3d9a', hex: 0xd0307a, gun: true, isNew: true },
   br: { name: '배틀로얄 상자', theme: '전장 테마 옷·헬멧·가방·근접 무기', cost: 100, accent: '#9db35e', hex: 0x6f8a3a },
@@ -30,10 +33,15 @@ const BOXES = {
   eps: { name: '엡실론 금고', theme: 'EPSILON 총기 스킨 9종 · 엡실론 차량 21종 · 울트라레어 이하 총기 스킨', cost: 600, accent: '#c084fc', hex: 0x7a3cff, gun: true, isNew: true, eps: true },
   veh: { name: '차량 뽑기', theme: '교환 코인 · 차량 스킨', cost: 200, accent: '#46c8ff', hex: 0x2a8ac0 },
 };
+const boxClosed = (b) => !!(b && BOXES[b] && BOXES[b].closed);
+const limitedSkin = (d) => !!d && boxClosed(d.box);   // 판매가 끝난 상자의 스킨 (옷 · 총기 · 차량 정의) — 새로 얻을 수 없음
+// v46 한 벌로 나오는 옷: 대표(lead) 옷 id → 그 벌의 모든 옷 id (04_skins_ny.js set · lead) — 상자 · 오늘의 스킨 · 보상에는 대표만 나오고, 받으면 모두 들어옴
+const SKIN_SET = (() => { const o = {}, K = Body.SKINS; for (const id of Object.keys(K)) if (K[id].set && K[id].lead) o[id] = [id, ...Object.keys(K).filter((k) => k !== id && K[k].set === K[id].set)]; return o; })();
+const setPart = (d) => !!(d && d.set && !d.lead);   // 한 벌에 딸린 옷 (따로 나오지 않음)
 const BOX_TIER_P = [45, 25, 18, 8, 3.2, 0.8];                 // 옷 상자의 레어도별 확률(%) — 2번(레어)은 골드 탄피
 const BOX_GOLD = [[30, 9], [60, 6], [150, 2.5], [500, 0.5]];   // 상자 속 골드 탄피 [양, %] (합 18%)
 const DUP_GOLD = [10, 20, 0, 60, 150, 400, 0, 0, 3000];         // 이미 가진 옷이 나오면 레어도별 골드 탄피 환급 (8 = EXCLUSIVE)
-// 크리스마스 상자: 골드 탄피 [양, %] + 레어도별 합(%) — 같은 레어도 안에서 옷·총기·차량이 똑같이 나눔 (합 100%)
+// 크리스마스 상자(판매 종료) · 첫 해 상자: 골드 탄피 [양, %] + 레어도별 합(%) — 같은 레어도 안에서 옷·총기·차량이 똑같이 나눔 (합 100%)
 const HV_P = { gold: [[50, 40], [150, 22], [500, 7], [1500, 2]], 1: 11, 3: 9, 4: 5.5, 5: 2.6, 7: 0, 8: 0.9 };   // v31 중화기 상자: 골드 탄피 71% · 희귀 11 · 초희귀 9 · 슈퍼레어 5.5 · 울트라레어 2.6 · EXCLUSIVE 0.9
 const XMAS_P = { gold: [[300, 9], [1000, 4], [3000, 1.5]], 0: 27, 1: 24, 3: 17, 4: 10.5, 5: 5, 8: 2 };
 // v26 폭풍과 불씨 상자: 골드 탄피 [양, %] + 레어도별 합(%) — 같은 레어도 안에서 투척·회복·총기·근접이 똑같이 나눔 (합 100%)
@@ -63,6 +71,8 @@ const DS_GOLD = { 0: 200, 1: 400, 3: 1200, 4: 3000, 5: 8000, 7: 60000, 8: 45000,
 const DS_MAT = { 0: [['c', 4]], 1: [['c', 8]], 3: [['c', 12], ['flux', 1]], 4: [['flux', 4]], 5: [['flux', 6], ['prism', 2]], 7: [['flux', 12], ['prism', 18]], 8: [['flux', 10], ['prism', 14]], 9: [['flux', 16], ['prism', 24]] };
 const DS_KIND = { wear: [1, 'carbon', '옷'], gear: [1, 'carbon', '장비'], melee: [1.1, 'alloy', '근접 무기'], item: [0.9, 'photon', '투척·회복'], gun: [1.25, 'alloy', '총기'], veh: [1.5, 'alloy', '차량'] };
 const DS_ROLL = [100, 200, 400, 800, 1600, 3200, 6400, 12800, 25600], DS_RESET = 6 * 3600e3;
+// v46 새해 출석: 12월 31일 ~ 1월 31일 사이 서로 다른 날 7번 (이어지지 않아도 됨) · 7일째 = 칭호 「2027 첫 해」
+const NY_ATT = { from: '2026-12-31', to: '2027-01-31', title: '2027 첫 해', days: [{ gold: 300 }, { coin: 3 }, { gold: 500 }, { coin: 5 }, { gold: 800 }, { coin: 8 }, { gold: 2027, ti: 1 }] };
 const ATTEND = [{ gold: 50 }, { gold: 50 }, { gold: 100 }, { gold: 50 }, { gold: 100 }, { coin: 3 }, { gold: 300 }];
 const WELCOME_GOLD = 1000;
 // 미션: key = 경기에서 세는 값. 일일 미션은 날마다 4개(겹치는 key 없이), 주간 미션은 4개 고정
@@ -213,11 +223,11 @@ const Eco = (() => {
         for (const id of gk) out.push({ k: 'gskin', id, rar: r, p: HV_P[r] / all });
         for (const id of vk) out.push({ k: 'vskin', id, rar: r, p: HV_P[r] / all });
       }
-    } else if (box === 'xmas') {
-      // 크리스마스 상자: 골드 탄피 14.5% · 기본 27 · 희귀 24 · 초희귀 17 · 슈퍼레어 10.5 · 울트라레어 5 · EXCLUSIVE 2 (등급 안에서 옷·총기·차량이 똑같이)
+    } else if (box === 'xmas' || box === 'ny27') {
+      // 크리스마스 상자 · 첫 해 상자: 골드 탄피 14.5% · 기본 27 · 희귀 24 · 초희귀 17 · 슈퍼레어 10.5 · 울트라레어 5 · EXCLUSIVE 2 (등급 안에서 옷·총기·차량이 똑같이)
       for (const [n, p] of XMAS_P.gold) out.push({ k: 'gold', n, rar: 2, p });
       for (const r of [0, 1, 3, 4, 5, 8]) {
-        const sk = Object.keys(Body.SKINS).filter((id) => Body.SKINS[id].box === 'xmas' && Body.SKINS[id].rar === r), gk = gskinsIn('xmas', r), vk = Object.keys(VSKINS).filter((id) => VSKINS[id].box === 'xmas' && VSKINS[id].rar === r), all = sk.length + gk.length + vk.length;
+        const sk = Object.keys(Body.SKINS).filter((id) => Body.SKINS[id].box === box && Body.SKINS[id].rar === r && !setPart(Body.SKINS[id])), gk = gskinsIn(box, r), vk = Object.keys(VSKINS).filter((id) => VSKINS[id].box === box && VSKINS[id].rar === r), all = sk.length + gk.length + vk.length;
         if (!all) continue;
         for (const id of sk) out.push({ k: 'skin', id, rar: r, p: XMAS_P[r] / all });
         for (const id of gk) out.push({ k: 'gskin', id, rar: r, p: XMAS_P[r] / all });
@@ -251,7 +261,7 @@ const Eco = (() => {
     if (x.k === 'gold') e.gold += x.n;
     else if (x.k === 'evo') { if (typeof Evo !== 'undefined') Evo.add(x.id, x.n, true); }   // v28.9 공방 금고: 에보 코어·재료
     else if (x.k === 'coin') e.coin += x.n;
-    else if (x.k === 'skin') { if (owns(x.id)) { o.dup = true; o.refund = DUP_GOLD[x.rar] || 10; e.gold += o.refund; } else { STATS.skins.push(x.id); o.isNew = true; } }
+    else if (x.k === 'skin') { if (owns(x.id)) { o.dup = true; o.refund = DUP_GOLD[x.rar] || 10; e.gold += o.refund; } else { for (const id of SKIN_SET[x.id] || [x.id]) if (!STATS.skins.includes(id)) STATS.skins.push(id); o.isNew = true; } }   // v46 한 벌이면 일곱 점 모두
     else if (x.k === 'vskin') { if (ownsVeh(x.id)) { o.dup = true; o.refundCoin = VSKINS[x.id].dupCoin || Math.ceil(VSKINS[x.id].price / 2);   // v41.6 값이 터무니없는 차(실제 차 — 765LT 등)는 겹쳐도 dupCoin 만
       e.coin += o.refundCoin; } else { STATS.vskins.push(x.id); o.isNew = true; if (typeof Evo !== 'undefined') Evo.acquired(x.id); } }
     else if (x.k === 'gcoin') e.gcoin += x.n;
@@ -274,6 +284,7 @@ const Eco = (() => {
   const forgeInfo = () => ({ left: Math.max(1, FORGE_PITY - (E().fp | 0)), pity: FORGE_PITY, n: E().fp | 0 });
   function pull(box, n = 1) {
     const B = BOXES[box], e = E(); if (!B) return { err: '없는 상자입니다' };
+    if (B.closed) return { err: `${B.name}는 판매가 끝났습니다 — 이제 열 수 없습니다` };   // v46 리미티드
     if (B.lobby && !pool(box).some((x) => x.k === 'lobby')) return { err: '아직 열 수 없는 상자입니다' };   // v30 로비 화면이 하나도 없는 빌드
     if (B.hv && !pool(box).some((x) => x.k !== 'gold')) return { err: '아직 열 수 없는 상자입니다' };   // v31 스킨이 하나도 없으면 골드만 나와 뽑을 까닭이 없음
     const cost = B.cost * n;
@@ -289,7 +300,8 @@ const Eco = (() => {
   }
   function exchange(id) {
     const V = VSKINS[id], e = E(); if (!V) return { err: '없는 차량입니다' };
-    if (V.box === 'xmas') return { err: '크리스마스 상자에서만 나오는 차량입니다' };
+    if (V.box === 'xmas') return { err: '크리스마스 한정 차량입니다 — 판매가 끝났습니다' };
+    if (V.box === 'ny27') return { err: '첫 해 상자에서만 나오는 차량입니다' };
     if (V.box === 'hv') return { err: '중화기 상자에서만 나오는 차량입니다' };
     if (ownsVeh(id)) return { err: '이미 가지고 있습니다' };
     if (e.coin < V.price) return { err: `${COIN_NAME}이 부족합니다 (필요 ${V.price.toLocaleString('ko-KR')} · 보유 ${e.coin.toLocaleString('ko-KR')})` };
@@ -314,9 +326,9 @@ const Eco = (() => {
   // 팔 수 있는 것 전부 (패스 한정 · 기본 · 테스터 · UPGRADE 단계 빼고)
   function dsAll() {
     const out = [];
-    for (const id of Object.keys(Body.SKINS)) { const d = Body.SKINS[id]; if (d.box && !/_basic$/.test(id) && !bpLimited(d) && DS_GOLD[d.rar] !== undefined) out.push({ k: 'skin', id, rar: d.rar }); }
-    for (const id of Object.keys(GSKINS)) { const d = GSKINS[id]; if (!d.tester && !bpLimited(d) && !(d.upg && d.upg.lv) && DS_GOLD[d.rar] !== undefined) out.push({ k: 'gskin', id, rar: d.rar }); }
-    for (const id of Object.keys(VSKINS)) { const d = VSKINS[id]; if (DS_GOLD[d.rar] !== undefined) out.push({ k: 'vskin', id, rar: d.rar }); }
+    for (const id of Object.keys(Body.SKINS)) { const d = Body.SKINS[id]; if (d.box && !/_basic$/.test(id) && !bpLimited(d) && !limitedSkin(d) && !setPart(d) && DS_GOLD[d.rar] !== undefined) out.push({ k: 'skin', id, rar: d.rar }); }
+    for (const id of Object.keys(GSKINS)) { const d = GSKINS[id]; if (!d.tester && !bpLimited(d) && !limitedSkin(d) && !(d.upg && d.upg.lv) && DS_GOLD[d.rar] !== undefined) out.push({ k: 'gskin', id, rar: d.rar }); }
+    for (const id of Object.keys(VSKINS)) { const d = VSKINS[id]; if (!limitedSkin(d) && DS_GOLD[d.rar] !== undefined) out.push({ k: 'vskin', id, rar: d.rar }); }
     return out;
   }
   // 3칸 뽑기: 계정·시각·재설정 수로 정해진 난수 → 두 기기에서 같은 3칸. avoid = 이번에 빼야 할 것(재설정 전 3칸)
@@ -346,15 +358,16 @@ const Eco = (() => {
     const d = e.ds; if (!Array.isArray(d.b)) d.b = [];
     //  시간마다 바뀌는 것은 진행이 아님 → changed(rev 올림) 대신 저장만 (Cloud.hasProgress 가 eco.rev 로 진행한 계정을 가림)
     if (!(d.h >= h) || !d.o.length) { d.h = Math.max(h, d.h | 0); d.s = 0; d.o = dsRoll(d.h, 0, []); d.b = []; saveStats(); }
+    //  v46 판매가 끝난 상자의 스킨이 걸려 있던 칸(아직 안 산 것)도 다시 뽑음
     //  다른(새) 빌드가 뽑아 합쳐진, 이 빌드에 없는 스킨이나 값이 없는 레어도 → 같은 시각 · 재설정 수로 이 빌드 목록에서 다시 (같은 h·s 면 합치기가 이쪽 3칸을 두므로 오가지 않음)
-    else if (!d.o.every((o) => { const D = dsDef(o); return D && DS_GOLD[D.rar] !== undefined; })) { d.o = dsRoll(d.h, d.s | 0, []); d.b = d.b.filter((id) => d.o.some((o) => o.id === id)); saveStats(); }
+    else if (!d.o.every((o) => { const D = dsDef(o); return D && DS_GOLD[D.rar] !== undefined && (d.b.includes(o.id) || (!limitedSkin(D) && !setPart(D))); })) { d.o = dsRoll(d.h, d.s | 0, []); d.b = d.b.filter((id) => d.o.some((o) => o.id === id)); saveStats(); }
     for (const o of d.o) o.rar = dsDef(o).rar;   // 레어도는 늘 이 빌드의 정의대로 (값도 그것으로)
     if (d.n && now >= (d.t || 0) + DS_RESET) { d.n = 0; d.t = 0; }
     return d;
   }
   // 값: 골드 탄피 (1,000 아래는 50 · 1만 아래는 100 · 그 위는 1,000 단위) · 공방 재료 [{ id, n }]
   function dsPrice(o) {
-    const K = DS_KIND[dsCat(o)], g = (DS_GOLD[o.rar] || 0) * K[0];
+    const K0 = DS_KIND[dsCat(o)], K = o.k === 'skin' && SKIN_SET[o.id] ? [K0[0] * 1.6, K0[1], K0[2]] : K0, g = (DS_GOLD[o.rar] || 0) * K[0];   // v46 한 벌(일곱 점)은 1.6배
     const gold = g < 1000 ? Math.round(g / 50) * 50 : g < 10000 ? Math.round(g / 100) * 100 : Math.round(g / 1000) * 1000;
     return { gold, mat: (DS_MAT[o.rar] || []).map(([k, n]) => ({ id: k === 'c' ? K[1] : k, n: Math.max(1, Math.round(n * K[0])) })) };
   }
@@ -372,6 +385,7 @@ const Eco = (() => {
     if (id && o.id !== id) return { err: '오늘의 스킨이 바뀌었습니다 — 새 3칸을 확인하세요', stale: true };
     if (d.b.includes(o.id)) return { err: '이미 산 스킨입니다 — 다음 교체를 기다리거나 재설정하세요' };
     if (dsOwns(o)) return { err: '이미 가지고 있는 스킨입니다' };
+    if (limitedSkin(dsDef(o))) return { err: '판매가 끝난 한정 스킨입니다' };
     const P = dsPrice(o);
     if (how === 'mat') {
       if (typeof Evo === 'undefined') return { err: '공방 재료를 쓸 수 없습니다' };
@@ -403,6 +417,13 @@ const Eco = (() => {
     const R = ATTEND[a.n % 7]; a.n++; a.last = d;
     if (R.gold) e.gold += R.gold; if (R.coin) e.coin += R.coin; if (typeof Evo !== 'undefined') Evo.onAttend((a.n - 1) % 7 + 1);
     changed('attend'); return { reward: R, day: (a.n - 1) % 7 + 1 };
+  }
+  // v46 새해 출석 (한 번만 도는 7칸)
+  function nyInfo() { const a = E().ny || { last: '', n: 0 }, d = today(); return { on: d >= NY_ATT.from && d <= NY_ATT.to, n: a.n, can: d >= NY_ATT.from && d <= NY_ATT.to && a.n < 7 && (!a.last || d > a.last) }; }
+  function nyAttend() {
+    const e = E(), I = nyInfo(); if (!I.can) return { err: I.n >= 7 ? '새해 출석을 모두 받았습니다' : I.on ? '오늘은 이미 받았습니다' : '새해 출석이 끝났습니다' };
+    if (!e.ny) e.ny = { last: '', n: 0 }; const R = NY_ATT.days[e.ny.n]; e.ny.n++; e.ny.last = today(); if (R.gold) e.gold += R.gold; if (R.coin) e.coin += R.coin;
+    changed('attend'); return { reward: R, day: e.ny.n };
   }
   // ---------- 미션 ----------
   function rollQuests(e) {
@@ -442,7 +463,7 @@ const Eco = (() => {
   }
   function claimBonus() { const L = questList(); if (!L.bonus.can) return { err: '일일 미션을 모두 받아야 합니다' }; E().q.bonus = 1; E().gold += DAILY_BONUS; if (typeof Evo !== 'undefined') Evo.onClaim('bonus'); changed('claim'); return { gold: DAILY_BONUS }; }
   // 받을 것이 있나(탭 배지)
-  function claimable() { const L = questList(); return attendInfo().can || L.bonus.can || L.daily.some((x) => x.done && !x.claimed) || L.weekly.some((x) => x.done && !x.claimed); }
+  function claimable() { const L = questList(); return attendInfo().can || nyInfo().can || L.bonus.can || L.daily.some((x) => x.done && !x.claimed) || L.weekly.some((x) => x.done && !x.claimed); }
   // 배틀로얄 경기 끝: 경기 기록으로 미션 진행 (훈련장·데스매치는 호출하지 않음)
   function matchEnd(m) {
     E();
@@ -625,6 +646,7 @@ const Eco = (() => {
     out.vskins = [...new Set([...(S.vskins || []), ...(L.vskins || [])])];
     out.gskins = [...new Set([...(S.gskins || []), ...(L.gskins || [])])];
     if (L.lobbies || S.lobbies) out.lobbies = [...new Set([...(S.lobbies || []), ...(L.lobbies || [])])];   // v30 로비 화면
+    if (L.ny27) out.ny27 = 1;   // v46 새해 첫 접속 확인 (10_lobbies_ny.js)
     if (L.planes || S.planes) out.planes = [...new Set([...(S.planes || []), ...(L.planes || [])])];   // v31.3 수송기 스킨
     if (L.vpaints || S.vpaints) out.vpaints = [...new Set([...(S.vpaints || []), ...(L.vpaints || [])])];   // v41 고급 도색
     if (typeof Upg !== 'undefined' && (L.upg || S.upg)) out.upg = Upg.merge(B.upg, L.upg, S.upg);   // UPGRADE 단계·외형 선택 (10_upg.js)
@@ -644,6 +666,7 @@ const Eco = (() => {
       // v28.9 공방 금고 보증 횟수: 바뀐 양만 (UPGRADE 스킨이 나와 0 이 된 것도 그대로 전해지게) · 0 ~ FORGE_PITY-1
       { const fb = Be.fp | 0, fl = le.fp | 0, fs = se.fp | 0, f = Se && Le ? (base ? fs + (fl - fb) : Math.max(fl, fs)) : (Le ? fl : fs); e.fp = clamp(f, 0, FORGE_PITY - 1); }
       const la = le.att || { last: '', n: 0 }, sa = se.att || { last: '', n: 0 }; e.att = { last: la.last > sa.last ? la.last : sa.last, n: Math.max(la.n || 0, sa.n || 0) };
+      if (le.ny || se.ny) { const a = le.ny || { last: '', n: 0 }, b = se.ny || { last: '', n: 0 }; e.ny = { last: a.last > b.last ? a.last : b.last, n: Math.max(a.n || 0, b.n || 0) }; }   // v46 새해 출석
       const lq = le.q, sq = se.q;
       if (lq && sq) {
         const q = Object.assign({}, lq.d >= sq.d ? lq : sq);
@@ -743,9 +766,9 @@ const Eco = (() => {
     const R = mulberry32(h), got = [];
     const pool = (rars) => {
       const out = [];
-      for (const id of Object.keys(Body.SKINS)) { const d = Body.SKINS[id]; if (rars.includes(d.rar) && !/_basic$/.test(id) && !bpLimited(d) && !owns(id)) out.push({ k: 'skin', id, rar: d.rar }); }
-      for (const id of Object.keys(GSKINS)) { const d = GSKINS[id]; if (rars.includes(d.rar) && !d.tester && !bpLimited(d) && !ownsGun(id)) out.push({ k: 'gskin', id, rar: d.rar }); }
-      for (const id of Object.keys(VSKINS)) { const d = VSKINS[id]; if (rars.includes(d.rar) && !ownsVeh(id)) out.push({ k: 'vskin', id, rar: d.rar }); }
+      for (const id of Object.keys(Body.SKINS)) { const d = Body.SKINS[id]; if (rars.includes(d.rar) && !/_basic$/.test(id) && !bpLimited(d) && !limitedSkin(d) && !setPart(d) && !owns(id)) out.push({ k: 'skin', id, rar: d.rar }); }
+      for (const id of Object.keys(GSKINS)) { const d = GSKINS[id]; if (rars.includes(d.rar) && !d.tester && !bpLimited(d) && !limitedSkin(d) && !ownsGun(id)) out.push({ k: 'gskin', id, rar: d.rar }); }
+      for (const id of Object.keys(VSKINS)) { const d = VSKINS[id]; if (rars.includes(d.rar) && !limitedSkin(d) && !ownsVeh(id)) out.push({ k: 'vskin', id, rar: d.rar }); }
       return out;
     };
     for (const rars of [[7, 8], [5]]) { const P = pool(rars); while (got.length < n && P.length) got.push(give(P.splice(Math.floor(R() * P.length), 1)[0])); }
@@ -766,6 +789,6 @@ const Eco = (() => {
   function devAdd(kind, n) { const e = E(); if (kind === 'gold') e.gold += n; else if (kind === 'coin') e.coin += n; else if (kind === 'gcoin') e.gcoin += n; else if (kind === 'bp') bpAdd(n, true); changed('dev'); }
   function devAttend() { E().att.last = ''; changed('dev'); }
   function devQuests() { const e = E(), q = e.q; for (const id of q.ids) q.p[QUESTS[id].key] = QUESTS[id].goal; for (const id in WEEKLY) q.wp[WEEKLY[id].key] = WEEKLY[id].goal; changed('dev'); }
-  return { E, today, weekKey, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, ownsPlane, plook, equipPlane, buyPlane, ownsPaint, paintOf, setPaint, buyPaint, vpLook, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, forgeInfo, exchange, exchangeGun, gunPrice, dsInfo, dsBuy, dsReroll, dsPrice, dsAll, dsCat, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpPeek, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, vlookFix, equipVeh, vrand: vrandOn, vrandSet, vroll, vpool, glook, glookRaw, equipGun, showGun, mergeStats, changed,
+  return { E, today, weekKey, nyInfo, nyAttend, evInfo, evClaim, evClaimable, owns, ownsVeh, ownsGun, ownsPlane, plook, equipPlane, buyPlane, ownsPaint, paintOf, setPaint, buyPaint, vpLook, isBeta, gskinsOwned, serialOf, ownedSkins, grantTop, devGrantAll, devAdd, devAttend, devQuests, pool, draw, pull, forgeInfo, exchange, exchangeGun, gunPrice, dsInfo, dsBuy, dsReroll, dsPrice, dsAll, dsCat, attendInfo, attend, questList, questAdd, claim, claimBonus, claimable, matchEnd, found, brClaim, grant, flushGrants, bpInfo, bpBuy, bpAdd, bpTake, bpPeek, bpTitle, bpDm, get bpLast() { return bpLast; }, vlook, vlookFix, equipVeh, vrand: vrandOn, vrandSet, vroll, vpool, glook, glookRaw, equipGun, showGun, mergeStats, changed,
     on: (f) => listeners.push(f), get gold() { return E().gold; }, get coin() { return E().coin; }, get gcoin() { return E().gcoin; }, DEV };
 })();

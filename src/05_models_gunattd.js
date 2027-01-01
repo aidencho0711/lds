@@ -382,5 +382,5 @@ const AttDress = (() => {
       else if (MT[aid]) put(h, geoOf(th, aid, w.key || '', w), h.userData.att === 'muzzle' ? 1 : h.userData.att === 'stock' ? 0 : 0.75);
     }
   }
-  return { apply, themeOf, T, MT, _g: GEO };
+  return { apply, themeOf, T, MT, BY, _g: GEO };
 })();

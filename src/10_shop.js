@@ -8,7 +8,7 @@
 // ============================================================
 const Shop = (() => {
   let passOpen = false;   // v29 지금 결과 창이 배틀패스 보상인가
-  let tab = 'daily', selBox = 'g1', selVeh = 'sedan_gt_red', selGun = 'g1_m416_magma', exSub = 'gun', armed = null, armT = null, lastPull = null;
+  let tab = 'daily', selBox = BOXES.ny27 ? 'ny27' : 'g1', selVeh = 'sedan_gt_red', selGun = 'g1_m416_magma', exSub = 'gun', armed = null, armT = null, lastPull = null;
   let selPlane = null;   // v31.3 수송기 탭에서 고른 스킨 (null = 기본)
   let selDs = 0, tryOn = false, dsT = null, dsShown = '', shKey = '', rollT = 0;   // v30.1 오늘의 스킨: 고른 칸 · 옷 입어 보는 중 · 1초 시계 · 그린 3칸(시각:재설정 수) · 그린 화면
   const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
@@ -327,6 +327,38 @@ const Shop = (() => {
         A(g, BX(0.11, 0.052, 0.014), sp, 0.38, 0.124, -0.12);
       },
     },
+    // v46 첫 해 상자: 붉은 비단 복주머니 — 금 수 테를 두른 둥근 몸(주름 열여섯) · 앞뒤 금 해 판과 파도 · 놋쇠 소반 받침 / 뚜껑 = 주름 잡아 묶은 목 + 꼰 금 끈 + 매듭 · 술
+    ny27: {
+      dim: { lidY: 0.56, sw: 0.6, sd: 0.5 },
+      base(g, { A, BX, CY, SPH, TOR, M }) {
+        const silk = M('cloth', 0xc2242c), dk = M('cloth', 0x8e141c), gd = M('brass', 0xe9b84c), nv = M('cloth', 0x1c2a5e), wh = M('cloth', 0xf6efe0), wood = M('wood', 0x3a1c12), sun = new THREE.MeshBasicMaterial({ color: 0xff8a3a }), ray = new THREE.MeshBasicMaterial({ color: 0xffd98a });
+        A(g, CY(0.46, 0.4, 0.05, 8, 'y'), wood, 0, 0.055, 0); A(g, TOR(0.44, 0.014, 6, 8), gd, 0, 0.08, 0, Math.PI / 2, 0, 0); for (let i = 0; i < 4; i++) { const a = (i + 0.5) / 4 * TAU; A(g, CY(0.03, 0.045, 0.06, 8, 'y'), wood, Math.cos(a) * 0.32, 0.02, Math.sin(a) * 0.32); }
+        // 몸: 주름이 위로 모이는 둥근 주머니
+        const N = 64, V = [], I = [], L = [[0.085, 0.2], [0.1, 0.33], [0.15, 0.43], [0.24, 0.49], [0.34, 0.475], [0.43, 0.4], [0.5, 0.31], [0.56, 0.25]];
+        L.forEach(([y, r], i) => { const pl = 0.035 * Math.max(0, (i - 3) / 4); for (let j = 0; j <= N; j++) { const a = j / N * TAU, q = r * (1 + pl * Math.cos(a * 16)); V.push(Math.sin(a) * q, y, Math.cos(a) * q * 0.84); } });
+        for (let i = 0; i < L.length - 1; i++) for (let j = 0; j < N; j++) { const a = i * (N + 1) + j, b = a + N + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(V.length / 3 * 2), 2)); geo.setIndex(I); geo.computeVertexNormals(); A(g, geo, silk);
+        for (const [y, r, m, w] of [[0.118, 0.382, nv, 0.03], [0.15, 0.436, gd, 0.011], [0.088, 0.3, gd, 0.011]]) { const t = TOR(r, w, 8, 48); t.scale(1, 0.84, 1); A(g, t, m, 0, y, 0, Math.PI / 2, 0, 0); }
+        // 앞뒤: 금 테 둥근 판 + 떠오르는 해 · 빛살 · 산 · 파도
+        for (const s of [1, -1]) {
+          const o = new THREE.Group(); o.position.set(0, 0.3, s * 0.405); o.rotation.set(-s * 0.12, s > 0 ? 0 : Math.PI, 0); g.add(o);
+          A(o, CY(0.16, 0.16, 0.02, 36, 'z'), nv); A(o, TOR(0.16, 0.014, 8, 40), gd, 0, 0, 0.008);
+          for (let i = 0; i < 11; i++) { const a = lerp(-1.35, 1.35, i / 10), R = i % 2 ? 0.095 : 0.11; A(o, BX(0.009, 0.045, 0.006), ray, Math.sin(a) * R, 0.0 + Math.cos(a) * R, 0.013, 0, 0, -a); }
+          A(o, CY(0.062, 0.062, 0.014, 28, 'z'), sun, 0, 0, 0.012); A(o, TOR(0.064, 0.006, 6, 30), gd, 0, 0, 0.016);
+          for (const [x, y, q, m] of [[-0.06, -0.055, 0.055, dk], [0.062, -0.058, 0.05, dk], [0, -0.07, 0.062, M('cloth', 0x2a5a8a)]]) { const c = SPH(q, 16, 8, 0, TAU, 0, Math.PI / 2); c.scale(1, 0.85, 0.28); A(o, c, m, x, y - 0.02, 0.012); }
+          for (let i = -2; i <= 2; i++) A(o, TOR(0.022, 0.005, 6, 12, Math.PI), wh, i * 0.04, -0.105 + Math.abs(i) * 0.006, 0.02);
+        }
+      },
+      lid(g, { A, BX, CY, SPH, TOR, M }) {
+        const silk = M('cloth', 0xd23038), inn = M('cloth', 0x8e141c), gd = M('brass', 0xf0c05a), cord = M('cloth', 0xe9b84c), jd = M('metal', 0x6ad8a8), red = M('cloth', 0xe0484a), blue = M('cloth', 0x2f6fb0), N = 96;
+        const skirt = (L, m, side) => { const V = [], I = []; L.forEach(([y, r, pl]) => { for (let j = 0; j <= N; j++) { const a = j / N * TAU, q = r * (1 + pl * Math.cos(a * 16)); V.push(Math.sin(a) * q, y + pl * 0.06 * Math.cos(a * 8), Math.cos(a) * q * 0.84); } }); for (let i = 0; i < L.length - 1; i++) for (let j = 0; j < N; j++) { const a = i * (N + 1) + j, b = a + N + 1; if (side) I.push(a, b, a + 1, a + 1, b, b + 1); else I.push(a, a + 1, b, a + 1, b + 1, b); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(V.length / 3 * 2), 2)); q.setIndex(I); q.computeVertexNormals(); A(g, q, m); };
+        skirt([[0, 0.25, 0.035], [0.04, 0.2, 0.05], [0.075, 0.175, 0.06], [0.12, 0.23, 0.1], [0.18, 0.31, 0.15], [0.215, 0.335, 0.17]], silk); skirt([[0.075, 0.165, 0.06], [0.12, 0.21, 0.1], [0.18, 0.29, 0.15], [0.214, 0.33, 0.17]], inn, true);
+        for (const [y, r] of [[0.062, 0.19], [0.086, 0.188]]) { const t = TOR(r, 0.014, 8, 40); t.scale(1, 0.86, 1); A(g, t, cord, 0, y, 0, Math.PI / 2, 0, 0); }
+        // 앞 매듭: 고리 여섯 + 금 구슬 · 양쪽 늘어진 끈 · 옥 · 술
+        for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, t = TOR(0.03, 0.008, 6, 16); t.scale(0.75, 1.15, 1); const o = new THREE.Group(); o.position.set(Math.sin(a) * 0.036, 0.074 + Math.cos(a) * 0.036, 0.2); o.rotation.z = -a; g.add(o); A(o, t, cord); } A(g, SPH(0.02, 12, 9), gd, 0, 0.074, 0.212);
+        for (const [s, m] of [[1, red], [-1, blue]]) { A(g, BX(0.009, 0.15, 0.009), cord, s * 0.045, 0.0, 0.265, -0.75, 0, s * 0.3); A(g, SPH(0.021, 12, 9), jd, s * 0.07, -0.065, 0.33); A(g, CY(0.011, 0.019, 0.1, 10, 'y'), m, s * 0.07, -0.13, 0.335); A(g, TOR(0.014, 0.004, 5, 12), gd, s * 0.07, -0.092, 0.333, Math.PI / 2, 0, 0); }
+      },
+    },
     // 크리스마스(v20): 빨간 선물 상자 + 금 리본 십자 + 초록 테 + 뚜껑 위 큰 금 리본 매듭과 꼬리 · 흰 눈 테
     xmas: {
       base(g, { A, BX, RB, M }) {
@@ -371,9 +403,9 @@ const Shop = (() => {
     { const w = $('whGrid'); if (w && w.offsetParent) for (const im of w.querySelectorAll('img[data-vth]')) if (im.dataset.vth === id) { const u = vehThumb(id); if (u) im.src = u; } }   // v42.9 창고 차 목록: 그 차 카드 그림만 바꿈 (예전엔 기본 차 그림으로 남았음)
     //  v42.1 로비 진열대(창고 · 진화)가 받기 전 모양(차종 기본)을 띄우고 있었으면 받은 모양으로 다시 — sc.vk 도 지움 (같은 차면 색만 바꾸는 지름길을 타지 않게)
     try { const L = typeof Lobby !== 'undefined' && Lobby, k = L && L.scKey; if (k && k.includes('"skin":"' + id + '"')) { L.scKey = null; if (L.sc) L.sc.vk = null; L.show(JSON.parse(k)); } } catch (e) { console.warn(e); } }
-  function thumb(key, make, W, H, dir) {
+  function thumb(key, make, W, H, dir, fr) {   // fr: 정해 둔 틀(서 있는 사람 — 05_models.js iconShot)
     if (THUMB[key] !== undefined) return THUMB[key];
-    let u; try { u = Models._render(make(), W, H, dir); } catch (e) { console.warn('썸네일 실패', key, e); u = ''; }
+    let u; try { u = Models._render(make(), W, H, dir, fr); } catch (e) { console.warn('썸네일 실패', key, e); u = ''; }
     if (u === null) return '';   // 화면(GL)이 끊긴 동안: 저장하지 않고 다음에 다시 그림 (05_models.js renderIcon)
     return (THUMB[key] = u);
   }
@@ -448,8 +480,14 @@ const Shop = (() => {
     const S = Body.SKINS[o.id]; if (S && (S.slot === 'helmet' || S.slot === 'pack')) return gearImg(S.slot, o.id);   // v23 헬멧·가방: 3D 썸네일
     if (S && meleeOfSlot(S.slot)) return meleeImg(meleeOfSlot(S.slot), o.id);   // v23 근접 무기: 모양 그림
     if (S && itemOfSlot(S.slot)) return itemImg(itemOfSlot(S.slot), o.id);   // v26 투척·회복 아이템
+    if (SKIN_SET[o.id]) return setImg(o.id);   // v46 한 벌: 입은 모습
     return skinSvg(o.id);
   }
+  // v46 한 벌로 나오는 옷(10_eco.js SKIN_SET): 이름 · 입은 모습 그림 · 입힐 칸
+  const setName = (id) => (SKIN_SET[id] ? Body.SKINS[id].name.replace(/ [^ ]+$/, '') + ' 한 벌' : '');
+  const setEq = (id) => { const o = {}; for (const k of SKIN_SET[id] || []) o[Body.SKINS[k].slot] = k; return o; };
+  const setKey = (id) => 'set:' + id, setThumb = (id) => thumb(setKey(id), () => { const e = setEq(id); delete e.helmet; delete e.pack; const r = buildRig(Body.makeLook(e, SETTINGS.body)); r.armL.sh.rotation.z = 0.2; r.armR.sh.rotation.z = -0.2; r.root.updateMatrixWorld(true); return r.root; }, 200, 260, [0.42, 0.1, 1], { cy: 1.0, h: 2.16 });
+  const setImg = (id) => `<img class="set-img" data-th="${setKey(id)}" src="${queued(setKey(id), () => setThumb(id))}" alt="">`;
   function itemName(o) {
     if (o.k === 'gold') return `${GOLD_NAME} ×${fmt(o.n)}`;
     if (o.k === 'coin') return `${COIN_NAME} ×${o.n}`;
@@ -458,7 +496,7 @@ const Shop = (() => {
     if (o.k === 'vskin') return VSKINS[o.id].name;
     if (o.k === 'lobby') return LOBBIES[o.id].name;
     if (o.k === 'gskin') return GunSkin.name(o.id);
-    return Body.SKINS[o.id].name;
+    return setName(o.id) || Body.SKINS[o.id].name;
   }
   // v29 패스 한정 스킨이면 뒤에 붙임
   function itemSub(o) { if (o.k === 'lobby') return LobbyTheme.sub(o.id) + (LOBBIES[o.id].pass ? ' · 시즌 2 패스 한정' : ''); const d = o.k === 'gskin' ? GSKINS[o.id] : o.k === 'skin' ? Body.SKINS[o.id] : null; return itemSub0(o) + (bpLimited(d) ? ' · 시즌 2 패스 한정' : ''); }
@@ -466,9 +504,10 @@ const Shop = (() => {
     if (o.k === 'gold' || o.k === 'coin' || o.k === 'gcoin') return '재화';
     if (o.k === 'evo') return Evo.isCur(o.id) ? '업그레이드 재화' : '업그레이드 재료';
     if (o.k === 'gskin') { const S = GSKINS[o.id], cls = ITEMS[S.gun].name.replace(GunSkin.short(S.gun), '').trim() || ITEMS[S.gun].name; if (S.rar === 9) return `UPGRADE 총기 스킨 · ${cls} · LEVEL 0 부터 공방소에서 LEVEL ${UPG_MAX} 까지`; return `총기 스킨 · ${cls}` + (S.xm ? ' · 대기·살펴보기·사격·처치 효과·킬 로그' : S.fx ? ' · 사격·교체 효과' + (S.parts ? ' · 부속품' : '') : S.lite ? ' · 약한 사격·맞힘 효과' : '') + (S.mo ? ' · 전용 꺼내기·살펴보기·재장전 동작' : S.insp ? ' · 살펴보기 효과' : '') + (S.gun === 'pzf' ? ' · 로켓·폭발 모양' : ''); }
-    if (o.k === 'vskin') { const V = VSKINS[o.id]; return `${VEH_SKIN_TYPES[V.veh]} 스킨 · ${VCLS_NAME[V.cls]}` + (V.brand ? ` · 실제 차 ${V.brand} ${V.car || V.name.split(' ')[0]}` : '') + (V.perk ? ' · ' + V.perk : V.rar === 8 ? ' · 움직이는 썰매·빛나는 코' : ''); }
+    if (o.k === 'vskin') { const V = VSKINS[o.id]; return `${VEH_SKIN_TYPES[V.veh]} 스킨 · ${VCLS_NAME[V.cls]}` + (V.brand ? ` · 실제 차 ${V.brand} ${V.car || V.name.split(' ')[0]}` : '') + (V.perk ? ' · ' + V.perk : V.rar === 8 && V.box === 'xmas' ? ' · 움직이는 썰매·빛나는 코' : ''); }
     // v23 근접 무기: 울트라레어 = 처치 효과 · 킬 로그 · 슈퍼레어 = 약한 처치 효과 (05_models_mskinfx.js)
     const SK = Body.SKINS[o.id], mp = meleeOfSlot(SK.slot) && typeof MeleeFx !== 'undefined' ? MeleeFx.perk(o.id) : '' || (itemOfSlot(SK.slot) ? itemPerk(o.id) : '');
+    if (SKIN_SET[o.id]) return `옷 한 벌 · ${SKIN_SET[o.id].length}점 (${SKIN_SET[o.id].map((k) => SLOT_NAME[Body.SKINS[k].slot]).join(' · ')}) · 입으면 몸 둘레 효과`;
     return (SLOT_NAME[SK.slot] || '') + (mp ? ' · ' + mp : '') + (SK.fx ? (SK.slot === 'helmet' ? ' · 쓰면 몸 둘레 효과' : SK.slot === 'pack' ? ' · 메면 몸 둘레 효과' : ' · 입으면 몸 둘레 효과') : '');
   }
 
@@ -553,7 +592,7 @@ const Shop = (() => {
     const S = Body.SKINS[o.id], m = meleeOfSlot(S.slot), it = itemOfSlot(S.slot);
     if (m) { undress(); Lobby.show({ kind: 'melee', melee: m, skin: o.id }); return; }
     if (it) { undress(); Lobby.show({ kind: 'item', item: it, skin: o.id }); return; }
-    Lobby.show(null); Lobby.setLook(Object.assign(Body.normEquip(SETTINGS.look), { [S.slot]: o.id })); tryOn = true;
+    Lobby.show(null); Lobby.setLook(Object.assign(Body.normEquip(SETTINGS.look), SKIN_SET[o.id] ? setEq(o.id) : { [S.slot]: o.id })); tryOn = true;
     Lobby.focus = true; Lobby.gearView = S.slot === 'helmet' || S.slot === 'pack' ? { k: S.slot, lv: 3 } : null;
   }
   // 결과 컷신에 쓸 상자: 스킨이 나오는 상자(없으면 차량 뽑기 · 공방 금고 · 패스 상자)
@@ -649,7 +688,7 @@ const Shop = (() => {
   function dsArt() { try { const I = Eco.dsInfo(), o = I.offers[I.offers.length - 1]; if (!o) return null; if (o.k === 'gskin') return gunThumb(GSKINS[o.id].gun, o.id); if (o.k === 'vskin') return vehThumb(o.id); const S = Body.SKINS[o.id], m = meleeOfSlot(S.slot), it = itemOfSlot(S.slot); return m ? meleeThumb(m, o.id) : it ? itemThumb(it, o.id) : null; } catch (e) { return null; } }
 
   // ---------- 뽑기: 묶음별 한 줄 카드 [상자 그림][이름 · 테마 · 내용물 칩 · 확률][1회 | 10회] ----------
-  const GC_GROUP = [['특별 상자', ['hv', 'lobby', 'forge', 'eps', 'ss', 'xmas']], ['총기 상자', ['g1', 'g2']], ['옷 상자', ['br', 'sp', 'sup']], ['차량', ['veh']]];
+  const GC_GROUP = [['특별 상자', ['ny27', 'hv', 'lobby', 'forge', 'eps', 'ss']], ['총기 상자', ['g1', 'g2']], ['옷 상자', ['br', 'sp', 'sup']], ['차량', ['veh']], ['한정판 · 판매 종료', ['xmas']]];
   function gcTags(k) {
     const B = BOXES[k], P = Eco.pool(k), n = (f) => P.filter(f).length, sk = (re) => n((x) => x.k === 'skin' && re.test(Body.SKINS[x.id].slot)), gs = n((x) => x.k === 'gskin');
     let T;
@@ -660,16 +699,20 @@ const Shop = (() => {
     else if (B.eps) T = [[`엡실론 총기 ${n((x) => x.k === 'gskin' && x.rar === 7)}종 · 각 0.1%`, 'hot'], [`엡실론 차량 ${n((x) => x.k === 'vskin')}종`], ['총기 교환 코인 68.3%']];
     else if (B.gun) T = [[`총기 스킨 ${gs}종`], ['총기 교환 코인 70%']];
     else if (B.mix) T = [[`투척·회복 ${sk(/^[th]_/)}종`], [`근접 ${sk(/^m_/)}종`], [`총기 ${gs}종`], ['울트라레어 6%', 'hot']];
-    else if (B.xmas) T = [[`옷·장비 ${n((x) => x.k === 'skin')}종`], [`총기 ${gs}종`], [`차량 ${n((x) => x.k === 'vskin')}종`], [`EXCLUSIVE ${n((x) => x.rar === 8)}종 · 2%`, 'hot']];
+    else if (B.ny) T = [[`EXCLUSIVE 한 벌 ${n((x) => x.k === 'skin' && SKIN_SET[x.id])}종 (각 7점)`, 'hot'], [`EXCLUSIVE ${n((x) => x.rar === 8)}종 · 2%`, 'hot'], [`옷·장비 ${n((x) => x.k === 'skin' && !SKIN_SET[x.id])}종`], [`총기 ${gs}종`], [`차량 ${n((x) => x.k === 'vskin')}종`]];   // v46 첫 해 상자
+    else if (B.xmas) T = [[`옷·장비 ${n((x) => x.k === 'skin')}종`], [`총기 ${gs}종`], [`차량 ${n((x) => x.k === 'vskin')}종`], [`EXCLUSIVE ${n((x) => x.rar === 8)}종`, 'hot']];
     else T = [[`옷·장비 ${n((x) => x.k === 'skin')}종`], [`총기 스킨 ${gs}종`], [GOLD_NAME]];
     return T.filter((t) => !/ 0종/.test(t[0]));
   }
   function gcCard(k) {
-    const B = BOXES[k], card = h('div', 'gc-card' + (k === selBox ? ' on' : '') + (k === 'veh' ? ' veh' : '') + (B.gun ? ' gun' : '') + (B.xmas ? ' xmas' : '') + (B.forge ? ' forge' : '')); card.style.setProperty('--acc', B.accent); card.tabIndex = 0; card.dataset.box = k;
-    card.innerHTML = `<span class="gc-img"><img src="${crateThumb(k)}" alt=""></span><span class="gc-txt"><b>${B.name}${B.isNew && !(Eco.E().pulls[k] > 0) ? '<em class="gc-new">NEW</em>' : ''}</b><span class="gc-sub">${esc(B.theme)}</span><span class="gc-tags">${gcTags(k).map(([t, c]) => `<i${c ? ` class="${c}"` : ''}>${t}</i>`).join('')}</span></span>`;
-    const odds = h('button', 'gc-odds', '확률 보기'); odds.type = 'button'; odds.addEventListener('click', (e) => { e.stopPropagation(); click(); openOdds(k); }); card.querySelector('.gc-txt').appendChild(odds);
+    const B = BOXES[k], card = h('div', 'gc-card' + (k === selBox ? ' on' : '') + (k === 'veh' ? ' veh' : '') + (B.gun ? ' gun' : '') + (B.xmas ? ' xmas' : '') + (B.ny ? ' ny' : '') + (B.closed ? ' closed' : '') + (B.forge ? ' forge' : '')); card.style.setProperty('--acc', B.accent); card.tabIndex = 0; card.dataset.box = k;
+    card.innerHTML = `<span class="gc-img"><img src="${crateThumb(k)}" alt=""></span><span class="gc-txt"><b>${B.name}${B.isNew && !(Eco.E().pulls[k] > 0) ? '<em class="gc-new">NEW</em>' : ''}${B.closed ? `<em class="lim-badge">${B.limited}</em>` : ''}</b><span class="gc-sub">${esc(B.theme)}</span><span class="gc-tags">${gcTags(k).map(([t, c]) => `<i${c ? ` class="${c}"` : ''}>${t}</i>`).join('')}</span></span>`;
+    const odds = h('button', 'gc-odds', B.closed ? '내용물 보기' : '확률 보기'); odds.type = 'button'; odds.addEventListener('click', (e) => { e.stopPropagation(); click(); openOdds(k); }); card.querySelector('.gc-txt').appendChild(odds);
     const btns = h('span', 'gc-btns');
-    for (const n2 of [1, 10]) {
+    if (B.closed) {   // v46 판매 종료: 열 수 없는 잠긴 칸 + 가진 수
+      const P = Eco.pool(k).filter((x) => x.k !== 'gold'), own = P.filter((x) => (x.k === 'gskin' ? Eco.ownsGun(x.id) : x.k === 'vskin' ? Eco.ownsVeh(x.id) : Eco.owns(x.id))).length;
+      btns.appendChild(h('span', 'gc-closed', `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10.5V8a5 5 0 0 1 10 0v2.5M5.5 10.5h13v9.5h-13zM12 14v2.6"/></svg><b>${B.closed}</b><small>보유 ${own} / ${P.length}</small>`));
+    } else for (const n2 of [1, 10]) {
       const cost = B.cost * n2, key = k + ':' + n2, b = h('button', 'gc-buy' + (armed === key ? ' armed' : '') + (Eco.gold < cost ? ' poor' : '')); b.type = 'button';
       b.innerHTML = armed === key ? `<em>${fmt(cost)} 사용 — 한 번 더</em>` : `<em>${n2}회</em>${curHtml('gold', cost)}`;
       b.addEventListener('click', (e) => { e.stopPropagation(); buy(k, n2); }); btns.appendChild(b);
@@ -688,7 +731,7 @@ const Shop = (() => {
       const grid = h('div', 'gc-grid'); for (const k of ks) grid.appendChild(gcCard(k));
       sec.appendChild(grid); body.appendChild(sec);
     }
-    body.appendChild(more('상자 안내 · 값과 중복', (BOXES.lobby && ok('lobby') ? `로비 상자는 1회 ${BOXES.lobby.cost}(로비 화면 — 얻으면 설정 › 로비 화면에서 고릅니다 · 파티에서는 방장의 로비가 보임). ` : '') + `공방 금고는 1회 ${BOXES.forge.cost}(UPGRADE 총기 스킨 ${UPGM.IDS.length}종 각 ${FORGE_P.upg}% · ${FORGE_PITY}번 안에 반드시 하나 · 나머지는 에보 코어와 업그레이드 재료 — 얻은 스킨은 창고 › 공방소에서 LEVEL ${UPG_MAX} 까지 올립니다). 폭풍과 불씨 상자는 1회 300(투척 무기·회복 아이템·총기·근접 무기 스킨 — 울트라레어는 모든 동작 전용), 크리스마스 상자는 1회 300(EXCLUSIVE 2%), 총기 상자·차량 뽑기는 1회 200, 옷 상자는 1회 100 ${GOLD_NAME}. 총기 상자는 70% 확률로 총기 교환 코인, 나머지는 총기 스킨이 나오고 울트라레어 스킨은 쏠 때와 총을 바꿀 때 효과가 있습니다. 근접 무기 스킨은 모양이 바뀌고, 울트라레어는 처치 효과·킬 로그, 슈퍼레어는 약한 처치 효과가 있습니다. 이미 가진 것이 나오면 일부를 돌려받습니다.`));
+    body.appendChild(more('상자 안내 · 값과 중복', (BOXES.lobby && ok('lobby') ? `로비 상자는 1회 ${BOXES.lobby.cost}(로비 화면 — 얻으면 설정 › 로비 화면에서 고릅니다 · 파티에서는 방장의 로비가 보임). ` : '') + `공방 금고는 1회 ${BOXES.forge.cost}(UPGRADE 총기 스킨 ${UPGM.IDS.length}종 각 ${FORGE_P.upg}% · ${FORGE_PITY}번 안에 반드시 하나 · 나머지는 에보 코어와 업그레이드 재료 — 얻은 스킨은 창고 › 공방소에서 LEVEL ${UPG_MAX} 까지 올립니다). 폭풍과 불씨 상자는 1회 300(투척 무기·회복 아이템·총기·근접 무기 스킨 — 울트라레어는 모든 동작 전용), 첫 해 상자는 1회 300(새해 옷·장비·총기·차량 — EXCLUSIVE 2% · EXCLUSIVE 옷은 겉옷부터 가방까지 일곱 점이 한 벌로 한꺼번에 들어옵니다). 크리스마스 상자는 2026 한정판으로 판매가 끝나 이제 열 수 없고 그 스킨은 오늘의 스킨 · 보상에서도 나오지 않습니다(이미 가진 스킨은 그대로 · 창고에 「LIMITED 2026」 표시). 총기 상자·차량 뽑기는 1회 200, 옷 상자는 1회 100 ${GOLD_NAME}. 총기 상자는 70% 확률로 총기 교환 코인, 나머지는 총기 스킨이 나오고 울트라레어 스킨은 쏠 때와 총을 바꿀 때 효과가 있습니다. 근접 무기 스킨은 모양이 바뀌고, 울트라레어는 처치 효과·킬 로그, 슈퍼레어는 약한 처치 효과가 있습니다. 이미 가진 것이 나오면 일부를 돌려받습니다.`));
     $('shopFoot').textContent = '상자를 누르면 오른쪽에서 크게 보기 · 1,000 이상은 두 번 눌러 확인';
   }
 
@@ -707,7 +750,7 @@ const Shop = (() => {
     return card;
   }
   function renderExch(body, sub) {
-    const gIds = Object.keys(GSKINS).filter((id) => Eco.gunPrice(id)), vIds = Object.keys(VSKINS).filter((id) => VSKINS[id].box !== 'xmas' && VSKINS[id].box !== 'hv');   // 크리스마스 차량·v31 BRDM 스킨(중화기 상자)은 상자에서만
+    const gIds = Object.keys(GSKINS).filter((id) => Eco.gunPrice(id)), vIds = Object.keys(VSKINS).filter((id) => VSKINS[id].box !== 'xmas' && VSKINS[id].box !== 'hv' && VSKINS[id].box !== 'ny27');   // 크리스마스 · 첫 해 차량·v31 BRDM 스킨(중화기 상자)은 상자에서만
     for (const [k, nm, own, all] of [['gun', '총기 스킨', gIds.filter((id) => Eco.ownsGun(id)).length, gIds.length], ['veh', '차량 스킨', vIds.filter((id) => Eco.ownsVeh(id)).length, vIds.length]]) {
       const b = h('button', exSub === k ? 'on' : '', nm); b.type = 'button'; b.dataset.n = own + '/' + all; b.setAttribute('aria-pressed', exSub === k ? 'true' : 'false');
       b.addEventListener('click', () => { if (exSub === k) return; click(); exSub = k; armed = null; render(); showcase(); }); sub.appendChild(b);
@@ -753,6 +796,7 @@ const Shop = (() => {
   function arm(key) { armed = key; clearTimeout(armT); armT = setTimeout(() => { armed = null; if (tab) render(); }, 3500); render(); }
   function buy(box, n) {
     click();
+    if (BOXES[box].closed) { HUD.lobbyNote(`${BOXES[box].name}는 판매가 끝났습니다 — 이제 열 수 없습니다`); render(); return; }
     const cost = BOXES[box].cost * n;
     if (Eco.gold < cost) { HUD.lobbyNote(`${GOLD_NAME}이(가) 부족합니다 — 필요 ${fmt(cost)}, 보유 ${fmt(Eco.gold)} (미션·출석 보상·경기 중 주머니로 모을 수 있습니다)`); return; }
     if (cost >= 1000 && armed !== box + ':' + n) { arm(box + ':' + n); return; }
@@ -811,16 +855,18 @@ const Shop = (() => {
     const nw = r.res.filter((o) => o.isNew && (o.k === 'skin' || o.k === 'vskin' || o.k === 'gskin' || o.k === 'lobby')), ng = nw.find((o) => o.k === 'gskin');
     const ns = nw.filter((o) => o.k === 'skin'), nm = ns.filter((o) => meleeOfSlot(Body.SKINS[o.id].slot) || itemOfSlot(Body.SKINS[o.id].slot));   // v23 새로 얻은 옷이 모두 근접 무기 스킨이면 창고 → 근접 무기(그 무기)로
     whGo = ng && !ns.length ? { cat: 'gun', gun: GSKINS[ng.id].gun, skin: ng.id } : nm.length && nm.length === ns.length && !ng ? { cat: Body.SKINS[nm[0].id].slot, skin: nm[0].id } : nw.some((o) => o.k === 'vskin') && !ns.length ? { cat: 'veh', gun: VSKINS[nw.find((o) => o.k === 'vskin').id].veh } : null;
+    { const st = nw.filter((o) => o.k === 'skin' && SKIN_SET[o.id]).pop(); if (st) whGo = { set: st.id }; }   // v46 새 한 벌: 바로 통째로 입는 버튼
     if (nw.length && nw.every((o) => o.k === 'lobby')) whGo = { lobby: nw[nw.length - 1].id };   // v30 새 로비 화면만: 바로 그 로비로 바꾸는 버튼
-    $('gresAgain').hidden = !lastPull; $('gresWh').hidden = !nw.length; $('gresWh').textContent = whGo && whGo.lobby ? '이 로비로 바꾸기' : whGo && (whGo.cat === 'gun' || /^[mth]_/.test(whGo.cat)) ? '창고에서 장착' : '창고에서 입기';
+    $('gresAgain').hidden = !lastPull; $('gresWh').hidden = !nw.length; $('gresWh').textContent = whGo && whGo.lobby ? '이 로비로 바꾸기' : whGo && whGo.set ? '한 벌 모두 입기' : whGo && (whGo.cat === 'gun' || /^[mth]_/.test(whGo.cat)) ? '창고에서 장착' : '창고에서 입기';
     P.hidden = false;
     if (r.best >= 3) Audio.gacha && Audio.gacha('show', r.best); else Audio.gacha && Audio.gacha('small', r.best);
   }
   // ---------- 확률 공개 ----------
   function openOdds(box) {
     const B = BOXES[box], P = Eco.pool(box), grid = $('oddsGrid'); grid.innerHTML = '';
-    $('oddsTitle').textContent = `${B.name} 확률`;
-    $('oddsNote').textContent = `1회 ${fmt(B.cost)} ${GOLD_NAME}. 한 번 뽑을 때마다 아래 확률로 하나가 나옵니다(10회는 10번 각각). 합계 100%.` + (B.forge ? ` 보증: UPGRADE 스킨이 나오지 않고 ${FORGE_PITY}번째가 되면 그 한 번은 반드시 UPGRADE 스킨(가지지 않은 것 먼저) — 지금 ${Eco.forgeInfo().left}번 남음. 이미 가진 UPGRADE 스킨이 나오면 대신 ${FORGE_DUP.map((x) => Evo.info(x.id).name + ' ' + fmt(x.n)).join(' · ')} 을 줍니다. 얻은 스킨은 LEVEL 0 부터 시작합니다.` : '');
+    $('oddsTitle').textContent = B.closed ? `${B.name} 내용물` : `${B.name} 확률`;
+    if (B.closed) $('oddsNote').textContent = `${B.limited} — 판매가 끝난 한정판 상자입니다. 이제 열 수 없고, 아래 스킨은 다른 상자 · 오늘의 스킨 · 보상에서도 나오지 않습니다. 이미 가진 스킨은 그대로 쓸 수 있습니다. 아래 확률은 판매하던 때의 것입니다.`;
+    else $('oddsNote').textContent = `1회 ${fmt(B.cost)} ${GOLD_NAME}. 한 번 뽑을 때마다 아래 확률로 하나가 나옵니다(10회는 10번 각각). 합계 100%.` + (B.forge ? ` 보증: UPGRADE 스킨이 나오지 않고 ${FORGE_PITY}번째가 되면 그 한 번은 반드시 UPGRADE 스킨(가지지 않은 것 먼저) — 지금 ${Eco.forgeInfo().left}번 남음. 이미 가진 UPGRADE 스킨이 나오면 대신 ${FORGE_DUP.map((x) => Evo.info(x.id).name + ' ' + fmt(x.n)).join(' · ')} 을 줍니다. 얻은 스킨은 LEVEL 0 부터 시작합니다.` : '') + (B.ny ? ` EXCLUSIVE 옷은 「한 벌」로 나와 겉옷 · 바지 · 모자 · 신발 · 장갑 · 헬멧 · 가방 일곱 점이 모두 들어옵니다. 이미 가진 것이 나오면 골드 탄피로 돌려받습니다(EXCLUSIVE ${fmt(DUP_GOLD[8])}).` : '');
     for (let r = RARITY.length - 1; r >= 0; r--) {
       const rows = P.filter((x) => x.rar === r); if (!rows.length) continue;
       const R = rarOf(r), sum = rows.reduce((a, x) => a + x.p, 0), sec = h('div', 'od-sec'); sec.style.setProperty('--rc', R.color);
@@ -845,6 +891,18 @@ const Shop = (() => {
       else c.disabled = true;
       row.appendChild(c);
     });
+    // v46 새해 출석 (기간 안에만 보임)
+    const N = Eco.nyInfo(), nr = $('nyAttRow'); $('nyAtt').hidden = !N.on; nr.innerHTML = '';
+    if (N.on) {
+      $('nyAttSub').textContent = N.n >= 7 ? `모두 받음 — 칭호 「${NY_ATT.title}」` : `${N.n} / 7일 · 1월 31일까지 · 이어서 오지 않아도 됨`;
+      NY_ATT.days.forEach((R, i) => {
+        const st = i < N.n ? 'got' : i === N.n && N.can ? 'now' : 'later', c = h('button', 'att-cell ' + st + (R.ti ? ' big' : '')); c.type = 'button';
+        c.innerHTML = `<span>${i + 1}일</span>${R.coin ? curHtml('coin', R.coin) : curHtml('gold', R.gold)}${R.ti ? `<b class="nya-ti">칭호 「${NY_ATT.title}」</b>` : ''}<em>${st === 'got' ? '받음' : st === 'now' ? '받기' : ''}</em>`;
+        if (st === 'now') c.addEventListener('click', () => { click(); const r = Eco.nyAttend(); if (r.err) return HUD.lobbyNote(r.err); Audio.gacha && Audio.gacha('small', r.reward.ti ? 4 : 2); HUD.lobbyNote(`새해 출석 ${r.day}일째: ${r.reward.coin ? COIN_NAME + ' +' + r.reward.coin : GOLD_NAME + ' +' + r.reward.gold}${r.reward.ti ? ` · 칭호 「${NY_ATT.title}」 (내 정보에서 달 수 있어요)` : ''}`); });
+        else c.disabled = true;
+        nr.appendChild(c);
+      });
+    }
     const L = Eco.questList();
     const list = (el, items) => {
       el.innerHTML = '';
@@ -911,7 +969,7 @@ const Shop = (() => {
     $('oddsPanel').addEventListener('click', (e) => { if (e.target === $('oddsPanel')) $('oddsPanel').hidden = true; });
     $('gresOk').addEventListener('click', () => { click(); $('gachaRes').hidden = true; setTimeout(() => Pass.notify(), 60); });   // v29 이어서 패스 보상
     $('gresAgain').addEventListener('click', () => { $('gachaRes').hidden = true; if (lastPull) buy(lastPull.box, lastPull.n); });
-    $('gresWh').addEventListener('click', () => { click(); $('gachaRes').hidden = true; setTimeout(() => Pass.notify(), 60); if (whGo && whGo.lobby) { LobbyTheme.set(whGo.lobby); closeAll(); HUD.goTab('play'); HUD.lobbyNote(LobbyTheme.leaderLb() ? `로비 화면을 「${LOBBIES[whGo.lobby].name}」(으)로 골랐습니다 — 파티 중에는 방장의 로비가 보이고, 파티에서 나오면 보입니다` : `로비 화면을 「${LOBBIES[whGo.lobby].name}」(으)로 바꿨습니다 — 설정 › 로비에서 다시 고를 수 있습니다`); } else if (whGo) HUD.whOpen(whGo.cat, whGo.gun, whGo.skin); else HUD.goTab('custom'); });
+    $('gresWh').addEventListener('click', () => { click(); $('gachaRes').hidden = true; setTimeout(() => Pass.notify(), 60); if (whGo && whGo.lobby) { LobbyTheme.set(whGo.lobby); closeAll(); HUD.goTab('play'); HUD.lobbyNote(LobbyTheme.leaderLb() ? `로비 화면을 「${LOBBIES[whGo.lobby].name}」(으)로 골랐습니다 — 파티 중에는 방장의 로비가 보이고, 파티에서 나오면 보입니다` : `로비 화면을 「${LOBBIES[whGo.lobby].name}」(으)로 바꿨습니다 — 설정 › 로비에서 다시 고를 수 있습니다`); } else if (whGo && whGo.set) { HUD.wearSet(whGo.set); HUD.whOpen('top', null, whGo.set); } else if (whGo) HUD.whOpen(whGo.cat, whGo.gun, whGo.skin); else HUD.goTab('custom'); });
     $('csSkip').addEventListener('click', (e) => { e.stopPropagation(); Cutscene.skip(); });
     $('csLayer').addEventListener('click', () => Cutscene.skip());
     if (typeof Evo !== 'undefined' && Evo.on) Evo.on(() => shopWal());   // 공방 재료가 바뀌면 오늘의 스킨 재화 칸도

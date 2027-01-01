@@ -260,7 +260,7 @@ const Victory = (() => {
     releaseLock();
     document.body.classList.add('victory');
     showHud();
-    Audio.victory ? Audio.victory() : Audio.win();
+    Audio.victory ? Audio.victory() : Audio.win(); NY.win(p.pos);
     HUD.toast(team ? '최후의 팀! 동상을 세우고 춤을 춰 보세요' : '최후의 1인! 동상을 세우고 춤을 춰 보세요', 'ok');
   }
   function canAct(p, what) {

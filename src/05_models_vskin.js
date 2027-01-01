@@ -33,6 +33,13 @@ const VSKINS = {
   sedan_hyper_xmas: { veh: 'sedan', cls: 'hyper', name: '펄스 X9 · 프로스트', rar: 5, price: 50, box: 'xmas', paint: 0xe8f2f8, glow: 0x9fe8ff, carbon: 0x1a2a3a },
   uaz_sleigh: { veh: 'uaz', cls: 'sleigh', name: 'RUDOLPH EXPRESS', rar: 8, no: 'X4', box: 'xmas', price: 400, eng: 'sleigh',
     desc: '루돌프가 끄는 산타 썰매 — 달리면 루돌프가 다리를 움직이고 코가 빛나며, 썰매 날에서 금빛 가루와 방울 소리' },
+  // 새해 「첫 해」 상자 (box 'ny27' — 05_models_vskin_ny.js): 교환소에는 없음
+  moto_cruiser_ny: { veh: 'moto', cls: 'cruiser', name: '크루저 · 색동', rar: 3, price: 15, box: 'ny27', paint: 0xb01c2c, paint2: 0xe6d9be,
+    desc: '색동 띠 탱크와 흙받이 · 복주머니 짐 가방 · 조각보 보따리 · 등받이에 꽂은 방패연' },
+  sedan_lux_ny: { veh: 'sedan', cls: 'lux', name: '엠버서더 L · 단청', rar: 4, price: 30, box: 'ny27', paint: 0x7a2018, roof: 0x1d4a42, seat: 0x17403a, pipe: 0x7a5a28,
+    desc: '석간주 차체에 연꽃과 오색 휘를 그린 단청 세단 · 청기와 지붕과 금 잡상 · 수막새 휠' },
+  uaz_redram: { veh: 'uaz', cls: 'redram', name: 'RED RAM', rar: 8, no: 'N4', box: 'ny27', price: 400, eng: 'redram',
+    desc: '붉은 옻칠 가마 지프 — 앞에는 말린 금뿔의 붉은 양, 위에는 기와지붕, 네 귀퉁이에 흔들리는 청사초롱, 뒤에는 삼태극 북. 시동을 걸면 북이 울리고 등이 차례로 켜짐' },
   sedan_sovereign: { veh: 'sedan', cls: 'sovereign', name: 'SOVEREIGN ECLIPSE', rar: 7, eps: 1, no: 'V004', box: 'eps', price: 400, eng: 'sovereign', paint: 0x17141d, silver: 0xb9bec6,
     desc: '길고 우아한 초호화 의전 세단. 블랙 펄과 실버 투톤, 솟아오르는 보닛 장식과 이클립스 원형 등' },
   // v41 EPSILON 슈퍼카 2종 — 도색을 고를 수 있음(창고 › 차량 › 도색): colors = 기본 색 6가지(가진 사람은 무료) · 고급 도색 · 무늬는 05_models_vpaint.js
@@ -158,7 +165,7 @@ const VSKINS = {
     [['아틱 화이트', 0xeef0f2], ['플래티넘 실버', 0xaab2bb, SIL], ['건메탈 그레이', 0x3b3f45], ['딥 블루', 0x163a8a], ['미드나잇 블랙', 0x121316]], GL);
   fam({ sedan_hyper_green: ['네온 그린', 0x2fd35a], sedan_hyper_white: ['화이트 카본', 0xeeeeee], sedan_hyper_xmas: ['프로스트', 0xe8f2f8] },
     [['일렉트릭 블루', 0x1f6bff], ['플라즈마 오렌지', 0xff6a14], ['마그마 레드', 0xc8101e], ['사이버 퍼플', 0x6a2fd0], ['스텔스 블랙', 0x141518]], GL);
-  fam({ sedan_lux_black: ['블랙 오닉스', 0x0e1013], sedan_lux_gold: ['샴페인 골드', 0xbfa36a] },
+  fam({ sedan_lux_black: ['블랙 오닉스', 0x0e1013], sedan_lux_gold: ['샴페인 골드', 0xbfa36a], sedan_lux_ny: ['석간주', 0x7a2018] },
     [['아이보리 펄', 0xe9e4d8], ['사파이어 블루', 0x1b2c5a], ['버건디', 0x5a1020], ['브리티시 그린', 0x153a2a], ['플래티넘 실버', 0xb8bcc2, SIL]], GL);
   fam({ sedan_sovereign: ['블랙 펄', 0x17141d] }, [['미드나잇 사파이어', 0x15204a], ['옥스블러드', 0x40101a], ['에메랄드 나이트', 0x0f3026], ['펄 화이트', 0xe9e7e1], ['샴페인 골드', 0xc2ab78, { m: 0.88, r: 0.26 }]], GL);
   fam({ uaz_imperial: ['옵시디언 블랙', 0x0b0c0f] }, [['미드나이트 네이비', 0x18213d], ['티타늄 그레이', 0x6b7078, { m: 0.85, r: 0.3 }], ['펄 화이트', 0xecebe6], ['로열 버건디', 0x4a0f1c], ['포레스트 그린', 0x18352a]], GL);
@@ -172,10 +179,10 @@ const VSKINS = {
     imp: { nose: 2.22, tail: -2.18, sill: 0.55, split: 1.25, hood: [0.95, 2.22], deck: [-2.18, -2.08], aF: 1.25, aR: -1.2, aY: 0.46, aRr: 0.53 },
     titan: { nose: 2.64, tail: -2.6, sill: 0.62, split: 1.3, hood: [1.2, 2.64], deck: [-2.6, -2.45], aF: 1.62, aR: -1.6, aY: 0.47, aRr: 0.6 },
   };
-  for (const [ids, k] of [[['sedan_gt_red', 'sedan_gt_yellow', 'sedan_gt_xmas'], 'gt'], [['sedan_hyper_green', 'sedan_hyper_white', 'sedan_hyper_xmas'], 'hyper'], [['sedan_lux_black', 'sedan_lux_gold'], 'lux'], [['sedan_sovereign'], 'sov'], [['uaz_imperial'], 'imp'], [['pickup_titan'], 'titan']]) for (const id of ids) VSKINS[id].pg = PGS[k];
+  for (const [ids, k] of [[['sedan_gt_red', 'sedan_gt_yellow', 'sedan_gt_xmas'], 'gt'], [['sedan_hyper_green', 'sedan_hyper_white', 'sedan_hyper_xmas'], 'hyper'], [['sedan_lux_black', 'sedan_lux_gold', 'sedan_lux_ny'], 'lux'], [['sedan_sovereign'], 'sov'], [['uaz_imperial'], 'imp'], [['pickup_titan'], 'titan']]) for (const id of ids) VSKINS[id].pg = PGS[k];
 })();
 const VEH_SKIN_TYPES = { sedan: '승용차', coupe: '2인승 세단', buggy: '버기', uaz: 'SUV', pickup: '픽업트럭', moto: '오토바이', horse: '말', bike: '자전거', brdm: 'BRDM' };   // 초대규모 2부 자전거 (05_models_vskin_bike.js)   // v31 BRDM (플레어건 보급 장갑차)   // v42 버기 · v43 버기 스킨 일곱 (05_models_vskin_buggy.js)
-const VCLS_NAME = { longtail: '롱테일 슈퍼카', w16: '쿼드 터보 하이퍼카', gtr: '서킷 하이퍼카', sesto: '카본 슈퍼카', cc850: '그랜드 하이퍼카', gemera: '4인승 메가 GT', revuelto: 'V12 하이브리드 슈퍼카', lpi: 'V12 하이브리드 쐐기', lpise: '리버리 슈퍼카', gallardo: 'V10 슈퍼카', gdrift: '드리프트 슈퍼카', c8: '미드십 스포츠카', ghost: '플래그십 리무진', p930: '클래식 터보', cyber: '전기 픽업트럭', ardente: '슈퍼 SUV', fulmine: '오픈 슈퍼카', sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 SUV', aurelion: '하이퍼카', titan: '럭셔리 오프로드', sovereign: '초호화 세단', sport: '스포츠카', lux: '럭셔리카', hyper: '하이퍼카', racer: '오토바이', cruiser: '오토바이', white: '말', black: '말' };
+const VCLS_NAME = { redram: '가마 지프', longtail: '롱테일 슈퍼카', w16: '쿼드 터보 하이퍼카', gtr: '서킷 하이퍼카', sesto: '카본 슈퍼카', cc850: '그랜드 하이퍼카', gemera: '4인승 메가 GT', revuelto: 'V12 하이브리드 슈퍼카', lpi: 'V12 하이브리드 쐐기', lpise: '리버리 슈퍼카', gallardo: 'V10 슈퍼카', gdrift: '드리프트 슈퍼카', c8: '미드십 스포츠카', ghost: '플래그십 리무진', p930: '클래식 터보', cyber: '전기 픽업트럭', ardente: '슈퍼 SUV', fulmine: '오픈 슈퍼카', sleigh: '산타 썰매', imperial: '럭셔리 퍼포먼스 SUV', aurelion: '하이퍼카', titan: '럭셔리 오프로드', sovereign: '초호화 세단', sport: '스포츠카', lux: '럭셔리카', hyper: '하이퍼카', racer: '오토바이', cruiser: '오토바이', white: '말', black: '말' };
 (() => {
   const K = VehModels.kit, { tube, ball } = K;
 

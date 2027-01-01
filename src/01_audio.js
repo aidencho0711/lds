@@ -685,6 +685,7 @@ const Audio = (() => {
     titan: { f0: 21, f1: 58, lp: 640, g: 0.29, w2: 'sawtooth' },        // TITAN VANGUARD: 낮고 굵은 터보 디젤
     sovereign: { f0: 27, f1: 74, lp: 860, g: 0.15, w2: 'sine' },        // SOVEREIGN ECLIPSE: 아주 조용하고 부드러운 대배기량
     moto: { f0: 50, f1: 165, lp: 1800, g: 0.19, w2: 'square' },
+    redram: { f0: 25, f1: 72, lp: 820, g: 0.26, w2: 'sawtooth', ws: 2, q: 1.2, am: { r: 0.5, d: 0.22 } },   // RED RAM: 굵게 둥둥거리는 디젤
     sleigh: { f0: 70, f1: 40, lp: 520, g: 0.05, w2: 'sine' },              // RUDOLPH EXPRESS: 엔진 대신 낮은 마법 울림 (방울 소리는 jingle)
   };
   const engines = new Map();
@@ -1317,6 +1318,29 @@ const Audio = (() => {
       const EPS_SND = { celestial: 'frontier', divine: 'zero', infernal: 'ember', voidr: 'void', seraph: 'frost', apocalypse: 'chaos', dynasty: 'frontier', omega: 'spark', horizon: 'void' };
       // SANTA'S DELIVERY(v21 EXCLUSIVE): 처치하면 썰매 방울이 차르르 쏟아짐
       if (kind === 'xsanta' && ph === 'kill') { if (throttle('xsk', 0.3) && voice(1)) { for (let i = 0; i < 9; i++) { const f = [2093, 2349, 2637, 3136, 2637, 2349, 2093, 2637, 3136][i]; tone(out, t + i * 0.06, 0.3, 'sine', f, f, 0.06); tone(out, t + i * 0.06, 0.16, 'sine', f * 2.76, f * 2.76, 0.02); } tone(out, t, 0.5, 'sine', 110, 55, 0.2); } return; }
+      // 새해 놋쇠 징(근접 처치): 낮게 부풀었다 길게 떨리는 '지잉' — 어긋난 배음들 + 나중에 차오르는 높은 쇳소리
+      if (kind === 'nygong') { if (ph !== 'kill' || !throttle('nygong', 0.2) || !voice(1)) return; for (const [f, d, g] of [[98, 2.4, 0.13], [99.3, 2.3, 0.1], [196, 1.9, 0.06], [263, 1.6, 0.045], [351, 1.3, 0.032], [529, 1, 0.02]]) tone(out, t, d, 'sine', f * 1.02, f, g); noise(out, t, 0.06, 'bandpass', 420, 0.8, 0.3); noise(out, t + 0.08, 0.9, 'bandpass', 2600, 2.5, 0.035); return; }
+      // 새해 「첫 해」: nyfire 불꽃놀이 · nysun 편경과 아침 화음 · nyram 큰북과 뿔나팔 · nybell 범종 (toll = 한 번 침 · ramstep/ramhit = 발 구름/들이받음 · pop = 공중 불꽃). 맞힘 · 넣기는 가까운 기존 소리
+      if (/^ny(fire|sun|ram|bell)$/.test(kind)) {
+        const big = ph === 'kill', bel = (f, d, g, dt = 0) => { for (const [r, a] of [[1, 1], [1.007, 0.8], [2, 0.42], [2.74, 0.34], [3.76, 0.16]]) tone(out, t + dt, d / (0.7 + r * 0.3), 'sine', f * r, f * r * 0.998, g * a); noise(out, t + dt, 0.05, 'bandpass', 700, 1, g * 1.1); };
+        const drum = (dt, g, f = 120) => { tone(out, t + dt, 0.42, 'sine', f, f * 0.42, g); noise(out, t + dt, 0.07, 'lowpass', 900, 0.8, g * 0.9); }, chime = (fs, st, d, g, dt = 0) => fs.forEach((f, i) => { tone(out, t + dt + i * st, d, 'sine', f, f * 0.998, g); tone(out, t + dt + i * st, d * 0.4, 'sine', f * 2.52, f * 2.52, g * 0.25); });
+        if (ph === 'toll') { if (voice(0.8)) bel(165, 2.2, own ? 0.09 : 0.13); return; }
+        if (ph === 'ramstep') { if (voice(0.5)) drum(0, 0.16); return; }
+        if (ph === 'ramhit') { if (throttle('nyrh', 0.15) && voice(1)) { drum(0, 0.34, 140); noise(out, t, 0.5, 'lowpass', 520, 0.7, 0.24); tone(out, t + 0.02, 0.5, 'sawtooth', 174, 165, 0.035); for (let i = 0; i < 7; i++) noise(out, t + 0.08 + i * 0.05 + Math.random() * 0.03, 0.02, 'highpass', 3600, 1, 0.1); } return; }
+        if (ph === 'pop') { if (throttle('nypop', 0.05) && voice(0.8)) { tone(out, t, 0.2, 'sine', 210, 60, 0.2); noise(out, t, 0.24, 'lowpass', 1500, 0.7, 0.22); for (let i = 0; i < 9; i++) noise(out, t + 0.12 + i * 0.045 + Math.random() * 0.03, 0.015, 'highpass', 4200, 1, 0.09); } return; }
+        if (big) { if (!throttle('nyk' + kind, 0.25) || !voice(1)) return;
+          if (kind === 'nyfire') { for (let i = 0; i < 3; i++) tone(out, t + i * 0.17, 0.3, 'sine', 700 + i * 120, 1900 + i * 200, 0.03); }   // 오르는 휘익 (터지는 소리는 pop)
+          else if (kind === 'nysun') { noise(out, t, 1.2, 'lowpass', 420, 0.6, 0.16); tone(out, t, 1.5, 'triangle', 147, 147, 0.08); chime([587, 740, 880, 1175, 1480, 1760], 0.1, 1.4, 0.05, 0.12); }   // 해가 떠오르며 오르는 편경
+          else if (kind === 'nyram') { for (let i = 0; i < 3; i++) drum(i * 0.075, 0.12 + i * 0.05); tone(out, t, 0.3, 'sawtooth', 110, 174, 0.05); }   // 달려오는 발굽 (들이받는 소리는 ramhit)
+          else noise(out, t, 0.5, 'highpass', 2600, 0.6, 0.05);   // 종이 내려옴 (종소리는 toll)
+          return; }
+        if (ph === 'draw') { if (!throttle('nyd' + kind, 0.3) || !voice(0.6)) return;
+          if (kind === 'nyfire') { tone(out, t, 0.35, 'sine', 600, 1900, 0.035); noise(out, t + 0.33, 0.14, 'lowpass', 1600, 0.7, 0.14); for (let i = 0; i < 6; i++) noise(out, t + 0.42 + i * 0.05, 0.015, 'highpass', 4200, 1, 0.06); } else if (kind === 'nysun') { tone(out, t, 0.9, 'sine', 147, 220, 0.05); chime([587, 880, 1175], 0.09, 1.0, 0.04, 0.1); } else if (kind === 'nyram') { drum(0.02, 0.16); drum(0.2, 0.22); chime([2093, 2637], 0.05, 0.3, 0.025, 0.24); } else bel(220, 1.3, 0.05, 0.1);
+          return; }
+        if (ph === 'reload') { if (!throttle('nyr' + kind, 0.2) || !voice(0.4)) return; if (kind === 'nysun') chime([880, 1175], 0.08, 0.9, 0.035); else if (kind === 'nyram') { drum(0, 0.12); chime([2349, 2794], 0.04, 0.25, 0.02, 0.03); } else if (kind === 'nybell') bel(330, 1.0, 0.035); return; }
+        if (ph === 'inspect') { if (throttle('nyi' + kind, 0.3) && voice(0.4)) { if (kind === 'nysun') tone(out, t, 1.6, 'triangle', 147, 196, 0.03); else if (kind === 'nyram') tone(out, t, 0.9, 'sawtooth', 87, 98, 0.02); else tone(out, t, 1.2, 'sine', 110, 110, 0.025); } return; }
+        kind = { nyfire: 'frontier', nysun: 'frontier', nyram: 'ember', nybell: 'zero' }[kind];
+      }
       // v26 모션 스킨: 뇌운 사수(storm) = 전기 지직·천둥 · 용광 심장(molten) = 슬라이드 철컥·화르륵·쇳물 치익 · 오로라 렌즈·고요한 호수 = 살펴보기 소리
       //  mohit = 뇌운 사수 살펴보기에서 탄창을 탁 칠 때 · moblow = 용광 심장 살펴보기에서 총구를 불 때. 그 밖의 단계는 가까운 기존 소리(spark · ember)를 그대로
       // v29 패스 시즌 2 AFTERGLOW: dusk(Beryl) = 따뜻한 종소리와 낮은 저녁 바람 · sunband(M249) · lantern(Mini14) = 살펴보기 소리
@@ -1692,6 +1716,19 @@ const Audio = (() => {
       if (kind === 'smash') { const out = spatial(own ? null : pos, own ? 0.5 : 0.7, 70); if (!out) return; const t = ctx.currentTime;
         noise(out, t, 0.12, 'bandpass', 1800, 1.4, 0.8); tone(out, t, 0.25, 'triangle', 620, 380, 0.08); for (let i = 0; i < 5; i++) { const d = 0.04 + i * 0.05 + Math.random() * 0.04; tone(out, t + d, 0.09, 'sine', 1800 + Math.random() * 2400, 1400, 0.03); noise(out, t + d, 0.03, 'highpass', 3000, 1, 0.25); } }
     },
+    // v46 불꽃놀이 (06_firework.js): up 휘익 올라가는 소리 · boom 펑 · crackle 펑 + 자글자글 — 먼 것은 소리 빠르기만큼 늦게 · toll 새해 큰 종 (k = 몇 번째)
+    // v46 새해 카운트다운: 숫자마다 나무 두드리는 소리 (last = 마지막 셋 — 더 높고 크게)
+    countTick(last) { if (!ctx) return; const t = ctx.currentTime, f = last ? 1180 : 820, g = last ? 0.34 : 0.2; tone(sfxBus || master, t, 0.09, 'triangle', f, f * 0.72, g); tone(sfxBus || master, t, 0.16, 'sine', f * 0.5, f * 0.48, g * 0.6); },
+    firework(kind, pos, k = 1) {
+      if (!ctx) return; const d = pos && listener ? Math.hypot(pos.x - listener.x, pos.y - listener.y, pos.z - listener.z) : 0;
+      if (kind === 'toll') { if (!voice(3, 0.9)) return; const out = spatial(pos, 0.95, 900); if (!out) return; const t = ctx.currentTime, f = 98;   // 범종: 맥놀이가 있는 낮은 울림
+        noise(out, t, 0.05, 'lowpass', 900, 0.8, 0.7); tone(out, t, 0.25, 'sine', 150, 70, 0.5);
+        for (const [m, g, dur] of [[1, 0.5, 7], [1.012, 0.42, 7], [2.02, 0.3, 4.6], [2.71, 0.2, 3.4], [3.02, 0.14, 2.8], [4.43, 0.09, 1.8], [5.9, 0.05, 1.2]]) tone(out, t + 0.004, dur, 'sine', f * m, f * m * 0.998, g); return; }
+      if (kind === 'up') { if (d > 260 || !throttle('fw_up', 0.12) || !voice(0.7, 0.3)) return; const out = spatial(pos, 0.3, 260); if (!out) return; const t = ctx.currentTime; sweep(out, t, 1.0, 'bandpass', 900, 3400, 7, 0.5, true); tone(out, t, 1.0, 'sine', 900 + Math.random() * 300, 2300, 0.035); return; }
+      if (!throttle('fw_boom', 0.07) || !voice(1.2, 0.35)) return; const out = spatial(pos, Math.min(1, 0.62 * k), 1400); if (!out) return; const t = ctx.currentTime + Math.min(1.6, d / 340);
+      tone(out, t, 0.9, 'sine', 105, 30, 1.0); noise(out, t, 0.05, 'highpass', 1600, 0.7, 0.35); noise(out, t, 0.9, 'lowpass', 620, 0.7, 0.9); noise(out, t + 0.28, 1.3, 'lowpass', 300, 0.6, 0.26);
+      if (kind === 'crackle') for (let i = 0; i < 16; i++) noise(out, t + 0.55 + Math.random() * 1.3, 0.014, 'highpass', 3200 + Math.random() * 2600, 1, 0.34);
+    },
     // v44 차량 난투 새 능력 · 발사대 · 얼음 구멍 (10_dm_modes.js)
     //  bell 큰 종 · ghost 유령 · punct 바람 빠짐 · sand 모래바람 · hook 작살 발사 · donut 타이어 비명 · after 잔상 · launch 발사대 · splash 풍덩 · geyser 물기둥 · ice 얼음 깨짐
     derby(kind, pos) {
@@ -1762,6 +1799,12 @@ const Audio = (() => {
         for (let i = 0; i < 9; i++) { const f = [2093, 2349, 2637, 3136, 2637, 2349, 2093, 2637, 3136][i]; tone(out, t + i * 0.06, 0.3, 'sine', f, f, 0.05); tone(out, t + i * 0.06, 0.16, 'sine', f * 2.76, f * 2.76, 0.016); }
         for (const [d, f] of [[0.7, 1568], [0.85, 2093], [1.0, 3136]]) tone(out, t + d, 0.6, 'triangle', f, f, 0.05);
         noise(out, t + 0.6, 0.9, 'highpass', 5000, 0.6, 0.04); tone(out, t + 0.9, 1.4, 'sine', 70, 110, 0.1); return;
+      }
+      if (kind === 'ram') {   // 새해 RED RAM: 북이 덩 · 덕 · 쿵 → 뿔나팔 두 음 → 방울이 차르르
+        const drum = (d, g, f) => { tone(out, t + d, 0.5, 'sine', f, f * 0.42, g); noise(out, t + d, 0.06, 'lowpass', 1100, 0.8, g * 0.8); };
+        drum(0, 0.5, 130); drum(0.28, 0.3, 175); drum(0.42, 0.3, 175); drum(0.62, 0.6, 118);
+        for (const [d, f] of [[0.7, 147], [1.05, 196]]) { tone(out, t + d, 0.5, 'sawtooth', f * 0.97, f, 0.05); tone(out, t + d, 0.5, 'triangle', f * 2, f * 2, 0.04); }
+        for (let i = 0; i < 7; i++) { const f = [2349, 2794, 3136, 2637, 3520, 2794, 3136][i]; tone(out, t + 1.1 + i * 0.05, 0.25, 'sine', f, f, 0.035); tone(out, t + 1.1 + i * 0.05, 0.12, 'sine', f * 2.76, f * 2.76, 0.012); } return;
       }
       // v27 EPSILON EVOLUTION: L4 = 충전되는 낮은 울림 → 에너지 스윕 → 회전 블립 · L5 = 금빛 아르페지오 → 깊은 충전 → 블립 세 번 → 넓은 화음
       if (kind === 'aurelion4' || kind === 'aurelion5') {

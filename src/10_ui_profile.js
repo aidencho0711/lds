@@ -212,9 +212,10 @@ const Prof = (() => {
     const k = [S, V, Gs, Pl, S.length, V.length, Gs.length, Pl.length, Object.keys(Body.SKINS).length, nG];
     if (colKey && colKey.every((x, i) => x === k[i])) return colVal;
     let all = 0, own = 0; const sS = new Set(S), sV = new Set(V), sG = new Set(Gs), sP = new Set(Pl);
-    for (const id in Body.SKINS) if (!/_basic$/.test(id)) { all++; if (sS.has(id)) own++; }
-    if (typeof VSKINS !== 'undefined') for (const id in VSKINS) { all++; if (sV.has(id)) own++; }
-    if (typeof GSKINS !== 'undefined') for (const id in GSKINS) { const d = GSKINS[id]; if (d.tester || (d.upg && d.upg.lv)) continue; all++; if (sG.has(id)) own++; }
+    const cnt = (d, have) => { if (have) { all++; own++; } else if (!limitedSkin(d)) all++; };   // v46 판매가 끝난 상자(크리스마스)의 스킨은 가진 것만 셈 — 이제 얻을 수 없는 것 때문에 칭호가 잠기지 않게
+    for (const id in Body.SKINS) if (!/_basic$/.test(id)) cnt(Body.SKINS[id], sS.has(id));
+    if (typeof VSKINS !== 'undefined') for (const id in VSKINS) cnt(VSKINS[id], sV.has(id));
+    if (typeof GSKINS !== 'undefined') for (const id in GSKINS) { const d = GSKINS[id]; if (d.tester || (d.upg && d.upg.lv)) continue; cnt(d, sG.has(id)); }
     if (typeof PLANE_SKINS !== 'undefined') for (const id in PLANE_SKINS) { all++; if (sP.has(id)) own++; }
     colKey = k; return (colVal = { own, all, pct: all ? own / all * 100 : 0, need: Math.ceil(all * COL_PCT / 100 - 1e-9) });
   }
@@ -237,6 +238,8 @@ const Prof = (() => {
     // 콜라보 이벤트 (10_event.js): THE BACKROOMS 탈출 1회 · 12가지 모두 → 이벤트 창에서 받기 (계정마다 한 번)
     // v25 콜라보 이벤트 (10_event_lw.js): LOW WATER CHAPTER 01 완료 → 이벤트 창에서 받기 (계정마다 한 번)
     // v30.2 튜토리얼 (10_tutorial.js): 끝까지 하면 계정에 STATS.eco.tut
+    // v46 새해 출석 7일 (10_eco.js NY_ATT)
+    { id: 'ny27', name: NY_ATT.title, desc: '새해 출석 7일 (2026.12.31 ~ 2027.1.31 · 미션 탭)', prog: () => { const n = Eco.nyInfo(); return n.on || n.n >= 7 ? `${n.n} / 7일` : '새해 행사 종료 — 더 얻을 수 없음'; }, ok: () => Eco.nyInfo().n >= 7 },
     { id: 'tut', name: TUT.title, desc: '튜토리얼 완료 (설정 › 기타 › 튜토리얼 배우기)', prog: () => '설정 › 기타 › 튜토리얼 배우기', ok: () => !!(STATS.eco && STATS.eco.tut) },
     // v30.5 화면 안내 튜토리얼 9가지 (10_tutorial_tour.js): 다 끝내면 — 끝낸 것은 STATS.eco.gr 의 'tutx:<id>'
     { id: 'tutx', name: TOUR_TITLE, desc: '화면 안내 튜토리얼 9가지 완료 (설정 › 기타 › 튜토리얼 배우기)', prog: () => `화면 안내 ${TutTour.doneN()} / ${TutTour.TOURS.length}`, ok: () => TutTour.allDone() },

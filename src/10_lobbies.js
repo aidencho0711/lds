@@ -1,8 +1,8 @@
 // ============================================================
 // 10_lobbies.js — 로비 화면 (v30)
-//  · LOBBIES: 로비 화면 목록 — 보급 기지·크리스마스 기지는 모두가 가짐 · 나머지는 로비 상자(뽑기)·배틀패스에서 · 개발자 실험실은 개발자·부개발자만
+//  · LOBBIES: 로비 화면 목록 — 보급 기지·새해 해돋이 언덕(10_lobbies_ny.js)은 모두가 가짐 · 크리스마스 기지는 v46 전에 접속한 사람만(한정) · 나머지는 로비 상자(뽑기)·배틀패스에서 · 개발자 실험실은 개발자·부개발자만
 //    (개발자·부개발자 계정은 모든 로비를 가진다 — 다른 꾸미기와 같게)
-//  · 고르기: 설정 › 로비 화면 (SETTINGS.lobby — 서버 설정과 함께 저장). 고르지 않았으면 겨울(11/15~2/15)엔 크리스마스, 그 밖엔 보급 기지
+//  · 고르기: 설정 › 로비 화면 (SETTINGS.lobby — 서버 설정과 함께 저장). 고르지 않았으면 새해(12/31~1/31)엔 새해 해돋이 언덕, 겨울(11/15~2/15)엔 크리스마스(가진 사람), 그 밖엔 보급 기지
 //  · 파티: 파티원은 방장이 고른 로비로 바뀐다 (방장 memberInfo.lb — 10_social.js) · 파티에서 나오면 내 로비로 · 방장 로비를 이 빌드가 모르면 내 로비
 //  · 장면: LOBBY_FX[id](sc, ctx) → { root, update(dt, t), env, ground, hideBase, hidePad, pad, pale }
 //      root: 이 로비에만 있는 것 (장면에 붙이지 않고 돌려줌 — 붙이고 떼는 것은 Lobby.syncTheme) · 처음 고를 때 한 번 만들고, 다시 고르면 그대로 다시 붙임
@@ -13,7 +13,8 @@
 // ============================================================
 // rar: RARITY 등급 (색·이름) · free: 처음부터 · box: 그 상자에서 · pass: 배틀패스 시즌 · dev: 개발자 전용 · src: 얻는 곳 설명
 const LOBBIES = {
-  xmas: { name: '크리스마스 기지', rar: 0, free: 1, src: '기본 로비', desc: '성탄 저녁 하늘 · 빛나는 큰 트리 · 전구 줄 · 통나무집 · 눈사람 · 내리는 눈' },
+  newyear: { name: '새해 해돋이 언덕', rar: 0, free: 1, src: '새해 기념 · 모두에게', desc: '바다 위 첫 해 · 종각 · 청사초롱 · 방패연 · 소원등 · 붉은 양' },
+  xmas: { name: '크리스마스 기지', rar: 8, src: '2026 크리스마스 한정 · 새해 업데이트 전에 접속한 사람만', lim: '2026', desc: '성탄 저녁 하늘 · 빛나는 큰 트리 · 전구 줄 · 통나무집 · 눈사람 · 내리는 눈' },
   base: { name: '보급 기지', rar: 0, free: 1, src: '기본 로비', desc: '컨테이너·차량·철조망이 있는 처음 로비' },
   afterglow: { name: '잔광 언덕', rar: 4, pass: 2, src: '배틀패스 시즌 2 · 15단계 (무료)', desc: '' },
   sakura: { name: '꽃잎 정원', rar: 3, box: 'lobby', src: '로비 상자', desc: '' },
@@ -28,7 +29,7 @@ const LOBBY_FX = {}, LOBBY_PIC = {};
 const LobbyTheme = (() => {
   const staff = () => typeof Dev !== 'undefined' && Dev.is();
   const owns = (id) => { const L = Object.prototype.hasOwnProperty.call(LOBBIES, id) ? LOBBIES[id] : null; if (!L) return false; if (L.free) return true; if (L.dev) return staff(); return staff() || (STATS.lobbies || []).includes(id); };
-  const def = () => (WINTER.on() ? 'xmas' : 'base');
+  const def = () => (NY.on() && own(LOBBY_FX, 'newyear') ? 'newyear' : WINTER.on() && owns('xmas') ? 'xmas' : 'base');   // v46 새해에는 새해 로비
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const ok = (v) => typeof v === 'string' && own(LOBBIES, v) && own(LOBBY_FX, v);   // 'constructor' 같은 이름을 받아들이지 않게
   const mine = () => { const v = SETTINGS.lobby; return ok(v) && owns(v) ? v : def(); };

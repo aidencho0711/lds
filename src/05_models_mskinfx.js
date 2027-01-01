@@ -24,9 +24,11 @@ const MeleeFx = (() => {
     // v26 폭풍선 · 불씨 공방
     stormbar: { kind: 'm-storm', c: 0x9fd8ff, c2: 0xf0faff, lc: 0xa8dcff, snd: 'spark' },
     hearth: { kind: 'm-hearth', c: 0xff7a22, c2: 0xffe0b0, lc: 0xff8a3a, snd: 'ember' },
+    // 새해 「첫 해」 해돋이 환도 (효과는 05_models_mskinfx_ny.js)
+    hwando: { kind: 'm-hwando', c: 0xff9a3a, c2: 0xffe6ac, lc: 0xffb860, snd: 'nysun' },
   };
   // 슈퍼레어 모양 → [효과 색, 소리, (둘째 불티 색)] (표에 없는 모양은 레어도 색 · 맑은 소리) · 등불 팬(잔광) = 주황 고리·빛 + 장밋빛 섞인 불티
-  const LITE = { icicle: [0x9fe8ff, 'frost'], waffle: [0xff7a4a, 'ember'], ginger: [0xffb070, 'frontier'], fireaxe: [0xff4a32, 'ember'], warhammer: [0xe0b450, 'chaos'], crescent: [0xe8c27a, 'frontier'], lantern: [0xff8a3d, 'ember', 0xe0457b] };
+  const LITE = { icicle: [0x9fe8ff, 'frost'], waffle: [0xff7a4a, 'ember'], ginger: [0xffb070, 'frontier'], fireaxe: [0xff4a32, 'ember'], warhammer: [0xe0b450, 'chaos'], crescent: [0xe8c27a, 'frontier'], lantern: [0xff8a3d, 'ember', 0xe0457b], jing: [0xffcf6a, 'nygong', 0xd8303a], eunjang: [0xd8e4ff, 'prism', 0xff7a9a] };
   // 나비 나이프 손잡이 빛깔(파랑 · 보라 · 자홍 · 금 — 05_models_mskin_knife.js)을 밝게 + 하늘색
   const IRI = [0x5a8cff, 0x9b6bff, 0xff5ad8, 0xffc85a, 0x6ae8ff];
   const isMelee = (id) => !!id && !!ITEMS[id] && ITEMS[id].type === 'melee';
@@ -154,7 +156,7 @@ const MeleeFx = (() => {
     for (let i = 0; i < 9; i++) { let a = i / 9 * TAU + Math.random() * 0.4, x = Math.cos(a) * 14, y = Math.sin(a) * 14; g.beginPath(); g.moveTo(x, y); for (let s = 0; s < 5; s++) { a += (Math.random() - 0.5) * 0.7; x += Math.cos(a) * 18; y += Math.sin(a) * 18; g.lineTo(x, y); } g.stroke(); }
   });
   // 이번 경기에 쓰는 모든 그림 (빛·고리·얼음 금은 총 스킨 효과의 것을 같이 씀)
-  const allTex = () => [K().tex.glow(), K().tex.ring(), K().tex.ice(), slashTex(), flyTex(), hookTex(), hookEdgeTex(), circTex('circ1', 14), circTex('circ2', 9), sqTex(), beamTex(), shardTex(), fringTex(), coinTex(), boltTex('bolt1'), boltTex('bolt2'), moltenTex()];
+  const allTex = () => [K().tex.glow(), K().tex.ring(), K().tex.ice(), slashTex(), flyTex(), hookTex(), hookEdgeTex(), circTex('circ1', 14), circTex('circ2', 9), sqTex(), beamTex(), shardTex(), fringTex(), coinTex(), boltTex('bolt1'), boltTex('bolt2'), moltenTex()].concat(MeleeFx.warmNy ? MeleeFx.warmNy() : []);
 
   // ---------- 판 풀 ----------
   //  같은 1×1 판(앞면 +z) 32장 — 그때그때 그림·색·혼합(더하기 빛 / 덮어 그리기)·크기·자리만 바꿔 바닥 자국·고리·카메라를 보는 카드·세운 빛으로 쓴다
@@ -437,5 +439,5 @@ const MeleeFx = (() => {
     if (th) FXS[S.shape](t, th, gp, cp, k, ks, kg); else lite(t, L ? L[0] : rarOf(S.rar).hex, gp, cp, k, ks, kg, L && L[2]);
     if (typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('kill', th ? th.snd : L ? L[1] : 'frontier', by.isPlayer ? null : cp, !!by.isPlayer, !th);
   }
-  return { init, update, dispose, kill, hit, ofKill, info, tier, perk, THEME, LITE, _live: LIVE, _free: FREE };
+  return { init, update, dispose, kill, hit, ofKill, info, tier, perk, THEME, LITE, FXS, kit: { fx, go, take, emitN, bill, flat, stand, fade, easeOut, flash, ctex, line, ringTex: () => K().tex.ring(), glowTex: () => K().tex.glow(), K }, _live: LIVE, _free: FREE };
 })();

@@ -112,6 +112,18 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
     env.name = t.name; rt.dispose();
     return env;
   }
+  // v46 반사 밝기 (시간대가 바뀌는 경기 — 08_dawn.js): 같은 텍스처의 값을 색마다 k 배(0~1)로 다시 써서 올린다 → 금속 · 얼굴 · 차의 반사가 함께 어두워짐 (RGBE: 지수와 가수로)
+  //  soft: 59만 칸을 한꺼번에 고치면 휴대폰에서 멈칫하므로 여러 프레임에 나눠 고치고(envStep) 다 되면 한 번에 올림
+  let ENV0 = null, ENVK = '1,1,1', EJ = null;
+  function envTint(r, g, b, soft) {
+    const E = ENV; if (!E || !E.isDataTexture) return; const key = [r, g, b].map((v) => clamp(v, 0.02, 1).toFixed(3)).join(); if (key === ENVK) return; ENVK = key;
+    if (!ENV0) ENV0 = E.image.data.slice(); const sh = Math.min(0, Math.floor(Math.log2(Math.max(r, g, b, 0.02))) + 1), q = 2 ** -sh; EJ = { sh, a: r * q, e: g * q, f: b * q, i: 0 }; if (!soft) envStep(Infinity);
+  }
+  function envStep(n = 24576) {   // n: 이번에 고칠 칸 수 · 끝났으면 false
+    if (!EJ) return false; const d = ENV.image.data, { sh, a, e, f } = EJ, to = Math.min(d.length, EJ.i + n * 4);
+    for (let i = EJ.i; i < to; i += 4) { d[i] = ENV0[i] * a + 0.5; d[i + 1] = ENV0[i + 1] * e + 0.5; d[i + 2] = ENV0[i + 2] * f + 0.5; d[i + 3] = ENV0[i + 3] ? Math.max(0, ENV0[i + 3] + sh) : 0; }
+    EJ.i = to; if (to < d.length) return true; EJ = null; ENV.needsUpdate = true; return false;
+  }
   function init(renderer) {
     R = renderer;
     try { ENV = makeEnv(renderer); } catch (e) { console.warn('환경맵 생성 실패', e); ENV = null; }
@@ -903,6 +915,14 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
       A(g, BX(0.014, 0.08, 0.005), M('gunmetal', 0x6a6c66), 0, 0.078, 0.028);
       A(g, TOR(0.011, 0.0018, 6, 16), M('metal', 0xa8a8a2), 0.018, 0.12, 0, 0, Math.PI / 2, 0);
     },
+    // v46 새해 폭죽: 붉은 종이 상자 + 금빛 띠 · 위에 발사관 여섯 · 옆으로 나온 심지
+    fwork(g) {
+      const rd = M('paper', 0xc42a22), gd = M('brass', 0xe0b050), dk = M('polymer', 0x1c1210), cr = M('paper', 0xf0dcae);
+      A(g, RB(0.096, 0.062, 0.066, 0.004), rd, 0, 0.033, 0); for (const y of [0.006, 0.058]) A(g, BX(0.0985, 0.007, 0.0685), gd, 0, y, 0);
+      A(g, BX(0.04, 0.034, 0.0675), cr, 0, 0.033, 0); A(g, CY(0.011, 0.011, 0.0695, 18, 'z'), gd, 0, 0.033, 0);
+      for (let i = 0; i < 6; i++) { const x = (i % 3 - 1) * 0.029, z = (i < 3 ? -1 : 1) * 0.0155; A(g, CY(0.0115, 0.0115, 0.02, 14, 'y'), i % 2 ? gd : cr, x, 0.07, z); A(g, CY(0.0088, 0.0088, 0.001, 14, 'y'), dk, x, 0.0806, z); }
+      A(g, CY(0.0022, 0.0022, 0.045, 6, 'y'), cr, 0.053, 0.072, 0.01, 0, 0, -0.6); A(g, SPH(0.0042, 8, 6), M('polymer', 0xff8a2a), 0.066, 0.091, 0.01);
+    },
     // 충격 수류탄: 세열보다 작은 몸통 + 주황 띠 + 위의 둥근 충격 신관(주황)
     impact(g) {
       const s = SPH(0.027, 16, 12); s.scale(1, 1.08, 1); A(g, s, M('polymer', 0x4d3a28), 0, 0.03, 0);
@@ -1205,6 +1225,6 @@ vec3 gdPert(vec3 gsx, vec3 gsy, vec3 gsn, vec2 gdh, float gfd) { vec3 gR1 = cros
   }
   const scopeInfo = (id) => SC[id] || null;
   const kit = { A, BX, CY, RB, PF, SPH, TOR, PL, rail, tube, flip, M, cart, rrShape };
-  return { gq: Q, gdPatch, init, buildGun, ground, display: buildDisplay, icon, iconKey, prewarm, pump, idle, figure, glLost, hand, sleeve, casing, scopeInfo, cluster, M, crate, deathCrate, canopy, kit, _render: renderIcon, get env() { return ENV; }, GUNS, CLS, ITEMB };
+  return { gq: Q, gdPatch, init, buildGun, ground, display: buildDisplay, icon, iconKey, prewarm, pump, idle, figure, glLost, hand, sleeve, casing, scopeInfo, cluster, M, crate, deathCrate, canopy, kit, _render: renderIcon, get env() { return ENV; }, envTint, envStep, GUNS, CLS, ITEMB };
 })();
 function buildGunMesh(id, att, skin, lod) { return Models.buildGun(id, att, skin, lod); }

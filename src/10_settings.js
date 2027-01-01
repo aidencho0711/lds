@@ -295,11 +295,11 @@ const SetUI = (() => {
       const b = h('button', 'lbp-card' + (on ? ' on' : '') + (own ? '' : ' lock') + (L.dev ? ' dev' : '') + (L.free ? ' free' : '')); b.type = 'button'; b.style.setProperty('--rc', rc.color);
       const img = h('img'); img.src = LobbyTheme.art(id); img.alt = ''; b.appendChild(img);
       b.appendChild(h('span', 'lbp-nm', L.name));
-      b.appendChild(h('span', 'lbp-tag', on ? '사용 중' : own ? (L.dev ? '개발자 전용' : L.free ? '기본' : rc.name) : L.dev ? '개발자 전용' : L.src));
+      b.appendChild(h('span', 'lbp-tag', on ? '사용 중' : own ? (L.dev ? '개발자 전용' : L.free ? '기본' : L.lim ? 'LIMITED ' + L.lim : rc.name) : L.dev ? '개발자 전용' : L.src));
       if (!own) b.appendChild(h('span', 'lbp-lock', '🔒'));
       b.addEventListener('click', () => {
         Audio.ui();
-        if (!own) { msg.textContent = L.dev ? `「${L.name}」은 개발자·부개발자 계정만 쓸 수 있습니다.` : `「${L.name}」은 ${L.src}에서 얻을 수 있습니다.`; return; }
+        if (!own) { msg.textContent = L.dev ? `「${L.name}」은 개발자·부개발자 계정만 쓸 수 있습니다.` : L.lim ? `「${L.name}」은 ${L.src} 쓸 수 있는 한정 로비입니다. 지금은 얻을 수 없습니다.` : `「${L.name}」은 ${L.src}에서 얻을 수 있습니다.`; return; }
         LobbyTheme.set(id); render();
       });
       grid.appendChild(b);

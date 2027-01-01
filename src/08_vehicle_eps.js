@@ -29,7 +29,7 @@ const VehFx = (() => {
   const hash5 = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return String((h >>> 0) % 100000).padStart(5, '0'); };
   const mkL = () => ({ hl: [0, 0, 0, 0, 0], line: [0, 0, 0, 0, 0, 0], bar: [0, 0, 0, 0, 0, 0], grille: [0, 0, 0, 0, 0], emb: 0, tail: 0, brake: 0, amb: 0, dash: 0, under: 0, beam: 0, amber: 0, ring: 0, puddle: 0, wing: 0, wtilt: 0, orn: 0, gal: 0, gph: 0 });   // gal·gph: 루돌프 달리기 세기·위상
   const skinOf = (P) => (P && P.skin && typeof VSKINS !== 'undefined' ? VSKINS[P.skin] : null);
-  const ACC = { sleigh: '#ffd65a', imperial: '#d8b45a', aurelion: '#e6cf9a', titan: '#c47a3a', sovereign: '#dfe5ee' };
+  const ACC = { ram: '#ffb04a', sleigh: '#ffd65a', imperial: '#d8b45a', aurelion: '#e6cf9a', titan: '#c47a3a', sovereign: '#dfe5ee' };
 
   // ---------- 화면 그리기 (색은 차량마다) ----------
   function drawCluster(cv, kmh, gear, kind, label) {
@@ -216,8 +216,17 @@ const VehFx = (() => {
       L.gal = st.gal; L.gph = st.gph;
     },
   };
+  // 새해 RED RAM (05_models_vskin_ny.js): 시동 → 청사초롱 넷이 앞에서 뒤로 차례로 켜지고 → 양의 눈 · 이마 구슬이 번쩍 → 대청 등불 / 내리면 등불만 은은히
+  SCRIPT.ram = (c) => {
+    const { st, L, k } = c;
+    if (!c.drv) { parked(c, { under: 0.3 }); const f = 0.26 + 0.05 * Math.sin((st.parkT || 0) * 2.3); for (let i = 1; i < 5; i++) L.hl[i] = Math.max(L.hl[i], f); return; }
+    const { t } = c; common(c, {}); L.hl[0] = clamp((t - 0.5) / 0.15, 0, 1) * Math.max(0.5, st.hl);
+    for (let i = 1; i < 5; i++) L.hl[i] = clamp((t - [0.05, 0.28, 0.42, 0.62][i - 1]) / 0.16, 0, 1) * (0.9 + 0.07 * Math.sin(t * 7.3 + i * 1.9) + 0.05 * Math.sin(t * 13.1 + i));   // 북소리에 맞춰 하나씩 · 촛불처럼 일렁임
+    const fl = t > 0.7 && t < 1.4 ? Math.sin((t - 0.7) / 0.7 * Math.PI) : 0; L.emb = Math.max(t > 0.7 ? 0.55 + 0.3 * c.ratio : 0, fl, !c.moving && c.stillT > 1.2 ? pulseOf(c.stillT, 3) : 0);
+    L.amb = clamp((t - 0.8) / 0.5, 0, 1); L.tail = 0.5 * clamp((t - 0.5) / 0.2, 0, 1); st.under += ((c.moving ? 0.5 : 0.35) - st.under) * k(2); L.under = st.under;
+  };
   // 빠른 주행 빛 잔상 (차량마다 색·문턱) — TITAN 은 없음 · 썰매는 천천히 달려도 날에서 금빛 가루
-  const TRAIL = { sleigh: { th: 0.12, rate: [18, 40], cols: [0xffe08a, 0xffffff, 0xff7a7a] }, imperial: { th: 0.55, rate: [22, 48], cols: [0xffe6b0, 0xffffff, 0x9fb4ff] }, aurelion: { th: 0.5, rate: [30, 60], cols: [0xf2dcae, 0xffffff, 0xffe9c4] }, sovereign: { th: 0.6, rate: [16, 30], cols: [0xe8eeff, 0xffffff, 0xc9d2e0] } };
+  const TRAIL = { ram: { th: 0.3, rate: [16, 34], cols: [0xff5a2a, 0xffc45a, 0xff8a3a] }, sleigh: { th: 0.12, rate: [18, 40], cols: [0xffe08a, 0xffffff, 0xff7a7a] }, imperial: { th: 0.55, rate: [22, 48], cols: [0xffe6b0, 0xffffff, 0x9fb4ff] }, aurelion: { th: 0.5, rate: [30, 60], cols: [0xf2dcae, 0xffffff, 0xffe9c4] }, sovereign: { th: 0.6, rate: [16, 30], cols: [0xe8eeff, 0xffffff, 0xc9d2e0] } };
 
   // ---------- 경기 중 (Veh.update 가 매 프레임) ----------
   function update(v, dt) {
@@ -239,7 +248,7 @@ const VehFx = (() => {
     if (!drv && st.drv) st.parkT = 0;
     st.drv = drv; st.t += dt; st.stillT = moving ? 0 : st.stillT + dt; if (!drv) st.parkT += dt;
     const brk = drv && dec > 2.2 && sp > 0.8 ? 1 : 0; st.brake += (brk - st.brake) * k(brk ? 20 : 5);
-    const C = { st, L, k, dt, t: st.t, drv, moving, stillT: st.stillT, sp, ratio: sp / v.T.vmax, night: SETTINGS.time === 'dusk' };
+    const C = { st, L, k, dt, t: st.t, drv, moving, stillT: st.stillT, sp, ratio: sp / v.T.vmax, night: Dawn.night > 0.2 };
     if (P.vpMat) VehPaint.speed(P, drv ? C.ratio : 0);   // v41 엠버 도색: 속도만큼 불씨가 밝아짐
     (SCRIPT[kind] || SCRIPT.imperial)(C);
     apply(P, L);

@@ -122,6 +122,8 @@ const ITEMS = {
   zonegren: { type: 'throw', name: '자기장 수류탄', short: '자기장', w: 14, fuse: 2.5, color: 0x3a8ad8 },
   flash: { type: 'throw', name: '섬광탄', short: '섬광탄', w: 10, fuse: 2.2, color: 0x9aa0a4 },
   impact: { type: 'throw', name: '충격 수류탄', short: '충격탄', w: 13, fuse: 6, impact: true, color: 0xd88a2a },
+  // v46 새해 폭죽: 떨어진 자리에서 불꽃 여섯 발을 하늘로 (피해 없음 · 멀리서도 보여 자리가 드러남 — 06_firework.js Popper)
+  fwork: { type: 'throw', name: '새해 폭죽', short: '폭죽', w: 8, fuse: 1.8, color: 0xd8342c },
   // ----- v22 근접 무기: 하나만 든다 (전용 칸 · 가방 무게 없음). 총을 넣으면(맨손 자리) 이 무기를 든다 -----
   //  style: 휘두르는 동작 — stab 찌르기 · slash 대각선 베기(번갈아 되베기) · bash 크게 가로 휘두르기 · chop 머리 위에서 내려찍기
   //  dmg: 몸통 피해(머리는 1.5배) · reach: 닿는 거리(m) · wind/strike/rec: 젖히기·휘두르기·되돌리기(초) · arc: 맞는 부채꼴 반각(도)
@@ -139,7 +141,7 @@ const AMMO_NAMES = { a556: '5.56', a762: '7.62', a9: '9mm', a12: '12G', a300: '.
 const CASE_KIND = { a556: '556', a762: '762', a9: '9', a12: 'hull', a300: '300', a45: '45', a50: '50' };
 for (const id in ITEMS) { const d = ITEMS[id]; if (d.type === 'weapon') d.auto = d.modes.includes('auto') || d.modes.includes('slow'); }
 // v22 투척 무기 순서 (T 로 바꾸기·빠른 선택) · 근접 무기
-const THROWS = ['frag', 'impact', 'molotov', 'zonegren', 'flash', 'smoke'];
+const THROWS = ['frag', 'impact', 'molotov', 'zonegren', 'flash', 'smoke', 'fwork'];
 // 아이콘이 가로로 긴 것 (총·근접 무기)
 const wideItem = (id) => !!ITEMS[id] && (ITEMS[id].type === 'weapon' || ITEMS[id].type === 'melee');
 // 사격 모드
@@ -475,7 +477,7 @@ const LOOT = { // 무기 비중: 무기마다 탄약 2묶음이 같이 생기므
 const ATT_TABLE = [['comp', 9], ['brake', 6], ['supp', 5], ['fhide', 7], ['choke', 5], ['extmag', 9], ['qmag', 9], ['eqmag', 4],
   ['grip', 5], ['lgrip', 4], ['tgrip', 4], ['hgrip', 4], ['kgrip', 4], ['agrip', 4], ['sttac', 5], ['sthvy', 5], ['stfold', 5], ['cheek', 6], ['loops', 5]];
 // v22 투척 무기·회복·근접 무기 비중
-const THROW_TABLE = [['frag', 34], ['smoke', 19], ['impact', 14], ['molotov', 15], ['flash', 10], ['zonegren', 8]];
+const THROW_TABLE = [['frag', 34], ['smoke', 19], ['impact', 14], ['molotov', 15], ['flash', 10], ['zonegren', 8], ['fwork', 13]];
 const HEAL_TABLE = [['bandage', 42], ['firstaid', 27], ['medkit', 7], ['drink', 16], ['pills', 8]];
 const MELEE_TABLE = [['knife', 30], ['machete', 24], ['pan', 26], ['crowbar', 20]];
 const LVL_TABLE = { low: [[1, 70], [2, 26], [3, 4]], mid: [[1, 50], [2, 40], [3, 10]], high: [[1, 35], [2, 48], [3, 17]], top: [[1, 20], [2, 50], [3, 30]] };
@@ -516,6 +518,7 @@ function populateLoot(scene) {
     const hi = W.lootSpots.filter((s) => s.tier === 'top' || s.tier === 'high'), at = (L) => L[Math.floor(Math.random() * L.length)];
     for (let i = 0, n2 = W.big ? 3 : 1; i < n2; i++) if (Math.random() < 0.55) { const s = at(W.lootSpots); spawnItem(scene, 'flare', 1, s.x + rnd(-0.3, 0.3), s.y, s.z + rnd(-0.3, 0.3), newWeapon('flare', 1)); }
     for (let i = 0, n2 = W.big ? 5 : 1; i < n2; i++) if (Math.random() < 0.5) { const s = at(hi.length ? hi : W.lootSpots); spawnItem(scene, 'mortar', 1, s.x, lootY(s.x, s.z, s.y), s.z, newWeapon('mortar', 0)); spawnItem(scene, 'a60', 4, s.x + 0.6, s.y, s.z + 0.2); }
+    for (let i = 0, n2 = W.big ? 18 : 6; i < n2; i++) { const s = at(W.lootSpots), x = s.x + rnd(-0.5, 0.5), z = s.z + rnd(-0.5, 0.5); spawnItem(scene, 'fwork', 2, x, lootY(x, z, s.y), z); }   // v46 새해 폭죽: 표(THROW_TABLE)만으로는 섬에 두어 개뿐이라 묶음으로 더
   }
 }
 

@@ -286,7 +286,7 @@ class Brain {
       case 'vest': case 'helmet': { const g = inv.gear[d.type]; return !g ? 45 : (d.lvl > ITEMS[g.id].lvl ? 32 : 0); }
       case 'bag': { const g = inv.gear.bag; return !g ? 26 : (d.lvl > ITEMS[g.id].lvl ? 20 : 0); }
       case 'att': return attBetter(this.c, it.id) >= 0 ? 12 : 0;   // v45 가진 총에 달았을 때 지금보다 좋아지는 것만
-      case 'throw': return inv.count(it.id) < (it.id === 'frag' ? 2 : 1) && inv.room(it.id) > 0 ? (it.id === 'flash' ? 4 : 9) : 0;
+      case 'throw': if (it.id === 'fwork') return inv.count('fwork') < 1 && inv.room('fwork') > 0 ? 3 : 0; return inv.count(it.id) < (it.id === 'frag' ? 2 : 1) && inv.room(it.id) > 0 ? (it.id === 'flash' ? 4 : 9) : 0;
       case 'card': return Recall.canTake(this.c, it) && Recall.useful(it) ? 70 : 0;   // 팀원 리콜 카드
     }
     return 0;
@@ -843,6 +843,7 @@ class Brain {
     c.combatFacing = false; c.aiming = false; c.sprint = false;
     let wantStance = 'stand';
     const tgt = this.target, tr = tgt && this.aware.get(tgt);
+    if (!tgt && c.inv.items.fwork && !c.nadeQ && !c.heal && Math.random() < dt * 0.008) this.throwAt({ x: c.pos.x + Math.sin(c.yaw) * 9, z: c.pos.z + Math.cos(c.yaw) * 9 }, 'fwork');   // v46 주운 새해 폭죽을 가끔 쏘아 올림 (그 자리가 드러남)
     switch (this.state) {
       case 'LANDING': case 'DEAD': break;
       case 'MORTAR': case 'FLARE': wantStance = this.armsUpdate(dt); break;   // v37.9 박격포 설치·포격 / 신호탄 (07_bot_arms.js)

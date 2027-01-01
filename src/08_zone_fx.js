@@ -23,7 +23,7 @@ const ZoneFx = (() => {
   const q = () => QB[SETTINGS.quality] || QB.medium;
   // 번개 한 줄기 = 몸통 TP 점 + 가지 2개 × BP 점 → 카메라를 보는 띠 (점마다 정점 2개)
   const TP = 22, BP = 9, NPT = TP + BP * 2, NV = NPT * 2;
-  const U = { uT: { value: 0 }, uS: { value: 0 }, uSurge: { value: -99 }, uCam: { value: new THREE.Vector3() }, uZC: { value: new THREE.Vector2() }, uPx: { value: 0.002 }, uScale: { value: 600 }, uH: { value: 7 }, uFq: { value: 0.21 }, uP: { value: new THREE.Vector4() }, uQ: { value: new THREE.Vector4() } };
+  const U = { uDn: { value: 0 }, uT: { value: 0 }, uS: { value: 0 }, uSurge: { value: -99 }, uCam: { value: new THREE.Vector3() }, uZC: { value: new THREE.Vector2() }, uPx: { value: 0.002 }, uScale: { value: 600 }, uH: { value: 7 }, uFq: { value: 0.21 }, uP: { value: new THREE.Vector4() }, uQ: { value: new THREE.Vector4() } };
   // 흐름 위상: 셰이더에서 uT×(uS 에 따른 빠르기)로 계산하면 uS 가 바뀌는 동안 위상이 T 에 비례해 튀어(경기 후반일수록) 벽 전체가 깜빡인다 → 여기서 dt 로 쌓고 주기에 맞춰 감는다
   const PH = [0, 0, 0, 0, 0];
   const HIT = [0, 1, 2, 3].map(() => new THREE.Vector4(0, -999, 0, -99)), HK = [0, 0, 0, 0];
@@ -50,7 +50,8 @@ float h11(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return f
   // ---------- 벽 ----------
   const WV = `varying vec3 vW;
 void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
-  const WF = `uniform float uT; uniform float uS; uniform vec4 uP; uniform vec4 uQ; uniform float uSurge; uniform vec3 uCam; uniform vec2 uZC; uniform vec4 uHit[4]; uniform float uHk[4];
+  // uDn: v46 시간대 「첫 해돋이」 1 · 나머지 0 — 먼 벽의 푸른 막이 별과 떠오르는 해를 덮지 않게 얇게 (40m 안쪽과 꼭대기 · 땅 선은 그대로)
+  const WF = `uniform float uT; uniform float uDn; uniform float uS; uniform vec4 uP; uniform vec4 uQ; uniform float uSurge; uniform vec3 uCam; uniform vec2 uZC; uniform vec4 uHit[4]; uniform float uHk[4];
 varying vec3 vW;
 ${NZ}
 void main() {
@@ -91,14 +92,15 @@ void main() {
   float hit = 0.0;
   for (int i = 0; i < 4; i++) { float a = uT - uHit[i].w; if (a >= 0.0 && a < 0.7) { float d = distance(vW, uHit[i].xyz); hit += uHk[i] * exp(-a * 8.0) * (exp(-d * d / 40.0) * 0.9 + exp(-d * 0.09) * 0.1); } }
   vec3 base = mix(vec3(0.09, 0.26, 0.92), vec3(0.42, 0.24, 1.0), smoothstep(0.55, 0.9, pl) * 0.55);
-  float al = (0.15 + pl * 0.07 + uS * 0.035 + fr * 0.2) * bodyA;
-  float e = vv * 1.2 + bd + crest + surge + hit + fr * fr * (0.12 + uS * 0.14) * farK;
+  float thin = 1.0 - 0.72 * uDn * smoothstep(40.0, 170.0, dc);
+  float al = (0.15 + pl * 0.07 + uS * 0.035 + fr * 0.2) * bodyA * thin;
+  float e = vv * 1.2 * (0.4 + 0.6 * thin) + bd * thin + crest * (0.6 + 0.4 * thin) + surge + hit + fr * fr * (0.12 + uS * 0.14) * farK * thin;
   vec3 hot = mix(vec3(0.25, 0.62, 1.0), vec3(0.85, 0.95, 1.0), clamp(vv * 0.7 + hit * 0.5 + surge * 0.3, 0.0, 1.0));
   gl_FragColor = vec4((base * al + hot * e * 0.8) * cut, clamp(al + e * 0.22, 0.0, 0.85) * cut);
 }`;
   // 바탕은 보통 섞기(뒤가 비침) + 빛은 더하기 — 미리 곱한 알파 (ONE, 1-알파)
   function wallMat() {
-    if (!wallM) wallM = new THREE.ShaderMaterial({ uniforms: { uN: { value: noiseTexture() }, uT: U.uT, uS: U.uS, uP: U.uP, uQ: U.uQ, uSurge: U.uSurge, uCam: U.uCam, uZC: U.uZC, uHit: { value: HIT }, uHk: { value: HK } }, defines: { Q: q().def },
+    if (!wallM) wallM = new THREE.ShaderMaterial({ uniforms: { uN: { value: noiseTexture() }, uDn: U.uDn, uT: U.uT, uS: U.uS, uP: U.uP, uQ: U.uQ, uSurge: U.uSurge, uCam: U.uCam, uZC: U.uZC, uHit: { value: HIT }, uHk: { value: HK } }, defines: { Q: q().def },
       vertexShader: WV, fragmentShader: WF, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
     const d = q().def; if (wallM.defines.Q !== d) { wallM.defines.Q = d; wallM.needsUpdate = true; }
@@ -343,7 +345,7 @@ void main() {
   // quiet: 결산 화면(경기는 멈췄지만 장면은 계속 그림) — 시간·흐름만 흘려 떠 있던 번개·불티가 멈춘 채 남지 않게, 새 번개·소리는 없음
   function update(dt, quiet) {
     const Z = Zone.cur, cam = G.camera; if (!Z || !sc || !bo) return;
-    T += dt; U.uT.value = T;
+    T += dt; U.uT.value = T; U.uDn.value = typeof Dawn !== 'undefined' && Dawn.on ? 1 : 0;
     const st = Zone.state, warm = st === 'wait' && Zone.next && Zone.timer < 10 ? (10 - Math.max(0, Zone.timer)) * 0.03 : 0;
     const tgt = st === 'shrink' ? 1 : st === 'final' ? 0.8 : warm;
     S += (tgt - S) * Math.min(1, dt * (tgt > S ? 1.6 : 0.8)); U.uS.value = S;

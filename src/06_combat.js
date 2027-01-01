@@ -1173,6 +1173,7 @@ function detonate(p) {
     case 'impact': explode(p, 6.5, BLAST_DMG.impact, 6, 320, 0.5); break;
     case 'molotov': Hazard.fire(p); break;
     case 'zonegren': Hazard.field(p); break;
+    case 'fwork': Popper.go(p); break;   // v46 새해 폭죽 (피해 없음)
     case 'flash': flashBang(p); break;
     default: { const D = p.skin && ItemSkin.shapeOf(p.skin); SMOKES.push(FX.smoke(p.x, p.y, p.z, D && D.smoke, ThrowFx.of(p))); }   // v26 연막탄 스킨: 연기 색만 (짙기·크기·시간은 같음) · v30.8 색·무늬(알파 그대로)·작은 장식
   }
@@ -1185,6 +1186,7 @@ function detonateLook(p) {
     case 'impact': FX.explosion(p.x, p.y, p.z, 0.5, th); Audio.explosion(p, 0.85); break;
     case 'molotov': Hazard.fire(p); break;
     case 'zonegren': Hazard.field(p); break;
+    case 'fwork': Popper.go(p, true); break;
     case 'flash': FX.flashBurst(p.x, p.y + 0.2, p.z, th && th.flash || 0xffffff); Audio.flashbang(p); break;
     default: { const D = p.skin && ItemSkin.shapeOf(p.skin); SMOKES.push(FX.smoke(p.x, p.y, p.z, D && D.smoke, th)); }
   }
@@ -1456,7 +1458,7 @@ const FX = (() => {
     }
   }
   function puff(x, y, z, color, size, life, grow, vy) {
-    if (!scene) return;
+    if (!scene) return; if (Dawn.on) color = Dawn.dim(color);   // v46 밤: 잿빛 먼지 · 연기는 어둡게 (08_dawn.js)
     if (G.dm && G.dm.derby && DFX.on) return DFX.puff(x, y, z, color, size, life, grow, vy);   // v44 차량 난투: 입자 묶음으로 (16대여도 그리기 한 번)
     const d = dots[di++ % dots.length];
     d.s.position.set(x, y, z); d.s.material.color.setHex(color); d.s.scale.setScalar(size); d.s.visible = true;
@@ -1535,7 +1537,7 @@ const FX = (() => {
     for (let i = 0; i < 16; i++) {
       const a = Math.random() * TAU, r = Math.random(), oy = Math.random() * 0.8;
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: T ? ThrowFx.smokeTint(T, i, oy) : tint || 0xd8dad6, transparent: true, opacity: 0, depthWrite: false }));
-      s.userData = { ox: Math.cos(a) * r, oz: Math.sin(a) * r, oy }; g.add(s); parts.push(s);
+      if (Dawn.on) Dawn.shade(s.material.color); s.userData = { ox: Math.cos(a) * r, oz: Math.sin(a) * r, oy }; g.add(s); parts.push(s);   // v46 밤에는 연막도 어둡게
     }
     g.position.set(x, y, z); scene.add(g);
     return { x, y, z, r: 0, t: 0, life: 18, g, parts, th: T };

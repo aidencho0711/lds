@@ -1526,6 +1526,7 @@ vec3 gsHue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) -
 	if (gsMode > 1.5) diffuseColor.rgb = (gsRole > 3.5 ? gsTriS(uHeadPat, vOP, gsNrm, uHeadSc) : gsTri(uPat, vOP, gsNrm)) * gsDet;
 	else if (gsMode > 0.5) diffuseColor.rgb = (gsRole < 0.5 ? uBodyCol : gsRole < 1.5 ? uFurnCol : gsRole < 2.5 ? uSteelCol : uHeadCol) * gsDet;
 	if (gsR > 6.5 && gsR < 7.5) diffuseColor.rgb = uEnCol * 0.3;
+	if (uGlowAnim > 55.5 && uGlowAnim < 56.5 && gsMode > 0.5) { float gsS = uRise > 1.5 ? 0.62 : clamp(uRise, 0.0, 1.0); diffuseColor.rgb *= mix(vec3(0.5, 0.56, 0.78), vec3(1.22, 1.08, 0.92), gsS); }	// FIRST LIGHT: 새벽엔 어둡고 푸르게, 해가 뜨면 따뜻하게
 `;
   // 부속품 kd 4(황동)는 금속, 5·6(고무·천·칠 — 흰 털·잎·띠)은 금속감 없이 (부속품은 재질 하나를 같이 쓰므로)
   const F_MR = `
@@ -1587,6 +1588,20 @@ vec3 gsHue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) -
 		if (uGlowAnim > 49.5 && uGlowAnim < 53.5) {
 			if (uGlowAnim < 51.5) { float gsL = step(50.5, uGlowAnim), gsW = 0.5 + 0.5 * sin(uTime * (1.5 + 0.7 * gsL) - vOP.z * 15.0 + sin(vOP.z * 6.0 + vOP.y * 24.0 + uTime * 0.6) * 1.3); gsA = 0.16 + (0.7 + 0.45 * gsL) * gsW * gsW * gsW; gsGC = mix(uGlowCol, vec3(0.8, 0.95, 1.0), (0.35 + 0.3 * gsL) * pow(gsW, 6.0)); }
 			else { float gsL = step(52.5, uGlowAnim), gsD = abs(vOP.z - 0.02), gsB = fract(uTime * (0.5 + 0.12 * gsL) - gsD * 0.9), gsP = exp(-gsB * 9.0) + 0.7 * exp(-abs(gsB - 0.2) * 16.0); gsA = 0.24 + 0.95 * gsP; gsGC = mix(uGlowCol, vec3(1.0, 0.72, 0.74), 0.4 * gsP * gsL); }
+		}
+		// 새해 「첫 해」 빛 54~58 (05_models_gskin_ny.js): 54 나전칠기 · 55 불꽃놀이 밤하늘 · 56 FIRST LIGHT · 57 RED RAM · 58 MIDNIGHT BELL
+		if (uGlowAnim > 53.5 && uGlowAnim < 58.5) {
+			vec3 gsV = normalize(vViewPosition);
+			if (uGlowAnim < 54.5) { float gsF = 1.0 - clamp(dot(normal, gsV), 0.0, 1.0), gsH = fract(gsG3.g * 2.1 + gsF * 1.25 + dot(gsNrm, vec3(0.31, 0.53, 0.71)) * 0.35 + vOP.z * 0.8); gsGC = mix(vec3(0.72, 0.9, 0.84), 0.5 + 0.5 * cos(6.283 * (gsH + vec3(0.02, 0.36, 0.62))), 0.62); gsA = 0.42 + 0.5 * gsF + 0.28 * pow(0.5 + 0.5 * sin(uTime * 0.8 + gsG3.g * 40.0), 6.0); }	// 자개: 보는 각도와 조각마다 다른 결로 옥빛 · 분홍 · 보랏빛
+			else if (uGlowAnim < 55.5) {	// 불꽃: R 가운데에서의 거리 · G 차례 · B 살 — 씨가 톡 → 살이 뻗고 → 끝에서 반짝이며 스러짐
+				float gsT = fract(uTime * 0.17 + gsG3.g * 1.02), gsN = floor(uTime * 0.17 + gsG3.g * 1.02), gsFr = 1.0 - pow(1.0 - clamp(gsT / 0.3, 0.0, 1.0), 2.6), gsR0 = gsG3.r * 1.06, gsHd = smoothstep(0.2, 0.0, abs(gsR0 - gsFr)) * step(gsT, 0.34), gsTl = smoothstep(gsFr + 0.02, gsFr - 0.02, gsR0) * smoothstep(0.78, 0.28, gsT) * mix(1.0, smoothstep(0.1, 0.9, gsR0 + 0.25), smoothstep(0.2, 0.6, gsT));
+				float gsTw = 0.55 + 0.45 * step(0.45, gsHash(vec3(floor(vOP.zy * 260.0), floor(uTime * 14.0)))), gsC = fract(gsG3.g * 7.3 + gsN * 0.37); vec3 gsK = gsC < 0.2 ? vec3(1.0, 0.72, 0.3) : gsC < 0.4 ? vec3(1.0, 0.34, 0.3) : gsC < 0.6 ? vec3(0.36, 0.78, 1.0) : gsC < 0.8 ? vec3(1.0, 0.5, 0.8) : vec3(0.5, 1.0, 0.62);
+				gsGC = mix(gsK, vec3(1.0, 0.95, 0.82), 0.7 * gsHd + 0.25 * smoothstep(0.35, 0.0, gsR0)); gsG = smoothstep(0.12, 0.6, gsG3.b) + 0.16 * smoothstep(1.0, 0.1, gsR0) * step(0.004, gsG3.g) * gsHd; gsA = 0.07 + 1.5 * gsHd + 0.95 * gsTl * mix(1.0, gsTw, smoothstep(0.25, 0.5, gsT)); }
+			else if (uGlowAnim < 56.5) {	// 해돋이: uRise 0(새벽) → 1(해가 다 뜸). R 해 · 햇살 · G 능선 · 구름 · B 물결
+				float gsS = uRise > 1.5 ? 0.62 : clamp(uRise, 0.0, 1.0), gsY = smoothstep(-0.07, 0.07, vOP.y), gsUp = smoothstep(gsY * 0.75, gsY * 0.75 + 0.3, gsS), gsW = 0.5 + 0.5 * sin(uTime * 1.5 - vOP.z * 30.0 + sin(vOP.y * 60.0));
+				vec3 gsDn = mix(vec3(1.0, 0.36, 0.2), vec3(1.0, 0.8, 0.42), gsS); gsGC = gsDn * gsG3.r * (0.06 + 1.15 * gsUp * gsS) + mix(vec3(0.3, 0.42, 0.9) * 0.3, gsDn * 0.85, gsUp) * gsG3.g * (0.3 + 0.5 * gsUp) + mix(vec3(0.24, 0.42, 0.95) * 0.34, vec3(1.0, 0.78, 0.46) * 0.75, gsS * gsW) * gsG3.b * (0.35 + 0.65 * gsW); gsG = 1.0; gsA = 0.8 + 0.3 * gsS; }
+			else if (uGlowAnim < 57.5) { float gsN = gsHash(floor(vOP * 62.0)), gsW = 0.5 + 0.5 * sin(uTime * (1.1 + gsN * 1.3) + gsN * 6.283 - vOP.z * 7.0), gsB = 0.5 + 0.5 * sin(uTime * 1.25 + vOP.z * 2.0); gsGC = mix(vec3(1.0, 0.2, 0.06), vec3(1.0, 0.62, 0.22), gsW * gsW) * gsG3.r * (0.22 + 0.9 * gsW * gsW * (0.55 + 0.45 * gsB)) + vec3(1.0, 0.68, 0.28) * gsG3.g * (0.08 + 0.3 * pow(0.5 + 0.5 * sin(uTime * 0.9 - vOP.z * 11.0), 6.0)); gsG = 1.0; gsA = 1.0; }	// 양털 골의 불씨가 숨 쉬듯 달아오름 · 금테를 따라 윤이 흐름
+			else { float gsD = abs(vOP.z - 0.06), gsP = fract(uTime * 0.24), gsE = exp(-gsP * 3.0), gsR0 = smoothstep(0.05, 0.0, abs(gsD - gsP * 0.9)) + 0.55 * smoothstep(0.04, 0.0, abs(gsD - gsP * 0.9 + 0.11)) * step(0.11, gsP * 0.9), gsQ = gsG3.r * (0.2 + 1.35 * gsE * gsR0 + 0.26 * gsE) + gsG3.g * (0.24 + 0.9 * gsR0 * gsE); gsGC = mix(uGlowCol, vec3(1.0, 0.86, 0.58), clamp(gsR0 * gsE * 0.8, 0.0, 1.0)) * gsQ; gsG = 1.0; gsA = 1.0; }	// 종소리: 가운데에서 울림 고리가 양 끝으로 번지며 잦아듦
 		}
 		totalEmissiveRadiance += gsGC * gsG * uGlowAmt * gsGM * (gsA + uFlash * 1.8);
 	}
@@ -1866,6 +1881,9 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a, vB = 1.0;
     const sq = fx.kind === 'glitch';
     for (let i = 0; i < 4; i++) { const sp = 1 + Math.random() * 2; _r.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(1.2); emit(P, _p, _d.x * sp + _r.x, _d.y * sp + _r.y + (fx.kind === 'ember' ? 0.6 : 0), _d.z * sp + _r.z, pick(fx), (0.007 + Math.random() * 0.006) * k, 0.12 + Math.random() * 0.12, { sq, drag: 5, g: fx.kind === 'ember' ? -1.5 : 0 }); }
   }
+  // 다른 파일이 더하는 EXCLUSIVE 연출 (05_models_gskin_ny.js): EXT[fx.kind] = { idle(I, g, dt) · mote(I, g, vm, m, k, P) · shot(I, s) · reload(I, g, c, phase, s) · start(I, s, g) · insp(I, s, g, u, dt, vm, k, P, m) · stop(I, s) }
+  const EXT = {}, extOf = (I) => (I.d.ny && I.d.fx ? EXT[I.d.fx.kind] : null);
+  const shotAt = () => ({ p: _p, d: _d });   // 쏘는 순간의 총구 자리 · 방향 (SHOT 을 밖에서 더할 때)
   function shot(g, c) {
     const I = g && g.userData.skin, fx = I && (I.d.fx || I.d.lite); if (!fx) return;
     const fk = attMul(g.userData, 'flashMul'), dim = fk < 0.08 ? 2 : fk < 0.3 ? 1 : 0;   // v45.3 소염기(1) · 소음기(2): 총구에서 터지는 색 화염은 없음 (몸체 빛은 그대로 · 소음기는 얹는 소리도 없음)
@@ -1877,6 +1895,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a, vB = 1.0;
     _p.set(0, m.boreY, m.muzzleZ + 0.015); g.localToWorld(_p); _d.set(0, m.boreY, m.muzzleZ + 1); g.localToWorld(_d); _d.sub(_p).normalize();
     if (fx.lite) { if (!dim) liteShot(pool(sc), k, fx); return; }
     if (!dim) (SHOT[fx.shot || fx.kind] || SHOT.ember)(pool(sc), k, fx);
+    const X = extOf(I); if (X && X.shot) X.shot(I, { P: pool(sc), k, p: _p.clone(), d: _d.clone(), dim, vm, c });
     if (dim < 2 && typeof Audio !== 'undefined' && Audio.skinFx) Audio.skinFx('shot', fx.kind, c && !own(c) ? c.pos : null, own(c));
   }
   // ---------- 꺼내기·넣기 (빛 띠) ----------
@@ -1961,13 +1980,14 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a, vB = 1.0;
   //           SERAPH = 날개를 끝까지 펼침 · APOCALYPSE = 코어 과부하 · DYNASTY = 왕실 문장이 위에서 빛나며 돎 · OMEGA = 전기 폭주 + 마젠타 띠
   function corePos(I, g, out) { const core = I.parts && I.parts.find((p) => p.core); if (core) core.outer.getWorldPosition(out); else { out.set(0, g.userData.meta.boreY, lerp(I.z0, I.z1, 0.45)); g.localToWorld(out); } return out; }
   function epsIdle(I, g, dt) {
+    const X = extOf(I); if (X) { if (X.idle) X.idle(I, g, dt); return; }
     if (I.d.fx.kind !== 'seraph' || !I.deco) return;
     I.wingT = (I.wingT || Math.random() * 3) + dt; const cyc = 6, t = I.wingT % cyc;
     const k = I.wingHold ? Math.min(1, (I.wingK || 0) + dt * 3) : t < 1.6 ? Math.sin(Math.min(1, t / 1.6) * Math.PI) : 0; I.wingK = k;
     for (const e of I.deco) if (e.kind === 'wings') { e.mesh.scale.setScalar(Math.max(0.001, 0.2 + 0.8 * k)); e.mat.opacity = 0.75 * k; e.mesh.visible = k > 0.01 && (!I.sweep); }
   }
   function epsMote(I, g, vm, m, k, P, col, kind) {
-    const rnd2 = Math.random;
+    const rnd2 = Math.random, X = extOf(I); if (X && X.mote) { X.mote(I, g, vm, m, k, P); return; }
     if (kind === 'celestial') { I.moteT = vm ? 0.1 : 0.2; const a = rnd2() * TAU, r = 0.05 + rnd2() * 0.05; _p.set(Math.cos(a) * r, m.boreY + Math.sin(a) * r, lerp(I.z0, I.z1, 0.3 + rnd2() * 0.4)); g.localToWorld(_p); emit(P, _p, 0, 0.005, 0, col, (0.004 + rnd2() * 0.004) * k, 0.7, { grow: -0.5 }); }
     else if (kind === 'divine') { I.moteT = vm ? 0.12 : 0.24; corePos(I, g, _p); emit(P, _p, (rnd2() - 0.5) * 0.03, 0.05 + rnd2() * 0.06, (rnd2() - 0.5) * 0.03, col, (0.004 + rnd2() * 0.003) * k, 0.6, { sq: rnd2() < 0.5 }); }
     else if (kind === 'infernal') { I.moteT = vm ? 0.07 : 0.14; _p.set((rnd2() - 0.5) * 0.04, m.boreY + (rnd2() - 0.5) * 0.04, lerp(I.z0, I.z1, rnd2() * 0.6)); g.localToWorld(_p); _r.set(0, 0.02, 0.18); _r.transformDirection(g.matrixWorld).multiplyScalar(0.18); emit(P, _p, _r.x, _r.y + 0.04, _r.z, col, (0.004 + rnd2() * 0.004) * k, 0.5 + rnd2() * 0.3, { g: -0.3 }); }
@@ -2062,12 +2082,13 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a, vB = 1.0;
   //          WHITE CHRISTMAS = 스노글로브가 총을 감싸고 안에서 눈보라 + 서리 띠
   const XM_CONF = [0xff3a4a, 0x3aff7a, 0xffd65a, 0xffffff, 0x4aa8ff];
   function xmInspStart(I, s, g, vm) {
-    const kind = I.d.fx.kind;
+    const kind = I.d.fx.kind, E = extOf(I); if (E) { s.ext = E; E.start(I, s, g, vm); return; }
     if (typeof GunDeco !== 'undefined' && GunDeco.xmas) s.xm = GunDeco.xmas(g, I.d, own(s.c) && typeof Eco !== 'undefined' ? Eco.serialOf(I.id) : '', kind);
     s.popped = false; s.bells = 0;
     if (kind === 'xsnow') { scan(I, s.dur * 0.75, 0xcff4ff, true); s.scan = true; }
   }
   function xmInsp(I, s, g, u, dt, vm, k, P, m) {
+    if (s.ext) { s.ext.insp(I, s, g, u, dt, vm, k, P, m); return; }
     const kind = I.d.fx.kind, X = s.xm, L = I.z1 - I.z0, zc = (I.z0 + I.z1) / 2;
     const inK = clamp(u / 0.12, 0, 1), outK = clamp((1 - u) / 0.14, 0, 1), vis = Math.min(inK, outK);
     if (X) {
@@ -2461,6 +2482,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a, vB = 1.0;
       const vm = isVM(sc), k = vm ? 1 : 2.4, P = pool(sc), m = g.userData.meta;
       if (I.d.mo) { moReload(I, g, c, phase, ev, vm, k, P, m); continue; }
       if (I.d.upg) { if (typeof GunUpg !== 'undefined') GunUpg.reload(I, g, c, phase, ev, vm, k, P, m); continue; }
+      const X = extOf(I); if (X) { if (X.reload) X.reload(I, g, c, phase, { vm, k, P, m, act: () => ACTIVE.add(I) }); continue; }
       if (kind === 'zero' && phase === 'start') scan(I, 0.5, 0x3ff5ff);
       else if (kind === 'chaos' && phase === 'mag') {
         const core = I.parts && I.parts.find((p) => p.core); if (core) core.outer.getWorldPosition(_q); else { _q.set(0, m.boreY, lerp(I.z0, I.z1, 0.4)); g.localToWorld(_q); }
@@ -2489,6 +2511,7 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a, vB = 1.0;
     if (I.insp.plate) { I.g.remove(I.insp.plate); I.insp.plate.material.dispose(); }
     if (I.insp.kit && I.parts) for (const p of I.parts) if (!p.spin) p.inner.position.set(0, 0, 0);
     if (I.insp.xm && typeof GunDeco !== 'undefined') GunDeco.xmasDispose(I.insp.xm);
+    if (I.insp.ext) I.insp.ext.stop(I, I.insp);
     if (I.insp.mo && I.scan) { I.scan = null; I.U.uScanOn.value = 0; }
     if (I.insp.sun) { I.g.remove(I.insp.sun); I.insp.sun.material.dispose(); }
     if (I.insp.mo && I.U.uRise && !I.rise && !I.mod) I.U.uRise.value = 9;
@@ -2610,5 +2633,5 @@ void main() { vec2 q = gl_PointCoord - 0.5; float a, vB = 1.0;
   const short = (gun) => (ITEMS[gun] ? ITEMS[gun].name.replace(/(\s[가-힣]+)+$/, '') : gun);
   const name = (id) => { const d = GSKINS[id]; return d ? `${short(d.gun)} · ${d.name}` : ''; };
   const tracerCol = (g) => { const I = g && g.userData.skin; return I && I.d.fx ? I.d.fx.tr : 0; };
-  return { apply, dress, shot, draw, holster, update, reload, inspect, inspectStop, vmMo, rlMo, name, short, tracerCol, texOf, PRISM, fx: { pool, emit }, PAT2, GLOW, scan, sceneOf, shown, isVM, get time() { return TIME.value; }, _active: ACTIVE, _pools: POOLS, _idle: IDLE, _st: STATIC, _tx: TEX };
+  return { apply, dress, shot, draw, holster, update, reload, inspect, inspectStop, vmMo, rlMo, name, short, tracerCol, texOf, PRISM, fx: { pool, emit }, PAT2, GLOW, EXT, SHOT, shotAt, scan, sceneOf, shown, isVM, get time() { return TIME.value; }, _active: ACTIVE, _pools: POOLS, _idle: IDLE, _st: STATIC, _tx: TEX };
 })();

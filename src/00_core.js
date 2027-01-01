@@ -127,6 +127,8 @@ const PERF = { on: false, lv: 0, rs: 1, vf: 1, lrs: 1, half: false };
 const renderPR = () => clamp(QUALITY[SETTINGS.quality].pr * (SETTINGS.resScale || 1) * (PERF.on ? PERF.rs : PERF.lrs), 0.3, Math.max(1, window.devicePixelRatio || 1));
 
 let STATS = Object.assign({ matches: 0, wins: 0, kills: 0, xp: 0, best: 99, recent: [] }, store.get('stats', {}));
+// v46 새해 업데이트 전에 이 기기로 접속한 적이 있는가 (크리스마스 로비 — 10_lobbies_ny.js NYGate) · 아무것도 저장하기 전에 한 번 보고 적어 둠
+const DEV_OLD = (() => { let m = store.get('ny27', null); if (!m) { m = ['stats', 'settings', 'account', 'guestBackup'].some((k) => store.get(k, null)) ? 'old' : 'new'; store.set('ny27', m); } return m === 'old'; })();
 // 데스매치 전적은 배틀로얄 전적(경기·우승·처치)과 따로 센다 — 경험치만 공유
 const DM_STATS0 = { matches: 0, wins: 0, kills: 0, deaths: 0 };
 if (!STATS.dm) STATS.dm = Object.assign({}, DM_STATS0);

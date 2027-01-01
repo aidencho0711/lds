@@ -64,7 +64,7 @@ const DM = (() => {
     G.camera.far = far + 200; G.camera.updateProjectionMatrix(); sc.add(G.camera);
     G.muzzleLight = SETTINGS.quality === 'low' ? null : new THREE.PointLight(0xffb060, 0, 9, 2);
     if (G.muzzleLight) sc.add(G.muzzleLight);
-    VM.hemi.color.setHex(t.hemiS); VM.hemi.groundColor.setHex(t.hemiG); VM.dir.color.setHex(t.sun); VM.dir.intensity = t.sunI * 0.8; VM.hemi.intensity = t.hemiI * 0.9;
+    VM.hemi.color.setHex(t.hemiS); VM.hemi.groundColor.setHex(t.hemiG); VM.dir.color.setHex(t.sun); VM.dir.intensity = t.sunI * 0.8; VM.hemi.intensity = t.hemiI * 0.9; Dawn.bind(sc, t);
     G.focusRing = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.36, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf0c060, transparent: true, opacity: 0.6, depthWrite: false }));
     G.focusRing.visible = false; sc.add(G.focusRing);
     setMapSize(arenaId, cfg.an);

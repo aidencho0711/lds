@@ -850,7 +850,7 @@ function beginHeal(c, id) {
 //  수류탄은 핀을 뽑고 7초, 연막탄은 3초 뒤 터진다. 쥐고 있다가 시간이 다 되면 손에서 터진다
 //  v22: 화염병·충격 수류탄은 닿는 곳에서 바로 (쥐고 있어도 손에서 터지지 않음) · 떼면 팔을 휘둘러 THROW_REL 초 뒤 손을 떠남(06_combat.js queueThrow)
 const THROW_POWER = 17;
-const NADE_WORD = { frag: '폭발', smoke: '연막', zonegren: '자기장', flash: '섬광' };
+const NADE_WORD = { frag: '폭발', smoke: '연막', zonegren: '자기장', flash: '섬광', fwork: '불꽃' };
 const _tpo = new THREE.Vector3(), _tpd = new THREE.Vector3();
 function throwOrigin(p, o, d) { G.camera.getWorldDirection(d); p.eye(o); o.addScaledVector(d, 0.5); return o; }
 const throwPower = (type) => THROW_POWER * ((ITEMS[type] && ITEMS[type].power) || 1);
@@ -895,7 +895,7 @@ function updateThrow(p, dt) {
 // 궤적 미리보기: 실제 투척물과 같은 물리로 첫 충돌 지점까지 (튕겨 굴러가는 것은 제외)
 const ThrowViz = (() => {
   const MAXP = 160; let pts = null, ring = null, dot = null, scene = null, area = null;
-  const RING_COL = { frag: 0xff8a3d, impact: 0xffb03d, molotov: 0xff5a1a, zonegren: 0x5ab4ff, flash: 0xffffff, smoke: 0xe8eef2 }, AREA_R = { molotov: 3.6, zonegren: 5.5 };
+  const RING_COL = { frag: 0xff8a3d, impact: 0xffb03d, molotov: 0xff5a1a, zonegren: 0x5ab4ff, flash: 0xffffff, smoke: 0xe8eef2, fwork: 0xffd070 }, AREA_R = { molotov: 3.6, zonegren: 5.5 };
   function init(sc) {
     scene = sc;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXP * 3), 3));

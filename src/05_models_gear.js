@@ -225,8 +225,10 @@ const Gear = (() => {
     if (cup) put(g, pillow(0.05, 0.02, 0.016, [0.5, 0.6, 0.6], [0, 0, 0.1], [3, 2, 2]), P.pad, 0, -0.034, 0.053, -0.95, 0, 0);   // 턱받이
   }
   // 헬멧 장식 (스킨): c·r = 껍데기, rim = 테두리, front = 코(빨간 빛) 자리 [x, y, z]
+  const EXT = { helm: {}, pack: {} };   // v46 뒤 파일이 더하는 헬멧 · 가방 장식 (05_models_gear_ny.js)
   function decoHelm(g, P, c, r, rim, front) {
     const D = P.deco; if (!D) return;
+    if (EXT.helm[D]) { EXT.helm[D](g, P, c, r, rim, front); return; }
     const ty = c[1] + r[1];
     if (D === 'santa') {
       // v42: 털 테는 털 다발이 울퉁불퉁한 두툼한 고리 · 꼬리는 공 다섯 개 대신 굵기가 줄며 처지는 매끈한 관 · 폭신한 방울
@@ -550,6 +552,7 @@ const Gear = (() => {
   // 가방 장식 (스킨)
   function decoPack(g, P, B) {
     const D = P.deco; if (!D) return;
+    if (EXT.pack[D]) { EXT.pack[D](g, P, B, B.top + (B.h >= 0.5 ? 0.1 : B.h >= 0.44 ? 0.026 : 0)); return; }
     // v42 덮개 윗면 높이 (2레벨 · 3레벨 가방은 위에 덮개가 올라앉음 → 위 장식은 그 위에)
     const lidY = B.top + (B.h >= 0.5 ? 0.1 : B.h >= 0.44 ? 0.026 : 0);
     if (D === 'bow') {
@@ -765,6 +768,7 @@ const Gear = (() => {
       }
       // 꼬리 쪽 얇은 날
       for (let i = 0; i < N; i++) { const t = (i + 0.5) / N - 0.5, a = t * span, x = Math.sin(a) * R, y = H + Math.cos(a) * R - R; A(G, BX(2 * R * Math.sin(span / N / 2), 0.03, 0.4), cellM(i), x, y - 0.05, 0.35 - chord / 2 - 0.15, 0, 0, -a); }
+      if (sk.kite && EXT.kite) EXT.kite(G, { R, H, span, chord, th });
     });
     // 줄: 칸 경계 아래 3곳 → 같은 쪽 어깨 고리
     const pts = [], N = 9, R = 4.6, span = 1.5, H = 4.6;
@@ -790,6 +794,7 @@ const Gear = (() => {
     thumb: (slot, l, skin) => (slot === 'pack' ? make(PACKS, 'pack', l, skin, false, 0, true) : make(HELMETS, 'helmet', l, skin, false, 0, true)),
     pack: (l, skin, lo, v) => make(PACKS, 'pack', l, skin, lo, v),
     item, packBack, vestBack: (v) => VBACK[v] || -0.123, canopy, shell, skinOf,
-    build: { helmet: HELMETS, vest: VESTS, pack: PACKS },
+    build: { helmet: HELMETS, vest: VESTS, pack: PACKS }, EXT,
+    kit: { put, smooth, tint, pillow, ribbon, cord, taper, limb, star, fluff, sp, bendS, orient, rimPts, ringPts, nS, onRear, rearZ, FUR },
   };
 })();

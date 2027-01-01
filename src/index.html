@@ -158,7 +158,7 @@
       <div class="bs-tape"><div class="bs-sc" id="bsSc"></div></div>
       <div class="bs-vs">낙하 속도<span class="bs-sw"><b class="f" id="bsVf">54</b><b class="c"><i id="bsVc">5.0</i></b><b class="l">0</b></span>m/s</div>
     </div>
-    <div class="bs-ver">v45.6</div>
+    <div class="bs-ver">v46</div>
     <i class="bs-flash"></i>
     <div class="bs-stamp" aria-hidden="true">착지</div>
     <script>
@@ -572,6 +572,7 @@
         <!-- 미션: 출석 보상 · 일일 · 주간 -->
         <div class="pane panel-pane mis-pane" data-pane="mission" hidden>
           <div class="shop-top"><span class="eyebrow">미션 · 보상</span><div class="wallet" id="misWallet"></div></div>
+          <div class="mis-sec nyatt" id="nyAtt" hidden><h4>새해 출석 <small id="nyAttSub"></small></h4><div class="att-row" id="nyAttRow"></div></div>
           <div class="mis-sec"><h4>출석 보상 <small id="attSub"></small></h4><div class="att-row" id="attRow"></div></div>
           <div class="mis-sec"><h4>일일 미션 <small id="misReset"></small></h4><div class="mis-list" id="misDaily"></div><div class="mis-bonus" id="misBonus"></div></div>
           <div class="mis-sec"><h4>주간 미션 <small>매주 월요일 초기화</small></h4><div class="mis-list" id="misWeekly"></div></div>
@@ -1024,6 +1025,13 @@
       <pattern id="pt-xcandy" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f4f0e8"/><rect width="3" height="6" fill="#c8141e"/></pattern>
       <pattern id="pt-xlights" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#13281a"/><path d="M0 3q2.5 2 5 0t5 0" stroke="#050805" stroke-width=".6" fill="none"/><circle cx="2" cy="4.4" r="1.2" fill="#ff3a3a"/><circle cx="7" cy="4.4" r="1.2" fill="#ffc93a"/><circle cx="4.5" cy="8.6" r="1.2" fill="#3aa8ff"/></pattern>
       <pattern id="pt-xfrost" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#1e3d58"/><path d="M5 1.5v7M2 3.2l6 3.6M2 6.8l6-3.6" stroke="#9fe8ff" stroke-width=".8"/></pattern>
+      <pattern id="pt-nysaek" width="14" height="24" patternUnits="userSpaceOnUse"><rect width="14" height="24" fill="#f5c33a"/><rect width="2" height="24" fill="#d8343a"/><rect x="2" width="2" height="24" fill="#f3ecd9"/><rect x="4" width="2" height="24" fill="#2f8f5c"/><rect x="6" width="2" height="24" fill="#e98bb0"/><rect x="8" width="2" height="24" fill="#1f6fb0"/><rect x="12" width="2" height="24" fill="#6a2a8a"/></pattern>
+      <pattern id="pt-nycurl" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#b8282e"/><path d="M1 4.5a2 2 0 1 1 3.4-1.2A1 1 0 1 1 2.6 3" stroke="#ef7a74" stroke-width=".7" fill="none"/></pattern>
+      <pattern id="pt-nydan" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#17503f"/><rect width="12" height="1.4" fill="#d8343a"/><rect y="1.4" width="12" height="1" fill="#f3ecd9"/><rect y="2.4" width="12" height="1.2" fill="#1f5fb0"/><circle cx="6" cy="8" r="2.8" fill="#e98b3a"/><circle cx="6" cy="8" r="1.7" fill="#f3ecd9"/><circle cx="6" cy="8" r=".9" fill="#d8343a"/></pattern>
+      <pattern id="pt-nynaj" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#141219"/><path d="M0 7q3-5 5-2t5-1" stroke="#9ff0e0" stroke-width=".7" fill="none"/><circle cx="3" cy="3" r="1.3" fill="#f0b8e8"/><circle cx="7.6" cy="7.4" r="1" fill="#b8e0ff"/></pattern>
+      <pattern id="pt-nydawn" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#232c72"/><rect y="9" width="24" height="4" fill="#6a3a8a"/><rect y="13" width="24" height="3" fill="#d8607a"/><rect y="16" width="24" height="8" fill="#ffb84a"/><circle cx="12" cy="13" r="3" fill="#ff7a3a"/><path d="M12 7.6v1.8M7.4 10l1.4 1M16.6 10l-1.4 1" stroke="#ffe29a" stroke-width=".8"/><path d="M0 22l5-4 4 3 4-4 5 4 6-3v6H0z" fill="#3a2c72"/></pattern>
+      <pattern id="pt-nyram" width="6" height="5" patternUnits="userSpaceOnUse"><rect width="6" height="5" fill="#5a0a10"/><rect x=".4" y=".3" width="5.2" height="3.6" rx="1.2" fill="#c2242c"/><path d="M.4 3.9h5.2" stroke="#e6ad44" stroke-width=".8"/></pattern>
+      <pattern id="pt-nyeve" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#131a44"/><g stroke-width=".8" stroke-linecap="round"><path d="M8 5v7M4.5 8.5h7M5.5 6l5 5M10.5 6l-5 5" stroke="#ff8aa0"/><path d="M17 11v6M14 14h6M15 12l4 4M19 12l-4 4" stroke="#7ae0ff"/></g><path d="M0 22l4-2h6l2 2 3-2h6l3 2v2H0z" fill="#05070f"/></pattern>
       <pattern id="pt-glowO" width="10" height="9" patternUnits="userSpaceOnUse"><rect width="10" height="9" fill="#2a2e33"/><path d="M2.5 0 5 1.5v3L2.5 6 0 4.5v-3zM7.5 4.5 10 6v3" stroke="#ff8a1e" stroke-width=".9" fill="none"/></pattern>
     </defs>
   </svg>

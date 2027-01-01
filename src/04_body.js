@@ -51,7 +51,8 @@ const Body = (() => {
   // ---------- 질감 아틀라스 ----------
   //  2048×1024: 왼쪽 절반은 몸·기본 옷, 오른쪽 절반은 스킨 무늬(위장·체크·데님·금·빛나는 선)
   //  빛나는 셀(glow*)은 같은 배치의 발광 지도(emissiveMap)에도 그려져 어두운 곳에서도 선이 빛난다
-  const ATW = 2048, ATH = 1024, PAD = 6;
+  //  v46 첫 해 모음: 아래로 768 늘림(1024 → 1792) — 새 칸은 04_body_ny.js 가 그림 (512×256 은 EXCLUSIVE 세 벌의 몸판 · 자락)
+  const ATW = 2048, ATH = 1792, PAD = 6;
   const CELL = { face: [0, 0, 512, 512], knit: [512, 0, 256, 256], twill: [768, 0, 256, 256], leather: [512, 256, 256, 256], skin: [768, 256, 256, 256],
     hair: [0, 512, 256, 256], sole: [256, 512, 256, 256], canvas: [512, 512, 256, 256], glove: [768, 512, 256, 256],
     camoW: [0, 768, 256, 256], camoD: [256, 768, 256, 256], camoU: [512, 768, 256, 256], gloss: [768, 768, 128, 128], matte: [896, 768, 128, 128], lamp: [768, 896, 128, 128], metal: [896, 896, 128, 128],
@@ -59,11 +60,17 @@ const Body = (() => {
     denim: [1024, 256, 256, 256], stripe: [1280, 256, 256, 256], gold: [1536, 256, 256, 256], sneak: [1792, 256, 256, 256],
     glowC: [1024, 512, 256, 256], glowO: [1280, 512, 256, 256], glowP: [1536, 512, 256, 256], fleece: [1792, 512, 256, 256],
     // v20 크리스마스: 눈꽃 니트 · 캔디케인 줄 · 트리 전구(빛남) · 서리 결정(빛남)
-    xknit: [1024, 768, 256, 256], xcandy: [1280, 768, 256, 256], xlights: [1536, 768, 256, 256], xfrost: [1792, 768, 256, 256] };
+    xknit: [1024, 768, 256, 256], xcandy: [1280, 768, 256, 256], xlights: [1536, 768, 256, 256], xfrost: [1792, 768, 256, 256],
+    nydT: [0, 1024, 512, 256], nydS: [0, 1280, 512, 256], nyrT: [512, 1024, 512, 256], nyrS: [512, 1280, 512, 256], nyeT: [1024, 1024, 512, 256], nyeS: [1024, 1280, 512, 256],
+    nydA: [1536, 1024, 256, 256], nyrA: [1792, 1024, 256, 256], nyeA: [1536, 1280, 256, 256], nysilk: [1792, 1280, 256, 256],
+    nysaek: [0, 1536, 256, 256], nycurl: [256, 1536, 256, 256], nydan: [512, 1536, 256, 256], nynaj: [768, 1536, 256, 256], nynubi: [1024, 1536, 256, 256], nybrz: [1280, 1536, 256, 256], nykite: [1536, 1536, 256, 256],
+    nySun: [1792, 1536, 128, 128], nyRam: [1920, 1536, 128, 128], nyBell: [1792, 1664, 128, 128], nygold: [1920, 1664, 128, 128] };
   // 셀별 거칠기 (16×8 격자, 한 칸 = 128px)
   const ROUGH = { face: 0.62, knit: 0.93, twill: 0.9, leather: 0.55, skin: 0.6, hair: 0.58, sole: 0.92, canvas: 0.9, glove: 0.75, camoW: 0.9, camoD: 0.9, camoU: 0.9, gloss: 0.12, matte: 0.85,
     camoS: 0.9, camoDig: 0.9, camoTiger: 0.9, plaid: 0.92, denim: 0.92, stripe: 0.93, gold: 0.3, sneak: 0.85, glowC: 0.45, glowO: 0.38, glowP: 0.45, fleece: 0.96,
-    xknit: 0.94, xcandy: 0.55, xlights: 0.5, xfrost: 0.35, lamp: 0.3, metal: 0.24 };
+    xknit: 0.94, xcandy: 0.55, xlights: 0.5, xfrost: 0.35, lamp: 0.3, metal: 0.24,
+    nydT: 0.5, nydS: 0.48, nyrT: 0.36, nyrS: 0.34, nyeT: 0.5, nyeS: 0.5, nydA: 0.5, nyrA: 0.5, nyeA: 0.5, nysilk: 0.46, nysaek: 0.6, nycurl: 0.96, nydan: 0.55, nynaj: 0.16, nynubi: 0.84, nybrz: 0.34, nykite: 0.86, nySun: 0.3, nyRam: 0.3, nyBell: 0.32, nygold: 0.3 };
+  const EXT = { paint: [] };   // 뒤 파일이 더하는 칸 그리기 (04_body_ny.js): (g, eg, CELL) — eg 는 발광 지도(반 크기 · 이미 0.5 배율)
   // 초대규모 1부 옷 장식: 빛나는 색 견본(lamp — 세로 줄마다 한 색 · 발광 지도에도 같은 색) · 부품의 uvc 로 한 줄을 고른다
   const LAMP = { cyan: '#46f2ff', orange: '#ff8a1e', gold: '#ffd65a', ice: '#a6ecff', red: '#ff4048', green: '#46ff78', magenta: '#ff5ad8', white: '#fff6e8' };
   const LAMPK = Object.keys(LAMP), lampUV = (k) => [(LAMPK.indexOf(k) + 0.5) / LAMPK.length, 0.5];
@@ -452,6 +459,7 @@ const Body = (() => {
     cellDo('lamp', (W, H) => LAMPK.forEach((k, i) => { g.fillStyle = LAMP[k]; g.fillRect(i * W / LAMPK.length, 0, W / LAMPK.length, H); }));
     { const c = CELL.lamp; LAMPK.forEach((k, i) => { eg.fillStyle = LAMP[k]; eg.fillRect((c[0] + i * c[2] / LAMPK.length) / 2, c[1] / 2, c[2] / LAMPK.length / 2, c[3] / 2); }); }
     const t = new THREE.CanvasTexture(cv); t.anisotropy = 4;
+    eg.save(); eg.scale(0.5, 0.5); for (const f of EXT.paint) f(g, eg, CELL); eg.restore();
     EMI = new THREE.CanvasTexture(ec);
     return t;
   }
@@ -475,25 +483,51 @@ const Body = (() => {
     m.customProgramCacheKey = () => 'charfogmax';
     return m;
   }
+  // v46 아틀라스 재질(몸 · 옷 · 모자 · 헬멧 · 가방의 무늬)만의 덧칠 — 첫 해 모음 칸(아래 세 줄)에서만 돎: 제야(불꽃이 차례로 피고 짐) · 첫 해(빛 띠가 아래에서 위로 떠오름) · 붉은 양(잉걸불 숨) · 나전(보는 각도에 따라 무지갯빛)
+  const ATLT = { get value() { return (performance.now() % 1e6) / 1000; } };
+  const ATL_FRAG = `#include <emissivemap_fragment>
+{ vec2 nq = vec2( vUv.x * 8.0, ( 1.0 - vUv.y ) * 7.0 );
+  if ( nq.y > 4.0 ) {
+    if ( nq.y < 6.0 ) {
+      if ( nq.x < 2.0 || ( nq.x > 6.0 && nq.x < 7.0 && nq.y < 5.0 ) ) { float h = nq.y < 5.0 ? ( nq.x > 6.0 ? 0.35 + ( nq.y - 4.0 ) * 0.6 : 1.0 - ( nq.y - 4.0 ) * 0.58 ) : 0.42 - ( nq.y - 5.0 ) * 0.42, w = fract( uAtlT * 0.13 ) * 1.7 - 0.35 - h; totalEmissiveRadiance *= 0.62 + 0.7 * exp( - w * w * 9.0 ); }
+      else if ( ( nq.x > 4.0 && nq.x < 6.0 ) || ( nq.x > 6.0 && nq.x < 7.0 ) ) {
+        vec2 c = nq * 2.0, id = floor( c ), f = ( fract( c ) - 0.5 ) * vec2( 2.1, 3.1 ); float r = length( f );
+        if ( r < 1.02 ) { float h = fract( sin( dot( id, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ), t = fract( uAtlT * 0.17 + h ), R = 1.0 - pow( 1.0 - clamp( t * 4.5, 0.0, 1.0 ), 3.0 );
+          float fd = 1.0 - smoothstep( 0.26, 0.72, t ), tail = smoothstep( t * 2.2 - 0.75, t * 2.2 - 0.1, r );
+          totalEmissiveRadiance *= smoothstep( R + 0.03, R - 0.12, r ) * fd * ( 0.25 + 0.95 * tail ); }
+        else totalEmissiveRadiance *= 0.75 + 0.25 * sin( uAtlT * 1.7 + nq.x * 23.0 + nq.y * 31.0 );
+      } else totalEmissiveRadiance *= 0.7 + 0.3 * sin( uAtlT * 1.9 + nq.x * 9.0 + sin( nq.y * 11.0 ) * 2.0 );
+    } else if ( nq.x > 3.0 && nq.x < 4.0 ) {
+      float lum = dot( diffuseColor.rgb, vec3( 0.33 ) ), k = smoothstep( 0.2, 0.46, lum ), nv = clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 );
+      vec3 ir = 0.5 + 0.5 * cos( 6.2832 * ( nv * 1.5 + lum * 0.8 + nq.x * 2.3 + nq.y * 1.7 + vec3( 0.0, 0.33, 0.67 ) ) ); ir = mix( vec3( 0.84, 0.9, 0.86 ), ir, 0.46 );
+      diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ( 0.3 + 0.95 * ir ), k ); totalEmissiveRadiance += ir * k * ( 0.006 + 0.05 * pow( 1.0 - nv, 2.0 ) ) * lum;
+    }
+  }
+}`;
+  function atlasFx(m) {
+    m.onBeforeCompile = (sh) => { sh.uniforms.uFogMax = FOGMAX; sh.uniforms.uAtlT = ATLT; sh.fragmentShader = 'uniform float uFogMax, uAtlT;\n' + sh.fragmentShader.replace('#include <fog_fragment>', FOG_FRAG).replace('#include <emissivemap_fragment>', ATL_FRAG); };
+    m.customProgramCacheKey = () => 'charatlas1';
+    return m;
+  }
   function material() {
     if (MAT) return MAT;
     ATLAS = paintAtlas();
     const env = Models.env;
-    MAT = charFog(new THREE.MeshStandardMaterial({ map: ATLAS, roughnessMap: roughMap(), roughness: 1, metalness: 0, vertexColors: true, envMap: env || null, envMapIntensity: 0.3,
+    MAT = atlasFx(new THREE.MeshStandardMaterial({ map: ATLAS, roughnessMap: roughMap(), roughness: 1, metalness: 0, vertexColors: true, envMap: env || null, envMapIntensity: 0.3,
       emissive: 0xffffff, emissiveMap: EMI }));
     MAT.skinning = true;
     return MAT;
   }
   // v23 멀리서 본 몸의 평균 색 — 간략 메시(lod 1)의 정점 색 × 아틀라스 무늬, 넓이 가중. 아주 먼 캐릭터의 점 색 (11_game.js FarDots: 여기에 경기의 빛을 곱함)
-  //  외형(lookKey)마다 한 번 · 아틀라스는 1/8 로 줄인 사본(256×128)만 한 번 읽음 · 캔버스를 못 읽으면(개인정보 보호 설정 등) 무늬 밝기 0.75
+  //  외형(lookKey)마다 한 번 · 아틀라스는 1/8 로 줄인 사본(256×224)만 한 번 읽음 · 캔버스를 못 읽으면(개인정보 보호 설정 등) 무늬 밝기 0.75
   let FARPX = null; const FARC = new Map();
   function farColor(look) {
-    const key = lookKey(look); let c = FARC.get(key); if (c) return c;
+    const key = lookKey(look), FH = ATH / 8; let c = FARC.get(key); if (c) return c;
     if (FARPX === null) {
       FARPX = false;
       try {
-        const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(material().map.image, 0, 0, 256, 128);
-        const d = g.getImageData(0, 0, 256, 128).data, f = CELL.face; let s = 0, n = 0;
+        const cv = document.createElement('canvas'); cv.width = 256; cv.height = FH; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(material().map.image, 0, 0, 256, FH);
+        const d = g.getImageData(0, 0, 256, FH).data, f = CELL.face; let s = 0, n = 0;
         for (let y = f[1] / 8 + 8; y < (f[1] + f[3]) / 8 - 8; y++) for (let x = f[0] / 8 + 8; x < (f[0] + f[2]) / 8 - 8; x++) { s += d[(y * 256 + x) * 4]; n++; }
         if (s / n > 160) FARPX = d;   // 얼굴 칸은 밝은 회색(#efefef) — 아니면 읽은 값이 가짜(빈 캔버스·무작위 잡음)
       } catch (e) { /* 무늬 밝기 0.75 */ }
@@ -507,7 +541,7 @@ const Body = (() => {
       let tr = 0.75, tg = 0.75, tb = 0.75;
       if (FARPX) {
         const a2 = I[i] * 2, e2 = I[i + 1] * 2, f2 = I[i + 2] * 2, tu = (U[a2] + U[e2] + U[f2]) / 3, tv = (U[a2 + 1] + U[e2 + 1] + U[f2 + 1]) / 3;
-        const k = (clamp((1 - tv) * 128 | 0, 0, 127) * 256 + clamp(tu * 256 | 0, 0, 255)) * 4; tr = FARPX[k] / 255; tg = FARPX[k + 1] / 255; tb = FARPX[k + 2] / 255;
+        const k = (clamp((1 - tv) * FH | 0, 0, FH - 1) * 256 + clamp(tu * 256 | 0, 0, 255)) * 4; tr = FARPX[k] / 255; tg = FARPX[k + 1] / 255; tb = FARPX[k + 2] / 255;
       }
       r += ar * (C[a] + C[e] + C[f]) / 3 * tr; gg += ar * (C[a + 1] + C[e + 1] + C[f + 1]) / 3 * tg; b += ar * (C[a + 2] + C[e + 2] + C[f + 2]) / 3 * tb; A += ar;
     }
@@ -517,7 +551,7 @@ const Body = (() => {
   // 모자처럼 머리 뼈에 붙는 단단한 부품: 같은 아틀라스, 스키닝 없음 (clone 은 onBeforeCompile 을 옮기지 않으므로 안개 상한을 다시)
   function rigidMaterial() {
     if (RIGIDMAT) return RIGIDMAT;
-    RIGIDMAT = charFog(material().clone()); RIGIDMAT.skinning = false;
+    RIGIDMAT = atlasFx(material().clone()); RIGIDMAT.skinning = false;
     return RIGIDMAT;
   }
 
@@ -856,7 +890,7 @@ const Body = (() => {
     const hc = it.hem !== undefined ? col(it.hem) : col(it.color, 0.82), hcell = it.hemCell || 'knit';
     B.spec.torso = { kind: 'loose', c, cell, colF: colF || null, prof: T, d, hem: hc, hemCell: hcell };
     cover(B, () => {
-      tube(B, T, { dir: 1, seg: lo ? 12 : 24, step: lo ? 0.08 : 0.022, ex: 2.12, col: colF || c, cell, ao: torsoAO, W: (y, x) => torsoW(y, x) });
+      tube(B, T, { dir: 1, seg: lo ? 12 : 24, step: lo ? 0.08 : 0.022, ex: 2.12, col: colF || c, cell, ao: torsoAO, W: (y, x) => torsoW(y, x), u0: it.robe ? -Math.PI / 2 : 0 });
       // 아래단(립·밴드): 조금 조이고 어둡게
       if (!lo) tube(B, FR([[0.9, 0.181 + d, 0.122 + d, 0.132 + d, 0, 0], [0.935, 0.186 + d, 0.127 + d, 0.135 + d, 0, 0]]),
         { dir: 1, seg: 24, step: 0.04, ex: 2.12, col: hc, cell: hcell, hem0: 0.006, W: (y, x) => torsoW(y, x) });
@@ -962,7 +996,7 @@ const Body = (() => {
   //  윗면은 겉면에서 두께만큼 띄운 격자 · 가장자리는 겉면까지 내린 옆면(따로 정점 · 양면) · 감김은 겉면 법선과 맞춤
   function sheet(B, G, o) {
     const nv = G.length, nu = G[0].length, base = B.n, mat = o.mat, lf = o.lift === undefined ? 0.0008 : o.lift, p = new THREE.Vector3();
-    const put = (q, h, u, v, side) => { p.set(q[0] + q[3] * h, q[1] + q[4] * h, q[2] + q[5] * h); if (mat) p.applyMatrix4(mat); const uv = o.uvc ? cellUV(o.cell, o.uvc[0], o.uvc[1]) : cellUV(o.cell, u, v); return B.vert(p.x, p.y, p.z, o.col(u, v, side), uv[0], uv[1], q[6].slice()); };
+    const put = (q, h, u, v, side) => { p.set(q[0] + q[3] * h, q[1] + q[4] * h, q[2] + q[5] * h); if (mat) p.applyMatrix4(mat); const w = o.uvf ? o.uvf(u, v) : null, uv = o.uvc ? cellUV(o.cell, o.uvc[0], o.uvc[1]) : w ? cellUV(o.cell, w[0], w[1]) : cellUV(o.cell, u, v); return B.vert(p.x, p.y, p.z, o.col(u, v, side), uv[0], uv[1], q[6].slice()); };
     const H = (i, j) => lf + o.t(j / (nu - 1), i / (nv - 1));
     for (let i = 0; i < nv; i++) for (let j = 0; j < nu; j++) put(G[i][j], H(i, j), j / (nu - 1), i / (nv - 1), false);
     // 감김: 가운데 칸의 면 법선이 겉면 법선과 같은 쪽이면 (a, a+1, a+nu)
@@ -1251,7 +1285,8 @@ const Body = (() => {
   };
   // 예전 몸에 장식 붙이기 (가까이 · lod 0): 사실 몸이 켜지면 숨김(B.cuts) · 사실 몸 옷은 B.spec.deco 를 보고 자기 껍질 위에 따로 붙임 (decoGeo)
   function decorate(B, it, lod, arms) {
-    if (lod > 0 || !it.deco || !B.spec.torso || (arms && !B.spec.sleeve)) return;
+    if (!it.deco || !B.spec.torso || (arms && !B.spec.sleeve)) return;
+    if (lod > 0) { for (const k of it.deco) if (DECO[k] && DECO[k].lo) DECO[k](B, it, { arms, lo: true, S: decoSurf(B.spec) }); return; }   // v46 실루엣을 바꾸는 장식(자락 · 숄)은 멀리서도
     B.spec.deco = it;
     const o = { arms, S: decoSurf(B.spec) };
     cover(B, () => { for (const k of it.deco) if (DECO[k]) DECO[k](B, it, o); });
@@ -1405,7 +1440,7 @@ const Body = (() => {
           }
         }
       }
-      longSleeves(B, it, lod, c, cell, { loose: 0.011, cuff: lo ? null : dk, cuffCell: cell });
+      longSleeves(B, it, lod, it.sleeveCell ? col(it.colorS === undefined ? 0xffffff : it.colorS) : c, it.sleeveCell || cell, { loose: 0.011, cuff: lo ? null : dk, cuffCell: it.sleeveCell ? 'twill' : cell });
       if (!lo && it.pockets && !armsOnly) { const M = bindPose().M; for (const [s, k] of SIDES) rbox(B, { mat: M['sh' + k], c: [s * 0.068, -0.12, 0.0], w: 0.012, h: 0.08, d: 0.07, ex: 3, col: dk, cell, W: one('sh' + k), seg: 8 }); }
     },
     // 후드티: 밖으로 내어 입은 넉넉한 몸통 + 캥거루 주머니(색 영역) + 등에 접힌 후드 + 끈 + 립 소매 끝동
@@ -1418,7 +1453,7 @@ const Body = (() => {
           const edge = y > 1.11 || Math.abs(x) > 0.095 || (Math.abs(x) > 0.07 && y > 1.08 - (Math.abs(x) - 0.07) * 1.2);
           return edge ? col(it.color2 !== undefined ? it.color2 : it.color, 0.62) : c2;
         };
-        looseTorso(B, it, lod, c, cell, lo ? null : pocket, 0.004);
+        looseTorso(B, it, lod, c, cell, lo || it.plainBelly ? null : pocket, 0.004);
         if (!lo) {
           neckRib(B, c2, 0.012);
           // 후드: 목 뒤로 접혀 등에 얹힌 천 덩어리 두 겹
@@ -1434,22 +1469,23 @@ const Body = (() => {
     jacket(B, look, it, lod, armsOnly) {
       const c = col(it.color), cell = it.cell || 'canvas', lo = lod > 0, c2 = it.color2 !== undefined ? col(it.color2) : c, zip = col(it.zip !== undefined ? it.zip : 0x2b2c2e);
       const stripe = it.stripe !== undefined ? col(it.stripe) : null;
+      // v46 robe: 지퍼 · 주머니 덮개 없는 도포 · 갑옷 몸판 (앞여밈은 장식으로) · sleeveCell / cuffCell: 소매 · 끝동 무늬를 따로
       if (!armsOnly) {
         const body = (y, x, z) => {
-          if (z > 0 && Math.abs(x) < 0.007 && y > 0.91 && y < 1.5) return zip;
+          if (!it.robe && z > 0 && Math.abs(x) < 0.007 && y > 0.91 && y < 1.5) return zip;
           if (it.color2 !== undefined && y > 1.37 - Math.abs(x) * 0.25) return c2;   // 어깨 요크
           return c;
         };
         looseTorso(B, it, lod, c, cell, lo ? null : body, 0.008);
         if (!lo) {
-          B.spec.collar = { kind: it.collarCell === 'fleece' ? 'fur' : 'stand', c: it.collar !== undefined ? col(it.collar) : c2, cell: it.collarCell || cell, glow: it.deco && it.deco.includes('collarGlow') ? (it.glow || 'cyan') : null };
+          B.spec.collar = { kind: it.collarKind || (it.collarCell === 'fleece' ? 'fur' : 'stand'), c: it.collar !== undefined ? col(it.collar) : c2, cell: it.collarCell || cell, glow: it.deco && it.deco.includes('collarGlow') ? (it.glow || 'cyan') : null };
           cover(B, () => tube(B, FR([[1.488, 0.095, 0.084, 0.09, 0, -0.016], [1.53, 0.083, 0.072, 0.08, 0, -0.016], [1.585, 0.078, 0.068, 0.074, 0, -0.016]]),
             { dir: 1, seg: 20, step: 0.025, col: it.collar !== undefined ? col(it.collar) : c2, cell: it.collarCell || cell, hem1: 0.008, W: (y, x) => torsoW(y, x) }));
-          for (const s of [1, -1]) rbox(B, { c: TP(s * 0.125, 1.055, 0.122), w: 0.085, h: 0.022, d: 0.03, ex: 3, col: col(it.color, 0.78), cell, W: (y, x) => torsoW(1.055, s * 0.12), seg: 8 });
+          if (!it.robe) for (const s of [1, -1]) rbox(B, { c: TP(s * 0.125, 1.055, 0.122), w: 0.085, h: 0.022, d: 0.03, ex: 3, col: col(it.color, 0.78), cell, W: (y, x) => torsoW(1.055, s * 0.12), seg: 8 });
         }
       }
       const sl = stripe ? (q, x, z, s) => (x * s > 0 && Math.abs(z) < Math.abs(x) * 0.28 && q > 0.06 ? stripe : (it.color2 !== undefined && q < 0.08 ? c2 : c)) : (it.color2 !== undefined ? (q) => (q < 0.08 ? c2 : c) : null);
-      longSleeves(B, it, lod, c, cell, { loose: 0.019, cuff: lo ? null : col(it.cuff !== undefined ? it.cuff : it.color, it.cuff !== undefined ? 1 : 0.75), cuffCell: 'knit', colF: lo ? null : sl });
+      longSleeves(B, it, lod, it.sleeveCell ? col(it.colorS === undefined ? 0xffffff : it.colorS) : c, it.sleeveCell || cell, { loose: 0.019, cuff: lo ? null : col(it.cuff !== undefined ? it.cuff : it.color, it.cuff !== undefined ? 1 : 0.75), cuffCell: it.cuffCell || 'knit', colF: lo ? null : sl });
     },
   };
   const legW = (k) => (q) => chainW(q, [[0, 'hips'], [-0.01, 'hip' + k, 0.07], [LEN.thigh, 'knee' + k, 0.045], [LEN.thigh + LEN.shin, 'foot' + k, 0.03]]);
@@ -1521,17 +1557,18 @@ const Body = (() => {
   };
   const SHOES = {
     boots(B, look, it, lod) {
-      const M = bindPose().M, c = col(it.color), lo = lod > 0, so = col(it.sole || 0x26231f);
+      const M = bindPose().M, c = col(it.color), lo = lod > 0, so = col(it.sole || 0x26231f), sc = it.cell || 'leather';
       for (const [s, k] of SIDES) {
         // 목(정강이 뼈 로컬)
-        tube(B, [[0.19, 0.056, 0.055, 0.065, 0, -0.004], [0.23, 0.054, 0.053, 0.062, 0, -0.004], [0.30, 0.05, 0.05, 0.055, 0, -0.002], [0.38, 0.047, 0.05, 0.052, 0, 0.002], [0.44, 0.046, 0.056, 0.056, 0, 0.008]],
-          { mat: M['knee' + k], dir: -1, seg: lo ? 9 : 16, step: lo ? 0.13 : 0.03, col: c, cell: 'leather', hem0: lo ? 0 : 0.012, v0: 0.95, v1: 0.42, u0: 0,
+        const SH = [[0.19, 0.056, 0.055, 0.065, 0, -0.004], [0.23, 0.054, 0.053, 0.062, 0, -0.004], [0.30, 0.05, 0.05, 0.055, 0, -0.002], [0.38, 0.047, 0.05, 0.052, 0, 0.002], [0.44, 0.046, 0.056, 0.056, 0, 0.008]];
+        tube(B, it.tall ? SH.map((r) => { const a = 0.013 * sstep(0.43, 0.3, r[0]); return [r[0], r[1] + a, r[2] + a, r[3] + a, 0, r[5]]; }) : SH,   // tall: 바지 · 행전 위로 덮는 넉넉한 목 (목화 · 장화)
+          { mat: M['knee' + k], dir: -1, seg: lo ? 9 : 16, step: lo ? 0.13 : 0.03, col: c, cell: sc, hem0: lo ? 0 : 0.012, v0: 0.95, v1: 0.42, u0: 0,
             W: (q) => chainW(q, [[0, 'knee' + k], [0.405, 'foot' + k, 0.035]]) });
         // 발등~앞코 (발 뼈 로컬, 뒤꿈치→앞코를 따라)
         const Mf = M['foot' + k].clone().multiply(_m4.makeRotationX(-Math.PI / 2));
         const FOOT = [[-0.085, 0.031, 0.035, 0.02, 0, -0.03], [-0.06, 0.038, 0.062, 0.03, 0, -0.03], [-0.02, 0.043, 0.066, 0.032, 0, -0.03], [0.02, 0.046, 0.054, 0.032, 0, -0.03],
           [0.07, 0.05, 0.036, 0.032, 0, -0.03], [0.12, 0.051, 0.026, 0.03, 0, -0.032], [0.17, 0.047, 0.019, 0.028, 0, -0.036], [0.205, 0.035, 0.015, 0.022, 0, -0.04]];
-        tube(B, FOOT, { mat: Mf, dir: -1, seg: lo ? 9 : 14, step: lo ? 0.1 : 0.027, ex: 2.4, col: c, cell: 'leather', cap0: 0.012, cap1: 0.016, v0: 0.42, v1: 0.0, u0: 0,
+        tube(B, FOOT, { mat: Mf, dir: -1, seg: lo ? 9 : 14, step: lo ? 0.1 : 0.027, ex: 2.4, col: c, cell: sc, cap0: 0.012, cap1: 0.016, v0: 0.42, v1: 0.0, u0: 0,
           W: (q) => chainW(q, [[0, 'foot' + k], [0.11, 'toe' + k, 0.025]]) });
         // 밑창
         tube(B, FOOT.map((r) => [r[0], r[1] + 0.005, 0.0125, 0.0125, 0, -0.072]), { mat: Mf, dir: -1, seg: lo ? 8 : 14, step: lo ? 0.1 : 0.025, ex: 5, col: so, cell: 'sole', cap0: 0.01, cap1: 0.012,
@@ -1723,7 +1760,7 @@ const Body = (() => {
   function hatMesh(id) {
     const it = id && SKINS[id]; if (!it || !HATS[it.kind]) return null;
     let g = HATGEO.get(id);
-    if (!g) { const B = new GB(0); HATS[it.kind](B, it); g = B.geometry(); g.computeBoundingSphere(); HATGEO.set(id, g); }
+    if (!g) { const B = new GB(0); HATS[it.kind](B, it); g = B.geometry(); g.boundingSphere = null; g.computeBoundingSphere(); HATGEO.set(id, g); }   // v46 null: geometry() 가 모두 함께 쓰는 BALL 을 넣어 두므로, 비우지 않으면 모자 크기로 덮어써 좁은 시야에서 몸이 사라졌음
     const m = new THREE.Mesh(g, rigidMaterial()); m.castShadow = true;
     return m;
   }
@@ -1796,6 +1833,7 @@ const Body = (() => {
     (BOTTOMS[bot.kind] || BOTTOMS.cargo)(B, look, bot, lod);
     if (bot.kind === 'shorts') buildLegsSkin(B, look, lod, 0.27);
     (SHOES[sh.kind] || SHOES.boots)(B, look, sh, lod);
+    if (!lod) { if (bot.deco) for (const k of bot.deco) if (BDECO[k]) BDECO[k](B, bot); if (sh.deco) for (const k of sh.deco) if (BDECO[k]) BDECO[k](B, sh); }   // v46 바지 · 신발 입체 장식 (04_body_ny.js)
     useSex('m'); g = B.geometry(); g.userData.verts = B.n; g.userData.headI = headI; g.userData.handI = handI; g.userData.cuts = B.cuts; g.userData.spec = B.spec; g.userData.armFrom = isLong(top) ? 0.5 : armFrom(top); GEO.set(key, g);
     return g;
   }
@@ -1810,6 +1848,9 @@ const Body = (() => {
     useSex('m'); g = B.geometry(); g.userData.headI = 0; g.userData.handI = handI; g.userData.cuts = B.cuts; g.userData.spec = B.spec; g.userData.armFrom = isLong(top) ? 0.5 : armFrom(top); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.2, 0), 3); GEO.set(key, g);
     return g;
   }
+  const BDECO = {};
+  // 뒤 파일(04_body_ny.js)이 장식 · 모자 · 바지 종류를 더할 때 쓰는 도구
+  const kit = { EXT, CELL, DECO, BDECO, HATS, BOTTOMS, HAT_LINES, GOLD, LEN, GB, tube, ellipsoid, rbox, rod, sheet, grid, soft, torsoBand, armBand, facing, lift, onLine, lampC, lampUV, col, TP, FR, torsoW, chainW, legW, one, pants, belt, headShell, shellAt, hn: _hn, brim, shellEdge, fluffy, cellUV, bindPose, headPoint, HC, BI, SIDES, armK, sleeveW, PAD };
   const IDENT = new THREE.Matrix4();
   // 캐릭터 한 명분: 뼈대 + 메시(가까이/멀리) — 지오메트리·재질은 공유
   function instance(look) {
@@ -1826,6 +1867,6 @@ const Body = (() => {
     m.bind(skel, IDENT); m.castShadow = false; m.frustumCulled = false;
     return { B, list, skel, mesh: m };
   }
-  return { DEF, BALL, BI, REST, LEN, SIDES, SLOTS, SKINS, DEFAULT_LOOK, PLAYER_BODY, TONES, makeLook, normEquip, randomBody, lookKey, geometry, armsGeometry, instance, armsInstance, material, rigidMaterial, hatMesh, bindPose, headPoint, decoGeo, decoSurf, collarGeo, HC, HAIRLINE, cellUV,
+  return { kit, DEF, BALL, BI, REST, LEN, SIDES, SLOTS, SKINS, DEFAULT_LOOK, PLAYER_BODY, TONES, makeLook, normEquip, randomBody, lookKey, geometry, armsGeometry, instance, armsInstance, material, rigidMaterial, hatMesh, bindPose, headPoint, decoGeo, decoSurf, collarGeo, HC, HAIRLINE, cellUV,
     get atlas() { return ATLAS; }, get emissive() { return EMI; }, get cache() { return GEO; }, fogMax: FOGMAX, charFog, farColor, NECK: NECK_M, neckOf: (sex) => SEXP[sex === 'f' ? 'f' : 'm'].NECK };
 })();

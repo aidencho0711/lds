@@ -340,7 +340,7 @@
     const P = sk.paint, RF = sk.roof !== undefined ? sk.roof : P, CR = 0xe4e8eb, gold = lum(P) > 0.4;
     const WR = 0.39, WW = 0.27, WX = 0.8, wheels = [[WX, WR, 1.5, 1], [-WX, WR, 1.5, 1], [WX, WR, -1.48, 0], [-WX, WR, -1.48, 0]];
     const mk = () => ({ gloss: new VB(), matte: new VB(), sglass: new VB(), chrome: new VB(), lamp: new VB(), tail: new VB() }), V = mk(), L = mk();
-    const SEAT = gold ? 0xd9ccb2 : 0x8a4f2a, PIPE = gold ? 0x8a6a48 : 0x5a3218, WOOD = gold ? 0x6a3f22 : 0x3a2214, CAB = 0x17181a, GL = 0x8e9eaa;
+    const SEAT = sk.seat || (gold ? 0xd9ccb2 : 0x8a4f2a), PIPE = sk.pipe || (gold ? 0x8a6a48 : 0x5a3218), WOOD = gold ? 0x6a3f22 : 0x3a2214, CAB = 0x17181a, GL = 0x8e9eaa;
     const K = bodyKit({ z0: -2.36, z1: 2.4,
       hw: [[-2.36, 0.84], [-2.3, 0.905], [-2.18, 0.935], [-1.9, 0.948], [-1.0, 0.95], [1.0, 0.95], [1.9, 0.946], [2.18, 0.925], [2.32, 0.885], [2.4, 0.82]],
       yb: [[-2.36, 0.42], [-2.26, 0.35], [-2.0, 0.28], [1.95, 0.28], [2.25, 0.33], [2.4, 0.37]],
@@ -594,5 +594,6 @@
 
   VehModels.register('sedan_lux_black', () => buildAmbassador(VSKINS.sedan_lux_black));
   VehModels.register('sedan_lux_gold', () => buildAmbassador(VSKINS.sedan_lux_gold));
+  VehModels.buildLux = buildAmbassador;   // 새해 단청 세단이 같은 차체에 장식을 더해 씀 (05_models_vskin_ny.js)
   VehModels.register('sedan_sovereign', () => buildSovereign(VSKINS.sedan_sovereign));
 })();

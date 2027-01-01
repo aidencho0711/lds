@@ -6,6 +6,7 @@
 //  · 머리 위 표시: 사람은 이름 + 칭호, 봇은 이름 + 봇 난이도 (#islandTags)
 //  · 광장 둘레의 총은 주워서 쏴 볼 수 있다 (피해 없음). 수송기에 탈 때 가방·무기·장비는 비우고 체력은 100
 //  · 같이 하기·온라인 매칭: 방장이 남은 시간을 보내고(w.isl), 방장 섬이 끝나면('isl' 사건) 모두 수송기로.
+//  · v46 새해(NY.on · 08_newyear.js): 안내판 자리에 종각 · 청사초롱 — 25초를 거꾸로 세고 0 에서 종 · 2027 불꽃 → 7초 더 축하한 뒤 출발 (left 에 그 7초가 들어 있음)
 //    방장은 아직 연결되지 않은 사람이 있으면 최대 7초 더 기다린다
 // ============================================================
 const Island = (() => {
@@ -92,7 +93,7 @@ const Island = (() => {
     add(new THREE.CircleGeometry(7.2, 40).rotateX(-Math.PI / 2), mat(0x9d9a92), I.x, Y0 + 0.02, I.z, 0, false);
     add(new THREE.RingGeometry(7.2, 7.8, 40).rotateX(-Math.PI / 2), mat(0x6f6c66), I.x, Y0 + 0.025, I.z, 0, false);
     box(I.x - R - 6, Y0 - 3, I.z - R - 6, I.x + R + 6, Y0, I.z + R + 6);   // 땅
-    sign(I.x, I.z - 4.2);
+    if (NY.on()) { I.ny = NY.island(I, { box, Y0 }); I.left += I.ny; } else sign(I.x, I.z - 4.2);
     // 나무 (가장자리) · 모래주머니 벽 4개 · 나무 상자 (일부는 2단)
     for (let i = 0; i < 9; i++) { const a = (i + rand() * 0.5) / 9 * TAU, r = R - 4.5 - rand() * 3; tree(I.x + Math.cos(a) * r, I.z + Math.sin(a) * r, 0.85 + rand() * 0.4); }
     wall(I.x, I.z + 19, true); wall(I.x, I.z - 19, true); wall(I.x + 19, I.z, false); wall(I.x - 19, I.z, false);
@@ -103,10 +104,11 @@ const Island = (() => {
     }
     // 광장 둘레의 총 + 탄약 (같이 하기: 시드로 모든 기기에서 같은 번호)
     const guns = Object.keys(ITEMS).filter((k) => { const d = ITEMS[k]; return d.type === 'weapon' && !d.rocket && !d.lob && !d.supply && d.cls !== 'PISTOL' && d.ammo; });
+    const r2 = mulberry32((seed ^ 0x3c6ef372) >>> 0);   // v46 총 · 사람 자리는 따로 뽑음 — 꾸밈(새해 종각)이 있는 기기와 없는 기기도 같은 번호 · 같은 총
     const place = () => {
       const n = 14;
       for (let i = 0; i < n; i++) {
-        const id = guns[Math.floor(rand() * guns.length)], a = i / n * TAU + 0.2, r = 9.5 + (i % 2) * 1.6, x = I.x + Math.cos(a) * r, z = I.z + Math.sin(a) * r;
+        const id = guns[Math.floor(r2() * guns.length)], a = i / n * TAU + 0.2, r = 9.5 + (i % 2) * 1.6, x = I.x + Math.cos(a) * r, z = I.z + Math.sin(a) * r;
         I.items.push(spawnItem(sc, id, 1, x, Y0, z, newWeapon(id, ITEMS[id].mag)));   // 장전된 채로
         const am = ITEMS[id].ammo; if (am) I.items.push(spawnItem(sc, am, ITEMS[id].mag * 3, x + Math.cos(a) * 0.9, Y0, z + Math.sin(a) * 0.9));
       }
@@ -115,7 +117,7 @@ const Island = (() => {
     // 모두 섬에 (나선형으로 고르게, 광장을 바라보게)
     const N0 = CHARS.length;
     CHARS.forEach((c, i) => {
-      const a = i * 2.39996 + rand() * 0.3, r = 4 + Math.sqrt((i + 0.5) / N0) * (R - 8), x = I.x + Math.cos(a) * r, z = I.z + Math.sin(a) * r;
+      const a = i * 2.39996 + r2() * 0.3, r = (I.ny ? 5.4 : 4) + Math.sqrt((i + 0.5) / N0) * (R - 8), x = I.x + Math.cos(a) * r, z = I.z + Math.sin(a) * r;
       c.mode = 'ground'; c.pos.set(x, Y0, z); c.vel.set(0, 0, 0); c.onGround = true; c.root.visible = true;
       c.yaw = c.bodyYaw = Math.atan2(I.x - x, I.z - z); c.root.position.copy(c.pos); c.root.rotation.set(0, c.bodyYaw, 0);
       if (c.net) c.net.buf = [];
@@ -126,7 +128,7 @@ const Island = (() => {
     if (box0) for (const c of CHARS) { const d = document.createElement('div'); d.className = 'itag' + (c.human ? ' human' : ' bot') + (c.isPlayer ? ' me' : ''); d.innerHTML = tagHTML(c); d.hidden = true; box0.appendChild(d); I.tags.push({ c, d, w: 0 }); }
     const bar = $('islandBar'); if (bar) bar.hidden = false;
     document.body.classList.add('island');
-    HUD.toast('스타트 섬 — 출발 전까지 모든 피해가 없습니다. 광장 둘레의 총을 주워 쏴 보세요', 'info');
+    HUD.toast(I.ny ? `새해맞이 섬 — 모두 함께 ${NY.YEAR}년을 맞이해요. 출발 전까지 모든 피해가 없습니다` : '스타트 섬 — 출발 전까지 모든 피해가 없습니다. 광장 둘레의 총을 주워 쏴 보세요', 'info');
     return true;
   }
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -146,15 +148,15 @@ const Island = (() => {
     const host = !G.net || Net.isHost();
     if (host) { if (I.left <= 0 && (!G.net || !Net.waiting() || I.left <= -EXTRA)) { end(); return; } }
     else if (I.left < -EXTRA - 5) { end(); return; }   // 방장 소식이 끊김 → 스스로 출발
-    tags(); barUi();
+    tags(); barUi(); if (I.ny) NY.islandTick(dt, I.left - I.ny);
   }
   let barK = '';
   function barUi() {
-    const t = Math.max(0, Math.ceil(I.left)), wait = I.left <= 0;
+    const lf = I.left - (I.ny || 0), t = Math.max(0, Math.ceil(lf)), wait = I.left <= 0;
     let nh = 0; for (const c of CHARS) if (c.human) nh++;
     const k = t + '|' + wait + '|' + nh; if (k === barK) return; barK = k;
-    $('islandT').textContent = wait ? '…' : t;
-    $('islandSub').textContent = wait ? '다른 사람의 연결을 기다리는 중' : `출발까지 · 사람 ${nh}명 · AI ${CHARS.length - nh}명 · 모든 피해 없음`;
+    $('islandT').textContent = wait ? '…' : t || NY.YEAR;
+    $('islandSub').textContent = wait ? '다른 사람의 연결을 기다리는 중' : I.ny && !t ? '새해 복 많이 받으세요 · 곧 출발합니다' : `${I.ny ? '새해까지' : '출발까지'} · 사람 ${nh}명 · AI ${CHARS.length - nh}명 · 모든 피해 없음`;
   }
   const _v = new THREE.Vector3();
   function tags() {
@@ -190,6 +192,7 @@ const Island = (() => {
       if (Math.hypot(c.vel.x, c.vel.z) < 0.5) { s.stuck += dt; if (s.stuck > 1) { s.stuck = 0; jump = true; if (Math.random() < 0.5) goal(s, c); } } else s.stuck = 0;
       if (Math.random() < dt * 0.08) jump = true;
     }
+    if (NY.busy && Math.random() < dt * 1.6) jump = true;   // 새해! 모두 폴짝
     c.sprint = s.sp > 5.2 && c.stance === 'stand' && (wx || wz);
     stepPhysics(c, dt, wx, wz, c.stance === 'crouch' ? Math.min(s.sp, 2.4) : s.sp, jump);
   }
@@ -226,10 +229,10 @@ const Island = (() => {
     const clean = () => { for (const it of GROUND.slice()) if (it.alive && it.y > Y0 - 80) removeItem(it); };
     if (G.net) Net.seeded(1, clean); else clean();
     PROJ = []; SMOKES = []; G.noises = []; G.myNade = null;
-    dispose();
+    const ny = !!I.ny; dispose();
     G.time = 0;
     if (typeof Audio !== 'undefined') Audio.wind(0.1);
-    G.planeIntro();
+    G.planeIntro(); if (ny) NY.plane();
   }
   function dispose() {
     if (!I) { G.island = null; return; }
@@ -242,7 +245,7 @@ const Island = (() => {
     for (const t of I.tags) t.d.remove();
     const bar = $('islandBar'); if (bar) bar.hidden = true;
     document.body.classList.remove('island'); barK = '';
-    I = null; G.island = null;
+    NY.islandEnd(); I = null; G.island = null;
   }
   return { start, update, bot, end, dispose, sync: (left) => { if (I) I.left = left; }, left: () => (I ? I.left : 0), clamp: keepIn, Y0, R, DUR };
 })();

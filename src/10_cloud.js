@@ -93,12 +93,13 @@ const Cloud = (() => {
   }
   // 서버 설정으로 바꿈 — 기기별 설정은 이 기기 것 그대로
   function useSettings(st) { const keep = {}; for (const k of DEVICE_SETTINGS) keep[k] = SETTINGS[k]; SETTINGS = Object.assign({}, DEFAULT_SETTINGS, st, keep); fixSettings(); store.set('settings', SETTINGS); }   // v38.04 fixSettings: 계정에 남은 옛 맵 id 등 (00_core.js)
-  function apply(d) {
+  function apply(d, srv) {
     STATS = Object.assign({ matches: 0, wins: 0, kills: 0, xp: 0, best: 99, recent: [] }, d.stats || {});
     if (!STATS.dm) STATS.dm = Object.assign({}, DM_STATS0);
     store.set('stats', STATS);
     Rank.replace(d.rank || {});
     if (d.settings) useSettings(d.settings);
+    if (NYGate.check({ srv: !!srv })) dirty = true;   // v46 새해 로비 · 크리스마스 로비 (10_lobbies_ny.js)
   }
   // 전적이 없어도 상점 기록(뽑기·미션·스킨)이 있으면 진행한 계정으로 본다
   const hasProgress = (d) => !!(d && d.stats && ((d.stats.matches || 0) > 0 || (d.stats.xp || 0) > 0 || (d.stats.eco && (d.stats.eco.rev || 0) > 2) || (d.stats.skins || []).length || (d.stats.vskins || []).length || (d.stats.gskins || []).length));
@@ -275,9 +276,10 @@ const Cloud = (() => {
     } catch (e) { live(); throw e; }   // 멈춘 로그인의 연결 오류는 stale 로 (새 로그인을 '오류'로 표시하지 않게)
     finally { if (my === loginGen) acctLoad = false; }   // 아래 apply·base 정하기는 기다림 없이 이어지므로 그 사이에 저장이 끼지 않는다 · 멈춘 로그인은 새 로그인의 것을 건드리지 않음 (로그아웃이 직접 내림)
     let note;
-    if (row && isReset(row.stats) && !hasProgress(row)) { apply(row); base = agreed(row.stats); note = '관리자가 이 계정의 기록을 초기화했습니다'; }
-    else if (hasProgress(row)) { apply(row); base = agreed(row.stats); note = `${name}님의 기록을 불러왔습니다`; }
+    if (row && isReset(row.stats) && !hasProgress(row)) { apply(row, true); base = agreed(row.stats); note = '관리자가 이 계정의 기록을 초기화했습니다'; }
+    else if (hasProgress(row)) { apply(row, true); base = agreed(row.stats); note = `${name}님의 기록을 불러왔습니다`; }
     else { // 새 계정(또는 아직 기록이 없는 계정): 지금 이 기기의 기록을 계정으로 옮김
+      NYGate.check({ made: u.created_at });
       await pushNow(); live();
       // '옮김'이므로 로그아웃 뒤 게스트 기록은 새로 시작 (같은 기록이 게스트·계정 양쪽에 복사되지 않게). 기기별 설정은 유지
       if (hasProgress(pack())) { const g = store.get('guestBackup', null); if (g) store.set('guestBackup', { stats: null, rank: null, settings: g.settings }); note = '이 기기의 기록을 계정으로 옮겼습니다'; }

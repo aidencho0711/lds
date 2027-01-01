@@ -90,7 +90,7 @@ const Zone = {
       if (!this.warned && this.timer < 10 && this.next) { this.warned = true; Audio.zoneWarn(); HUD.toast('10초 후 안전 구역이 줄어듭니다', 'warn'); }
       if (this.timer <= 0 && this.next) {
         this.state = 'shrink'; this.timer = this.shrinkT(this.phase); this.from = Object.assign({}, this.cur); this.shrinkTotal = this.timer;
-        this.dps = P.dps; HUD.toast('안전 구역 축소 시작', 'warn'); Audio.zoneWarn();
+        this.dps = P.dps; HUD.toast('안전 구역 축소 시작', 'warn'); Audio.zoneWarn(); NY.zone(this.phase);
       }
     } else if (this.state === 'shrink') {
       const t = 1 - clamp(this.timer / this.shrinkTotal, 0, 1);
